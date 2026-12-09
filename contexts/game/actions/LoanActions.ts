@@ -22,6 +22,13 @@ import {
   MIN_SCORE_BY_LOAN_TYPE,
 } from '@/lib/banking/amortization';
 import { effectiveLoanAPR } from '@/lib/banking/rateEnvironment';
+import {
+  DOWN_PAYMENT_FRACTIONS,
+  HIGH_DOWN_APR_DISCOUNT,
+  PMI_APR_SURCHARGE,
+  TERM_OPTIONS_WEEKS,
+} from '@/lib/realEstate/mortgage';
+import { AUTO_TERM_WEEKS } from '@/lib/vehicles/auto';
 
 const log = logger.scope('LoanActions');
 
@@ -390,6 +397,50 @@ export const prepayLoan = (
 };
 
 /**
+ * The PMI surcharge / high-down discount a mortgage was originated with
+ * (ECON-5), derived rather than stored: the loan's `principal` over the
+ * linked property's `purchasePrice` is the origination LTV, and
+ * `originateMortgage` picks the adjustment from the down-payment tier that LTV
+ * came from (10% down -> +PMI, 40% down -> discount). Refinance used to rebuild
+ * the APR without it, so a 10%-down borrower dropped the 0.5% PMI the same week
+ * for the price of a hard inquiry. 0 for any non-mortgage loan, and for a
+ * mortgage with no linked property (e.g. a short-sale deficiency).
+ */
+export function mortgageOriginationAprAdjustment(
+  state: Pick<GameState, 'realEstate'>,
+  loan: Pick<Loan, 'id' | 'type' | 'principal'>,
+): number {
+  if (loan.type !== 'mortgage') return 0;
+  const property = (state.realEstate ?? []).find((p) => p.mortgageId === loan.id);
+  const price = property?.purchasePrice;
+  if (!(typeof price === 'number' && isFinite(price) && price > 0)) return 0;
+  if (!(typeof loan.principal === 'number' && isFinite(loan.principal) && loan.principal > 0)) return 0;
+  const downFraction = 1 - loan.principal / price;
+  const EPS = 1e-6;
+  if (downFraction <= DOWN_PAYMENT_FRACTIONS.low + EPS) return PMI_APR_SURCHARGE;
+  if (downFraction >= DOWN_PAYMENT_FRACTIONS.high - EPS) return -HIGH_DOWN_APR_DISCOUNT;
+  return 0;
+}
+
+/**
+ * The terms the refinance sheet offers for a loan type (ECON-5). A mortgage
+ * offered only 52 or 104 weeks, which multiplied a 30-year payment ~10x and
+ * failed DTI almost every time, so refinancing never worked for the loan it
+ * matters most for. Mortgages get the mortgage terms, auto loans the auto
+ * terms, the rest the short terms they always had.
+ */
+export function refinanceTermOptions(type: Loan['type']): { label: string; weeks: number }[] {
+  const years = (weeks: number) => `${weeks / 52} year${weeks === 52 ? '' : 's'} (${weeks} wks)`;
+  const list =
+    type === 'mortgage'
+      ? Object.values(TERM_OPTIONS_WEEKS)
+      : type === 'auto'
+        ? Object.values(AUTO_TERM_WEEKS)
+        : [52, 104];
+  return list.map((weeks) => ({ label: years(weeks), weeks }));
+}
+
+/**
  * Refinance an existing loan into a new APR + term. Caller picks the new term.
  * The new APR comes from the borrower's current credit score and loan type.
  *
@@ -439,9 +490,15 @@ export function resolveRefinanceLoan(
   // it becomes the cheaper route to the sub-deposit-cap rate. R3-M2.
   const politicsReduction = politicsAprReduction(state);
   const floor = politicsReduction > 0 ? POLITICS_LOAN_APR_FLOOR : 0.025;
+  // ECON-5: the mortgage's PMI / high-down adjustment goes in with the credit
+  // terms, ahead of the floor, the cap and the rate environment - the order
+  // `quoteLoan` uses at origination.
   let newAPR = Math.max(
     floor,
-    baseByType[loan.type] + creditScoreAPRAdjustment(state.banking.creditScore.score) - politicsReduction
+    baseByType[loan.type] +
+      creditScoreAPRAdjustment(state.banking.creditScore.score) +
+      mortgageOriginationAprAdjustment(state, loan) -
+      politicsReduction
   );
   if (typeof cap === 'number') {
     newAPR = Math.min(newAPR, Math.max(floor, cap));

@@ -15,6 +15,7 @@ import { getActiveRental, getRentalPlan } from '@/lib/vehicles/scooterRental';
 import { PILOT_LICENSE, isAircraftVehicleId } from '@/lib/vehicles/aircraft';
 import { rejectIfBlocked } from './_guards';
 import { logger } from '@/utils/logger';
+import { formatMoney } from '@/utils/moneyFormatting';
 import { trackBudgetSpend , quoteLoan } from '@/lib/banking/operations';
 import { updateMoney, applyMoneyDelta } from './MoneyActions';
 import { updateStats } from './StatsActions';
@@ -320,6 +321,60 @@ export const purchaseVehicle = (
 };
 
 /**
+ * What selling a vehicle pays, before it is sold (ECON-4).
+ *
+ * The sale repays the vehicle's auto loan out of the proceeds and keeps any
+ * shortfall as unsecured debt, but the confirm and the result message quoted
+ * the GROSS price, so a financed car "sold for $30k" could credit $0. This is
+ * the one computation: `sellVehicle` applies it to `prev` and `VehicleApp`
+ * shows it, like `quotePropertySale` does for houses.
+ *
+ * - `sellPrice`: the gross price the buyer pays.
+ * - `loanPayoff`: the auto loan balance tied to this vehicle (0 when none).
+ * - `net`: the cash left from the sale after the loan (never negative).
+ * - `residualDebt`: loan balance the proceeds do not cover; it stays as debt.
+ * - `policyRefund`: unused insurance premium refunded with the sale.
+ * - `cashReceived`: `net + policyRefund`, the change to cash.
+ */
+export interface VehicleSaleQuote {
+  sellPrice: number;
+  loanPayoff: number;
+  net: number;
+  residualDebt: number;
+  policyRefund: number;
+  cashReceived: number;
+}
+
+export function quoteVehicleSale(
+  state: Pick<GameState, 'vehicles' | 'loans' | 'weeksLived'>,
+  vehicleId: string
+): VehicleSaleQuote | null {
+  const vehicle = (state.vehicles || []).find(v => v.id === vehicleId);
+  if (!vehicle) return null;
+  const sellPrice = calculateVehicleSellPrice(vehicle);
+  const vehicleLoan = (state.loans || []).find(l => l.vehicleId === vehicleId);
+  const rem = vehicleLoan?.remaining;
+  const loanPayoff = typeof rem === 'number' && isFinite(rem) && rem > 0 ? rem : 0;
+  const residualDebt = Math.max(0, loanPayoff - sellPrice);
+  const net = sellPrice - Math.min(sellPrice, loanPayoff);
+  const policyRefund = vehicle.insurance?.active ? insuranceRefund(vehicle.insurance, state.weeksLived ?? 0) : 0;
+  return { sellPrice, loanPayoff, net, residualDebt, policyRefund, cashReceived: net + policyRefund };
+}
+
+/** The result line for a sale: the cash actually received, then where the rest went. */
+export function describeVehicleSale(name: string, q: VehicleSaleQuote): string {
+  if (q.loanPayoff <= 0 && q.policyRefund <= 0) return `Sold ${name} for ${formatMoney(q.sellPrice)}!`;
+  const parts = [`Sold ${name} for ${formatMoney(q.sellPrice)}.`];
+  if (q.loanPayoff > 0) {
+    parts.push(`${formatMoney(Math.min(q.sellPrice, q.loanPayoff))} repaid your auto loan.`);
+  }
+  if (q.policyRefund > 0) parts.push(`Insurance refund: ${formatMoney(q.policyRefund)}.`);
+  parts.push(`You received ${formatMoney(q.cashReceived)}.`);
+  if (q.residualDebt > 0) parts.push(`${formatMoney(q.residualDebt)} of the loan is still owed.`);
+  return parts.join(' ');
+}
+
+/**
  * Sell a vehicle
  */
 export const sellVehicle = (
@@ -333,7 +388,8 @@ export const sellVehicle = (
     return { success: false, message: 'Vehicle not found in your garage.' };
   }
 
-  const sellPrice = calculateVehicleSellPrice(vehicle);
+  const preview = quoteVehicleSale(gameState, vehicleId);
+  const sellPrice = preview?.sellPrice ?? calculateVehicleSellPrice(vehicle);
 
   // Atomic: merge money gain + vehicle removal + reputation loss into single update
   setGameState(prev => {
@@ -353,15 +409,15 @@ export const sellVehicle = (
     // Pay off any outstanding auto loan for this vehicle from the proceeds and
     // remove it, so a sold-but-financed car doesn't keep auto-paying forever
     // against a vehicle the player no longer owns. Mirrors sellOwnedProperty.
-    const vehicleLoan = (prev.loans || []).find(l => l.vehicleId === vehicleId);
-    const rem = vehicleLoan?.remaining;
-    const loanPayoff = typeof rem === 'number' && isFinite(rem) && rem > 0 ? rem : 0;
     // Underwater sale: proceeds can't cover the auto loan. Keep the loan as a
     // deficiency balance (reduced to the uncovered remainder) instead of erasing
     // negative equity for $0 - deleting the loan while clamping cash at 0 let a
-    // player shed a compounded auto loan for free.
-    const residualDebt = Math.max(0, loanPayoff - sellPrice);
-    const cashDelta = sellPrice - Math.min(sellPrice, loanPayoff); // surplus after the loan (>= 0)
+    // player shed a compounded auto loan for free. The figures come from
+    // `quoteVehicleSale(prev)`, the same quote the screen shows (ECON-4).
+    const q = quoteVehicleSale(prev, vehicleId);
+    if (!q) return prev;
+    const vehicleLoan = (prev.loans || []).find(l => l.vehicleId === vehicleId);
+    const { residualDebt, net: cashDelta, policyRefund } = q;
     const newLoans = !vehicleLoan
       ? prev.loans
       : residualDebt > 0
@@ -377,9 +433,9 @@ export const sellVehicle = (
           )
         : (prev.loans || []).filter(l => l.id !== vehicleLoan.id);
 
-    // An active policy goes with the car: refund its unused premium exactly as
-    // `cancelInsurance` would, so selling never costs more than cancelling first.
-    const policyRefund = sold.insurance?.active ? insuranceRefund(sold.insurance, prev.weeksLived ?? 0) : 0;
+    // An active policy goes with the car: `policyRefund` (from the quote) is its
+    // unused premium exactly as `cancelInsurance` would refund it, so selling
+    // never costs more than cancelling first.
 
     return {
       ...prev,
@@ -400,13 +456,10 @@ export const sellVehicle = (
     };
   });
 
-  const refundPreview = vehicle.insurance?.active ? insuranceRefund(vehicle.insurance, gameState.weeksLived ?? 0) : 0;
   log.info(`Player sold vehicle: ${vehicle.name} for $${sellPrice}`);
   return {
     success: true,
-    message: refundPreview > 0
-      ? `Sold ${vehicle.name} for $${sellPrice.toLocaleString('en-US')}! Insurance refund: $${refundPreview.toLocaleString('en-US')}.`
-      : `Sold ${vehicle.name} for $${sellPrice.toLocaleString('en-US')}!`,
+    message: preview ? describeVehicleSale(vehicle.name, preview) : `Sold ${vehicle.name}!`,
     sellPrice,
   };
 };

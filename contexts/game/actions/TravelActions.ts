@@ -16,6 +16,8 @@ import { TravelEventDef } from '@/lib/travel/events';
 import { quoteActivity } from '@/lib/travel/activities';
 import { evaluateTravelMilestones, TravelMilestoneTier } from '@/lib/travel/milestones';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { getItemPurchasePrice } from '@/lib/economy/itemPricing';
+import { mindsetEffects } from '@/lib/mindset/effects';
 import { fnv1a32, lifeSalt } from '@/utils/seededRoll';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -321,6 +323,29 @@ export const unlockBusinessOpportunity = (
   return { success: true, message: `Business opportunity unlocked in ${destination.name}!` };
 };
 
+/** The market catalog's passport price, used when a save has no passport item. */
+const PASSPORT_BASE_PRICE = 500;
+
+/**
+ * The one price a passport costs in the Travel app (ECON-1).
+ *
+ * It was a flat $500 while the market sold the SAME passport item back at 50%
+ * of the INFLATED price, so once `priceIndex > 2` every buy-here/sell-there
+ * round trip printed money (+$250 a loop at index 3, no limit). Pricing it
+ * through `getItemPurchasePrice` - the helper `buyItem` and the market screen
+ * use - makes both shops charge the same, and the market's sell rate (0.5 of
+ * the undiscounted inflated price) is below every buy price that helper can
+ * return, so the loop always loses. `TravelApp` displays this same figure.
+ */
+export function passportPurchasePrice(state: GameState): number {
+  const item = (state.items || []).find((i) => i.id === PASSPORT_ITEM_ID);
+  const base =
+    typeof item?.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? item.price : PASSPORT_BASE_PRICE;
+  const idx = state.economy?.priceIndex;
+  const priceIndex = typeof idx === 'number' && Number.isFinite(idx) && idx > 0 ? idx : 1;
+  return getItemPurchasePrice(base, priceIndex, state.prestige?.unlockedBonuses, mindsetEffects(state).marketPrice);
+}
+
 export const purchasePassport = (
   gameState: GameState,
   setGameState: Dispatch<SetStateAction<GameState>>,
@@ -335,7 +360,7 @@ export const purchasePassport = (
    */
   _deps?: { updateMoney: typeof updateMoney }
 ) => {
-  const passportCost = 500;
+  const passportCost = passportPurchasePrice(gameState);
 
   if (ownsPassport(gameState)) {
     return { success: false, message: 'You already own a passport' };
@@ -349,10 +374,10 @@ export const purchasePassport = (
   }
 
   // Atomic gate→debit→grant: re-check ownership + funds against prev so a
-  // same-batch double-tap can't charge $500 twice for one passport.
+  // same-batch double-tap can't charge twice for one passport.
   setGameState((prev) => {
     if (ownsPassport(prev)) return prev;
-    const spend = applyMoneyDelta(prev, -passportCost, 'Passport purchase');
+    const spend = applyMoneyDelta(prev, -passportPurchasePrice(prev), 'Passport purchase');
     if (!spend) return prev;
     return {
       ...prev,

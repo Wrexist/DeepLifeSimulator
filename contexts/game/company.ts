@@ -77,23 +77,30 @@ export function createCompany(
     warehouseLevel: 0, // Start with 10 slots (0 level = 10 slots)
   };
 
-  setGameState(prev => ({
-    ...prev,
-    // The founding week (v56): an IPO needs IPO_MIN_WEEKS_OWNED of it.
-    companies: [...(prev.companies || []), { ...newCompany, foundedWeek: prev.weeksLived ?? 0 }],
-    company: prev.company ?? { ...newCompany, foundedWeek: prev.weeksLived ?? 0 },
-    // Mirror into lifetimeStatistics (trackNewCompany was never called).
-    lifetimeStatistics: prev.lifetimeStatistics
-      ? {
-          ...prev.lifetimeStatistics,
-          totalCompaniesOwned: (prev.lifetimeStatistics.totalCompaniesOwned ?? 0) + 1,
-        }
-      : prev.lifetimeStatistics,
-    stats: {
-      ...prev.stats,
-      money: prev.stats.money - cost,
-    },
-  }));
+  // ECON-7: gate→debit→grant in ONE updater (§4.4). This copy has no UI
+  // caller (screens use CompanyActions.createCompany), but it wrote
+  // `prev.stats.money - cost` with no re-check, so a same-batch double tap
+  // from any future caller founded the company once and charged twice (or
+  // drove money negative). Re-check ownership and funds against `prev`.
+  setGameState(prev => {
+    if ((prev.companies || []).some(c => c.id === companyType)) return prev;
+    const spend = applyMoneyDelta(prev, -cost, `Founded ${newCompany.name}`);
+    if (!spend) return prev;
+    return {
+      ...prev,
+      ...spend,
+      // The founding week (v56): an IPO needs IPO_MIN_WEEKS_OWNED of it.
+      companies: [...(prev.companies || []), { ...newCompany, foundedWeek: prev.weeksLived ?? 0 }],
+      company: prev.company ?? { ...newCompany, foundedWeek: prev.weeksLived ?? 0 },
+      // Mirror into lifetimeStatistics (trackNewCompany was never called).
+      lifetimeStatistics: prev.lifetimeStatistics
+        ? {
+            ...prev.lifetimeStatistics,
+            totalCompaniesOwned: (prev.lifetimeStatistics.totalCompaniesOwned ?? 0) + 1,
+          }
+        : prev.lifetimeStatistics,
+    };
+  });
   return { success: true, companyId: newCompany.id };
 }
 
@@ -123,8 +130,12 @@ export function buyCompanyUpgrade(
   if (!upgradeDefinition) return;
 
   setGameState(prev => {
-    const companies = [...prev.companies];
-    const company = companies[companyIndex];
+    const companies = [...(prev.companies || [])];
+    // ECON-7: re-find by id in `prev`; the outer index can be stale if an
+    // earlier same-batch update added, sold or reordered companies.
+    const prevIndex = companies.findIndex(c => c.id === targetId);
+    if (prevIndex === -1) return prev;
+    const company = companies[prevIndex];
     
     // Find existing upgrade or create new one
     let existingUpgrade = company.upgrades.find(u => u.id === upgradeId);
@@ -179,7 +190,7 @@ export function buyCompanyUpgrade(
       ),
       upgrades: updatedUpgrades as CompanyUpgrade[],
     };
-    companies[companyIndex] = updated;
+    companies[prevIndex] = updated;
 
     return {
       ...prev,
