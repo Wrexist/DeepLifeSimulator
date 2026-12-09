@@ -19,7 +19,8 @@ import {
   hasDeepLifePlusEntitlement,
   weekKeysForDayKey,
 } from '@/lib/subscription/deepLifePlus';
-import { isVerifiedProSubscriptionSku } from '@/utils/iapConfig';
+import { isVerifiedProSubscriptionSku, SUBSCRIPTION_PRODUCTS } from '@/utils/iapConfig';
+import { applyVerifiedProSubscriptionToState } from '@/services/IAPService';
 
 const safeAddGems = (base: number | undefined, amount: number): number => {
   // Normalize a possibly-corrupted balance too: a finite negative/fractional
@@ -390,6 +391,31 @@ export function revokeStoreVerifiedPro(state: GameState): GameState {
   };
 }
 
+/**
+ * Re-grant the Pulse Verified Pro that a DeepLife+ store subscription includes
+ * when it is missing or inactive. It used to be granted only at purchase
+ * fulfilment, and `socialMedia` is per life, so prestige, an heir, a Time
+ * Machine rewind or a New Game in another slot dropped it for good while the
+ * subscription was still being paid (2026-12 audit MON-6).
+ *
+ * An ACTIVE plan of any kind (including the in-game cash plan) is left alone.
+ * The +500 welcome followers are never credited here: the claim flag lives in
+ * `socialMedia` and does not survive a life boundary, so crediting would
+ * re-mint them on every prestige. The purchase path still credits them once.
+ */
+export function grantStoreVerifiedPro(state: GameState): GameState {
+  const vp = state.socialMedia?.verifiedPro;
+  if (vp?.active === true) return state;
+  const sku = isVerifiedProSubscriptionSku(vp?.sku) ? vp.sku : SUBSCRIPTION_PRODUCTS.PREMIUM_MONTHLY;
+  const next: GameState = {
+    ...state,
+    socialMedia: state.socialMedia ? { ...state.socialMedia } : state.socialMedia,
+    userProfile: state.userProfile ? { ...state.userProfile } : state.userProfile,
+  };
+  applyVerifiedProSubscriptionToState(next, sku, { creditWelcome: false });
+  return next;
+}
+
 export function reconcileSubscriptionBenefits(
   state: GameState,
   plusActive: boolean,
@@ -413,10 +439,21 @@ export function reconcileSubscriptionBenefits(
   entitlementCheckAuthoritative: boolean = true,
   /** See `applyDeepLifePlusBenefits`. */
   welcomeGrantedElsewhere: boolean = false,
+  /**
+   * A DeepLife+ store SUBSCRIPTION is active (`getSubscriptionTier() !== 'free'`),
+   * as opposed to `plusActive`, which is also true for the one-time lifetime
+   * unlock. Only a subscription purchase ever granted Pulse Verified Pro, so
+   * only this re-grants it after a life boundary (MON-6). Defaults to false so
+   * a caller that does not pass it changes nothing.
+   */
+  storeSubscriptionActive: boolean = false,
 ): GameState {
   if (plusActive) {
     // applyDeepLifePlusBenefits is idempotent (welcome gems only on first activation).
-    return applyDeepLifePlusBenefits(state, { welcomeGrantedElsewhere });
+    const next = applyDeepLifePlusBenefits(state, { welcomeGrantedElsewhere });
+    // The store-SKU Verified Pro is re-asserted too, the mirror of the revoke
+    // below (MON-6).
+    return storeSubscriptionActive ? grantStoreVerifiedPro(next) : next;
   }
 
   // A Pulse Verified Pro that a DeepLife+ STORE purchase granted ends with the

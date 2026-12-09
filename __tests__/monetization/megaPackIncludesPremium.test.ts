@@ -25,8 +25,14 @@ describe('Mega Pack includes lifetime DeepLife+ premium', () => {
   });
 
   it('the store copy names it', () => {
-    expect(getProductConfig(IAP_PRODUCTS.GEMS_MEGA)?.description).toMatch(/lifetime DeepLife\+ premium/);
-    expect(PRODUCT_DISPLAY_META[IAP_PRODUCTS.GEMS_MEGA]?.contents).toContain('Lifetime DeepLife+ premium');
+    expect(getProductConfig(IAP_PRODUCTS.GEMS_MEGA)?.description).toMatch(/DeepLife\+ premium/);
+    expect(PRODUCT_DISPLAY_META[IAP_PRODUCTS.GEMS_MEGA]?.contents).toContain('DeepLife+ premium');
+    // MON-1 (interim): the pack is a CONSUMABLE SKU that Restore cannot bring
+    // back after a reinstall, so its copy must not promise "lifetime".
+    expect(getProductConfig(IAP_PRODUCTS.GEMS_MEGA)?.description).not.toMatch(/lifetime|forever|permanent/i);
+    for (const line of PRODUCT_DISPLAY_META[IAP_PRODUCTS.GEMS_MEGA]?.contents ?? []) {
+      expect(line).not.toMatch(/lifetime|forever|permanent/i);
+    }
   });
 
   it('permanentPremiumSource credits the pack before the lifetime product', () => {

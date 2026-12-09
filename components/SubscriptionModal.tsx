@@ -610,7 +610,7 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
             {active || purchased ? (
               <Text style={styles.plusLine}>
                 {included === 'mega_pack' && !purchased
-                  ? 'Included with your Mega Pack: lifetime premium that never expires.'
+                  ? 'Included with your Mega Pack.'
                   : 'Included during an active trial or subscription. Lifetime premium does not expire.'}
               </Text>
             ) : null}

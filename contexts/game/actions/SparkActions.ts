@@ -1528,8 +1528,13 @@ export const fallForCatfish = (
       return prev;
     }
     let next: GameState = prev;
+    // An unaffordable debit is rejected by `applyMoneyDelta` (null). Refuse the
+    // whole action then: recording `moneyLost` and the reputation hit for money
+    // that never moved put a phantom loss in the Spark history and stats.
+    // The screen checks cash first and tells the player; this is the backstop.
     const debit = applyMoneyDelta(next, -moneyLost, 'Spark catfish scam');
-    if (debit) next = { ...next, ...debit };
+    if (!debit) return prev;
+    next = { ...next, ...debit };
     next = { ...next, ...applyStatsDelta(next, { reputation: -2 }) };
     return {
       ...next,

@@ -591,9 +591,14 @@ class RevenueCatService {
    * grant path — not just the ads_removed / premium entitlements. Consumables
    * are included in the raw list but IAPService filters them out (it never
    * restores gems/money). Also refreshes the entitlement cache + listeners.
+   *
+   * Returns `null` when the restore could not run (SDK not configured, network
+   * or store error). It used to return `[]`, which IAPService could not tell
+   * apart from "this account owns nothing", so every failure reached the player
+   * as "Nothing To Restore" (MON-3).
    */
-  async restoreProductIds(): Promise<string[]> {
-    if (!(await this.configure())) return [];
+  async restoreProductIds(): Promise<string[] | null> {
+    if (!(await this.configure())) return null;
     try {
       const info = await loadPurchases().restorePurchases();
       this.cacheFrom(info);
@@ -602,7 +607,7 @@ class RevenueCatService {
       return Array.from(new Set(storeIds.map((id) => storeToAppProductId(id))));
     } catch (error) {
       log.warn('restoreProductIds failed', { error });
-      return [];
+      return null;
     }
   }
 

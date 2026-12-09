@@ -94,6 +94,54 @@ export interface PurchaseResult {
 }
 
 /**
+ * Outcome of a Restore Purchases tap. `status` tells the three outcomes apart:
+ * `'error'` means the store could not be asked (offline, StoreKit / Play /
+ * RevenueCat failure), which is not the same as `'nothing'` (the store answered
+ * and this account owns nothing restorable). Both used to collapse into
+ * `success: false`, so an offline paying player was told "Nothing To Restore"
+ * and sent to switch accounts. `success` / `restoredCount` are kept for older
+ * callers. `subscriptionActive` is set when RevenueCat reports the DeepLife+
+ * entitlement, which the restore loop skips and so never counts.
+ * 2026-12 audit MON-3 / MON-5.
+ */
+export type RestoreStatus = 'restored' | 'nothing' | 'error';
+
+export interface RestoreResult {
+  success: boolean;
+  restoredCount: number;
+  status: RestoreStatus;
+  subscriptionActive: boolean;
+}
+
+/**
+ * Alert copy for a restore result, shared by the Gem Shop and Settings so the
+ * two surfaces can't drift. `nothingMessage` is the platform-specific
+ * "Nothing To Restore" body (`nothingToRestoreMessage(Platform.OS)`).
+ */
+export function restoreAlertCopy(
+  result: RestoreResult,
+  nothingMessage: string,
+): { title: string; message: string } {
+  if (result.status === 'error') {
+    return {
+      title: 'Restore Failed',
+      message: "Couldn't reach the store. Check your connection and try again.",
+    };
+  }
+  if (result.status === 'nothing') {
+    return { title: 'Nothing To Restore', message: nothingMessage };
+  }
+  const lines: string[] = [];
+  if (result.subscriptionActive) lines.push('Your DeepLife+ membership is active.');
+  if (result.restoredCount > 0) {
+    lines.push(`Restored ${result.restoredCount} purchase${result.restoredCount === 1 ? '' : 's'}.`);
+  }
+  // Entitled through RevenueCat (e.g. Remove Ads) with nothing re-applied here.
+  if (lines.length === 0) lines.push('Your purchases are active.');
+  return { title: 'Purchases Restored', message: lines.join(' ') };
+}
+
+/**
  * Single source of truth for "what a purchased product grants" — applies a
  * product config's benefits to a GameState IN PLACE. Used by ALL three apply
  * paths: the in-memory (applyProductToState) and persisted (applyBenefitToDisk)
@@ -405,7 +453,16 @@ export function nativeRestoreLedgerId(productId: string, storeTransactionId: str
  * live state (SubscriptionModal, the next autosave) straight over the disk copy
  * and the Verified Pro grant was lost.
  */
-export function applyVerifiedProSubscriptionToState(gameState: GameState, productId: string): boolean {
+export function applyVerifiedProSubscriptionToState(
+  gameState: GameState,
+  productId: string,
+  /**
+   * Credit the one-time +500 welcome followers when unclaimed. The purchase
+   * path does; the reconciler's re-grant after a life boundary (MON-6) does
+   * not, because the sticky claim flag lives in the per-life `socialMedia`.
+   */
+  opts: { creditWelcome?: boolean } = {},
+): boolean {
   if (!isVerifiedProSubscriptionSku(productId)) return false;
   const isYearly = /yearly/i.test(productId);
   const durationMs = (isYearly ? 365 : 30) * MS_PER_DAY;
@@ -437,7 +494,7 @@ export function applyVerifiedProSubscriptionToState(gameState: GameState, produc
   // Signup-bonus followers - ONCE per save. ANTI-EXPLOIT: gate on a sticky
   // flag, not the transient `active` flag, so cancel→resubscribe can't
   // re-mint the +500 (cancelVerifiedPro never clears the flag).
-  if (!welcomeAlreadyClaimed) {
+  if (!welcomeAlreadyClaimed && opts.creditWelcome !== false) {
     gameState.socialMedia.verifiedProWelcomeClaimed = true;
     gameState.socialMedia.followers =
       (gameState.socialMedia.followers ?? 0) + 500;
@@ -2339,7 +2396,7 @@ export class IAPService {
    * Restore tap on an intact install re-banked a spent revive.
    * 2026-07-30 audit MON-11; charge/record split 2026-08-26.
    */
-  async restorePurchases(): Promise<{ success: boolean; restoredCount: number }> {
+  async restorePurchases(): Promise<RestoreResult> {
     try {
       logger.info('=== Starting Purchase Restoration ===');
       this.setState({ isLoading: true, error: null });
@@ -2352,6 +2409,12 @@ export class IAPService {
       // permanent perks not represented by an entitlement are also restored.
       if (revenueCatService.isEnabled()) {
         const restoredIds = await revenueCatService.restoreProductIds();
+        if (restoredIds === null) {
+          // RevenueCat could not be reached. Report it as an error, never as
+          // "nothing to restore" (MON-3).
+          this.setState({ isLoading: false, error: 'Failed to restore purchases' });
+          return { success: false, restoredCount: 0, status: 'error', subscriptionActive: false };
+        }
         let restoredCount = await this.recoverPendingRevenueCatPurchase() ? 1 : 0;
         for (const productId of restoredIds) {
           // Never restore consumables (gems / money) - prevents re-granting them.
@@ -2420,14 +2483,20 @@ export class IAPService {
         const e = revenueCatService.cachedEntitlements();
         this.setState({ isLoading: false });
         const entitled = restoredCount > 0 || e.adsRemoved || e.premium;
-        return { success: entitled, restoredCount };
+        return {
+          success: entitled,
+          restoredCount,
+          status: entitled ? 'restored' : 'nothing',
+          subscriptionActive: e.premium,
+        };
       }
 
       if (!loadInAppPurchasesModule() || !InAppPurchases) {
         logger.warn('IAP module not available');
         this.setState({ isLoading: false });
-        // Don't show alert here - let calling component handle it
-        return { success: false, restoredCount: 0 };
+        // Don't show alert here - let calling component handle it.
+        // No store module means the store could not be asked at all (MON-3).
+        return { success: false, restoredCount: 0, status: 'error', subscriptionActive: false };
       }
 
       logger.info('Fetching purchase history from App Store...');
@@ -2541,7 +2610,12 @@ export class IAPService {
         // Don't show alert here - let calling component handle it.
         // `success` is now "we actually restored something", not "the API call
         // did not throw" - the caller can no longer report success on nothing.
-        return { success: restoredCount > 0, restoredCount };
+        return {
+          success: restoredCount > 0,
+          restoredCount,
+          status: restoredCount > 0 ? 'restored' : 'nothing',
+          subscriptionActive: false,
+        };
       } else {
         throw new Error(
           `Failed to restore purchases. Response code: ${responseCode}`,
@@ -2555,8 +2629,9 @@ export class IAPService {
       });
 
       // Don't show alert here - let calling component handle it
-      // This prevents double alerts
-      return { success: false, restoredCount: 0 };
+      // This prevents double alerts. A thrown store call (or a non-OK response
+      // code, rethrown above) is an ERROR, not "nothing to restore" (MON-3).
+      return { success: false, restoredCount: 0, status: 'error', subscriptionActive: false };
     }
   }
 

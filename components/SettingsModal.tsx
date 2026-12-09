@@ -28,7 +28,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 // import AsyncStorage from '@react-native-async-storage/async-storage'; // Unused but may be needed
 import { setHapticsEnabled } from '@/utils/haptics';
 import { scale } from '@/utils/scaling';
-import { iapService } from '@/services/IAPService';
+import { iapService, restoreAlertCopy } from '@/services/IAPService';
 import { requestSubscriptionReconcile } from '@/components/SubscriptionReconciler';
 import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { useGemStore, type GemStoreTab } from '@/contexts/GemStoreContext';
@@ -395,27 +395,18 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
     try {
       logger.info('Starting purchase restoration from Settings...');
-      const { success, restoredCount } = await iapService.restorePurchases();
+      const result = await iapService.restorePurchases();
       // Re-apply DeepLife+ / Remove Ads to this save now (see the helper).
       requestSubscriptionReconcile();
 
-      if (success) {
+      if (result.status === 'restored') {
         // Reload IAP state to refresh purchases
         await iapService.loadPurchases();
-
-        // Say HOW MANY - see MON-11.
-        gameAlert(
-          'Purchases Restored',
-          `Restored ${restoredCount} purchase${restoredCount === 1 ? '' : 's'}.`,
-          [{ text: 'OK', style: 'default' }]
-        );
-      } else {
-        gameAlert(
-          'Nothing To Restore',
-          nothingToRestoreMessage(Platform.OS),
-          [{ text: 'OK', style: 'default' }]
-        );
       }
+
+      // Error / nothing / restored each get their own copy - see MON-3, MON-5.
+      const copy = restoreAlertCopy(result, nothingToRestoreMessage(Platform.OS));
+      gameAlert(copy.title, copy.message, [{ text: 'OK', style: 'default' }]);
     } catch (error) {
       logger.error('Restore purchases error:', error);
       gameAlert(

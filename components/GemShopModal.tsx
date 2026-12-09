@@ -11,7 +11,7 @@ import { X, Gem, Sparkles, Star, TrendingUp, RefreshCw, AlertCircle, ChevronRigh
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import Gradient from '@/components/ui/Gradient';
 import { scale, fontScale, responsiveBorderRadius, responsiveSpacing, verticalScale } from '@/utils/scaling';
-import { iapService } from '@/services/IAPService';
+import { iapService, restoreAlertCopy } from '@/services/IAPService';
 import { requestSubscriptionReconcile } from '@/components/SubscriptionReconciler';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import DeepLifePlusUpsell from '@/components/DeepLifePlusUpsell';
@@ -458,26 +458,17 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     setRestoring(true);
     try {
       logger.info('Starting purchase restoration...');
-      const { success, restoredCount } = await iapService.restorePurchases();
+      const result = await iapService.restorePurchases();
       // Re-apply DeepLife+ / Remove Ads to this save now (see the helper).
       requestSubscriptionReconcile();
-      if (success) {
+      if (result.status === 'restored') {
         await iapService.loadPurchases();
-        // Say HOW MANY. Reporting bare success on a restore that restored
-        // nothing is what made a genuinely-empty restore indistinguishable from
-        // a working one. 2026-07-30 audit MON-11.
-        gameAlert(
-          'Purchases Restored',
-          `Restored ${restoredCount} purchase${restoredCount === 1 ? '' : 's'}.`,
-          [{ text: 'OK', style: 'default' }],
-        );
-      } else {
-        gameAlert(
-          'Nothing To Restore',
-          nothingToRestoreMessage(Platform.OS),
-          [{ text: 'OK', style: 'default' }],
-        );
       }
+      // Three outcomes, not two: a store error says so instead of "Nothing To
+      // Restore" (MON-3), and an active DeepLife+ member is told so rather
+      // than "Restored 0 purchases." (MON-5). Counts still shown (MON-11).
+      const copy = restoreAlertCopy(result, nothingToRestoreMessage(Platform.OS));
+      gameAlert(copy.title, copy.message, [{ text: 'OK', style: 'default' }]);
     } catch (error) {
       logger.error('Restore purchases error:', error);
       gameAlert('Restore Failed', 'Unable to restore purchases. Please try again or contact support.', [

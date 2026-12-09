@@ -250,7 +250,10 @@ export const PRODUCT_CONFIGS = {
   
   [IAP_PRODUCTS.GEMS_ULTIMATE]: {
     name: 'Ultimate Pack',
-    description: '12,000 Gems + 10 Youth Pills + All Permanent Upgrades',
+    // No "Permanent": this is a CONSUMABLE SKU, so its unlocks can't come back
+    // through Restore after a reinstall (MON-1, interim copy until the SKU is
+    // restructured in App Store Connect).
+    description: '12,000 Gems + 10 Youth Pills + All Gold Upgrades',
     gems: 12000,
     youthPills: 10,
     allUpgrades: true,
@@ -264,7 +267,9 @@ export const PRODUCT_CONFIGS = {
     // "Everything Unlocked" includes `lifetimePremium` (the everythingUnlocked
     // branch of applyProductBenefitsToState sets it), i.e. DeepLife+ forever -
     // the single most valuable thing in the bundle, and it went unsaid (D14).
-    description: '40,000 Gems + Unlimited Youth Pills + Everything Unlocked, including lifetime DeepLife+ premium',
+    // Not "lifetime": the pack is a CONSUMABLE SKU, so a reinstall or a new
+    // device can't restore it (MON-1, interim copy until the SKU is restructured).
+    description: '40,000 Gems + Unlimited Youth Pills + Everything Unlocked, including DeepLife+ premium',
     gems: 40000,
     unlimitedYouthPills: true,
     everythingUnlocked: true,
@@ -728,10 +733,10 @@ export const PRODUCT_DISPLAY_META: Record<string, ProductDisplayMeta> = {
     contents: ['3,500 Gems', '3 Youth Pills', 'Money Multiplier (+50% earnings)'],
   },
   [IAP_PRODUCTS.GEMS_ULTIMATE]: {
-    contents: ['12,000 Gems', '10 Youth Pills', `All ${GEM_UPGRADES.length} permanent upgrades`],
+    contents: ['12,000 Gems', '10 Youth Pills', `All ${GEM_UPGRADES.length} gold upgrades`],
   },
   [IAP_PRODUCTS.GEMS_MEGA]: {
-    contents: ['40,000 Gems', 'Unlimited Youth Pills', 'Lifetime DeepLife+ premium', 'Everything unlocked'],
+    contents: ['40,000 Gems', 'Unlimited Youth Pills', 'DeepLife+ premium', 'Everything unlocked'],
   },
   [IAP_PRODUCTS.YOUTH_PILL_PACK]: { contents: ['5 Youth Pills'] },
   // Feature unlocks featured in the store's hero area.
