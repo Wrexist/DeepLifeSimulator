@@ -242,6 +242,46 @@ export interface LifeChapter {
  * The same number `strongRelationshipCount` (`lib/goals/playstyle.ts`) uses, so
  * the chapter goal and the goal engine agree on what "close" means.
  */
+/**
+ * The stats "Perfect Stat" (Chapter 5) reads. Energy is left out on purpose -
+ * a rest fills it - and reputation is not a body stat. The goal's description
+ * is built from this list so the copy names exactly what is checked (UX-10).
+ */
+export const PERFECT_STAT_KEYS = ['health', 'happiness', 'fitness'] as const;
+type PerfectStatKey = (typeof PERFECT_STAT_KEYS)[number];
+
+const perfectStatValue = (s: GameState, key: PerfectStatKey): number => {
+  const v = Number(s.stats?.[key]);
+  return Number.isFinite(v) ? v : 0;
+};
+
+/**
+ * The state the week tick should judge chapter goals on, given the stats the
+ * player STARTED the week with (LIFE-10).
+ *
+ * The tick judges chapters after the week's stat decay, so a player who sees
+ * "Perfect Stat" ticked on the card at 100 health presses Next Week, loses
+ * ~1 health to decay, and the chapter does not complete. Taking, for the
+ * Perfect Stat keys only, the higher of the start-of-week and end-of-week
+ * value makes the tick agree with what the card showed when the player
+ * pressed the button. Nothing else in the chapter catalogue reads these keys.
+ */
+export function withStartOfWeekPeakStats<T extends GameState>(
+  tickState: T,
+  startStats: Partial<Record<PerfectStatKey, number>> | undefined | null,
+): T {
+  if (!startStats || !tickState?.stats) return tickState;
+  const stats = { ...tickState.stats };
+  for (const key of PERFECT_STAT_KEYS) {
+    const start = Number(startStats[key]);
+    if (Number.isFinite(start) && start > perfectStatValue(tickState, key)) stats[key] = start;
+  }
+  return { ...tickState, stats };
+}
+
+const listWithOr = (items: readonly string[]): string =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+
 export const STRONG_BOND = 60;
 
 /** The strongest bond in the life, 0 when there is nobody. */
@@ -507,9 +547,9 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
       {
         id: 'ch5_max_stat',
         title: 'Perfect Stat',
-        description: 'Reach 100 in any stat',
-        checkComplete: (s) => (s.stats?.health || 0) >= 100 || (s.stats?.happiness || 0) >= 100 || (s.stats?.fitness || 0) >= 100,
-        checkProgress: (s) => Math.min(1, Math.max(s.stats?.health || 0, s.stats?.happiness || 0, s.stats?.fitness || 0) / 100),
+        description: `Reach 100 ${listWithOr(PERFECT_STAT_KEYS)}`,
+        checkComplete: (s) => PERFECT_STAT_KEYS.some((k) => perfectStatValue(s, k) >= 100),
+        checkProgress: (s) => Math.min(1, Math.max(0, ...PERFECT_STAT_KEYS.map((k) => perfectStatValue(s, k))) / 100),
       },
       {
         id: 'ch5_family',

@@ -3,7 +3,8 @@
  */
 import React from 'react';
 import { wantedArrestBonus, criminalXpForNextLevel, CRIMINAL_XP_PER_ILLEGAL_JOB } from '@/lib/crime/criminalRecord';
-import { GameState, CrimeSkillId, PromotionDetails, StreetJob } from '../types';
+import { GameState, CrimeSkillId, PromotionDetails, StreetJob, JailActivity } from '../types';
+import { countOf } from '@/utils/grammar';
 import { logger } from '@/utils/logger';
 import { showLevelUpToast } from '@/utils/achievementToast';
 import { updateMoney } from './MoneyActions';
@@ -121,9 +122,78 @@ const log = logger.scope('JobActions');
 /**
  * Crime talent-tree payoffs (R3-C2), from `TALENT_TREES[*].description`:
  * "Each unlocked talent adds +5% success rate and +10% payment".
+ *
+ * Exported because `SkillTalentTree` builds every node's effect line from
+ * these, so the chip shows what the job math adds (UX-2).
  */
-const TALENT_SUCCESS_BONUS_PCT = 5;
-const TALENT_PAY_BONUS_PCT = 0.10;
+export const TALENT_SUCCESS_BONUS_PCT = 5;
+export const TALENT_PAY_BONUS_PCT = 0.10;
+
+/**
+ * Skill points each crime talent costs, keyed by node id (UX-2). The single
+ * source for the tree's "N pt" labels, its points budget, the Work tab's
+ * counter and the unlock gate. 1+1+1+2+3 = 8 points per tree, which is
+ * exactly the `skillLevel - 1` budget a level-9 skill has.
+ */
+export const CRIME_TALENT_POINT_COSTS: Readonly<Record<string, number>> = {
+  silentStep: 1, shadowBlend: 1, ghost: 1, nightMaster: 2, shadowLord: 3,
+  bruteForce: 1, backdoor: 1, quantumLeap: 1, deepSpoof: 2, aiOverride: 3,
+  quickPick: 1, masterKey: 1, phantomTouch: 1, silentDrill: 2, molecularKey: 3,
+};
+
+/** Points a talent costs; an unknown id (old or corrupt save) costs 1. */
+export function crimeTalentPointCost(nodeId: string): number {
+  return CRIME_TALENT_POINT_COSTS[nodeId] ?? 1;
+}
+
+/**
+ * Skill points spent on a tree: the SUM of the unlocked nodes' costs, not the
+ * node count. Counting nodes let a "3 pt" node take 1 point. Duplicate ids
+ * (a pre-R3-C6 double-tap) count once.
+ */
+export function spentCrimeTalentPoints(upgrades: readonly string[] | undefined | null): number {
+  if (!Array.isArray(upgrades)) return 0;
+  let total = 0;
+  for (const id of new Set(upgrades)) total += crimeTalentPointCost(id);
+  return total;
+}
+
+/** Skill points a crime skill at `level` has to spend (one per level above 1). */
+export function availableCrimeTalentPoints(level: number | undefined | null): number {
+  const lv = Number(level);
+  return Number.isFinite(lv) ? Math.max(0, Math.floor(lv) - 1) : 0;
+}
+
+/** `+3`, `-3`, `+0`: a signed stat delta for a player-facing line (LIFE-6). */
+export function signedDelta(n: number): string {
+  return `${n >= 0 ? '+' : ''}${n}`;
+}
+
+/**
+ * The success line of a jail activity's report: what the activity's own
+ * fields change, each with its real sign. `+${happinessGain}` printed
+ * "+-3 Happiness" for Solitary Reflection and "+-5" for the gang (LIFE-6).
+ */
+export function jailActivityGainParts(activity: JailActivity): string[] {
+  const parts: string[] = [];
+  if (activity.payment) parts.push(`+$${activity.payment}`);
+  if (activity.sentenceReduction) parts.push(`-${countOf(activity.sentenceReduction, 'week')}`);
+  if (activity.fitnessGain) parts.push(`${signedDelta(activity.fitnessGain)} Fitness`);
+  if (activity.healthGain) parts.push(`${signedDelta(activity.healthGain)} Health`);
+  if (activity.happinessGain) parts.push(`${signedDelta(activity.happinessGain)} Happiness`);
+  if (activity.reputationGain) parts.push(`${signedDelta(activity.reputationGain)} Reputation`);
+  return parts;
+}
+
+/**
+ * "Jailed 1 week" / "Jailed 3 weeks" for a caught street job. Uses the same
+ * `|| 1` default the arrest updater adds, so the toast names the weeks
+ * actually added (it printed "1 weeks", and "undefined weeks" for a job with
+ * no `jailWeeks`).
+ */
+export function caughtSentenceText(job: Pick<StreetJob, 'jailWeeks'>): string {
+  return `Jailed ${countOf(job.jailWeeks || 1, 'week')}`;
+}
 /** A fully-invested tree pays 1.5x, not unbounded. */
 const TALENT_PAY_MULTIPLIER_MAX = 1.5;
 
@@ -660,9 +730,9 @@ export const performStreetJob = (
     // every ordering.
     const takeText = success && moneyGained > 0 ? ' The take was seized.' : '';
     if (moneyBeforeJob > 0) {
-      message = `Caught. Jailed ${job.jailWeeks} weeks, 10% of your cash seized.${takeText}${penaltyText}`;
+      message = `Caught. ${caughtSentenceText(job)}, 10% of your cash seized.${takeText}${penaltyText}`;
     } else {
-      message = `Caught. Jailed ${job.jailWeeks} weeks.${takeText}${penaltyText}`;
+      message = `Caught. ${caughtSentenceText(job)}.${takeText}${penaltyText}`;
     }
   } else {
     // Check if rank will increase (before state update)

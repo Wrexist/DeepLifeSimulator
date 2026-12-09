@@ -44,7 +44,7 @@ import {
     growthLabel,
 } from '@/lib/careers/jobMarket';
 import { useJobActions } from '@/contexts/game/JobActionsContext';
-import { getStreetJobEnergyCost, getStreetJobTerms, MAX_TOTAL_STREET_JOBS_PER_WEEK, STREET_RANK_PAY_MAX_RANK } from '@/contexts/game/actions/JobActions';
+import { getStreetJobEnergyCost, getStreetJobTerms, MAX_TOTAL_STREET_JOBS_PER_WEEK, STREET_RANK_PAY_MAX_RANK, availableCrimeTalentPoints, spentCrimeTalentPoints } from '@/contexts/game/actions/JobActions';
 import { useToast } from '@/contexts/ToastContext';
 import SystemInterconnectionIndicator from '@/components/depth/SystemInterconnectionIndicator';
 import {
@@ -1313,9 +1313,10 @@ function WorkScreenContent() {
                                             const skillId = id as CrimeSkillId;
                                             const threshold = skill.level * 100;
                                             const label = id.charAt(0).toUpperCase() + id.slice(1);
-                                            const availablePoints = Math.max(0, skill.level - 1);
-                                            const spentPoints = skill.upgrades?.length || 0;
-                                            const remainingPoints = availablePoints - spentPoints;
+                                            // Same point math as SkillTalentTree and the unlock gate: talents cost their pointsCost, not 1 each (UX-2).
+                                            const availablePoints = availableCrimeTalentPoints(skill.level);
+                                            const spentPoints = spentCrimeTalentPoints(skill.upgrades);
+                                            const remainingPoints = Math.max(0, availablePoints - spentPoints);
 
                                             const skillMeta: Record<CrimeSkillId, { icon: typeof Eye; treeName: string; accent: [string, string]; totalNodes: number }> = {
                                                 stealth: { icon: Eye, treeName: 'Shadow Arts', accent: [uiPalette.lightSecondary, uiPalette.muted], totalNodes: 5 },
@@ -1334,7 +1335,7 @@ function WorkScreenContent() {
                                                     xp={skill.xp}
                                                     xpThreshold={threshold}
                                                     pointsAvailable={remainingPoints}
-                                                    unlockedCount={spentPoints}
+                                                    unlockedCount={new Set(skill.upgrades || []).size}
                                                     totalCount={meta.totalNodes}
                                                     accent={meta.accent}
                                                     onPress={() => setSelectedSkillTree(skillId)}

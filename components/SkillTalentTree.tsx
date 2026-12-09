@@ -34,10 +34,19 @@ import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useGame, CrimeSkillId } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
+import {
+  TALENT_PAY_BONUS_PCT,
+  TALENT_SUCCESS_BONUS_PCT,
+  availableCrimeTalentPoints,
+  crimeTalentPointCost,
+  spentCrimeTalentPoints,
+} from '@/contexts/game/actions/JobActions';
 // expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
 const LinearGradient = Gradient;
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+// The close button is 32pt; this takes its touch target to 48pt (UX-8).
+const CLOSE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.78);
 
 interface TalentNode {
@@ -60,42 +69,58 @@ interface TalentTree {
   nodes: TalentNode[];
 }
 
-const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
+type TalentNodeDef = Omit<TalentNode, 'effect' | 'pointsCost'>;
+
+/**
+ * Every node's effect line and point cost come from the constants the job
+ * math and the unlock gate read (UX-2). The nodes used to promise "+10%" to
+ * "+50%" success while `getStreetJobTerms` adds a flat +5% per talent, and
+ * showed "2 pt"/"3 pt" while the budget counted every node as 1.
+ */
+const TALENT_PAY_PCT = Math.round(TALENT_PAY_BONUS_PCT * 100);
+const talentNodes = (skill: CrimeSkillId, defs: TalentNodeDef[]): TalentNode[] =>
+  defs.map((def) => ({
+    ...def,
+    effect: `+${TALENT_SUCCESS_BONUS_PCT}% ${skill} success, +${TALENT_PAY_PCT}% pay`,
+    pointsCost: crimeTalentPointCost(def.id),
+  }));
+
+export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
   stealth: {
     name: 'Shadow Arts',
-    description: 'Move unseen. Each unlocked talent adds +5% success rate and +10% payment to stealth jobs.',
+    description: `Move unseen. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to stealth jobs.`,
     accent: [uiPalette.lightSecondary, uiPalette.muted],
-    nodes: [
-      { id: 'silentStep', name: 'Silent Step', description: 'Move like a whisper in the wind.', effect: '+10% stealth success rate', pointsCost: 1, level: 1, row: 0, column: 1, icon: Eye },
-      { id: 'shadowBlend', name: 'Shadow Blend', description: 'Become one with the darkness.', effect: '+20% stealth success rate', pointsCost: 1, level: 2, row: 1, column: 0, requires: ['silentStep'], icon: Shield },
-      { id: 'ghost', name: 'Ghost', description: 'Phase through reality like a specter.', effect: '+30% stealth success rate', pointsCost: 1, level: 3, row: 1, column: 2, requires: ['silentStep'], icon: Sparkles },
-      { id: 'nightMaster', name: 'Night Master', description: 'Command the shadows as your domain.', effect: '+40% stealth success rate', pointsCost: 2, level: 4, row: 2, column: 1, requires: ['shadowBlend', 'ghost'], icon: Crown },
-      { id: 'shadowLord', name: 'Shadow Lord', description: 'Transcend mortal limitations in darkness.', effect: '+50% stealth success rate', pointsCost: 3, level: 5, row: 3, column: 1, requires: ['nightMaster'], icon: Flame },
-    ],
+    nodes: talentNodes('stealth', [
+      { id: 'silentStep', name: 'Silent Step', description: 'Move like a whisper in the wind.', level: 1, row: 0, column: 1, icon: Eye },
+      { id: 'shadowBlend', name: 'Shadow Blend', description: 'Become one with the darkness.', level: 2, row: 1, column: 0, requires: ['silentStep'], icon: Shield },
+      { id: 'ghost', name: 'Ghost', description: 'Phase through reality like a specter.', level: 3, row: 1, column: 2, requires: ['silentStep'], icon: Sparkles },
+      { id: 'nightMaster', name: 'Night Master', description: 'Command the shadows as your domain.', level: 4, row: 2, column: 1, requires: ['shadowBlend', 'ghost'], icon: Crown },
+      { id: 'shadowLord', name: 'Shadow Lord', description: 'Transcend mortal limitations in darkness.', level: 5, row: 3, column: 1, requires: ['nightMaster'], icon: Flame },
+    ]),
   },
   hacking: {
     name: 'Digital Dominion',
-    description: 'Command the network. Each unlocked talent adds +5% success rate and +10% payment to hacking jobs.',
+    description: `Command the network. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to hacking jobs.`,
     accent: ['#0369A1', '#38BDF8'],
-    nodes: [
-      { id: 'bruteForce', name: 'Brute Force', description: 'Unlock the secrets of digital architecture.', effect: '+10% hacking success rate', pointsCost: 1, level: 1, row: 0, column: 1, icon: Brain },
-      { id: 'backdoor', name: 'Backdoor', description: 'Dissolve digital barriers like mist.', effect: '+20% hacking success rate', pointsCost: 1, level: 2, row: 1, column: 0, requires: ['bruteForce'], icon: Zap },
-      { id: 'quantumLeap', name: 'Quantum Leap', description: 'Exist as pure data in the network.', effect: '+30% hacking success rate', pointsCost: 1, level: 3, row: 1, column: 2, requires: ['bruteForce'], icon: Sparkles },
-      { id: 'deepSpoof', name: 'Deep Spoof', description: 'Bend information to your will.', effect: '+40% hacking success rate', pointsCost: 2, level: 4, row: 2, column: 1, requires: ['backdoor', 'quantumLeap'], icon: Crown },
-      { id: 'aiOverride', name: 'AI Override', description: 'Transcend the boundaries of reality.', effect: '+50% hacking success rate', pointsCost: 3, level: 5, row: 3, column: 1, requires: ['deepSpoof'], icon: Flame },
-    ],
+    nodes: talentNodes('hacking', [
+      { id: 'bruteForce', name: 'Brute Force', description: 'Unlock the secrets of digital architecture.', level: 1, row: 0, column: 1, icon: Brain },
+      { id: 'backdoor', name: 'Backdoor', description: 'Dissolve digital barriers like mist.', level: 2, row: 1, column: 0, requires: ['bruteForce'], icon: Zap },
+      { id: 'quantumLeap', name: 'Quantum Leap', description: 'Exist as pure data in the network.', level: 3, row: 1, column: 2, requires: ['bruteForce'], icon: Sparkles },
+      { id: 'deepSpoof', name: 'Deep Spoof', description: 'Bend information to your will.', level: 4, row: 2, column: 1, requires: ['backdoor', 'quantumLeap'], icon: Crown },
+      { id: 'aiOverride', name: 'AI Override', description: 'Transcend the boundaries of reality.', level: 5, row: 3, column: 1, requires: ['deepSpoof'], icon: Flame },
+    ]),
   },
   lockpicking: {
     name: 'Lock Mastery',
-    description: 'Open anything. Each unlocked talent adds +5% success rate and +10% payment to lockpicking jobs.',
+    description: `Open anything. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to lockpicking jobs.`,
     accent: ['#EA580C', '#FB923C'],
-    nodes: [
-      { id: 'quickPick', name: 'Quick Pick', description: 'Feel the tumblers dance to your touch.', effect: '+10% lockpicking success rate', pointsCost: 1, level: 1, row: 0, column: 1, icon: Target },
-      { id: 'masterKey', name: 'Master Key', description: 'Forge keys that open any door.', effect: '+20% lockpicking success rate', pointsCost: 1, level: 2, row: 1, column: 0, requires: ['quickPick'], icon: Sword },
-      { id: 'phantomTouch', name: 'Phantom Touch', description: 'Become one with the mechanism.', effect: '+30% lockpicking success rate', pointsCost: 1, level: 3, row: 1, column: 2, requires: ['quickPick'], icon: Sparkles },
-      { id: 'silentDrill', name: 'Silent Drill', description: 'Command locks to surrender their secrets.', effect: '+40% lockpicking success rate', pointsCost: 2, level: 4, row: 2, column: 1, requires: ['masterKey', 'phantomTouch'], icon: Crown },
-      { id: 'molecularKey', name: 'Molecular Key', description: 'Transcend the physical realm of locks.', effect: '+50% lockpicking success rate', pointsCost: 3, level: 5, row: 3, column: 1, requires: ['silentDrill'], icon: Flame },
-    ],
+    nodes: talentNodes('lockpicking', [
+      { id: 'quickPick', name: 'Quick Pick', description: 'Feel the tumblers dance to your touch.', level: 1, row: 0, column: 1, icon: Target },
+      { id: 'masterKey', name: 'Master Key', description: 'Forge keys that open any door.', level: 2, row: 1, column: 0, requires: ['quickPick'], icon: Sword },
+      { id: 'phantomTouch', name: 'Phantom Touch', description: 'Become one with the mechanism.', level: 3, row: 1, column: 2, requires: ['quickPick'], icon: Sparkles },
+      { id: 'silentDrill', name: 'Silent Drill', description: 'Command locks to surrender their secrets.', level: 4, row: 2, column: 1, requires: ['masterKey', 'phantomTouch'], icon: Crown },
+      { id: 'molecularKey', name: 'Molecular Key', description: 'Transcend the physical realm of locks.', level: 5, row: 3, column: 1, requires: ['silentDrill'], icon: Flame },
+    ]),
   },
 };
 
@@ -127,9 +152,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
   const skill = gameState.crimeSkills?.[skillId];
 
   const skillLevel = skill?.level ?? 1;
-  const availablePoints = Math.max(0, skillLevel - 1);
-  const spentPoints = skill?.upgrades?.length || 0;
-  const remainingPoints = availablePoints - spentPoints;
+  const availablePoints = availableCrimeTalentPoints(skillLevel);
+  // The sum of the unlocked nodes' costs, the same figure the unlock gate
+  // checks. A save that unlocked "3 pt" nodes for 1 under the old count can
+  // be over budget: it keeps its talents and shows 0, never a negative.
+  const spentPoints = spentCrimeTalentPoints(skill?.upgrades);
+  const remainingPoints = Math.max(0, availablePoints - spentPoints);
+  const unlockedCount = tree.nodes.filter((n) => skill?.upgrades?.includes(n.id)).length;
   const SkillIcon = SKILL_ICONS[skillId];
 
   const isNodeUnlocked = (id: string) => skill?.upgrades?.includes(id) || false;
@@ -255,7 +284,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                 {skillId.charAt(0).toUpperCase() + skillId.slice(1)} • Level {skillLevel}
               </Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" onPress={handleDismiss} style={styles.closeBtn} accessibilityLabel="Close">
+            <TouchableOpacity accessibilityRole="button" onPress={handleDismiss} style={styles.closeBtn} accessibilityLabel="Close" hitSlop={CLOSE_HIT_SLOP}>
               <X size={scale(18)} color="rgba(226, 232, 240, 0.7)" />
             </TouchableOpacity>
           </View>
@@ -273,7 +302,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statCell}>
-              <Text style={styles.statValue}>{spentPoints} / {tree.nodes.length}</Text>
+              <Text style={styles.statValue}>{unlockedCount} / {tree.nodes.length}</Text>
               <Text style={styles.statLabel}>unlocked</Text>
             </View>
           </View>
@@ -326,7 +355,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                         {node.name}
                       </Text>
                       <Text style={[styles.talentEffect, status === 'locked' && styles.talentEffectLocked, { color: status === 'locked' ? 'rgba(226, 232, 240, 0.35)' : accentPrimary }]}>
-                        {node.effect.replace(/\+(\d+)% .*/, '+$1%')}
+                        {`+${TALENT_SUCCESS_BONUS_PCT}%`}
                       </Text>
                     </View>
                     <Text
