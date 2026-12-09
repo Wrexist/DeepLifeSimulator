@@ -6113,3 +6113,14 @@ COMPUTED as well as where it is read, so the screens show what is applied.
 D9 turned out to be already withheld on the tick (the whole company slice is
 removed while jailed); the gate was moved into the contract function so every
 readout agrees - check the tick before trusting "still pays".
+
+
+## 2026-12-09 - swarm audit
+- A new module that reads AsyncStorage directly (to tell a read error from "absent") imported it at top
+  level. `__tests__/startup/lazyAsyncStorage` caught it only in the full suite, not in the agent's
+  targeted run. Rule: a native-module import is a startup-path change; run `__tests__/startup` for it.
+- Parallel agents on a 2-CPU box: serialize every jest/tsc through one `flock`, and always pass
+  `--forceExit` with a `timeout`. Provider/render tests leave timers; one jest without `--forceExit`
+  held the lock for 30 minutes.
+- "Refuse seeded items" for an achievement made it unearnable on 8 of 15 paths, because no purchase
+  record separates a seeded item from a bought one. Check that a fix leaves the goal reachable.

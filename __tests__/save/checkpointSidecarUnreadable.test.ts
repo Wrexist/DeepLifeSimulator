@@ -1,3 +1,4 @@
+/* eslint-disable import/first -- jest.mock must run before these imports */
 /**
  * SAVE-3: a sidecar that could not be READ is not an empty sidecar.
  *

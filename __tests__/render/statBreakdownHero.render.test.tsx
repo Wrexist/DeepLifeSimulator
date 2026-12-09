@@ -1,3 +1,4 @@
+/* eslint-disable import/first -- jest.mock must run before these imports */
 /**
  * VIS-10 / VIS-11: the vital breakdown modals.
  *

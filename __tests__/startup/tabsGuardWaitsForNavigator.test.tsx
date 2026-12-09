@@ -12,7 +12,7 @@ import { act } from 'react-test-renderer';
 
 const mockReplace = jest.fn();
 let mockReady = false;
-const mockListeners: Array<() => void> = [];
+const mockListeners: (() => void)[] = [];
 
 jest.mock('expo-router', () => {
   const ReactLocal = jest.requireActual('react');

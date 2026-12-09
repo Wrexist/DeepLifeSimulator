@@ -50,6 +50,9 @@
  * (see the session cache below), which also self-heals that state.
  */
 import type { GameState } from '@/contexts/game/types';
+import { safeSetItem, safeRemoveItem } from '@/utils/safeStorage';
+import { logger } from '@/utils/logger';
+
 // CLAUDE.md §4.6 / __tests__/startup/lazyAsyncStorage: never import the native
 // storage module at top level (iOS TurboModule init order). Lazily required.
 type AsyncStorageModule = typeof import('@react-native-async-storage/async-storage').default;
@@ -57,8 +60,6 @@ function getAsyncStorage(): AsyncStorageModule {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('@react-native-async-storage/async-storage').default as AsyncStorageModule;
 }
-import { safeSetItem, safeRemoveItem } from '@/utils/safeStorage';
-import { logger } from '@/utils/logger';
 
 type Checkpoints = NonNullable<GameState['checkpoints']>;
 

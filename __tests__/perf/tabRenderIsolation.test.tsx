@@ -25,7 +25,7 @@ function UIHandle() {
   return null;
 }
 
-const screens: Array<[string, React.ReactElement]> = [
+const screens: [string, React.ReactElement][] = [
   ['Work', <Work key="w" />],
   ['Market', <MarketScreenContent key="m" embedded />],
   ['Health', <HealthScreenContent key="h" embedded />],

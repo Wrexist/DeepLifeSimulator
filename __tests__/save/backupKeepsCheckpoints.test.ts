@@ -1,3 +1,4 @@
+/* eslint-disable import/first -- jest.mock must run before these imports */
 /**
  * SAVE-2: backups built from SLOT bytes keep the life's Time Machine checkpoints.
  *

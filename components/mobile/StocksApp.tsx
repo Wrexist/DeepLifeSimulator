@@ -127,9 +127,9 @@ export function formatSignedPct(frac: number, digits = 1): string {
  * the detail screen said "-$0" (PLAY-5).
  */
 export function portfolioWeekChangeFor(
-  holdings: ReadonlyArray<{ symbol: string; shares: number; currentPrice: number }>,
+  holdings: readonly { symbol: string; shares: number; currentPrice: number }[],
   lastWeekPrices: Record<string, { price: number } | undefined> | undefined,
-  orderHistory: ReadonlyArray<{ symbol: string; side: string; status: string; amount: number; filledPrice?: number; filledWeek?: number }>,
+  orderHistory: readonly { symbol: string; side: string; status: string; amount: number; filledPrice?: number; filledWeek?: number }[],
   weeksLived: number,
 ): number {
   // Shares and cost bought since the last tick, per symbol.

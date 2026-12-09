@@ -1,3 +1,12 @@
+# Swarm audit + fixes - 9 December 2026
+
+Owner: "audit everything, fix everything, bug test after". Branch `claude/swarm-audit-2026-12-09`. [Report](swarm-audit-2026-12-09.md).
+
+- [x] Baseline, 11 auditors (107 findings, 0 P0), 13 fix agents on disjoint files, full suite, independent review.
+- [x] Live ops unblocked (check:liveops / preflight green again).
+- [ ] Owner: MON-1 SKU restructure, MON-2, SOC-5, SOC-6, balance calls, native-build items - see the report's "Waiting on you".
+- [ ] Owner: bump `package.json` version + WHATS_NEW before the next TestFlight build.
+
 # Exploit sweep + ad system - 19 October 2026
 
 Owner: "look for exploits, and fix them all; improve the ad system and maximize ads like Block Blast". Branch `claude/exploits-ads-2026-10-18`, ships as 2.16.1 (v56). [Report](exploit-sweep-2026-10-19.md).

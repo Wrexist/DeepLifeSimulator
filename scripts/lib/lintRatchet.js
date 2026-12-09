@@ -182,7 +182,7 @@ const MAX_ERRORS = 0;
 // its own npm package) and the tree measured 701. Lowered per the ratchet rule.
 // 679 on 2026-10-17: the audit pass deleted dead modules and tightened the
 // files it touched; the tree measured 679. Lowered per the ratchet rule.
-const MAX_WARNINGS = 679;
+const MAX_WARNINGS = 664;
 
 /** Where the count should end up. Not enforced — stated, like COVERAGE_GOAL. */
 const WARNING_GOAL = 0;
