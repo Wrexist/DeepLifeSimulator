@@ -215,6 +215,13 @@ export default function SparkApp({ onBack }: SparkAppProps) {
           partnerName={matchBanner.profile.name}
           partnerFace={matchBanner.profile}
           playerPhoto={gameState.userProfile?.profilePhoto}
+          playerFace={{
+            source: gameState.userProfile ?? {},
+            // Same seed as the Profile tab, so it is the same face.
+            seed: gameState.userProfile?.name ?? gameState.userProfile?.displayName,
+            sex: gameState.userProfile?.gender,
+            age: gameState.date?.age,
+          }}
           onMessage={() => openChat(matchBanner.matchId)}
           onDismiss={() => setMatchBanner(null)}
         />

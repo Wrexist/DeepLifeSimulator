@@ -11,6 +11,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Flame, MessageCircle, X } from 'lucide-react-native';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import type { AvatarSource } from '@/lib/avatar/resolve';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
@@ -28,12 +29,18 @@ interface MatchBannerProps {
    */
   partnerFace?: { id: string; gender?: string; age?: number };
   playerPhoto?: string;
+  /**
+   * The player's own character. `userProfile.profilePhoto` is never set in
+   * play, so without this the player's side was a grey "Y" disc next to the
+   * match's real face (PLAY-9). Used whenever there is no photo.
+   */
+  playerFace?: { source: AvatarSource; seed?: string; sex?: string; age?: number };
   onMessage: () => void;
   onDismiss: () => void;
 }
 
 export default function MatchBanner({
-  visible, partnerName, partnerPhoto, partnerFace, playerPhoto, onMessage, onDismiss,
+  visible, partnerName, partnerPhoto, partnerFace, playerPhoto, playerFace, onMessage, onDismiss,
 }: MatchBannerProps) {
   const opacity = useRef(new Animated.Value(0)).current;
   const flameScale = useRef(new Animated.Value(1)).current;
@@ -83,8 +90,18 @@ export default function MatchBanner({
 
       <View style={styles.avatarsRow}>
         <View style={styles.avatarWrap}>
-          {/* R5-A: degrade to initial letter on load failure. */}
-          <ImageWithFallback uri={playerPhoto} fallback="Y" style={styles.avatar} />
+          {playerFace && !playerPhoto ? (
+            <CharacterAvatar
+              source={playerFace.source}
+              seed={playerFace.seed}
+              sex={playerFace.sex}
+              age={playerFace.age ?? 25}
+              size={AVATAR_SIZE}
+            />
+          ) : (
+            /* R5-A: degrade to initial letter on load failure. */
+            <ImageWithFallback uri={playerPhoto} fallback="Y" style={styles.avatar} />
+          )}
         </View>
 
         <Animated.View style={[styles.flameWrap, { transform: [{ scale: flameScale }] }]}>

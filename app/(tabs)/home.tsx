@@ -1,4 +1,4 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsivePadding, scale, responsiveBorderRadius } from '@/utils/scaling';
+import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsivePadding, scale, responsiveBorderRadius, getTabBarSafePadding } from '@/utils/scaling';
 import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -38,7 +38,9 @@ import WeekAheadCard from '@/components/WeekAheadCard';
 import AmbitionPickerCard from '@/components/AmbitionPickerCard';
 import ElderCard from '@/components/ElderCard';
 import GoalsCard from '@/components/GoalsCard';
-import { ContextualTip, useContextualTip, type ContextualTipType } from '@/components/ContextualTip';
+import { ContextualTip, LETHAL_TIPS, useContextualTip, type ContextualTipType } from '@/components/ContextualTip';
+import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
+import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import DiscoveryIndicator from '@/components/depth/DiscoveryIndicator';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import FadeInUp from '@/components/anim/FadeInUp';
@@ -125,6 +127,12 @@ function HomeScreenContent() {
       generationNumber: s?.generationNumber,
       // Keys the contextual-tip dismissals to this life (ContextualTip).
       lineageId: s?.lineageId,
+      // PLAY-1: the zero-week countdown and whether there is a home - the tip
+      // ladder ranks a vital at 0 first and names the room when there is none.
+      healthZeroWeeks: s?.healthZeroWeeks,
+      happinessZeroWeeks: s?.happinessZeroWeeks,
+      rental: s?.rental,
+      realEstate: s?.realEstate,
     }),
     shallowEqual
   ) as unknown as GameState;
@@ -181,8 +189,25 @@ function HomeScreenContent() {
     showCommunityReward && !blockingModalUp
   );
 
+  // Where the vitals are heading, flattened to primitives so this re-renders
+  // only when the answer changes (the recap's pattern). Feeds the early
+  // housing warning: a fresh life with nowhere to live slides to 0 happiness
+  // in ~15 weeks and used to hear about the $45 room only in its obituary.
+  const vitalOutlook = useGameSelector(
+    (s) => {
+      const d = projectWeeklyVitalDrift(s);
+      return {
+        homeless: computeHousingWellbeing(s).homeless,
+        healthDrift: d.health,
+        happinessDrift: d.happiness,
+      };
+    },
+    shallowEqual,
+  ) as { homeless: boolean; healthDrift: number; happinessDrift: number };
+
   // Contextual tips hook for showing help when player is stuck
-  const { activeTip, dismissTip } = useContextualTip(gameState);
+  const { activeTip, tipDetail, dismissTip } = useContextualTip(gameState, vitalOutlook);
+  const lethalTip = !!activeTip && LETHAL_TIPS.has(activeTip);
 
   // THE LEAD SLOT. Home's dominant element is chosen from player state, most
   // consequential first: a prestige the player can take now beats a crisis
@@ -190,11 +215,15 @@ function HomeScreenContent() {
   // the goal ladder (a vital in the CRITICAL band is not a goal, it is a countdown), and
   // otherwise the closest objective leads. Everything else on the feed is
   // tier 2 or lower and sits under `rhythm.major` of whitespace.
-  const lead: 'prestige' | 'tip' | 'goals' = prestigeAvailable
-    ? 'prestige'
-    : activeTip
-      ? 'tip'
-      : 'goals';
+  // A vital at 0 is the exception: that tip is a countdown to the end of the
+  // life, so it leads even over a prestige the player could take (PLAY-1).
+  const lead: 'prestige' | 'tip' | 'goals' = lethalTip
+    ? 'tip'
+    : prestigeAvailable
+      ? 'prestige'
+      : activeTip
+        ? 'tip'
+        : 'goals';
 
   // Every "how far into the game is this player" gate on this screen measures
   // weeks in THIS LIFE, never the raw `weeksLived`, which is seeded from the
@@ -688,7 +717,7 @@ function HomeScreenContent() {
       <ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={{
-          paddingBottom: scale(100) + insets.bottom,
+          paddingBottom: getTabBarSafePadding(insets.bottom),
           paddingTop: layoutSpace.xs,
           paddingHorizontal: responsivePadding.horizontal,
         }}
@@ -721,6 +750,7 @@ function HomeScreenContent() {
           {lead === 'tip' && activeTip && (
             <ContextualTip
               type={activeTip as ContextualTipType}
+              detail={tipDetail}
               onDismiss={() => dismissTip(activeTip)}
             />
           )}
@@ -743,6 +773,7 @@ function HomeScreenContent() {
         {lead !== 'tip' && activeTip && (
           <ContextualTip
             type={activeTip as ContextualTipType}
+            detail={tipDetail}
             onDismiss={() => dismissTip(activeTip)}
           />
         )}

@@ -125,6 +125,68 @@ export const PURCHASED_STATE_KEYS = [
 ] as const;
 
 /**
+ * The `settings` unlocks sold as their own NON-CONSUMABLE SKUs that also apply
+ * to a brand-new life in ANY slot, not only to the life they were bought in
+ * (MON-2 / jury D2).
+ *
+ * Prestige, heir and rewind already carry every `PURCHASED_SETTINGS_KEYS` flag
+ * from the outgoing life. A New Game in another slot has no outgoing life, so
+ * it was built from `initialGameState` and these came back `undefined`, while
+ * the copy says "Applies to all your cards, forever". They are recorded in a
+ * signed account-level envelope (IAPService `loadAccountUnlocks`) and applied
+ * by `buildNewGameState`.
+ *
+ * Only the four banking unlocks. The gold upgrades a CONSUMABLE pack grants
+ * are not here on purpose: they get a restorable successor SKU instead
+ * (`PERMANENT_UNLOCK_SUCCESSORS`, D1).
+ */
+export const ACCOUNT_UNLOCK_SETTINGS_KEYS = [
+  'premiumCreditCard',
+  'financialPlanning',
+  'businessBanking',
+  'privateBanking',
+] as const;
+
+export type AccountUnlockKey = (typeof ACCOUNT_UNLOCK_SETTINGS_KEYS)[number];
+
+const ACCOUNT_UNLOCK_KEY_SET: ReadonlySet<string> = new Set(ACCOUNT_UNLOCK_SETTINGS_KEYS);
+
+/** Keep only known account-unlock keys, de-duplicated. Anything else is dropped. */
+export function sanitizeAccountUnlocks(raw: unknown): AccountUnlockKey[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<AccountUnlockKey>();
+  for (const value of raw) {
+    if (typeof value === 'string' && ACCOUNT_UNLOCK_KEY_SET.has(value)) {
+      out.add(value as AccountUnlockKey);
+    }
+  }
+  return [...out];
+}
+
+/** The account unlocks a product config grants (its banking flags). */
+export function accountUnlocksGrantedBy(config: unknown): AccountUnlockKey[] {
+  if (!config || typeof config !== 'object') return [];
+  const rec = config as Record<string, unknown>;
+  return ACCOUNT_UNLOCK_SETTINGS_KEYS.filter((key) => rec[key] === true);
+}
+
+/**
+ * Write the account unlocks onto a freshly built new-life state. Clones
+ * `settings` rather than writing through: a new game's `settings` can still be
+ * `initialGameState.settings` itself (the builder spreads the template), and
+ * writing into it would stamp one player's purchase onto every later new game.
+ * Only ever sets `true`; never clears a flag the state already has.
+ */
+export function applyAccountUnlocksToNewLife<T extends { settings?: unknown }>(state: T, unlocks: readonly string[]): T {
+  const keys = sanitizeAccountUnlocks(unlocks);
+  if (keys.length === 0) return state;
+  const settings = { ...((state.settings ?? {}) as Record<string, unknown>) };
+  for (const key of keys) settings[key] = true;
+  (state as { settings?: unknown }).settings = settings;
+  return state;
+}
+
+/**
  * Copy every account-level entitlement (and the player's device preferences,
  * `USER_PREFERENCE_SETTINGS_KEYS`) from the outgoing life onto a freshly
  * built state. Call from EVERY state builder that starts from

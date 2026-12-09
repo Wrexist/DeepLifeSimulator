@@ -1,15 +1,11 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
-import { uiPalette, accent as themeAccent } from '@/lib/config/theme';
+import { actionColors, colors, uiPalette, withAlpha, accent as themeAccent } from '@/lib/config/theme';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { Check, Heart } from 'lucide-react-native';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 // Aliased: this component's own prop is called `accent` (vitality / diet).
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
-
-// expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
-const LinearGradient = Gradient;
 
 export type HealthStat = 'health' | 'happiness' | 'energy' | 'fitness';
 
@@ -48,17 +44,10 @@ interface HealthCardProps {
 // button read as "delete", and a free activity's price was painted like a
 // failure - and 'diet' used the success green, which then also meant
 // "selected". Red is danger, green is a gain; neither is a button.
-const ACCENT: Record<HealthAccent, { reward: string; button: [string, string, string]; disabled: [string, string] }> = {
-  vitality: {
-    reward: uiPalette.line,
-    button: [uiPalette.blue, '#3B82F6', '#1D4ED8'],
-    disabled: [uiPalette.surface, uiPalette.navy],
-  },
-  diet: {
-    reward: uiPalette.line,
-    button: [uiPalette.blue, '#3B82F6', '#1D4ED8'],
-    disabled: [uiPalette.surface, uiPalette.navy],
-  },
+// `tint` is the tonal button's label/check colour - the brand accent.
+const ACCENT: Record<HealthAccent, { reward: string; tint: string }> = {
+  vitality: { reward: uiPalette.line, tint: colors.palette.primaryLight },
+  diet: { reward: uiPalette.line, tint: colors.palette.primaryLight },
 };
 
 // Identity from the one source (red heart, amber face, blue bolt) - these
@@ -86,9 +75,6 @@ export default function HealthCard({
   emphasis = 'secondary',
 }: HealthCardProps) {
   const palette = ACCENT[accent];
-  const buttonGradient: [string, string, ...string[]] = locked
-    ? [palette.disabled[0], palette.disabled[1]]
-    : [palette.button[0], palette.button[1], palette.button[2]];
 
   // "Alive" entrance for the feedback toast.
   const feedbackAnim = useRef(new Animated.Value(0)).current;
@@ -184,17 +170,12 @@ export default function HealthCard({
           style={styles.buttonWrap}
         >
           {emphasis === 'primary' && !locked && !active ? (
-            <LinearGradient
-              colors={buttonGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.button}
-            >
+            <View style={[styles.button, styles.buttonPrimary]}>
               <Text style={styles.buttonText}>{buttonText}</Text>
-            </LinearGradient>
+            </View>
           ) : (
             <View style={[styles.button, styles.buttonTonal, locked && styles.buttonTonalLocked]}>
-              {active ? <Check size={scale(14)} color={palette.button[0]} style={{ marginRight: layoutSpace.xs }} /> : null}
+              {active ? <Check size={scale(14)} color={palette.tint} style={{ marginRight: layoutSpace.xs }} /> : null}
               <Text style={[styles.buttonText, styles.buttonTextTonal, locked && styles.buttonTextLocked]}>{buttonText}</Text>
             </View>
           )}
@@ -338,29 +319,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: layoutSpace.compact,
   },
+  // VIS-12: one action language with the rest of the app - a flat brand fill
+  // for the lead action, a brand-tinted tonal button for the list, both in
+  // sentence case ("Do it", not an all-caps "DO IT").
+  buttonPrimary: {
+    backgroundColor: actionColors.primary,
+    borderRadius: responsiveBorderRadius.sm,
+  },
   buttonTonal: {
-    backgroundColor: 'rgba(96, 165, 250, 0.14)',
+    backgroundColor: withAlpha(colors.palette.primary, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(96, 165, 250, 0.35)',
+    borderColor: withAlpha(colors.palette.primary, 0.35),
     borderRadius: responsiveBorderRadius.sm,
   },
   buttonTonalLocked: {
-    backgroundColor: 'rgba(148, 163, 184, 0.08)',
-    borderColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: colors.dark.surfaceInset,
+    borderColor: colors.dark.border,
   },
   buttonTextTonal: {
-    color: '#93C5FD',
-    fontWeight: '600',
+    color: colors.palette.primaryLight,
   },
   buttonText: {
-    fontSize: fontScale(14),
-    fontWeight: '700',
+    fontSize: fontScale(15),
+    fontWeight: '600',
     color: uiPalette.white,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   buttonTextLocked: {
-    color: 'rgba(226, 232, 240, 0.5)',
+    color: colors.dark.textMuted,
   },
   feedback: {
     alignSelf: 'center',

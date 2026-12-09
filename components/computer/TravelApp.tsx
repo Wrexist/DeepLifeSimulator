@@ -79,6 +79,7 @@ import {
   travelTo,
   returnFromTrip,
   purchasePassport,
+  passportPurchasePrice,
   investInBusinessOpportunity,
   doTravelActivity,
   TripReturnResult,
@@ -242,6 +243,8 @@ export default function TravelApp({ onBack }: TravelAppProps) {
 
   const passportItem = gameState.items?.find((i) => i.id === 'passport');
   const ownsPassport = !!(travel.passportOwned || passportItem?.owned);
+  // ECON-1: the figure purchasePassport charges (inflation, prestige, mindset).
+  const passportPrice = passportPurchasePrice(gameState);
 
   const mods = useMemo(() => transportationMods(gameState), [gameState]);
   const activeVehicle = (gameState.vehicles || []).find((v) => v.id === gameState.activeVehicleId);
@@ -295,7 +298,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
   }, [currentTrip, gameState, setGameState, saveGame]);
 
   const handlePassport = useCallback(() => {
-    gameAlert('Purchase passport?', 'Costs $500 and unlocks international destinations.', [
+    gameAlert('Purchase passport?', `Costs ${formatMoney(passportPrice)} and unlocks international destinations.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Buy',
@@ -306,7 +309,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         },
       },
     ]);
-  }, [gameState, setGameState, saveGame]);
+  }, [gameState, setGameState, saveGame, passportPrice]);
 
   const handleInvest = useCallback(
     (opportunityId: string) => {
@@ -572,7 +575,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           onPress={handlePassport}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Purchase passport for $500"
+          accessibilityLabel={`Purchase passport for ${formatMoney(passportPrice)}`}
           style={[getGlassCard(darkMode, 6), styles.passportCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           <View style={[getGlassIconContainer(darkMode, 44), { backgroundColor: withAlpha(IDENTITY, 0.15), borderColor: withAlpha(IDENTITY, 0.3), borderWidth: 1 }]}>
@@ -580,7 +583,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.passportTitle, { color: theme.text }]}>Buy a passport</Text>
-            <Text style={[styles.passportSub, { color: theme.textSecondary }]}>$500 for a passport · international destinations</Text>
+            <Text style={[styles.passportSub, { color: theme.textSecondary }]}>{formatMoney(passportPrice)} for a passport · international destinations</Text>
           </View>
           <View style={[styles.passportBadge, { backgroundColor: IDENTITY }]}>
             <Sparkles size={scale(14)} color="white" />

@@ -19,6 +19,13 @@ export interface WeeklyChallengeObjective {
  description: string;
  target: number;
  checkCurrent: (state: GameState) => number;
+ /**
+  * Can this objective still be met within `weeks` game weeks from `state`?
+  * Absent = always feasible. Only hard gates declare one (an age, or a target
+  * an order of magnitude beyond what the life holds), so the rotation stops
+  * offering cards nobody can finish in their window (PLAY-8).
+  */
+ feasibleWithin?: (state: GameState, weeks: number) => boolean;
 }
 
 export interface WeeklyChallengeDefinition {
@@ -43,6 +50,25 @@ export interface WeeklyChallengeDefinition {
  * call `netWorth` directly.
  */
 
+/**
+ * A hard age gate: reachable only if the character is that old by the end of
+ * the window. "Reach age 60+" was offered to 20-year-olds with 4 weeks left.
+ */
+const reachesAgeWithin = (minAge: number) => (s: GameState, weeks: number): boolean =>
+ Math.floor((s.date?.age ?? 18) + weeks / 52) >= minAge;
+
+/**
+ * How far a wealth target may sit above what the life is worth and still be a
+ * challenge rather than a dead card (PLAY-8: $100K cash at $4.7K net worth).
+ */
+export const FEASIBLE_WEALTH_MULTIPLE = 10;
+
+const wealthWithinReach = (target: number) => (s: GameState): boolean =>
+ Math.max(0, netWorth(s)) * FEASIBLE_WEALTH_MULTIPLE >= target;
+
+const followersWithinReach = (target: number) => (s: GameState): boolean =>
+ Math.max(0, s.socialMedia?.followers ?? 0) * FEASIBLE_WEALTH_MULTIPLE >= target;
+
 export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  {
  id: 'wc_monopoly',
@@ -63,6 +89,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have $500K+ net worth',
  target: 1,
  checkCurrent: (s) => (netWorth(s) >= 500_000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(500_000),
  },
  {
  id: 'married',
@@ -207,6 +234,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have $1M+ net worth',
  target: 1,
  checkCurrent: (s) => (netWorth(s) >= 1_000_000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(1_000_000),
  },
  {
  id: 'employees_10',
@@ -269,6 +297,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have $50K+ cash',
  target: 1,
  checkCurrent: (s) => ((s.stats?.money ?? 0) >= 50000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(50_000),
  },
  {
  id: 'fitness_50',
@@ -300,6 +329,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have $250K+ net worth',
  target: 1,
  checkCurrent: (s) => (netWorth(s) >= 250_000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(250_000),
  },
  {
  id: 'property_1',
@@ -358,12 +388,14 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Reach age 60+',
  target: 1,
  checkCurrent: (s) => (Math.floor(s.date?.age ?? 18) >= 60 ? 1 : 0),
+ feasibleWithin: reachesAgeWithin(60),
  },
  {
  id: 'net_worth_100k',
  description: 'Have $100K+ net worth',
  target: 1,
  checkCurrent: (s) => (netWorth(s) >= 100_000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(100_000),
  },
  {
  id: 'all_stats_50',
@@ -401,6 +433,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have 50K+ social followers',
  target: 1,
  checkCurrent: (s) => ((s.socialMedia?.followers ?? 0) >= 50000 ? 1 : 0),
+ feasibleWithin: followersWithinReach(50_000),
  },
  {
  id: 'posts_20',
@@ -419,6 +452,7 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  description: 'Have $100K+ cash',
  target: 1,
  checkCurrent: (s) => ((s.stats?.money ?? 0) >= 100000 ? 1 : 0),
+ feasibleWithin: wealthWithinReach(100_000),
  },
  ],
  },
@@ -508,6 +542,18 @@ export function evaluateChallengeProgress(
  completed: current >= obj.target,
  };
  });
+}
+
+/**
+ * Can every objective not yet met still be met within one rotation window?
+ * Objectives without a `feasibleWithin` gate always can (PLAY-8).
+ */
+export function isChallengeFeasible(challengeId: string, state: GameState): boolean {
+ const def = getWeeklyChallengeDefinition(challengeId);
+ if (!def) return false;
+ return def.objectives.every(
+  (obj) => obj.checkCurrent(state) >= obj.target || !obj.feasibleWithin || obj.feasibleWithin(state, ROTATION_GAME_WEEKS),
+ );
 }
 
 /**
@@ -612,17 +658,40 @@ export function getOrRotateWeeklyChallenge(
  );
  const startIndex = scheduledIndex >= 0 ? scheduledIndex : 0;
 
+ // The walk also skips challenges that cannot be finished in the window
+ // (PLAY-8): "Reach age 60+" for a 20-year-old, $100K cash at $4.7K. Order of
+ // preference: still open AND feasible > still open (only if nothing open is
+ // feasible) > everything already met (the pre-claimed case below).
  let challengeId = WEEKLY_CHALLENGES[startIndex].id;
  let progressResult = evaluateChallengeProgress(challengeId, state);
  let allAlreadyMet = progressResult.length > 0 && progressResult.every((p) => p.completed);
+ let openFallback: { id: string; progress: ReturnType<typeof evaluateChallengeProgress> } | null = null;
+ let found = !allAlreadyMet && isChallengeFeasible(challengeId, state);
+ if (!allAlreadyMet && !found) openFallback = { id: challengeId, progress: progressResult };
 
- for (let step = 1; allAlreadyMet && step < WEEKLY_CHALLENGES.length; step++) {
+ for (let step = 1; !found && step < WEEKLY_CHALLENGES.length; step++) {
  const candidateId = WEEKLY_CHALLENGES[(startIndex + step) % WEEKLY_CHALLENGES.length].id;
  const candidateProgress = evaluateChallengeProgress(candidateId, state);
  if (candidateProgress.length === 0) continue;
+ const candidateMet = candidateProgress.every((p) => p.completed);
+ if (!candidateMet && isChallengeFeasible(candidateId, state)) {
  challengeId = candidateId;
  progressResult = candidateProgress;
- allAlreadyMet = candidateProgress.every((p) => p.completed);
+ allAlreadyMet = false;
+ found = true;
+ } else if (!candidateMet) {
+ openFallback = openFallback ?? { id: candidateId, progress: candidateProgress };
+ } else if (allAlreadyMet) {
+ // Nothing open seen yet: track the walk as before, so a player who has
+ // outgrown the whole pool still lands where the old walk landed.
+ challengeId = candidateId;
+ progressResult = candidateProgress;
+ }
+ }
+ if (!found && openFallback) {
+ challengeId = openFallback.id;
+ progressResult = openFallback.progress;
+ allAlreadyMet = false;
  }
 
  const def = getWeeklyChallengeDefinition(challengeId);

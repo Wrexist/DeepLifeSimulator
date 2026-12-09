@@ -8,9 +8,15 @@ import { uiPalette } from '@/lib/config/theme';
  * the game tick (applySubscriptionsForWeek); it lapses if the player can't afford
  * a renewal. When already subscribed the modal shows the active state and a
  * Cancel control.
+ *
+ * The exception is a plan that came with a DeepLife+ STORE subscription. That
+ * one is billed by the App Store / Google Play and re-granted by the
+ * subscription reconciler while the store subscription is active, so an
+ * in-game cancel neither stuck nor stopped the real billing (review N2). For
+ * it the modal says where it is really managed and offers no Cancel.
  */
 import React, { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check, Crown } from 'lucide-react-native';
 import BaseModal from '@/components/ui/BaseModal';
 import Chip from '@/components/ui/Chip';
@@ -23,9 +29,13 @@ import {
   VERIFIED_PRO_ANNUAL_PRICE,
 } from '@/lib/social/socialMedia';
 import { subscribeVerifiedPro, cancelVerifiedPro, verifiedProEndsWeek } from '@/contexts/game/actions/PulseActions';
+import { isStoreGrantedVerifiedPro } from '@/contexts/game/actions/SubscriptionActions';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { gameAlert } from '@/utils/gameAlert';
+
+/** Where a store-granted plan is really cancelled. */
+const STORE_SETTINGS_NAME = Platform.OS === 'android' ? 'Google Play' : 'App Store';
 
 /**
  * F7. "No ads in feed - Cleaner browsing experience" used to sit in this list.
@@ -65,6 +75,7 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
   // D15: a cancelled annual plan keeps its perks until the prepaid term ends.
   const endsWeek = verifiedProEndsWeek(verifiedPro);
   const weeksLeft = endsWeek !== null ? Math.max(0, endsWeek - (gameState.weeksLived ?? 0)) : 0;
+  const isStoreGranted = isActive && isStoreGrantedVerifiedPro(verifiedPro);
   const isAnnualActive = isActive && verifiedPro?.plan === 'annual'
     && typeof verifiedPro.paidThroughWeek === 'number' && verifiedPro.paidThroughWeek > (gameState.weeksLived ?? 0);
 
@@ -118,7 +129,9 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
       footer={
         <Text style={[styles.legal, { color: theme.textMuted }]}>
           {isActive
-            ? endsWeek !== null
+            ? isStoreGranted
+              ? `Included with your DeepLife+ subscription. To cancel, manage the subscription in your ${STORE_SETTINGS_NAME} settings - Verified Pro ends with it.`
+              : endsWeek !== null
               ? `Cancelled - your perks stay for ${weeksLeft} more week${weeksLeft === 1 ? '' : 's'}, then the plan ends without renewing.`
               : verifiedPro?.plan === 'annual'
               ? 'Prepaid for 52 weeks. After the term it renews weekly from your in-game cash; lapses if you run out of money.'
@@ -150,14 +163,16 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
           <View style={styles.activeRow}>
             <Chip label="Active" tint={PULSE_COLORS.accent} size="md" />
             <Text style={[styles.activeInfo, { color: theme.text }]}>
-              {endsWeek !== null
+              {isStoreGranted
+                ? 'Included with DeepLife+'
+                : endsWeek !== null
                 ? `Cancelled · ends in ${weeksLeft} week${weeksLeft === 1 ? '' : 's'}`
                 : verifiedPro?.plan === 'annual'
                 ? `Prepaid annual plan · then $${VERIFIED_PRO_WEEKLY_PRICE}/week`
                 : `$${VERIFIED_PRO_WEEKLY_PRICE}/week · auto-renews from your cash`}
             </Text>
           </View>
-          {endsWeek === null ? (
+          {endsWeek === null && !isStoreGranted ? (
           <Pressable
             onPress={handleCancel}
             accessibilityRole="button"

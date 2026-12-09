@@ -652,7 +652,7 @@ export const initialGameState: GameState = {
       failurePenalty: 15,
       criminalXpGain: 25,
       requiresWeeks: 3,
-      risk: 'Failure adds 3 weeks to your sentence and increases wanted level.',
+      risk: 'Failure adds 3 weeks to your sentence and costs 10 health and 15 happiness. Success makes you a fugitive (+5 wanted level).',
     },
     {
       id: 'parole_hearing',
@@ -674,7 +674,7 @@ export const initialGameState: GameState = {
       successRate: 0.6,
       failurePenalty: 10,
       criminalXpGain: 15,
-      risk: 'Getting caught means solitary confinement and added sentence time.',
+      risk: 'Getting caught adds 1 week to your sentence and costs 10 happiness.',
     },
     // ─── Phase 3 additions: Cellmate & rehabilitation ─────────────
     {
@@ -703,7 +703,7 @@ export const initialGameState: GameState = {
       happinessGain: -5,
       criminalXpGain: 20,
       failurePenalty: 15,
-      risk: 'Rejected by the gang - you lose respect and face consequences.',
+      risk: 'If the gang turns you away, you lose 15 happiness.',
     },
     {
       id: 'prison_cooking',

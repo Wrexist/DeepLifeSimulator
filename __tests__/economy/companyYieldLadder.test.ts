@@ -8,7 +8,9 @@
  * never a strictly worse buy), and the top rung still pays a real return.
  */
 import { COMPANY_FOUNDING_COST, COMPANY_STARTING_INCOME } from '@/contexts/game/companyUpgradeCatalog';
-import { createCompany } from '@/contexts/game/company';
+// The live founding path (the legacy company.ts copy is deleted, jury D10-L3).
+import { createCompany } from '@/contexts/game/actions/CompanyActions';
+import { updateMoney } from '@/contexts/game/actions/MoneyActions';
 import { createTestGameState } from '../helpers/createTestGameState';
 
 const ladder = Object.entries(COMPANY_FOUNDING_COST)
@@ -57,8 +59,7 @@ describe('company yield ladder (ECO-10)', () => {
     const setState = ((u: unknown) => {
       state = typeof u === 'function' ? (u as (p: typeof state) => typeof state)(state) : (u as typeof state);
     }) as Parameters<typeof createCompany>[1];
-    const result = createCompany(state, setState, 'bank');
-    expect(result.message).toBeUndefined();
+    const result = createCompany(state, setState, 'bank', { updateMoney });
     expect(result.success).toBe(true);
     expect(before - state.stats.money).toBe(400_000);
   });

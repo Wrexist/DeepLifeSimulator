@@ -10,6 +10,7 @@ import {
 import { netWorth } from '@/lib/progress/achievements';
 import { vaultItemIds } from '@/lib/dynasty/state';
 import { capLegacyBonuses } from './legacyBonuses';
+import { characterName } from '@/utils/characterName';
 
 export interface InheritanceSummary {
   totalNetWorth: number;
@@ -138,10 +139,8 @@ export function computeInheritance(state: GameState): InheritanceSummary {
   // Generate Memories from this life
   const generatedMemories: Memory[] = [];
   const generation = state.generationNumber ?? 1;
-  // BUGFIX: state.userProfile may be undefined on legacy/corrupt saves — direct
-  // access crashed the inheritance flow.
-  const userProfile = state.userProfile ?? ({} as Partial<GameState['userProfile']>);
-  const ancestorName = userProfile.name || `${userProfile.firstName ?? 'Unknown'} ${userProfile.lastName ?? 'Heir'}`;
+  // VIS-2: the character's name, not the default Pulse handle ('Player').
+  const ancestorName = characterName(state) || 'Unknown Heir';
 
   // 1. Wealth Memory
   if (totalNetWorth > 1_000_000) {

@@ -1,194 +1,16 @@
 // cspell:words realestate fintech
 import { getInflatedPrice } from '@/lib/economy/inflation';
 import { companyOwnerShare } from '@/lib/economy/passiveIncome';
-import { COMPANY_UPGRADES, COMPANY_UPGRADE_COST_MULTIPLIER, COMPANY_STARTING_INCOME, COMPANY_FOUNDING_COST } from './companyUpgradeCatalog';
-import { hasEarlyCompanyAccess } from '@/lib/prestige/applyUnlocks';
+import { COMPANY_UPGRADES, COMPANY_UPGRADE_COST_MULTIPLIER, COMPANY_FOUNDING_COST } from './companyUpgradeCatalog';
 import { logger } from '@/utils/logger';
 import { applyMoneyDelta } from './actions/MoneyActions';
-import type { GameState, Company, CompanyUpgrade } from './types';
+import type { GameState, Company, Warehouse } from './types';
 import type { Dispatch, SetStateAction } from 'react';
 
-export function createCompany(
-  gameState: GameState,
-  setGameState: Dispatch<SetStateAction<GameState>>,
-  companyType: string
-): { success: boolean; message?: string; companyId?: string } {
-  // Ensure companyType is a string
-  if (typeof companyType !== 'string') {
-    logger.error('createCompany: companyType must be a string, received:', { type: typeof companyType, value: companyType });
-    return { success: false, message: 'Invalid company type' };
-  }
-  const companyCosts = COMPANY_FOUNDING_COST;
-
-  // Validate companyType against allowed types
-  const validTypes = Object.keys(companyCosts);
-  if (!validTypes.includes(companyType)) {
-    logger.error('createCompany: invalid companyType:', { companyType, validTypes });
-    return { success: false, message: `Invalid company type: ${companyType}` };
-  }
-
-  const baseCost = companyCosts[companyType as keyof typeof companyCosts];
-  const cost = getInflatedPrice(baseCost, gameState.economy.priceIndex);
-  if (gameState.stats.money < cost) {
-    return { success: false, message: 'Not enough money' };
-  }
-  if ((gameState.companies || []).find(c => c.id === companyType)) {
-    return { success: false, message: 'You already own this company type' };
-  }
-
-  const unlockedBonuses = gameState.prestige?.unlockedBonuses || [];
-  const hasEarlyAccess = hasEarlyCompanyAccess(unlockedBonuses);
-  
-  const hasEntrepreneurshipEducation = (gameState.educations || []).find(
-    e => e.id === 'entrepreneurship'
-  )?.completed;
-  if (!hasEarlyAccess && !hasEntrepreneurshipEducation) {
-    return { success: false, message: 'You need to complete Entrepreneurship Course first! (Or unlock Early Company Access prestige bonus)' };
-  }
-
-  const companyUpgrades = COMPANY_UPGRADES;
-
-  const workerConfigs = {
-    factory: { salary: 500 },
-    ai: { salary: 2000 },
-    restaurant: { salary: 400 },
-    realestate: { salary: 1500 },
-    bank: { salary: 5000 },
-  } as const;
-
-  const workerConfig = workerConfigs[companyType as keyof typeof workerConfigs];
-
-  // Industry-varied starting income - kept consistent with the canonical
-  // CompanyActions.createCompany (see COMPANY_STARTING_INCOME docs).
-  const startingIncome = COMPANY_STARTING_INCOME[companyType] ?? 2000;
-
-  const newCompany: Company = {
-    id: companyType,
-    name: `My ${companyType.charAt(0).toUpperCase() + companyType.slice(1)}`,
-    type: companyType as Company['type'],
-    weeklyIncome: startingIncome,
-    baseWeeklyIncome: startingIncome,
-    upgrades: companyUpgrades[companyType] || [],
-    employees: 0,
-    workerSalary: workerConfig.salary,
-    workerMultiplier: 1.1,
-    marketingLevel: 1,
-    miners: {},
-    warehouseLevel: 0, // Start with 10 slots (0 level = 10 slots)
-  };
-
-  setGameState(prev => ({
-    ...prev,
-    // The founding week (v56): an IPO needs IPO_MIN_WEEKS_OWNED of it.
-    companies: [...(prev.companies || []), { ...newCompany, foundedWeek: prev.weeksLived ?? 0 }],
-    company: prev.company ?? { ...newCompany, foundedWeek: prev.weeksLived ?? 0 },
-    // Mirror into lifetimeStatistics (trackNewCompany was never called).
-    lifetimeStatistics: prev.lifetimeStatistics
-      ? {
-          ...prev.lifetimeStatistics,
-          totalCompaniesOwned: (prev.lifetimeStatistics.totalCompaniesOwned ?? 0) + 1,
-        }
-      : prev.lifetimeStatistics,
-    stats: {
-      ...prev.stats,
-      money: prev.stats.money - cost,
-    },
-  }));
-  return { success: true, companyId: newCompany.id };
-}
-
-export function buyCompanyUpgrade(
-  gameState: GameState,
-  setGameState: Dispatch<SetStateAction<GameState>>,
-  upgradeId: string,
-  companyId?: string
-): void {
-  const targetId = companyId || gameState.company?.id;
-  if (!targetId) return;
-
-  const companyIndex = (gameState.companies || []).findIndex(c => c.id === targetId);
-  if (companyIndex === -1) return;
-
-  // Get the company's available upgrades
-  const company = (gameState.companies || []).find(c => c.id === targetId);
-  if (!company) return;
-  
-  const companyType = company.type;
-  
-  // Define company upgrades locally
-  const companyUpgrades = COMPANY_UPGRADES;
-  
-  const availableUpgrades = companyUpgrades[companyType] || [];
-  const upgradeDefinition = availableUpgrades.find((u: { id: string }) => u.id === upgradeId);
-  if (!upgradeDefinition) return;
-
-  setGameState(prev => {
-    const companies = [...prev.companies];
-    const company = companies[companyIndex];
-    
-    // Find existing upgrade or create new one
-    let existingUpgrade = company.upgrades.find(u => u.id === upgradeId);
-    const currentLevel = existingUpgrade?.level || 0;
-    
-    if (currentLevel >= upgradeDefinition.maxLevel) return prev;
-
-    // ECONOMY FIX: Add diminishing returns to upgrade ROI
-    // Higher upgrade levels have reduced income bonus efficiency
-    // Level 1: 100% bonus, Level 2: 90% bonus, Level 3: 80% bonus, etc.
-    const levelPenalty = currentLevel * 0.1; // 10% reduction per level
-    const bonusEfficiency = Math.max(0.5, 1 - levelPenalty); // Minimum 50% efficiency
-    
-    // Calculate cost based on current level (using a simple multiplier for now)
-    const costMultiplier = COMPANY_UPGRADE_COST_MULTIPLIER; // shared catalog constant
-    const nextLevelCost = currentLevel === 0 
-      ? upgradeDefinition.cost 
-      : Math.round(upgradeDefinition.cost * Math.pow(costMultiplier, currentLevel));
-    
-    // Business Banking IAP: 15% off all company upgrade purchases.
-    const businessBankingDiscount = prev.settings?.businessBanking ? 0.15 : 0;
-    const cost = Math.round(getInflatedPrice(nextLevelCost, prev.economy.priceIndex) * (1 - businessBankingDiscount));
-    if (prev.stats.money < cost) return prev;
-
-    // Calculate bonus for this level with diminishing returns
-    const baseBonus = upgradeDefinition.weeklyIncomeBonus;
-    const bonus = Math.round(baseBonus * bonusEfficiency);
-
-    // Update or add the upgrade
-    const updatedUpgrades = existingUpgrade 
-      ? company.upgrades.map(u => u.id === upgradeId ? { ...u, level: u.level + 1 } : u)
-      : [...company.upgrades, { id: upgradeId, level: 1, maxLevel: upgradeDefinition.maxLevel }];
-
-    // ECONOMY FIX: Apply diminishing returns when calculating income with upgrades
-    const employeeCount = company.employees;
-    let incomeMultiplier: number;
-    if (employeeCount <= 5) {
-      incomeMultiplier = Math.pow(company.workerMultiplier, employeeCount);
-    } else if (employeeCount <= 10) {
-      incomeMultiplier = Math.pow(company.workerMultiplier, 5) * Math.pow(1.05, employeeCount - 5);
-    } else if (employeeCount <= 20) {
-      incomeMultiplier = Math.pow(company.workerMultiplier, 5) * Math.pow(1.05, 5) * Math.pow(1.02, employeeCount - 10);
-    } else {
-      incomeMultiplier = Math.pow(company.workerMultiplier, 5) * Math.pow(1.05, 5) * Math.pow(1.02, 10) * Math.pow(1.01, employeeCount - 20);
-    }
-    
-    const updated: Company = {
-      ...company,
-      baseWeeklyIncome: company.baseWeeklyIncome + bonus,
-      weeklyIncome: Math.round(
-        (company.baseWeeklyIncome + bonus) * incomeMultiplier
-      ),
-      upgrades: updatedUpgrades as CompanyUpgrade[],
-    };
-    companies[companyIndex] = updated;
-
-    return {
-      ...prev,
-      stats: { ...prev.stats, money: prev.stats.money - cost },
-      companies,
-      company: prev.company?.id === targetId ? updated : prev.company,
-    };
-  });
-}
+// ECON-7 / jury D10-L3 (2026-12-09): the legacy `createCompany` and
+// `buyCompanyUpgrade` that lived here had no UI caller - screens use the
+// resolvers in `./actions/CompanyActions` - and are deleted so the duplicate
+// money paths cannot be wired up again by accident.
 
 /**
  * Hard headcount cap per company. Matches the diminishing-returns table
@@ -461,9 +283,16 @@ export function resolveBuyMiner(
   minerName: string,
   cost: number
 ): { state: GameState; success: boolean; message: string } {
-  if (!state.warehouse) {
-    return { state, success: false, message: 'You need a warehouse to buy miners' };
-  }
+  // ECON-6 / jury D8 (2026-12-09): ONE rule set for buying a rig - the one the
+  // shipped Buy button has always applied. There is no warehouse to buy first
+  // (a player's first rig creates the default one) and no capacity cap. This
+  // resolver used to require a $50k warehouse and cap the fleet at
+  // `10 + (level-1)*5`, but the warehouse buy and upgrade were reachable only
+  // from the dev TestRunner, so routing the button through those rules would
+  // have broken every new rig purchase and frozen existing fleets above 55.
+  // The half-wired warehouse purchase / upgrade / capacity code is deleted, and
+  // BitcoinMiningApp commits through this function.
+  const warehouse: Warehouse = state.warehouse ?? { level: 1, miners: {}, selectedCrypto: 'btc' };
 
   const currentMoney = typeof state.stats.money === 'number' && isFinite(state.stats.money) && state.stats.money >= 0
     ? state.stats.money
@@ -471,14 +300,6 @@ export function resolveBuyMiner(
 
   if (currentMoney < cost) {
     return { state, success: false, message: 'Not enough money' };
-  }
-
-  // Check warehouse capacity
-  const currentMiners = Object.values(state.warehouse.miners).reduce((sum, count) => sum + count, 0);
-  const maxCapacity = 10 + (state.warehouse.level - 1) * 5;
-
-  if (currentMiners >= maxCapacity) {
-    return { state, success: false, message: 'Warehouse is full! Upgrade your warehouse to store more miners.' };
   }
 
   // Charge and grant in one step (§4.4). `applyMoneyDelta` re-checks
@@ -493,8 +314,8 @@ export function resolveBuyMiner(
   // rig joins it as a count-weighted average. Writing 100 here repaired every
   // worn unit of the tier for the price of one more, which has mattered since
   // durability started to scale yield (`minerDurabilityYieldFactor`).
-  const ownedBefore = state.warehouse.miners[minerId] || 0;
-  const durabilityAfter = minerDurabilityAfterBuy(state.warehouse, minerId);
+  const ownedBefore = warehouse.miners?.[minerId] || 0;
+  const durabilityAfter = minerDurabilityAfterBuy(warehouse, minerId);
 
   return {
     success: true,
@@ -503,13 +324,13 @@ export function resolveBuyMiner(
       ...state,
       ...spend,
       warehouse: {
-        ...state.warehouse,
+        ...warehouse,
         miners: {
-          ...state.warehouse.miners,
+          ...warehouse.miners,
           [minerId]: ownedBefore + 1,
         },
         minerDurability: {
-          ...state.warehouse.minerDurability,
+          ...warehouse.minerDurability,
           [minerId]: durabilityAfter,
         },
       },
@@ -544,136 +365,6 @@ export function buyMiner(
   // re-validated inside the updater, so two taps in one batch cannot both buy.
   const preview = resolveBuyMiner(gameState, minerId, minerName, cost);
   setGameState(prev => resolveBuyMiner(prev, minerId, minerName, cost).state);
-  return { success: preview.success, message: preview.message };
-}
-
-/**
- * Buy a warehouse (required for mining operations)
- */
-/**
- * The whole of `buyWarehouse`, as a PURE function of the state it is given -
- * same WP-A fix and same reasoning as `resolveBuyMiner` above. The price is
- * re-derived from whichever state it runs on, so the committed charge always
- * matches that state's `economy.priceIndex`.
- */
-export function resolveBuyWarehouse(
-  state: GameState
-): { state: GameState; success: boolean; message: string } {
-  if (state.warehouse) {
-    return { state, success: false, message: 'You already have a warehouse' };
-  }
-
-  const baseCost = 50000;
-  const priceIndex = typeof state.economy?.priceIndex === 'number' && isFinite(state.economy.priceIndex) && state.economy.priceIndex > 0
-    ? state.economy.priceIndex
-    : 1;
-
-  const cost = getInflatedPrice(baseCost, priceIndex);
-  const quoted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cost);
-
-  const currentMoney = typeof state.stats.money === 'number' && isFinite(state.stats.money) && state.stats.money >= 0
-    ? state.stats.money
-    : 0;
-
-  if (currentMoney < cost) {
-    return { state, success: false, message: `Not enough money. Warehouse costs ${quoted}` };
-  }
-
-  const spend = applyMoneyDelta(state, -cost, 'Warehouse purchase');
-  if (!spend) {
-    return { state, success: false, message: `Not enough money. Warehouse costs ${quoted}` };
-  }
-
-  return {
-    success: true,
-    message: 'Warehouse purchased successfully! You can now buy miners.',
-    state: {
-      ...state,
-      ...spend,
-      warehouse: {
-        level: 1,
-        miners: {},
-        minerDurability: {},
-      },
-    },
-  };
-}
-
-export function buyWarehouse(
-  gameState: GameState,
-  setGameState: Dispatch<SetStateAction<GameState>>
-): { success: boolean; message?: string } {
-  const preview = resolveBuyWarehouse(gameState);
-  setGameState(prev => resolveBuyWarehouse(prev).state);
-  return { success: preview.success, message: preview.message };
-}
-
-/**
- * Upgrade warehouse to increase capacity
- */
-/**
- * The whole of `upgradeWarehouse`, as a PURE function of the state it is
- * given - the same shape as `resolveBuyMiner` / `resolveBuyWarehouse` above.
- * The cost is re-derived from whichever state it runs on, so a queued second
- * upgrade is billed at the real, higher price for the level it is actually
- * buying, and the max-10 ceiling holds under a same-batch double-tap.
- *
- * This used to be the file's last capture-across-updater site: it read a
- * `let result` assigned inside the updater, defended by a comment arguing the
- * refusal-by-default failure mode was the safer direction. True, but the
- * preview/commit pair needs no trade-off at all - the caller's outcome comes
- * from running the resolver on the snapshot, the committed state from running
- * it again on `prev`, and on the stale double-tap the prev-side run refuses on
- * its own evidence. Money now goes through `applyMoneyDelta` like the
- * siblings, so an overdraw is refused rather than hand-subtracted.
- */
-export function resolveUpgradeWarehouse(
-  state: GameState
-): { state: GameState; success: boolean; message: string } {
-  const wh = state.warehouse;
-  if (!wh) {
-    return { state, success: false, message: 'You need to buy a warehouse first' };
-  }
-
-  const maxLevel = 10;
-  if (wh.level >= maxLevel) {
-    return { state, success: false, message: 'Warehouse is already at maximum level' };
-  }
-
-  // Upgrade cost: $25,000 * level, inflation-adjusted.
-  const baseCost = 25000;
-  const priceIndex = typeof state.economy?.priceIndex === 'number' && isFinite(state.economy.priceIndex) && state.economy.priceIndex > 0
-    ? state.economy.priceIndex
-    : 1;
-  const cost = getInflatedPrice(baseCost * wh.level, priceIndex);
-  if (!isFinite(cost) || cost < 0) {
-    return { state, success: false, message: 'Upgrade price is unavailable right now' };
-  }
-  const quoted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cost);
-
-  const spend = applyMoneyDelta(state, -cost, 'Warehouse upgrade');
-  if (!spend) {
-    return { state, success: false, message: `Not enough money. Upgrade costs ${quoted}` };
-  }
-
-  const newLevel = wh.level + 1;
-  return {
-    success: true,
-    message: `Warehouse upgraded to level ${newLevel}! New capacity: ${10 + newLevel * 5} miners.`,
-    state: {
-      ...state,
-      ...spend,
-      warehouse: { ...wh, level: newLevel },
-    },
-  };
-}
-
-export function upgradeWarehouse(
-  gameState: GameState,
-  setGameState: Dispatch<SetStateAction<GameState>>
-): { success: boolean; message?: string } {
-  const preview = resolveUpgradeWarehouse(gameState);
-  setGameState(prev => resolveUpgradeWarehouse(prev).state);
   return { success: preview.success, message: preview.message };
 }
 

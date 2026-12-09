@@ -1,12 +1,13 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, responsiveBorderRadius, scale, getTabBarSafePadding } from '@/utils/scaling';
 import SceneCard from '@/components/ui/SceneCard';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
-import { useGame } from '@/contexts/GameContext';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { HealthActivity } from '@/contexts/game/types';
 import { Activity, Utensils } from 'lucide-react-native';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -74,7 +75,11 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
   // the entry route (restored URL / deep link), which surfaces as the crash
   // screen. See hooks/useNavigationReady.ts.
   const navReady = useNavigationReady();
-  const { gameState, performHealthActivity, toggleDietPlan, setGameState } = useGame();
+  // PERF-3: the selector store, not `useGame()` - that also subscribed this
+  // screen to the loading UI flags, an extra full re-render per week tick.
+  const gameState = useGameSelector((s) => s);
+  const setGameState = useSetGameState();
+  const { performHealthActivity, toggleDietPlan } = useItemActions();
   const { settings } = gameState;
   const [healthFeedback, setHealthFeedback] = useState<{ [key: string]: string }>({});
   // Auto-cleaned timers so the feedback-clear timeout can't setState after unmount.
@@ -338,7 +343,6 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
           <CollapsibleSection
             id="health.vitals"
             title="Your Vitals"
-            compact
             defaultCollapsed
             style={styles.vitalsSection}
             summary={<VitalsSummary vitals={vitals} />}
@@ -392,10 +396,12 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
         <View style={styles.section}>
           <CollapsibleSection
             id="health.activities"
-            compact
+            // VIS-13: the same full-size header and neutral tint as every
+            // other Life section (and Market beside it) - the compact
+            // uppercase red variant made the two segments read as two apps.
             title={t('health.healthActivities')}
-            icon={<Activity size={scale(15)} color="#F87171" />}
-            tint="#F87171"
+            icon={<Activity size={scale(15)} color={accent.muted} />}
+            tint={accent.muted}
             summary={`${visibleActivityCount} available`}
           >
 
@@ -430,8 +436,8 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
           <CollapsibleSection
             id="health.diet"
             title={t('health.dietPlans')}
-            icon={<Utensils size={scale(15)} color="#34D399" />}
-            tint="#34D399"
+            icon={<Utensils size={scale(15)} color={accent.muted} />}
+            tint={accent.muted}
             summary={activeDietPlan ? activeDietPlan.name : 'None active'}
           >
           <Text style={sectionDescStyle}>{t('health.chooseAutomaticDaily')}</Text>

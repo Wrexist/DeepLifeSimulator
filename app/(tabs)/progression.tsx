@@ -26,7 +26,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useGame } from '@/contexts/GameContext';
+import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useAchievements } from '@/hooks/useAchievements';
 
 import ProgressOverview from '@/components/ProgressOverview';
@@ -72,7 +72,9 @@ function ProgressionScreen() {
 }
 
 export function ProgressionScreenContent({ embedded = false }: { embedded?: boolean }) {
-  const { gameState } = useGame();
+  // PERF-3: the selector store, not `useGame()` (which also carried the
+  // loading UI flags). `useAchievements` below still reads `useGame()`.
+  const gameState = useGameSelector((s) => s);
   const { achievements: liveAchievements } = useAchievements();
   const { settings } = gameState;
   const insets = useSafeAreaInsets();
@@ -221,8 +223,8 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
         {!embedded && (
           <ScreenHeader
             title="Profile"
-            icon={<Trophy size={scale(18)} color={accent.warning} />}
-            tint={accent.warning}
+            // VIS-8: muted, like Life - no per-tab header colour.
+            icon={<Trophy size={scale(18)} color={accent.muted} />}
             style={styles.embeddedHeaderReset}
           />
         )}

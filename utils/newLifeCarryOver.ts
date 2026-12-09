@@ -104,6 +104,9 @@ export interface NewLifeCarryOver {
     liveOps?: GameState['liveOps'];
     lastLoginRewardDate?: string;
     lastLoginRewardAt?: number;
+    /** The login streak and its day key (SAVE-1): real-day data, like the two above. */
+    lastLoginDate?: string;
+    loginStreak?: number;
     /**
      * The season's pass: XP, earned cosmetics and the claimed tiers. Prestige
      * and heirs carry it; Restart Game dropped it, so the season's cosmetics
@@ -156,6 +159,10 @@ export function extractNewLifeCarryOver(state: GameState): NewLifeCarryOver {
   if (typeof state?.lastLoginRewardDate === 'string') claims.lastLoginRewardDate = state.lastLoginRewardDate;
   if (typeof state?.lastLoginRewardAt === 'number' && Number.isFinite(state.lastLoginRewardAt)) {
     claims.lastLoginRewardAt = state.lastLoginRewardAt;
+  }
+  if (typeof state?.lastLoginDate === 'string') claims.lastLoginDate = state.lastLoginDate;
+  if (typeof state?.loginStreak === 'number' && Number.isFinite(state.loginStreak)) {
+    claims.loginStreak = state.loginStreak;
   }
   if (state?.legacyPass && typeof state.legacyPass === 'object') claims.legacyPass = state.legacyPass;
   if (Object.keys(claims).length > 0) carry.claims = claims;
@@ -287,6 +294,10 @@ export function applyNewLifeCarryOver<T extends GameState>(
     if (typeof claims.lastLoginRewardDate === 'string') newState.lastLoginRewardDate = claims.lastLoginRewardDate;
     if (typeof claims.lastLoginRewardAt === 'number' && Number.isFinite(claims.lastLoginRewardAt)) {
       newState.lastLoginRewardAt = claims.lastLoginRewardAt;
+    }
+    if (typeof claims.lastLoginDate === 'string') newState.lastLoginDate = claims.lastLoginDate;
+    if (typeof claims.loginStreak === 'number' && Number.isFinite(claims.loginStreak)) {
+      newState.loginStreak = claims.loginStreak;
     }
     // Copied the way prestige copies it (lib/prestige/prestigeExecution.ts).
     const pass = claims.legacyPass;

@@ -195,159 +195,10 @@ export class ComprehensiveGameSimulator {
     gameActions: any
   ): Promise<void> {
     log.info('Testing warehouse operations...');
-    
-    // Test 1: Check if buyWarehouse exists
-    this.testCount++;
-    if (typeof gameActions.buyWarehouse !== 'function') {
-      this.failedCount++;
-      this.bugs.push({
-        id: 'warehouse-001',
-        category: 'Warehouse',
-        severity: 'critical',
-        description: 'buyWarehouse function is missing',
-        stepsToReproduce: ['Open Bitcoin Mining App', 'Try to buy warehouse'],
-        expectedBehavior: 'buyWarehouse function should exist and allow purchasing a warehouse',
-        actualBehavior: 'buyWarehouse function does not exist',
-        affectedFeatures: ['Bitcoin Mining App', 'Warehouse Purchase'],
-      });
-    } else {
-      this.passedCount++;
-    }
-
-    // Test 2: Check if upgradeWarehouse exists
-    this.testCount++;
-    if (typeof gameActions.upgradeWarehouse !== 'function') {
-      this.failedCount++;
-      this.bugs.push({
-        id: 'warehouse-002',
-        category: 'Warehouse',
-        severity: 'critical',
-        description: 'upgradeWarehouse function is missing',
-        stepsToReproduce: ['Open Bitcoin Mining App', 'Have a warehouse', 'Try to upgrade warehouse'],
-        expectedBehavior: 'upgradeWarehouse function should exist and allow upgrading warehouse',
-        actualBehavior: 'upgradeWarehouse function does not exist',
-        affectedFeatures: ['Bitcoin Mining App', 'Warehouse Upgrade'],
-      });
-    } else {
-      this.passedCount++;
-    }
-
-    // Test 3: Try to buy warehouse with sufficient funds
-    this.testCount++;
-    try {
-      // Update state with money and ensure no warehouse exists
-      let updatedState: GameState | null = null;
-      setGameState(prev => {
-        updatedState = {
-          ...prev,
-          warehouse: undefined, // Reset warehouse state
-          stats: { ...prev.stats, money: 100000 },
-        };
-        return updatedState;
-      });
-
-      // Wait for React to process the state update
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      // Try using the hook's action first
-      let result: { success: boolean; message?: string } | null = null;
-      if (typeof gameActions.buyWarehouse === 'function') {
-        result = gameActions.buyWarehouse();
-      }
-      
-      // If it failed, try calling the underlying function directly with updated state
-      if ((!result || !result.success) && updatedState) {
-        const { buyWarehouse: buyWarehouseDirect } = await import('@/contexts/game/company');
-        result = buyWarehouseDirect(updatedState, setGameState);
-      }
-      
-      if (!result || !result.success) {
-        this.failedCount++;
-        this.bugs.push({
-          id: 'warehouse-003',
-          category: 'Warehouse',
-          severity: 'critical',
-          description: 'buyWarehouse fails even with sufficient funds',
-          stepsToReproduce: ['Have $100,000', 'Open Bitcoin Mining App', 'Click buy warehouse'],
-          expectedBehavior: 'Warehouse should be purchased successfully',
-          actualBehavior: `Purchase failed: ${result?.message || 'Unknown error'}`,
-          affectedFeatures: ['Bitcoin Mining App', 'Warehouse Purchase'],
-        });
-      } else {
-        this.passedCount++;
-      }
-    } catch (error: any) {
-      this.failedCount++;
-      this.bugs.push({
-        id: 'warehouse-004',
-        category: 'Warehouse',
-        severity: 'critical',
-        description: 'buyWarehouse throws an error',
-        stepsToReproduce: ['Have $100,000', 'Open Bitcoin Mining App', 'Click buy warehouse'],
-        expectedBehavior: 'Warehouse should be purchased without errors',
-        actualBehavior: `Error thrown: ${error?.message || 'Unknown error'}`,
-        affectedFeatures: ['Bitcoin Mining App', 'Warehouse Purchase'],
-        stackTrace: error?.stack,
-      });
-    }
-
-    // Test 4: Try to buy miner without warehouse
-    this.testCount++;
-    try {
-      // Update state to remove warehouse
-      let updatedState: GameState | null = null;
-      setGameState(prev => {
-        updatedState = {
-          ...prev,
-          warehouse: undefined,
-          stats: { ...prev.stats, money: 100000 },
-        };
-        return updatedState;
-      });
-
-      // Wait for React to process the state update
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      if (typeof gameActions.buyMiner === 'function') {
-        // Try using the hook's action first
-        let result = gameActions.buyMiner('basic_miner', 'Basic Miner', 1000);
-        
-        // If it failed, try calling the underlying function directly with updated state
-        if ((!result || result.success) && updatedState) {
-          const { buyMiner: buyMinerDirect } = await import('@/contexts/game/company');
-          result = buyMinerDirect(updatedState, setGameState, 'basic_miner', 'Basic Miner', 1000);
-        }
-        
-        if (result && result.success) {
-          this.failedCount++;
-          this.bugs.push({
-            id: 'warehouse-005',
-            category: 'Warehouse',
-            severity: 'high',
-            description: 'Can buy miner without warehouse',
-            stepsToReproduce: ['Do not have warehouse', 'Open Bitcoin Mining App', 'Try to buy miner'],
-            expectedBehavior: 'Should show error: "You need a warehouse to buy miners"',
-            actualBehavior: 'Miner was purchased without warehouse',
-            affectedFeatures: ['Bitcoin Mining App', 'Miner Purchase'],
-          });
-        } else {
-          this.passedCount++;
-        }
-      }
-    } catch (error: any) {
-      this.failedCount++;
-      this.bugs.push({
-        id: 'warehouse-006',
-        category: 'Warehouse',
-        severity: 'high',
-        description: 'buyMiner throws error when no warehouse',
-        stepsToReproduce: ['Do not have warehouse', 'Open Bitcoin Mining App', 'Try to buy miner'],
-        expectedBehavior: 'Should return error message, not throw',
-        actualBehavior: `Error thrown: ${error?.message || 'Unknown error'}`,
-        affectedFeatures: ['Bitcoin Mining App', 'Miner Purchase'],
-        stackTrace: error?.stack,
-      });
-    }
+    // The warehouse buy / upgrade / capacity rules were deleted (ECON-6 / jury
+    // D8, 2026-12-09): a first rig creates the warehouse and there is no cap,
+    // so there is nothing left here to test. Miner purchase is covered by
+    // testMiningOperations below.
   }
 
   /**
@@ -781,7 +632,7 @@ export class ComprehensiveGameSimulator {
     try {
       // Check if we can import createCompany
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { createCompany } = require('@/contexts/game/company');
+      const { createCompany } = require('@/contexts/game/actions/CompanyActions');
       if (typeof createCompany !== 'function') {
         this.failedCount++;
         this.bugs.push({
@@ -2774,25 +2625,12 @@ export class ComprehensiveGameSimulator {
               }
             }
             
-            // PRIORITY 3: Buy warehouse if don't have one (required for mining - HIGH ROI)
-            // Warehouse unlocks miners which have very high ROI
-            if (!actionPerformed && !currentState.warehouse && (money - reserveFund) >= 50000 && typeof gameActions.buyWarehouse === 'function') {
-              gameActions.buyWarehouse();
-              if (saveGame && saveInterval > 0) {
-                try { await saveGame(); } catch (error: any) { log.warn('[StressTest] Save failed after buyWarehouse:', error?.message); }
-              }
-              await new Promise(resolve => setTimeout(resolve, 5));
-              actionPerformed = true;
-              continue;
-            }
-            
             // PRIORITY 4: MAXIMIZE MINERS - Buy best affordable miner (SMART: calculate ROI, keep reserve)
             // Miners have very high ROI due to passive income, prioritize them
-            if (!actionPerformed && currentState.warehouse && (money - reserveFund) >= 2500 && typeof gameActions.buyMiner === 'function') {
-              const currentMiners = Object.values(currentState.warehouse.miners || {}).reduce((sum, count) => sum + (count || 0), 0);
-              const maxCapacity = 10 + ((currentState.warehouse.level || 1) - 1) * 5;
-              
-              if (currentMiners < maxCapacity) {
+            // No warehouse to buy first and no capacity cap (ECON-6 / jury D8):
+            // the first rig creates the warehouse.
+            if (!actionPerformed && (money - reserveFund) >= 2500 && typeof gameActions.buyMiner === 'function') {
+              {
                 const availableMoney = money - reserveFund;
                 const maxSpend = Math.floor(availableMoney * 0.9); // Use 90% of available (after reserve)
                 let minerToBuy: { id: string; name: string; price: number; roi: number } | null = null;
@@ -2829,16 +2667,6 @@ export class ComprehensiveGameSimulator {
                 }
               }
               
-              // Upgrade warehouse if at capacity (unlocks more miners = more net worth)
-              if (!actionPerformed && currentMiners >= maxCapacity && (money - reserveFund) >= 100000 && typeof gameActions.upgradeWarehouse === 'function') {
-                gameActions.upgradeWarehouse();
-                if (saveGame && saveInterval > 0) {
-                  try { await saveGame(); } catch (error: any) { log.warn('[StressTest] Save failed after upgradeWarehouse:', error?.message); }
-                }
-                await new Promise(resolve => setTimeout(resolve, 5));
-                actionPerformed = true;
-                continue;
-              }
             }
             
             // PRIORITY 5: MAXIMIZE COMPANIES - Create ALL company types (SMART: prioritize by ROI)
@@ -2900,7 +2728,8 @@ export class ComprehensiveGameSimulator {
             // Upgrades significantly increase company income, providing high ROI
             if (!actionPerformed && (currentState.companies || []).length > 0 && (money - reserveFund) >= 10000) {
               try {
-                const { buyCompanyUpgrade } = await import('@/contexts/game/company');
+                const { buyCompanyUpgrade } = await import('@/contexts/game/actions/CompanyActions');
+                const { updateMoney } = await import('@/contexts/game/actions/MoneyActions');
                 
                 const availableMoney = money - reserveFund;
                 let bestUpgrade: { company: any; upgradeId: string; roi: number; cost: number } | null = null;
@@ -2945,7 +2774,7 @@ export class ComprehensiveGameSimulator {
                 }
                 
                 if (bestUpgrade && availableMoney >= bestUpgrade.cost) {
-                  buyCompanyUpgrade(currentState, setGameState, bestUpgrade.upgradeId, bestUpgrade.company.id);
+                  buyCompanyUpgrade(currentState, setGameState, bestUpgrade.upgradeId, { updateMoney }, bestUpgrade.company.id);
                   if (saveGame && saveInterval > 0) {
                     try { await saveGame(); } catch (error: any) { log.warn('[StressTest] Save failed after buyCompanyUpgrade:', error?.message); }
                   }

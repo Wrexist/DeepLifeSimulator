@@ -110,4 +110,27 @@ describe('objectiveLabel', () => {
   it('leaves plain counts ungrouped', () => {
     expect(objectiveLabel(findObjective('properties_owned')!, 3)).toBe('Own 3 properties');
   });
+
+  it('agrees with a target of 1 (UX-5: "Own 1 properties")', () => {
+    // Several shipped events target exactly 1 - properties_owned, companies_owned,
+    // educations_completed, and the returning event's weeks_this_life.
+    const pluralAfterOne = /\b1 (properties|businesses|weeks|educations|children|achievements|luxury items)\b/;
+    for (const objective of LIVE_OBJECTIVES) {
+      if (!objective.label.includes('{target}')) continue;
+      expect({ id: objective.id, label: objectiveLabel(objective, 1) }).toEqual({
+        id: objective.id,
+        label: expect.not.stringMatching(pluralAfterOne),
+      });
+    }
+    expect(objectiveLabel(findObjective('properties_owned')!, 1)).toBe('Own 1 property');
+    expect(objectiveLabel(findObjective('weeks_this_life')!, 1)).toBe('Live 1 week this life');
+  });
+
+  it('a singular label keeps the same placeholder as its plural', () => {
+    for (const objective of LIVE_OBJECTIVES) {
+      if (!objective.labelSingular) continue;
+      expect({ id: objective.id, has: objective.labelSingular.includes('{target}') }).toEqual({ id: objective.id, has: true });
+      expect(objective.labelSingular.includes('${target}')).toBe(objective.label.includes('${target}'));
+    }
+  });
 });

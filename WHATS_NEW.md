@@ -1,5 +1,29 @@
 # What's New - DeepLife Simulator
 
+## v2.19.0 - Warnings in time, heirs done right (not yet released; store version and build set at submission)
+
+**Compatibility:** every save loads; save format unchanged at v58.
+
+- **Home warns you in time:** Home names the stat that is close to ending your
+  life, and points a homeless character at the cheapest room.
+- **Death and heirs:** a hiccup on the death screen no longer brings a dead
+  character back; grown-up children get an education and career and inherit
+  fairly; the death screen shows what the heir receives; a new generation no
+  longer jumps the calendar decades; no new generation while a baby is on the
+  way; the heir keeps a surviving spouse and grown siblings; the always-empty
+  Genetic Traits panels are hidden.
+- **Money and business:** the Travel app charges the Market's passport price;
+  research competitions are fair and run every quarter; financed car sales show
+  the real cash; refinance shows real terms and keeps mortgage insurance; brand
+  deal penalties arrive as a bill; the bank's ad bonus floor drops from $2,000
+  to $300; buying a mining rig follows one rule set.
+- **Purchases and saves:** a failed restore says so; Verified Pro carries into
+  the next life; real-money banking upgrades carry over to new lives and slots (earlier buyers: Restore Purchases once); pack copy makes no lifetime promises; backups keep Time
+  Machine checkpoints.
+- **Look and feel:** one accent color, nothing covering the last row of a tab,
+  a smoother achievements list and skill tree, and copy that matches what the
+  game does. New seasonal events run through spring for every stage of life.
+
 ## v2.18.0 - Fair play, all the way up (store version 1.9.0, build 198; Play versionCode 118)
 
 **Compatibility:** every save loads; save format v58 (two carve-outs: the people

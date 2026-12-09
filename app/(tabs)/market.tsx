@@ -1,10 +1,11 @@
-import { uiPalette , accent } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
-import { useGame } from '@/contexts/GameContext';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { listRentalOptions, rentHome, endRental, moveOutWarning, switchTierWarning } from '@/contexts/game/actions/RentalActions';
 import { gameAlert } from '@/utils/gameAlert';
 import { getInflatedPrice } from '@/lib/economy/inflation';
@@ -61,7 +62,11 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
   // the entry route (restored URL / deep link), which surfaces as the crash
   // screen. See hooks/useNavigationReady.ts.
   const navReady = useNavigationReady();
-  const { gameState, setGameState, buyItem, sellItem, buyFood } = useGame();
+  // PERF-3: the selector store, not `useGame()` - that also subscribed this
+  // screen to the loading UI flags, an extra full re-render per week tick.
+  const gameState = useGameSelector((s) => s);
+  const setGameState = useSetGameState();
+  const { buyItem, sellItem, buyFood } = useItemActions();
   // The life's Mindset market multiplier - the same factor buyItem / buyFood charge with.
   const marketMindsetMult = mindsetEffects(gameState).marketPrice;
 
@@ -402,8 +407,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
     <CollapsibleSection
       id="market.items"
       title={t('market.items')}
-      icon={<ShoppingBag size={scale(15)} color={accent.info} />}
-      tint={accent.info}
+      // VIS-13: neutral section tints, matching Health beside it.
+      icon={<ShoppingBag size={scale(15)} color={accent.muted} />}
+      tint={accent.muted}
       summary={`${ownedCount}/${sortedItems.length} owned`}
     >
       <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark]}>
@@ -421,16 +427,13 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
     <CollapsibleSection
       id="market.food"
       title={t('market.food')}
-      icon={<Apple size={scale(15)} color="#34D399" />}
-      tint="#34D399"
+      icon={<Apple size={scale(15)} color={accent.muted} />}
+      tint={accent.muted}
       summary={`${sortedFoods.length} meals`}
     >
       {foodFirst && (
         <Text style={styles.leadNote}>Energy is critical - eat before anything else.</Text>
       )}
-      <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark]}>
-        {t('market.buyFood')}
-      </Text>
       {/* Satiety state (v48) - shown BEFORE buying, so a reduced
           restore is never a surprise on the receipt. Absent at full
           strength, which is the normal state. */}
@@ -494,8 +497,8 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
           <CollapsibleSection
             id="market.housing"
             title="Housing"
-            icon={<Home size={scale(15)} color={uiPalette.blue} />}
-            tint={uiPalette.blue}
+            icon={<Home size={scale(15)} color={accent.muted} />}
+            tint={accent.muted}
             summary={currentRental ? currentRental.tier.name : 'Not renting'}
           >
             <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark]}>

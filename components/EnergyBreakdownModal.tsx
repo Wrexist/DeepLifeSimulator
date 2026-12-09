@@ -73,7 +73,12 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
 
     for (const cause of energyCauses) {
       const entry = {
-        label: cause.id === 'rest' ? 'Week Progression' : cause.id === 'job' ? `Career: ${cause.label}` : cause.label,
+        // 'No place to live', the same words Health and Happiness use for this
+        // cause (VIS-11); the shared projection labels it 'No home'.
+        label: cause.id === 'rest' ? 'Week Progression'
+          : cause.id === 'job' ? `Career: ${cause.label}`
+          : cause.id === 'home' && cause.label === 'No home' ? 'No place to live'
+          : cause.label,
         value: cause.energy,
         icon: CAUSE_ICONS[cause.id] ?? Coffee,
         color: cause.energy > 0 ? '#10B981' : cause.id === 'education' ? '#F59E0B' : '#EF4444',
@@ -147,6 +152,15 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
     });
   }
 
+  const shownChange = Math.round(breakdown.projectedEnergy) - Math.round(breakdown.currentEnergy);
+  const uncappedNext = breakdown.currentEnergy + breakdown.netChange;
+  const capNote = uncappedNext > 100 ? ' (at max)' : uncappedNext < 0 ? ' (at 0)' : '';
+  // Green/'+' for a rise or a hold; a loss the floor swallowed stays red.
+  const changeUp = shownChange > 0 || (shownChange === 0 && breakdown.netChange >= 0);
+  // Help text names only what is on screen (VIS-11): the formula needs both
+  // sections.
+  const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+
   return (
     <StatBreakdownModal
       visible={visible}
@@ -156,9 +170,12 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
         label: 'Current Energy',
         valueText: `${Math.round(breakdown.currentEnergy)} / 100`,
         subLines: [{ text: `Projected Next Week: ${Math.round(breakdown.projectedEnergy)} / 100` }],
+        // The hero's change is what the two numbers beside it differ by, as a
+        // whole number like every row (VIS-10). It printed the UNCAPPED sum -
+        // "+35.0" under "Projected Next Week: 100 / 100".
         netChange: {
-          text: `${breakdown.netChange >= 0 ? '+' : ''}${breakdown.netChange.toFixed(1)} Energy`,
-          positive: breakdown.netChange >= 0,
+          text: `${changeUp ? '+' : ''}${shownChange} Energy${capNote}`,
+          positive: changeUp,
         },
       }}
       sections={sections}
@@ -171,9 +188,8 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
             {'\u2022'} Studying multiple educations simultaneously increases energy drain{'\n'}
             {'\u2022'} Paused educations don't drain energy{'\n'}
             {'\u2022'} Prestige bonuses, Energy Boost and the Stamina skill increase regeneration{'\n'}
-            {'\u2022'} Energy is capped at 100 after every gain and drain is applied{'\n'}
-            {'\n'}
-            Net Change = Income - Drain
+            {'\u2022'} Energy is capped at 100 after every gain and drain is applied
+            {showsFormula ? '\n\nNet Change = Income - Drain' : ''}
           </>
         ),
       }}

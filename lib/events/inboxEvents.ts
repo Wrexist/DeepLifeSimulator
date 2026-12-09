@@ -249,7 +249,7 @@ const walletReturned: EventTemplate = {
     choices: [
       {
         id: 'reward',
-        text: 'Call them and insist on a reward ($120)',
+        text: 'Call them and give them a reward ($120)',
         effects: {
           money: -120,
           stats: { happiness: 8, reputation: 3 },

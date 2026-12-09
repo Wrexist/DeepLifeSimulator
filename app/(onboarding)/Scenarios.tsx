@@ -21,7 +21,6 @@ import {
   Gem,
   IdCard,
   Laptop,
-  Play,
   Shirt,
   Smartphone,
   Sparkles,
@@ -374,11 +373,30 @@ export default function Scenarios() {
   const navigation = useNavigation();
   const { state, setState } = useOnboarding();
   const [activeTab, setActiveTab] = useState<TabType>(getInitialScenarioTab(state.challengeScenarioId));
-  const [selectedId, setSelectedId] = useState<string | null>(state.scenario?.id ?? null);
+  // VIS-18: a first visit opens with the Recommended path already picked, as
+  // the guidance line promises, so the CTA is live from the first frame. A
+  // returning player (scenario or challenge already in the draft) keeps theirs.
+  // Decided once, from the draft the screen opened with.
+  const [recommendedPath] = useState(() =>
+    state.scenario || state.challengeScenarioId
+      ? undefined
+      : LIFE_PATH_SCENARIOS.find((scenario) => scenario.id === RECOMMENDED_SCENARIO_ID)
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    state.scenario?.id ?? recommendedPath?.id ?? null
+  );
 
   useEffect(() => {
     logOnboardingStepView('Scenarios');
   }, []);
+
+  // Mirror the preselection into the draft exactly as a tap would, so
+  // Continue carries the same scenario the screen shows as selected.
+  useEffect(() => {
+    if (recommendedPath) {
+      setState((prev) => (prev.scenario ? prev : applyLifePathSelectionToOnboardingState(prev, recommendedPath)));
+    }
+  }, [recommendedPath, setState]);
 
   const challengeScenarios = useMemo<ChallengeScenarioCard[]>(() => {
     if (!Array.isArray(CHALLENGE_SCENARIOS)) {
@@ -492,10 +510,9 @@ export default function Scenarios() {
     <OnboardingScreenShellV2 quiet
       floatingButton={
         <OnboardingFloatingButton
-          title="Continue To Identity"
+          title="Continue to identity"
           onPress={continueToCustomize}
           disabled={!selectedScenario}
-          icon={<Play size={24} color={uiPalette.white} />}
         />
       }
     >
@@ -516,7 +533,7 @@ export default function Scenarios() {
 
       <Text style={styles.guidanceText}>
         {activeTab === 'life_paths'
-          ? 'Pick how your life begins. New here? Tap the "Recommended" path at the top.'
+          ? 'Pick how your life begins. New here? The "Recommended" path at the top is a good first life.'
           : 'Challenges add tougher goals and gem rewards - best once you know the game.'}
       </Text>
 

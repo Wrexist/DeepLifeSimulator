@@ -101,6 +101,63 @@ function formatPrice(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+/**
+ * Signed money for P/L lines. Anything under a dollar reads "$0" with no sign:
+ * `formatMoney` floors, so a -$0.30 position printed "-$0" (PLAY-5).
+ */
+export function formatSignedMoney(n: number): string {
+  if (!isFinite(n) || Math.abs(n) < 1) return '$0';
+  return `${n > 0 ? '+' : ''}${formatMoney(n)}`;
+}
+
+/** Signed percent (fraction in), "0.0%" when it rounds to zero. */
+export function formatSignedPct(frac: number, digits = 1): string {
+  const pct = frac * 100;
+  if (!isFinite(pct) || Number(pct.toFixed(digits)) === 0) return `${(0).toFixed(digits)}%`;
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(digits)}%`;
+}
+
+/**
+ * The portfolio's move since the last weekly tick.
+ *
+ * Shares bought since the tick (filled at the current `weeksLived`) did not
+ * live through last week's price, so their baseline is what was paid, not
+ * last week's close. Crediting them the whole week's move showed "+$50 this
+ * week" on a position bought minutes ago and down $20 after commission, while
+ * the detail screen said "-$0" (PLAY-5).
+ */
+export function portfolioWeekChangeFor(
+  holdings: readonly { symbol: string; shares: number; currentPrice: number }[],
+  lastWeekPrices: Record<string, { price: number } | undefined> | undefined,
+  orderHistory: readonly { symbol: string; side: string; status: string; amount: number; filledPrice?: number; filledWeek?: number }[],
+  weeksLived: number,
+): number {
+  // Shares and cost bought since the last tick, per symbol.
+  const fresh = new Map<string, { shares: number; cost: number }>();
+  for (const o of orderHistory) {
+    if (o.side !== 'buy' || o.status !== 'filled' || o.filledWeek !== weeksLived) continue;
+    const price = o.filledPrice;
+    if (typeof price !== 'number' || !isFinite(price) || price <= 0 || !isFinite(o.amount) || o.amount <= 0) continue;
+    const key = o.symbol.toUpperCase();
+    const acc = fresh.get(key) ?? { shares: 0, cost: 0 };
+    acc.shares += o.amount / price;
+    acc.cost += o.amount;
+    fresh.set(key, acc);
+  }
+  return holdings.reduce((sum, h) => {
+    if (!isFinite(h.shares) || h.shares <= 0 || !isFinite(h.currentPrice)) return sum;
+    const key = h.symbol.toUpperCase();
+    const bought = fresh.get(key);
+    const newShares = bought ? Math.min(h.shares, bought.shares) : 0;
+    const oldShares = h.shares - newShares;
+    let change = 0;
+    if (newShares > 0 && bought) change += newShares * (h.currentPrice - bought.cost / bought.shares);
+    const prev = lastWeekPrices?.[key]?.price;
+    if (oldShares > 0 && typeof prev === 'number' && isFinite(prev)) change += oldShares * (h.currentPrice - prev);
+    return sum + change;
+  }, 0);
+}
+
 function StocksAppInner({ onBack }: StocksAppProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const dividendMods = useMemo(() => dividendYieldModifiers(gameState), [gameState]);
@@ -211,14 +268,10 @@ function StocksAppInner({ onBack }: StocksAppProps) {
   );
 
   // Portfolio week change (from last week's holding prices - real, not fabricated).
+  const weeksLivedNow = gameState.weeksLived ?? 0;
   const portfolioWeekChange = useMemo(
-    () =>
-      holdings.reduce((s, h) => {
-        const prev = lastWeekPrices?.[h.symbol.toUpperCase()]?.price;
-        if (typeof prev !== 'number' || !isFinite(prev)) return s;
-        return s + h.shares * (h.currentPrice - prev);
-      }, 0),
-    [holdings, lastWeekPrices]
+    () => portfolioWeekChangeFor(holdings, lastWeekPrices, orderHistory, weeksLivedNow),
+    [holdings, lastWeekPrices, orderHistory, weeksLivedNow]
   );
   const portfolioWeekPct = portfolioValue - portfolioWeekChange > 0 ? portfolioWeekChange / (portfolioValue - portfolioWeekChange) : undefined;
 
@@ -404,14 +457,12 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           <View style={styles.heroChipGroup}>
             <ChangeChip changePct={portfolioWeekPct} darkMode={darkMode} size="md" />
             <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
-              {portfolioWeekChange >= 0 ? '+' : ''}
-              {formatMoney(portfolioWeekChange)} this week
+              {formatSignedMoney(portfolioWeekChange)} this week
             </Text>
           </View>
           <Text style={[styles.heroUnrealized, { color: unrealized >= 0 ? accent.success : accent.danger }]} numberOfLines={1}>
-            {unrealized >= 0 ? '+' : ''}
-            {formatMoney(unrealized)}
-            {costBasis > 0 ? ` · ${unrealized >= 0 ? '+' : ''}${((unrealized / costBasis) * 100).toFixed(1)}%` : ''} unrealized
+            {formatSignedMoney(unrealized)}
+            {costBasis > 0 ? ` · ${formatSignedPct(unrealized / costBasis)}` : ''} unrealized
           </Text>
         </View>
 
@@ -454,7 +505,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           { label: 'Cost basis', value: formatMoney(costBasis) },
           {
             label: 'Unrealized',
-            value: `${unrealized >= 0 ? '+' : ''}${formatMoney(unrealized)}`,
+            value: formatSignedMoney(unrealized),
             tint: unrealized > 0 ? accent.success : unrealized < 0 ? accent.danger : undefined,
           },
           { label: 'Realized', value: formatMoney(realizedGains), tint: realizedGains < 0 ? accent.danger : undefined },
@@ -643,7 +694,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
       { label: 'Market value', value: formatMoney(marketValue) },
       {
         label: 'Unrealized P/L',
-        value: `${positionPnl >= 0 ? '+' : ''}${formatMoney(positionPnl)}${positionPnlPct != null ? ` · ${positionPnl >= 0 ? '+' : ''}${(positionPnlPct * 100).toFixed(1)}%` : ''}`,
+        value: `${formatSignedMoney(positionPnl)}${positionPnlPct != null ? ` · ${formatSignedPct(positionPnlPct)}` : ''}`,
         color: positionPnl >= 0 ? accent.success : accent.danger,
       },
       ...(estQuarterly > 0 ? [{ label: 'Est. quarterly dividend', value: formatMoney(estQuarterly) }] : []),

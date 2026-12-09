@@ -14,11 +14,8 @@ import { updateMoney as updateMoneyModule } from './actions/MoneyActions';
 import type { GameState } from './types';
 
 interface CompanyActionsContextType {
-  // Warehouse
-  buyWarehouse: () => { success: boolean; message?: string };
-  upgradeWarehouse: () => { success: boolean; message?: string };
-  
-  // Mining
+  // Mining. There is no warehouse to buy or upgrade: a player's first rig
+  // creates it and there is no capacity cap (ECON-6 / jury D8, 2026-12-09).
   buyMiner: (minerId: string, minerName: string, cost: number) => { success: boolean; message?: string };
   sellMiner: (minerId: string, minerName: string, purchasePrice: number, companyId?: string) => { success: boolean; message?: string };
   selectMiningCrypto: (cryptoId: string, companyId?: string) => void;
@@ -81,30 +78,6 @@ export function CompanyActionsProvider({ children }: CompanyActionsProviderProps
   useEffect(() => {
     processCompetitionResults(setGameState, weeksLived);
   }, [weeksLived, setGameState]);
-
-  const buyWarehouse = useCallback(() => {
-    const latestState = getGameState();
-    if (!latestState) {
-      return { success: false, message: 'Game state not available' };
-    }
-    const result = CompanyActions.buyWarehouse(latestState, setGameState);
-    if (!result.success) {
-      showError('Purchase Failed', result.message || 'Could not purchase warehouse');
-    }
-    return result;
-  }, [setGameState, showError]);
-
-  const upgradeWarehouse = useCallback(() => {
-    const latestState = getGameState();
-    if (!latestState) {
-      return { success: false, message: 'Game state not available' };
-    }
-    const result = CompanyActions.upgradeWarehouse(latestState, setGameState);
-    if (!result.success) {
-      showError('Upgrade Failed', result.message || 'Could not upgrade warehouse');
-    }
-    return result;
-  }, [setGameState, showError]);
 
   const buyMiner = useCallback((minerId: string, minerName: string, cost: number) => {
     const latestState = getGameState();
@@ -257,8 +230,6 @@ export function CompanyActionsProvider({ children }: CompanyActionsProviderProps
   }, [setGameState, showError]);
 
   const value = useMemo<CompanyActionsContextType>(() => ({
-    buyWarehouse,
-    upgradeWarehouse,
     buyMiner,
     sellMiner,
     selectMiningCrypto,
@@ -272,7 +243,7 @@ export function CompanyActionsProvider({ children }: CompanyActionsProviderProps
     createFamilyBusiness,
     manageFamilyBusiness,
     enterCompetition,
-  }), [buyWarehouse, upgradeWarehouse, buyMiner, sellMiner, selectMiningCrypto, buyMinerUpgrade, joinMiningPool, leaveMiningPool, stakeCrypto, claimStakingRewards, upgradeEnergySystem, upgradeAutomation, createFamilyBusiness, manageFamilyBusiness, enterCompetition]);
+  }), [buyMiner, sellMiner, selectMiningCrypto, buyMinerUpgrade, joinMiningPool, leaveMiningPool, stakeCrypto, claimStakingRewards, upgradeEnergySystem, upgradeAutomation, createFamilyBusiness, manageFamilyBusiness, enterCompetition]);
 
   return (
     <CompanyActionsContext.Provider value={value}>

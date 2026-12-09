@@ -40,10 +40,83 @@ export interface ChangelogEntry {
   /** One-line summary shown under the headline. */
   summary: string;
   changes: ChangelogChange[];
+  /**
+   * `true` while this version is built but not yet live in the stores. The
+   * in-app popup ignores it (a binary that can show the entry IS that release),
+   * but the public support-site page must not announce it as LATEST before
+   * players can download it. Delete the flag on release day and update
+   * support-site/whats-new.html in the same change;
+   * __tests__/support/whatsNewFresh.test.ts enforces both halves.
+   */
+  pendingRelease?: true;
 }
 
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.0',
+    date: 'December 2026',
+    headline: 'Warnings in time, heirs done right',
+    summary: 'Home warns you before a stat ends your life, deaths and heirs behave, and money plays fair.',
+    pendingRelease: true,
+    changes: [
+      {
+        category: 'improved',
+        title: 'Home warns you in time',
+        bullets: [
+          'Home warns you when a stat is close to ending your life, and names the stat.',
+          'No home? Home points you to the cheapest room so you can get back on your feet.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Death and heirs',
+        bullets: [
+          'A hiccup on the death screen no longer brings a dead character back.',
+          'Grown-up children get their own education and career, and inherit fairly.',
+          'The death screen shows what your heir actually receives.',
+          'Starting the next generation no longer jumps the calendar decades ahead.',
+          'You cannot start a new generation while a baby is on the way, so no child is lost.',
+          'Your heir keeps the family: a surviving spouse and grown-up siblings come along.',
+          'The Genetic Traits panels, which were always empty, are hidden for now.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Money and business',
+        bullets: [
+          'The Travel app charges the same passport price as the Market, closing a money loop.',
+          'Research competitions are fair and run every quarter.',
+          'Selling a financed car shows the cash you will actually get.',
+          'Refinance offers show real terms and keep mortgage insurance where it applies.',
+          'Brand deal penalties arrive as a bill instead of as negative income.',
+          "The bank's ad bonus is 2% of your net worth with a $300 minimum, down from $2,000.",
+          'Buying a mining rig follows one set of rules, with no false "warehouse full" message.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Purchases and saves',
+        bullets: [
+          'Restore tells you when it fails instead of saying there was nothing to restore.',
+          'Verified Pro stays with you into your next life.',
+          'Paid banking upgrades carry over to new lives and slots (earlier buyers: Restore once).',
+          'Pack descriptions say exactly what you get, with no lifetime promises.',
+          'Backups keep your Time Machine checkpoints.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Cleaner, calmer, smoother',
+        bullets: [
+          'A calmer look with one accent color, and nothing covers the last row of a tab.',
+          'The achievements list and skill tree run smoother on older phones.',
+          'Achievements, talents and Help say what the game actually does.',
+          'New events every season through spring, for every stage of life.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.18.0',
     date: 'October 2026',

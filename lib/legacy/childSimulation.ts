@@ -2,6 +2,7 @@ import { ChildInfo, GameState } from '@/contexts/game/types';
 import { getDeterministicRoll } from '@/lib/randomness/deterministicRng';
 import { WEEKS_PER_YEAR, ADULTHOOD_AGE } from '@/lib/config/gameConstants';
 import { getNurtureStat, NURTURE_DEFAULT } from '@/lib/parenting';
+import { netWorth } from '@/lib/progress/achievements';
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
@@ -71,8 +72,11 @@ export function simulateChildToAge(
   // Age 18+: Can go to university or specialized education
 
   if (targetAge >= ADULTHOOD_AGE) {
-    // Determine education level based on parent's wealth and deterministic roll
-    const parentNetWorth = (parentState.stats.money || 0) + (parentState.bankSavings || 0);
+    // Determine education level based on parent's wealth and deterministic roll.
+    // SOC-1: the canonical net worth, not cash + bank only - a parent whose
+    // wealth sat in stocks or property used to "not afford" university.
+    const parentWealth = netWorth(parentState);
+    const parentNetWorth = Number.isFinite(parentWealth) ? parentWealth : 0;
     const canAffordUniversity = parentNetWorth > 50_000;
     const canAffordSpecialized = parentNetWorth > 100_000;
 
@@ -153,7 +157,50 @@ export function simulateChildToAge(
 }
 
 /**
- * Simulate all children to age 18 if they're younger
+ * SOC-1: whether a child's adult outcome (education + career) has been settled.
+ */
+export function hasSettledAdultOutcome(child: Pick<ChildInfo, 'educationLevel' | 'careerPath'>): boolean {
+  return !!child.educationLevel && !!child.careerPath;
+}
+
+/**
+ * SOC-1: settle an ADULT child's education and career, once.
+ *
+ * `simulateChildToAge` used to be the only writer of `educationLevel`,
+ * `careerPath` and `isHeirEligible`, and it ran only for children still under
+ * 18 when the parent's life ended. A child who grew up during play kept
+ * "Education: None / Career: Seeking" forever, never showed as an eligible
+ * heir, and inherited at the base rate while a 17-year-old sibling got up to
+ * +40%.
+ *
+ * This runs the SAME coming-of-age rolls `simulateChildToAge` makes for a
+ * minor (keyed on the child id and the parent's `weeksLived`, so a reload
+ * cannot re-roll them), and keeps the child's real age and savings. The weekly
+ * tick calls it as a child crosses 18 (`applyChildAging`); readers at the end
+ * of a life call it too, which covers adults from older saves without a
+ * migration. An already-settled child is returned unchanged.
+ */
+export function settleAdultOutcome(child: ChildInfo, parentState: GameState): ChildInfo {
+  const age = typeof child.age === 'number' && Number.isFinite(child.age) ? child.age : 0;
+  if (Math.floor(age) < ADULTHOOD_AGE) return child;
+  if (hasSettledAdultOutcome(child)) {
+    return child.isHeirEligible ? child : { ...child, isHeirEligible: true };
+  }
+  // One year short of adulthood, so the simulation takes its coming-of-age
+  // branch; with zero working years it adds nothing to savings.
+  const settled = simulateChildToAge({ ...child, age: ADULTHOOD_AGE - 1 }, parentState, ADULTHOOD_AGE);
+  return {
+    ...child,
+    educationLevel: settled.educationLevel,
+    careerPath: settled.careerPath,
+    jobTier: settled.jobTier,
+    isHeirEligible: true,
+  };
+}
+
+/**
+ * Bring every child to an adult heir: minors are simulated to 18, adults whose
+ * outcome was never settled are settled (SOC-1), so both inherit alike.
  * @param children Array of children to simulate
  * @param parentState Parent's game state
  * @returns Array of simulated children (all 18+)
@@ -167,6 +214,6 @@ export function simulateChildrenToAdulthood(
     if (currentAge < ADULTHOOD_AGE) {
       return simulateChildToAge(child, parentState, ADULTHOOD_AGE);
     }
-    return child;
+    return settleAdultOutcome(child, parentState);
   });
 }

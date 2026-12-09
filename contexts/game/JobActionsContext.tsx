@@ -170,6 +170,14 @@ function applyCriminalXp(
         return prevState;
       }
 
+      // UX-2: the skill-point budget, re-checked on `prev`. It lived only in
+      // the tree UI and counted nodes, so a "3 pt" talent took 1 point.
+      const remainingPoints = JobActions.availableCrimeTalentPoints(skill.level)
+        - JobActions.spentCrimeTalentPoints(skill.upgrades);
+      if (remainingPoints < JobActions.crimeTalentPointCost(upgradeId)) {
+        return prevState;
+      }
+
       // Atomic update: deduct money + add upgrade in a single return (no nested setGameState)
       return {
         ...prevState,
@@ -364,19 +372,10 @@ function applyCriminalXp(
     // screen. Nothing here is a gate: both of the updater's `return prevState`
     // paths (already done this week, and an unaffordable fee) mirror an outer
     // guard above that has already returned a real failure.
-    const outcomeParts: string[] = [];
-    let willBeReleased = false;
-    if (success) {
-      if (activity.payment) outcomeParts.push(`+$${activity.payment}`);
-      if (activity.sentenceReduction) {
-        outcomeParts.push(`-${activity.sentenceReduction} week${activity.sentenceReduction > 1 ? 's' : ''}`);
-        willBeReleased = Math.max(0, state.jailWeeks - activity.sentenceReduction) <= 0;
-      }
-      if (activity.fitnessGain) outcomeParts.push(`+${activity.fitnessGain} Fitness`);
-      if (activity.healthGain) outcomeParts.push(`+${activity.healthGain} Health`);
-      if (activity.happinessGain) outcomeParts.push(`+${activity.happinessGain} Happiness`);
-      if (activity.reputationGain) outcomeParts.push(`+${activity.reputationGain} Reputation`);
-    }
+    // Signed per field (LIFE-6): a negative gain printed as "+-3 Happiness".
+    const outcomeParts: string[] = success ? JobActions.jailActivityGainParts(activity) : [];
+    const willBeReleased = success && !!activity.sentenceReduction
+      && Math.max(0, state.jailWeeks - activity.sentenceReduction) <= 0;
     const message = success
       ? `Activity completed! ${outcomeParts.join(', ')}${willBeReleased ? ' You are released!' : ''}`
       : activityId === 'escape_attempt'

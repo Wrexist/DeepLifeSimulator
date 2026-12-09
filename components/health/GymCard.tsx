@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { colors, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * GymCard - the $50 gym session, on the Health screen with the other
  * activities.
@@ -179,7 +179,7 @@ export default function GymCard() {
           />
 
           <View style={styles.gymCostRow}>
-            <Text style={styles.gymCostLabel}>Session Cost</Text>
+            <Text style={styles.gymCostLabel}>Session cost</Text>
             <Text style={styles.gymCostValue}>$50 · 20 {t('game.energy')}</Text>
           </View>
 
@@ -274,12 +274,11 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: GLASS_BORDER,
   },
+  // A label, not a shouted kicker: small, regular weight, sentence case (VIS-12).
   gymCostLabel: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
+    fontSize: fontScale(13),
+    fontWeight: '400',
     color: TEXT_MUTED,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   gymCostValue: {
     fontSize: fontScale(15),
@@ -287,24 +286,30 @@ const styles = StyleSheet.create({
     color: TEXT,
     fontVariant: ['tabular-nums'],
   },
+  // VIS-12: the same tonal action button as the Health activity cards beside
+  // it (HealthCard's secondary), instead of a fourth treatment in fitness
+  // violet. Fitness identity stays on the card's stat chips, not the button.
   gymButton: {
-    borderRadius: responsiveBorderRadius.md,
-    paddingVertical: responsiveSpacing.sm,
+    minHeight: 44,
+    borderRadius: responsiveBorderRadius.sm,
+    paddingVertical: layoutSpace.compact,
     alignItems: 'center',
     justifyContent: 'center',
-    // The gym trains FITNESS; the button wore energy's blue.
-    backgroundColor: STAT_IDENTITY.fitness.color,
+    backgroundColor: withAlpha(colors.palette.primary, 0.14),
+    borderWidth: 1,
+    borderColor: withAlpha(colors.palette.primary, 0.35),
   },
   gymButtonDisabled: {
-    backgroundColor: 'rgba(148, 163, 184, 0.15)',
+    backgroundColor: colors.dark.surfaceInset,
+    borderColor: colors.dark.border,
   },
   gymButtonText: {
     fontSize: fontScale(15),
     fontWeight: '600',
-    color: uiPalette.white,
+    color: colors.palette.primaryLight,
   },
   gymButtonTextDisabled: {
-    color: TEXT_MUTED,
+    color: colors.dark.textMuted,
   },
   gymTip: {
     fontSize: fontScale(11.5),

@@ -5,6 +5,9 @@ import { financialIndependence } from '@/lib/statistics/fireTracker';
 import { weeksInThisLife, earnedThisLife, getAge } from '@/lib/progress/lifeChapters';
 import { chosenCompanyOf } from '@/lib/events/socialCircle';
 import { isLuxuryLifeComplete, getOwnedLuxuryCount, getTotalLuxuryValue } from '@/lib/luxury';
+import { ownsPassport } from '@/lib/travel/passport';
+import { highestOfficeHeld } from '@/lib/politics/lifeOperations';
+import { totalCreditCardDebt } from '@/lib/banking/operations';
 
 const socialIcon = require('@/assets/images/Achivements/Career Titan.webp');
 const familyIcon = require('@/assets/images/Achivements/Generational Wealth.webp');
@@ -127,8 +130,11 @@ export const achievements: Achievement[] = [
   {
     id: 'beginner_five_k',
     title: 'Stacking Up',
-    description: 'Have $5,000 in cash.',
-    progressSpec: { kind: 'counter', current: gs => gs.stats?.money ?? 0, goal: 5_000 },
+    // EARNED this life, not the cash balance: Trust Fund Baby ($50,000) and
+    // Real Estate Hustler ($5,000) start with the balance, which completed
+    // this - and unlocked the Lucky Charm perk - before the first action.
+    description: 'Earn $5,000 of your own.',
+    progressSpec: { kind: 'counter', current: gs => earnedThisLife(gs), goal: 5_000 },
     goldReward: 20,
     group: 'beginner',
   },
@@ -147,7 +153,14 @@ export const achievements: Achievement[] = [
     id: 'beginner_connected',
     title: 'Connected',
     description: 'Buy your first smartphone.',
-    progressSpec: { kind: 'boolean', met: gs => gs.items?.some((i: any) => i.owned && i.id === 'smartphone') ?? false },
+    progressSpec: {
+      kind: 'boolean',
+      // A life path that starts with a phone gets this one on frame one. That is
+      // deliberate (review S1): there is no purchase record to tell a seeded phone
+      // from a bought one, and refusing seeded phones made it unearnable on 8 of 15
+      // paths and revoked it from saves that had not claimed it yet.
+      met: gs => gs.items?.some((i: any) => i.owned && i.id === 'smartphone') ?? false,
+    },
     goldReward: 10,
     group: 'beginner',
   },
@@ -914,7 +927,9 @@ export const achievements: Achievement[] = [
   {
     id: 'prison_reformed',
     title: 'Reformed',
-    description: 'Complete all prison activities in a single sentence',
+    // The closure counts distinct activities in `weeklyJailActivities`, which
+    // Next Week clears - so the goal is five different ones in one week.
+    description: 'Do 5 different prison activities in one week',
     progressSpec: { kind: 'boolean', met: gs => {
       const weeklyActivities = gs.weeklyJailActivities || {};
       const uniqueActivities = new Set(Object.keys(weeklyActivities));
@@ -946,7 +961,9 @@ export const achievements: Achievement[] = [
     id: 'travel_passport',
     title: 'Passport Holder',
     description: 'Purchase a passport.',
-    progressSpec: { kind: 'boolean', met: gs => !!gs.travel?.passportOwned },
+    // `ownsPassport`: a market passport sets only the item, a Travel one the
+    // flag. Reading the flag alone left a market buyer locked out for good.
+    progressSpec: { kind: 'boolean', met: gs => ownsPassport(gs) },
     goldReward: 10,
     group: 'travel',
   },
@@ -1286,7 +1303,11 @@ export const achievements: Achievement[] = [
       met: (gs: GameState) => {
         const hasBeenInDebt = gs.progress?.hasBeenInDebt ?? false;
         const hasLoans = (gs.loans?.length || 0) > 0;
-        return hasBeenInDebt && !hasLoans && (gs.stats?.money ?? 0) >= 0;
+        // Card balances and arrears are debts too (`netWorth` counts both).
+        const cards = Array.isArray(gs.banking?.creditCards) ? gs.banking.creditCards : [];
+        const cardDebt = totalCreditCardDebt({ creditCards: cards });
+        const overdue = Number(gs.overdueBalance) || 0;
+        return hasBeenInDebt && !hasLoans && cardDebt <= 0 && overdue <= 0 && (gs.stats?.money ?? 0) >= 0;
       }
     },
     goldReward: 25,
@@ -1341,8 +1362,9 @@ export const achievements: Achievement[] = [
         // `politics.careerLevel` is the 1-based office RANK (0 Citizen,
         // 1 Council Member, 2 Mayor, 4 Governor, 6 President). These read
         // 1/3/5 - Council Member, State Representative, Senator - so each
-        // unlocked one rung early.
-        return (gs.politics?.careerLevel || 0) >= 2;
+        // unlocked one rung early. `highestOfficeHeld` keeps the office after
+        // a lost re-election, resignation or retirement (LIFE-8).
+        return highestOfficeHeld(gs) >= 2;
       }
     },
     goldReward: 75,
@@ -1355,7 +1377,7 @@ export const achievements: Achievement[] = [
     progressSpec: { 
       kind: 'boolean', 
       met: (gs: GameState) => {
-        return (gs.politics?.careerLevel || 0) >= 4;
+        return highestOfficeHeld(gs) >= 4;
       }
     },
     goldReward: 150,
@@ -1368,7 +1390,7 @@ export const achievements: Achievement[] = [
     progressSpec: { 
       kind: 'boolean', 
       met: (gs: GameState) => {
-        return (gs.politics?.careerLevel || 0) >= 6;
+        return highestOfficeHeld(gs) >= 6;
       }
     },
     goldReward: 500,

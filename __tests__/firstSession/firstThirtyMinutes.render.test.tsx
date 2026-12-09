@@ -108,7 +108,9 @@ describe('the coach closes the loop', () => {
         <Grab />
         <FirstSessionCoach />
       </>,
-      freshLife(0, employed),
+      // Housed: a homeless hire is sent to the $45 room first (D6), which
+      // __tests__/render/firstSessionCoachHousing.render.test.tsx covers.
+      freshLife(0, (st) => ({ ...employed(st), rental: { tierId: 'shared-room', startedWeek: AGE_20 } })),
     );
     expect(json()).toContain('Hired. Now live a week');
 

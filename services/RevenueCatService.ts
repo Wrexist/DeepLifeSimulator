@@ -185,7 +185,11 @@ export function readEntitlements(customerInfo: any): RcEntitlements {
     !!active[RC_ENTITLEMENT_PRO] ||
     activeSubs.has(SUBSCRIPTION_PRODUCTS.PREMIUM_MONTHLY) ||
     activeSubs.has(SUBSCRIPTION_PRODUCTS.PREMIUM_YEARLY) ||
-    owned.has(IAP_PRODUCTS.LIFETIME_PREMIUM);
+    owned.has(IAP_PRODUCTS.LIFETIME_PREMIUM) ||
+    // The restorable successor of the Mega Pack grants `lifetimePremium` too
+    // (everythingUnlocked), and is a non-consumable, so it is safe to read
+    // from purchase history exactly like LIFETIME_PREMIUM (MON-1 / D1).
+    owned.has(IAP_PRODUCTS.EVERYTHING_UNLOCK);
   // Any premium tier is also ad-free, so treat premium as implying ads_removed
   // even if only the `premium` entitlement is attached to a given product.
   const adsRemoved =
@@ -591,9 +595,14 @@ class RevenueCatService {
    * grant path — not just the ads_removed / premium entitlements. Consumables
    * are included in the raw list but IAPService filters them out (it never
    * restores gems/money). Also refreshes the entitlement cache + listeners.
+   *
+   * Returns `null` when the restore could not run (SDK not configured, network
+   * or store error). It used to return `[]`, which IAPService could not tell
+   * apart from "this account owns nothing", so every failure reached the player
+   * as "Nothing To Restore" (MON-3).
    */
-  async restoreProductIds(): Promise<string[]> {
-    if (!(await this.configure())) return [];
+  async restoreProductIds(): Promise<string[] | null> {
+    if (!(await this.configure())) return null;
     try {
       const info = await loadPurchases().restorePurchases();
       this.cacheFrom(info);
@@ -602,7 +611,7 @@ class RevenueCatService {
       return Array.from(new Set(storeIds.map((id) => storeToAppProductId(id))));
     } catch (error) {
       log.warn('restoreProductIds failed', { error });
-      return [];
+      return null;
     }
   }
 

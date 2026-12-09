@@ -6,13 +6,15 @@ import { achievementArtwork } from '@/lib/config/achievementArtwork';
  * Enhanced achievements display with category filters, rarity indicators,
  * and secret achievement hints
  */
-import React, { useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import { View,
   Text,
   StyleSheet,
   Image,
   TouchableOpacity,
-  ScrollView } from 'react-native';
+  ScrollView,
+  FlatList } from 'react-native';
+import type { ListRenderItem } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
 import { useGameActions } from '@/contexts/GameContext';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
@@ -36,6 +38,8 @@ import {
   Skull,
 } from 'lucide-react-native';
 import { useAchievements } from '@/hooks/useAchievements';
+import type { GroupedAchievement } from '@/hooks/useAchievements';
+import type { GameState } from '@/contexts/game/types';
 import usePressableScale from '@/hooks/usePressableScale';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import {
@@ -158,7 +162,194 @@ function ClaimRewardButton({ onPress, disabled }: ClaimRewardButtonProps) {
   );
 }
 
-export default function AchievementsProgress() {
+type AchievementUnlock = NonNullable<GameState['achievementUnlocks']>[string];
+
+type DisplayAchievement = GroupedAchievement & {
+  category: AchievementCategory;
+  rarity: RarityType;
+  isSecret: boolean;
+};
+
+const getRarityIcon = (rarity: RarityType) => {
+  switch (rarity) {
+    case 'legendary':
+      return Crown;
+    case 'epic':
+      return Star;
+    case 'rare':
+      return Medal;
+    default:
+      return Trophy;
+  }
+};
+
+interface AchievementCardProps {
+  a: DisplayAchievement;
+  darkMode: boolean;
+  unlock: AchievementUnlock | undefined;
+  onClaim: ((id: string, gold: number) => void) | undefined;
+}
+
+// PERF-1: one card, memoized on what it actually shows. `useAchievements`
+// rebuilds every achievement object on each state commit (it subscribes to the
+// whole state, by design), so an identity compare would never skip; this
+// compares the displayed fields, and a claim re-renders only the claimed card.
+function AchievementCardImpl({ a, darkMode, unlock, onClaim }: AchievementCardProps) {
+  // Calculate display progress (capped at 1.0 for visual bar)
+  const displayProgress = Math.min(1, a.progress);
+  // Use raw progress for claim detection (allows > 1.0)
+  // Add small epsilon (0.0001) to handle floating point precision issues
+  const canClaim = a.progress >= 0.9999 && !a.claimed;
+  const categoryInfo = CATEGORIES.find(category => category.id === a.category) ?? CATEGORIES[0];
+  const rarityConfig = RARITY_CONFIG[a.rarity];
+  const individualArt = achievementArtwork[a.id];
+  const artwork = individualArt || a.icon;
+  const RarityIcon = getRarityIcon(a.rarity);
+
+  // Determine if achievement is completed (claimed or progress >= 1)
+  const isCompleted = a.claimed || a.progress >= 1;
+
+  return (
+    <View
+      style={[
+        styles.card,
+        darkMode && styles.cardDark,
+        isCompleted && styles.cardCompleted
+      ]}
+    >
+      <View style={styles.cardHeader}>
+        {artwork ? (
+          <Image
+            source={artwork}
+            style={[styles.achievementIcon, !!individualArt && styles.individualArtwork]}
+            resizeMode="contain"
+            accessible={false}
+          />
+        ) : (
+          <View style={styles.categoryIconContainer}>
+            <Trophy size={scale(24)} color={rarityConfig.color} />
+          </View>
+        )}
+        <View style={styles.cardTitleContainer}>
+          <Text style={styles.cardEyebrow}>{canClaim ? 'Ready to claim' : categoryInfo.label === 'All' ? 'Milestone' : categoryInfo.label}</Text>
+          <Text style={[styles.cardTitle, darkMode && styles.cardTitleDark]}>
+            {a.isSecret && a.progress === 0 ? '???' : a.title}
+          </Text>
+          {a.isSecret && (
+            <View style={styles.secretBadge}>
+              <Lock size={scale(10)} color={uiPalette.muted} />
+              <Text style={styles.secretBadgeText}>Secret</Text>
+            </View>
+          )}
+        </View>
+      </View>
+
+      <View style={styles.metadata}>
+        <View style={styles.rarityBadge}>
+          <RarityIcon size={scale(12)} color={rarityConfig.color} />
+          <Text style={styles.rarityText}>{rarityConfig.label}</Text>
+        </View>
+        {a.stackSize > 1 && <Text style={styles.stackText}>{`Tier ${a.stackIndex + 1} of ${a.stackSize}`}</Text>}
+        {a.goldReward > 0 && (
+          <View style={styles.reward}>
+            <Gem size={scale(14)} color="#A5B4FC" />
+            <Text style={styles.rewardText}>{a.goldReward} gems</Text>
+          </View>
+        )}
+      </View>
+
+      <Text style={[styles.cardDesc, darkMode && styles.cardDescDark]}>
+        {a.isSecret && a.progress === 0 ? 'Complete hidden requirements to unlock this secret achievement!' : a.description}
+      </Text>
+
+      {a.nextTitle && (
+        <Text style={[styles.nextText, darkMode && styles.cardDescDark]}>
+          Next: {a.nextTitle}
+        </Text>
+      )}
+
+      {a.claimed ? (
+        <View style={styles.progressContainer}>
+          <View style={styles.claimedBadge}>
+            <Sparkles size={14} color="#10B981" />
+            <Text style={styles.claimedText}>Claimed</Text>
+          </View>
+          {/* Narrative context: when was this achievement unlocked? */}
+          {unlock && (
+            <Text style={[styles.narrativeText, darkMode && styles.narrativeTextDark]}>
+              Unlocked at age {unlock.age} ({unlock.year})
+              {unlock.money > 0
+                ? ` with $${unlock.money.toLocaleString('en-US')}`
+                : ''}
+            </Text>
+          )}
+        </View>
+      ) : canClaim ? (
+        <ClaimRewardButton
+          onPress={() => {
+            try {
+              if (onClaim) {
+                onClaim(a.id, a.goldReward);
+              }
+            } catch {
+              // Achievement claim failed silently
+            }
+          }}
+        />
+      ) : (
+        <View style={styles.progressContainer}>
+          <View style={styles.progressBar} accessibilityRole="progressbar" accessibilityLabel={`${a.title} progress`} accessibilityValue={{ min: 0, max: 100, now: Math.round(displayProgress * 100) }}>
+            <View style={[styles.progressFill, { width: `${displayProgress * 100}%` }]}>
+              <LinearGradient
+                colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+          </View>
+          <Text style={[styles.progressPercent, darkMode && styles.progressPercentDark]}>
+            {Math.min(100, Math.round(a.progress * 100))}%
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function sameCard(prev: AchievementCardProps, next: AchievementCardProps): boolean {
+  const p = prev.a;
+  const n = next.a;
+  return (
+    prev.darkMode === next.darkMode &&
+    prev.unlock === next.unlock &&
+    prev.onClaim === next.onClaim &&
+    p.id === n.id &&
+    p.progress === n.progress &&
+    p.claimed === n.claimed &&
+    p.title === n.title &&
+    p.description === n.description &&
+    p.nextTitle === n.nextTitle &&
+    p.stackIndex === n.stackIndex &&
+    p.stackSize === n.stackSize &&
+    p.goldReward === n.goldReward &&
+    p.icon === n.icon &&
+    p.category === n.category &&
+    p.rarity === n.rarity &&
+    p.isSecret === n.isSecret
+  );
+}
+
+export const AchievementCard = memo(AchievementCardImpl, sameCard);
+
+const keyOfAchievement = (a: DisplayAchievement) => a.id;
+
+interface AchievementsProgressProps {
+  /** Extra bottom padding inside the scrolling list (safe-area inset etc.). */
+  contentPaddingBottom?: number;
+}
+
+export default function AchievementsProgress({ contentPaddingBottom = 0 }: AchievementsProgressProps = {}) {
   const { claimProgressAchievement } = useGameActions();
   // R-perf: subscribe only to the slices this card reads (was the whole monolith
   // via useGame(), which re-rendered it on every tick). darkMode/achievementUnlocks/
@@ -175,7 +366,7 @@ export default function AchievementsProgress() {
   const [showFilters, setShowFilters] = useState(false);
 
   // Add category and rarity to achievements
-  const categorizedAchievements = useMemo(() => {
+  const categorizedAchievements = useMemo((): DisplayAchievement[] => {
     return achievements.map(a => ({
       ...a,
       category: getCategoryFromAchievement(a.title, a.description || '', a.group),
@@ -279,21 +470,20 @@ export default function AchievementsProgress() {
     };
   }, [categorizedAchievements]);
 
-  const getRarityIcon = (rarity: RarityType) => {
-    switch (rarity) {
-      case 'legendary':
-        return Crown;
-      case 'epic':
-        return Star;
-      case 'rare':
-        return Medal;
-      default:
-        return Trophy;
-    }
-  };
+  const renderItem = useCallback<ListRenderItem<DisplayAchievement>>(
+    ({ item }) => (
+      <AchievementCard
+        a={item}
+        darkMode={!!darkMode}
+        unlock={achievementUnlocks?.[item.id]}
+        onClaim={claimProgressAchievement}
+      />
+    ),
+    [darkMode, achievementUnlocks, claimProgressAchievement]
+  );
 
-  return (
-    <View style={[styles.container, darkMode && styles.containerDark]}>
+  const listHeader = (
+    <>
       <View style={styles.header}>
         <Text style={styles.eyebrow}>YOUR LIFE, IN MILESTONES</Text>
         <Text accessibilityRole="header" style={styles.title}>Achievements</Text>
@@ -404,145 +594,40 @@ export default function AchievementsProgress() {
         </View>
       )}
 
-      {/* Achievements List */}
-      <View>
-        {sortedAchievements.length === 0 && (
-          <View style={styles.emptyState}>
-            <Trophy size={scale(40)} color={darkMode ? uiPalette.lightSecondary : uiPalette.secondary} />
-            <Text style={[styles.empty, darkMode && styles.cardDescDark]}>
-              No achievements found in this category.
-            </Text>
-          </View>
-        )}
-        {sortedAchievements.map(a => {
-          // Calculate display progress (capped at 1.0 for visual bar)
-          const displayProgress = Math.min(1, a.progress);
-          // Use raw progress for claim detection (allows > 1.0)
-          // Add small epsilon (0.0001) to handle floating point precision issues
-          const canClaim = a.progress >= 0.9999 && !a.claimed;
-          const categoryInfo = CATEGORIES.find(category => category.id === a.category) ?? CATEGORIES[0];
-          const rarityConfig = RARITY_CONFIG[a.rarity];
-          const individualArt = achievementArtwork[a.id];
-          const artwork = individualArt || a.icon;
-          const RarityIcon = getRarityIcon(a.rarity);
+    </>
+  );
 
-          // Determine if achievement is completed (claimed or progress >= 1)
-          const isCompleted = a.claimed || a.progress >= 1;
-          
-          return (
-            <View 
-              key={a.id} 
-              style={[
-                styles.card, 
-                darkMode && styles.cardDark,
-                isCompleted && styles.cardCompleted
-              ]}
-            >
-              <View style={styles.cardHeader}>
-                {artwork ? (
-                  <Image
-                    source={artwork}
-                    style={[styles.achievementIcon, !!individualArt && styles.individualArtwork]}
-                    resizeMode="contain"
-                    accessible={false}
-                  />
-                ) : (
-                  <View style={styles.categoryIconContainer}>
-                    <Trophy size={scale(24)} color={rarityConfig.color} />
-                  </View>
-                )}
-                <View style={styles.cardTitleContainer}>
-                  <Text style={styles.cardEyebrow}>{canClaim ? 'Ready to claim' : categoryInfo.label === 'All' ? 'Milestone' : categoryInfo.label}</Text>
-                  <Text style={[styles.cardTitle, darkMode && styles.cardTitleDark]}>
-                    {a.isSecret && a.progress === 0 ? '???' : a.title}
-                  </Text>
-                  {a.isSecret && (
-                    <View style={styles.secretBadge}>
-                      <Lock size={scale(10)} color={uiPalette.muted} />
-                      <Text style={styles.secretBadgeText}>Secret</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-
-              <View style={styles.metadata}>
-                <View style={styles.rarityBadge}>
-                  <RarityIcon size={scale(12)} color={rarityConfig.color} />
-                  <Text style={styles.rarityText}>{rarityConfig.label}</Text>
-                </View>
-                {a.stackSize > 1 && <Text style={styles.stackText}>{`Tier ${a.stackIndex + 1} of ${a.stackSize}`}</Text>}
-                {a.goldReward > 0 && (
-                  <View style={styles.reward}>
-                    <Gem size={scale(14)} color="#A5B4FC" />
-                    <Text style={styles.rewardText}>{a.goldReward} gems</Text>
-                  </View>
-                )}
-              </View>
-
-              <Text style={[styles.cardDesc, darkMode && styles.cardDescDark]}>
-                {a.isSecret && a.progress === 0 ? 'Complete hidden requirements to unlock this secret achievement!' : a.description}
-              </Text>
-
-              {a.nextTitle && (
-                <Text style={[styles.nextText, darkMode && styles.cardDescDark]}>
-                  Next: {a.nextTitle}
-                </Text>
-              )}
-
-              {a.claimed ? (
-                <View style={styles.progressContainer}>
-                  <View style={styles.claimedBadge}>
-                    <Sparkles size={14} color="#10B981" />
-                    <Text style={styles.claimedText}>Claimed</Text>
-                  </View>
-                  {/* Narrative context: when was this achievement unlocked? */}
-                  {achievementUnlocks?.[a.id] && (
-                    <Text style={[styles.narrativeText, darkMode && styles.narrativeTextDark]}>
-                      Unlocked at age {achievementUnlocks[a.id].age} ({achievementUnlocks[a.id].year})
-                      {achievementUnlocks[a.id].money > 0
-                        ? ` with $${achievementUnlocks[a.id].money.toLocaleString('en-US')}`
-                        : ''}
-                    </Text>
-                  )}
-                </View>
-              ) : canClaim ? (
-                <ClaimRewardButton
-                  onPress={() => {
-                    try {
-                      if (claimProgressAchievement) {
-                        claimProgressAchievement(a.id, a.goldReward);
-                      }
-                    } catch {
-                      // Achievement claim failed silently
-                    }
-                  }}
-                />
-              ) : (
-                <View style={styles.progressContainer}>
-                  <View style={styles.progressBar} accessibilityRole="progressbar" accessibilityLabel={`${a.title} progress`} accessibilityValue={{ min: 0, max: 100, now: Math.round(displayProgress * 100) }}>
-                    <View style={[styles.progressFill, { width: `${displayProgress * 100}%` }]}>
-                      <LinearGradient
-                        colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    </View>
-                  </View>
-                  <Text style={[styles.progressPercent, darkMode && styles.progressPercentDark]}>
-                    {Math.min(100, Math.round(a.progress * 100))}%
-                  </Text>
-                </View>
-              )}
-            </View>
-          );
-        })}
-      </View>
-    </View>
+  // PERF-1: the list owns the scrolling and windows its rows. It used to be a
+  // plain .map() inside the sheet's ScrollView, which mounted all ~159 cards -
+  // and decoded every 512px artwork - the moment the sheet opened.
+  return (
+    <FlatList
+      data={sortedAchievements}
+      keyExtractor={keyOfAchievement}
+      renderItem={renderItem}
+      extraData={darkMode}
+      ListHeaderComponent={listHeader}
+      ListEmptyComponent={
+        <View style={styles.emptyState}>
+          <Trophy size={scale(40)} color={darkMode ? uiPalette.lightSecondary : uiPalette.secondary} />
+          <Text style={[styles.empty, darkMode && styles.cardDescDark]}>
+            No achievements found in this category.
+          </Text>
+        </View>
+      }
+      initialNumToRender={6}
+      maxToRenderPerBatch={6}
+      windowSize={5}
+      removeClippedSubviews
+      showsVerticalScrollIndicator={false}
+      style={styles.list}
+      contentContainerStyle={[styles.container, darkMode && styles.containerDark, { paddingBottom: contentPaddingBottom }]}
+    />
   );
 }
 
 const styles = StyleSheet.create({
+  list: { flex: 1 },
   container: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: responsiveSpacing.md },
   containerDark: {},
   header: { paddingTop: scale(12), paddingBottom: scale(24), gap: scale(8) },

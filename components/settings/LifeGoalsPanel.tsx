@@ -38,7 +38,7 @@ import { perks, type Perk } from '@/src/features/onboarding/perksData';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { getSatisfiedAchievementIds } from '@/lib/progress/earnedAchievements';
 import { safeSettings } from '@/utils/safeGameState';
-import { responsivePadding, responsiveSpacing, scale, fontScale } from '@/utils/scaling';
+import { responsiveSpacing, scale, fontScale } from '@/utils/scaling';
 
 /** Rarity is the one piece of colour on a row - it is the only thing on the
  *  card that varies per perk and means something at a glance. */
@@ -84,23 +84,23 @@ function PerkRow({ perk, unlocked, darkMode }: RowProps) {
       </View>
 
       <View style={styles.rowBody}>
-        <View style={styles.titleRow}>
-          <Text
-            style={[styles.title, darkMode ? styles.titleDark : styles.titleLight]}
-            numberOfLines={1}
-          >
-            {perk.title}
-          </Text>
-          <Text style={[styles.rarity, { color: accent }]} numberOfLines={1}>
-            {perk.rarity}
-          </Text>
-        </View>
+        {/* Rarity is a kicker ABOVE the title (VIS-9). Sharing one row with a
+            one-line title, it cut names to "Collec…" and "Escape Mas…". */}
+        <Text style={[styles.rarity, { color: accent }]} numberOfLines={1}>
+          {perk.rarity}
+        </Text>
+        <Text
+          style={[styles.title, darkMode ? styles.titleDark : styles.titleLight]}
+          numberOfLines={2}
+        >
+          {perk.title}
+        </Text>
 
         {/* Unlocked perks lead with what they DO - the requirement is history.
             Locked ones lead with the requirement, which is the actionable half. */}
         <Text
           style={[styles.detail, darkMode ? styles.detailDark : styles.detailLight]}
-          numberOfLines={2}
+          numberOfLines={3}
         >
           {unlocked ? perk.description : perk.requirement}
         </Text>
@@ -195,8 +195,10 @@ export default function LifeGoalsPanel() {
 }
 
 const styles = StyleSheet.create({
+  // No horizontal padding of its own: the Settings ScrollView already pads
+  // its content, and doubling it inset these rows ~25pt more than the cards on
+  // the neighbouring tab (VIS-9).
   panel: {
-    paddingHorizontal: responsivePadding.large,
     paddingBottom: responsiveSpacing.lg,
   },
 
@@ -286,11 +288,10 @@ const styles = StyleSheet.create({
   iconGlyph: { fontSize: scale(20) },
 
   rowBody: { flex: 1, minWidth: 0 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-  title: { flex: 1, fontSize: fontScale(13.5), fontWeight: '700', letterSpacing: -0.2 },
+  title: { fontSize: fontScale(13.5), fontWeight: '700', letterSpacing: -0.2 },
   titleDark: { color: uiPalette.paper },
   titleLight: { color: uiPalette.navy },
-  rarity: { fontSize: fontScale(9.5), fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  rarity: { fontSize: fontScale(9.5), fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: scale(1) },
 
   detail: { fontSize: fontScale(11), fontWeight: '500', lineHeight: fontScale(15), marginTop: scale(2) },
   detailDark: { color: uiPalette.muted },

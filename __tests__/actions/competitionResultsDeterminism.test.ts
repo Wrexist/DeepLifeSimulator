@@ -101,15 +101,14 @@ describe('WP-E - processCompetitionResults is invocation-stable', () => {
     }
   });
 
-  it('but separate calls still roll fresh - the randomness was hoisted, not removed', () => {
+  it('separate calls on the same save resolve identically - the roll is seeded on the life, not rerolled (ECON-2)', () => {
     const prev = stateWithPendingEntries();
     const outcomes = new Set<string>();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 10; i++) {
       outcomes.add(JSON.stringify(summarise(captureUpdater()(prev))));
     }
-    // 40 independent resolutions of 6 entries each collapsing to one outcome
-    // would mean the draw had been frozen.
-    expect(outcomes.size).toBeGreaterThan(1);
+    // Reloading a save must not re-roll a competition result.
+    expect(outcomes.size).toBe(1);
   });
 
   it('prizes stay inside the competition prize table', () => {

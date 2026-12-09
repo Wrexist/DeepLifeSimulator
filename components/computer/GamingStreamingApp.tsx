@@ -29,6 +29,7 @@ import { uiPalette, creatorBrand, getThemeColors, accent, withAlpha } from '@/li
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -66,7 +67,8 @@ import { membershipSoftCapEfficiency, projectedMembershipPayout } from '@/contex
 import { nextHypeStreak, hypeChanceForStreak, HYPE_MAX_CHANCE } from '@/lib/content/streamMeta';
 import {
   startLiveStream,
-  tickLiveStream,
+  tickLiveStreamSteps,
+  applyLiveSteps,
   finalizeLiveStream,
   buyAccessory,
   upgradePCComponent,
@@ -78,6 +80,9 @@ import {
   LIVE_ENERGY_DRAIN_PER_SEC,
   LIVE_MIN_ENERGY,
   LIVE_TICK_MS,
+  LIVE_MAX_TICK_GAP_S,
+  LIVE_COMMIT_EVERY_TICKS,
+  LIVE_SAVE_EVERY_TICKS,
   liveTickDelta,
   isLiveSessionFromThisRuntime,
 } from '@/contexts/game/actions/ContentActions';
@@ -179,6 +184,18 @@ export default function GamingStreamingApp({ onBack }: Props) {
   const [route, setRoute] = useState<Route>({ kind: 'main' });
   const [selectedGame, setSelectedGame] = useState(GAME_OPTIONS[0]);
 
+  // PERF-6: live ticks measured but not yet committed to GameState. The loop
+  // accrues every second here and commits them in one updater every few
+  // seconds (and on Stop / unmount), so a broadcast no longer publishes a
+  // full-state commit - waking every subscriber - once a second. The console
+  // renders the projection, which is exactly what the commit will produce.
+  const pendingStepsRef = useRef<number[]>([]);
+  const [pendingSteps, setPendingSteps] = useState<readonly number[]>([]);
+  const liveView = useMemo(
+    () => (pendingSteps.length ? applyLiveSteps(gameState, pendingSteps) : gameState),
+    [gameState, pendingSteps]
+  );
+
   const channel = gameState.gamingStreaming;
   const streamHistory = useMemo(() => channel?.streamHistory ?? [], [channel?.streamHistory]);
   const quality = useMemo(
@@ -203,7 +220,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
 
   const week = gameState.weeksLived || 0;
   const money = gameState.stats?.money ?? 0;
-  const energy = gameState.stats?.energy ?? 0;
+  const energy = liveView.stats?.energy ?? 0;
 
   const level = channel?.level ?? 1;
   const experience = channel?.experience ?? 0;
@@ -214,7 +231,8 @@ export default function GamingStreamingApp({ onBack }: Props) {
     channel?.lastStreamWeek === week ? channel?.streamsThisWeek ?? 0 : 0;
   // The in-progress real-time broadcast, if any (null-guarded - absent on old
   // saves and whenever offline).
-  const liveSession = channel?.currentStream?.live ? channel.currentStream : null;
+  const liveStream = liveView.gamingStreaming?.currentStream;
+  const liveSession = liveStream?.live ? liveStream : null;
   const isLiveNow = !!liveSession;
   // "LIVE" pill: actively broadcasting now, OR broadcast at least once this
   // in-game week (so the dashboard doesn't read OFFLINE right after a stream).
@@ -304,7 +322,13 @@ export default function GamingStreamingApp({ onBack }: Props) {
   const [summary, setSummary] = useState<StreamSummary | null>(null);
   const handleStopStream = useCallback(
     (autoStopped: boolean) => {
-      const before = gameStateRef.current;
+      // Fold the uncommitted seconds in first: commit them, and finalize from
+      // the same projection so the payout counts every second streamed.
+      const steps = pendingStepsRef.current;
+      pendingStepsRef.current = [];
+      setPendingSteps([]);
+      tickLiveStreamSteps(setGameState, steps);
+      const before = applyLiveSteps(gameStateRef.current, steps);
       const elapsed = before.gamingStreaming?.currentStream?.elapsedSeconds ?? 0;
       const priorBest = before.gamingStreaming?.bestStream?.viewers ?? 0;
       const r = finalizeLiveStream(
@@ -364,9 +388,26 @@ export default function GamingStreamingApp({ onBack }: Props) {
   }, [handleStopStream, saveGame]);
   useEffect(() => {
     if (!isLiveNow) return;
+    let ticksSinceCommit = 0;
     let ticksSinceSave = 0;
+    const flush = (updateView: boolean) => {
+      const steps = pendingStepsRef.current;
+      if (!steps.length) return false;
+      pendingStepsRef.current = [];
+      tickLiveStreamSteps(setGameState, steps);
+      if (updateView) setPendingSteps([]);
+      ticksSinceCommit = 0;
+      return true;
+    };
+    // Checkpoint accrued progress so a crash/kill mid-stream can't make the
+    // stale-session resolver finalize from a much older snapshot. saveGame
+    // waits for the commit above before it reads, so it writes the new seconds.
+    const checkpoint = () => {
+      ticksSinceSave = 0;
+      saveGameRef.current();
+    };
     const runTick = () => {
-      const gs = gameStateRef.current;
+      const gs = applyLiveSteps(gameStateRef.current, pendingStepsRef.current);
       const session = gs.gamingStreaming?.currentStream;
       if (!session?.live) return;
       const energyNow = gs.stats?.energy ?? 0;
@@ -375,19 +416,36 @@ export default function GamingStreamingApp({ onBack }: Props) {
         return;
       }
       const deltaSeconds = liveTickDelta(session.id, session.startedAtMs);
-      if (deltaSeconds > 0) tickLiveStream(setGameState, deltaSeconds);
-      // Checkpoint accrued progress ~every 10s so a crash/kill mid-stream can't
-      // make the stale-session resolver finalize from an older snapshot and
-      // under-pay the player. Throttled (saveGame validates + writes) - not
-      // every tick.
-      if (++ticksSinceSave >= 10) {
-        ticksSinceSave = 0;
-        saveGameRef.current();
+      if (deltaSeconds <= 0) return;
+      pendingStepsRef.current = [...pendingStepsRef.current, deltaSeconds];
+      // A capped gap means the app was suspended or the JS thread stalled:
+      // commit straight away rather than sit on the time that passed.
+      const saveDue = ++ticksSinceSave >= LIVE_SAVE_EVERY_TICKS;
+      if (++ticksSinceCommit >= LIVE_COMMIT_EVERY_TICKS || deltaSeconds >= LIVE_MAX_TICK_GAP_S || saveDue) {
+        flush(true);
+        if (saveDue) checkpoint();
+      } else {
+        setPendingSteps(pendingStepsRef.current);
       }
     };
     runTick();
     const interval = setInterval(runTick, LIVE_TICK_MS);
-    return () => clearInterval(interval);
+    // Going to the background: the OS may kill the app without another JS
+    // turn, and the app-level background save only writes what is committed.
+    // Commit the pending seconds and checkpoint them now.
+    const appStateSub = AppState.addEventListener('change', (next) => {
+      if (next !== 'background' && next !== 'inactive') return;
+      if (flush(true)) checkpoint();
+    });
+    return () => {
+      clearInterval(interval);
+      appStateSub.remove();
+      // Unmount (tab away / re-mount) or the session ended: the clock already
+      // stamped these seconds, so commit them or they would be lost. Once the
+      // session is finalized this is a no-op (the steps need a live session).
+      flush(false);
+      setPendingSteps([]);
+    };
   }, [isLiveNow, setGameState]);
 
   // Safety: if a live session survived a save/reload (app closed mid-stream),

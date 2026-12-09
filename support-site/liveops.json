@@ -109,6 +109,48 @@
     },
 
     {
+      "id": "lunar_new_year_prosperity",
+      "schemaVersion": 1,
+      "kind": "seasonal",
+      "title": "A Prosperous New Year",
+      "summary": "Lunar New Year: money in your pocket and a happy household.",
+      "brief": "Lunar New Year is for starting the year well-stocked and in good spirits. Keep some cash on hand, your happiness up and this life going, and take a red-envelope bonus before the lanterns come down.",
+      "emoji": "🧧",
+      "startsAt": "2027-01-28T00:00:00Z",
+      "endsAt": "2027-02-10T00:00:00Z",
+      "claimGraceDays": 2,
+      "objectives": [
+        { "objectiveId": "cash_on_hand", "target": 4000 },
+        { "objectiveId": "happiness", "target": 60 },
+        { "objectiveId": "weeks_this_life", "target": 4 }
+      ],
+      "rewards": [{ "kind": "gems", "amount": 200 }],
+      "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
+      "priority": 30
+    },
+
+    {
+      "id": "valentines_good_company",
+      "schemaVersion": 1,
+      "kind": "seasonal",
+      "title": "Good Company",
+      "summary": "Valentine's: look after the people you love, yourself included.",
+      "brief": "Valentine's week is for the people you love, and that list starts with you. Partnered or single, get your happiness up, keep your health with it, and take a bonus for looking after yourself.",
+      "emoji": "💞",
+      "startsAt": "2027-02-12T00:00:00Z",
+      "endsAt": "2027-02-26T00:00:00Z",
+      "claimGraceDays": 2,
+      "objectives": [
+        { "objectiveId": "happiness", "target": 70 },
+        { "objectiveId": "health", "target": 60 },
+        { "objectiveId": "weeks_this_life", "target": 4 }
+      ],
+      "rewards": [{ "kind": "gems", "amount": 150 }],
+      "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
+      "priority": 30
+    },
+
+    {
       "id": "spring_ascent",
       "schemaVersion": 1,
       "kind": "opportunity",
@@ -129,6 +171,48 @@
       ],
       "eligibility": { "stages": ["mid", "late", "endgame"] },
       "priority": 15
+    },
+
+    {
+      "id": "spring_clean_slate",
+      "schemaVersion": 1,
+      "kind": "opportunity",
+      "title": "Clean Slate",
+      "summary": "Spring: a healthy start, a little standing and a few weeks lived.",
+      "brief": "Spring is a good time to start something. Keep your health up, get your name known a little and give this life a few weeks to find its feet.",
+      "emoji": "🌷",
+      "startsAt": "2027-02-26T00:00:00Z",
+      "endsAt": "2027-04-10T00:00:00Z",
+      "claimGraceDays": 7,
+      "objectives": [
+        { "objectiveId": "weeks_this_life", "target": 6 },
+        { "objectiveId": "health", "target": 60 },
+        { "objectiveId": "reputation", "target": 15 }
+      ],
+      "rewards": [{ "kind": "gems", "amount": 150 }],
+      "eligibility": { "stages": ["new", "early"] },
+      "priority": 20
+    },
+
+    {
+      "id": "easter_nest_egg",
+      "schemaVersion": 1,
+      "kind": "seasonal",
+      "title": "Something Put By",
+      "summary": "Easter: a little saved and a good mood to spend the holiday in.",
+      "brief": "Easter weekend is for a long lunch and not worrying about money. Get some cash put by and your happiness up, keep this life going a month, and take the holiday bonus.",
+      "emoji": "🥚",
+      "startsAt": "2027-03-22T00:00:00Z",
+      "endsAt": "2027-04-12T00:00:00Z",
+      "claimGraceDays": 3,
+      "objectives": [
+        { "objectiveId": "cash_on_hand", "target": 5000 },
+        { "objectiveId": "happiness", "target": 65 },
+        { "objectiveId": "weeks_this_life", "target": 4 }
+      ],
+      "rewards": [{ "kind": "gems", "amount": 200 }],
+      "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
+      "priority": 30
     }
   ]
 }

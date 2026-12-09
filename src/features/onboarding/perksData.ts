@@ -27,6 +27,10 @@ export interface Perk {
  * `__tests__/onboarding/perksCatalogueIntegrity.test.ts` fails the build on an
  * id that does not resolve.
  */
+// A perk with `incomeMultiplier` that is NOT in `SOURCE_SCOPED_PERK_IDS`
+// (contexts/game/actions/weekly/applyIncome.ts) multiplies TOTAL weekly
+// income - rent, dividends and all - so its card says "income", never
+// "salary". `__tests__/onboarding/perkCopyHonesty.test.ts` enforces it.
 const perkList: Perk[] = [
   {
     id: 'astute_planner',
@@ -70,7 +74,7 @@ const perkList: Perk[] = [
     id: 'social_butterfly',
     title: 'Social Butterfly',
     description:
-      'Gain +10 reputation and +5% salary.',
+      'Gain +10 reputation and +5% income.',
     requirement: 'Have 10 friends.',
     effects: { statBoosts: { reputation: 10 }, incomeMultiplier: 1.05 },
     unlock: { type: 'achievement', achievementId: 'social_butterfly' },
@@ -94,7 +98,7 @@ const perkList: Perk[] = [
     // Scoped for real as of 2026-08-23: applied to the career-salary term in
     // computeWeeklyIncome (it used to multiply TOTAL income — dividends, rent,
     // everything — which is more than the card sold).
-    description: '+7% salary from all jobs.',
+    description: '+7% career salary.',
     requirement: 'Accumulate $1,000,000 in cash.',
     effects: { incomeMultiplier: 1.07, statBoosts: {} },
     unlock: { type: 'achievement', achievementId: 'wealth_1m' },
@@ -105,7 +109,7 @@ const perkList: Perk[] = [
     id: 'lucky_charm',
     title: 'Lucky Charm',
     description:
-      'Carry a lucky charm for +5% salary and +5 happiness.',
+      'Carry a lucky charm for +5% income and +5 happiness.',
     requirement: 'Have $5,000 in cash.',
     effects: { incomeMultiplier: 1.05, statBoosts: { happiness: 5 } },
     unlock: { type: 'achievement', achievementId: 'beginner_five_k' },
@@ -145,7 +149,7 @@ const perkList: Perk[] = [
   {
     id: 'family_first',
     title: 'Family First',
-    description: 'Gain +10 reputation with family.',
+    description: 'Gain +10 reputation.',
     requirement: 'Get married.',
     effects: { statBoosts: { reputation: 10 } },
     unlock: { type: 'achievement', achievementId: 'get_married' },
@@ -173,7 +177,9 @@ const perkList: Perk[] = [
     effects: { statBoosts: { reputation: 5 } },
     unlock: { type: 'achievement', achievementId: 'escape_artist' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Crime Boss.webp'),
+    // Had Crime Boss's artwork. No dedicated portrait exists, so it uses the
+    // same keys scene the Perks screen already shows for it (perkArtwork).
+    icon: require('@/assets/images/scenes/entry-keys.webp'),
   },
   {
     id: 'legacy_guardian',
@@ -188,7 +194,7 @@ const perkList: Perk[] = [
   {
     id: 'innovator',
     title: 'Innovator',
-    description: 'Start with +$2,000 and +5% salary.',
+    description: 'Start with +$2,000 and +5% income.',
     requirement: 'Own a company.',
     effects: { incomeMultiplier: 1.05, statBoosts: { money: 2000 } },
     unlock: { type: 'achievement', achievementId: 'company_owner' },
@@ -211,7 +217,7 @@ const perkList: Perk[] = [
   {
     id: 'blockchain_believer',
     title: 'Blockchain Believer',
-    description: 'Start with +$3,000 and +2% salary.',
+    description: 'Start with +$3,000 and +2% income.',
     requirement: 'Own $1,000,000 worth of cryptocurrency.',
     effects: { incomeMultiplier: 1.02, statBoosts: { money: 3000 } },
     unlock: { type: 'achievement', achievementId: 'crypto_trader' },

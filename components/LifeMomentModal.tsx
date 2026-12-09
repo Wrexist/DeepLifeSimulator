@@ -161,7 +161,13 @@ export default function LifeMomentModal() {
                           a three-effect choice is two short lines instead of
                           three stacked rows, and more choices stay on screen. */}
                       {choice.quickEffect.map((effect, i) => {
-                        const { color, Icon } = statIdentity(effect.stat);
+                        const identity = statIdentity(effect.stat);
+                        const { Icon } = identity;
+                        // Money's identity hue IS the semantic "gain" green,
+                        // so a "-$5" cost read as a gain at a glance (VIS-22).
+                        // Its chip goes neutral - the wallet glyph names the
+                        // stat, the sign and arrow carry the direction.
+                        const color = effect.stat === 'money' ? uiPalette.muted : identity.color;
                         const up = effect.amount > 0;
                         const down = effect.amount < 0;
                         return (

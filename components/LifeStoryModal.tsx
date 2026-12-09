@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors } from '@/lib/config/theme';
 /**
  * LifeStoryModal - Auto-generated narrative of the player's life
  *
@@ -17,15 +17,13 @@ import {
   Share,
 } from 'react-native';
 import { X, BookOpen, Share2, ChevronRight } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useGameState } from '@/contexts/game/GameStateContext';
 import { generateLifeStory, generateShareableStory, type LifeStory, type StoryChapter } from '@/lib/lifeMoments/storyGenerator';
 import FadeInUp from '@/components/anim/FadeInUp';
 import { haptic } from '@/utils/haptics';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
-import { fontScale } from '@/utils/scaling';
-const LinearGradient = Gradient;
+import { fontScale, scale } from '@/utils/scaling';
 
 interface Props {
   visible: boolean;
@@ -73,15 +71,12 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
     >
       <View style={styles.overlay}>
         <View style={styles.container}>
-          {/* Header */}
-          <LinearGradient
-            colors={['#6366F1', '#8B5CF6']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.header}
-          >
+          {/* Header - flat sheet chrome (VIS-8). It was a violet gradient; the
+              satellite accents are retired (blueprint §13), and a story reads
+              better on the same quiet surface as its chapters. */}
+          <View style={styles.header}>
             <View style={styles.headerContent}>
-              <BookOpen size={24} color={uiPalette.white} />
+              <BookOpen size={scale(22)} color={colors.dark.textMuted} />
               <View style={styles.headerText}>
                 <Text style={styles.title}>{story.title}</Text>
                 <Text style={styles.subtitle}>{story.subtitle}</Text>
@@ -95,7 +90,7 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
                 <X size={22} color={uiPalette.white} />
               </TouchableOpacity>
             </View>
-          </LinearGradient>
+          </View>
 
           {/* Story Content */}
           <ScrollView
@@ -139,26 +134,12 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
 }
 
 function ChapterCard({ chapter, index }: { chapter: StoryChapter; index: number }) {
-  const chapterColors = [
-    ['#6366F1', '#818CF8'],
-    ['#EC4899', '#F472B6'],
-    ['#10B981', '#34D399'],
-    ['#F59E0B', '#FBBF24'],
-    ['#3B82F6', uiPalette.blue],
-  ];
-  const [c1, c2] = chapterColors[index % chapterColors.length];
-
+  // One shared small-caps kicker, not a rainbow of gradient pills (one colour
+  // per chapter carried no meaning - blueprint §13).
   return (
     <View style={styles.chapterCard}>
       <View style={styles.chapterHeader}>
-        <LinearGradient
-          colors={[c1, c2]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.chapterBadge}
-        >
-          <Text style={styles.chapterNumber}>Chapter {index + 1}</Text>
-        </LinearGradient>
+        <Text style={styles.chapterNumber}>Chapter {index + 1}</Text>
         <View style={styles.chapterTitleRow}>
           <Text style={styles.chapterTitle}>{chapter.title}</Text>
           <Text style={styles.chapterAge}>{chapter.ageRange}</Text>
@@ -196,6 +177,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 16,
     paddingHorizontal: 20,
+    backgroundColor: uiPalette.surface,
+    // The one hairline that separates two planes (sheet chrome / content).
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.dark.border,
   },
   headerContent: {
     flexDirection: 'row',
@@ -212,7 +197,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: fontScale(13),
-    color: 'rgba(255,255,255,0.7)',
+    color: colors.dark.textSecondary,
     marginTop: 2,
   },
   headerActions: {
@@ -222,7 +207,7 @@ const styles = StyleSheet.create({
   },
   shareButton: {
     padding: 8,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: colors.dark.surfaceInteractive,
     borderRadius: 10,
   },
   closeButton: {
@@ -262,17 +247,11 @@ const styles = StyleSheet.create({
   chapterHeader: {
     marginBottom: 12,
   },
-  chapterBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
   chapterNumber: {
     fontSize: fontScale(11),
-    fontWeight: '700',
-    color: uiPalette.white,
+    fontWeight: '600',
+    color: colors.dark.textMuted,
+    marginBottom: scale(6),
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },

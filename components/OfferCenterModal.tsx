@@ -31,6 +31,7 @@ import {
 import { Check, Clock, Gift, X } from 'lucide-react-native';
 import { iapService } from '@/services/IAPService';
 import { track } from '@/lib/analytics';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import {
   formatRotationCountdown,
   msUntilRotation,
@@ -176,6 +177,8 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
             <TouchableOpacity
               onPress={onClose}
               style={styles.closeBtn}
+              // The circle is drawn at 34pt; the slop brings the target to 44.
+              hitSlop={hitSlopToMinTarget(scale(34))}
               accessibilityRole="button"
               accessibilityLabel="Close offers"
             >

@@ -37,6 +37,18 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * The amount as the confirm button and the max line show it. Cash is whole
+ * dollars or exactly two decimals: `maximumFractionDigits: 20` turned 50% of
+ * $4,635 into "Deposit $2,317.5" (PLAY-9). BTC keeps its full precision.
+ */
+export function formatModalAmount(n: number, currency: 'usd' | 'btc' = 'usd'): string {
+  if (currency === 'btc') return `₿${n.toLocaleString('en-US', { maximumFractionDigits: 20 })}`;
+  const fractional = Math.round(n * 100) % 100 !== 0;
+  const digits = fractional ? 2 : 0;
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
 export default function AmountInputModal({
   visible,
   title,
@@ -52,7 +64,7 @@ export default function AmountInputModal({
 }: Props) {
   const isBtc = currency === 'btc';
   const unitPrefix = isBtc ? '₿' : '$';
-  const formatAmount = (n: number) => `${unitPrefix}${n.toLocaleString('en-US', { maximumFractionDigits: 20 })}`;
+  const formatAmount = (n: number) => formatModalAmount(n, isBtc ? 'btc' : 'usd');
   const theme = getThemeColors(darkMode);
   const [text, setText] = useState('');
   const reducedMotion = useReducedMotion();

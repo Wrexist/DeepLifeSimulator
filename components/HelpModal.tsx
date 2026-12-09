@@ -10,7 +10,13 @@ import { SUPPORT_EMAIL } from '@/lib/config/appConfig';
 // The help copy quotes the revive price. Hard-coded, it said 15,000 for as long
 // as the constant did and would have gone stale the moment it moved - which it
 // just did.
-import { REVIVE_GEM_COST } from '@/lib/config/gameConstants';
+import {
+  REVIVE_GEM_COST,
+  RENT_INCOME_RATE,
+  EARLY_GAME_PITY_THRESHOLD,
+  EARLY_GAME_THRESHOLD_WEEKS,
+} from '@/lib/config/gameConstants';
+import { PITY_THRESHOLD_WEEKLY_EVENTS } from '@/lib/randomness/randomnessConstants';
 import { gameAlert } from '@/utils/gameAlert';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
@@ -26,6 +32,28 @@ import AlertHost from '@/components/ui/AlertHost';
  * `toMatch`, which is satisfied by EITHER copy - so the stale one could describe
  * a dark web that no longer exists and nothing would fail.
  */
+/**
+ * Rent as Help quotes it, built from the rate the tick pays
+ * (`lib/realEstate/housing.ts` reads `RENT_INCOME_RATE`). The copy used to say
+ * "0.5-2% of property value per week" - 3-13x what the game pays.
+ */
+const RENT_WEEKLY_PCT = +(RENT_INCOME_RATE * 100).toFixed(2);
+const RENT_YEARLY_PCT = Math.round(RENT_INCOME_RATE * 52 * 100);
+
+/**
+ * The weekly-event pity timer. `lib/events/engine.ts` uses
+ * `EARLY_GAME_PITY_THRESHOLD` before week `EARLY_GAME_THRESHOLD_WEEKS` of a
+ * life, a literal 12 until week 50, and `PITY_THRESHOLD_WEEKLY_EVENTS` after
+ * that. The two literals are mirrored here; `__tests__/onboarding/helpCopyTruth.test.ts`
+ * pins them against the engine source so they cannot drift apart.
+ */
+export const HELP_MID_GAME_PITY_WEEKS = 12;
+export const HELP_MID_GAME_PITY_END_WEEK = 50;
+const PITY_SENTENCE =
+  EARLY_GAME_PITY_THRESHOLD === PITY_THRESHOLD_WEEKLY_EVENTS
+    ? `There's a pity system: between week ${EARLY_GAME_THRESHOLD_WEEKS} and week ${HELP_MID_GAME_PITY_END_WEEK} of a life, ${HELP_MID_GAME_PITY_WEEKS} weeks without an event guarantees one; at any other time it takes ${PITY_THRESHOLD_WEEKLY_EVENTS} weeks.`
+    : `There's a pity system: ${EARLY_GAME_PITY_THRESHOLD} weeks without an event guarantees one in your first ${EARLY_GAME_THRESHOLD_WEEKS} weeks, ${HELP_MID_GAME_PITY_WEEKS} weeks until week ${HELP_MID_GAME_PITY_END_WEEK}, and ${PITY_THRESHOLD_WEEKLY_EVENTS} weeks after that.`;
+
 const ONION_BROWSER_ANSWER =
   'The Dark Web app has four tabs: Market, Gear, Jobs and Wallet. Gear is the tool store - lockpicks, gloves, VPNs, malware kits - bought with Bitcoin. Those tools are what unlock the illegal street jobs on the main Work tab that list them as requirements, and several also cut your risk or raise your payout. Jobs are multi-stage contracts - recon, social engineering, exploit, exfiltration, then fencing the take - and each stage is rolled against one of your four dark-web skills: Hacking, Social Eng, OPSEC and Laundering. Failing a stage loses progress and adds heat. Jobs pay in crypto, which you launder through the Wallet before it is safe to spend. The Market is vendor listings: check the scam risk before you buy, because a scam takes the full price and delivers nothing. High risk, high reward.';
 
@@ -35,7 +63,7 @@ interface HelpModalProps {
   onClose: () => void;
 }
 
-const helpContent = [
+export const helpContent = [
   {
     category: 'Getting Started',
     items: [
@@ -95,7 +123,7 @@ const helpContent = [
       },
       {
         question: 'How do I cure diseases?',
-        answer: 'Doctor Visit: Costs $500, 50% chance to cure each curable disease. Can cure multiple diseases in one visit. Hospital Stay: Costs $2,000, 100% chance to cure ALL curable diseases. Best for multiple diseases. Natural Recovery: Some diseases (like Common Cold) heal naturally over 2-4 weeks if you maintain good health (>70) and fitness (>50). Faster recovery with better stats. Experimental Treatment: Required for critical diseases like Cancer. Very expensive but can save your life.',
+        answer: 'Doctor Visit: Costs $500, 50% chance to cure each curable, non-critical disease. Can cure multiple diseases in one visit. Hospital Stay: Costs $2,000, cures every curable disease except critical ones. Best for multiple diseases. Natural Recovery: Some diseases (like Common Cold) heal naturally over 2-4 weeks if you maintain good health (>70) and fitness (>50). Faster recovery with better stats. Experimental Treatment: Required for critical diseases like Cancer and Heart Disease - neither a doctor visit nor a hospital stay cures them. Very expensive but can save your life.',
       },
       {
         question: 'What are disease severities?',
@@ -137,7 +165,7 @@ const helpContent = [
     items: [
       {
         question: 'How do random events work?',
-        answer: 'Random events occur approximately 8-12% of weeks (about 1 in 10 weeks). Events are triggered based on your game state, stats, and risk factors. There\'s a pity system: if you go 6 weeks without an event, you\'re guaranteed one. Events can be positive (lottery win, job bonus) or negative (unexpected bill, burglary). Seasonal events occur 1-2 times per season. Economic events are rare but long-lasting (4-12 weeks).',
+        answer: 'Random events occur approximately 8-12% of weeks (about 1 in 10 weeks). Events are triggered based on your game state, stats, and risk factors. ' + PITY_SENTENCE + ' Events can be positive (lottery win, job bonus) or negative (unexpected bill, burglary). Seasonal events occur 1-2 times per season. Economic events are rare but long-lasting (4-12 weeks).',
       },
       {
         question: 'What types of events are there?',
@@ -174,7 +202,7 @@ const helpContent = [
       },
       {
         question: 'How do I start a company?',
-        answer: 'Buy a computer, then open the Hustle app. You need education and capital ($10,000+) to start. Companies generate passive income weekly. Hire workers to increase production. Upgrade facilities to improve efficiency. Manage your company weekly to maximize profits. Family businesses can be passed down through generations. Companies require ongoing management but provide excellent passive income.',
+        answer: 'Open the Hustle app - it works on your phone or your computer. You need education and capital ($10,000+) to start. Companies generate passive income weekly. Hire workers to increase production. Upgrade facilities to improve efficiency. Manage your company weekly to maximize profits. Family businesses can be passed down through generations. Companies require ongoing management but provide excellent passive income.',
       },
       {
         question: 'What are Family Businesses?',
@@ -191,11 +219,11 @@ const helpContent = [
     items: [
       {
         question: 'What mobile apps are available?',
-        answer: 'Phone apps: Bank (savings, loans, credit), Pulse (social media: posting, followers, sponsorships), Spark (dating: swipe, dates, relationships), Contacts (manage relationships), Education (enroll in courses), Stocks (mobile trading). Buy a phone under Life → Market to unlock mobile apps. Some apps require additional items or achievements.',
+        answer: 'Phone apps: Spark (dating: swipe, dates, relationships), Contacts (manage relationships), DeepMail (payslips, statements, invoices - and the occasional scam), Pulse (social media: posting, followers, sponsorships), Stocks (trading), Bank (savings, loans, credit), Education (enroll in courses), Hustle (start and run a business), Pets (adopt and care for a pet). Buy a phone under Life → Market to unlock mobile apps. Some apps require additional items or achievements.',
       },
       {
         question: 'What computer apps are available?',
-        answer: 'Computer apps: Crypto (mining and trading), Real Estate (property management), Stocks (trading), Hustle (business management), Dark Web, YouVideo (gaming/streaming), Travel (trips), Political Office (political career). Buy a computer under Life → Market to unlock desktop apps. Some apps require additional items, achievements, or specific conditions.',
+        answer: 'A computer runs every phone app plus: Crypto (mining and trading), Real Estate (property management), Dark Web, YouVideo (gaming videos), Streaming (live streams), Travel (trips), Political Office (political career), Statistics (your life in numbers), Garage (vehicles) and Luxury (luxury items). Buy a computer under Life → Market to unlock desktop apps. Some apps require additional items, achievements, or specific conditions.',
       },
       {
         question: 'How does Pulse (social media) work?',
@@ -262,11 +290,11 @@ const helpContent = [
     items: [
       {
         question: 'How do stocks work?',
-        answer: 'Buy stocks in the Stocks app (requires computer). Stock prices fluctuate weekly based on market conditions. Buy low, sell high to profit. You can buy by number of shares or dollar amount. Dividends provide passive income weekly. Some stocks pay dividends, others don\'t. Watch market trends and company performance. Economic events affect stock prices. Diversify across multiple stocks to reduce risk.',
+        answer: 'Buy stocks in the Stocks app (on your phone or computer). Stock prices fluctuate weekly based on market conditions. Buy low, sell high to profit. You can buy by number of shares or dollar amount. Dividends provide passive income weekly. Some stocks pay dividends, others don\'t. Watch market trends and company performance. Economic events affect stock prices. Diversify across multiple stocks to reduce risk.',
       },
       {
         question: 'How do I invest in real estate?',
-        answer: 'Open the Real Estate app (requires computer). Browse available properties. Properties generate weekly rent income (typically 0.5-2% of property value per week). Properties can be upgraded to increase value and rent. Some properties unlock at certain ages or require specific conditions. Real estate is a long-term investment - buy and hold for passive income. Properties appreciate in value over time.',
+        answer: 'Open the Real Estate app (requires computer). Browse available properties. Properties generate weekly rent income of about ' + RENT_WEEKLY_PCT + '% of property value per week (roughly ' + RENT_YEARLY_PCT + '% a year, before any costs). Properties can be upgraded to increase value and rent. Some properties unlock at certain ages or require specific conditions. Real estate is a long-term investment - buy and hold for passive income. Properties appreciate in value over time.',
       },
       {
         question: 'What is cryptocurrency mining?',
@@ -303,7 +331,7 @@ const helpContent = [
       },
       {
         question: 'What are talent trees?',
-        answer: 'Talent trees are skill progression systems for underground activities. Three trees: Stealth, Technology, and Lockpicking. Each talent provides +5% success rate and +10% payment bonus. Unlock talents by spending talent points earned from activities. Higher skills = better jobs and higher success rates. Focus on one tree or diversify based on your playstyle.',
+        answer: 'Talent trees are skill progression systems for underground activities. Three trees: Shadow Arts (Stealth), Digital Dominion (Hacking), and Lock Mastery (Lockpicking). Each talent provides +5% success rate and +10% payment bonus. Unlock talents by spending talent points: each skill earns one point per level after the first. Higher skills = better jobs and higher success rates. Focus on one tree or diversify based on your playstyle.',
       },
     ],
   },

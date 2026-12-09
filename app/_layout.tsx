@@ -46,6 +46,7 @@ import { STATE_VERSION } from '@/contexts/game/initialState';
 import TopStatsBar from '@/components/TopStatsBar';
 import { useFullscreenApp } from '@/utils/fullscreenAppStore';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import DeathFallback from '@/components/DeathFallback';
 import OfflineIndicator from '@/components/OfflineIndicator';
 // Keep always-rendered components as eager imports to reduce bundler memory pressure
 import AchievementToast from '@/components/anim/AchievementToast';
@@ -1221,12 +1222,23 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
       startupOrchestrator.addTask(liveOpsTask);
     }
 
-    // Add ATT task (if enabled)
+    // ATT prompt FIRST, then the ad SDK (MON-4).
+    //
+    // This task used to await the prompt under a 3s race timeout. The player
+    // reads the system alert for longer than that, so the orchestrator moved
+    // on, AdMob initialized while the alert was still up, read ATT as
+    // `undetermined`, and served non-personalized ads for the whole session
+    // (and UMP could present its form over the alert). The ordering is now
+    // owned by the ATT gate (`utils/attGate.ts`): this task only STARTS the
+    // prompt, and `adMobService.initialize()` waits for the answer itself,
+    // with a long safety timeout only for a native prompt that never settles.
+    // Neither holds the orchestrator, so IAP and cloud backup are not queued
+    // behind a dialog the player is still reading.
     if (enableATT) {
       const attTask = createSafeServiceTask(
         'ATT Permission',
-        async () => {
-          await requestTrackingPermission();
+        () => {
+          void requestTrackingPermission();
         },
         { timeout: 3000, critical: false, enabled: enableATT }
       );
@@ -1235,13 +1247,17 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
       }
     }
 
-    // Add AdMob task (if enabled)
+    // Add AdMob task (if enabled). Fire-and-forget: initialization waits for
+    // the ATT decision and the UMP form, both paced by the player, so a race
+    // timeout here would only log a false failure.
     if (enableAdMob) {
       const adMobTask = createSafeServiceTask(
         'AdMob Service',
         async () => {
           const { adMobService } = await import('@/services/AdMobService');
-          await adMobService.initialize();
+          adMobService.initialize().catch((error: unknown) => {
+            logger.warn('AdMob initialization failed', { error });
+          });
         },
         { timeout: 5000, critical: false, enabled: enableAdMob }
       );
@@ -1252,13 +1268,28 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
 
     // Add Firebase Analytics task (if enabled). Native SDK - opt-in only via
     // EXPO_PUBLIC_ENABLE_FIREBASE. Collection is consent-gated inside the service.
-    // Runs after ATT so the tracking choice is known; unlocks AdMob ARPU.
+    //
+    // Initialization must wait for the player's ATT answer (N3): the ATT task
+    // above only STARTS the prompt, and `initialize()` reads
+    // `isUsageAnalyticsAllowed()`, which treats an undetermined ATT status as
+    // "not allowed". Initializing while the alert is still up therefore turned
+    // collection off for the whole session for a player who had opted in. It
+    // waits on the same gate AdMob uses (bounded by its safety timeout, never
+    // rejects), and is fire-and-forget like AdMob so the orchestrator is not
+    // held behind a dialog the player is still reading.
     if (enableFirebase) {
       const firebaseTask = createSafeServiceTask(
         'Firebase Analytics',
         async () => {
-          const { firebaseAnalyticsService } = await import('@/services/FirebaseAnalyticsService');
-          await firebaseAnalyticsService.initialize();
+          const [{ firebaseAnalyticsService }, { waitForAttDecision }] = await Promise.all([
+            import('@/services/FirebaseAnalyticsService'),
+            import('@/utils/attGate'),
+          ]);
+          void waitForAttDecision()
+            .then(() => firebaseAnalyticsService.initialize())
+            .catch((error: unknown) => {
+              logger.warn('Firebase Analytics initialization failed', { error });
+            });
         },
         { timeout: 4000, critical: false, enabled: enableFirebase }
       );
@@ -1414,11 +1445,22 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
   // P0-14: per-popup auto-dismiss handler. When a lazy modal fails to mount
   // (chunk-load failure, render error), clear its show flag so the game can
   // continue instead of freezing on an invisible popup.
-  const dismissPopupOnError = (flag: 'showDeathPopup' | 'showZeroStatPopup' | 'showWeddingPopup' | 'showSicknessModal') =>
+  // TICK-2: NOT for the death popup. `showDeathPopup` is the tick's only death
+  // gate, so clearing it on a render error revived the character for free.
+  const dismissPopupOnError = (flag: 'showZeroStatPopup' | 'showWeddingPopup' | 'showSicknessModal') =>
     (error: Error) => {
       logger.error(`[StatusBarWrapper] ${flag} popup failed to render - auto-dismissing:`, { error: error?.message });
       setGameState(prev => ({ ...prev, [flag]: false }));
     };
+
+  // TICK-2: a death screen that fails to render keeps the death. The boundary
+  // shows the eager, maths-free DeathFallback instead; "Try Again" remounts the
+  // real screen by bumping the boundary key.
+  const [deathBoundaryKey, setDeathBoundaryKey] = useState(0);
+  const logDeathPopupError = (error: Error) => {
+    logger.error('[StatusBarWrapper] DeathPopup failed to render - showing fallback:', { error: error?.message });
+  };
+  const deathFallback = <DeathFallback onRetry={() => setDeathBoundaryKey((k) => k + 1)} />;
 
   // CRITICAL FIX: Always use StatusBarFallback - do NOT dynamically load StatusBar
   // Dynamic loading causes React Hook violations because StatusBar uses hooks internally
@@ -1478,7 +1520,7 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
           behind route/onboarding state while the block still applied
           elsewhere was a soft lock with nothing on screen to clear it. */}
       {showDeathPopup && (
-        <ErrorBoundary fallback={null} onError={dismissPopupOnError('showDeathPopup')}>
+        <ErrorBoundary key={deathBoundaryKey} fallback={deathFallback} onError={logDeathPopupError}>
           <Suspense fallback={null}>
             <DeathPopup />
           </Suspense>

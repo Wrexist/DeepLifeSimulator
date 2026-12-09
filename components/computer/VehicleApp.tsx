@@ -57,6 +57,7 @@ import {
   purchaseVehicleWithAutoLoan,
   vehiclePurchaseReputationGain,
   vehicleReputationTakeBack,
+  quoteVehicleSale,
 } from '@/contexts/game/actions/VehicleActions';
 import { PILOT_LICENSE, isAircraftVehicleId } from '@/lib/vehicles/aircraft';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
@@ -250,9 +251,18 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     // Selling takes back what buying it granted (floored at 0) - the same
     // function the sale reads - so say so before the tap.
     const repBack = vehicleReputationTakeBack(v);
+    // ECON-4: the auto loan is repaid out of the proceeds, so quote the cash
+    // the player actually receives (the same quote sellVehicle applies).
+    const q = quoteVehicleSale(gameState, v.id);
+    const financed = !!q && q.loanPayoff > 0;
+    const loanLine = q && financed
+      ? ` Your ${formatMoney(q.loanPayoff)} auto loan is repaid first, so you receive about ${formatMoney(q.cashReceived)}.` +
+        (q.residualDebt > 0 ? ` ${formatMoney(q.residualDebt)} of the loan stays as debt.` : '')
+      : '';
     gameAlert(
       'Sell vehicle?',
-      `${v.name} - sells for about ${formatMoney(calculateVehicleSellPrice(v))} based on age + condition.` +
+      `${v.name} - sells for about ${formatMoney(q?.sellPrice ?? calculateVehicleSellPrice(v))} based on age + condition.` +
+        loanLine +
         (repBack > 0 ? ` Selling also takes back up to ${repBack} reputation.` : ''),
       [
         { text: 'Cancel', style: 'cancel' },
@@ -262,7 +272,10 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           onPress: () => {
             const result = sellVehicle(gameState, setGameState, v.id, { updateMoney, updateStats });
             if (!result.success) gameAlert('Sell', result.message);
-            else if (detailVehicleId === v.id) setDetailVehicleId(null);
+            else {
+              if (financed) gameAlert('Sold', result.message);
+              if (detailVehicleId === v.id) setDetailVehicleId(null);
+            }
             queueSave();
           },
         },
@@ -625,6 +638,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     const refuel = refuelAction(v, cash);
     const repair = repairAction(v, cash);
     const sellPrice = calculateVehicleSellPrice(v);
+    // ECON-4: the chip states the cash a sale credits (after the auto loan).
+    const saleCash = quoteVehicleSale(gameState, v.id)?.cashReceived ?? sellPrice;
     const insWeeksLeft = ins?.active ? Math.max(0, (ins.expiresWeek ?? 0) - currentWeek) : 0;
     const weeksSinceService = v.lastServiceWeek != null ? Math.max(0, currentWeek - v.lastServiceWeek) : null;
 
@@ -716,7 +731,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         <View style={styles.actionRow}>
           <ActionChip icon={Fuel} label={refuel.label} fill={withAlpha(accent.amber, 0.14)} color={accent.amber} onPress={() => handleRefuel(v)} a11y={`Refuel ${v.name}`} disabled={refuel.disabled} />
           <ActionChip icon={Wrench} label={repair.label} fill={withAlpha(accent.success, 0.14)} color={accent.success} onPress={() => handleRepair(v)} a11y={`Repair ${v.name}`} disabled={repair.disabled} />
-          <ActionChip label={`Sell ${formatMoney(sellPrice)}`} fill={withAlpha(accent.danger, 0.12)} color={accent.danger} onPress={() => handleSell(v)} a11y={`Sell ${v.name}`} />
+          <ActionChip label={`Sell ${formatMoney(saleCash)}`} fill={withAlpha(accent.danger, 0.12)} color={accent.danger} onPress={() => handleSell(v)} a11y={`Sell ${v.name}`} />
         </View>
 
         {/* The four specs that change how the vehicle plays; the full record folds. */}

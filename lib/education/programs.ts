@@ -83,7 +83,7 @@ export const EDUCATION_PROGRAMS: EducationProgram[] = [
   { id: 'police_academy',    name: 'Police Academy',       description: 'Law enforcement training.',                  cost: 12_000,  duration: 30,  tier: 'certificate' },
   { id: 'legal_studies',     name: 'Legal Studies',        description: 'Paralegal track.',                           cost: 18_000,  duration: 46,  tier: 'certificate' },
   { id: 'entrepreneurship',  name: 'Entrepreneurship',     description: 'Start and run companies.',                   cost: 30_000,  duration: 72,  tier: 'undergrad' },
-  { id: 'business_degree',   name: 'Business Degree',      description: 'Teacher / nurse track.',                     cost: 48_000,  duration: 90,  tier: 'undergrad' },
+  { id: 'business_degree',   name: 'Business Degree',      description: 'Business, banking, teaching and nursing.',   cost: 48_000,  duration: 90,  tier: 'undergrad' },
   { id: 'computer_science',  name: 'Computer Science',     description: 'Software engineering track.',                cost: 72_000,  duration: 104, tier: 'undergrad' },
   { id: 'masters_degree',    name: "Master's Degree",      description: 'Specialized - opens senior roles.',          cost: 90_000,  duration: 120, tier: 'graduate' },
   { id: 'mba',               name: 'MBA',                  description: 'Required for corporate executive careers.',  cost: 120_000, duration: 150, tier: 'graduate' },

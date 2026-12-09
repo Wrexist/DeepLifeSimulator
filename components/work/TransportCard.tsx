@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, scale } from '@/utils/scaling';
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha } from '@/lib/config/theme';
 /**
  * TransportCard - rent your way into delivery work.
  *
@@ -103,9 +103,13 @@ export default function TransportCard({ gameState, onRent, onEndRental }: Transp
                   </Text>
                 </View>
               </View>
-              <Text style={[styles.planCta, !affordable && styles.planCtaLocked]}>
-                {affordable ? 'Rent' : `Need $${plan.signupFee}`}
-              </Text>
+              {/* VIS-12: a tonal button (HealthCard / GymCard's secondary), not
+                  bare green link text - one treatment for "do this thing". */}
+              <View style={[styles.planCtaButton, !affordable && styles.planCtaButtonLocked]}>
+                <Text style={[styles.planCta, !affordable && styles.planCtaLocked]}>
+                  {affordable ? 'Rent' : `Need $${plan.signupFee}`}
+                </Text>
+              </View>
             </TouchableOpacity>
           );
         })
@@ -183,6 +187,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginRight: layoutSpace.xs,
   },
-  planCta: { color: '#7DD3A0', fontSize: fontScale(13), fontWeight: '800' },
+  planCtaButton: {
+    minHeight: 44,
+    minWidth: scale(72),
+    paddingHorizontal: layoutSpace.compact,
+    borderRadius: layoutRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: withAlpha(colors.palette.primary, 0.14),
+    borderWidth: 1,
+    borderColor: withAlpha(colors.palette.primary, 0.35),
+  },
+  planCtaButtonLocked: {
+    backgroundColor: colors.dark.surfaceInset,
+    borderColor: colors.dark.border,
+  },
+  planCta: { color: colors.palette.primaryLight, fontSize: fontScale(13), fontWeight: '600' },
   planCtaLocked: { color: colors.dark.textMuted, fontSize: fontScale(11.5) },
 });

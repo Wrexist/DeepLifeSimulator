@@ -45,19 +45,21 @@ export const LOCAL_EVENTS: readonly LiveEventDefinition[] = [
   // `minDaysAway`, not the window, so it is waiting whenever someone comes
   // back rather than only during a slot they had no way to plan around.
   //
-  // It asks for nothing they have not already done - one played week and a
-  // stat they already hold. The point is not the objective; it is that coming
-  // back is acknowledged and immediately worth something. No guilt, no
-  // countdown, and a long grace so it survives the commute they close the app
-  // on.
+  // It asks for nothing they have not already done - a week already lived in
+  // this life and a stat they already hold. The point is not the objective; it
+  // is that coming back is acknowledged and immediately worth something. No
+  // guilt, no countdown, and a long grace so it survives the commute they close
+  // the app on. The copy says exactly that: `weeks_this_life` counts weeks
+  // already lived, so asking them to "play a week" would promise work the
+  // objective never measures.
   {
     id: 'welcome_back_footing',
     schemaVersion: V,
     kind: 'returning',
     title: 'Finding Your Footing',
-    summary: 'Play a week and get your bearings. Something to get you moving again.',
+    summary: 'Pick up where you left off and get your bearings. Something to get you moving again.',
     brief:
-      'You have been away. Nothing has gone wrong while you were gone - your life is where you left it. Play a week, keep your health up, and take this to get going again.',
+      'You have been away. Nothing has gone wrong while you were gone - your life is where you left it. Keep your health up, pick up where you left off, and take this to get going again.',
     emoji: '\u{1F9ED}',
     startsAt: '2026-09-01T00:00:00Z',
     endsAt: '2027-08-01T00:00:00Z',
@@ -267,5 +269,216 @@ export const LOCAL_EVENTS: readonly LiveEventDefinition[] = [
     ],
     eligibility: { stages: ['late', 'endgame'] },
     priority: 25,
+  },
+
+  // ── December 2026 to June 2027: the runway (REL-1, 2026-12-09 audit) ──
+  //
+  // `second_act` closed on 7 December and left the compiled `mid` calendar
+  // empty: an offline mid-stage player on the shipped binary saw no live
+  // events at all, and `check:liveops` failed every preflight. These extend
+  // every stage band to June 2027 so a binary cut now keeps a working offline
+  // floor for months (the compiled runway threshold is 60 days, not 14 - this
+  // calendar can only be fixed by a store release).
+  //
+  // Same shape as `steady_ground` -> `new_year_footing`: per stage band, each
+  // window opens no earlier than the previous one's claim grace closes, so the
+  // rich events in a band never stack on one player. The one deliberate quiet
+  // week is `late`/`endgame` 4-11 January, while `winter_ledger`'s grace runs
+  // out - opening the next one inside it would put both rich events on one
+  // player at once. Holiday flavour (Lunar New Year, Valentine's, Easter) lives
+  // in support-site/liveops.json, where a wrong date is a one-minute fix.
+  // Every objective id below already exists; nothing new pays Legacy Points.
+  {
+    id: 'winter_second_wind',
+    schemaVersion: V,
+    kind: 'challenge',
+    title: 'Second Wind',
+    summary: 'Put the money to work: a business of your own and real earnings behind it.',
+    brief:
+      'The middle of a life is where money stops being the goal and starts being the tool. Own a business and show the earnings to prove it was worth the risk.',
+    emoji: '\u{1F4BC}',
+    startsAt: '2026-12-14T00:00:00Z',
+    endsAt: '2027-01-11T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'companies_owned', target: 1 },
+      { objectiveId: 'lifetime_earned', target: 150_000 },
+    ],
+    rewards: [{ kind: 'gems', amount: 225 }],
+    eligibility: { stages: ['mid'] },
+    priority: 15,
+  },
+  {
+    id: 'new_year_portfolio',
+    schemaVersion: V,
+    kind: 'challenge',
+    title: 'The Portfolio',
+    summary: 'Start the year with more than one thing earning for you.',
+    brief:
+      'One business is a job you own. Two is a portfolio. Put a second one under your name, keep your reputation where it is, and give this life time to show for it.',
+    emoji: '\u{1F4C8}',
+    startsAt: '2027-01-11T00:00:00Z',
+    endsAt: '2027-02-19T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'companies_owned', target: 2 },
+      { objectiveId: 'reputation', target: 60 },
+      // A freshly prestiged `endgame` player is not asked for late-life assets
+      // in their first week.
+      { objectiveId: 'weeks_this_life', target: 26 },
+    ],
+    // 200, not 250: `winter_ledger` (500) can be claimed up to 10 January and
+    // the published `new_year_reset` (200) opens with this on 11 January, so
+    // all three fit in one rolling budget week. 500 + 200 + 200 is exactly the
+    // 900-gem weekly budget; 250 got the third claim refused for a week
+    // (__tests__/liveops/claimBudgetRollingWeek.test.ts).
+    rewards: [{ kind: 'gems', amount: 200 }],
+    eligibility: { stages: ['late', 'endgame'] },
+    priority: 20,
+  },
+  {
+    id: 'winter_dividend',
+    schemaVersion: V,
+    kind: 'opportunity',
+    title: 'Winter Dividend',
+    summary: 'Two roofs that are yours and the work history to pay for them.',
+    brief:
+      'Rent is money that leaves. Own two properties and keep working while you do, and the rest of the year starts paying you back.',
+    emoji: '\u{1F3E0}',
+    startsAt: '2027-01-16T00:00:00Z',
+    endsAt: '2027-02-19T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'properties_owned', target: 2 },
+      { objectiveId: 'weeks_worked', target: 80 },
+    ],
+    rewards: [{ kind: 'gems', amount: 200 }],
+    eligibility: { stages: ['mid'] },
+    priority: 15,
+  },
+  {
+    id: 'spring_shoots',
+    schemaVersion: V,
+    kind: 'opportunity',
+    title: 'Spring Shoots',
+    summary: 'Healthy, a little saved, and a few more weeks behind you.',
+    brief:
+      'Nothing dramatic. Keep your health up, keep a little money aside and keep this life going, and take this for building the habit.',
+    emoji: '\u{1F33F}',
+    startsAt: '2027-02-15T00:00:00Z',
+    endsAt: '2027-04-12T00:00:00Z',
+    claimGraceDays: 7,
+    objectives: [
+      { objectiveId: 'weeks_this_life', target: 8 },
+      { objectiveId: 'health', target: 60 },
+      { objectiveId: 'cash_on_hand', target: 4_000 },
+    ],
+    rewards: [{ kind: 'gems', amount: 150 }],
+    eligibility: { stages: ['new', 'early'] },
+    priority: 20,
+  },
+  {
+    id: 'spring_credentials',
+    schemaVersion: V,
+    kind: 'challenge',
+    title: 'Credentials',
+    summary: 'Finish an education and turn it into a better salary.',
+    brief:
+      'A degree you never use is a receipt. Finish one, then cash it in for a salary you could not have had without it.',
+    emoji: '\u{1F4DC}',
+    startsAt: '2027-02-24T00:00:00Z',
+    endsAt: '2027-04-12T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'educations_completed', target: 1 },
+      { objectiveId: 'highest_salary', target: 60_000 },
+      { objectiveId: 'reputation', target: 45 },
+    ],
+    rewards: [{ kind: 'gems', amount: 200 }],
+    eligibility: { stages: ['mid'] },
+    priority: 15,
+  },
+  {
+    id: 'spring_stocktake',
+    schemaVersion: V,
+    kind: 'challenge',
+    title: 'Stocktake',
+    summary: 'Count what this life has collected - and what it has earned.',
+    brief:
+      'A new season is a good time to count. Show the achievements, the property and the fortune this life has put together.',
+    emoji: '\u{1F4CB}',
+    startsAt: '2027-02-24T00:00:00Z',
+    endsAt: '2027-04-19T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'achievements_unlocked', target: 20 },
+      { objectiveId: 'properties_owned', target: 3 },
+      { objectiveId: 'net_worth', target: 1_500_000 },
+    ],
+    rewards: [{ kind: 'gems', amount: 275 }],
+    eligibility: { stages: ['late', 'endgame'] },
+    priority: 20,
+  },
+  {
+    id: 'first_paycheques',
+    schemaVersion: V,
+    kind: 'opportunity',
+    title: 'First Paycheques',
+    summary: 'A few weeks on the job and a name people recognise.',
+    brief:
+      'Work a little, get known a little. The start of a career is mostly turning up - this pays you for turning up.',
+    emoji: '\u{1F4B5}',
+    startsAt: '2027-04-12T00:00:00Z',
+    endsAt: '2027-06-07T00:00:00Z',
+    claimGraceDays: 7,
+    objectives: [
+      { objectiveId: 'weeks_worked', target: 8 },
+      { objectiveId: 'reputation', target: 15 },
+      { objectiveId: 'weeks_this_life', target: 6 },
+    ],
+    rewards: [{ kind: 'gems', amount: 150 }],
+    eligibility: { stages: ['new', 'early'] },
+    priority: 20,
+  },
+  {
+    id: 'nest_egg',
+    schemaVersion: V,
+    kind: 'opportunity',
+    title: 'Nest Egg',
+    summary: 'A net worth worth protecting, and someone to protect it for.',
+    brief:
+      'Wealth that nobody inherits is just a score. Build a net worth with some weight to it and a family to leave it to.',
+    emoji: '\u{1FAB9}',
+    startsAt: '2027-04-17T00:00:00Z',
+    endsAt: '2027-06-07T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'net_worth', target: 250_000 },
+      { objectiveId: 'children', target: 1 },
+    ],
+    rewards: [{ kind: 'gems', amount: 200 }],
+    eligibility: { stages: ['mid'] },
+    priority: 15,
+  },
+  {
+    id: 'long_game',
+    schemaVersion: V,
+    kind: 'challenge',
+    title: 'The Long Game',
+    summary: 'Three businesses, a household and the luxuries to show for it.',
+    brief:
+      'Late in a life the question is not whether you made it but what it adds up to. Run three businesses, own something you did not need, and keep the household together.',
+    emoji: '\u{265F}\u{FE0F}',
+    startsAt: '2027-04-24T00:00:00Z',
+    endsAt: '2027-06-14T00:00:00Z',
+    claimGraceDays: 5,
+    objectives: [
+      { objectiveId: 'companies_owned', target: 3 },
+      { objectiveId: 'luxury_items_owned', target: 1 },
+      { objectiveId: 'is_married', target: 1 },
+    ],
+    rewards: [{ kind: 'gems', amount: 275 }],
+    eligibility: { stages: ['late', 'endgame'] },
+    priority: 20,
   },
 ];

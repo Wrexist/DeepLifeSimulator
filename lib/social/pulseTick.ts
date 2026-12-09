@@ -50,8 +50,14 @@ import { generateScandalPileOnComments } from './randomProfiles';
 export interface PulseTickResult {
   /** Replacement socialMedia object (caller spreads into the final state). */
   socialMedia: NonNullable<GameState['socialMedia']>;
-  /** Money to credit the player this tick (impression earnings + brand-deal payments). */
+  /** Money to credit the player this tick (impression earnings + brand-deal payments). Never negative. */
   pulseEarnings: number;
+  /**
+   * Breach penalties owed this tick (TICK-1). Kept apart from `pulseEarnings`
+   * so it is charged flat after the money writeback: never scaled by income
+   * multipliers, never netted against taxable income, still owed in jail.
+   */
+  breachPenaltyUSD: number;
   /** Reputation delta from scandal cascade (negative when a scandal is active). */
   reputationDelta: number;
   /** Follower loss from scandal cascade (already subtracted from socialMedia.followers). */
@@ -223,6 +229,7 @@ export function processPulseWeeklyTick(
   let followers = sm.followers || 0;
   let notifications = [...(sm.notifications || [])];
   let pulseEarnings = 0;
+  let breachPenaltyUSD = 0;
   let reputationDelta = 0;
   let scandalFollowerLoss = 0;
 
@@ -453,7 +460,7 @@ export function processPulseWeeklyTick(
 
     if (breached) {
       const penalty = Math.floor((deal.payment || 0) * 0.5);
-      pulseEarnings -= penalty;
+      breachPenaltyUSD += penalty;
       history.push({
         id: deal.id,
         brandName: deal.brandName,
@@ -588,7 +595,8 @@ export function processPulseWeeklyTick(
 
   return {
     socialMedia: newSocialMedia,
-    pulseEarnings,
+    pulseEarnings: Math.max(0, pulseEarnings),
+    breachPenaltyUSD,
     reputationDelta,
     scandalFollowerLoss,
   };

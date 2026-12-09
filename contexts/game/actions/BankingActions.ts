@@ -709,8 +709,15 @@ export const setBudgetTarget = (
 /** One sponsored bonus per in-game week. */
 export const AD_CASH_BONUS_COOLDOWN_WEEKS = 1;
 
-/** Floor - the bonus is never smaller than this, however poor the player is. */
-export const AD_CASH_BONUS_MIN = 2_000;
+/**
+ * Floor - the bonus is never smaller than this, however poor the player is.
+ *
+ * $300, down from $2,000 (jury decision D7, 2026-12-09). The starting wage is
+ * $110 a week, so a $2,000 floor made one ad worth ~18 weeks of entry-level
+ * work - the ad, not the job, was the early game's best income. $300 is still
+ * worth watching for (a few weeks of the first wage) without replacing work.
+ */
+export const AD_CASH_BONUS_MIN = 300;
 /** Share of the player's worth paid out, once per in-game week. */
 export const AD_CASH_BONUS_RATE = 0.02;
 /**
@@ -750,7 +757,7 @@ export const AD_CASH_BONUS_MAX = 500_000;
  * everything owed, so it is the honest base on its own.
  *
  * The floor is what makes this worth watching an ad for early - 2% of a
- * starting $1,500 is $30 - and it binds until roughly $100k of worth, after
+ * starting $1,500 is $30 - and it binds until roughly $15k of worth, after
  * which the percentage takes over.
  */
 export const getAdCashBonusAmount = (state: GameState): number => {

@@ -67,7 +67,7 @@ import { PRESTIGE_ACHIEVEMENTS, type PrestigeAchievement } from '@/lib/prestige/
 import { awardLegacyPassXp } from './actions/LegacyPassActions';
 import { LEGACY_PASS_XP, liveSeasonIdFor, getClaimableCount } from '@/lib/legacyPass/legacyPass';
 import { track } from '@/lib/analytics';
-import { updateMoney as updateMoneyAction, applyMoneyDelta, MONEY_CEILING } from './actions/MoneyActions';
+import { updateMoney as updateMoneyAction, MONEY_CEILING } from './actions/MoneyActions';
 import { updateStats as updateStatsAction, applyStatsDelta } from './actions/StatsActions';
 import { runWeeklyBankingTick } from '@/lib/banking/weeklyTick';
 import { runCryptoWeeklyTick } from '@/lib/crypto/weeklyTick';
@@ -143,6 +143,7 @@ import {
 import { applyVehiclesForWeek, settleTotaledVehicles } from './actions/weekly/applyVehicles';
 import { fleetWeeklyRunningCost } from '@/lib/vehicles/runningCosts';
 import { applyLuxuryItemsForWeek } from './actions/weekly/applyLuxuryItems';
+import { chargeOrDefer } from './actions/weekly/chargeOrDefer';
 import { applyCommitmentStats } from './actions/weekly/applyCommitmentStats';
 import { applySubscriptionsForWeek } from './actions/weekly/applySubscriptions';
 import { applyDiseasesForWeek } from './actions/weekly/applyDiseases';
@@ -169,6 +170,7 @@ import {
   noMembershipPayout,
 } from './actions/weekly/applyContentMemberships';
 import { applyChapterProgress } from './actions/weekly/applyChapterProgress';
+import { withStartOfWeekPeakStats } from '@/lib/progress/lifeChapters';
 import { applyPovertyTracking } from './actions/weekly/applyPovertyTracking';
 import { applyAmbitionPayout } from './actions/weekly/applyAmbitionPayout';
 import { applyMail } from './actions/weekly/applyMail';
@@ -250,7 +252,6 @@ interface GameActionsContextType {
  breakUpWithPartner: (partnerId: string) => { success: boolean; message: string } | void;
  // P3-11: always returns an object - the previous `| void` confused callers
  // that pattern-match on undefined.
- proposeToPartner: (partnerId: string) => { success: boolean; message: string };
  moveInTogether: (partnerId: string) => { success: boolean; message: string } | void;
  fileDivorce: (spouseId: string, lawyerId?: string) => { success: boolean; message: string; settlement?: number; lawyerResult?: any } | void;
 
@@ -294,6 +295,20 @@ interface GameActionsProviderProps {
  children: ReactNode;
 }
 
+
+/**
+ * SAVE-5: point the module-level stock board at an incoming state's market.
+ * Unconditional, like `loadGame`: `undefined` means "this life has no market
+ * yet", and leaving the previous board in place would let the next tick
+ * snapshot another life's prices into this one. Never throws.
+ */
+function syncStockBoardTo(state: GameState, logTag: string): void {
+  try {
+    restoreStockPrices(state.stocks?.savedMarketPrices);
+  } catch (err) {
+    logger.warn(`${logTag} Failed to sync stock prices to the applied state (non-critical):`, { error: err });
+  }
+}
 export function GameActionsProvider({ children }: GameActionsProviderProps) {
  const { gameState, setGameState, currentSlot, setCurrentSlot } = useGameState();
  const { setIsLoading, setIsAdvancingWeek, setLoadingProgress, setLoadingMessage } = useGameUI();
@@ -622,6 +637,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // purchase that committed while the download was in flight is seen too.
  const restoredState = outcome.state;
  setGameState(prev => mergeAccountEntitlementsFromLive(prev, restoredState));
+ // SAVE-5: the stock board is module-level state, not part of GameState, so
+ // swapping the state alone leaves THIS device's market in place - the
+ // portfolio is valued at the wrong prices and the next tick walks on from
+ // here, overwriting the cloud copy's market. Same unconditional sync as loadGame.
+ syncStockBoardTo(restoredState, '[CloudBackup]');
  // `saveGame` reads `gameStateRef.current`, which lags the commit by one
  // passive-effect cycle - yield so the RESTORED state is what hits disk,
  // not the one it just replaced (the SettingsModal grant pattern).
@@ -789,6 +809,12 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // wall clock is still captured out here.
  const preRollTimestamp = Date.now();
 
+ // TICK-3: what the ref held before this dispatch. If the post-commit ref sync
+ // has already replaced it by the time the post-tick code runs, the ref holds
+ // the COMMITTED object (the wrapped setter's ratcheted copy, not the
+ // updater's return) and must not be overwritten with `postTickState`.
+ const refBeforeTick = gameStateRef.current;
+
  setGameState(prevState => {
  // THE DEATH GUARD, WHERE IT CAN ACTUALLY SEE THE DEATH.
  //
@@ -808,6 +834,10 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    postTickState = prevState;
    return prevState;
  }
+ // TICK-4: the outer flag reports THIS pass only. React may run the updater
+ // more than once (StrictMode, a rebased render); a flag left set by an
+ // earlier pass must not leak into the committed one.
+ deathTriggered = false;
  // CRITICAL: Wrap entire state update in try-catch to prevent silent failures
  try {
  tickProfiler.beginTick();
@@ -1621,6 +1651,12 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Deduct weekly rent for rented properties
  const newMoney = Math.max(0, cashAfterIncomeAndRent);
  newStats.money = newMoney;
+ // TICK-1: a Pulse brand-deal breach penalty is a mandatory charge, not
+ // negative income. Charged flat after the writeback (no income multipliers,
+ // no tax shelter), deferred into arrears when cash runs short, and still owed
+ // in jail. The recap reads it as an expense through the cash change.
+ const pulseBreachPenalty = pulseTickResult?.breachPenaltyUSD ?? 0;
+ if (pulseBreachPenalty > 0) chargeOrDefer(weeklyCtx, pulseBreachPenalty);
 
  // R7 Phase 2 step 2.4f: finance summary log builder extracted to
  // ./actions/weekly/summarizeWeeklyFinance.ts. Same gating, same format.
@@ -1663,7 +1699,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Immortality gold-upgrade or perk skips the roll entirely (the IAP
  // advertises "Never die of old age" and now actually delivers on it).
  const longevityPivotAge = longevityPivot({ ...prevState, stats: newStats });
- if (!deathTriggered && nextAge >= longevityPivotAge) {
+ // TICK-4: gate on this pass's own death state, not the outer closure flag.
+ if (!newShowDeathPopup && nextAge >= longevityPivotAge) {
  // R3-P1: the comment above says "gold-upgrade OR perk", and the 50,000-point
  // prestige bonus ("Never die from old age", the most expensive item in the
  // shop) was the perk half - but this read only the gold upgrade.
@@ -1796,7 +1833,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // weeksLivedNow seeds the deterministic grandchild-birth roll - same save,
  // same week, same outcome, so a reload cannot be used to reroll a birth.
  // lifeSalt keys it on the life too, so an heir does not replay it (S3).
- current = applyChildAging(current, weeksLivedNow, lifeSalt(prevState));
+ current = applyChildAging(current, weeksLivedNow, lifeSalt(prevState), prevState);
  }
 
  // R7 Phase 2 step 2.6-iii-E: relationship health extracted to
@@ -3302,7 +3339,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
   */
  try {
    const chapterResult = applyChapterProgress({
-     state: {
+     // LIFE-10: a stat the player reached this week counts even if the
+     // week's decay then pulled it back under the bar (health/happiness/fitness only).
+     state: withStartOfWeekPeakStats({
 ...prevState,
        stats: newStats,
        weeksLived: nextWeeksLived,
@@ -3312,7 +3351,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
        relationships: processedRelationships,
        educations: updatedEducations,
        completedChapters: prevState.completedChapters ?? [],
-     } as typeof prevState,
+     } as typeof prevState, prevState.stats),
    });
    if (chapterResult.newlyCompleted.length > 0) {
      newlyCompletedChapters = chapterResult.newlyCompleted;
@@ -3484,8 +3523,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (newStats.health <= 0) {
  newHealthZeroWeeks = (newHealthZeroWeeks || 0) + 1;
  // No zero-stat popup on week advance anymore - the health warning is
- // surfaced passively in the player card (IdentityCard "Health Issues")
- // instead of interrupting the Next Week flow. Death tracking continues.
+ // surfaced as Home's non-dismissible lead tip (ContextualTip zero_health /
+ // zero_happiness) and HealthIssuesCard on Life -> Health, instead of
+ // interrupting the Next Week flow. Death tracking continues.
  if (newHealthZeroWeeks >= ZERO_STAT_DEATH_WEEKS) {
  newShowDeathPopup = true;
  newDeathReason = 'health';
@@ -4151,8 +4191,25 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // The effect still runs and still assigns the same value; this just stops the
  // ref lagging the state it is supposed to mirror. `postTickState` is what the
  // updater actually produced, which is why the line below already preferred it.
- if (postTickState) gameStateRef.current = postTickState;
- const updatedState = postTickState ?? gameStateRef.current;
+ //
+ // TICK-3: only while the ref still LAGS the tick - it holds the pre-tick
+ // object, or a state from an earlier week (a commit dispatched before this
+ // tick whose sync effect flushed in the meantime). The wrapped setter commits
+ // `ratchetWealthPeak({...postTickState, updatedAt})`, a different object;
+ // once the sync effect has published that, overwriting it with
+ // `postTickState` made the post-tick save persist a state that never
+ // committed (missing this week's wealth-peak ratchet). Validation and repair
+ // below then also run against what React actually holds.
+ // (Re-typed: it is assigned inside the updater, which control-flow analysis
+ // cannot see, so TS would narrow it to `null` here.)
+ const tickState = postTickState as GameState | null;
+ if (tickState) {
+   const refNow = gameStateRef.current;
+   const refLagsTick = refNow === refBeforeTick
+     || (refNow?.weeksLived ?? -1) < (tickState.weeksLived ?? 0);
+   if (refLagsTick) gameStateRef.current = tickState;
+ }
+ const updatedState = gameStateRef.current;
  if (updatedState) {
  // R2-F: pass autoFix=false. The previous `true` triggered an internal
  // `repairGameState` (which deep-clones ~200KB of GameState) on every
@@ -4852,6 +4909,21 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    const politicsBase = updatedPolitics ?? prevState.politics;
    if (politicsBase) updatedPolitics = creditCampaignFunds(politicsBase, effects.campaignFunds);
  }
+ // LIFE-5: a repeal actually repeals - the mirror of the `effects.policy`
+ // enact above, so the law stops applying and the backlash cannot fire for it again.
+ if (effects.repealPolicy && effectsAffordable) {
+   const politicsBase = updatedPolitics ?? prevState.politics;
+   const repealedId = effects.repealPolicy;
+   if (politicsBase && (politicsBase.policiesEnacted || []).includes(repealedId)) {
+     const enacted = (politicsBase.policiesEnacted || []).filter(id => id !== repealedId);
+     updatedPolitics = {
+       ...politicsBase,
+       policiesEnacted: enacted,
+       activePolicies: (politicsBase.activePolicies || []).filter(p => p?.policyId !== repealedId),
+       activePolicyEffects: calculateActivePolicyEffects(enacted),
+     };
+   }
+ }
  if (choice.special === 'clear_political_scandal') {
    const politicsBase = updatedPolitics ?? prevState.politics;
    if (politicsBase) {
@@ -5321,12 +5393,27 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  }
  // D17: same entitlement union as `restoreFromCloud` - a purchase made on
  // this device since the cloud copy was written must survive the swap.
+ //
+ // SAVE-5: and the same tail as `restoreFromCloud`. Disarm the pending
+ // cloud upload BEFORE the swap (it carries the LOCAL state and would upload
+ // the replaced life over the copy the player just chose), sync the
+ // module-level stock board to the cloud copy's market, then persist - a
+ // chosen state that never reaches disk is undone by a kill before the
+ // next autosave.
  const cloudState = decision.state;
+ resetCloudBackupSchedule();
  setGameState(prev => mergeAccountEntitlementsFromLive(prev, cloudState));
+ syncStockBoardTo(cloudState, '[CloudSync]');
  logger.info('[CloudSync] User chose cloud version - migrated + hydrated + state replaced (validated)', {
  localWeeks: decision.localWeeks,
  remoteWeeks: decision.remoteWeeks,
  });
+ // `saveGame` waits for the commit carrying the swap before it reads.
+ await new Promise<void>((resolve) => setTimeout(resolve, 0));
+ const saved = await saveGameRef.current?.(true);
+ if (!saved) {
+   logger.warn('[CloudSync] Cloud version is live but could not be persisted; the next save will retry');
+ }
  }
  } catch (err) {
  logger.error('[CloudSync] Failed to apply cloud state:', err);
@@ -5851,7 +5938,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // lags by one commit, so a same-batch double-tap passed it twice: the filter
  // is idempotent (the partner is already gone the second time) but the stat
  // dispatch is not, and the player lost 40 happiness for one breakup. Folded
- // into the same updater, re-checked against `prev`, matching `proposeToPartner`.
+ // into the same updater, re-checked against `prev`.
  setGameState(prev => {
  const stillPresent = (prev.relationships || []).some(r => r.id === partnerId && r.type === 'partner' && !r.isPregnant);
  if (!stillPresent) return prev; // already broken up in this batch - no second hit
@@ -5871,60 +5958,6 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  message: `You broke up with ${partner.name}.`
  };
  }, [setGameState]);
-
- // C-7: Use gameStateRef to prevent stale closure
- const proposeToPartner = useCallback((partnerId: string): { success: boolean; message: string } => {
- const currentState = gameStateRef.current;
- if (!currentState) return { success: false, message: 'Game not ready.' };
-
- const partner = currentState.relationships?.find(r => r.id === partnerId && r.type === 'partner');
- if (!partner) {
- logger.error('Partner not found for proposal:', partnerId);
- return { success: false, message: 'Partner not found.' };
- }
-
- if (partner.relationshipScore < 80) {
- return { success: false, message: 'Your relationship needs to be stronger before proposing.' };
- }
-
- // ANTI-BIGAMY: can't propose while committed (engaged / married / living
- // with) to someone else.
- const committedElsewhere = findCommittedPartner(currentState.relationships, partnerId);
- if (committedElsewhere) {
- return { success: false, message: `You are already with ${committedElsewhere.name}. You can't propose to ${partner.name}.` };
- }
-
- if (currentState.stats.money < 5000) {
- return { success: false, message: 'You need at least $5,000 for a proper proposal.' };
- }
-
- // P1-1: fold engagement + the $5,000 charge + the happiness bump into ONE atomic
- // updater. Previously engagement was set in one setGameState and the charge ran in
- // a separate hook updateMoney that could be rejected - engaging the player for free
- // - with no in-updater re-check of partner type / already-engaged.
- setGameState(prev => {
- const p = (prev.relationships || []).find(r => r.id === partnerId && r.type === 'partner');
- if (!p || p.engagementWeek != null) return prev; // partner gone or already engaged
- if (findCommittedPartner(prev.relationships, partnerId)) return prev; // ANTI-BIGAMY recheck (same-batch double-propose)
- const spend = applyMoneyDelta(prev, -5000, `Engagement ring for ${p.name}`);
- if (!spend) return prev; // unaffordable → no free engagement
- return {
-...prev,
-...spend,
- stats: { ...spend.stats, happiness: Math.max(0, Math.min(100,
-   (prev.stats?.happiness ?? 0) + scaledHappinessGain(prev.stats?.happiness ?? 0, 15))) },
- relationships: (prev.relationships || []).map(r =>
- r.id === partnerId ? {...r, engagementWeek: prev.weeksLived || 0 }: r
- ),
- };
- });
-
- logger.info(`Proposed to partner: ${partner.name}`);
- return {
- success: true,
- message: ` You proposed to ${partner.name}! She's said YES!`
- };
- }, [setGameState, updateMoney, updateStats]);
 
  // C-7: Use gameStateRef to prevent stale closure
  const moveInTogether = useCallback((partnerId: string) => {
@@ -5977,7 +6010,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // `updateStats` dispatch. The relationship write is idempotent, but the stat
  // one is not - a same-batch double-tap (the outer guard reads the lagging
  // `gameStateRef`) paid +20 for one move-in. Folded into the same updater and
- // re-checked against `prev`, matching `proposeToPartner`.
+ // re-checked against `prev`.
  setGameState(prev => {
  // ANTI-BIGAMY recheck inside the updater - a same-batch double-tap must
  // not end up cohabiting with two people.
@@ -6137,7 +6170,6 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  updateRelationship,
  recordRelationshipAction,
  breakUpWithPartner,
- proposeToPartner,
  moveInTogether,
  fileDivorce: fileDivorceAction,
  saveGame,
@@ -6147,7 +6179,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  savePermanentPerk,
  hasPermanentPerk,
  executePrestige: executePrestigeAction,
- }), [nextWeek, resolveEvent, checkAchievements, claimProgressAchievement, updateStats, updateMoney, updateRelationship, recordRelationshipAction, breakUpWithPartner, proposeToPartner, moveInTogether, fileDivorceAction, saveGame, loadGame, backUpToCloud, restoreFromCloud, savePermanentPerk, hasPermanentPerk, executePrestigeAction]);
+ }), [nextWeek, resolveEvent, checkAchievements, claimProgressAchievement, updateStats, updateMoney, updateRelationship, recordRelationshipAction, breakUpWithPartner, moveInTogether, fileDivorceAction, saveGame, loadGame, backUpToCloud, restoreFromCloud, savePermanentPerk, hasPermanentPerk, executePrestigeAction]);
 
  return (
  <GameActionsContext.Provider value={value}>

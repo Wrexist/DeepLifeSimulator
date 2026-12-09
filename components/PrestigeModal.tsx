@@ -7,6 +7,7 @@ import { useGame } from '@/contexts/game';
 import { calculatePrestigePoints } from '@/lib/prestige/prestigePoints';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { getBonusById } from '@/lib/prestige/prestigeBonuses';
+import { prestigePregnancyBlock } from '@/lib/prestige/prestigeExecution';
 import { netWorth } from '@/lib/progress/achievements';
 import { childParentSources } from '@/lib/avatar/family';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
@@ -51,7 +52,13 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
 
   const prestigeData = gameState?.prestige;
   const children = gameState?.family?.children || [];
-  const confirmDisabled = saving || (!pendingSave && selectedPath === 'child' && children.length > 0 && !selectedChildId);
+  // SOC-8: the model refuses to prestige while a partner is expecting (the
+  // baby would be erased); the button says so instead of silently no-opping.
+  // Not while a save retry is pending - the prestige has already happened.
+  const pregnancyBlock = gameState ? prestigePregnancyBlock(gameState) : null;
+  const confirmDisabled = saving || (!pendingSave && (
+    !!pregnancyBlock || (selectedPath === 'child' && children.length > 0 && !selectedChildId)
+  ));
 
   // Only calculate net worth when modal is visible to prevent unnecessary calculations
   const currentNetWorth = useMemo(() => {
@@ -726,6 +733,7 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
 
             {/* Action Buttons */}
             {pendingSave && <Text accessibilityRole="alert" style={styles.subtitle}>Your new life needs saving. Retry without resetting again.</Text>}
+            {!pendingSave && pregnancyBlock && <Text accessibilityRole="alert" style={styles.subtitle}>{pregnancyBlock}</Text>}
             <View style={styles.actions}>
               <TouchableOpacity accessibilityRole="button"
                 style={styles.cancelButton}

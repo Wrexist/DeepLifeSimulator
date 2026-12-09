@@ -1,7 +1,7 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useState } from 'react';
 import { Platform, View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { Leaf, Sun, Snowflake, X, Calendar, Heart, Ghost, Trees, Sparkles, Egg, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
+import { Leaf, Sun, Snowflake, X, Calendar, Heart, Ghost, Trees, Sparkles, Rabbit, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from "@/utils/safeGameState";
 import { getCurrentSeason, WEEKS_PER_SEASON } from '@/lib/events/seasonalEvents';
@@ -91,7 +91,9 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
     const holidays = {
       newyear: { name: 'New Year', icon: Sparkles, color: '#3B82F6' },
       valentines: { name: "Valentine's Day", icon: Heart, color: '#EC4899' },
-      easter: { name: 'Easter', icon: Egg, color: '#A78BFA' },
+      // Rabbit, not Egg: the egg outline at HUD size read as an empty circle
+      // or a broken icon (VIS-26).
+      easter: { name: 'Easter', icon: Rabbit, color: '#A78BFA' },
       independence: { name: 'Independence Day', icon: Flag, color: '#3B82F6' },
       halloween: { name: 'Halloween', icon: Ghost, color: '#F59E0B' },
       thanksgiving: { name: 'Thanksgiving', icon: Utensils, color: '#D97706' },

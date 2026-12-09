@@ -70,16 +70,19 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'properties_owned',
     label: 'Own {target} properties',
+    labelSingular: 'Own {target} property',
     read: (s) => arr(s.realEstate).filter((r) => !!(r as { owned?: boolean })?.owned).length,
   },
   {
     id: 'companies_owned',
     label: 'Own {target} businesses',
+    labelSingular: 'Own {target} business',
     read: (s) => arr(s.companies).length,
   },
   {
     id: 'luxury_items_owned',
     label: 'Own {target} luxury items',
+    labelSingular: 'Own {target} luxury item',
     read: (s) => arr(s.luxuryItems).length,
   },
 
@@ -87,6 +90,7 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'weeks_this_life',
     label: 'Live {target} weeks this life',
+    labelSingular: 'Live {target} week this life',
     // Weeks in THIS life, never raw `weeksLived` - that counter is seeded from
     // the starting age, so an age-25 character begins at 364 and any small
     // threshold against it is already met before the first frame (CLAUDE.md
@@ -111,6 +115,7 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'children',
     label: 'Have {target} children',
+    labelSingular: 'Have {target} child',
     read: (s) => arr(s.family?.children).length,
   },
   {
@@ -123,6 +128,7 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'weeks_worked',
     label: 'Work {target} weeks',
+    labelSingular: 'Work {target} week',
     read: (s) => count(s.lifetimeStatistics?.totalWeeksWorked),
   },
   {
@@ -133,6 +139,7 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'educations_completed',
     label: 'Complete {target} educations',
+    labelSingular: 'Complete {target} education',
     // `educations` holds every enrolment; a COMPLETED one is the milestone.
     // Same read as the weekly challenge's `education_2` objective, so the two
     // systems cannot disagree about what "completed an education" means.
@@ -143,6 +150,7 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   {
     id: 'achievements_unlocked',
     label: 'Unlock {target} achievements',
+    labelSingular: 'Unlock {target} achievement',
     // Match the live achievement screen and scenario reader. The legacy
     // achievements array is not the progress store used by normal play.
     read: (s) => getSatisfiedAchievementIds(s).length,
@@ -165,6 +173,8 @@ export function isKnownObjective(id: string): boolean {
 /**
  * Render an objective's label with its target substituted.
  *
+ * A target of exactly 1 uses `labelSingular` when the entry has one.
+ *
  * Money-shaped labels (those whose placeholder follows a `$`) are grouped with
  * thousands separators, because "Reach $1000000 net worth" is a number nobody
  * can read at a glance and a live event has about one second of the player's
@@ -172,9 +182,12 @@ export function isKnownObjective(id: string): boolean {
  */
 export function objectiveLabel(definition: LiveObjectiveDefinition, target: number): string {
   const safe = Number.isFinite(target) ? target : 0;
-  const isMoney = definition.label.includes('${target}');
+  // A count noun agrees with its number: "Own 1 property", not "Own 1
+  // properties" - several shipped events target exactly 1 (UX-5).
+  const template = safe === 1 && definition.labelSingular ? definition.labelSingular : definition.label;
+  const isMoney = template.includes('${target}');
   const rendered = isMoney ? safe.toLocaleString('en-US') : String(safe);
-  return definition.label.replace('{target}', rendered);
+  return template.replace('{target}', rendered);
 }
 
 /**

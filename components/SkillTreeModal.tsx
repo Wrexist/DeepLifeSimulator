@@ -439,7 +439,6 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
 
   // Get unlocked skills from game state
   const unlockedSkills = useMemo(() => {
@@ -471,36 +470,18 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
         }),
       ]).start();
 
-      // Glow animation
-      const glow = Animated.loop(
-        Animated.sequence([
-          Animated.timing(glowAnim, {
-            toValue: 1,
-            duration: 1500,
-            useNativeDriver: false,
-          }),
-          Animated.timing(glowAnim, {
-            toValue: 0,
-            duration: 1500,
-            useNativeDriver: false,
-          }),
-        ])
-      );
-      glow.start();
-
+      // PERF-4: a JS-driven glow loop used to run here forever while the modal
+      // was open; nothing ever read its value, so it is gone.
       return () => {
-        // Cleanup animations
-        glow.stop();
         fadeAnim.setValue(0);
         scaleAnim.setValue(0);
-        glowAnim.setValue(0);
       };
     } else {
       fadeAnim.setValue(0);
       scaleAnim.setValue(0.9);
       return undefined;
     }
-  }, [visible, fadeAnim, scaleAnim, glowAnim]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   const isNodeUnlocked = useCallback((nodeId: string) => {
     return unlockedSkills.includes(nodeId);

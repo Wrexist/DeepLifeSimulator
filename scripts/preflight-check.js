@@ -526,10 +526,11 @@ try {
 
     // Purpose strings reach the Info.plist from two places: written directly
     // under ios.infoPlist, or handed to a config plugin that writes the key at
-    // prebuild. Both have to be checked — this project uses the plugin form
-    // (expo-tracking-transparency owns NSUserTrackingUsageDescription), so a
-    // check that only walked infoPlist would have seen nothing at all and
-    // passed the very build Apple rejected.
+    // prebuild. Both have to be checked, and this project uses both: the
+    // plugin form (expo-tracking-transparency owns NSUserTrackingUsageDescription;
+    // a check that only walked infoPlist once passed the very build Apple
+    // rejected) and ios.infoPlist (NSPhotoLibraryAddUsageDescription, the
+    // add-only key that lets the life-card share sheet offer "Save Image").
     const purposeStrings = [];
 
     const infoPlist = expoConfig?.ios?.infoPlist || {};

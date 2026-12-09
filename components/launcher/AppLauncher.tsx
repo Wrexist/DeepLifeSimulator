@@ -8,7 +8,7 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
   scale,
   getTabBarSafePadding,
 } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 /**
  * AppLauncher - the ONE app grid + fullscreen sub-app host.
  *
@@ -306,6 +306,10 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                 <Lock size={scale(12)} color={uiPalette.white} />
               </View>
             )}
+            {/* Locked icons are dimmed so the open apps stand out; the
+                badge above stays at full strength as the one lock signal
+                (VIS-23). */}
+            <View style={app.locked ? styles.appIconLocked : null}>
             {iconAsset ? (
               // The real app icon (full-bleed PNG) - the tile surface itself
               // stays neutral so the icon is the only voice on the card.
@@ -331,6 +335,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                 />
               </View>
             )}
+            </View>
           </View>
           <Text style={[styles.appName, darkMode && styles.appNameDark]} numberOfLines={2}>
             {name}
@@ -338,10 +343,12 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           {/* ONE short pill, sized to fit the tile. Two lines of requirement
               text overflowed the card (tester, 2026-10-11); the full
               explanation lives in the sheet a tap opens. */}
+          {/* No padlock here: the badge on the icon already says "locked",
+              and two amber padlocks per tile made the shelf a wall of amber
+              (VIS-23). The pill only says what unlocks it, in a neutral tone. */}
           {app.locked && !!(app.lockShort || app.lockReason) && (
-            <View style={styles.lockPill}>
-              <Lock size={scale(10)} color="#FBBF24" />
-              <Text style={styles.lockPillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            <View style={[styles.lockPill, darkMode && styles.lockPillDark]}>
+              <Text style={[styles.lockPillText, darkMode && styles.lockPillTextDark]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {app.lockShort || app.lockReason}
               </Text>
             </View>
@@ -357,17 +364,18 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
       ? {
           title: t('tabs.apps') || 'Apps',
           subtitle: 'Your phone and desktop software',
-          icon: <LayoutGrid size={scale(18)} color={uiPalette.blue} />,
+          icon: <LayoutGrid size={scale(18)} color={accent.muted} />,
         }
       : {
           title: 'Apps',
           subtitle: 'Your digital world, one tap away',
-          icon: <Smartphone size={scale(18)} color={uiPalette.blue} />,
+          icon: <Smartphone size={scale(18)} color={accent.muted} />,
         };
 
   return (
     <View style={[styles.container, darkMode && styles.containerDark]}>
-      <ScreenHeader title={header.title} subtitle={header.subtitle} icon={header.icon} tint={uiPalette.blue} />
+      {/* VIS-8: neutral header icon, like Life - no per-tab colour. */}
+      <ScreenHeader title={header.title} subtitle={header.subtitle} icon={header.icon} />
       {host === 'computer' && <SegmentedControl style={{ marginHorizontal: responsivePadding.horizontal, marginBottom: layoutSpace.compact }} segments={[{ key: 'all', label: 'All apps' }, { key: 'phone', label: 'Phone' }, { key: 'computer', label: 'Computer' }]} value={category} onChange={setCategory} />}
       <ScrollView
         style={styles.scrollView}
@@ -577,15 +585,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(251, 191, 36, 0.14)',
+    backgroundColor: 'rgba(100, 116, 139, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.35)',
+    borderColor: 'rgba(100, 116, 139, 0.28)',
+  },
+  lockPillDark: {
+    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   lockPillText: {
     flexShrink: 1,
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
-    color: '#FBBF24',
+    color: uiPalette.lightSecondary,
+  },
+  lockPillTextDark: {
+    color: uiPalette.secondary,
+  },
+  appIconLocked: {
+    opacity: 0.4,
   },
   /** The collapsed "Locked (N)" disclosure row. */
   lockedRow: {

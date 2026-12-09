@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette } from '@/lib/config/theme';
 /**
  * Contextual tips - a small inline banner on Home that fires when the player is
  * genuinely stuck (a vital critically low, broke, or a promotion waiting).
@@ -12,28 +12,81 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { DollarSign, Heart, Sparkles, Trophy, X, Zap } from 'lucide-react-native';
+import { AlertTriangle, DollarSign, Heart, Home, Sparkles, Trophy, X, Zap } from 'lucide-react-native';
 import { fontScale, responsiveSpacing } from '@/utils/scaling';
-import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
-import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { safeAsyncStorage } from '@/utils/storageWrapper';
+import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
+import { currentPromotionReady } from '@/lib/careers/promotionState';
+import { useIsFocused } from '@react-navigation/native';
+import {
+    CHEAPEST_ROOM,
+    cheapestRoomLine,
+    isTipSuppressed,
+    lethalVitalHeadline,
+    LETHAL_TIPS,
+    pickContextualTip,
+    setHomeTipVitalOnScreen,
+    tipVital,
+    type ContextualTipDetail,
+    type ContextualTipInput,
+    type ContextualTipType,
+    type HousingOutlook,
+    type LethalVitalStat,
+} from '@/lib/goals/vitalAlerts';
 
-export type ContextualTipType =
-    | 'low_health'
-    | 'low_happiness'
-    | 'low_energy'
-    | 'low_money'
-    | 'promotion_ready';
+// The ladder is pure and lives in lib/goals/vitalAlerts (review N5); these
+// re-exports keep the existing import sites working.
+export {
+    isTipSuppressed,
+    LETHAL_TIPS,
+    pickContextualTip,
+    tipVital,
+    type ContextualTipDetail,
+    type ContextualTipInput,
+    type ContextualTipPick,
+    type ContextualTipType,
+} from '@/lib/goals/vitalAlerts';
 
 interface ContextualTipProps {
     type: ContextualTipType;
+    detail?: ContextualTipDetail;
     onDismiss?: () => void;
 }
 
-export function ContextualTip({ type, onDismiss }: ContextualTipProps) {
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export function ContextualTip({ type, detail, onDismiss }: ContextualTipProps) {
+    const weeksLeft = detail?.weeksLeft ?? 1;
+    const weeksToZero = detail?.weeksToZero ?? 1;
+    const warnStat: LethalVitalStat = detail?.stat ?? 'happiness';
+    const homeless = !!detail?.homeless;
     const tipContent = useMemo(() => {
         switch (type) {
+            case 'zero_health':
+                return {
+                    icon: AlertTriangle,
+                    color: accent.danger,
+                    message: `${lethalVitalHeadline('health', weeksLeft)} A walk in Life → Health is free; food in the Market helps too.${homeless ? ` ${cheapestRoomLine('health')}` : ''}`,
+                    route: '/(tabs)/life?segment=health',
+                };
+            case 'zero_happiness':
+                return {
+                    icon: AlertTriangle,
+                    color: accent.danger,
+                    message: `${lethalVitalHeadline('happiness', weeksLeft)} Meditation and a walk in Life → Health are free.${homeless ? ` ${cheapestRoomLine('happiness')}` : ''}`,
+                    route: '/(tabs)/life?segment=health',
+                };
+            case 'no_home':
+                // The early warning the default Quick Play life never got: it
+                // died of zero happiness in week ~15 with a job, and the $45
+                // room was first mentioned in the obituary (VIS playtest).
+                return {
+                    icon: Home,
+                    color: '#F59E0B',
+                    message: `Nowhere to live: at this rate ${warnStat} hits 0 in about ${plural(weeksToZero, 'week')}. A ${CHEAPEST_ROOM.name} is $${CHEAPEST_ROOM.weeklyRent}/wk under Housing in Life → Market.`,
+                    route: '/(tabs)/life?segment=shop',
+                };
             case 'low_health':
                 return {
                     icon: Heart,
@@ -75,7 +128,7 @@ export function ContextualTip({ type, onDismiss }: ContextualTipProps) {
             default:
                 return null;
         }
-    }, [type]);
+    }, [type, weeksLeft, weeksToZero, warnStat, homeless]);
 
     const router = useRouter();
 
@@ -83,12 +136,13 @@ export function ContextualTip({ type, onDismiss }: ContextualTipProps) {
 
     const Icon = tipContent.icon;
     const route = tipContent.route;
+    const lethal = LETHAL_TIPS.has(type);
 
     // The tip is the lead of the Home feed when it fires (the ContextualTip
     // ladder outranks the goals), so it must DO something: tapping the text
     // opens the screen the copy names. The X stays a separate target.
     return (
-        <View style={styles.tipContainer}>
+        <View style={[styles.tipContainer, lethal && styles.tipContainerLethal]}>
             <TouchableOpacity
                 style={styles.tipBody}
                 onPress={() => router.push(`${route}${route.includes('?') ? '&' : '?'}ts=${Date.now()}` as never)}
@@ -100,31 +154,22 @@ export function ContextualTip({ type, onDismiss }: ContextualTipProps) {
                 <View style={[styles.tipIcon, { backgroundColor: tipContent.color + '20' }]}>
                     <Icon size={14} color={tipContent.color} />
                 </View>
-                <Text style={styles.tipText}>{tipContent.message}</Text>
+                <Text style={[styles.tipText, lethal && styles.tipTextLethal]}>{tipContent.message}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-                onPress={onDismiss}
-                style={styles.dismissButton}
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss tip"
-            >
-                <X size={14} color={uiPalette.lightMuted} />
-            </TouchableOpacity>
+            {!lethal && (
+                <TouchableOpacity
+                    onPress={onDismiss}
+                    style={styles.dismissButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dismiss tip"
+                >
+                    <X size={14} color={uiPalette.lightMuted} />
+                </TouchableOpacity>
+            )}
         </View>
     );
 }
 
-/**
- * How long a dismissed tip stays dismissed, in game weeks.
- *
- * Dismissal used to be wiped on every week change, so a player sitting under $50
- * dismissed "Running low on cash?" and it returned on the very next Next Week -
- * forever. Tapping the X accomplished nothing, which is worse than having no X:
- * it teaches the player that the app ignores them. A tip whose condition is
- * still true is still worth re-raising eventually, so this is a cooldown rather
- * than a permanent mute.
- */
-const TIP_REDISPLAY_WEEKS = 12;
 
 /**
  * Dismissals outlive the component. They used to live in `useState`, so the
@@ -177,14 +222,24 @@ export function __resetTipDismissalCacheForTests(): void {
     dismissalLoad = null;
 }
 
-/** Pure cooldown rule, exported for tests. A stamp from the future (another life's counter) never suppresses. */
-export function isTipSuppressed(dismissedAt: number | undefined, weeksLived: number): boolean {
-    if (dismissedAt === undefined) return false;
-    const delta = weeksLived - dismissedAt;
-    return delta >= 0 && delta < TIP_REDISPLAY_WEEKS;
+function tipInputFor(gameState: any, outlook?: HousingOutlook | null): ContextualTipInput {
+    return {
+        health: gameState?.stats?.health ?? 100,
+        happiness: gameState?.stats?.happiness ?? 100,
+        energy: gameState?.stats?.energy ?? 100,
+        money: gameState?.stats?.money ?? 0,
+        healthZeroWeeks: gameState?.healthZeroWeeks ?? 0,
+        happinessZeroWeeks: gameState?.happinessZeroWeeks ?? 0,
+        homeless: outlook ? outlook.homeless : computeHousingWellbeing(gameState).homeless,
+        // R10-perf: one boolean derived from careers, so the memo below does not
+        // depend on the `careers` array identity. PLAY-2: the Work hero's own
+        // predicate, so the top rung never reads "Promotion ready".
+        promotionReady: currentPromotionReady(gameState),
+        outlook,
+    };
 }
 
-export function useContextualTip(gameState: any) {
+export function useContextualTip(gameState: any, outlook?: HousingOutlook | null) {
     const lifeKey = lifeKeyFor(gameState);
     // tip id -> the absolute week it was dismissed on, for THIS life.
     const [dismissedTips, setDismissedTips] = useState<Record<string, number>>(
@@ -202,66 +257,50 @@ export function useContextualTip(gameState: any) {
     }, [lifeKey]);
 
     // Extract specific values to avoid re-evaluating on every gameState object change
-    const health = gameState?.stats?.health ?? 100;
-    const happiness = gameState?.stats?.happiness ?? 100;
-    const energy = gameState?.stats?.energy ?? 100;
-    const money = gameState?.stats?.money ?? 0;
-    const currentJob = gameState?.currentJob;
+    const input = tipInputFor(gameState, outlook);
+    const { health, happiness, energy, money, healthZeroWeeks, happinessZeroWeeks, homeless, promotionReady } = input;
+    const healthDrift = outlook?.healthDrift ?? 0;
+    const happinessDrift = outlook?.happinessDrift ?? 0;
+    const hasOutlook = !!outlook;
+    // The dismissal cooldown deliberately uses the ABSOLUTE counter: it is a
+    // timestamp delta, not progress. CLAUDE.md §4.2.
     const weeksLived = gameState?.weeksLived || 0;
-    // Weeks into THIS life, for the "has the player had time to do X yet" gates.
-    // `weeksLived` is absolute and seeded from the starting age, so an age-25
-    // start reads 364 on frame one. The dismissal cooldown deliberately keeps
-    // using the ABSOLUTE counter: it is a timestamp delta, not progress.
-    // CLAUDE.md §4.2.
-    const weeksThisLife = weeksSinceLifeStart(gameState?.weeksLived, gameState?.lifeStartWeek);
-    const careers = gameState?.careers;
-    // R10-perf: derive the one career-dependent signal as a primitive so the memo
-    // below doesn't list the `careers` array (new identity every decay tick) and
-    // `gameState.stats` (ditto) in its deps and recompute on every tick.
-    const promotionReady = !!careers?.some(
-        (c: any) => c.id === currentJob && c.accepted && c.progress >= 100
-    );
+    const hasStats = !!gameState?.stats;
 
-    const activeTip = useMemo(() => {
-        if (!gameState?.stats) return null;
-
+    const pick = useMemo(() => {
+        if (!hasStats) return null;
         // A tip is suppressed while it is inside its dismissal cooldown.
         const suppressed = (id: string) => isTipSuppressed(dismissedTips[id], weeksLived);
-
-        // Check conditions in priority order
-        // A vital tip fires on the shared CRITICAL band (lib/config/hierarchy),
-        // the same line at which the HUD's number turns red and Home's lead
-        // slot calls it a crisis - the three used to disagree (25 / 15 / 20).
-        if (health <= CRITICAL_VITAL && !suppressed('low_health')) {
-            return 'low_health';
-        }
-        if (happiness <= CRITICAL_VITAL && !suppressed('low_happiness')) {
-            return 'low_happiness';
-        }
-        if (energy <= CRITICAL_VITAL && !suppressed('low_energy')) {
-            return 'low_energy';
-        }
-        if (money < 50 && !suppressed('low_money')) {
-            return 'low_money';
-        }
-
-        // Check for promotion ready
-        if (promotionReady && !suppressed('promotion_ready')) {
-            return 'promotion_ready';
-        }
-
-        return null;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [health, happiness, energy, money, currentJob, weeksLived, weeksThisLife, promotionReady, dismissedTips]);
+        return pickContextualTip(
+            {
+                health, happiness, energy, money, healthZeroWeeks, happinessZeroWeeks, homeless, promotionReady,
+                outlook: hasOutlook ? { homeless, healthDrift, happinessDrift } : null,
+            },
+            suppressed,
+        );
+    }, [hasStats, health, happiness, energy, money, healthZeroWeeks, happinessZeroWeeks, homeless,
+        promotionReady, hasOutlook, healthDrift, happinessDrift, weeksLived, dismissedTips]);
 
     const dismissTip = (tipType: string) => {
+        // A countdown to death cannot be closed (PLAY-1).
+        if (LETHAL_TIPS.has(tipType as ContextualTipType)) return;
         const next = { ...(dismissalCache?.[lifeKey] ?? dismissedTips), [tipType]: weeksLived };
         dismissalCache = { ...(dismissalCache ?? {}), [lifeKey]: next };
         setDismissedTips(next);
         void safeAsyncStorage.setItem(TIP_DISMISSALS_KEY, dismissalCache);
     };
 
-    return { activeTip, dismissTip };
+    // VIS-25 / review N5: tell the weekly toast which vital this tip is
+    // warning about, but only while Home is the focused screen - a tab that
+    // stays mounted in the background is not something the player can see.
+    const focused = useIsFocused();
+    const vitalOnScreen = focused ? tipVital(pick?.type) : null;
+    useEffect(() => {
+        setHomeTipVitalOnScreen(vitalOnScreen);
+        return () => setHomeTipVitalOnScreen(null);
+    }, [vitalOnScreen]);
+
+    return { activeTip: pick?.type ?? null, tipDetail: pick?.detail, dismissTip };
 }
 
 const styles = StyleSheet.create({
@@ -280,6 +319,15 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: responsiveSpacing.sm,
         marginBottom: responsiveSpacing.sm,
+    },
+    // Full rim, all four sides (Hard Rule #7): the one tip that is a countdown.
+    tipContainerLethal: {
+        borderWidth: 1,
+        borderColor: 'rgba(239, 68, 68, 0.6)',
+    },
+    tipTextLethal: {
+        color: uiPalette.paper,
+        fontWeight: '600',
     },
     tipBody: {
         flex: 1,

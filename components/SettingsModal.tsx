@@ -3,10 +3,10 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { saveBeforeLeaving } from '@/utils/saveBeforeLeaving';
 import { Volume2, VolumeX , X, Vibrate,
   VibrateOff,
-  Save, HelpCircle, Calendar, Settings, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff } from 'lucide-react-native';
-import { uiPalette } from '@/lib/config/theme';
+  Save, HelpCircle, Calendar, Settings, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff, Bug, Trash2 } from 'lucide-react-native';
+import { uiPalette, colors, withAlpha } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, Switch, Linking, Animated, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, ScrollView, Switch, Linking, Animated, Platform, StyleSheet } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
 import AlertHost from '@/components/ui/AlertHost';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
@@ -27,8 +27,8 @@ import WhatsNewModal from './WhatsNewModal';
 import { useTranslation } from '@/hooks/useTranslation';
 // import AsyncStorage from '@react-native-async-storage/async-storage'; // Unused but may be needed
 import { setHapticsEnabled } from '@/utils/haptics';
-import { scale } from '@/utils/scaling';
-import { iapService } from '@/services/IAPService';
+import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
+import { iapService, restoreAlertCopy } from '@/services/IAPService';
 import { requestSubscriptionReconcile } from '@/components/SubscriptionReconciler';
 import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { useGemStore, type GemStoreTab } from '@/contexts/GemStoreContext';
@@ -76,22 +76,23 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-// On-theme action row for the Settings list. Replaces the old rainbow of fully
-// saturated gradient buttons with the game's dark-glass surface + a tinted icon
-// chip, so every row reads as one consistent family (matches the onboarding
-// GlassActionButton look). The accent only colors the icon chip - never the
-// whole button - which is what keeps the screen feeling like the rest of the game.
+// On-theme action row for the Settings list: the game's dark surface, a
+// NEUTRAL icon chip and a left-aligned label. The chips used to be tinted per
+// row (blue, green, purple, amber, indigo) - five satellite accents on a plain
+// list, which blueprint §13 retires (VIS-8). The icon shape already tells the
+// rows apart. `badge` is an optional small trailing chip (e.g. Discord's
+// "NEW · $5,000") - the row itself never gets a fill.
 function SettingsActionButton({
   icon: Icon,
   label,
-  accent,
+  badge,
   onPress,
   disabled = false,
   accessibilityLabel,
 }: {
   icon: React.ComponentType<{ size?: number; color?: string }>;
   label: string;
-  accent: string;
+  badge?: string;
   onPress: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -109,10 +110,15 @@ function SettingsActionButton({
       <View
         style={styles.glassActionButton}
       >
-        <View style={[styles.glassActionIconChip, { backgroundColor: `${accent}22`, borderColor: `${accent}55` }]}>
-          <Icon size={18} color={accent} />
+        <View style={[styles.glassActionIconChip, localStyles.neutralIconChip]}>
+          <Icon size={scale(18)} color={colors.dark.textSecondary} />
         </View>
         <Text style={styles.glassActionLabel}>{label}</Text>
+        {badge ? (
+          <View style={localStyles.badge}>
+            <Text style={localStyles.badgeText} maxFontSizeMultiplier={1.3}>{badge}</Text>
+          </View>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -275,7 +281,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
   const [rewardPopupAmount, setRewardPopupAmount] = useState(0);
 
   // Animation for Discord button
-  const discordGlowAnim = useRef(new Animated.Value(0)).current;
   const rewardScaleAnim = useRef(new Animated.Value(0)).current;
   const rewardOpacityAnim = useRef(new Animated.Value(0)).current;
   const rewardGemAnim = useRef(new Animated.Value(0)).current;
@@ -290,32 +295,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
     };
     checkDiscordReward();
   }, []);
-
-  // Animate Discord button glow
-  useEffect(() => {
-    if (!discordRewardClaimed) {
-      // R-perf: native driver - discordGlowAnim only drives opacity + scale
-      // (both native-compatible), so this continuous loop no longer churns the
-      // JS thread every frame while the Settings modal is open.
-      const glowLoop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(discordGlowAnim, {
-            toValue: 1,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(discordGlowAnim, {
-            toValue: 0,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      glowLoop.start();
-      return () => glowLoop.stop();
-    }
-    return undefined;
-  }, [discordRewardClaimed]);
 
   // Only toggles whose state is actually consumed somewhere remain here.
   // The previous list also included showDecimalsInStats, autoProgression,
@@ -395,27 +374,18 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
     try {
       logger.info('Starting purchase restoration from Settings...');
-      const { success, restoredCount } = await iapService.restorePurchases();
+      const result = await iapService.restorePurchases();
       // Re-apply DeepLife+ / Remove Ads to this save now (see the helper).
       requestSubscriptionReconcile();
 
-      if (success) {
+      if (result.status === 'restored') {
         // Reload IAP state to refresh purchases
         await iapService.loadPurchases();
-
-        // Say HOW MANY - see MON-11.
-        gameAlert(
-          'Purchases Restored',
-          `Restored ${restoredCount} purchase${restoredCount === 1 ? '' : 's'}.`,
-          [{ text: 'OK', style: 'default' }]
-        );
-      } else {
-        gameAlert(
-          'Nothing To Restore',
-          nothingToRestoreMessage(Platform.OS),
-          [{ text: 'OK', style: 'default' }]
-        );
       }
+
+      // Error / nothing / restored each get their own copy - see MON-3, MON-5.
+      const copy = restoreAlertCopy(result, nothingToRestoreMessage(Platform.OS));
+      gameAlert(copy.title, copy.message, [{ text: 'OK', style: 'default' }]);
     } catch (error) {
       logger.error('Restore purchases error:', error);
       gameAlert(
@@ -636,7 +606,8 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
           <ScrollView style={styles.content} pointerEvents={switchingSlot ? 'none' : 'auto'} showsVerticalScrollIndicator={true}>
             <SegmentedControl
-              segments={[{ key: 'settings', label: 'Settings' }, { key: 'lifeGoals', label: 'Life Goals' }]}
+              // 'General', not 'Settings': the modal's own title already says Settings (VIS-19).
+              segments={[{ key: 'settings', label: 'General' }, { key: 'lifeGoals', label: 'Life Goals' }]}
               value={activeSettingsTab}
               onChange={setActiveSettingsTab}
               style={styles.tabContainer}
@@ -696,7 +667,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   <SettingsActionButton
                     icon={Code}
                     label="Game Dev Tools"
-                    accent="#818CF8"
                     onPress={() => setShowDevTools(true)}
                     accessibilityLabel="Open Game Dev Tools"
                   />
@@ -707,7 +677,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={Megaphone}
                   label="What's New"
-                  accent={uiPalette.blue}
                   onPress={openWhatsNew}
                   accessibilityLabel="See what's new in the latest update"
                 />
@@ -715,83 +684,42 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={HelpCircle}
                   label="Help & FAQ"
-                  accent="#34D399"
                   onPress={() => setShowHelp(true)}
                   accessibilityLabel="Open help and frequently asked questions"
+                />
+
+                {/* Support, not danger (VIS-19): it used to sit inside the red
+                    Danger Zone as a peer of Restart Game. */}
+                <SettingsActionButton
+                  icon={Bug}
+                  label={t('settings.reportBug')}
+                  onPress={() => setShowBugReport(true)}
                 />
 
                 {/* Enhanced Action Buttons */}
                 <SettingsActionButton
                   icon={Users}
                   label="Legacy & Lineage"
-                  accent="#C084FC"
                   onPress={() => setShowLegacyOverview(true)}
                 />
 
                 <SettingsActionButton
                   icon={Save}
                   label={switchingSlot ? 'Saving progress...' : t('settings.switchSaveSlot')}
-                  accent={uiPalette.blue}
                   disabled={switchingSlot}
                   onPress={switchSaveSlot}
                 />
 
-                {/* Special Discord Button with Animation */}
-                <TouchableOpacity accessibilityRole="button"
-                  style={styles.discordButtonContainer}
-                  onPress={handleJoinDiscord}
-                  activeOpacity={0.9}
-                >
-                  <Animated.View
-                    style={[
-                      styles.discordButtonGlow,
-                      {
-                        opacity: discordGlowAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [0.3, 0.8],
-                        }),
-                        transform: [
-                          {
-                            scale: discordGlowAnim.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [1, 1.05],
-                            }),
-                          },
-                        ],
-                      },
-                    ]}
-                  >
-                    <LinearGradient
-                      colors={['#5865F2', '#4752C4', '#3C45A5']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.discordButtonGlowGradient}
-                    />
-                  </Animated.View>
-                  <LinearGradient
-                    colors={discordRewardClaimed ? ['#5865F2', '#4752C4'] : ['#5865F2', '#4752C4', '#3C45A5']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.discordButton}
-                  >
-                    <View style={styles.discordButtonContent}>
-                      <MessageCircle size={20} color={uiPalette.white} style={styles.discordButtonIcon} />
-                      <View style={styles.discordButtonTextContainer}>
-                        <Text style={styles.discordButtonText}>
-                          {discordRewardClaimed ? 'Join Our Discord' : 'Join Our Discord'}
-                        </Text>
-                        {!discordRewardClaimed && (
-                          <Text style={styles.discordButtonRewardText}>{`Reward: ${formatMoney(discordReward)}`}</Text>
-                        )}
-                      </View>
-                      {!discordRewardClaimed && (
-                        <View style={styles.discordBadge}>
-                          <Text style={styles.discordBadgeText}>NEW</Text>
-                        </View>
-                      )}
-                    </View>
-                  </LinearGradient>
-                </TouchableOpacity>
+                {/* Discord - a plain list row like its neighbours (VIS-8). It
+                    was a violet gradient card with a pulsing halo; the reward
+                    now rides in a small trailing chip until it is claimed. */}
+                <SettingsActionButton
+                  icon={MessageCircle}
+                  label="Join Our Discord"
+                  badge={discordRewardClaimed ? undefined : `NEW · ${formatMoney(discordReward)}`}
+                  onPress={() => { void handleJoinDiscord(); }}
+                  accessibilityLabel={discordRewardClaimed ? 'Join Our Discord' : `Join Our Discord, reward ${formatMoney(discordReward)}`}
+                />
 
                 {/* Gem Shop & Offers - a first-class entry into the IAP store.
                     Dismiss Settings first, then open the store from onDismiss
@@ -799,7 +727,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={Gem}
                   label="Gem Shop & Offers"
-                  accent="#818CF8"
                   onPress={() => openStoreAfterClose('store')}
                   accessibilityLabel="Open the Gem Shop and offers"
                 />
@@ -810,7 +737,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={Gift}
                   label="Redeem Code"
-                  accent={uiPalette.blue}
                   onPress={handleRedeemOfferCode}
                   accessibilityLabel="Redeem an App Store code"
                 />
@@ -822,7 +748,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   <SettingsActionButton
                     icon={Sparkles}
                     label="Remove Ads"
-                    accent="#F59E0B"
                     onPress={() => openStoreAfterClose('store')}
                     accessibilityLabel="Remove ads"
                   />
@@ -832,7 +757,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={RefreshCw}
                   label={isRestoringPurchases ? 'Restoring...' : 'Restore Purchases'}
-                  accent="#A78BFA"
                   onPress={handleRestorePurchases}
                   disabled={isRestoringPurchases}
                 />
@@ -861,7 +785,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   <SettingsActionButton
                     icon={Shield}
                     label={isOpeningAdPrivacy ? 'Opening privacy choices...' : 'Ad Privacy Choices'}
-                    accent={uiPalette.muted}
                     onPress={handleAdPrivacy}
                     disabled={isOpeningAdPrivacy}
                   />
@@ -872,7 +795,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   <SettingsActionButton
                     icon={MessageCircle}
                     label="Report an Ad"
-                    accent={uiPalette.muted}
                     onPress={() => {
                       Linking.openURL(reportAdMailUrl(Platform.OS)).catch(() => {
                         gameAlert('Email unavailable', `Email ${SUPPORT_EMAIL} and describe the ad: what it showed, where it appeared and roughly when.`);
@@ -883,7 +805,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <SettingsActionButton
                   icon={Shield}
                   label="Privacy Policy"
-                  accent={uiPalette.muted}
                   onPress={() => {
                     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
                       gameAlert('Error', `Could not open privacy policy. Please visit ${PRIVACY_POLICY_URL} in your browser.`);
@@ -896,9 +817,8 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <CloudBackupRow />
 
                 <SettingsActionButton
-                  icon={Shield}
+                  icon={Trash2}
                   label={preparingPrivacy ? 'Preparing request...' : 'Request Personal Data Deletion'}
-                  accent={uiPalette.muted}
                   disabled={preparingPrivacy}
                   onPress={() => { void preparePrivacyRequest(); }}
                 />
@@ -911,7 +831,6 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                     <SettingsActionButton
                       icon={MessageCircle}
                       label="Open Email Draft"
-                      accent={uiPalette.muted}
                       onPress={() => {
                         Linking.openURL(privacyRequestMailUrl(privacyRequest)).catch(() => {
                           gameAlert('Email unavailable', `Copy the request text and email ${SUPPORT_EMAIL}. No request has been sent.`);
@@ -921,17 +840,13 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                     <SettingsActionButton
                       icon={X}
                       label="Hide Request Details"
-                      accent={uiPalette.muted}
                       onPress={() => setPrivacyRequest(null)}
                     />
                   </View>
                 )}
 
-                {/* Danger Zone (restart & bug report) */}
-                <DangerZone
-                  onShowBugReport={() => setShowBugReport(true)}
-                  onModalClose={onClose}
-                />
+                {/* Danger Zone - Restart Game only */}
+                <DangerZone onModalClose={onClose} />
               </>
             ) : activeSettingsTab === 'lifeGoals' ? (
               <LifeGoalsPanel />
@@ -1046,3 +961,24 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
 export default React.memo(SettingsModal);
 
+const localStyles = StyleSheet.create({
+  neutralIconChip: {
+    backgroundColor: colors.dark.surfaceInset,
+    borderColor: colors.dark.border,
+  },
+  badge: {
+    paddingHorizontal: responsiveSpacing.sm,
+    paddingVertical: scale(3),
+    borderRadius: scale(999),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: withAlpha(colors.palette.primaryLight, 0.4),
+    backgroundColor: withAlpha(colors.palette.primary, 0.14),
+  },
+  badgeText: {
+    fontSize: fontScale(11),
+    fontWeight: '600',
+    color: colors.palette.primaryLight,
+    letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
+  },
+});

@@ -719,7 +719,7 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
           </ProgressRing>
 
           <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-            <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={1}>{ed.name}</Text>
+            <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
             {/* Three chips, not seven: how it is going, how long is left, and
                 whether it is running at all. A paused programme says so here
                 because that changes what the Study button will do. */}
@@ -790,8 +790,10 @@ function CatalogRow({ entry, theme, darkMode, canAfford, requirement, requiremen
           {React.createElement(subjectFor(entry.id).Icon, { size: scale(19), color: subjectFor(entry.id).tint })}
         </IconBubble>
         <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={1}>{entry.name}</Text>
-          <Text style={[styles.catalogDesc, { color: theme.textMuted }]} numberOfLines={1}>{entry.description}</Text>
+          {/* Two lines: one truncated "High School Diplo…" / "Computer Scien…"
+              on a row with room to spare (VIS-15). */}
+          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{entry.name}</Text>
+          <Text style={[styles.catalogDesc, { color: theme.textMuted }]} numberOfLines={2}>{entry.description}</Text>
           <View style={styles.chipRow}>
             <Chip
               icon={<Banknote size={scale(11)} color={entry.cost === 0 ? accent.success : EDU} />}
@@ -845,7 +847,7 @@ function TranscriptRow({ ed, theme, darkMode, onOpen }: {
           {React.createElement(subjectFor(ed.id).Icon, { size: scale(19), color: subjectFor(ed.id).tint })}
         </IconBubble>
         <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={1}>{ed.name}</Text>
+          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
           <View style={styles.chipRow}>
             <Chip
               icon={<Award size={scale(11)} color={grade.color} />}

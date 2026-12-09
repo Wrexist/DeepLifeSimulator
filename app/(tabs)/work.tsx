@@ -5,7 +5,7 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
     fontScale,
     getTabBarSafePadding,
 } from '@/utils/scaling';
-import { uiPalette , colors as themeColors } from '@/lib/config/theme';
+import { uiPalette , colors as themeColors, accent } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { checkCareerRequirements } from '@/lib/careers/careerRequirements';
 import { applicationBlockReason } from '@/lib/careers/applicationOdds';
@@ -33,7 +33,9 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
-import { useGame, CrimeSkillId, StreetJob, Career } from '@/contexts/GameContext';
+import type { CrimeSkillId, StreetJob, Career } from '@/contexts/GameContext';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useGameActions } from '@/contexts/game/GameActionsContext';
 import type { PromotionDetails } from '@/contexts/game/types';
 import {
     getEntryJobProfile,
@@ -44,7 +46,7 @@ import {
     growthLabel,
 } from '@/lib/careers/jobMarket';
 import { useJobActions } from '@/contexts/game/JobActionsContext';
-import { getStreetJobEnergyCost, getStreetJobTerms, MAX_TOTAL_STREET_JOBS_PER_WEEK, STREET_RANK_PAY_MAX_RANK } from '@/contexts/game/actions/JobActions';
+import { getStreetJobEnergyCost, getStreetJobTerms, MAX_TOTAL_STREET_JOBS_PER_WEEK, STREET_RANK_PAY_MAX_RANK, availableCrimeTalentPoints, spentCrimeTalentPoints } from '@/contexts/game/actions/JobActions';
 import { useToast } from '@/contexts/ToastContext';
 import SystemInterconnectionIndicator from '@/components/depth/SystemInterconnectionIndicator';
 import {
@@ -126,16 +128,17 @@ function WorkScreenContent() {
     const { showSuccess, showError, showWarning, showInfo } = useToast();
 
 
-    const {
-        gameState,
-        setGameState,
-        performStreetJob,
-        applyForJob,
-        quitJob,
-        saveGame,
-    } = useGame();
+    // PERF-3: the selector store, not `useGame()`. `useGame()` also folds in
+    // the loading UI (`isLoading`, `loadingProgress`, `isAdvancingWeek`), so
+    // every Next Week tap re-rendered this whole tree once more for the UI
+    // flags alone. `s => s` keeps every read below identical (same object the
+    // context carried) while dropping the UI-flag re-renders; the actions come
+    // from their own contexts, whose values do not track state.
+    const gameState = useGameSelector((s) => s);
+    const setGameState = useSetGameState();
+    const { saveGame } = useGameActions();
 
-    const { promoteCareer, requestRaise } = useJobActions();
+    const { promoteCareer, requestRaise, performStreetJob, applyForJob, quitJob } = useJobActions();
 
     // Employed-job actions: raise negotiation or quitting. A raise adds a
     // permanent salary premium, gated on performance + an 8-week cooldown;
@@ -773,6 +776,14 @@ function WorkScreenContent() {
             buttonText = t('work.apply');
             locked = true;
             lockReason = `Reach Fitness ${career.requirements.fitness} to apply.`;
+        } else if (requiresReputation && cardReqCheck.reputationShortfall) {
+            // PLAY-3: the reputation gate had no branch here, so a
+            // reputation-gated card fell through to the generic fallback and
+            // told a player with nothing pending to wait for an application.
+            buttonText = t('work.apply');
+            locked = true;
+            const { required, actual } = cardReqCheck.reputationShortfall;
+            lockReason = `Reach Reputation ${required} (you have ${Math.floor(actual)}).`;
         } else if (missingItemNames.length > 0) {
             buttonText = t('work.apply');
             locked = true;
@@ -786,11 +797,11 @@ function WorkScreenContent() {
         } else if (!canApplyForCareer(career)) {
             buttonText = t('work.apply');
             locked = true;
-            lockReason = gameState.isRetired
-                ? "You've retired - your pension is your income now."
-                : gameState.currentJob
-                    ? 'Quit your current job to apply.'
-                    : 'Another application is pending.';
+            // The state gates come from the same helper `applyForJob` and the
+            // advanced board use. A requirement gate with no branch above must
+            // not borrow one of THEIR reasons (PLAY-3) - say it generically.
+            lockReason = applicationBlockReason(gameState)
+                ?? 'Locked until you meet its requirements.';
         } else {
             buttonText = t('work.apply');
             onPress = () => {
@@ -899,9 +910,9 @@ function WorkScreenContent() {
         );
     };
 
-    const sortedCareers = [...(gameState.careers || [])].sort(
+    const sortedCareers = useMemo(() => [...(gameState.careers || [])].sort(
         (a, b) => (a.levels?.[0]?.salary ?? 0) - (b.levels?.[0]?.salary ?? 0)
-    );
+    ), [gameState.careers]);
     // Careers the "Advanced Careers" section below renders, so they are not also
     // listed under "Standard Careers".
     //
@@ -924,7 +935,9 @@ function WorkScreenContent() {
     //
     // A career you already work, applied to, or were accepted into is never
     // hidden by the board - the board only curates what you can newly apply to.
-    const boardIds = new Set(getJobBoard(gameState).map(o => o.careerId));
+    // PERF-3: the board hashes every entry profile; memoized on the state so a
+    // local re-render (tab switch, feedback toast) does not redo it.
+    const boardIds = useMemo(() => new Set(getJobBoard(gameState).map(o => o.careerId)), [gameState]);
     const boardRefreshWeeks = weeksUntilBoardRefresh(gameState);
     const crimeSkillSummary = Object.entries(gameState.crimeSkills || {})
         .map(([id, skill]) => `${id.charAt(0).toUpperCase()}${skill.level}`)
@@ -949,8 +962,11 @@ function WorkScreenContent() {
         if (isEntryTierCareer(c.id) && !evaluateHiring(getEntryJobProfile(c.id), gameState).eligible) return false;
         return canApplyForCareer(c);
     };
+    // PERF-3: evaluated ONCE per career, not inside the comparator (which ran
+    // the requirement + hiring checks ~2·n·log n times per render).
+    const applicableNow = new Map(visibleBasicCareers.map((c) => [c.id, isApplicableNow(c)]));
     const boardCareers = [...visibleBasicCareers].sort(
-        (a, b) => Number(isApplicableNow(b)) - Number(isApplicableNow(a))
+        (a, b) => Number(applicableNow.get(b.id)) - Number(applicableNow.get(a.id))
     );
     const openingsCount = visibleBasicCareers.filter(
         c => isEntryTierCareer(c.id) && !c.accepted && !c.applied
@@ -1015,8 +1031,9 @@ function WorkScreenContent() {
                 <>
                     <ScreenHeader
                         title="Work"
-                        icon={<Briefcase size={scale(18)} color="#34D399" />}
-                        tint="#34D399"
+                        // VIS-8: muted, like Life - the header icon is
+                        // decoration, not a signal, so no per-tab colour.
+                        icon={<Briefcase size={scale(18)} color={accent.muted} />}
                     />
                     {/* One page-level scroll: the Current Job card and the
                         Street/Career/Crime sub-tabs scroll away with the list
@@ -1044,6 +1061,9 @@ function WorkScreenContent() {
                                         ambient={false}
                                         state={currentJobAtMax ? 'done' : 'active'}
                                         label={currentJobAtMax ? 'Fully promoted' : `Promotion progress ${currentJob.progress}%`}
+                                        // The line beside the ring already says "NN% toward Lv N"
+                                        // (or why it is gated); the pill printed it twice (VIS-24).
+                                        showPill={false}
                                     >
                                         <View style={[local.heroRingIcon, { borderColor: currentJobAtMax ? 'rgba(16,185,129,0.4)' : 'rgba(59,130,246,0.4)', backgroundColor: currentJobAtMax ? 'rgba(16,185,129,0.14)' : 'rgba(59,130,246,0.14)' }]}>
                                             <Briefcase size={scale(24)} color={currentJobAtMax ? '#34D399' : uiPalette.blue} />
@@ -1051,7 +1071,21 @@ function WorkScreenContent() {
                                     </ProgressRing>
 
                                     <View style={local.heroRight}>
-                                        <Text style={local.heroLabel}>Current Job</Text>
+                                        {/* Manage sits trailing on the title row (VIS-24): on its own
+                                            right-aligned row it left a band of dead space under the
+                                            hero. Only when there is no promotion - that one action
+                                            keeps the full-width button below. */}
+                                        <View style={local.heroLabelRow}>
+                                            <Text style={[local.heroLabel, local.heroLabelText]}>Current Job</Text>
+                                            {!currentJobCanPromote ? (
+                                                <Chip
+                                                    label="Manage"
+                                                    size="md"
+                                                    onPress={() => setManageJobId(currentJob.id)}
+                                                    accessibilityLabel="Manage your job: ask for a raise or quit"
+                                                />
+                                            ) : null}
+                                        </View>
                                         <Text style={local.heroTitle} numberOfLines={2} maxFontSizeMultiplier={1.3}>
                                             {currentJobLevel.name}
                                         </Text>
@@ -1084,16 +1118,7 @@ function WorkScreenContent() {
                                         glow="#10B981"
                                         accessibilityLabel={nextLevelName ? `Promote to ${nextLevelName}` : 'Take the promotion'}
                                     />
-                                ) : (
-                                    <View style={local.heroActionRow}>
-                                        <Chip
-                                            label="Manage"
-                                            size="md"
-                                            onPress={() => setManageJobId(currentJob.id)}
-                                            accessibilityLabel="Manage your job: ask for a raise or quit"
-                                        />
-                                    </View>
-                                )}
+                                ) : null}
                             </View>
                         )}
                         <SegmentedControl
@@ -1313,9 +1338,10 @@ function WorkScreenContent() {
                                             const skillId = id as CrimeSkillId;
                                             const threshold = skill.level * 100;
                                             const label = id.charAt(0).toUpperCase() + id.slice(1);
-                                            const availablePoints = Math.max(0, skill.level - 1);
-                                            const spentPoints = skill.upgrades?.length || 0;
-                                            const remainingPoints = availablePoints - spentPoints;
+                                            // Same point math as SkillTalentTree and the unlock gate: talents cost their pointsCost, not 1 each (UX-2).
+                                            const availablePoints = availableCrimeTalentPoints(skill.level);
+                                            const spentPoints = spentCrimeTalentPoints(skill.upgrades);
+                                            const remainingPoints = Math.max(0, availablePoints - spentPoints);
 
                                             const skillMeta: Record<CrimeSkillId, { icon: typeof Eye; treeName: string; accent: [string, string]; totalNodes: number }> = {
                                                 stealth: { icon: Eye, treeName: 'Shadow Arts', accent: [uiPalette.lightSecondary, uiPalette.muted], totalNodes: 5 },
@@ -1334,7 +1360,7 @@ function WorkScreenContent() {
                                                     xp={skill.xp}
                                                     xpThreshold={threshold}
                                                     pointsAvailable={remainingPoints}
-                                                    unlockedCount={spentPoints}
+                                                    unlockedCount={new Set(skill.upgrades || []).size}
                                                     totalCount={meta.totalNodes}
                                                     accent={meta.accent}
                                                     onPress={() => setSelectedSkillTree(skillId)}
@@ -1566,9 +1592,13 @@ const local = StyleSheet.create({
         alignItems: 'center',
         gap: layoutSpace.md,
     },
-    heroActionRow: {
+    heroLabelRow: {
         flexDirection: 'row',
-        justifyContent: 'flex-end',
+        alignItems: 'center',
+        gap: layoutSpace.sm,
+    },
+    heroLabelText: {
+        flex: 1,
     },
     heroRight: {
         flex: 1,

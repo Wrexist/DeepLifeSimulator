@@ -31,7 +31,9 @@ function parent(over: Partial<GameState> = {}): GameState {
     family: {
       ...base.family,
       children: [
-        { id: 'kid1', name: 'Sam', type: 'child', relationshipScore: 80, personality: 'curious', age: 20, datesCount: 0 } as never,
+        // Settled outcome pinned (SOC-1 would otherwise settle it from the parent's
+        // wealth, and this test is about the estate, not the heir's education).
+        { id: 'kid1', name: 'Sam', type: 'child', relationshipScore: 80, personality: 'curious', age: 20, datesCount: 0, educationLevel: 'high_school', careerPath: 'retail' } as never,
       ],
     },
     ...over,

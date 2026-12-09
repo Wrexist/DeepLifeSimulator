@@ -40,7 +40,7 @@ import {
   ArrowLeftRight,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
-import { BankAccount, BudgetCategory, CreditCardTier, SavingsGoalCategory } from '@/contexts/game/types';
+import { BankAccount, BudgetCategory, CreditCardTier, Loan, SavingsGoalCategory } from '@/contexts/game/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
@@ -85,7 +85,7 @@ import {
   setBudgetTarget,
   transferBetweenOwnAccounts,
 } from '@/contexts/game/actions/BankingActions';
-import { acceptLoan, prepayLoan, refinanceLoan } from '@/contexts/game/actions/LoanActions';
+import { acceptLoan, prepayLoan, refinanceLoan, refinanceTermOptions } from '@/contexts/game/actions/LoanActions';
 import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 import { clampTaxMult, taxYearOf } from '@/lib/economy/taxLedger';
 import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
@@ -252,7 +252,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   // Loan tap → choose Prepay or Refinance. Refinance re-prices the APR from the
   // CURRENT credit score (and adds a hard inquiry), so a player who has built
   // credit since taking the loan can cut their rate.
-  const openLoanActions = useCallback((loan: { id: string; name?: string; type: string; rateAPR: number }) => {
+  const openLoanActions = useCallback((loan: { id: string; name?: string; type: Loan['type']; rateAPR: number }) => {
     gameAlert(
       loan.name || 'Loan',
       `Current rate: ${(loan.rateAPR * 100).toFixed(2)}% APR`,
@@ -265,9 +265,9 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               'Refinance term',
               'Re-price this loan at your current credit score. Adds a hard inquiry.',
               [
-                { text: '1 year (52 wks)', onPress: () => refinance(loan.id, 52) },
-                { text: '2 years (104 wks)', onPress: () => refinance(loan.id, 104) },
-                { text: 'Cancel', style: 'cancel' },
+                // ECON-5: per-type terms (a mortgage gets 15y / 30y).
+                ...refinanceTermOptions(loan.type).map((t) => ({ text: t.label, onPress: () => refinance(loan.id, t.weeks) })),
+                { text: 'Cancel', style: 'cancel' as const },
               ]
             );
           },

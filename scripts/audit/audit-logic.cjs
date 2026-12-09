@@ -67,7 +67,7 @@ const L = require('./_lib.cjs');
  * the guard. Owned by whoever next touches RealEstateActions; delete them and
  * this drops back to 2.
  */
-const GATE_GRANT_BUDGET = 2;
+const GATE_GRANT_BUDGET = 1; // 2 -> 1 on 2026-12-09: legacy createCompany deleted (jury D10-L3)
 
 /** Charging through any of these is safe — each re-checks `prev` and rejects. */
 const GUARDED_HELPERS = /updateMoney|applyMoneyDelta|batchUpdateMoney|chargeOrDefer|spendMoney/;

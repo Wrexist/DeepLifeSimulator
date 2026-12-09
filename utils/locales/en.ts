@@ -88,6 +88,7 @@ export default {
         traits: 'Traits',
         weeklyModifiers: 'Modifiers',
         dayStreak: 'day streak',
+        noPerks: 'Unlock perks through achievements, then choose them when you start a new life.',
     },
     work: {
         title: 'Work',
@@ -118,7 +119,7 @@ export default {
         gymDescription: 'Work out to improve health and fitness.',
         notEnoughMoney: 'Not enough money',
         notEnoughEnergy: 'Not enough energy',
-        startWorkout: 'Start Workout',
+        startWorkout: 'Start workout',
         purchaseItems: 'Buy gear to unlock new features. A phone is the best first buy.',
         buyFood: 'Buy Food',
     },

@@ -1,16 +1,16 @@
-import { uiPalette } from '@/lib/config/theme';
+import { financeColors, uiPalette } from '@/lib/config/theme';
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity } from 'react-native';
 import { TrendingUp, TrendingDown, Sparkles, Flame, Briefcase, Mail, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { driftDrainLabels, projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
-import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { modalEventCount } from '@/lib/events/routing';
 import { useTheme } from '@/hooks/useTheme';
 import { useFeedback } from '@/utils/feedbackSystem';
 import { scale, fontScale } from '@/utils/scaling';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { currentCareerOf, recapPromotionBadge, type RecapPromotionBadge } from '@/lib/careers/promotionState';
 
 /**
  * Compact, NON-BLOCKING weekly recap shown on the home dashboard.
@@ -48,9 +48,14 @@ function LastWeekRecap() {
       // decision the pill (and the modal) would not open.
       pendingEventCount: modalEventCount(s),
       weekSummaryEnabled: s?.settings?.weeklySummaryEnabled !== false,
+      // PLAY-2: progress stays at 100 on the top rung, so the badge reads the
+      // ladder too - a Fleet Manager (Lv 6/6) was told "Promotion ready" every
+      // week while the Work tab said "Top of the ladder".
+      promotionBadge: recapPromotionBadge(s?.weekResult?.careerProgressPercent ?? 0, currentCareerOf(s)),
     }),
     shallowEqual,
   ) as {
+    promotionBadge?: RecapPromotionBadge;
     weekResult?: import('@/contexts/game/types').GameState['weekResult'];
     playStreak?: import('@/contexts/game/types').GameState['playStreak'];
     weeksLived?: number;
@@ -100,7 +105,8 @@ function LastWeekRecap() {
   // next level (the tick stores `activeCareer.progress`), not last week's gain.
   // It used to render as "Career +48%", which reads as a weekly jump; week 8's
   // "+100%" then sat beside a promotion nobody had been told to collect.
-  const careerProgress = Math.round(wr.careerProgressPercent ?? 0);
+  const promotionBadge = data?.promotionBadge ?? 'none';
+  const careerProgress = promotionBadge === 'none' ? 0 : Math.round(wr.careerProgressPercent ?? 0);
   const pendingEvents = data?.pendingEventCount ?? 0;
 
   // Only go silent when there is truly NOTHING to say. Previously any
@@ -112,7 +118,14 @@ function LastWeekRecap() {
   if (!moneyMoved && careerProgress === 0 && pendingEvents === 0 && !wr.cliffhangerTeaser) return null;
 
   const positive = net >= 0;
-  const netColor = positive ? (isDark ? '#5EEAD4' : '#0F766E') : (isDark ? '#FCA5A5' : '#B91C1C');
+  // VIS-7: one card, two semantic colours. Money is the standard money green
+  // used everywhere else (it was teal here); chips are neutral text, and only
+  // a signed number carries green or red.
+  const netColor = positive ? (isDark ? financeColors.cash : '#047857') : (isDark ? '#FCA5A5' : '#B91C1C');
+  const gainColor = isDark ? financeColors.cash : '#047857';
+  const lossColor = isDark ? '#FCA5A5' : '#B91C1C';
+  const chipText = isDark ? uiPalette.secondary : uiPalette.slate;
+  const chipIcon = isDark ? uiPalette.muted : uiPalette.lightSecondary;
   const fmt = (n: number) => `$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
   const subColor = isDark ? 'rgba(226, 232, 240, 0.6)' : 'rgba(15, 23, 42, 0.55)';
 
@@ -153,15 +166,17 @@ function LastWeekRecap() {
       <View style={styles.chipRow}>
         {lucky > 0 && (
           <View style={styles.badge}>
-            <Sparkles size={scale(11)} color="#FBBF24" />
-            <Text style={styles.badgeLucky}>Lucky +{fmt(lucky)}</Text>
+            <Sparkles size={scale(11)} color={chipIcon} />
+            <Text style={[styles.badgeText, { color: chipText }]}>
+              Lucky <Text style={[styles.badgeNumber, { color: gainColor }]}>+{fmt(lucky)}</Text>
+            </Text>
           </View>
         )}
         {streakBonus > 0 && streakCount > 1 && (
           <View style={styles.badge}>
-            <Flame size={scale(11)} color="#A78BFA" />
-            <Text style={styles.badgeStreak}>
-              {streakCount}-day streak +{fmt(streakBonus)}
+            <Flame size={scale(11)} color={chipIcon} />
+            <Text style={[styles.badgeText, { color: chipText }]}>
+              {streakCount}-day streak <Text style={[styles.badgeNumber, { color: gainColor }]}>+{fmt(streakBonus)}</Text>
             </Text>
           </View>
         )}
@@ -172,21 +187,21 @@ function LastWeekRecap() {
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={
-              careerProgress >= 100
+              promotionBadge === 'ready'
                 ? 'Promotion ready, open Work'
                 : `Promotion ${careerProgress} percent, open Work`
             }
           >
-            <Briefcase size={scale(11)} color={uiPalette.blue} />
-            <Text style={styles.badgeCareer}>
-              {careerProgress >= 100 ? 'Promotion ready' : `Promotion ${careerProgress}%`}
+            <Briefcase size={scale(11)} color={chipIcon} />
+            <Text style={[styles.badgeText, { color: chipText }]}>
+              {promotionBadge === 'ready' ? 'Promotion ready' : `Promotion ${careerProgress}%`}
             </Text>
           </TouchableOpacity>
         )}
         {pendingEvents > 0 && (
           <View style={styles.badge}>
-            <Mail size={scale(11)} color="#F59E0B" />
-            <Text style={styles.badgeDecision}>
+            <Mail size={scale(11)} color={chipIcon} />
+            <Text style={[styles.badgeText, { color: chipText }]}>
               {pendingEvents === 1 ? 'A decision is waiting' : `${pendingEvents} decisions waiting`}
             </Text>
           </View>
@@ -210,13 +225,13 @@ function LastWeekRecap() {
             <Text style={[styles.driftLine, { color: subColor }]} numberOfLines={1}>
               Each week{' '}
               {drift.happiness <= -DRIFT_WORTH_NAMING && (
-                <Text style={[styles.driftValue, { color: STAT_IDENTITY.happiness.color }]}>
+                <Text style={[styles.driftValue, { color: lossColor }]}>
                   {drift.happiness} happiness
                 </Text>
               )}
               {drift.happiness <= -DRIFT_WORTH_NAMING && drift.health <= -DRIFT_WORTH_NAMING ? ' · ' : ''}
               {drift.health <= -DRIFT_WORTH_NAMING && (
-                <Text style={[styles.driftValue, { color: STAT_IDENTITY.health.color }]}>
+                <Text style={[styles.driftValue, { color: lossColor }]}>
                   {drift.health} health
                 </Text>
               )}
@@ -238,7 +253,7 @@ function LastWeekRecap() {
           into the next tap was usually invisible. This strip is the surface
           that is ALWAYS seen after a tick. */}
       {!!wr.cliffhangerTeaser && (
-        <Text style={[styles.teaser, { color: isDark ? '#C4B5FD' : '#6D28D9' }]} numberOfLines={2}>
+        <Text style={[styles.teaser, { color: subColor }]} numberOfLines={2}>
           {wr.cliffhangerTeaser}
         </Text>
       )}
@@ -329,30 +344,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: scale(4),
   },
-  badgeLucky: {
+  badgeText: {
     fontSize: fontScale(11),
-    fontWeight: '700',
-    color: '#FBBF24',
+    fontWeight: '600',
   },
-  badgeStreak: {
-    fontSize: fontScale(11),
+  badgeNumber: {
     fontWeight: '700',
-    color: '#A78BFA',
-  },
-  badgeCareer: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-    color: uiPalette.blue,
-  },
-  badgeDecision: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-    color: '#F59E0B',
+    fontVariant: ['tabular-nums'],
   },
   teaser: {
     fontSize: fontScale(11.5),
-    fontWeight: '600',
-    fontStyle: 'italic',
+    fontWeight: '500',
   },
 });
 

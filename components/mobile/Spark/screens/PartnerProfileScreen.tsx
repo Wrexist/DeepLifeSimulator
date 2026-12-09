@@ -136,6 +136,15 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
   // Loses money + reputation (the scam downside) via the existing action.
   const handleSendMoney = useCallback(() => {
     if (!profile) return;
+    // The action refuses an unaffordable send (no record, no reputation hit),
+    // so say so up front instead of closing the screen as if it went through.
+    if ((gameState.stats?.money ?? 0) < CATFISH_SCAM_LOSS) {
+      gameAlert(
+        'Not enough cash',
+        `${profile.name} is asking for $${CATFISH_SCAM_LOSS}, and you don't have that much on hand.`,
+      );
+      return;
+    }
     gameAlert(
       'Send money?',
       `${profile.name} is asking you to send $${CATFISH_SCAM_LOSS}. If this is a scam, the money is gone for good.`,

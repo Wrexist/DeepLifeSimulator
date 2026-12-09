@@ -81,7 +81,7 @@ export const LIFE_SKILL_EFFECT_TEXT: Readonly<Record<LifeSkillId, string>> = {
   executive: '+15% promotion speed, +10% salary',
   charisma: '+10% relationship gains',
   empathy: 'Relationship decay -25%',
-  persuasion: '+20% dating success',
+  persuasion: '+20% bond from dates',
   socialMaster: '+15% relationship gains',
   stamina: '+15% energy regeneration',
   resilience: 'Illness recovery +25% faster',
@@ -164,7 +164,7 @@ export interface LifeSkillModifiers {
   relationshipGainMult: number;
   /** Multiplies breakup/disappointment chance (lower = relationships decay slower). */
   relationshipDecayMult: number;
-  /** Multiplies a date's relationship boost + proposal odds. */
+  /** Multiplies the relationship boost a date gives. Proposal odds do not read it. */
   datingSuccessMult: number;
   /** Multiplies weekly energy regen. */
   energyRegenMult: number;
@@ -250,7 +250,7 @@ export function getLifeSkillModifiers(state: GameState | null | undefined): Life
   // ── Social Intelligence ─────────────────────────────────────────
   if (has('charisma')) m.relationshipGainMult += 0.10;        // +10% relationship gains
   if (has('empathy')) m.relationshipDecayMult -= 0.25;        // relationship decay -25%
-  if (has('persuasion')) m.datingSuccessMult += 0.20;         // +20% dating success
+  if (has('persuasion')) m.datingSuccessMult += 0.20;         // +20% bond from dates
   if (has('socialMaster')) m.relationshipGainMult += 0.15;    // capstone (reinterpreted)
 
   // ── Physical Wellness ───────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { Platform, Linking } from 'react-native';
-import { iapService } from './IAPService';
+import { iapService, type RestoreStatus } from './IAPService';
 import { revenueCatService } from './RevenueCatService';
 import { SUBSCRIPTION_PRODUCTS, IAP_PRODUCTS, getProductConfig } from '@/utils/iapConfig';
 import { safeSetItem, safeGetItem } from '@/utils/safeStorage';
@@ -402,15 +402,22 @@ class SubscriptionService {
   /**
    * Restore subscriptions
    */
-  async restoreSubscriptions(): Promise<void> {
+  async restoreSubscriptions(): Promise<RestoreStatus> {
+    const { status } = await iapService.restorePurchases();
     try {
-      await iapService.restorePurchases();
       await this.syncSubscriptions();
     } catch (error) {
       if (__DEV__) {
-        logger.error('Failed to restore subscriptions:', error);
+        logger.error('Failed to sync subscriptions after restore:', error);
       }
     }
+    // Propagate a store failure. Swallowing it made the paywall show "No
+    // active subscription found to restore." to an offline subscriber, and
+    // the modal's "Could not restore" branch could never run (MON-3).
+    if (status === 'error') {
+      throw new Error('Restore failed: the store could not be reached');
+    }
+    return status;
   }
 
   /**

@@ -225,6 +225,16 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     });
   }
 
+  const shownChange = Math.round(breakdown.projectedHappiness) - Math.round(breakdown.currentHappiness);
+  const uncappedNext = breakdown.currentHappiness + breakdown.netChange;
+  const capNote = uncappedNext > 100 ? ' (at max)' : uncappedNext < 0 ? ' (at 0)' : '';
+  // Green/'+' for a rise or a hold; a loss the floor swallowed stays red.
+  const changeUp = shownChange > 0 || (shownChange === 0 && breakdown.netChange >= 0);
+  // Help text names only what is on screen (VIS-11): the career sentence
+  // points at a Career line, and the formula needs both sections.
+  const hasCareerLine = [...breakdown.incomes, ...breakdown.drains].some((e) => e.label.startsWith('Career:'));
+  const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+
   return (
     <StatBreakdownModal
       visible={visible}
@@ -234,9 +244,12 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: 'Current Happiness',
         valueText: `${Math.round(breakdown.currentHappiness)} / 100`,
         subLines: [{ text: `Projected Next Week: ${Math.round(breakdown.projectedHappiness)} / 100` }],
+        // The hero's change is what the two numbers beside it differ by, as a
+        // whole number like every row (VIS-10). It printed the UNCAPPED sum -
+        // "+35.0" under "Projected Next Week: 100 / 100".
         netChange: {
-          text: `${breakdown.netChange >= 0 ? '+' : ''}${breakdown.netChange.toFixed(1)} Happiness`,
-          positive: breakdown.netChange >= 0,
+          text: `${changeUp ? '+' : ''}${shownChange} Happiness${capNote}`,
+          positive: changeUp,
         },
       }}
       sections={sections}
@@ -245,12 +258,11 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         text: (
           <>
             {'\u2022'} Happiness naturally decreases over time; wealth slows it down{'\n'}
-            {'\u2022'} Each job has its own weekly toll - see the Career line above{'\n'}
+            {hasCareerLine ? '\u2022 Each job has its own weekly toll - see the Career line above\n' : ''}
             {'\u2022'} Studying multiple educations simultaneously increases happiness drain{'\n'}
             {'\u2022'} Paused educations don't affect happiness{'\n'}
-            {'\u2022'} Use health activities and hobbies to restore happiness{'\n'}
-            {'\n'}
-            Net Change = Income - Drain
+            {'\u2022'} Use health activities and hobbies to restore happiness
+            {showsFormula ? '\n\nNet Change = Income - Drain' : ''}
           </>
         ),
       }}

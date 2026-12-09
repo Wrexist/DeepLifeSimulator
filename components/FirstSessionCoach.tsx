@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
 /**
  * First-session coach - one action at a time, driven by what the life IS.
  *
@@ -44,7 +44,7 @@ import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Briefcase, ArrowRight, PartyPopper, CalendarCheck } from 'lucide-react-native';
+import { Briefcase, ArrowRight, PartyPopper, CalendarCheck, Home } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -54,6 +54,14 @@ import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { logger } from '@/utils/logger';
 import { resolveCoachStep, type CoachStep } from '@/src/features/onboarding/coachStep';
+import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
+import { cheapestRoomLine } from '@/lib/goals/vitalAlerts';
+
+/**
+ * Where the coach sends a homeless player (D6, 2026-12-09). Same route the
+ * Home `no_home` tip uses: Life → Market, where Housing lists the rooms.
+ */
+export const COACH_HOUSING_ROUTE = '/(tabs)/life?segment=shop';
 
 const COACH_DONE_KEY = '@deep_life_first_session_coach_done';
 const COACH_BASELINE_KEY = '@deep_life_first_session_coach_baseline';
@@ -82,6 +90,11 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
   // anchor wherever the save carries it; the stored key remains the fallback
   // for saves written before v43.
   const lifeStartWeek = useGameSelector((s) => s?.lifeStartWeek);
+  // D6: a life with no home loses ~10 happiness a week (rough sleeping plus
+  // decay), and the default Quick Play life died of it in week ~15 WITH a job.
+  // The numbers stay; the coach names the $45 room so a new player learns it
+  // exists during the window it is shown, instead of from the obituary.
+  const homeless = useGameSelector((s) => computeHousingWellbeing(s).homeless);
 
   /**
    * Was this life already established when the coach first mounted?
@@ -227,15 +240,22 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
       router.push('/(tabs)/work');
       return;
     }
+    // Hired but homeless: the room is the next action, not the week. The card
+    // stays up and flips to the plain 'advance' copy once a room is rented.
+    if (step === 'advance' && homeless) {
+      router.push(COACH_HOUSING_ROUTE);
+      return;
+    }
     if (step === 'paid') {
       haptic.success();
       retire();
+      if (homeless) router.push(COACH_HOUSING_ROUTE);
     }
     // 'advance' has no action of its own - the advance button is the action,
     // and pointing at it is the whole job. Tapping the card just folds it
     // until the wage lands and the 'paid' step takes over.
     if (step === 'advance') setAdvanceAcked(true);
-  }, [step, router, retire]);
+  }, [step, router, retire, homeless]);
 
   if (!step || (step === 'advance' && advanceAcked)) return children ? children(null, null) : null;
 
@@ -255,7 +275,9 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
       Icon: Briefcase,
       tone: accent.info,
       title: 'Application under review',
-      body: 'Advance a week to hear back. If they say no, you can apply again right away.',
+      // No promise of an instant retry: an entry-tier opening can rotate off the
+      // job board the week it rejects you (lib/careers/applicationOdds.ts).
+      body: 'Advance a week to hear back. If they say no, you can try again or pick another job.',
       cta: 'View application',
     },
     advance: {
@@ -275,11 +297,30 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
     },
   }[step];
 
-  const { Icon, tone, title, body, cta } = copy;
+  // D6: when homeless, every step names the room, and the two steps whose CTA
+  // has no action of its own ('advance', 'paid') send the player to it.
+  const roomLine = homeless ? ` ${cheapestRoomLine('happiness')}` : '';
+  if (homeless && step === 'advance') {
+    Object.assign(copy, {
+      Icon: Home,
+      tone: accent.warning,
+      title: 'Hired. Now find a place to live',
+      body: 'Then tap Next week up top; your wage lands at the end of the week.',
+      cta: 'Find a room',
+    });
+  } else if (homeless && step === 'paid') {
+    copy.cta = 'Find a room';
+  }
+
+  const { Icon, tone, title, cta } = copy;
+  const body = homeless && step === 'advance' ? `${roomLine.trim()} ${copy.body}` : `${copy.body}${roomLine}`;
 
   const content = (
     <Animated.View style={[!embedded && styles.wrap, { opacity: enter, transform: [{ translateY }] }]}>
-      <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: tone }, embedded && styles.embedded]}>
+      {/* VIS-6: `tone` colours the small badge only. The card rim and the CTA are
+          the same on every step - one accent, the brand primary, which is also
+          the HUD's Next week fill - instead of blue, then green, then gold. */}
+      <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.borderStrong }, embedded && styles.embedded]}>
         <View style={styles.row}>
           <View style={[styles.badge, { backgroundColor: tone + '22', borderColor: tone + '55' }]}>
             <Icon size={scale(18)} color={tone} />
@@ -296,10 +337,10 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={cta}
-            style={[styles.cta, { backgroundColor: tone }]}
+            style={[styles.cta, { backgroundColor: actionColors.primary }]}
           >
-            <Text style={[styles.ctaText, { color: step === 'paid' ? '#172033' : uiPalette.white }]}>{cta}</Text>
-            <ArrowRight size={scale(16)} color={step === 'paid' ? '#172033' : uiPalette.white} />
+            <Text style={[styles.ctaText, { color: uiPalette.white }]}>{cta}</Text>
+            <ArrowRight size={scale(16)} color={uiPalette.white} />
           </TouchableOpacity>
         </Animated.View>
       </View>

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { GameState, ChildInfo } from './types';
+import { GameState } from './types';
 import { logger } from '@/utils/logger';
-import { simulateChildToAge } from '@/lib/legacy/childSimulation';
+import { settleAdultOutcome } from '@/lib/legacy/childSimulation';
 import { safeSetItem } from '@/utils/safeStorage';
 import { REVIVE_GEM_COST } from '@/lib/config/gameConstants';
 import { ratchetWealthPeak } from '@/lib/progress/wealthRatchet';
@@ -13,7 +13,16 @@ interface GameStateContextType {
   updateGameState: React.Dispatch<React.SetStateAction<GameState>>;
   currentSlot: number;
   setCurrentSlot: (slot: number) => void;
-  startNewLifeFromLegacy: (childId: string) => void;
+  /**
+   * Hand the life to the chosen heir. Returns false - and changes nothing, the
+   * death screen stays up - when the transition cannot be built (SAVE-4).
+   */
+  /**
+   * Resolves true once the heir transition has been COMMITTED, false when
+   * nothing was (no heir could be built, either against the committed state or
+   * against the newer state React applies the update to).
+   */
+  startNewLifeFromLegacy: (childId: string, options?: { mindsetId?: string | null }) => Promise<boolean>;
   reviveCharacter: () => void;
   /** Spend a banked Revival Pack (MON-5). No-op unless dead AND one is banked. */
   reviveWithPack: () => void;
@@ -149,35 +158,78 @@ export function GameStateProvider({
   const updateGameState = wrappedSetGameState;
 
   // Start new life from legacy (continue as child)
-  // Uses functional update to avoid stale state closures
-  const startNewLifeFromLegacy = useCallback((childId: string) => {
-    wrappedSetGameState(prev => {
+  //
+  // SAVE-4: the heir transition and the death-screen clear are ONE state
+  // change. They used to be three updaters: this one caught every error and
+  // returned the dead parent unchanged, then the death screen's own updaters
+  // cleared `showDeathPopup`/`deathReason` on that same parent and saved it - a
+  // free revive. Now the clear (and the inherited mindset) ride only on a
+  // successfully built heir, and the caller learns the outcome synchronously:
+  // the build is done first against the latest committed state, outside any
+  // updater (CLAUDE.md 4.1), and that result is what gets committed.
+  //
+  // The outcome is a promise settled BY the updater, because only the updater
+  // knows what is committed: when another update lands between the snapshot
+  // and this one, the heir is rebuilt from that newer state, and if that
+  // rebuild fails nothing is committed. Resolving `true` once the snapshot
+  // build succeeded told the death screen a transition happened that never
+  // did (review N4).
+  const startNewLifeFromLegacy = useCallback((childId: string, options?: { mindsetId?: string | null }): Promise<boolean> => {
+    const mindsetId = options?.mindsetId ?? null;
+    const buildHeirState = (prev: GameState): GameState | null => {
       try {
-        const children = prev.family?.children || [];
-        const selectedChild = children.find(c => c.id === childId) as ChildInfo | undefined;
+        const family = prev.family;
+        const children = family?.children || [];
+        const selectedChild = children.find(c => !!c && c.id === childId);
 
-        if (!selectedChild) {
+        if (!family || !selectedChild) {
           logger.error('[startNewLifeFromLegacy] Child not found:', childId);
-          return prev;
+          return null;
         }
 
-        // Simulate child to age 18 if they're younger
-        let childForLegacy = selectedChild;
-        if ((selectedChild.age || 0) < 18) {
-          childForLegacy = simulateChildToAge(selectedChild, prev, 18);
-          logger.info(`[startNewLifeFromLegacy] Simulated child ${childForLegacy.name} to age 18`);
-        }
+        // SOC-1: an adult child whose education/career was never settled (an
+        // older save, or one who came of age before the tick settled it) gets
+        // the same coming-of-age rolls a minor sibling gets, so both inherit
+        // alike. A minor is simulated inside `continueAsChild`.
+        const settledChild = settleAdultOutcome(selectedChild, prev);
+        const source: GameState = settledChild === selectedChild
+          ? prev
+          : { ...prev, family: { ...family, children: children.map(c => (c === selectedChild ? settledChild : c)) } };
 
         // Continue as child WITHOUT prestiging (only increment generation)
         const { continueAsChild } = require('@/lib/prestige/prestigeExecution');
-        const newGameState = continueAsChild(prev, childId);
+        const newGameState: GameState = continueAsChild(source, childId);
 
-        logger.info(`[startNewLifeFromLegacy] Started new life as child: ${childForLegacy.name}`);
-        return newGameState;
+        logger.info(`[startNewLifeFromLegacy] Started new life as child: ${settledChild.name}`);
+        return {
+          ...newGameState,
+          ...(mindsetId ? { mindset: { activeTraitId: mindsetId, traits: [mindsetId] } } : {}),
+          showDeathPopup: false,
+          deathReason: undefined,
+        };
       } catch (error) {
         logger.error('[startNewLifeFromLegacy] Error:', error);
-        return prev;
+        return null;
       }
+    };
+
+    const snapshot = mirrorRef.current?.state;
+    if (!snapshot) return Promise.resolve(false);
+    const built = buildHeirState(snapshot);
+    if (!built) return Promise.resolve(false);
+    return new Promise<boolean>((settle) => {
+      wrappedSetGameState(prev => {
+        if (prev === snapshot) {
+          settle(true);
+          return built;
+        }
+        // Something committed in between: rebuild from what React holds. A
+        // failure there leaves the (still dead) life exactly as it is, and
+        // the caller is told nothing was committed.
+        const rebuilt = buildHeirState(prev);
+        settle(rebuilt !== null);
+        return rebuilt ?? prev;
+      });
     });
   }, [wrappedSetGameState]);
 

@@ -93,9 +93,19 @@ npm run check:liveops             # runway per stage, both calendars
 npx jest __tests__/liveops        # validates the published payload
 ```
 
-`npm run preflight` runs the first of these, so Part 3 will stop you shipping a
-calendar with under 14 days left in it. A weekly `Live ops calendar watch` job
-warns at 60 days and blocks nothing.
+`npm run preflight` runs the first of these, so Part 3 will stop you shipping
+when either calendar is short. The two thresholds differ:
+
+- **Published** (`support-site/liveops.json`): under **14 days** fails. A push to
+  `main` fixes it.
+- **Compiled** (`lib/liveops/catalogue.ts`): under **60 days** fails. This is the
+  offline floor inside the binary you are about to ship, and that binary will
+  likely stay the live build for months, so it needs months of runway now. If
+  it fails, add windows to `catalogue.ts` in this release. Do not lower the
+  threshold.
+
+A weekly `Live ops calendar watch` job warns at 60 days for both and blocks
+nothing.
 
 Two files, and the difference matters:
 

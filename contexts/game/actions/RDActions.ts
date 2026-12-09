@@ -17,6 +17,8 @@ import {
   getActiveCompetitions, 
   canEnterCompetition,
   calculateCompetitionScore,
+  competitionResultWeek,
+  rollCompetitionResult,
 } from '@/lib/rd/competitions';
 import type { Dispatch, SetStateAction } from 'react';
 import { makeLifeRoll } from '@/utils/seededRoll';
@@ -562,7 +564,9 @@ export const enterCompetition = (
       competitionId: competition.id,
       competitionName: competition.name,
       entryWeek: absoluteWeek,
-      endWeek: absoluteWeek + Math.max(1, competition.endWeek - competition.startWeek),
+      // ECON-3: judged the week after this window closes, so the result lands
+      // before the next window opens.
+      endWeek: competitionResultWeek(competition, absoluteWeek),
       score: calculateCompetitionScore(target),
       completed: false,
       prize: undefined,
@@ -583,7 +587,7 @@ export const enterCompetition = (
   });
 
   log.info(`Entered competition: ${competition.name} for ${companyId} with score ${score}`);
-  const resultDelayWeeks = Math.max(1, competition.endWeek - competition.startWeek);
+  const resultDelayWeeks = competitionResultWeek(competition, absoluteWeek) - absoluteWeek;
   return { 
     success: true, 
     message: `Successfully entered ${competition.name}! Results will be announced in ${resultDelayWeeks} weeks.` 
@@ -606,31 +610,18 @@ export const processCompetitionResults = (
   currentWeek?: number
 ): void => {
   /**
-   * WP-E: pre-roll the RNG OUTSIDE the updater.
+   * ECON-2: the result is a SEEDED function of the life and the entry.
    *
-   * The competitor count, their scores and therefore the player's rank and
-   * PRIZE MONEY were drawn with `Math.random()` inside the updater. React
-   * StrictMode double-invokes an updater (and a rebased update re-runs it), so
-   * the discarded pass and the committed pass resolved different competitions
-   * - the log line said one thing and the bank another, and the idempotence
-   * this function's docblock claims held only for the `completed` flag.
-   *
-   * Same pattern as `buildPreRolls` in `actions/weekly/preTick.ts`, minus its
-   * fixed-shape machinery: how many entries are pending is only knowable from
-   * `prev`, so the pool is drawn lazily and MEMOISED, and the cursor resets at
-   * the top of each invocation. Every draw therefore happens exactly once and
-   * any re-invocation replays the identical sequence. Distribution is
-   * unchanged: each `roll()` is one fresh `Math.random()`.
+   * WP-E hoisted an unseeded `Math.random()` pool out of the updater so a
+   * StrictMode double-invoke agreed with itself, but every fresh call still
+   * rolled new dice - and this runs on mount, so a save written before the
+   * result committed re-rolled the prize on every reload (the force-quit
+   * reroll class the pet-show fix closed, CLAUDE.md §4.3). The rivals are now
+   * drawn from `makeLifeRoll(prev, entry.endWeek)` keyed on the company, the
+   * competition and the entry week: the same save resolves the same way
+   * however often it is loaded, and a re-invoked updater replays it exactly.
    */
-  const rollPool: number[] = [];
-  let rollCursor = 0;
-  const roll = (): number => {
-    if (rollCursor >= rollPool.length) rollPool.push(Math.random());
-    return rollPool[rollCursor++];
-  };
-
   setGameState(prev => {
-    rollCursor = 0;
     const week = currentWeek ?? (prev.weeksLived || 0);
     const companies = prev.companies || [];
 
@@ -651,21 +642,13 @@ export const processCompetitionResults = (
         const competition = COMPETITIONS.find(c => c.id === entry.competitionId);
         if (!competition) continue;
 
-        // Generate 3–10 AI competitors scoring around the player's score (±25%).
-        const numCompetitors = Math.floor(roll() * 8) + 3;
-        const competitorScores: number[] = [];
-        const baseScore = entry.score;
-        for (let i = 0; i < numCompetitors; i++) {
-          const variation = (roll() - 0.5) * baseScore * 0.5;
-          competitorScores.push(Math.max(0, Math.floor(baseScore + variation)));
-        }
-        const allScores = [...competitorScores, entry.score].sort((a, b) => b - a);
-        const playerRank = allScores.indexOf(entry.score) + 1;
-
-        let prize = 0;
-        if (playerRank === 1) prize = competition.prizes.first;
-        else if (playerRank === 2) prize = competition.prizes.second;
-        else if (playerRank === 3) prize = competition.prizes.third;
+        const lifeRoll = makeLifeRoll(prev, entry.endWeek);
+        const entryKey = `rdCompetition|${company.id}|${entry.competitionId}|${entry.entryWeek}`;
+        const { rank: playerRank, prize } = rollCompetitionResult(
+          competition,
+          entry.score,
+          (i) => lifeRoll(`${entryKey}|rival${i}`),
+        );
 
         totalPrize += prize;
         anyResolved = true;

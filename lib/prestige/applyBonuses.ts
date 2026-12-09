@@ -61,7 +61,9 @@ export function applyStartingBonuses(
 
   // Starting reputation bonus
   if (unlockedBonuses.includes('starting_reputation')) {
-    newState.stats.reputation = (newState.stats.reputation || 0) + 10;
+    // Clamped to the 0-100 stat (SOC-11): an heir can already sit at 100 from
+    // the Dynasty Tree before this runs.
+    newState.stats.reputation = Math.min(100, (newState.stats.reputation || 0) + 10);
   }
 
   // Starting energy bonus
@@ -508,7 +510,7 @@ export function applyLegacyBonuses(
 
   // Family reputation bonus
   if (unlockedBonuses.includes('legacy_reputation')) {
-    newState.stats.reputation = (newState.stats.reputation || 0) + 20;
+    newState.stats.reputation = Math.min(100, (newState.stats.reputation || 0) + 20); // 0-100 stat (SOC-11)
   }
 
   // Inherited Legacy Bonus: reputation (D11). Both builders set

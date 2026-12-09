@@ -7,7 +7,6 @@ import { responsiveSpacing as layoutSpace ,
   scale,
 } from '@/utils/scaling';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
-import MotionPressable from '@/components/ui/MotionPressable';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import PortraitPicker from '@/components/onboarding/PortraitPicker';
@@ -15,7 +14,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { isPortraitId, randomPortrait, type PortraitId } from '@/lib/avatar/portraits';
 import { PORTRAIT_PRESETS } from '@/lib/avatar/portraitPresets';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { uiPalette, colors, actionColors } from '@/lib/config/theme';
+import { uiPalette, colors } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -32,9 +31,10 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
-import { Dices, ArrowRight, Shuffle } from 'lucide-react-native';
+import { Dices, Shuffle } from 'lucide-react-native';
 import OnboardingScreenShellV2 from '@/components/onboarding/OnboardingScreenShellV2';
 import OnboardingStepBar from '@/components/onboarding/OnboardingStepBar';
+import OnboardingFloatingButton from '@/components/onboarding/OnboardingFloatingButton';
 import AppearanceEditor from '@/components/onboarding/AppearanceEditor';
 import VectorAvatar from '@/components/avatar/VectorAvatar';
 import { generateRandomName } from '@/src/features/onboarding/nameData';
@@ -346,10 +346,7 @@ export default function Customize() {
   return (
     <OnboardingScreenShellV2 quiet footerInFlow
       floatingButton={
-        <MotionPressable accessibilityLabel="Continue to perks" onPress={handleContinue} style={styles.continueButton}>
-          <Text style={styles.continueLabel}>Continue to perks</Text>
-          <ArrowRight size={20} color={uiPalette.white} />
-        </MotionPressable>
+        <OnboardingFloatingButton title="Continue to perks" onPress={handleContinue} />
       }
     >
       {/* Same header as Choose Scenario and Choose Perks either side of it -
@@ -599,8 +596,6 @@ const styles = StyleSheet.create({
   },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: layoutSpace.md },
   previewCopy: { flex: 1, gap: layoutSpace.sm },
-  continueButton: { minHeight: 48, padding: layoutSpace.compact, borderRadius: responsiveBorderRadius.md, backgroundColor: actionColors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: layoutSpace.sm },
-  continueLabel: { flexShrink: 1, textAlign: 'center', fontSize: responsiveFontSize.md, fontWeight: '600', color: uiPalette.white },
   avatarRing: {
     borderRadius: scale(96),
     borderWidth: 1,

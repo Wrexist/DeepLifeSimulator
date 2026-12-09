@@ -136,7 +136,7 @@ describe('C-4 - the honest warning for the same state survives (the control)', (
   });
 
   it('and still counts down the four weeks once health hits zero', () => {
-    expect(ISSUES).toMatch(/4 - \(healthZeroWeeks \|\| 0\)/);
+    expect(ISSUES).toMatch(/weeksToRecover\(healthZeroWeeks\)/);
   });
 
   it('the modifiers list still shows the effects that ARE real', () => {

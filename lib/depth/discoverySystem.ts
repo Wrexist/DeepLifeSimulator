@@ -5,6 +5,7 @@
 
 import type { GameState } from '@/contexts/game/types';
 import { logger } from '@/utils/logger';
+import { ownsPassport } from '@/lib/travel/passport';
 
 import { SystemUnlockRequirements } from '@/lib/types/requirements';
 
@@ -572,7 +573,8 @@ export function reconcileDiscoveredSystems(gameState: GameState): GameState {
     has(travel?.visitedDestinations) ||
       !!travel?.currentTrip ||
       has(travel?.travelHistory) ||
-      !!travel?.passportOwned,
+      // Either purchase path: a market passport sets only the item (LIFE-1).
+      ownsPassport(gameState),
   );
   mark('realEstate', has(gameState.realEstate));
   // `state.stocks` is an OBJECT (`{ holdings: [...] }`), never an array, so

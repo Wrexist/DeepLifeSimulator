@@ -11,6 +11,7 @@ import type { MindsetId } from '@/lib/mindset/config';
 import { perks as perksCatalog } from './perksData';
 import { NEWBORN_BOND } from '@/lib/parenting/parentingLogic';
 import { scenarioStartEffects } from '@/lib/mindset/characterTraits';
+import { applyAccountUnlocksToNewLife } from '@/lib/prestige/accountEntitlements';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,6 +55,11 @@ export interface BuildGameStateParams {
   challengeScenarioId?: string;
   selectedPerks: string[];
   permanentPerks: string[];
+  /**
+   * Account-level banking unlocks bought as non-consumables in ANY slot
+   * (IAPService.loadAccountUnlocks). Optional: omitted = none. MON-2 / D2.
+   */
+  accountUnlocks?: readonly string[];
   selectedMindset: MindsetId | null;
   /** Chosen Life Ambition id (lib/ambitions). Optional — undefined = freeform life. */
   ambitionId?: string;
@@ -180,6 +186,28 @@ function sexFromLegacyAvatarId(avatarId: string | undefined | null): 'male' | 'f
   return match[1] === 'f' ? 'female' : 'male';
 }
 
+/**
+ * The Pulse identity a new life starts with, derived from the character's
+ * name. `initialGameState.userProfile` carries the template `@player` /
+ * `Player`, and nothing replaced it, so every life posted as "@player"
+ * (PLAY-9). An empty name keeps the template values.
+ */
+export function deriveSocialIdentity(
+  firstName: string | undefined,
+  lastName: string | undefined,
+): { handle: string; username: string; displayName: string } {
+  const first = (firstName ?? '').trim();
+  const last = (lastName ?? '').trim();
+  const displayName = `${first} ${last}`.trim();
+  const username = `${first}${last}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '');
+  if (!username) return { handle: '@player', username: 'player', displayName: displayName || 'Player' };
+  return { handle: `@${username}`, username, displayName };
+}
+
 export function buildNewGameState(params: BuildGameStateParams): any {
   const {
     initialGameState,
@@ -192,6 +220,7 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     challengeScenarioId,
     selectedPerks,
     permanentPerks,
+    accountUnlocks,
     selectedMindset,
     avatarId,
     avatar,
@@ -348,6 +377,7 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     })(),
     userProfile: {
       ...initialGameState.userProfile,
+      ...deriveSocialIdentity(firstName, lastName),
       firstName,
       lastName,
       sex: resolvedSex,
@@ -388,6 +418,10 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     relationships,
     version: stateVersion,
   };
+
+  // Real-money banking unlocks are bought for the ACCOUNT, not the slot: a New
+  // Game in another slot used to start without them (MON-2 / D2).
+  applyAccountUnlocksToNewLife(newState, accountUnlocks ?? []);
 
   return newState;
 }
