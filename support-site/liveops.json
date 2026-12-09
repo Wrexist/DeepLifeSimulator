@@ -120,11 +120,12 @@
       "endsAt": "2027-02-10T00:00:00Z",
       "claimGraceDays": 2,
       "objectives": [
-        { "objectiveId": "cash_on_hand", "target": 6000 },
+        { "objectiveId": "cash_on_hand", "target": 4000 },
         { "objectiveId": "happiness", "target": 60 },
         { "objectiveId": "weeks_this_life", "target": 4 }
       ],
       "rewards": [{ "kind": "gems", "amount": 200 }],
+      "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
       "priority": 30
     },
 
@@ -133,15 +134,16 @@
       "schemaVersion": 1,
       "kind": "seasonal",
       "title": "Good Company",
-      "summary": "Valentine's: someone to share the week with, and the happiness to show for it.",
-      "brief": "Valentine's week. Be married and happy at the same time - which is harder than either one alone - and take a bonus for keeping both.",
+      "summary": "Valentine's: look after the people you love, yourself included.",
+      "brief": "Valentine's week is for the people you love, and that list starts with you. Partnered or single, get your happiness up, keep your health with it, and take a bonus for looking after yourself.",
       "emoji": "💞",
       "startsAt": "2027-02-12T00:00:00Z",
       "endsAt": "2027-02-26T00:00:00Z",
       "claimGraceDays": 2,
       "objectives": [
-        { "objectiveId": "is_married", "target": 1 },
-        { "objectiveId": "happiness", "target": 70 }
+        { "objectiveId": "happiness", "target": 70 },
+        { "objectiveId": "health", "target": 60 },
+        { "objectiveId": "weeks_this_life", "target": 4 }
       ],
       "rewards": [{ "kind": "gems", "amount": 150 }],
       "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
@@ -209,6 +211,7 @@
         { "objectiveId": "weeks_this_life", "target": 4 }
       ],
       "rewards": [{ "kind": "gems", "amount": 200 }],
+      "eligibility": { "stages": ["early", "mid", "late", "endgame"] },
       "priority": 30
     }
   ]

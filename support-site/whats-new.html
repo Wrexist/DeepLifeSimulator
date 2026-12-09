@@ -46,10 +46,13 @@
 
 <section class="wrap" style="padding-top:14px">
 
-  <!-- Keep the top entry in step with CHANGELOG[0] in lib/config/changelog.ts
-       and storeVersion in marketing/aso/metadata.mjs. The App Store shows the
-       store version (1.x); Google Play and the in-app version show the app
-       version (2.x). __tests__/support/whatsNewFresh.test.ts checks both. -->
+  <!-- Keep the top entry in step with the newest RELEASED entry in
+       lib/config/changelog.ts (the first one without `pendingRelease`) and
+       storeVersion in marketing/aso/metadata.mjs. Never list a pending version
+       here: this page is live on merge, before the build is in the stores. The
+       App Store shows the store version (1.x); Google Play and the in-app
+       version show the app version (2.x).
+       __tests__/support/whatsNewFresh.test.ts checks all of this. -->
   <div class="changelog reveal">
     <div class="verbar">
       <span class="v">App Store 1.9.0 · App version 2.18.0</span>

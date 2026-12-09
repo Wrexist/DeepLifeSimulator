@@ -48,6 +48,25 @@ describe('privacy policy covers what the app ships', () => {
     expect(policy).not.toMatch(/Expo \(updates\)/);
   });
 
+  // The policy goes live when this merges, while players are still on the
+  // 2.18.0 binary, so every sentence has to be true of that build AND the next.
+  it('does not promise a Settings rename the app has never had', () => {
+    expect(policy).not.toMatch(/change your character name/i);
+  });
+
+  it('names the current iOS tracking settings path', () => {
+    expect(policy).toMatch(/Privacy &amp; Security → Tracking|Privacy & Security → Tracking/);
+  });
+
+  it('explains the add-only Photos key without claiming read access (REL-7)', () => {
+    if (!appConfig.includes('NSPhotoLibraryAddUsageDescription')) return;
+    expect(appConfig).not.toMatch(/NSPhotoLibraryUsageDescription/);
+    expect(policy).toMatch(/never reads your photo library/);
+    // Worded so it is also true of a build without the key, where the share
+    // sheet simply does not offer Save Image.
+    expect(policy).toMatch(/If the share sheet offers Save Image/);
+  });
+
   it('discloses the GitHub Pages live-ops fetch when production points there', () => {
     if (!eas.includes('github.io/DeepLifeSimulator/liveops.json')) return;
     expect(policy).toContain('GitHub Pages');

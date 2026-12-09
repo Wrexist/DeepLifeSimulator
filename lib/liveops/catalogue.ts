@@ -327,7 +327,12 @@ export const LOCAL_EVENTS: readonly LiveEventDefinition[] = [
       // in their first week.
       { objectiveId: 'weeks_this_life', target: 26 },
     ],
-    rewards: [{ kind: 'gems', amount: 250 }],
+    // 200, not 250: `winter_ledger` (500) can be claimed up to 10 January and
+    // the published `new_year_reset` (200) opens with this on 11 January, so
+    // all three fit in one rolling budget week. 500 + 200 + 200 is exactly the
+    // 900-gem weekly budget; 250 got the third claim refused for a week
+    // (__tests__/liveops/claimBudgetRollingWeek.test.ts).
+    rewards: [{ kind: 'gems', amount: 200 }],
     eligibility: { stages: ['late', 'endgame'] },
     priority: 20,
   },

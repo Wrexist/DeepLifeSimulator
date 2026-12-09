@@ -105,7 +105,14 @@ module.exports = {
         // expo-tracking-transparency config plugin (see `plugins` below).
         // Listing it here would shadow the plugin's wiring of the ATT
         // framework — keep only non-ATT keys here.
-        ITSAppUsesNonExemptEncryption: false
+        ITSAppUsesNonExemptEncryption: false,
+        // Add-only Photos access (REL-7). The life-card share hands a PNG to the
+        // iOS share sheet, which only offers "Save Image" when the host app
+        // declares this key. Add-only: the app never reads the library, and no
+        // prompt appears until the player taps Save Image. Checked by preflight
+        // §5c like every other purpose string (use + concrete example).
+        NSPhotoLibraryAddUsageDescription:
+          "DeepLife Simulator saves the life-card pictures you choose to share to your Photos, for example so you can post your character's story later. It only adds images and never reads your library."
       },
       // Apple privacy manifest (required since 2024). App-level declarations:
       //  • NSPrivacyTracking: false — see the ITMS-91064 note below. This is the
@@ -297,9 +304,10 @@ module.exports = {
       //      instead of unrelated products"), plus what happens on decline so the
       //      choice is honest.
       // Keep both halves if this is ever reworded — dropping the example is what
-      // trips the scan. This is the ONLY NS*UsageDescription in the binary; no
-      // other plugin or SDK in this project contributes one (see preflight §5c,
-      // which fails the build on boilerplate/short strings).
+      // trips the scan. The only other NS*UsageDescription in the binary is the
+      // add-only NSPhotoLibraryAddUsageDescription under ios.infoPlist above; no
+      // plugin or SDK in this project contributes one (see preflight §5c, which
+      // fails the build on boilerplate/short strings).
       [
         "expo-tracking-transparency",
         {
