@@ -125,7 +125,9 @@ describe('the published live-ops calendar', () => {
     const events = resolvePayload(readPayload(), 'remote').events;
     const MONTH = 31 * 24 * 60 * 60 * 1000;
     const from = Date.parse('2026-09-01T00:00:00Z');
-    const to = Date.parse('2027-02-01T00:00:00Z');
+    // Widened from 2027-02-01 (REL-1): a fixed window that ends stops guarding
+    // anything after it. Move it forward whenever the calendar is extended.
+    const to = Date.parse('2027-06-01T00:00:00Z');
 
     for (const stage of PROGRESSION_STAGES) {
       let longestGap = 0;

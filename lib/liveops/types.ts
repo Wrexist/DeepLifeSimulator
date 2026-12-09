@@ -197,6 +197,13 @@ export interface LiveObjectiveDefinition {
   id: string;
   /** Rendered with the target substituted, e.g. "Own {target} properties". */
   label: string;
+  /**
+   * The same label for a target of exactly 1, e.g. "Own {target} property".
+   * Needed by every label whose noun follows the count, so a shipped target of
+   * 1 does not read "Own 1 properties" (UX-5). Omitted where the label reads
+   * the same either way ("Reach {target} reputation").
+   */
+  labelSingular?: string;
   /** Pure read against the save. Must never throw and never mutate. */
   read: (state: GameState) => number;
 }

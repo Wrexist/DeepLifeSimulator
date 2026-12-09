@@ -36,8 +36,28 @@ const COMPILED = path.join(ROOT, 'lib', 'liveops', 'catalogue.ts');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Days of runway below which this fails. Raised by the weekly watch job. */
+/**
+ * Days of runway below which this fails, per calendar. Raised by the weekly
+ * watch job (LIVEOPS_MIN_RUNWAY_DAYS).
+ *
+ * The two calendars get different floors because they cost different amounts
+ * to fix. The published one is a push to main, so 14 days is plenty of
+ * warning. The compiled one ships inside the binary, and a binary stays on
+ * devices for months (v2.18.0 shipped in October and was still the live build
+ * in December): with the same 14-day floor, a release whose offline calendar
+ * ran dry two weeks later passed preflight - the v2.11.0 failure, postponed.
+ * 60 days is roughly a release cycle plus review. The compiled floor is never
+ * below the general one, so raising LIVEOPS_MIN_RUNWAY_DAYS raises both.
+ */
 const MIN_RUNWAY_DAYS = Number(process.env.LIVEOPS_MIN_RUNWAY_DAYS || 14);
+const MIN_COMPILED_RUNWAY_DAYS = Number(
+  process.env.LIVEOPS_MIN_COMPILED_RUNWAY_DAYS || Math.max(60, MIN_RUNWAY_DAYS),
+);
+
+/** The runway floor for one calendar: 'published' or 'compiled'. */
+function minRunwayFor(source) {
+  return source === 'compiled' ? MIN_COMPILED_RUNWAY_DAYS : MIN_RUNWAY_DAYS;
+}
 
 /** Stages an event can target. Mirrors PROGRESSION_STAGES. */
 const STAGES = ['new', 'early', 'mid', 'late', 'endgame'];
@@ -163,7 +183,7 @@ function parseEventBlock(block) {
 }
 
 /** Exported for the test that pins this parser against the real module. */
-module.exports = { readCompiled, readPublished, runwayDays, longestNearGap };
+module.exports = { readCompiled, readPublished, runwayDays, longestNearGap, minRunwayFor };
 
 function toEvent(raw) {
   const startsAt = Date.parse(raw.startsAt);
@@ -234,16 +254,21 @@ function main() {
   console.log('');
   console.log('LIVE OPS CALENDAR RUNWAY');
   console.log('='.repeat(60));
-  console.log(c.dim(`  as of ${new Date(now).toISOString().slice(0, 10)}  ·  threshold ${MIN_RUNWAY_DAYS} days`));
+  console.log(
+    c.dim(
+      `  as of ${new Date(now).toISOString().slice(0, 10)}  ·  threshold ${MIN_RUNWAY_DAYS} days published, ${MIN_COMPILED_RUNWAY_DAYS} days compiled`,
+    ),
+  );
   console.log('');
 
   const problems = [];
   const warnings = [];
 
-  for (const [label, source, fixCost] of [
-    ['published  (support-site/liveops.json)', published, 'a push to main'],
-    ['compiled   (lib/liveops/catalogue.ts)', compiled, 'a NEW BUILD'],
+  for (const [label, source, fixCost, key] of [
+    ['published  (support-site/liveops.json)', published, 'a push to main', 'published'],
+    ['compiled   (lib/liveops/catalogue.ts)', compiled, 'a NEW BUILD', 'compiled'],
   ]) {
+    const minDays = minRunwayFor(key);
     if (source.error) {
       console.log(`  ${c.red('FAIL')}  ${label} - ${source.error}`);
       problems.push(`${label}: ${source.error}`);
@@ -253,16 +278,16 @@ function main() {
       console.log(`  ${c.yellow('WARN')}  ${label} - the whole system is PAUSED`);
       continue;
     }
-    console.log(`  ${label}   ${c.dim('fix: ' + fixCost)}`);
+    console.log(`  ${label}   ${c.dim(`fix: ${fixCost} · needs ${minDays}d`)}`);
     console.log(c.dim('       stage     runway   longest quiet stretch (next 90d)'));
     for (const stage of STAGES) {
       const days = runwayDays(source.events, stage, now);
       const gap = longestNearGap(source.events, stage, now, NEAR_HORIZON_DAYS);
-      const ok = days >= MIN_RUNWAY_DAYS;
+      const ok = days >= minDays;
       const mark = ok ? c.green('ok  ') : c.red('LOW ');
       const gapText = gap >= MAX_GAP_DAYS ? c.yellow(`${gap}d quiet`) : c.dim(`${gap}d quiet`);
       console.log(`     ${mark} ${stage.padEnd(8)} ${String(days).padStart(4)}d    ${gapText}`);
-      if (!ok) problems.push(`${label}: '${stage}' runs out in ${days} days (needs ${MIN_RUNWAY_DAYS}) - fix costs ${fixCost}`);
+      if (!ok) problems.push(`${label}: '${stage}' runs out in ${days} days (needs ${minDays}) - fix costs ${fixCost}`);
       if (gap >= MAX_GAP_DAYS) warnings.push(`${label}: '${stage}' goes quiet for ${gap} days straight in the next ${NEAR_HORIZON_DAYS}`);
     }
     console.log('');

@@ -23,7 +23,10 @@ const checker = require('../../scripts/check-liveops-calendar.cjs') as {
   readCompiled: () => { events: { id: string; startsAt: number; endsAt: number; kind?: string; stages: string[] | null }[]; error?: string };
   readPublished: () => { events: unknown[]; error?: string; paused?: boolean };
   runwayDays: (events: { startsAt: number; endsAt: number; kind?: string; stages: string[] | null }[], stage: string, now: number) => number;
+  minRunwayFor: (source: 'published' | 'compiled') => number;
 };
+
+const STAGES = ['new', 'early', 'mid', 'late', 'endgame'];
 
 describe('the runway checker reads the real catalogue', () => {
   const parsed = checker.readCompiled();
@@ -97,5 +100,58 @@ describe('runwayDays', () => {
     const events = [ev(0, 50, ['late'])];
     expect(checker.runwayDays(events, 'late', now)).toBe(50);
     expect(checker.runwayDays(events, 'new', now)).toBe(0);
+  });
+});
+
+describe('each calendar has its own runway floor (REL-2)', () => {
+  // The compiled calendar can only be fixed by a store release and a binary
+  // stays live for months, so 14 days of offline runway at release time is a
+  // two-week floor. The published one is a push to main, so 14 days is enough.
+  // The env overrides are unset in the suite, so these are the defaults.
+  it('compiled needs at least 60 days', () => {
+    expect(checker.minRunwayFor('compiled')).toBeGreaterThanOrEqual(60);
+  });
+
+  it('published keeps the 14-day floor', () => {
+    expect(checker.minRunwayFor('published')).toBe(14);
+  });
+});
+
+describe('the compiled calendar as of the 2026-12-09 audit (REL-1)', () => {
+  // Pinned to a fixed date so this is not time-dependent: the live check is
+  // `npm run check:liveops`. On 2026-12-09 the compiled `mid` calendar had been
+  // empty since 7 December and late/endgame had 26 days left, so a binary cut
+  // that day shipped with no offline events for mid-stage players.
+  const parsed = checker.readCompiled();
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it.each(['2026-12-09T00:00:00Z', '2027-02-01T00:00:00Z'])(
+    'every stage clears the compiled floor on %s',
+    (at) => {
+      const now = Date.parse(at);
+      const floor = checker.minRunwayFor('compiled');
+      for (const stage of STAGES) {
+        const days = checker.runwayDays(parsed.events, stage, now);
+        expect({ stage, ok: days >= floor, days }).toEqual({ stage, ok: true, days });
+      }
+    },
+  );
+
+  it('has no quiet stretch longer than a week for any stage through June 2027', () => {
+    const from = Date.parse('2026-12-14T00:00:00Z');
+    const to = Date.parse('2027-06-07T00:00:00Z');
+    for (const stage of STAGES) {
+      const relevant = parsed.events.filter(
+        (e) => e.kind !== 'returning' && (!e.stages || e.stages.includes(stage)),
+      );
+      let run = 0;
+      let longest = 0;
+      for (let at = from; at < to; at += DAY) {
+        run = relevant.some((e) => at >= e.startsAt && at < e.endsAt) ? 0 : run + 1;
+        longest = Math.max(longest, run);
+      }
+      expect({ stage, longest }).toEqual({ stage, longest: expect.any(Number) });
+      expect(longest).toBeLessThanOrEqual(7);
+    }
   });
 });

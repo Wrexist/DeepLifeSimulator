@@ -297,11 +297,17 @@ A sustainable rhythm, not a hardcoded future.
 | Seasonal | Quarterly | This system, `kind: 'seasonal'` | Coherence with the real calendar |
 | Evergreen | Always | This system, `kind: 'returning'` | A soft landing for a returning player |
 
-Shipped in `catalogue.ts`: a returning-player event, an early-player on-ramp, a
-discipline challenge, a cross-system spring event, a mid-game-wall event, and a
-year-end event. Each asks for a **decision the player would not otherwise make
-this week** — holding cash fights the instinct to spend, three-axis objectives
-stop single-axis optimising — rather than a button to tap.
+Shipped in `catalogue.ts`: 17 events — a returning-player event, an
+early-player on-ramp chain that runs to June 2027, a discipline challenge, a
+cross-system autumn event, a mid-game-wall event, a year-end event, and (added
+2026-12-09) back-to-back chains for the `mid` and `late`/`endgame` bands through
+mid-June 2027. Within a stage band, each window opens no earlier than the
+previous one's claim grace closes, so the richer events never stack on one
+player. Holiday-dated events (Halloween, Christmas, Lunar New Year, Valentine's,
+Easter) live in `support-site/liveops.json`, where a wrong date is a one-minute
+fix. Each asks for a **decision the player would not otherwise make this week**
+— holding cash fights the instinct to spend, three-axis objectives stop
+single-axis optimising — rather than a button to tap.
 
 ### Keeping it from going stale
 
@@ -315,8 +321,18 @@ npm run check:liveops        # runway per stage, both calendars
 
 | Where | Threshold | What it does |
 |---|---|---|
-| `npm run preflight` | 14 days | **Blocks a release** — the only moment a stale calendar can reach a player |
-| `Live ops calendar watch` (weekly cron) | 60 days | Emails on a low calendar. Blocks nothing |
+| `npm run preflight` (and the `Quality ratchets` PR job) | **published 14 days, compiled 60 days** | **Blocks a release** — the only moment a stale calendar can reach a player |
+| `Live ops calendar watch` (weekly cron) | 60 days, both | Emails on a low calendar. Blocks nothing |
+
+The two calendars have different floors because they cost different amounts to
+fix. The published one is a push to `main`, so 14 days is enough warning. The
+compiled one is the offline floor inside the binary, and a binary stays the
+live build for months: with a 14-day floor, a release whose compiled calendar
+ran dry two weeks later passed preflight. 60 days is about a release cycle plus
+review. Overrides: `LIVEOPS_MIN_RUNWAY_DAYS` (published, and the minimum for
+compiled) and `LIVEOPS_MIN_COMPILED_RUNWAY_DAYS`. When the compiled runway
+drops under 60, the fix is more windows in `catalogue.ts` in the next release,
+not a lower threshold.
 
 It reports **runway** (days until a stage has no events left) separately from
 **quiet stretches** (the longest run of empty days in the next 90), because they
@@ -383,11 +399,14 @@ with its events already part-complete rather than reset to zero.
    loop should be worth returning to on its own.
 7. **Remote content is fetched once per session.** An event published mid-session
    appears on the next launch.
-8. **The shipped calendar is mostly in the past.** `catalogue.ts` was authored
-   against fixed 2026 dates, and four of the six windows have already closed. As
-   of late August 2026 the only event a player can actually reach is the
-   returning-player one. The machinery is done; the *calendar* needs real dates
-   before this system does anything for a player who is already playing.
+8. **The compiled calendar is fixed dates, and it runs out.** `catalogue.ts`
+   is a dated calendar by design (auditable), so every binary's offline floor
+   has an end date. As of 2026-12-09 it covers every stage to June 2027
+   (`new`/`early` to 7 June, `mid` to 7 June, `late`/`endgame` to 14 June).
+   `check:liveops` fails a release once any stage has under 60 days left, so
+   each release has to carry the calendar forward. A binary that stays live
+   past its own calendar shows offline players nothing; online players are
+   covered by `liveops.json`.
 9. **No server-authoritative validation.** A modified client could present itself
    whatever content it liked — but the caps, the ledger and the budget are all
    enforced client-side against the same save the player is playing, so the blast
