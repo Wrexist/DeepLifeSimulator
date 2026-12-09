@@ -15,6 +15,7 @@ import { streamEarnings, videoEarnings } from '@/lib/content/monetization';
 import { creatorLevelFromExperience, creatorPerkTier } from '@/lib/content/creatorLevel';
 import { rollingAverageViewers, nextHypeStreak, hypeChanceForStreak } from '@/lib/content/streamMeta';
 import { logger } from '@/utils/logger';
+import { fnv1a32, mulberry32 } from '@/utils/seededRoll';
 // Every money flow in this module goes through the canonical applyMoneyDelta
 // inside the same updater that grants the reward. The old `deps: { updateMoney }`
 // parameter these actions carried was never read (2026-07-16 weekly audit LOW) —
@@ -471,65 +472,111 @@ export function startLiveStream(
 }
 
 /**
- * Advance a live session by `deltaSeconds`: drain energy (clamped ≥ 0), accrue
- * elapsed time, and tick the concurrent-viewer count organically toward a
- * follower/quality-derived target with per-tick wobble. Touches NO money. A
- * no-op if there is no live session.
+ * How many UI ticks the screen accumulates before committing them to GameState
+ * (PERF-6). The loop still measures and displays every second; it just does not
+ * publish a full-state commit (and wake every subscriber) for each one.
  */
-export function tickLiveStream(setGameState: SetGS, deltaSeconds = 1): void {
+export const LIVE_COMMIT_EVERY_TICKS = 5;
+/** Commits between checkpoint saves while live (~every 20s at the default cadence). */
+export const LIVE_SAVE_EVERY_COMMITS = 4;
+
+/**
+ * The per-step audience wobble (0.85..1.20), keyed on the session and the time
+ * already streamed. It used to be `Math.random()` inside the updater, which made
+ * the updater impure (StrictMode double-invokes it) and made a batched commit
+ * unable to reproduce what the screen had already shown. Same distribution.
+ */
+function liveWobble(sessionId: string, elapsedBefore: number): number {
+  const roll = mulberry32(fnv1a32(`live-wobble:${sessionId}:${Math.round(elapsedBefore * 1000)}`))();
+  return 0.85 + roll * 0.35;
+}
+
+/**
+ * Pure: advance a live session by `deltaSeconds`: drain energy (clamped ≥ 0),
+ * accrue elapsed time, and tick the concurrent-viewer count organically toward
+ * a follower/quality-derived target with per-tick wobble. Touches NO money.
+ * Returns `prev` unchanged if there is no live session or nothing to charge.
+ */
+export function advanceLiveStream(prev: GameState, deltaSeconds: number): GameState {
   // Normalize the delta (guards NaN / Infinity / negative from a bad timer).
   const seconds = Math.max(0, safe(deltaSeconds, 0));
-  if (seconds === 0) return;
-  setGameState((prev) => {
-    const ch = ensureChannel(prev);
-    const live = ch.currentStream;
-    if (!live?.live) return prev;
+  if (seconds === 0) return prev;
+  const ch = ensureChannel(prev);
+  const live = ch.currentStream;
+  if (!live?.live) return prev;
 
-    const energyNow = safe(prev.stats?.energy, 0);
-    // Accrue only up to the energy actually available: once energy is spent a
-    // tick charges 0s and leaves elapsed/viewers untouched, so the session
-    // self-limits at 0 energy even if the UI's auto-stop is delayed.
-    const chargedSeconds = Math.min(seconds, energyNow / LIVE_ENERGY_DRAIN_PER_SEC);
-    if (chargedSeconds <= 0) return prev;
+  const energyNow = safe(prev.stats?.energy, 0);
+  // Accrue only up to the energy actually available: once energy is spent a
+  // tick charges 0s and leaves elapsed/viewers untouched, so the session
+  // self-limits at 0 energy even if the UI's auto-stop is delayed.
+  const chargedSeconds = Math.min(seconds, energyNow / LIVE_ENERGY_DRAIN_PER_SEC);
+  if (chargedSeconds <= 0) return prev;
 
-    const energyNext = Math.max(0, energyNow - LIVE_ENERGY_DRAIN_PER_SEC * chargedSeconds);
-    const elapsed = safe(live.elapsedSeconds, 0) + chargedSeconds;
+  const energyNext = Math.max(0, energyNow - LIVE_ENERGY_DRAIN_PER_SEC * chargedSeconds);
+  const elapsedBefore = safe(live.elapsedSeconds, 0);
+  const elapsed = elapsedBefore + chargedSeconds;
 
-    // Organic viewer ramp: climb from ~0.4× toward a follower/quality-derived
-    // plateau over the first ~45s, wobble each tick, smooth toward the target.
-    const quality = computeQuality(ch.equipment, ch.pcUpgradeLevels);
-    const qMult = qualityMultiplier(quality);
-    const base = (5 + safe(ch.followers, 0) * 0.015) * qMult;
-    const ramp = Math.min(1, elapsed / 45);
-    const wobble = 0.85 + Math.random() * 0.35; // 0.85..1.20
-    const target = base * (0.4 + 0.9 * ramp) * wobble;
-    const prevViewers = safe(live.viewers, 0);
-    // Smooth 40% of the way toward the target, but always move at least one
-    // viewer when the target is half a viewer or more away. A starter rig's
-    // early target is ~1, and 40% of that rounded back to 0 every tick - a new
-    // streamer sat at "0 watching" for the first third of the broadcast
-    // (tester report, 2026-10-10).
-    let viewers = Math.round(prevViewers + (target - prevViewers) * 0.4);
-    if (viewers === prevViewers && Math.abs(target - prevViewers) >= 0.5) {
-      viewers += target > prevViewers ? 1 : -1;
-    }
-    viewers = Math.max(0, viewers);
+  // Organic viewer ramp: climb from ~0.4× toward a follower/quality-derived
+  // plateau over the first ~45s, wobble each tick, smooth toward the target.
+  const quality = computeQuality(ch.equipment, ch.pcUpgradeLevels);
+  const qMult = qualityMultiplier(quality);
+  const base = (5 + safe(ch.followers, 0) * 0.015) * qMult;
+  const ramp = Math.min(1, elapsed / 45);
+  const wobble = liveWobble(live.id, elapsedBefore);
+  const target = base * (0.4 + 0.9 * ramp) * wobble;
+  const prevViewers = safe(live.viewers, 0);
+  // Smooth 40% of the way toward the target, but always move at least one
+  // viewer when the target is half a viewer or more away. A starter rig's
+  // early target is ~1, and 40% of that rounded back to 0 every tick - a new
+  // streamer sat at "0 watching" for the first third of the broadcast
+  // (tester report, 2026-10-10).
+  let viewers = Math.round(prevViewers + (target - prevViewers) * 0.4);
+  if (viewers === prevViewers && Math.abs(target - prevViewers) >= 0.5) {
+    viewers += target > prevViewers ? 1 : -1;
+  }
+  viewers = Math.max(0, viewers);
 
-    return {
-      ...prev,
-      stats: { ...prev.stats, energy: energyNext },
-      gamingStreaming: {
-        ...ch,
-        currentStream: {
-          ...live,
-          elapsedSeconds: elapsed,
-          duration: Math.max(0, Math.round(elapsed / 60)),
-          viewers,
-          chatMessages: Math.round(viewers * 2),
-        },
+  return {
+    ...prev,
+    stats: { ...prev.stats, energy: energyNext },
+    gamingStreaming: {
+      ...ch,
+      currentStream: {
+        ...live,
+        elapsedSeconds: elapsed,
+        duration: Math.max(0, Math.round(elapsed / 60)),
+        viewers,
+        chatMessages: Math.round(viewers * 2),
       },
-    };
-  });
+    },
+  };
+}
+
+/**
+ * Pure: apply a run of per-tick deltas in order. Exactly the state N separate
+ * `tickLiveStream` commits would reach - the screen uses it both to DISPLAY the
+ * not-yet-committed seconds and (via `tickLiveStreamSteps`) to commit them.
+ */
+export function applyLiveSteps(prev: GameState, deltas: readonly number[]): GameState {
+  let next = prev;
+  for (const d of deltas) next = advanceLiveStream(next, d);
+  return next;
+}
+
+/** Advance a live session by one tick. A no-op if there is no live session. */
+export function tickLiveStream(setGameState: SetGS, deltaSeconds = 1): void {
+  const seconds = Math.max(0, safe(deltaSeconds, 0));
+  if (seconds === 0) return;
+  setGameState((prev) => advanceLiveStream(prev, seconds));
+}
+
+/**
+ * Commit several accumulated ticks in ONE updater (PERF-6). Each step is applied
+ * to the previous step's result, so the outcome equals the 1 Hz path exactly.
+ */
+export function tickLiveStreamSteps(setGameState: SetGS, deltas: readonly number[]): void {
+  if (!deltas.some((d) => safe(d, 0) > 0)) return;
+  setGameState((prev) => applyLiveSteps(prev, deltas));
 }
 
 export interface FinalizeLiveResult extends RunStreamResult {

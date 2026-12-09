@@ -39,7 +39,7 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
   // R6: guard against setState-after-unmount when the async AsyncStorage read
   // resolves after the component is gone (common on rapid tab switches).
   const isMountedRef = useRef(true);
-  // PERF (2026-08-26): the poll used to read AsyncStorage on EVERY 2s tick for
+  // PERF (2026-08-26): the status read used to hit AsyncStorage on EVERY 2s tick for
   // as long as the component is mounted - a disk round-trip forever, for a
   // value the save queue itself just wrote. `saveQueue.getStatus()` now mirrors
   // `lastSaveTime` in memory, so AsyncStorage is read exactly once (to seed the
@@ -81,15 +81,17 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
       .catch(() => {});
 
     updateSaveStatus();
-    const interval = setInterval(updateSaveStatus, 2000);
+    // PERF-5: event-driven, not polled. The queue notifies on enqueue, drain
+    // start/end and every successful write; the old 2s interval woke the JS
+    // thread 30 times a minute for the whole session to read an unchanged value.
+    const unsubscribe = saveQueue.subscribe(updateSaveStatus);
 
     return () => {
       isMountedRef.current = false;
-      clearInterval(interval);
+      unsubscribe();
     };
     // P1-4: empty deps - `updateSaveStatus` reads from `saveQueue.getStatus()`
-    // only, which does not depend on `gameState`. Re-installing the interval on
-    // every state change tore down + recreated the timer on the hot path.
+    // only, which does not depend on `gameState`.
   }, []);
 
   // Transient visibility: appear on activity/error, linger briefly on "saved",

@@ -1,11 +1,11 @@
 import { uiPalette } from '@/lib/config/theme';
 /**
- * AchievementsModal - the full AchievementsProgress list in a scrollable
+ * AchievementsModal - the full AchievementsProgress list (a windowed FlatList) in a
  * fullscreen sheet, opened from the Home summary card's "View all". Keeps every
  * bit of the achievements feature intact, just off the Home tab by default.
  */
 import React from 'react';
-import { Modal, View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import AchievementsProgress from '@/components/AchievementsProgress';
@@ -32,12 +32,8 @@ export default function AchievementsModal({ visible, onClose }: AchievementsModa
             <X size={scale(22)} color={uiPalette.paper} />
           </TouchableOpacity>
         </View>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + scale(40) }}
-        >
-          <AchievementsProgress />
-        </ScrollView>
+        {/* PERF-1: the list scrolls (and windows) itself - no outer ScrollView. */}
+        <AchievementsProgress contentPaddingBottom={insets.bottom + scale(40)} />
       </View>
     </Modal>
   );

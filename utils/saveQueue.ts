@@ -75,17 +75,47 @@ class SaveQueue {
 
   /**
    * In-memory mirror of the `lastSaveTime` AsyncStorage key, so status consumers
-   * (AutoSaveIndicator polls every 2s while mounted) can read it without a disk
+   * (AutoSaveIndicator, on each status notification) can read it without a disk
    * round-trip each time. AsyncStorage stays the durable copy for the next
    * launch; this is only the live-session cache. Null until the first save of
    * this session — consumers seed from AsyncStorage once and fall back to that.
    */
   private lastSaveTimeMs: number | null = null;
 
+  /**
+   * PERF-5: status listeners. The HUD indicator used to poll `getStatus()`
+   * every 2s for the whole session; it subscribes instead and is told when the
+   * queue length, the drain, or the last-save time changes. Notification only:
+   * no save behaviour depends on it.
+   */
+  private statusListeners = new Set<() => void>();
+
+  /** Be told whenever `getStatus()` may have changed. Returns an unsubscribe. */
+  subscribe(listener: () => void): () => void {
+    this.statusListeners.add(listener);
+    return () => {
+      this.statusListeners.delete(listener);
+    };
+  }
+
+  private notifyStatus(): void {
+    for (const listener of [...this.statusListeners]) {
+      try {
+        listener();
+      } catch (error) {
+        // A listener must never break the drain or the enqueue.
+        this.log.warn('Save status listener threw (ignored)', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+  }
+
   /** Stamp both the durable key and the in-memory mirror after a successful write. */
   private async recordSaveTimestamp(): Promise<void> {
     const now = Date.now();
     this.lastSaveTimeMs = now;
+    this.notifyStatus();
     await safeSetItem('lastSaveTime', now.toString());
   }
 
@@ -150,6 +180,7 @@ class SaveQueue {
 
     // Immutable push to prevent mid-iteration mutation
     this.queue = [...this.queue, operation];
+    this.notifyStatus();
 
     // Persist the queue only if this save is still pending after a grace
     // period. It used to persist on EVERY add, which serialized and
@@ -206,6 +237,7 @@ class SaveQueue {
 
     this.processingPromise = this.processQueue().finally(() => {
       this.processingPromise = null;
+      this.notifyStatus();
       if (this.clearPersistedAfterDrain && this.queue.length === 0) {
         this.clearPersistedAfterDrain = false;
         // Best-effort remove the persisted queue after a successful drain. If
@@ -215,6 +247,7 @@ class SaveQueue {
       }
       if (this.queue.length > 0) void this.kickProcessing().catch(() => {});
     });
+    this.notifyStatus();
 
     return this.processingPromise;
   }
@@ -224,6 +257,7 @@ class SaveQueue {
       // Atomic dequeue: take first, assign remainder
       const [operation, ...rest] = this.queue;
       this.queue = rest;
+      this.notifyStatus();
       if (!operation) continue;
 
       // Validate operation has valid slot
@@ -267,6 +301,7 @@ class SaveQueue {
           // it NOW: a failing write is exactly the save the persisted queue
           // exists for (the add no longer journals eagerly - see addToQueue).
           this.queue = [operation, ...this.queue];
+          this.notifyStatus();
           await this.persistQueue();
 
           // Wait for retry delay inline (no setTimeout re-entrance)
@@ -787,6 +822,7 @@ class SaveQueue {
   clearQueue(): void {
     const dropped = this.queue;
     this.queue = [];
+    this.notifyStatus();
     // F-12: do NOT null `processingPromise` here.
     //
     // This used to drop the handle on a drain that was still running. The drain
@@ -826,6 +862,7 @@ class SaveQueue {
     const dropped = this.queue.filter((op) => op.slot === slot);
     if (dropped.length > 0) {
       this.queue = this.queue.filter((op) => op.slot !== slot);
+      this.notifyStatus();
       for (const operation of dropped) this.settleOperation(operation, false);
     }
     try {
@@ -1038,6 +1075,7 @@ class SaveQueue {
         if (validOperations.length > 0) {
           // Add restored operations to queue (immutable)
           this.queue = [...this.queue, ...validOperations];
+          this.notifyStatus();
           this.log.info(`Restored ${validOperations.length} queue operations from previous session (${operations.length - validOperations.length} invalid operations skipped)`);
         } else {
           this.log.warn('No valid operations found in persisted queue');
