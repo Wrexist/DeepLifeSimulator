@@ -1,5 +1,6 @@
 import { GameState , ChildInfo } from '@/contexts/game/types';
 import { ADULTHOOD_AGE } from '@/lib/config/gameConstants';
+import { getDeterministicRoll } from '@/lib/randomness/deterministicRng';
 import { PrestigeData } from './prestigeTypes';
 import { getEarnedAchievementCount } from '@/lib/progress/earnedAchievements';
 import { getNurtureStat, NURTURE_DEFAULT } from '@/lib/parenting';
@@ -20,11 +21,17 @@ export function calculateChildStats(
   const parentStats = parentState.stats;
   const childAge = Math.max(ADULTHOOD_AGE, Math.floor(child.age || ADULTHOOD_AGE));
 
-  // Base stats: 50-70 (randomized with some variation)
-  const baseHealth = 55 + Math.floor(Math.random() * 15);
-  const baseHappiness = 60 + Math.floor(Math.random() * 10);
-  const baseEnergy = 65 + Math.floor(Math.random() * 15);
-  const baseFitness = 50 + Math.floor(Math.random() * 20);
+  // Base stats: 50-70 (with some variation). Drawn deterministically from the
+  // child and the parent's state (SOC-7) - the `simulateChildToAge` rule - so
+  // force-quitting on the death screen cannot re-roll the heir, and a
+  // StrictMode double-invoked updater builds the same heir twice.
+  const rollPrefix = `heir_stats:${child.id || 'unknown-child'}:${parentState.weeksLived || 0}`;
+  const roll = (stat: string, span: number) =>
+    Math.min(span - 1, Math.floor(getDeterministicRoll(parentState, `${rollPrefix}:${stat}`) * span));
+  const baseHealth = 55 + roll('health', 15);
+  const baseHappiness = 60 + roll('happiness', 10);
+  const baseEnergy = 65 + roll('energy', 15);
+  const baseFitness = 50 + roll('fitness', 20);
 
   // Parent influence: +5-15 based on parent's final stats
   const parentHealthInfluence = Math.floor((parentStats.health / 100) * 15);

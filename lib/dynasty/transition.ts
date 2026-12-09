@@ -49,6 +49,21 @@ export function applyDynastyTransition(oldState: GameState, newState: GameState)
     // when the new life eventually reaches that same week number.
   }
 
+  // ── Daily login stamps ───────────────────────────────────────────────────
+  // The day key, the epoch high-water mark and the streak are measured in real
+  // days, not in this life's weeks, so they mean the same thing in the next
+  // life. Dropping them re-armed today's login gems on the far side of every
+  // prestige or heir and reset the streak (SAVE-1). `lastLoginRewardWeek` is a
+  // `weeksLived` marker and deliberately does NOT cross (accountEntitlements.ts).
+  if (typeof oldState.lastLoginRewardDate === 'string') newState.lastLoginRewardDate = oldState.lastLoginRewardDate;
+  if (typeof oldState.lastLoginRewardAt === 'number' && Number.isFinite(oldState.lastLoginRewardAt)) {
+    newState.lastLoginRewardAt = oldState.lastLoginRewardAt;
+  }
+  if (typeof oldState.lastLoginDate === 'string') newState.lastLoginDate = oldState.lastLoginDate;
+  if (typeof oldState.loginStreak === 'number' && Number.isFinite(oldState.loginStreak)) {
+    newState.loginStreak = oldState.loginStreak;
+  }
+
   // ── Legacy Contracts ─────────────────────────────────────────────────────
   // Claimed ids are lineage data. See the header for what happened while they
   // were not carried.

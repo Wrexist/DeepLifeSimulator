@@ -32,9 +32,10 @@ import { applyStartingBonuses, applyLegacyBonuses } from '@/lib/prestige/applyBo
 import { capLegacyBonuses } from '@/lib/legacy/legacyBonuses';
 import { applyUnlockBonuses } from '@/lib/prestige/applyUnlocks';
 import { generateChildMemories, calculateChildInheritance, calculateChildStats } from './childStats';
-import { computeInheritance, isCarriedFamilyBusinessLoan } from '@/lib/legacy/inheritance';
+import { computeInheritance, estateValue, isCarriedFamilyBusinessLoan } from '@/lib/legacy/inheritance';
 import { appendLifeRecord, buildLifeRecord } from '@/lib/legacy/lifeRecord';
 import { createDefaultCompanyOverlay } from '@/lib/business/hustleLogic';
+import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
 
 
 /**
@@ -47,6 +48,20 @@ function inheritedCompany<C extends { foundedWeek?: number }>(company: C): C {
   const copy = { ...company };
   delete copy.foundedWeek;
   return copy;
+}
+
+/**
+ * SOC-8: a pregnancy lives only on the partner/spouse record, and both prestige
+ * builders rebuild `relationships` from scratch, so prestiging mid-pregnancy
+ * erased a named, announced baby without a word. The same rule every other
+ * relationship-removing path follows (`lib/dating/familyPlanning.ts`): the
+ * relationship - and so the prestige - waits for the birth. Returns the reason
+ * to show, or null when nothing blocks. The modal reads this same function.
+ */
+export function prestigePregnancyBlock(gameState: GameState): string | null {
+  const expecting = (gameState.relationships ?? []).find(r =>
+    (r.type === 'partner' || r.type === 'spouse') && r.isPregnant);
+  return expecting ? pregnancyBlocksSplitMessage(expecting.name || 'Your partner') : null;
 }
 
 /**
@@ -71,6 +86,11 @@ export function executePrestige(
   // modal which gates both the reset and child paths.
   if (currentNetWorth < getPrestigeThreshold(prestigeData.prestigeLevel)) {
     return gameState; // below threshold — no-op
+  }
+
+  // SOC-8: never erase an unborn child. Same no-op contract as the threshold.
+  if (prestigePregnancyBlock(gameState)) {
+    return gameState;
   }
 
   // Calculate prestige points earned
@@ -516,13 +536,13 @@ function createResetGameState(
     newState.challengeScenarioId = oldState.challengeScenarioId;
   }
 
-  // BUG FIX: Continue year progression instead of resetting to 2025
-  // Calculate new year based on previous year + time progression
+  // BUG FIX: Continue year progression instead of resetting to 2025.
+  // `date.year` is the CURRENT calendar year - the weekly tick has already
+  // advanced it through every year of the old life - so the new life simply
+  // starts the next January. (SOC-2: this used to add the years lived again,
+  // so a reset at 60 in 2067 jumped to 2110, compounding on every reset.)
   const previousYear = oldState.date?.year || 2025;
-  const previousAge = Math.floor(oldState.date?.age || 18);
-  const yearsLived = previousAge - 18; // Years lived in previous life
-  // Continue time progression: new year = previous year + years lived + 1 (for new life start)
-  const newYear = previousYear + yearsLived + 1;
+  const newYear = previousYear + 1;
 
   // Apply starting bonuses (will be handled by bonus application system)
   // For now, just set age to 18
@@ -547,9 +567,11 @@ function createResetGameState(
   let finalState = applyStartingBonuses(newState, unlockedBonuses);
   finalState = applyUnlockBonuses(finalState, unlockedBonuses);
   
-  // Apply legacy bonuses (from previous generations)
-  // Note: previousNetWorth is already calculated above on line 183
-  finalState = applyLegacyBonuses(finalState, unlockedBonuses, previousNetWorth, oldState);
+  // Apply legacy bonuses (from previous generations).
+  // `legacy_wealth` pays a share of the ESTATE, not raw net worth: family
+  // businesses, their loans and vaulted items are carried in kind and must not
+  // also be paid in cash (SOC-3, the LATE-3 rule in lib/legacy/inheritance.ts).
+  finalState = applyLegacyBonuses(finalState, unlockedBonuses, estateValue(oldState), oldState);
 
   // LAST. Carries the lineage state both paths share (Legacy Contract claims,
   // the Dynasty), settles the Trials this life was lived under and starts the
@@ -987,9 +1009,9 @@ function createChildGameState(
   let finalState = applyStartingBonuses(heirState, unlockedBonuses);
   finalState = applyUnlockBonuses(finalState, unlockedBonuses);
   
-  // Apply legacy bonuses (from previous generations)
-  // Note: currentNetWorth is already calculated above on line 344
-  finalState = applyLegacyBonuses(finalState, unlockedBonuses, currentNetWorth, oldState);
+  // Apply legacy bonuses (from previous generations). The estate, not raw net
+  // worth, for the same reason as the reset path (SOC-3).
+  finalState = applyLegacyBonuses(finalState, unlockedBonuses, estateValue(oldState), oldState);
 
   // Same hook, same reason, as the reset path - so the death → heir flow
   // (`continueAsChild`, which lands here without going through
