@@ -818,13 +818,51 @@ export async function createBackup(
  *
  * Only `auto_save`: the deliberate one-off snapshots (`before_prestige`,
  * `before_restore`, a manual backup) stay self-contained, because the life
- * they protect is exactly the one whose sidecar is about to be replaced.
+ * they protect is exactly the one whose sidecar is about to be replaced. The
+ * three built from SLOT bytes (`before_restore`, `before_overwrite`, manual)
+ * get there through `withSidecarCheckpointsInline` - the slot payload itself
+ * never carries checkpoints (SAVE-2).
  */
 export function stripSidecarCheckpointsForAutoBackup<T>(state: T, reason: string): T {
   if (reason !== 'auto_save' || !state || typeof state !== 'object') return state;
   if (!('checkpoints' in (state as object))) return state;
   const { checkpoints: _sidecarOwned, ...rest } = state as T & { checkpoints?: unknown };
   return rest as T;
+}
+
+/**
+ * SAVE-2: make a backup built from SLOT bytes self-contained.
+ *
+ * Every slot write strips `checkpoints` into the signed sidecar, so the slot
+ * envelope a manual / `before_overwrite` / `before_restore` backup copies has
+ * none. Restoring such a backup then reattached whatever the sidecar held at
+ * restore time: nothing, after a new life had replaced the slot, or the wrong
+ * years after the same life had played on. Decode the envelope, read the
+ * slot's sidecar, keep only what belongs to this save, and re-sign with the
+ * checkpoints inline - the same shape `before_prestige` already stores.
+ *
+ * Falls back to the original bytes whenever anything is off (an envelope that
+ * does not verify, inline checkpoints already present, an absent or unreadable
+ * sidecar), so a save that no longer verifies is still captured byte-for-byte.
+ * Never throws.
+ */
+async function withSidecarCheckpointsInline(slot: number, envelope: string): Promise<string> {
+  try {
+    const decoded = decodePersistedSaveEnvelope(envelope, { allowLegacy: shouldAllowUnsignedLegacySaves() });
+    if (!decoded.valid || typeof decoded.data !== 'string') return envelope;
+    const state: unknown = JSON.parse(decoded.data);
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return envelope;
+    if ((state as { checkpoints?: unknown }).checkpoints !== undefined) return envelope;
+    const { readCheckpointSidecar, filterCheckpointsForState } = await import('@/utils/checkpointSidecar');
+    const sidecar = await readCheckpointSidecar(slot);
+    if (!sidecar || sidecar.length === 0) return envelope;
+    const checkpoints = filterCheckpointsForState(sidecar, state as Parameters<typeof filterCheckpointsForState>[1]);
+    if (checkpoints.length === 0) return envelope;
+    return createSaveEnvelope(JSON.stringify({ ...(state as object), checkpoints }));
+  } catch (error) {
+    logger.warn(`Could not inline sidecar checkpoints into a slot ${slot} backup (copied verbatim)`, { error });
+    return envelope;
+  }
 }
 
 export async function createBackupFromState(
@@ -981,7 +1019,8 @@ export async function restoreFromBackup(
     // which is exactly what createBackup takes, so nothing is re-encoded and a
     // save that no longer verifies is still captured byte-for-byte.
     if (currentData) {
-      await createBackup(slot, currentData, 'before_restore').catch(() => null);
+      const outgoing = await withSidecarCheckpointsInline(slot, currentData);
+      await createBackup(slot, outgoing, 'before_restore').catch(() => null);
     }
 
     // Write through the SAME path a real save uses. This used to be
@@ -1049,7 +1088,7 @@ export async function snapshotOutgoingSave(
     );
     const existing = await readSaveSlot(slot, undefined, { allowLegacy: allowLegacyFn() });
     if (!existing) return null;
-    return await createBackup(slot, existing, reason);
+    return await createBackup(slot, await withSidecarCheckpointsInline(slot, existing), reason);
   } catch (error) {
     logger.warn(`Could not snapshot outgoing save for slot ${slot} (non-critical)`, { error });
     return null;
@@ -1090,11 +1129,12 @@ export async function createManualBackup(
   try {
     // CRASH FIX (A-1): Read from double-buffer system
     const { readSaveSlot } = await import('@/utils/saveValidation');
-    const saveData = await readSaveSlot(slot);
+    const slotData = await readSaveSlot(slot);
     
-    if (!saveData) {
+    if (!slotData) {
       return { success: false, error: 'No save data found for this slot' };
     }
+    const saveData = await withSidecarCheckpointsInline(slot, slotData);
     
     // Parse state to check for exploits and extract game info
     let gameState: any;

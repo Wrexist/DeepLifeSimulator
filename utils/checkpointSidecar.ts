@@ -50,7 +50,8 @@
  * (see the session cache below), which also self-heals that state.
  */
 import type { GameState } from '@/contexts/game/types';
-import { safeSetItem, safeGetItem, safeRemoveItem } from '@/utils/safeStorage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { safeSetItem, safeRemoveItem } from '@/utils/safeStorage';
 import { logger } from '@/utils/logger';
 
 type Checkpoints = NonNullable<GameState['checkpoints']>;
@@ -89,6 +90,16 @@ function fingerprint(checkpoints: Checkpoints | undefined): string {
  */
 const sessionWritten = new Map<number, string>();
 
+/**
+ * SAVE-3: sentinel seeded into `sessionWritten` when this session could not
+ * READ a slot's sidecar (storage error, failed verification, malformed body).
+ * "Could not read" is not "nothing there": while it stands, an EMPTY list is
+ * never written over the sidecar, so the first autosave after a bad read can no
+ * longer replace three earned rewind targets with `[]`. A genuinely new,
+ * non-empty list is still written (and clears the sentinel).
+ */
+const UNREADABLE = '__unreadable__';
+
 /** Test hook: forget what this session wrote (simulates an app relaunch). */
 export function resetCheckpointSidecarSessionCache(): void {
   sessionWritten.clear();
@@ -120,6 +131,10 @@ export async function persistCheckpointSidecar(
       : undefined;
     const fp = fingerprint(checkpoints);
     if (sessionWritten.get(slot) === fp) return;
+    if (sessionWritten.get(slot) === UNREADABLE && fp === 'empty') {
+      log.warn(`Sidecar for slot ${slot} could not be read this session - not overwriting it with an empty list`);
+      return;
+    }
 
     let toWrite: Checkpoints = Array.isArray(checkpoints) ? checkpoints : [];
     if (prune && toWrite.length > 0) {
@@ -147,29 +162,68 @@ export async function persistCheckpointSidecar(
   }
 }
 
+/** What reading a slot's sidecar found. `unreadable` is NOT `absent` (SAVE-3). */
+export type CheckpointSidecarReadOutcome =
+  | { status: 'absent' }
+  | { status: 'ok'; checkpoints: Checkpoints }
+  | { status: 'unreadable' };
+
 /**
- * Read and verify a slot's sidecar. Returns null when absent, unverifiable,
- * or malformed — all three mean "no checkpoints", never an error.
+ * Read and verify a slot's sidecar, keeping "nothing stored" apart from
+ * "something stored that could not be read" (a storage error, a failed
+ * verification, a malformed body). Never throws.
+ *
+ * Reads AsyncStorage directly rather than through `safeGetItem`, which folds a
+ * read error into `null` and so into "absent". An unreadable result seeds the
+ * session sentinel above, so no later save in this session can overwrite the
+ * sidecar with an empty list; a clean read lifts it again.
  */
-export async function readCheckpointSidecar(slot: number): Promise<Checkpoints | null> {
+export async function readCheckpointSidecarOutcome(slot: number): Promise<CheckpointSidecarReadOutcome> {
+  const outcome = await readOutcome(slot);
+  if (outcome.status === 'unreadable') {
+    sessionWritten.set(slot, UNREADABLE);
+  } else if (sessionWritten.get(slot) === UNREADABLE) {
+    sessionWritten.delete(slot);
+  }
+  return outcome;
+}
+
+async function readOutcome(slot: number): Promise<CheckpointSidecarReadOutcome> {
+  let raw: string | null;
   try {
-    const raw = await safeGetItem(checkpointSidecarKey(slot));
-    if (!raw) return null;
+    raw = await AsyncStorage.getItem(checkpointSidecarKey(slot));
+  } catch (error) {
+    log.warn(`Sidecar read error for slot ${slot} - keeping it, treating it as unreadable`, { error });
+    return { status: 'unreadable' };
+  }
+  if (!raw) return { status: 'absent' };
+  try {
     const { decodePersistedSaveEnvelope } = await import('@/utils/saveValidation');
     // Strict: sidecars are only ever written by this module, always as signed
     // v2 envelopes — there is no legacy sidecar format to allow.
     const decoded = decodePersistedSaveEnvelope(raw, { allowLegacy: false });
     if (!decoded.valid || typeof decoded.data !== 'string') {
       log.warn(`Sidecar for slot ${slot} failed verification - ignoring it`);
-      return null;
+      return { status: 'unreadable' };
     }
     const parsed = JSON.parse(decoded.data);
-    if (!Array.isArray(parsed)) return null;
-    return parsed as Checkpoints;
+    if (!Array.isArray(parsed)) return { status: 'unreadable' };
+    return { status: 'ok', checkpoints: parsed as Checkpoints };
   } catch (error) {
-    log.warn(`Sidecar read error for slot ${slot} (treated as absent):`, { error });
-    return null;
+    log.warn(`Sidecar decode error for slot ${slot} (treated as unreadable):`, { error });
+    return { status: 'unreadable' };
   }
+}
+
+/**
+ * Read and verify a slot's sidecar. Returns null when absent, unverifiable,
+ * or malformed — to the caller all three mean "no checkpoints to attach", never
+ * an error. An unreadable sidecar is still protected from being overwritten
+ * with `[]` for the rest of the session (see `readCheckpointSidecarOutcome`).
+ */
+export async function readCheckpointSidecar(slot: number): Promise<Checkpoints | null> {
+  const outcome = await readCheckpointSidecarOutcome(slot);
+  return outcome.status === 'ok' ? outcome.checkpoints : null;
 }
 
 /** Remove a slot's sidecar (slot deletion / cleanup). Never throws. */
@@ -193,12 +247,18 @@ export async function removeCheckpointSidecar(slot: number): Promise<void> {
  *   life outright. Legacy string snapshots (pre-slimming saves) and pre-v43
  *   saves without `lifeStartWeek` skip this half of the check rather than be
  *   dropped: both sides undefined compares equal.
+ * - a snapshot whose `lineageId` or `generationNumber` differs from the
+ *   save's (SAVE-2) — every life starting at 18 has `lifeStartWeek` 0, so the
+ *   check above alone let another life's checkpoints attach. Skipped when
+ *   either side has no minted lineage / no generation.
  */
 export function filterCheckpointsForState(
   checkpoints: Checkpoints,
-  state: { weeksLived?: number; lifeStartWeek?: number }
+  state: { weeksLived?: number; lifeStartWeek?: number; lineageId?: string; generationNumber?: number }
 ): Checkpoints {
   const stateWeeks = typeof state.weeksLived === 'number' ? state.weeksLived : undefined;
+  const stateLineage = isMintedLineage(state.lineageId) ? state.lineageId : undefined;
+  const stateGeneration = typeof state.generationNumber === 'number' ? state.generationNumber : undefined;
   return checkpoints.filter((cp) => {
     if (!cp || typeof cp !== 'object') return false;
     if (
@@ -210,9 +270,29 @@ export function filterCheckpointsForState(
     }
     const snapshot = cp.snapshot;
     if (snapshot && typeof snapshot === 'object') {
-      const snapLife = (snapshot as { lifeStartWeek?: number }).lifeStartWeek;
-      if (snapLife !== state.lifeStartWeek) return false;
+      const snap = snapshot as { lifeStartWeek?: number; lineageId?: unknown; generationNumber?: unknown };
+      if (snap.lifeStartWeek !== state.lifeStartWeek) return false;
+      // SAVE-2: two lives that both start at 18 share `lifeStartWeek` 0, so it
+      // cannot tell them apart. The lineage can (minted per new life and per
+      // reset prestige), and the generation separates an heir from its parent.
+      // Compared only when BOTH sides carry a real value: a pre-v54 snapshot
+      // still holds the shared template lineage and is judged as before.
+      if (stateLineage !== undefined && isMintedLineage(snap.lineageId) && snap.lineageId !== stateLineage) {
+        return false;
+      }
+      if (
+        stateGeneration !== undefined &&
+        typeof snap.generationNumber === 'number' &&
+        snap.generationNumber !== stateGeneration
+      ) {
+        return false;
+      }
     }
     return true;
   });
+}
+
+/** A lineage that identifies one life: a non-empty string other than the pre-v54 template. */
+function isMintedLineage(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value !== 'initial-lineage';
 }

@@ -195,7 +195,9 @@ export function computeWeeklyIncome(input: IncomeTickInput): IncomeTickResult {
   // financial_guru is a SOURCE-SCOPED perk: +7% on the salary term only.
   const guruSalaryMult = input.prevState.perks?.financial_guru ? FINANCIAL_GURU_SALARY_MULT : 1;
   let baseTotalIncome = Math.round(input.careerSalary * guruSalaryMult)
-    + input.passiveIncome + partnerIncome + input.pulseEarnings;
+    // TICK-1: Pulse earnings are income only. A breach penalty is charged
+    // flat after the writeback, so a negative here must never be amplified.
+    + input.passiveIncome + partnerIncome + Math.max(0, input.pulseEarnings || 0);
 
   // 4. Beginner luck bonus (weeks 0-19). DETERMINISM FIX: was seeded off
   // `Math.sin(weeksLivedNow*777+42)*10000` fractional parts. ECMAScript doesn't

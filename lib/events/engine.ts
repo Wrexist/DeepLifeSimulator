@@ -66,6 +66,13 @@ export interface EventChoiceEffects {
    * enacts; the party gives them no standing for a bill they did not back.
    */
   policyPassedWithoutPlayer?: boolean;
+  /**
+   * Policy ID this choice repeals: removed from `policiesEnacted` and
+   * `activePolicies`, and `activePolicyEffects` is re-aggregated without it -
+   * the mirror of `policy` (LIFE-5). The `policy_backlash` "Repeal the policy"
+   * choice used to pay its reputation and approval and leave the law in force.
+   */
+  repealPolicy?: string;
   approvalRating?: number; // Change to political approval rating
   policyInfluence?: number; // Change to policy influence
   /** Karma change applied when this choice is selected */
@@ -1620,7 +1627,11 @@ const policyBacklash: EventTemplate = {
       choices: [
         { id: 'defend', text: 'Defend the policy', effects: { stats: { reputation: -10, approvalRating: -5 } } },
         { id: 'revise', text: 'Revise the policy', effects: { money: -10000, stats: { reputation: 5 } } },
-        { id: 'repeal', text: 'Repeal the policy', effects: { stats: { reputation: 10, approvalRating: 5 } } },
+        {
+          id: 'repeal',
+          text: 'Repeal the policy',
+          effects: { stats: { reputation: 10, approvalRating: 5 }, ...(policy ? { repealPolicy: policy.id } : {}) },
+        },
       ],
     };
   },
@@ -4707,7 +4718,7 @@ export function rollWeeklyEvents(state: GameState): WeeklyEvent[] {
     return true;
   });
 
-  // RANDOMNESS FIX: Pity system for weekly events - guaranteed event after 6 weeks without
+  // RANDOMNESS FIX: Pity system for weekly events - guaranteed event after the pity threshold (EARLY_GAME_PITY_THRESHOLD / PITY_THRESHOLD_WEEKLY_EVENTS) without
   // MIGRATION NOTE: For old saves without lastEventWeek, default to 0 (treats as "just had event")
   // This prevents immediate guaranteed event on first load of old saves
   // PRIORITY 2 FIX: Use constant from randomnessConstants
