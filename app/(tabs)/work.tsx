@@ -5,7 +5,7 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
     fontScale,
     getTabBarSafePadding,
 } from '@/utils/scaling';
-import { uiPalette , colors as themeColors } from '@/lib/config/theme';
+import { uiPalette , colors as themeColors, accent } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { checkCareerRequirements } from '@/lib/careers/careerRequirements';
 import { applicationBlockReason } from '@/lib/careers/applicationOdds';
@@ -1031,8 +1031,9 @@ function WorkScreenContent() {
                 <>
                     <ScreenHeader
                         title="Work"
-                        icon={<Briefcase size={scale(18)} color="#34D399" />}
-                        tint="#34D399"
+                        // VIS-8: muted, like Life - the header icon is
+                        // decoration, not a signal, so no per-tab colour.
+                        icon={<Briefcase size={scale(18)} color={accent.muted} />}
                     />
                     {/* One page-level scroll: the Current Job card and the
                         Street/Career/Crime sub-tabs scroll away with the list

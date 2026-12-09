@@ -1022,9 +1022,16 @@ export async function restoreFromBackup(
     // is not a one-way door. `currentData` is already a persisted envelope,
     // which is exactly what createBackup takes, so nothing is re-encoded and a
     // save that no longer verifies is still captured byte-for-byte.
+    // N6: the inlined copy is larger (up to three checkpoint snapshots). If it
+    // does not land, retry with the raw slot bytes rather than dropping the
+    // safety copy without a word - a copy without checkpoints beats none.
     if (currentData) {
       const outgoing = await withSidecarCheckpointsInline(slot, currentData);
-      await createBackup(slot, outgoing, 'before_restore').catch(() => null);
+      const safetyId = await createBackup(slot, outgoing, 'before_restore').catch(() => null);
+      if (!safetyId && outgoing !== currentData) {
+        logger.warn(`before_restore backup with inline checkpoints failed for slot ${slot}; retrying with the raw slot bytes`);
+        await createBackup(slot, currentData, 'before_restore').catch(() => null);
+      }
     }
 
     // Write through the SAME path a real save uses. This used to be

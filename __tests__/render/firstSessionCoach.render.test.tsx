@@ -5,6 +5,9 @@ import GoalsCard from '@/components/GoalsCard';
 import type { GameState } from '@/contexts/game/types';
 import { createTestGameState } from '../helpers/createTestGameState';
 
+// Housed, so these pin the plain steps; the homeless copy (D6) is covered by
+// firstSessionCoachHousing.render.test.tsx.
+const HOUSED = { tierId: 'shared-room', startedWeek: 0 };
 let mockState: GameState;
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -18,7 +21,7 @@ jest.mock('@/contexts/game/useGameSelector', () => ({
 }));
 
 it('follows application and payroll state without treating passive income as wages', async () => {
-  mockState = createTestGameState({ currentJob: undefined });
+  mockState = createTestGameState({ rental: HOUSED, currentJob: undefined });
   mockState = { ...mockState,
     lifetimeStatistics: { ...mockState.lifetimeStatistics!, totalWeeksWorked: 0 },
     weekResult: { incomeEarned: 30 },
@@ -58,7 +61,7 @@ jest.mock('@/hooks/useLiveOps', () => ({ useLiveOps: () => ({ events: [] }) }));
 
 
 it('gives the composed Home card one lead throughout coaching and restores recommendations on dismissal', async () => {
-  mockState = createTestGameState({ currentJob: undefined, ambitionId: 'business_empire' });
+  mockState = createTestGameState({ rental: HOUSED, currentJob: undefined, ambitionId: 'business_empire' });
   mockState = { ...mockState, lifetimeStatistics: { ...mockState.lifetimeStatistics!, totalWeeksWorked: 0 } };
   let tree!: TestRenderer.ReactTestRenderer;
   await act(async () => { tree = TestRenderer.create(<GoalsCard />); });
@@ -102,7 +105,7 @@ it('anchors the window on this life, not on a baseline stored by an earlier life
   const storage = jest.requireMock('@/utils/storageWrapper').lazyAsyncStorage;
   storage.getItem.mockImplementation(async (key: string) =>
     key === '@deep_life_first_session_coach_baseline' ? '104' : null);
-  mockState = createTestGameState({ currentJob: undefined, weeksLived: 366, lifeStartWeek: 364 });
+  mockState = createTestGameState({ rental: HOUSED, currentJob: undefined, weeksLived: 366, lifeStartWeek: 364 });
   mockState = { ...mockState,
     lifetimeStatistics: { ...mockState.lifetimeStatistics!, totalWeeksWorked: 0 },
   };

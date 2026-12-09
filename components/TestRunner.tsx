@@ -76,8 +76,8 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
 
       // Extract game actions from useGame hook - use REAL actions
       const gameActions = {
-        buyWarehouse: allGameActions.buyWarehouse,
-        upgradeWarehouse: allGameActions.upgradeWarehouse,
+        // No buyWarehouse / upgradeWarehouse: deleted with the half-wired
+        // warehouse rules (ECON-6 / jury D8). The simulators guard with typeof.
         buyMiner: allGameActions.buyMiner,
         sellMiner: allGameActions.sellMiner,
         selectMiningCrypto: allGameActions.selectMiningCrypto,

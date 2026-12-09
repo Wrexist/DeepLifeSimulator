@@ -164,8 +164,8 @@ function BankAppInner({ onBack }: BankAppProps) {
 
   const cash = gameState.stats?.money ?? 0;
   const loans = gameState.loans ?? [];
-  // Rewarded-ad cash bonus: ~2% of current cash, floored at $50 and capped at
-  // $5,000 (clean $10 steps) so it helps early and never breaks the economy.
+  // Rewarded-ad cash bonus: 2% of net worth, floored at AD_CASH_BONUS_MIN and
+  // capped at AD_CASH_BONUS_MAX (clean $10 steps) - see getAdCashBonusAmount.
   // Quoted from the same helper the action pays from, so the pill can never
   // advertise a number the grant does not honour.
   const adCashBonus = getAdCashBonusAmount(gameState);

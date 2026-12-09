@@ -87,7 +87,8 @@ const METRICS = {
     // 693 -> 652 on 2026-09-02 (Program 5): the tier tokens put 600/700 where
     // 800 stood on the prestige, legacy and jail surfaces.
     // 645 -> 639 on 2026-12-09 (swarm audit): sentence-case buttons, lighter kickers.
-    max: 639,
+    // 639 -> 638 on 2026-12-09 (jury round: tonal Rent button, lighter onboarding).
+    max: 638,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },

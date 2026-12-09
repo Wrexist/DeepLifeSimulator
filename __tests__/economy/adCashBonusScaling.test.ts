@@ -9,7 +9,8 @@
  * `max(netWorth, cash) × 1.5%`, so the game shipped two cash ad rewards on
  * scales three orders of magnitude apart.
  *
- * Now: `max(netWorth, cash) × 2%`, floored at $2,000, capped at the same
+ * Now: `netWorth × 2%`, floored at $300 (lowered from $2,000 by jury decision
+ * D7: the floor was ~18 weeks of the $110 starting wage), capped at the same
  * $500,000 the orb uses.
  */
 import { createTestGameState } from '../helpers/createTestGameState';
@@ -39,8 +40,18 @@ describe('the floor', () => {
     }
   });
 
-  it('is $2,000', () => {
-    expect(AD_CASH_BONUS_MIN).toBe(2_000);
+  it('is $300 (D7: was $2,000, ~18 weeks of the $110 starting wage)', () => {
+    expect(AD_CASH_BONUS_MIN).toBe(300);
+  });
+
+  it('a fresh life is quoted the $300 floor, not $2,000', () => {
+    const fresh = createTestGameState();
+    expect(getAdCashBonusAmount(fresh)).toBe(300);
+  });
+
+  it('the percentage takes over from the floor at ~$15k of worth', () => {
+    expect(getAdCashBonusAmount(withCash(14_000))).toBe(AD_CASH_BONUS_MIN);
+    expect(getAdCashBonusAmount(withCash(20_000))).toBe(400);
   });
 
   it('survives a corrupt save rather than throwing into a button label', () => {

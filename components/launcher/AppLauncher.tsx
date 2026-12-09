@@ -8,7 +8,7 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
   scale,
   getTabBarSafePadding,
 } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 /**
  * AppLauncher - the ONE app grid + fullscreen sub-app host.
  *
@@ -364,17 +364,18 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
       ? {
           title: t('tabs.apps') || 'Apps',
           subtitle: 'Your phone and desktop software',
-          icon: <LayoutGrid size={scale(18)} color={uiPalette.blue} />,
+          icon: <LayoutGrid size={scale(18)} color={accent.muted} />,
         }
       : {
           title: 'Apps',
           subtitle: 'Your digital world, one tap away',
-          icon: <Smartphone size={scale(18)} color={uiPalette.blue} />,
+          icon: <Smartphone size={scale(18)} color={accent.muted} />,
         };
 
   return (
     <View style={[styles.container, darkMode && styles.containerDark]}>
-      <ScreenHeader title={header.title} subtitle={header.subtitle} icon={header.icon} tint={uiPalette.blue} />
+      {/* VIS-8: neutral header icon, like Life - no per-tab colour. */}
+      <ScreenHeader title={header.title} subtitle={header.subtitle} icon={header.icon} />
       {host === 'computer' && <SegmentedControl style={{ marginHorizontal: responsivePadding.horizontal, marginBottom: layoutSpace.compact }} segments={[{ key: 'all', label: 'All apps' }, { key: 'phone', label: 'Phone' }, { key: 'computer', label: 'Computer' }]} value={category} onChange={setCategory} />}
       <ScrollView
         style={styles.scrollView}

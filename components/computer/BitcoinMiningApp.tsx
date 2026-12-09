@@ -60,7 +60,6 @@ import ProgressRing from '@/components/ui/ProgressRing';
 import { initialGameState } from '@/contexts/game/initialState';
 import { MINER_PRICES } from '@/lib/economy/constants';
 import { MINER_REPAIR_COSTS } from '@/contexts/game/actions/weekly/applyMiningWarehouse';
-import { applyMoneyDelta } from '@/contexts/game/actions/MoneyActions';
 import { estimateWeeklyMining, MINING_USD_CAP } from '@/lib/crypto/estimateWeeklyMining';
 import { minerDurabilityYieldFactor, MINER_FULL_YIELD_DURABILITY } from '@/lib/crypto/miningEarnings';
 import { managementLevels, passiveIncomeEfficiency } from '@/lib/economy/passiveIncome';
@@ -80,7 +79,7 @@ import {
   ENERGY_TYPES,
 } from '@/contexts/game/actions/MiningActions';
 import { getInflatedPrice } from '@/lib/economy/inflation';
-import { sellMiner, sellAllMiners, minerDurabilityAfterBuy } from '@/contexts/game/company';
+import { sellMiner, sellAllMiners, resolveBuyMiner } from '@/contexts/game/company';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import CoinRow from '@/components/crypto/CoinRow';
@@ -409,33 +408,14 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
   };
 
   const commitBuyMiner = (tierId: string, price: number) => {
-    setGameState((prev) => {
-      // Atomic gate: re-check affordability against prev. The old
-      // Math.max(0, money - price) clamp let a same-batch double-tap grant a
-      // second miner while only clamping money to 0 - a discounted-to-free
-      // income asset.
-      if ((prev.stats?.money ?? 0) < price) return prev;
-      const w = prev.warehouse ?? {
-        level: 1,
-        miners: {},
-        selectedCrypto: 'btc',
-      };
-      const miners = { ...(w.miners ?? {}) };
-      // APP2-4: the new rig joins the tier's durability as a count-weighted
-      // average, exactly as `resolveBuyMiner` does. Without it the new unit
-      // inherited the tier's worn number (and its repair bill).
-      const minerDurability = { ...(w.minerDurability ?? {}), [tierId]: minerDurabilityAfterBuy(w, tierId) };
-      miners[tierId] = (miners[tierId] ?? 0) + 1;
-      // Canonical debit (same guards the trading side uses - see
-      // CryptoTradingActions applyMoneyDelta note).
-      const minerPatch = applyMoneyDelta(prev, -price, 'Buy miner');
-      if (!minerPatch) return prev;
-      return {
-        ...prev,
-        ...minerPatch,
-        warehouse: { ...w, miners, minerDurability },
-      };
-    });
+    // ECON-6 / jury D8: the button commits through the same pure resolver the
+    // action layer uses, so there is ONE rule set for buying a rig. It
+    // re-checks affordability against `prev` (a same-batch double tap buys
+    // once), debits through applyMoneyDelta, creates the default warehouse on
+    // the first rig, and joins the tier's durability as a count-weighted
+    // average (APP2-4).
+    const label = MINER_TIERS.find((t) => t.id === tierId)?.label ?? 'rig';
+    setGameState((prev) => resolveBuyMiner(prev, tierId, label, price).state);
     queueSave();
   };
 

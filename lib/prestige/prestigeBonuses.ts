@@ -474,11 +474,16 @@ export const PRESTIGE_BONUSES: PrestigeBonus[] = [
     maxLevel: 5, // Can buy up to 5 additional slots
   },
 
-  // NEW: Legacy Bonuses (affect future generations)
+  // Legacy Bonuses. They apply to YOUR NEXT LIFE, whichever way it starts: an
+  // heir (death -> continue, or prestige as a child) or a same-character
+  // prestige reset - `applyLegacyBonuses` runs on both builders. The copy used
+  // to say "Future generations", which a reset is not; the owner kept the
+  // behaviour (players bought these with points) and fixed the words (SOC-3,
+  // jury D5).
   {
     id: 'legacy_wealth',
     name: 'Generational Wealth',
-    description: 'Future generations start with +10% of your final net worth',
+    description: 'Your next life starts with cash worth 10% of the estate you leave (family businesses pass on separately)',
     category: 'special',
     cost: 25000,
     rarity: 'legendary',
@@ -487,7 +492,7 @@ export const PRESTIGE_BONUSES: PrestigeBonus[] = [
   {
     id: 'legacy_education',
     name: 'Educational Legacy',
-    description: 'Future generations start with all educations',
+    description: 'Your next life starts with all educations',
     category: 'special',
     cost: 15000,
     rarity: 'epic',
@@ -496,7 +501,7 @@ export const PRESTIGE_BONUSES: PrestigeBonus[] = [
   {
     id: 'legacy_reputation',
     name: 'Family Reputation',
-    description: 'Future generations start with +20 reputation',
+    description: 'Your next life starts with +20 reputation',
     category: 'special',
     cost: 10000,
     rarity: 'rare',

@@ -398,6 +398,12 @@ Source of truth: `utils/iapConfig.ts`. Create each with the matching **type**.
 `deeplife_fast_learner` · `deeplife_good_credit` · `deeplife_premium_credit_card` ·
 `deeplife_financial_planning` · `deeplife_business_banking` · `deeplife_private_banking`
 
+Not created yet (restorable successors, MON-1): `deeplife_money_multiplier_unlock` ·
+`deeplife_all_gold_upgrades_unlock` · `deeplife_everything_unlock` ·
+`deeplife_work_boost_perk`. Attach `deeplife_everything_unlock` to `premium` and
+`ads_removed` like `deeplife_lifetime_premium`. See
+[IAP-PERMANENT-UNLOCKS.md](IAP-PERMANENT-UNLOCKS.md).
+
 ### Consumables (repeatable — NOT restorable, granted on purchase)
 `deeplife_gems_100` · `deeplife_gems_500` · `deeplife_gems_1000` ·
 `deeplife_gems_5000` · `deeplife_gems_15000` · `deeplife_gems_50000` ·

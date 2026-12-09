@@ -6,6 +6,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
+import { initialGameState } from '@/contexts/game/initialState';
+import type { JailActivity } from '@/contexts/game/types';
 import { prisonFoodBase, resolvePrisonFoodPurchase } from '@/lib/economy/foodPurchase';
 import { satietyHint, scaledFoodRestore } from '@/lib/economy/foodSatiety';
 import { computeBailCost } from '@/lib/config/gameConstants';
@@ -39,6 +41,20 @@ const LinearGradient = Gradient;
 
 interface JailScreenProps {
   onClose?: () => void;
+}
+
+/**
+ * The risk line for a jail activity, read from the CODE catalogue by id
+ * (jury D10-L4, 2026-12-09). `jailActivities` is stored by value in every save,
+ * so the corrected copy (LIFE-4 escape, LIFE-6 contraband and gang) only
+ * reached new lives; an older save kept warning that a failed escape "increases
+ * wanted level". Reading the catalogue at display time needs no migration and
+ * no STATE_VERSION bump. The stored string is the fallback for an id the code
+ * no longer knows.
+ */
+export function jailActivityRisk(activity: Pick<JailActivity, 'id' | 'risk'>): string | undefined {
+  const fromCode = initialGameState.jailActivities.find((a) => a.id === activity.id)?.risk;
+  return fromCode ?? activity.risk;
 }
 
 export default function JailScreen({ onClose }: JailScreenProps) {
@@ -182,9 +198,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
       // Be honest about chance-based activities: an escape attempt is NOT a
       // guaranteed release, so don't promise one. Surface the odds + the risk.
       const isChanceBased = typeof activity.successRate === 'number' && activity.successRate < 1;
+      const riskLine = jailActivityRisk(activity);
       const confirmTitle = isChanceBased ? 'Risky Move' : 'Final Activity';
       const confirmBody = isChanceBased
-        ? `${activity.name} has a ${Math.round((activity.successRate ?? 0) * 100)}% chance to get you released.${activity.risk ? `\n\n${activity.risk}` : ''}`
+        ? `${activity.name} has a ${Math.round((activity.successRate ?? 0) * 100)}% chance to get you released.${riskLine ? `\n\n${riskLine}` : ''}`
         : 'This activity will complete your sentence and release you from jail!';
       gameAlert(
         confirmTitle,

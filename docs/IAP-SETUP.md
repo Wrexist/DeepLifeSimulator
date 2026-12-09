@@ -75,6 +75,16 @@ Two traps in this table:
   (if/when set up) keeps `deeplife_mindset`.
 - **`revival_pack`** — no `deeplife_` prefix. Create it exactly as written.
 
+### Restorable successors — NON-CONSUMABLE, and NOT YET CREATED
+
+Four more Non-Consumables exist in code but not yet in the stores:
+`deeplife_money_multiplier_unlock`, `deeplife_all_gold_upgrades_unlock`,
+`deeplife_everything_unlock` and `deeplife_work_boost_perk`. They sell the
+permanent part of the Premium, Ultimate and Mega packs and of Work Pay Boost
+as products Restore Purchases can bring back (MON-1). The shop ignores them
+until the store returns them. Ids, prices, store copy and the later switch:
+**[IAP-PERMANENT-UNLOCKS.md](IAP-PERMANENT-UNLOCKS.md)**.
+
 ### `deeplife_revive_now` — CONSUMABLE, and NOT YET CREATED
 
 **Owner action required.** This is the only product in the app whose id exists

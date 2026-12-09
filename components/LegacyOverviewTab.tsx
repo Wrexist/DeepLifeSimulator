@@ -4,10 +4,9 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, Dimensions
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from "@/utils/safeGameState";
 import Gradient from '@/components/ui/Gradient';
-import { X, Users, BookOpen, Crown, TrendingUp, Activity, Brain } from 'lucide-react-native';
+import { X, Users, BookOpen, Crown } from 'lucide-react-native';
 import FamilyTreeModal from './FamilyTreeModal';
 import MemoryBookModal from './MemoryBookModal';
-import { getTraitById } from '@/lib/legacy/geneticTraits';
 import { getDynastyProgress } from '@/lib/legacy/dynasty';
 import { tier1Title, tier1Value, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
@@ -21,7 +20,6 @@ interface Props {
 }
 
 export default function LegacyOverviewTab({ visible, onClose }: Props) {
-  const activeTraits = useGameSelector((s) => s.activeTraits);
   const legacyBonuses = useGameSelector((s) => s.legacyBonuses);
   const generationNumber = useGameSelector((s) => s.generationNumber);
   const dynastyStats = useGameSelector((s) => s.dynastyStats);
@@ -29,7 +27,6 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
   const [showTree, setShowTree] = useState(false);
   const [showMemories, setShowMemories] = useState(false);
 
-  const traits = (activeTraits || []).map(id => getTraitById(id)).filter(Boolean);
   // The dynasty rank. `getDynastyTier` shipped with six ranks and ZERO
   // consumers - a working, persisted, cross-life progression score no player
   // had ever seen. This is its first readout.
@@ -116,32 +113,11 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
               </TouchableOpacity>
             </View>
 
-            {/* Active Traits */}
-            <View style={[styles.section, settings.darkMode && styles.sectionDark]}>
-              <Text style={[styles.sectionTitle, settings.darkMode && styles.textDark]}>Genetic Traits</Text>
-              <View style={styles.traitsGrid}>
-                {traits.length > 0 ? (
-                  traits.map(trait => (
-                    <View key={trait?.id} style={[styles.traitCard, settings.darkMode && styles.traitCardDark]}>
-                      <View style={styles.traitHeader}>
-                        {trait?.type === 'physical' && <Activity size={16} color="#EF4444" />}
-                        {trait?.type === 'mental' && <Brain size={16} color="#8B5CF6" />}
-                        {trait?.type === 'social' && <Users size={16} color="#3B82F6" />}
-                        {trait?.type === 'economic' && <TrendingUp size={16} color="#10B981" />}
-                        <Text style={[styles.traitName, settings.darkMode && styles.textDark]}>{trait?.name}</Text>
-                      </View>
-                      <Text style={[styles.traitDesc, settings.darkMode && styles.textDarkSecondary]}>
-                        {trait?.description}
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <Text style={[styles.emptyText, settings.darkMode && styles.textDarkSecondary]}>
-                    No active genetic traits.
-                  </Text>
-                )}
-              </View>
-            </View>
+            {/* SOC-5 (jury D3): the "Genetic Traits" section is hidden until
+                genetics is wired. No path rolls a genetic trait into
+                `activeTraits`, so it always read "No active genetic traits." -
+                and the one id that could match (the retired Legacy Pass
+                capstone's inert `strong_constitution`) does nothing. */}
 
             {/* Legacy Bonuses */}
             <View style={[styles.section, settings.darkMode && styles.sectionDark]}>
@@ -296,31 +272,6 @@ const styles = StyleSheet.create({
     color: uiPalette.navy,
     marginBottom: 12,
   },
-  traitsGrid: {
-    gap: 8,
-  },
-  traitCard: {
-    backgroundColor: uiPalette.paper,
-    padding: 12,
-    borderRadius: 8,
-  },
-  traitCardDark: {
-    backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  traitHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  traitName: {
-    fontWeight: '600',
-    color: uiPalette.navy,
-  },
-  traitDesc: {
-    fontSize: fontScale(12),
-    color: uiPalette.lightMuted,
-  },
   bonusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -335,10 +286,6 @@ const styles = StyleSheet.create({
   },
   bonusValue: {
     ...tier2,
-  },
-  emptyText: {
-    fontStyle: 'italic',
-    color: uiPalette.muted,
   },
   textDark: {
     color: uiPalette.white,

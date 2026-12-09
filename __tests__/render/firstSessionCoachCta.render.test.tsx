@@ -19,6 +19,9 @@ function flatten(style: unknown): Style {
   return style && typeof style === 'object' ? (style as Style) : {};
 }
 
+// Housed, so these pin the plain steps; the homeless copy (D6) is covered by
+// firstSessionCoachHousing.render.test.tsx.
+const HOUSED = { tierId: 'shared-room', startedWeek: 0 };
 let mockState: GameState;
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
@@ -33,7 +36,7 @@ jest.mock('@/contexts/game/useGameSelector', () => ({
 it('uses one CTA fill for the find-work, advance and paid steps', async () => {
   // Walks the steps the way a player does, on one mounted coach (the coach
   // anchors its window on the life it first saw).
-  mockState = createTestGameState({ currentJob: undefined });
+  mockState = createTestGameState({ rental: HOUSED, currentJob: undefined });
   mockState = { ...mockState,
     lifetimeStatistics: { ...mockState.lifetimeStatistics!, totalWeeksWorked: 0 },
     weekResult: { incomeEarned: 30 },

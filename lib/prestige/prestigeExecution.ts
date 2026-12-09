@@ -1,4 +1,4 @@
-import { GameState } from '@/contexts/game/types';
+import { ChildInfo, GameState, Relationship } from '@/contexts/game/types';
 import { mintId } from '@/utils/uniqueId';
 import { PrestigeData, PrestigeRecord, defaultPrestigeData, getPrestigeThreshold } from './prestigeTypes';
 import { carryAccountLevelEntitlements } from './accountEntitlements';
@@ -581,6 +581,96 @@ function createResetGameState(
   return applyDynastyTransition(oldState, finalState);
 }
 
+/** Bond an heir starts with toward the family carried in (the seeded parents' value). */
+const HEIR_FAMILY_BOND = 50;
+/** Nobody older than this is carried into the heir's life as a living relative. */
+const HEIR_FAMILY_MAX_AGE = 100;
+
+/**
+ * The family an heir is born into (SOC-6, jury D4).
+ *
+ * The heir used to start with no relationships at all: every type was dropped,
+ * so the surviving parent and every sibling vanished - while the comment above
+ * the drop said they were kept, and Chapter 2's "call your mother", Contacts
+ * and the support wire all started from nothing.
+ *
+ * - The deceased's surviving spouse becomes the heir's `parent`.
+ * - The other children become `friend` records (there is no sibling type, and
+ *   adding one would be a schema change). Minors are skipped: a `friend` can
+ *   be asked for money and invited out, which is wrong for a child, and
+ *   inventing a coming-of-age for them is state nobody chose.
+ * - With no surviving spouse, the seeded parent from `initialGameState` that
+ *   is NOT the deceased's gender stands in, so the dead parent is not
+ *   resurrected as "Mom"/"Dad".
+ *
+ * Every record is BUILT, not copied: fresh ids (never the heir's, the
+ * spouse's or a child's own), ages moved forward by the years the handover
+ * spans, a fresh bond, and none of the old record's dating, pregnancy or
+ * money-request bookkeeping. Pure and deterministic - no roll, no clock.
+ */
+export function buildHeirFamily(
+  oldState: GameState,
+  heir: ChildInfo,
+  yearsPassed: number,
+  heirAge: number,
+): Relationship[] {
+  const gen = (oldState.generationNumber || 1) + 1;
+  const years = Number.isFinite(yearsPassed) ? Math.max(0, Math.floor(yearsPassed)) : 0;
+  const validAge = (age: unknown): age is number => typeof age === 'number' && Number.isFinite(age) && age >= 0;
+  const family: Relationship[] = [];
+
+  const spouse = oldState.family?.spouse
+    ?? (oldState.relationships || []).find((r) => r?.type === 'spouse');
+  const spouseAge = spouse && validAge(spouse.age) ? Math.floor(spouse.age) + years : undefined;
+  const spouseSurvives =
+    !!spouse && typeof spouse.name === 'string' && spouse.name.length > 0 &&
+    spouseAge !== undefined && spouseAge <= HEIR_FAMILY_MAX_AGE;
+
+  if (spouse && spouseSurvives) {
+    family.push({
+      id: `heir-g${gen}-parent-${spouse.id}`,
+      name: spouse.name,
+      type: 'parent',
+      relationshipScore: HEIR_FAMILY_BOND,
+      personality: spouse.personality || 'caring',
+      gender: spouse.gender === 'female' ? 'female' : 'male',
+      age: spouseAge,
+      ...(spouse.profilePicture ? { profilePicture: spouse.profilePicture } : {}),
+    });
+  } else {
+    const deceasedGender = oldState.userProfile?.gender || oldState.userProfile?.sex;
+    for (const seed of initialGameState.relationships || []) {
+      if (seed.type !== 'parent' || seed.gender === deceasedGender) continue;
+      family.push({
+        ...seed,
+        id: `heir-g${gen}-${seed.id}`,
+        relationshipScore: HEIR_FAMILY_BOND,
+        // The seeds are written for an 18-year-old; keep the same gap.
+        age: heirAge + Math.max(0, seed.age - ADULTHOOD_AGE),
+      });
+    }
+  }
+
+  for (const sibling of oldState.family?.children || []) {
+    if (!sibling || sibling.id === heir.id) continue;
+    if (typeof sibling.name !== 'string' || sibling.name.length === 0 || !validAge(sibling.age)) continue;
+    const age = Math.floor(sibling.age) + years;
+    if (age < ADULTHOOD_AGE || age > HEIR_FAMILY_MAX_AGE) continue;
+    family.push({
+      id: `heir-g${gen}-sibling-${sibling.id}`,
+      name: sibling.name,
+      type: 'friend',
+      relationshipScore: HEIR_FAMILY_BOND,
+      personality: sibling.personality || 'friendly',
+      gender: sibling.gender === 'female' ? 'female' : 'male',
+      age,
+      ...(sibling.profilePicture ? { profilePicture: sibling.profilePicture } : {}),
+    });
+  }
+
+  return family;
+}
+
 /**
  * Continue as child without prestiging (only increment generation)
  * Used when continuing legacy from death popup
@@ -944,22 +1034,31 @@ function createChildGameState(
   // This ensures the child receives the calculated inheritance
   newState.stats.money = totalInheritance;
 
-  // Inherit family relationships (siblings, extended family)
-  // Keep family tree but reset immediate family
+  // The heir has no spouse or children of their own yet; the family tree keeps
+  // the lineage.
   newState.family = {
     spouse: undefined,
     children: [],
   };
 
-  // Preserve only genuine extended family for the heir. The deceased's personal
-  // relationships (spouse/partner/friend/parent/ex) must NOT carry over -
-  // otherwise the heir starts already dating the deceased's romantic partner,
-  // inherits stale-age "friends", keeps the wrong parents, and a leaked pregnant
-  // partner produces a negative pregnancy duration (stuck pregnant forever).
+  // The deceased's own relationship RECORDS (spouse/partner/friend/parent/ex)
+  // must NOT carry over - otherwise the heir starts already dating the
+  // deceased's romantic partner, inherits stale-age "friends", keeps the wrong
+  // parents, and a leaked pregnant partner produces a negative pregnancy
+  // duration (stuck pregnant forever). What the heir gets instead is the family
+  // they were born into, built fresh: the surviving parent and the adult
+  // siblings (SOC-6, see `buildHeirFamily`).
   const DROP_FOR_HEIR = new Set(['spouse', 'partner', 'child', 'friend', 'parent', 'ex']);
-  newState.relationships = (oldState.relationships || []).filter(
-    r => !DROP_FOR_HEIR.has(r.type) && r.id !== selectedChild.id
-  );
+  newState.relationships = [
+    ...(oldState.relationships || []).filter(
+      r => !DROP_FOR_HEIR.has(r.type) && r.id !== selectedChild.id
+    ),
+    ...buildHeirFamily(oldState, selectedChild, newYear - currentYear, childAge),
+  ];
+  // Born into, not met: none of them came through a relationship door, so they
+  // are kept OUT of the met-record (v58). Absent would seed it from the list
+  // above; an explicit empty record says "nobody met yet" for this life.
+  newState.metRelationshipIds = [];
 
   // BUG FIX: Preserve family businesses on prestige
   // Family businesses should be inherited, not lost

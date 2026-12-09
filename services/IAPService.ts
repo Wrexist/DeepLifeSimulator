@@ -10,7 +10,9 @@ import {
   hasPermanentEntitlements,
   isSubscriptionProduct,
   isVerifiedProSubscriptionSku,
+  isNonConsumableProduct,
 } from '@/utils/iapConfig';
+import { accountUnlocksGrantedBy, sanitizeAccountUnlocks, type AccountUnlockKey } from '@/lib/prestige/accountEntitlements';
 import { logger } from '@/utils/logger';
 import { track } from '@/lib/analytics';
 import { purchaseOfferMeasurement } from '@/lib/analytics/purchaseMeasurement';
@@ -41,6 +43,14 @@ const MAX_PROCESSED_IAP_TRANSACTIONS = 2000;
 const ENTITLEMENTS_UNREADABLE_KEY = 'entitlements_unreadable_at';
 const TRUSTED_PERMANENT_PERKS_KEY = 'permanent_perks_v2';
 const LEGACY_PERMANENT_PERKS_KEY = 'permanent_perks';
+/**
+ * Sibling of `permanent_perks_v2`, signed the same way: the banking unlocks
+ * bought as non-consumables, applied to a new life in ANY slot (MON-2 / D2).
+ * A separate key rather than a new field in the perks envelope, so the perk
+ * read-modify-write (and an older build that rewrites that envelope with only
+ * `perks`) can never drop these.
+ */
+const ACCOUNT_UNLOCKS_KEY = 'account_unlocks_v1';
 const ALLOW_LEGACY_LOCAL_ENTITLEMENTS =
   __DEV__ ||
   process.env.EXPO_PUBLIC_ALLOW_LEGACY_LOCAL_IAP_ENTITLEMENTS === 'true';
@@ -717,6 +727,55 @@ export class IAPService {
     if (!(await IAPService.persistPermanentPerks(permanentPerks))) return false;
     logger.info(`Saved permanent perk: ${normalizedPerkId}`);
     return true;
+  }
+
+  /**
+   * The banking unlocks bought as NON-CONSUMABLES on this install, for a new
+   * life in any slot (MON-2 / D2). Fails closed: a missing or unverifiable
+   * envelope is no unlocks (the purchases themselves are untouched and come
+   * back through Restore Purchases, which rewrites this envelope).
+   */
+  static async loadAccountUnlocks(): Promise<AccountUnlockKey[]> {
+    try {
+      const envelope = await safeGetItem(ACCOUNT_UNLOCKS_KEY);
+      if (!envelope) return [];
+      const { decodePersistedSaveEnvelope } = await import('@/utils/saveValidation');
+      const decoded = decodePersistedSaveEnvelope(envelope, { allowLegacy: false });
+      if (!decoded.valid || typeof decoded.data !== 'string') {
+        logger.error('Account unlocks envelope failed validation', { error: decoded.error });
+        return [];
+      }
+      const parsed = JSON.parse(decoded.data);
+      return sanitizeAccountUnlocks(parsed?.unlocks);
+    } catch (error) {
+      logger.error('Failed to load account unlocks:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Add `unlocks` to the account envelope (a union - never removes one).
+   * Returns FALSE when the envelope did not reach disk, the same fail-closed
+   * contract as `persistPermanentPerks`.
+   */
+  static async saveAccountUnlocks(unlocks: readonly string[]): Promise<boolean> {
+    const incoming = sanitizeAccountUnlocks(unlocks);
+    if (incoming.length === 0) return true;
+    try {
+      const existing = await IAPService.loadAccountUnlocks();
+      if (incoming.every((key) => existing.includes(key))) return true;
+      const merged = sanitizeAccountUnlocks([...existing, ...incoming]);
+      const { createSaveEnvelope } = await import('@/utils/saveValidation');
+      const envelope = createSaveEnvelope(JSON.stringify({ v: 1, unlocks: merged }));
+      if (!(await safeSetItem(ACCOUNT_UNLOCKS_KEY, envelope))) {
+        logger.error('[IAP] Account-unlock envelope was rejected by storage');
+        return false;
+      }
+      return true;
+    } catch (error) {
+      logger.error('Failed to save account unlocks:', error);
+      return false;
+    }
   }
 
   static async hasPermanentPerk(perkId: string): Promise<boolean> {
@@ -1586,13 +1645,14 @@ export class IAPService {
 
         // Finish transaction with store AFTER benefit is applied and persisted.
         // If this fails, the store will retry via the purchase listener on next launch.
-        // Subscriptions must be acknowledged, NOT consumed - consuming a
-        // subscription on Android lets it be re-bought and breaks the
-        // entitlement. Everything else keeps its existing finish behavior.
+        // Only CONSUMABLES are consumed. Consuming a subscription or a
+        // non-consumable on Android lets it be re-bought and drops it from
+        // getAvailablePurchases, so Restore can never bring it back (MON-1
+        // follow-up: the permanent-unlock SKUs are non-consumables).
         try {
           await InAppPurchases.finishTransactionAsync(
             purchase,
-            !isSubscriptionProduct(purchase.productId),
+            isConsumableProduct(purchase.productId),
           );
           logger.info('Transaction finished with store');
         } catch (finishError) {
@@ -1765,7 +1825,7 @@ export class IAPService {
                   // Already applied - still finish on the platform so it stops
                   // being re-delivered, but no other work.
                   try {
-                    await InAppPurchases.finishTransactionAsync(purchase, !isSubscriptionProduct(purchase.productId));
+                    await InAppPurchases.finishTransactionAsync(purchase, isConsumableProduct(purchase.productId));
                   } catch (err) {
                     logger.warn('finishTransactionAsync failed on duplicate', { err });
                   }
@@ -1795,7 +1855,7 @@ export class IAPService {
                 // no lock to leak on this path.
                 if (purchase.acknowledged === true) {
                   try {
-                    await InAppPurchases.finishTransactionAsync(purchase, !isSubscriptionProduct(purchase.productId));
+                    await InAppPurchases.finishTransactionAsync(purchase, isConsumableProduct(purchase.productId));
                   } catch (err) {
                     logger.warn('finishTransactionAsync failed on acknowledged', { err });
                   }
@@ -1837,7 +1897,7 @@ export class IAPService {
                     });
                     return;
                   }
-                  await InAppPurchases.finishTransactionAsync(purchase, !isSubscriptionProduct(purchase.productId));
+                  await InAppPurchases.finishTransactionAsync(purchase, isConsumableProduct(purchase.productId));
                 } finally {
                   // Release the in-memory lock once this path is done (the
                   // persisted ledger now records the grant for cold starts).
@@ -2000,7 +2060,7 @@ export class IAPService {
       // the transaction was marked processed - leaving the player charged, the
       // perk gone from every other slot and the next life, and no retry path.
       // 2026-07-30 review of SAVE-1.
-      if (!(await this.persistPermanentPerks(config))) {
+      if (!(await this.persistPermanentPerks(config, purchase.productId))) {
         logger.error('[IAP] Permanent perks did not persist; treating fulfilment as failed', {
           productId: purchase.productId,
         });
@@ -2088,6 +2148,13 @@ export class IAPService {
    */
   public async persistPermanentPerks(
     config: NonNullable<ReturnType<typeof getProductConfig>>,
+    /**
+     * The product being fulfilled. When it is a NON-CONSUMABLE, its banking
+     * unlocks are also recorded account-wide so a New Game in another slot
+     * starts with them (MON-2 / D2). Unlocks inside a consumable pack are not
+     * recorded here; those get a restorable successor SKU instead (D1).
+     */
+    productId?: string,
   ): Promise<boolean> {
     // Returns FALSE if ANY perk did not reach disk, so `persistRedeemedPerkEntitlements`
     // can keep a redeem claim PENDING instead of burning the code.
@@ -2114,6 +2181,12 @@ export class IAPService {
       const failed = perkResults.filter((ok) => !ok).length;
       if (failed > 0) logger.warn(`[IAP] ${failed}/5 permanent perk writes failed`);
       results.push(...perkResults);
+    }
+    if (productId && isNonConsumableProduct(productId)) {
+      // The four banking SKUs carry their flag in config, and so does the
+      // Everything Unlocked successor (via getProductConfig's expansion).
+      const unlocks = accountUnlocksGrantedBy(config);
+      if (unlocks.length > 0) results.push(await IAPService.saveAccountUnlocks(unlocks));
     }
     return results.every(Boolean);
   }

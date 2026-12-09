@@ -66,7 +66,7 @@ describe('early_education_access - "Start with all educations completed"', () =>
   });
 });
 
-describe('legacy_education - "Future generations start with all educations"', () => {
+describe('legacy_education - "Your next life starts with all educations"', () => {
   it('completes the catalogue for the heir', () => {
     const heir = createTestGameState({ educations: [] });
     const out = applyLegacyBonuses(heir, ['legacy_education'], 0, createTestGameState());

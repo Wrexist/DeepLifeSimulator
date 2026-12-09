@@ -1,13 +1,23 @@
 /**
  * ECON-7: `company.ts::createCompany` wrote `prev.stats.money - cost` with no
  * re-check inside its updater, so a same-batch double tap from any caller
- * founded the company once and charged twice. It now gates, debits and grants
- * in one updater (CLAUDE.md §4.4).
+ * founded the company once and charged twice. That legacy copy had no UI
+ * caller and is deleted (jury D10-L3, 2026-12-09); these assertions now run
+ * against the live path every screen uses, `actions/CompanyActions.createCompany`,
+ * which gates, debits and grants in one updater (CLAUDE.md §4.4).
  */
+import type React from 'react';
 import type { GameState } from '@/contexts/game/types';
-import { createCompany } from '@/contexts/game/company';
+import { createCompany as createCompanyAction } from '@/contexts/game/actions/CompanyActions';
+import { updateMoney } from '@/contexts/game/actions/MoneyActions';
 import { COMPANY_FOUNDING_COST } from '@/contexts/game/companyUpgradeCatalog';
 import { createTestGameState } from '../helpers/createTestGameState';
+
+const createCompany = (
+  state: GameState,
+  setState: React.Dispatch<React.SetStateAction<GameState>>,
+  type: string,
+) => createCompanyAction(state, setState, type, { updateMoney });
 
 function batched(initial: GameState) {
   let state = initial;

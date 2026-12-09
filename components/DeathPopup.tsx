@@ -26,7 +26,6 @@ import { safeSettings, safeStats, safeDate, safeUserProfile } from '@/utils/safe
 import { Heart, RotateCcw, Brain, Check, Crown, Sparkles, TrendingUp, DollarSign, Users, Award, Briefcase, GraduationCap, Home, Building2, Trophy, Calendar, BookOpen, Share2, Gem, ChevronRight } from 'lucide-react-native';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { childParentSources } from '@/lib/avatar/family';
-import { HeirGenerator } from '@/lib/legacy/heirGeneration';
 import { calculatePrestigePoints } from '@/lib/prestige/prestigePoints';
 import { defaultPrestigeData, getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { computeInheritance } from '@/lib/legacy/inheritance';
@@ -136,17 +135,11 @@ function DeathPopup() {
     // transition for both.
     const simulatedChildren = simulateChildrenToAdulthood(gameState.family.children, gameState);
 
+    // SOC-5 (jury D3): the HeirGenerator preview that used to run here
+    // computed genetic traits and stats that were never rendered or applied
+    // (the heir is built by `continueAsChild`), so it is gone until genetics
+    // is wired as a feature of its own.
     return simulatedChildren.map((child: any) => {
-      const result = HeirGenerator.generateHeir(
-        child,
-        gameState.activeTraits || [],
-        (gameState.generationNumber || 1) + 1,
-        gameState.lineageId ?? 'default_lineage',
-        gameState.mindset?.activeTraitId ?? 'unknown_parent',
-        gameState.family?.spouse?.id,
-        []
-      );
-
       // SOC-4: the real payout function, not an inline copy of it.
       const childInheritance = calculateChildInheritance(inheritanceSummary.totalNetWorth, child);
 
@@ -154,9 +147,6 @@ function DeathPopup() {
         id: child.id,
         name: child.name || 'Unknown',
         age: Math.max(18, Math.floor(child.age || 18)),
-        traits: (result as any).traits || [],
-        stats: (result as any).stats || {},
-        preview: result,
         child: child,
         inheritance: childInheritance,
         educationLevel: child.educationLevel,

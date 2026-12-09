@@ -165,6 +165,41 @@ export const IAP_PRODUCTS = {
     android: 'deeplife_revive_now',
   }) || 'deeplife_revive_now',
 
+  // ── Restorable successors (NON-CONSUMABLE) ─────────────────────────────
+  //
+  // MON-1 / jury D1. Four CONSUMABLE SKUs carry a permanent unlock: the
+  // Premium, Ultimate and Mega packs (gems + an unlock) and Work Pay Boost
+  // (frozen as a Consumable in App Store Connect). A consumable is not
+  // returned by Restore after a reinstall or on a new device, so the unlock
+  // cannot come back. A product's type can never be changed, so each unlock
+  // gets a NEW non-consumable that carries the permanent half and nothing
+  // else - see `PERMANENT_UNLOCK_SUCCESSORS` below.
+  //
+  // INERT until the store returns them: the shop lists one only when that id
+  // loaded from the store with a price (GemShopModal), and no other surface
+  // offers them. Creating them in App Store Connect / Play Console and the
+  // later switch (packs stop granting the unlock) are OWNER steps -
+  // docs/IAP-PERMANENT-UNLOCKS.md.
+  MONEY_MULTIPLIER_UNLOCK: Platform.select({
+    ios: 'deeplife_money_multiplier_unlock',
+    android: 'deeplife_money_multiplier_unlock',
+  }) || 'deeplife_money_multiplier_unlock',
+
+  ALL_GOLD_UPGRADES_UNLOCK: Platform.select({
+    ios: 'deeplife_all_gold_upgrades_unlock',
+    android: 'deeplife_all_gold_upgrades_unlock',
+  }) || 'deeplife_all_gold_upgrades_unlock',
+
+  EVERYTHING_UNLOCK: Platform.select({
+    ios: 'deeplife_everything_unlock',
+    android: 'deeplife_everything_unlock',
+  }) || 'deeplife_everything_unlock',
+
+  WORK_BOOST_PERK: Platform.select({
+    ios: 'deeplife_work_boost_perk',
+    android: 'deeplife_work_boost_perk',
+  }) || 'deeplife_work_boost_perk',
+
 };
 
 // Product configurations with descriptions and rewards
@@ -501,6 +536,48 @@ export const PRODUCT_CONFIGS = {
     ],
   },
 
+  // Restorable successors (NON-CONSUMABLE). Each carries ONLY the permanent
+  // half of the consumable it succeeds - no gems, money, youth pills or other
+  // quantity - because a non-consumable is re-applied in full by Restore, and
+  // a quantity in one would be re-minted on every restore. `price` is the
+  // suggested store price; the shop always shows the store's own price.
+  [IAP_PRODUCTS.MONEY_MULTIPLIER_UNLOCK]: {
+    name: 'Money Multiplier',
+    description: '+50% earnings, permanent and restorable',
+    moneyMultiplier: true,
+    price: '$9.99',
+    popular: false,
+    bestValue: false,
+  },
+
+  [IAP_PRODUCTS.ALL_GOLD_UPGRADES_UNLOCK]: {
+    name: 'All Gold Upgrades',
+    description: `All ${GEM_UPGRADES.length} gold upgrades, permanent and restorable`,
+    allUpgrades: true,
+    price: '$29.99',
+    popular: false,
+    bestValue: false,
+  },
+
+  [IAP_PRODUCTS.EVERYTHING_UNLOCK]: {
+    name: 'Everything Unlocked',
+    description: 'Every unlock in the game, including DeepLife+ premium and unlimited Youth Pills, restorable',
+    everythingUnlocked: true,
+    unlimitedYouthPills: true,
+    price: '$99.99',
+    popular: false,
+    bestValue: false,
+  },
+
+  [IAP_PRODUCTS.WORK_BOOST_PERK]: {
+    name: 'Work Pay Boost',
+    description: '+50% earnings on all jobs',
+    workBoost: true,
+    price: '$1.99',
+    popular: false,
+    bestValue: false,
+  },
+
 };
 
 // Subscription products (if you want to add subscriptions later)
@@ -666,7 +743,46 @@ export const NON_CONSUMABLE_PRODUCTS = [
   IAP_PRODUCTS.BUSINESS_BANKING,
   IAP_PRODUCTS.PRIVATE_BANKING,
   IAP_PRODUCTS.REVIVAL_PACK, // Revival pack (non-consumable - permanent feature)
+  // Restorable successors of the mixed consumables (MON-1 / D1).
+  IAP_PRODUCTS.MONEY_MULTIPLIER_UNLOCK,
+  IAP_PRODUCTS.ALL_GOLD_UPGRADES_UNLOCK,
+  IAP_PRODUCTS.EVERYTHING_UNLOCK,
+  IAP_PRODUCTS.WORK_BOOST_PERK,
 ];
+
+/**
+ * Consumable → the NON-CONSUMABLE that sells the same permanent unlock in a
+ * restorable form (MON-1 / jury D1).
+ *
+ * Every consumable for which `hasPermanentEntitlements` is true must appear
+ * here (pinned by `__tests__/monetization/permanentUnlockSuccessors.test.ts`).
+ * The successor grants a superset of the consumable's permanent flags and no
+ * quantities.
+ *
+ * Old SKUs and their grants are deliberately untouched: what a player already
+ * bought keeps working, and the shop only offers a successor once the store
+ * returns it. The step where the packs STOP granting the unlock (and their
+ * App Store copy changes to say so) is an owner step, documented in
+ * docs/IAP-PERMANENT-UNLOCKS.md, not something this map switches on.
+ */
+export const PERMANENT_UNLOCK_SUCCESSORS: Readonly<Record<string, string>> = {
+  [IAP_PRODUCTS.GEMS_PREMIUM]: IAP_PRODUCTS.MONEY_MULTIPLIER_UNLOCK,
+  [IAP_PRODUCTS.GEMS_ULTIMATE]: IAP_PRODUCTS.ALL_GOLD_UPGRADES_UNLOCK,
+  [IAP_PRODUCTS.GEMS_MEGA]: IAP_PRODUCTS.EVERYTHING_UNLOCK,
+  [IAP_PRODUCTS.WORK_BOOST]: IAP_PRODUCTS.WORK_BOOST_PERK,
+};
+
+/**
+ * The successor SKUs a shop may list: only those the store actually returned
+ * (`isAvailable` = "this id loaded from the store with a price"). Until the
+ * owner creates them in App Store Connect / Play Console they are inert.
+ */
+export const listedPermanentUnlockSuccessors = (isAvailable: (productId: string) => boolean): string[] =>
+  Object.values(PERMANENT_UNLOCK_SUCCESSORS).filter((id) => isAvailable(id));
+
+/** The restorable non-consumable successor of a consumable, if it has one. */
+export const restorableSuccessorFor = (productId: string): string | undefined =>
+  PERMANENT_UNLOCK_SUCCESSORS[productId];
 
 // Helper function to check if product is consumable
 export const isConsumableProduct = (productId: string): boolean => {
@@ -766,6 +882,26 @@ export const PRODUCT_DISPLAY_META: Record<string, ProductDisplayMeta> = {
   },
   [IAP_PRODUCTS.PRIVATE_BANKING]: {
     contents: ['Loan rates capped at 6% APR (base ~8%)', 'Permanent, survives prestige'],
+  },
+  // Restorable successors (MON-1 / D1). Non-consumables, so "Restore Purchases"
+  // really does bring them back on a reinstall or a new device.
+  [IAP_PRODUCTS.MONEY_MULTIPLIER_UNLOCK]: {
+    contents: ['Money Multiplier (+50% earnings)', 'One-time purchase, comes back with Restore Purchases'],
+  },
+  [IAP_PRODUCTS.ALL_GOLD_UPGRADES_UNLOCK]: {
+    contents: [`All ${GEM_UPGRADES.length} gold upgrades`, 'One-time purchase, comes back with Restore Purchases'],
+  },
+  [IAP_PRODUCTS.EVERYTHING_UNLOCK]: {
+    contents: [
+      'DeepLife+ premium',
+      `All ${GEM_UPGRADES.length} gold upgrades`,
+      'All perks and banking services',
+      'Unlimited Youth Pills',
+      'One-time purchase, comes back with Restore Purchases',
+    ],
+  },
+  [IAP_PRODUCTS.WORK_BOOST_PERK]: {
+    contents: ['+50% earnings on all jobs', 'One-time purchase, comes back with Restore Purchases'],
   },
 };
 

@@ -223,8 +223,8 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
         {!embedded && (
           <ScreenHeader
             title="Profile"
-            icon={<Trophy size={scale(18)} color={accent.warning} />}
-            tint={accent.warning}
+            // VIS-8: muted, like Life - no per-tab header colour.
+            icon={<Trophy size={scale(18)} color={accent.muted} />}
             style={styles.embeddedHeaderReset}
           />
         )}

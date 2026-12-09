@@ -185,7 +185,11 @@ export function readEntitlements(customerInfo: any): RcEntitlements {
     !!active[RC_ENTITLEMENT_PRO] ||
     activeSubs.has(SUBSCRIPTION_PRODUCTS.PREMIUM_MONTHLY) ||
     activeSubs.has(SUBSCRIPTION_PRODUCTS.PREMIUM_YEARLY) ||
-    owned.has(IAP_PRODUCTS.LIFETIME_PREMIUM);
+    owned.has(IAP_PRODUCTS.LIFETIME_PREMIUM) ||
+    // The restorable successor of the Mega Pack grants `lifetimePremium` too
+    // (everythingUnlocked), and is a non-consumable, so it is safe to read
+    // from purchase history exactly like LIFETIME_PREMIUM (MON-1 / D1).
+    owned.has(IAP_PRODUCTS.EVERYTHING_UNLOCK);
   // Any premium tier is also ad-free, so treat premium as implying ads_removed
   // even if only the `premium` entitlement is attached to a given product.
   const adsRemoved =

@@ -110,6 +110,15 @@ export function useStartLife() {
         } catch (error) {
           log.error('Error loading permanent perks:', error);
         }
+        // Banking unlocks bought as non-consumables in ANY slot apply to this
+        // life too (MON-2 / D2). Same rule as the perks: a failed read starts
+        // the life without them rather than refusing to start.
+        let accountUnlocks: string[] = [];
+        try {
+          accountUnlocks = await IAPService.loadAccountUnlocks();
+        } catch (error) {
+          log.error('Error loading account unlocks:', error);
+        }
 
         const newState = buildNewGameState({
           initialGameState,
@@ -132,6 +141,7 @@ export function useStartLife() {
           challengeScenarioId: state.challengeScenarioId,
           selectedPerks,
           permanentPerks,
+          accountUnlocks,
           selectedMindset,
           ambitionId: state.ambitionId,
         });

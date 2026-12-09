@@ -1268,13 +1268,28 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
 
     // Add Firebase Analytics task (if enabled). Native SDK - opt-in only via
     // EXPO_PUBLIC_ENABLE_FIREBASE. Collection is consent-gated inside the service.
-    // Runs after ATT so the tracking choice is known; unlocks AdMob ARPU.
+    //
+    // Initialization must wait for the player's ATT answer (N3): the ATT task
+    // above only STARTS the prompt, and `initialize()` reads
+    // `isUsageAnalyticsAllowed()`, which treats an undetermined ATT status as
+    // "not allowed". Initializing while the alert is still up therefore turned
+    // collection off for the whole session for a player who had opted in. It
+    // waits on the same gate AdMob uses (bounded by its safety timeout, never
+    // rejects), and is fire-and-forget like AdMob so the orchestrator is not
+    // held behind a dialog the player is still reading.
     if (enableFirebase) {
       const firebaseTask = createSafeServiceTask(
         'Firebase Analytics',
         async () => {
-          const { firebaseAnalyticsService } = await import('@/services/FirebaseAnalyticsService');
-          await firebaseAnalyticsService.initialize();
+          const [{ firebaseAnalyticsService }, { waitForAttDecision }] = await Promise.all([
+            import('@/services/FirebaseAnalyticsService'),
+            import('@/utils/attGate'),
+          ]);
+          void waitForAttDecision()
+            .then(() => firebaseAnalyticsService.initialize())
+            .catch((error: unknown) => {
+              logger.warn('Firebase Analytics initialization failed', { error });
+            });
         },
         { timeout: 4000, critical: false, enabled: enableFirebase }
       );

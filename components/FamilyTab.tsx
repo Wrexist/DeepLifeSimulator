@@ -972,19 +972,8 @@ function FamilyTab({ onClose }: FamilyTabProps) {
 
  {renderParentingSection(child)}
 
- {child.geneticTraits && child.geneticTraits.length > 0 && (
- <View style={styles.traitsSection}>
- <Text style={styles.sectionTitle}>Genetic Traits</Text>
- <View style={styles.traitsContainer}>
- {child.geneticTraits.map((trait: string, index: number) => (
- <View key={index} style={styles.traitBadge}>
- <Sparkles size={scale(11)} color={accent.warning} />
- <Text style={styles.traitText}>{trait}</Text>
- </View>
- ))}
- </View>
- </View>
- )}
+ {/* SOC-5 (jury D3): the "Genetic Traits" panel is hidden until genetics is
+ wired - nothing writes ChildInfo.geneticTraits, so it could never render. */}
 
  {child.isHeirEligible && (
  <View style={styles.heirBanner}>
@@ -1669,33 +1658,6 @@ const styles = StyleSheet.create({
  color: c.textMuted,
  marginTop: scale(2),
  textAlign: 'center',
- },
- traitsSection: {
- marginTop: scale(16),
- padding: scale(12),
- backgroundColor: c.surfaceElevated,
- borderRadius: scale(12),
- borderWidth: 1,
- borderColor: c.border,
- },
- traitsContainer: {
- flexDirection: 'row',
- flexWrap: 'wrap',
- gap: scale(6),
- },
- traitBadge: {
- flexDirection: 'row',
- alignItems: 'center',
- gap: scale(4),
- backgroundColor: 'rgba(245, 158, 11, 0.15)',
- paddingHorizontal: scale(10),
- paddingVertical: scale(4),
- borderRadius: scale(10),
- },
- traitText: {
- fontSize: fontScale(11),
- color: accent.warning,
- fontWeight: '600',
  },
  heirBanner: {
  marginTop: scale(16),

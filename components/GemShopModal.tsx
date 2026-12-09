@@ -24,7 +24,7 @@ import {
 import { activeGemPromo, formatPromoCountdown } from '@/lib/shop/gemPromo';
 import OfferCenterModal from '@/components/OfferCenterModal';
 import { currentOffer } from '@/lib/offers';
-import { IAP_PRODUCTS, getProductConfig, getProductDisplayMeta } from '@/utils/iapConfig';
+import { IAP_PRODUCTS, getProductConfig, getProductDisplayMeta, listedPermanentUnlockSuccessors } from '@/utils/iapConfig';
 // One art map, shared with the Offer Center. These paths used to be inlined
 // here, which was fine while this was the only surface that rendered a product.
 import { IAP_ART } from '@/utils/iapArt';
@@ -751,6 +751,29 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
   const allPerksOwned = Boolean(
     perks?.workBoost && perks?.mindset && perks?.fastLearner && perks?.goodCredit,
   );
+  // Restorable successors of the mixed consumable packs (MON-1 / D1). INERT
+  // until the store returns them: a successor id the store did not load is
+  // never listed, so the shop cannot show a product with no store price.
+  const listedSuccessors = listedPermanentUnlockSuccessors(isProductAvailable);
+  const workBoostShopId = listedSuccessors.includes(IAP_PRODUCTS.WORK_BOOST_PERK)
+    ? IAP_PRODUCTS.WORK_BOOST_PERK
+    : IAP_PRODUCTS.WORK_BOOST;
+  const successorOwned: Record<string, boolean> = {
+    [IAP_PRODUCTS.MONEY_MULTIPLIER_UNLOCK]: goldUpgrades?.multiplier === true,
+    [IAP_PRODUCTS.ALL_GOLD_UPGRADES_UNLOCK]: GEM_UPGRADES.every((u) => Boolean(goldUpgrades?.[u.id])),
+    [IAP_PRODUCTS.EVERYTHING_UNLOCK]: settings?.everythingUnlocked === true,
+  };
+  const permanentUnlockItems = listedSuccessors
+    .filter((id) => id !== IAP_PRODUCTS.WORK_BOOST_PERK)
+    .map((id) => ({
+      id,
+      accent: 'perks' as ShopAccent,
+      // No dedicated art yet; render without a picture rather than borrowing
+      // a pack's (see the banking rows below).
+      image: IAP_ART[id],
+      title: getProductConfig(id)?.name ?? id,
+      owned: successorOwned[id] === true,
+    }));
   const perkItems = [
     {
       id: IAP_PRODUCTS.UNLOCK_ALL_PERKS,
@@ -761,7 +784,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       badges: [{ label: 'Best Value', color: BADGE_BEST }] as ShopBadge[],
     },
     {
-      id: IAP_PRODUCTS.WORK_BOOST,
+      // The restorable non-consumable replaces the frozen-consumable SKU once
+      // the store returns it (MON-1 / D1); same grant, same art.
+      id: workBoostShopId,
       accent: 'perks' as ShopAccent,
       image: IAP_ART[IAP_PRODUCTS.WORK_BOOST],
       title: 'Work Pay Boost',
@@ -1125,6 +1150,12 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               <>
                 {storeBanner}
                 {perkItems.map(renderMoneyCard)}
+                {permanentUnlockItems.length > 0 ? (
+                  <>
+                    <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Permanent unlocks</Text>
+                    {permanentUnlockItems.map(renderMoneyCard)}
+                  </>
+                ) : null}
                 <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Banking services</Text>
                 {bankingItems.map(renderMoneyCard)}
               </>

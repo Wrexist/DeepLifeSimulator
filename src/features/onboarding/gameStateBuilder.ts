@@ -11,6 +11,7 @@ import type { MindsetId } from '@/lib/mindset/config';
 import { perks as perksCatalog } from './perksData';
 import { NEWBORN_BOND } from '@/lib/parenting/parentingLogic';
 import { scenarioStartEffects } from '@/lib/mindset/characterTraits';
+import { applyAccountUnlocksToNewLife } from '@/lib/prestige/accountEntitlements';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,6 +55,11 @@ export interface BuildGameStateParams {
   challengeScenarioId?: string;
   selectedPerks: string[];
   permanentPerks: string[];
+  /**
+   * Account-level banking unlocks bought as non-consumables in ANY slot
+   * (IAPService.loadAccountUnlocks). Optional: omitted = none. MON-2 / D2.
+   */
+  accountUnlocks?: readonly string[];
   selectedMindset: MindsetId | null;
   /** Chosen Life Ambition id (lib/ambitions). Optional — undefined = freeform life. */
   ambitionId?: string;
@@ -214,6 +220,7 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     challengeScenarioId,
     selectedPerks,
     permanentPerks,
+    accountUnlocks,
     selectedMindset,
     avatarId,
     avatar,
@@ -411,6 +418,10 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     relationships,
     version: stateVersion,
   };
+
+  // Real-money banking unlocks are bought for the ACCOUNT, not the slot: a New
+  // Game in another slot used to start without them (MON-2 / D2).
+  applyAccountUnlocksToNewLife(newState, accountUnlocks ?? []);
 
   return newState;
 }
