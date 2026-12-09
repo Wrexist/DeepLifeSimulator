@@ -100,7 +100,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         bullets: [
           'Restore tells you when it fails instead of saying there was nothing to restore.',
           'Verified Pro stays with you into your next life.',
-          'Banking upgrades bought with real money carry over to new lives and save slots (bought before this update? Tap Restore Purchases once).',
+          'Paid banking upgrades carry over to new lives and slots (earlier buyers: Restore once).',
           'Pack descriptions say exactly what you get, with no lifetime promises.',
           'Backups keep your Time Machine checkpoints.',
         ],
