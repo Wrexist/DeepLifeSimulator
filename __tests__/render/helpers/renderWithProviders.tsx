@@ -86,7 +86,17 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
   }
   const r = renderer;
   const json = safeStringify(r.toJSON());
-  throwIfBoundaryCaught(json);
+  try {
+    throwIfBoundaryCaught(json);
+  } catch (err) {
+    // The caller never gets a handle to unmount when we throw, so the mounted
+    // providers' timers kept jest alive after the run (CI coverage hung until
+    // its 30-minute timeout). Tear the tree down before rethrowing.
+    act(() => {
+      r.unmount();
+    });
+    throw err;
+  }
   return {
     renderer: r,
     json,
