@@ -9,6 +9,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { ADULTHOOD_AGE } from '@/lib/config/gameConstants';
 import { shareUrlFor } from '@/lib/config/appConfig';
 import { characterName } from '@/utils/characterName';
+import { inheritedFamilyBusinessIds } from '@/lib/prestige/prestigeNetWorth';
 
 /**
  * The same facts as `shareText`, split into fields so the share-image card
@@ -121,13 +122,30 @@ export function generateObituary(state: GameState): Obituary {
   ).length;
   if (propertyCount >= 3) facts.push(`owned ${propertyCount} properties`);
 
-  // Companies
-  const companyCount = (state.companies || []).length;
+  // Companies FOUNDED in this life (2026-12-09 swarm LATE-11). A family
+  // business the heir was born holding is not theirs to claim: it is left out
+  // of the held count. The founding counter (LATE-7) also keeps a company that
+  // was founded and later sold.
+  const inherited = new Set(inheritedFamilyBusinessIds(state));
+  const foundedHeld = (state.companies || []).filter((c) => !!c && !inherited.has(c.id)).length;
+  const foundedCounter = state.lifetimeStatistics?.totalCompaniesOwned;
+  const companyCount = Math.max(
+    foundedHeld,
+    typeof foundedCounter === 'number' && Number.isFinite(foundedCounter) ? foundedCounter : 0,
+  );
   if (companyCount > 0) facts.push(`founded ${companyCount} ${companyCount === 1 ? 'company' : 'companies'}`);
 
-  // Prestige
+  // Prestige. The count belongs to the dynasty, not to this character, so an
+  // heir is credited with the family's prestiges, not their own (LATE-11).
   const prestigeLevel = state.prestige?.prestigeLevel ?? 0;
-  if (prestigeLevel > 0) facts.push(`${prestigeLevel}x prestige`);
+  if (prestigeLevel > 0) {
+    const times = prestigeLevel === 1 ? 'once' : `${prestigeLevel} times`;
+    facts.push(
+      (state.generationNumber ?? 1) > 1
+        ? `heir to a family that prestiged ${times}`
+        : `${prestigeLevel}x prestige`,
+    );
+  }
 
   // Build headline
   const headline = `${name}, Age ${age}`;

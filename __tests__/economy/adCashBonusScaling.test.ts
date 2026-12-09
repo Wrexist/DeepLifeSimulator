@@ -9,9 +9,11 @@
  * `max(netWorth, cash) × 1.5%`, so the game shipped two cash ad rewards on
  * scales three orders of magnitude apart.
  *
- * Now: `netWorth × 2%`, floored at $300 (lowered from $2,000 by jury decision
- * D7: the floor was ~18 weeks of the $110 starting wage), capped at the same
- * $500,000 the orb uses.
+ * Now: `netWorth × 0.2%`, floored at $300 (lowered from $2,000 by jury decision
+ * D7: the floor was ~18 weeks of the $110 starting wage), capped at $25,000.
+ * The rate was 2% until BAL-1 (swarm pass 2, 2026-12-09): 2% of net worth a
+ * week compounds at ~180% a year, and one claim a week paid an average
+ * janitor 10.4x his career's salary over 150 weeks.
  */
 import { createTestGameState } from '../helpers/createTestGameState';
 import { GameState } from '@/contexts/game/types';
@@ -49,9 +51,9 @@ describe('the floor', () => {
     expect(getAdCashBonusAmount(fresh)).toBe(300);
   });
 
-  it('the percentage takes over from the floor at ~$15k of worth', () => {
-    expect(getAdCashBonusAmount(withCash(14_000))).toBe(AD_CASH_BONUS_MIN);
-    expect(getAdCashBonusAmount(withCash(20_000))).toBe(400);
+  it('the percentage takes over from the floor at ~$150k of worth', () => {
+    expect(getAdCashBonusAmount(withCash(140_000))).toBe(AD_CASH_BONUS_MIN);
+    expect(getAdCashBonusAmount(withCash(200_000))).toBe(400);
   });
 
   it('survives a corrupt save rather than throwing into a button label', () => {
@@ -86,8 +88,8 @@ describe('it scales with everything that has worth, not just cash', () => {
   });
 
   it('pays the stated rate in the band between floor and cap', () => {
-    // $1M cash → 2% = $20,000, comfortably inside both bounds.
-    expect(getAdCashBonusAmount(withCash(1_000_000))).toBe(20_000);
+    // $1M cash → 0.2% = $2,000, comfortably inside both bounds.
+    expect(getAdCashBonusAmount(withCash(1_000_000))).toBe(2_000);
   });
 
   it('rises monotonically with worth', () => {
@@ -102,7 +104,7 @@ describe('it scales with everything that has worth, not just cash', () => {
   it('a mortgage backed by a property does not bury a cash-rich wallet', () => {
     // A cash-rich, mortgage-heavy player: $1M cash, a $5M home, a $5M loan on
     // it. Net worth nets the loan against the home and keeps the cash, so the
-    // bonus is still 2% of the $1M. Same base AdRewardOrb uses.
+    // bonus is still 0.2% of the $1M. Same base AdRewardOrb uses.
     const base = createTestGameState();
     const mortgaged: GameState = {
       ...base,
@@ -110,12 +112,12 @@ describe('it scales with everything that has worth, not just cash', () => {
       realEstate: [{ id: 'home', name: 'Home', price: 5_000_000, currentValue: 5_000_000, owned: true } as never],
       loans: [{ id: 'L', remaining: 5_000_000 } as never],
     };
-    expect(getAdCashBonusAmount(mortgaged)).toBe(20_000); // 2% of the $1M cash
+    expect(getAdCashBonusAmount(mortgaged)).toBe(2_000); // 0.2% of the $1M cash
   });
 
   it('borrowed cash with nothing behind it does not count (exploit sweep 2026-10-19)', () => {
     // $1M cash that is all borrowed: net worth ~0, cash net of debt 0, so the
-    // bonus is the floor. Counting it paid 2% of any loan, then the loan was
+    // bonus is the floor. Counting it paid a share of any loan, then the loan was
     // prepaid the same week.
     const base = createTestGameState();
     const borrowed: GameState = {
@@ -133,14 +135,31 @@ describe('the ceiling', () => {
     expect(getAdCashBonusAmount(withCash(10_000_000_000))).toBe(AD_CASH_BONUS_MAX);
   });
 
-  it('matches the orb so the two cash ad rewards top out together', () => {
-    const orb = require('fs').readFileSync(
-      require('path').join(__dirname, '../../components/AdRewardOrb.tsx'),
-      'utf8',
-    ) as string;
-    const m = /const REWARD_MAX = ([\d_]+);/.exec(orb);
+  it('is $25,000 at 0.2% (BAL-1), binding from $12.5M of worth', () => {
+    expect(AD_CASH_BONUS_RATE).toBe(0.002);
+    expect(AD_CASH_BONUS_MAX).toBe(25_000);
+    expect(getAdCashBonusAmount(withCash(12_500_000))).toBe(25_000);
+  });
+
+  // BAL-1 relaxed this on purpose: the two caps used to be equal ($500k). The
+  // orb now pays 0.3% to a $50k cap and the bank 0.2% to $25k. What still
+  // holds is the shape - both scale off net worth at a fraction of a percent a
+  // week, and the orb (offered less often) never caps BELOW the bank.
+  const orbSource = () =>
+    require('fs').readFileSync(require('path').join(__dirname, '../../components/AdRewardOrb.tsx'), 'utf8') as string;
+  const orbConst = (name: string): number => {
+    const m = new RegExp(`const ${name} = ([\\d_.]+);`).exec(orbSource());
     expect(m).not.toBeNull();
-    expect(Number(m![1].replace(/_/g, ''))).toBe(AD_CASH_BONUS_MAX);
+    return Number(m![1].replace(/_/g, ''));
+  };
+
+  it('the orb is on the same sub-1% scale and never caps below the bank', () => {
+    expect(orbConst('REWARD_PCT')).toBe(0.003);
+    expect(orbConst('REWARD_MAX')).toBe(50_000);
+    expect(orbConst('REWARD_MAX')).toBeGreaterThanOrEqual(AD_CASH_BONUS_MAX);
+    // Neither may compound faster than ~1% of net worth a week again.
+    expect(orbConst('REWARD_PCT')).toBeLessThan(0.01);
+    expect(AD_CASH_BONUS_RATE).toBeLessThan(0.01);
   });
 });
 

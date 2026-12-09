@@ -5,7 +5,6 @@ import { logger } from '@/utils/logger';
 import { useSetGameState, useGameStateGetter } from './useGameSelector';
 import { useMoneyActions } from './MoneyActionsContext';
 import { useUIUX } from '@/contexts/UIUXContext';
-import { HackResult } from './types';
 import type { GameState } from './types';
 import { clampStatByKey } from '@/utils/statUtils';
 import { trackMoneySpent, getDefaultStatistics } from '@/lib/statistics/statisticsTracker';
@@ -38,8 +37,6 @@ interface ItemActionsContextType {
   /** False when refused (the refusal toast is already shown). */
   sellItem: (itemId: string) => boolean;
   buyDarkWebItem: (itemId: string) => void;
-  buyHack: (hackId: string) => void;
-  performHack: (hackId: string) => HackResult;
   buyFood: (foodId: string) => FoodPurchaseResult;
   performHealthActivity: (activityId: string) => { message: string } | void;
   dismissSicknessModal: () => void;
@@ -109,11 +106,11 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
     return true;
   }, [setGameState, updateMoney, showError]);
 
-  // Onion (dark-web) actions - were all stubs that logged and did nothing,
-  // so the entire Onion tab was non-functional: buying items, buying
-  // hacks, and performing hacks all silently no-op'd. Wire them through
-  // the canonical state (cryptos[btc].owned for BTC, hacks[i].purchased
-  // for ownership, jailWeeks for caught-while-hacking penalties).
+  // Onion (dark-web) gear store, wired through the canonical state
+  // (cryptos[btc].owned for BTC). The context copies of the hack buy and
+  // run actions had no UI caller and paid cash outside `applyMoneyDelta`,
+  // so they were deleted (ECON-7b, 2026-12-09) rather than left one wiring
+  // away from an unaccounted income path.
 
   const buyDarkWebItem = useCallback((itemId: string) => {
     const state = getGameState();
@@ -161,129 +158,6 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
       };
     });
     logger.info('Dark web item purchased:', { itemId, name: item.name, costBtc: item.costBtc });
-  }, [setGameState, showError]);
-
-  const buyHack = useCallback((hackId: string) => {
-    const state = getGameState();
-    if (!state) return;
-
-    const hack = state.hacks?.find(h => h.id === hackId);
-    if (!hack) {
-      logger.error('Hack not found:', hackId);
-      return;
-    }
-    if (hack.purchased) {
-      showError('Already Owned', `You already own ${hack.name}.`);
-      return;
-    }
-    const btcOwned = state.cryptos?.find(c => c.id === 'btc')?.owned || 0;
-    if (btcOwned < hack.costBtc) {
-      showError('Insufficient BTC', `You need ${hack.costBtc} BTC to buy ${hack.name}.`);
-      return;
-    }
-
-    // Gate and grant in ONE updater, re-checked against `prev` (CLAUDE.md 4.4):
-    // the checks above read the snapshot, so a same-batch double tap passed both
-    // and charged the BTC twice for one hack.
-    setGameState(prev => {
-      const prevHack = prev.hacks?.find(h => h.id === hackId);
-      if (!prevHack || prevHack.purchased) return prev;
-      const prevBtc = prev.cryptos?.find(c => c.id === 'btc')?.owned || 0;
-      if (prevBtc < prevHack.costBtc) return prev;
-      return {
-        ...prev,
-        cryptos: (prev.cryptos || []).map(c =>
-          c.id === 'btc' ? { ...c, owned: c.owned - prevHack.costBtc } : c
-        ),
-        hacks: (prev.hacks || []).map(h =>
-          h.id === hackId ? { ...h, purchased: true } : h
-        ),
-      };
-    });
-    logger.info('Hack purchased:', { hackId, name: hack.name, costBtc: hack.costBtc });
-  }, [setGameState, showError]);
-
-  const performHack = useCallback((hackId: string): HackResult => {
-    const state = getGameState();
-    const empty: HackResult = { success: false, caught: false, reward: 0, btcReward: 0, risk: 0 };
-    if (!state) return empty;
-
-    const hack = state.hacks?.find(h => h.id === hackId);
-    if (!hack || !hack.purchased) {
-      logger.error('Hack not available:', { hackId, found: !!hack, purchased: hack?.purchased });
-      return empty;
-    }
-    // Messaging gate, read from the committed snapshot. `getGameState()` returns
-    // the last COMMITTED state, so inside a single React batch it is still the
-    // PRE-batch state and two taps read identical energy. The authoritative
-    // check is `canRunHack(prev)` inside each updater below.
-    if ((state.stats.energy ?? 0) < hack.energyCost) {
-      showError('Too Tired', `You need ${hack.energyCost} energy to run ${hack.name}.`);
-      return empty;
-    }
-
-    /**
-     * Can `prev` actually pay for this run? Checked against `prev`, never a ref.
-     *
-     * Without this the hack MINTED MONEY. Energy is written with
-     * `Math.max(0, …)`, so a second tap in the same batch was charged nothing
-     * and still paid out the full cash reward and the BTC - repeatable at zero
-     * energy for as long as the taps landed in one batch. Rejecting leaves the
-     * outer return value optimistic for that second tap, which is the same
-     * trade the quick actions in TopStatsBar make and document: a toast for
-     * something that correctly changed nothing beats a grant that should never
-     * have happened.
-     */
-    const canRunHack = (prev: GameState) =>
-      (prev.stats?.energy ?? 0) >= hack.energyCost
-      && !!prev.hacks?.find(h => h.id === hackId)?.purchased;
-
-    const ownedItems = (state.darkWebItems || []).filter(i => i.owned);
-    const riskReduction = ownedItems.reduce((sum, i) => sum + (i.riskReduction || 0), 0);
-    const rewardBonus = ownedItems.reduce((sum, i) => sum + (i.rewardBonus || 0), 0);
-    const effectiveRisk = Math.max(0, hack.risk - riskReduction);
-
-    // Seeded on the LIFE and the week, not `Math.random()` (Program 14). An
-    // unseeded draw here is a save-scum reroll: caught by the police, reload,
-    // run the same hack again, walk free - and it is the same defect CLAUDE.md
-    // §4.3 forbids on the tick, one layer out in an action module. Keyed by
-    // hack id so two different hacks in one week roll independently.
-    const caught = makeLifeRoll(state, state.weeksLived || 0)(`hack-caught:${hackId}`) < effectiveRisk;
-
-    if (caught) {
-      setGameState(prev => {
-        if (!canRunHack(prev)) return prev;
-        return {
-          ...prev,
-          stats: { ...prev.stats, energy: Math.max(0, (prev.stats.energy ?? 0) - hack.energyCost) },
-          jailWeeks: Math.min(52, (prev.jailWeeks ?? 0) + 4),
-        };
-      });
-      logger.warn('Hack caught:', { hackId, risk: effectiveRisk });
-      return { success: false, caught: true, reward: 0, btcReward: 0, risk: effectiveRisk, jailed: true };
-    }
-
-    // Reward: 80% cash, 20% BTC (deterministic split - rewardBonus adds to cash).
-    const cashReward = Math.round(hack.reward * (1 + rewardBonus));
-    const btcPrice = state.cryptos?.find(c => c.id === 'btc')?.price || 50000;
-    const btcReward = btcPrice > 0 ? (hack.reward * 0.2) / btcPrice : 0;
-
-    setGameState(prev => {
-      if (!canRunHack(prev)) return prev;
-      return {
-        ...prev,
-        stats: {
-          ...prev.stats,
-          money: (prev.stats.money ?? 0) + cashReward,
-          energy: Math.max(0, (prev.stats.energy ?? 0) - hack.energyCost),
-        },
-        cryptos: (prev.cryptos || []).map(c =>
-          c.id === 'btc' ? { ...c, owned: c.owned + btcReward } : c
-        ),
-      };
-    });
-    logger.info('Hack successful:', { hackId, cashReward, btcReward, risk: effectiveRisk });
-    return { success: true, caught: false, reward: cashReward, btcReward, risk: effectiveRisk };
   }, [setGameState, showError]);
 
   /**
@@ -924,8 +798,6 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
     buyItem,
     sellItem,
     buyDarkWebItem,
-    buyHack,
-    performHack,
     buyFood,
     performHealthActivity,
     dismissSicknessModal,
@@ -933,7 +805,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
     dismissStatWarning,
     dismissWelcomePopup,
     toggleDietPlan,
-  }), [buyItem, sellItem, buyDarkWebItem, buyHack, performHack, buyFood, performHealthActivity, dismissSicknessModal, dismissCureSuccessModal, dismissStatWarning, dismissWelcomePopup, toggleDietPlan]);
+  }), [buyItem, sellItem, buyDarkWebItem, buyFood, performHealthActivity, dismissSicknessModal, dismissCureSuccessModal, dismissStatWarning, dismissWelcomePopup, toggleDietPlan]);
 
   return (
     <ItemActionsContext.Provider value={value}>

@@ -8,7 +8,7 @@ import { calculatePrestigePoints } from '@/lib/prestige/prestigePoints';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { getBonusById } from '@/lib/prestige/prestigeBonuses';
 import { prestigePregnancyBlock } from '@/lib/prestige/prestigeExecution';
-import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth, inheritedFamilyBusinessIds } from '@/lib/prestige/prestigeNetWorth';
 import { childParentSources } from '@/lib/avatar/family';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
@@ -60,10 +60,17 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
     !!pregnancyBlock || (selectedPath === 'child' && children.length > 0 && !selectedChildId)
   ));
 
+  const hasInheritedBusiness = useMemo(
+    () => !!gameState && visible && inheritedFamilyBusinessIds(gameState).length > 0,
+    [gameState, visible],
+  );
+
   // Only calculate net worth when modal is visible to prevent unnecessary calculations
   const currentNetWorth = useMemo(() => {
     if (!gameState || !visible) return 0;
-    return netWorth(gameState);
+    // LATE-1: the same figure executePrestige gates and scores on (inherited
+    // family businesses left out), or the modal offers a prestige the model refuses.
+    return prestigeNetWorth(gameState);
   }, [gameState, visible, gameState?.stats?.money, gameState?.bankSavings, gameState?.realEstate, gameState?.stocks]);
 
   const pointsBreakdown = useMemo(() => {
@@ -275,6 +282,9 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
                 <View style={styles.headerText}>
                   <Text style={styles.title}>Prestige Available</Text>
                   <Text style={styles.subtitle}>{formatMoney(currentNetWorth)} Net Worth</Text>
+                  {hasInheritedBusiness && (
+                    <Text style={styles.subtitle}>Inherited family businesses do not count.</Text>
+                  )}
                 </View>
               </View>
               <TouchableOpacity disabled={saving || !!pendingSave} onPress={onClose} style={styles.closeButton} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>

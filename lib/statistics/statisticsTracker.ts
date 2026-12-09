@@ -284,13 +284,26 @@ export function trackNewChild(stats: LifetimeStatistics): LifetimeStatistics {
 }
 
 /**
- * Increment company count
+ * Increment the companies-FOUNDED count (`totalCompaniesOwned` is the legacy
+ * field name; every reader labels it "Founded"). Only a founding counts: an
+ * inherited family business or a sale does not move it.
  */
 export function trackNewCompany(stats: LifetimeStatistics): LifetimeStatistics {
+  const prior = Number.isFinite(stats.totalCompaniesOwned) ? stats.totalCompaniesOwned : 0;
   return {
     ...stats,
-    totalCompaniesOwned: stats.totalCompaniesOwned + 1,
+    totalCompaniesOwned: prior + 1,
   };
+}
+
+/**
+ * `trackNewCompany` for a save whose `lifetimeStatistics` may be missing.
+ * Call it in the same updater that appends the founded company (2026-12-09
+ * swarm LATE-7: `trackNewCompany` had no caller, so Statistics read
+ * "Companies 0" and the "Founded N companies" milestone never appeared).
+ */
+export function countNewCompany(stats: LifetimeStatistics | undefined): LifetimeStatistics {
+  return trackNewCompany(stats ?? getDefaultStatistics());
 }
 
 /**

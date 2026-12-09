@@ -13,6 +13,7 @@ import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { netWorth } from '@/lib/progress/achievements';
 import { ADULTHOOD_AGE } from '@/lib/config/gameConstants';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { outstandingDebt } from '@/lib/progress/wealthRatchet';
 // Chapter 10's non-monetary capstone. Leaf module (types + constants only), so
 // no cycle back into lib/progress.
@@ -569,14 +570,15 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
         // flag was dead. Deriving it from the same threshold the prestige system
         // itself uses is what makes it true. 2026-07-28 audit UX-1.
         checkComplete: (s) =>
-          !!s.prestigeAvailable || netWorth(s) >= getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0),
+          !!s.prestigeAvailable || prestigeNetWorth(s) >= getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0),
         checkProgress: (s) => {
           if (s.prestigeAvailable) return 1;
           const threshold = getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0);
           if (!(threshold > 0)) return 0;
           // The old formula divided by a hardcoded $100M — 10x the real $10M
           // threshold — and capped at 0.9, so the bar could never fill either.
-          return Math.max(0, Math.min(1, netWorth(s) / threshold));
+          // LATE-1: the same figure executePrestige gates on (no inherited businesses).
+          return Math.max(0, Math.min(1, prestigeNetWorth(s) / threshold));
         },
       },
     ],

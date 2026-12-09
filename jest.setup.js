@@ -39,92 +39,26 @@ global.console = {
   log: jest.fn(),
 };
 
-// Startup globals expected by startup safety tests.
-if (!Array.isArray(global.__errorQueue)) {
-  global.__errorQueue = [];
-}
+// No startup globals are faked here any more (swarm pass 2, STAB-7). This file
+// used to install its own `ErrorUtils`, `__errorQueue`, `RCTFatal`,
+// `__EARLY_INIT_ERROR__`, `__STARTUP_HEALTH_CHECK__`, `__MODULE_AUDIT_REPORT__`
+// and `onunhandledrejection`, and the startup suites then asserted that those
+// stand-ins behaved as written, so they passed whatever `app/_layout.tsx` did.
+// `__tests__/startup/{startup,errorHandling}.test.ts` now load the real module
+// against a fake `ErrorUtils` they install themselves.
 
-const pushStartupError = (error, isFatal, type = 'globalError') => {
-  const normalizedError = error instanceof Error ? error : new Error(String(error));
-  if (!Array.isArray(global.__errorQueue)) {
-    global.__errorQueue = [];
-  }
-  global.__errorQueue.push({
-    message: normalizedError.message || String(error),
-    stack: normalizedError.stack,
-    isFatal: !!isFatal,
-    time: Date.now(),
-    type,
-  });
-  if (global.__errorQueue.length > 50) {
-    global.__errorQueue.shift();
-  }
-};
-
-if (!(global.ErrorUtils && typeof global.ErrorUtils.getGlobalHandler === 'function')) {
-  let activeHandler = (error, isFatal) => {
-    pushStartupError(error, isFatal, 'globalError');
-    return undefined;
-  };
-  global.ErrorUtils = {
-    getGlobalHandler: jest.fn(() => activeHandler),
-    setGlobalHandler: jest.fn((nextHandler) => {
-      if (typeof nextHandler === 'function') {
-        activeHandler = nextHandler;
-      }
-    }),
-    reportFatalError: jest.fn((error) => activeHandler(error, true)),
-  };
-}
-if (typeof global.RCTFatal !== 'function') {
-  global.RCTFatal = jest.fn((error) => {
-    pushStartupError(error || new Error('RCTFatal called'), true, 'rctFatal');
-  });
-}
-if (typeof global.__EARLY_INIT_ERROR__ !== 'function') {
-  global.__EARLY_INIT_ERROR__ = jest.fn(() => null);
-}
-if (typeof global.__STARTUP_HEALTH_CHECK__ !== 'function') {
-  global.__STARTUP_HEALTH_CHECK__ = jest.fn(() => ({
-    criticalModules: ['expo-splash-screen'],
-    availableModules: ['expo-splash-screen'],
-    failedModules: [],
-    ready: true,
-  }));
-}
-if (!global.__MODULE_AUDIT_REPORT__) {
-  global.__MODULE_AUDIT_REPORT__ = {
-    iosVersion: '17.0',
-    isIOS26Beta: false,
-    modules: [],
-    summary: { incompatible: [] },
-  };
-}
-
-if (typeof global.onunhandledrejection !== 'function') {
-  global.onunhandledrejection = jest.fn((event) => {
-    const reason =
-      event && typeof event === 'object' && 'reason' in event
-        ? event.reason
-        : event;
-    pushStartupError(reason, false, 'unhandledRejection');
-    if (event && typeof event.preventDefault === 'function') {
-      event.preventDefault();
-    }
-    return true;
-  });
-}
-
+// A promise rejected and never handled in a test must not kill the worker.
+// If a test loaded `app/_layout`, its real `onunhandledrejection` gets the
+// event, as on device; otherwise the rejection is dropped here.
 if (!process.__DL_UNHANDLED_REJECTION_BRIDGE_INSTALLED__) {
   process.on('unhandledRejection', (reason) => {
     if (typeof global.onunhandledrejection === 'function') {
-      global.onunhandledrejection({
-        reason,
-        preventDefault: () => {},
-      });
-      return;
+      try {
+        global.onunhandledrejection({ reason, preventDefault: () => {} });
+      } catch {
+        // A handler under test must not take the worker down either.
+      }
     }
-    pushStartupError(reason, false, 'unhandledRejection');
   });
   process.__DL_UNHANDLED_REJECTION_BRIDGE_INSTALLED__ = true;
 }
@@ -281,6 +215,116 @@ jest.mock('@/services/RemoteLoggingService', () => ({
   },
 }));
 
+// List stand-ins used by the react-native mock below. `mock` prefix so jest's
+// factory hoisting allows the reference.
+function mockListSlot(slot) {
+  const React = require('react');
+  if (slot == null || slot === false) return null;
+  if (React.isValidElement(slot)) return slot;
+  if (typeof slot === 'function' || (typeof slot === 'object' && slot.$$typeof)) {
+    return React.createElement(slot);
+  }
+  return null;
+}
+
+function mockListHandle() {
+  return {
+    scrollToEnd: () => {},
+    scrollToIndex: () => {},
+    scrollToItem: () => {},
+    scrollToOffset: () => {},
+    scrollToLocation: () => {},
+    flashScrollIndicators: () => {},
+    recordInteraction: () => {},
+    getScrollResponder: () => null,
+    getNativeScrollRef: () => null,
+  };
+}
+
+function mockDefaultKey(item, index) {
+  if (item && typeof item === 'object') {
+    if (item.key != null) return String(item.key);
+    if (item.id != null) return String(item.id);
+  }
+  return String(index);
+}
+
+function mockMakeFlatList(tag) {
+  const React = require('react');
+  const MockFlatList = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, mockListHandle, []);
+    const data = Array.isArray(props.data) ? props.data : [];
+    const count = props.initialNumToRender ?? 10;
+    const keyOf = props.keyExtractor ?? mockDefaultKey;
+    const separators = { highlight: () => {}, unhighlight: () => {}, updateProps: () => {} };
+    const rows = typeof props.renderItem === 'function'
+      ? data.slice(0, count).map((item, index) =>
+        React.createElement(
+          React.Fragment,
+          { key: keyOf(item, index) },
+          props.renderItem({ item, index, separators })
+        ))
+      : [];
+    const { children: _children, ...rest } = props;
+    return React.createElement(
+      tag,
+      rest,
+      mockListSlot(props.ListHeaderComponent),
+      data.length === 0 ? mockListSlot(props.ListEmptyComponent) : null,
+      rows,
+      mockListSlot(props.ListFooterComponent)
+    );
+  });
+  MockFlatList.displayName = `Mock${tag.replace('.', '')}`;
+  return MockFlatList;
+}
+
+function mockMakeSectionList(tag) {
+  const React = require('react');
+  const MockSectionList = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, mockListHandle, []);
+    const sections = Array.isArray(props.sections) ? props.sections : [];
+    let budget = props.initialNumToRender ?? 10;
+    const keyOf = props.keyExtractor ?? mockDefaultKey;
+    const separators = { highlight: () => {}, unhighlight: () => {}, updateProps: () => {} };
+    const out = [];
+    sections.forEach((section, sIndex) => {
+      if (budget <= 0) return;
+      const sectionKey = section.key != null ? String(section.key) : `section-${sIndex}`;
+      if (typeof props.renderSectionHeader === 'function') {
+        out.push(React.createElement(React.Fragment, { key: `${sectionKey}:header` }, props.renderSectionHeader({ section })));
+      }
+      const renderItem = typeof section.renderItem === 'function' ? section.renderItem : props.renderItem;
+      const items = Array.isArray(section.data) ? section.data.slice(0, budget) : [];
+      budget -= items.length;
+      if (typeof renderItem === 'function') {
+        items.forEach((item, index) => {
+          out.push(React.createElement(
+            React.Fragment,
+            { key: `${sectionKey}:${keyOf(item, index)}` },
+            renderItem({ item, index, section, separators })
+          ));
+        });
+      }
+      if (typeof props.renderSectionFooter === 'function') {
+        out.push(React.createElement(React.Fragment, { key: `${sectionKey}:footer` }, props.renderSectionFooter({ section })));
+      }
+    });
+    const empty = sections.every((s) => !Array.isArray(s.data) || s.data.length === 0);
+    const { children: _children, ...rest } = props;
+    return React.createElement(
+      tag,
+      rest,
+      mockListSlot(props.ListHeaderComponent),
+      empty ? mockListSlot(props.ListEmptyComponent) : null,
+      out,
+      mockListSlot(props.ListFooterComponent)
+    );
+  });
+  MockSectionList.displayName = `Mock${tag}`;
+  return MockSectionList;
+}
+
 // Mock React Native components without requiring the real package (ESM parse issues in Jest).
 jest.mock('react-native', () => {
   const componentNames = [
@@ -332,6 +376,11 @@ jest.mock('react-native', () => {
     },
     Alert: {
       alert: jest.fn(),
+    },
+    // app/_layout calls LogBox.ignoreLogs at module evaluation (STAB-7 loads it).
+    LogBox: {
+      ignoreLogs: jest.fn(),
+      ignoreAllLogs: jest.fn(),
     },
     Keyboard: {
       dismiss: jest.fn(),
@@ -450,6 +499,18 @@ jest.mock('react-native', () => {
   for (const name of componentNames) {
     mockExports[name] = name;
   }
+
+  // FlatList / SectionList RUN their rows (swarm pass 2, STAB-9). As inert host
+  // tags they never called `renderItem`, so in every render and smoke test a row
+  // component (Pulse PostCard, Contacts, Spark chat, Journal, LogViewer, ...)
+  // could throw and the suite stayed green. This renders what a real list
+  // mounts first: header, empty component, the first `initialNumToRender ?? 10`
+  // rows (RN's default) through `renderItem` / `keyExtractor`, and footer. The
+  // host element keeps the 'FlatList' / 'SectionList' tag and every prop, so
+  // tests that find the list by tag or read `props.data` still work.
+  mockExports.FlatList = mockMakeFlatList('FlatList');
+  mockExports.SectionList = mockMakeSectionList('SectionList');
+  mockExports.Animated.FlatList = mockMakeFlatList('Animated.FlatList');
 
   return mockExports;
 });

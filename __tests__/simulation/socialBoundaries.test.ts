@@ -205,6 +205,10 @@ describe('a bond is worth something, and not too much (Program 12)', () => {
     // control for "is social investment costless?" - it is not.
     const optimizer = rowAt(await run('SOCIAL OPTIMIZER'), WEEKS)!;
     const loner = rowAt(await run('LONER'), WEEKS)!;
-    expect(optimizer.netWorth).toBeLessThan(loner.netWorth / 4);
+    // A third, from a quarter (BAL-3, swarm pass 2, 2026-12-09): the shared
+    // room pays +1 health now, and this persona rents it, so it spends less
+    // repairing health. Measured at week 100, seed 1: optimizer $4,808 -> $6,830,
+    // loner $24,431 -> $24,372 (ratio 0.20 -> 0.28). Still broke next to the loner.
+    expect(optimizer.netWorth).toBeLessThan(loner.netWorth / 3);
   });
 });

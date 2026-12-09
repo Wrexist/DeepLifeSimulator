@@ -15,7 +15,7 @@ in sync across all three when they change.
 - **Routing:** `expo-router` v6 (file-based), entry point `./app/entry.ts`
 - **Platforms:** iOS (App Store) + Android (Google Play) + a web preview target
 - **Bundle / package id:** `com.deeplife.simulator` · EAS project `55bb8510-…` · owner `isacm`
-- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 58`
+- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 59`
 - **Binary version:** whatever `package.json` `version` says (2.9.0 at the time of
   writing — read the file, do not trust this line) — see §9
 
@@ -387,7 +387,7 @@ Two rules that came out of measuring it (Program 11,
 ### 4.9 A Mindset is one table, and its copy is generated
 
 A Mindset (picked at onboarding, inherited by an heir) shapes the whole life:
-career pay, promotion speed, decay, happiness gains, bonds, social prices,
+career pay, promotion speed, health and happiness decay, bonds, social prices,
 travel, market prices, luxury happiness, dividends, rent, property prices and,
 for the risk Mindsets, street work. Every number lives in `MINDSET_EFFECTS`
 (`lib/mindset/effects.ts`); every system reads it through
@@ -542,7 +542,7 @@ including the crash screen.
 
 ## 7. Save Format
 
-- **Canonical `STATE_VERSION = 58`** — single source of truth in
+- **Canonical `STATE_VERSION = 59`** — single source of truth in
   `contexts/game/initialState.ts` (re-exported as `CURRENT_STATE_VERSION` in
   `utils/saveMigrations.ts`). Keep `DEV.md` / `WORKFLOW.md` in sync when it bumps.
 - Any field added to `initialState.ts` must ship in the **same change** with
@@ -1073,6 +1073,16 @@ including the crash screen.
   bare-lineage spelling for the Spark seeds so no first-life save re-rolls a
   catfish warning it is already showing; the grandchild id keeps its v34 shape
   and only the roll key takes the salt.
+- **v59 reprices the stored musician ladder** (BAL-5, swarm pass 2,
+  2026-12-09) - not a new field, the v54/v57 by-value rule again. The free
+  musician (no hiring bar, a happiness gain) reached Rock Star at the same week
+  a $72k software degree reached L5 and paid the same, so L4/L5 drop from
+  $1,090 / $2,120 to $800 / $1,400. `careers[].levels[].salary` is saved by value
+  and read by payroll, so the migration re-runs `adoptStoredCatalogueValues` for
+  KNOWN ids; progress and unknown ids are untouched, and there is no repair
+  mirror for the catalogue half (repair restores a missing catalogue from the
+  current defaults). A player already at L4/L5 is paid the new number from the
+  first week after the load, which is the point of the bump.
 - **v24 adds `luxuryHoldings`** — per-item luxury state, an additive SIDECAR keyed
   by the same ids as `luxuryItems`, which stays the ownership source of truth. Both
   the migration and `repairGameState` backfill a holding for every already-owned id.

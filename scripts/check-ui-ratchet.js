@@ -55,7 +55,13 @@ const METRICS = {
     // choice went flat, so every choice reads as an equal option.
     // 135 -> 126 on 2026-12-09 (swarm audit VIS-6/7/8/12/17/18): flat primary
     // CTAs, neutral recap chips and Family actions, flat onboarding button.
-    max: 126,
+    // 126 -> 113 on 2026-12-09 (swarm pass 2, VIS2-8/10/24): Settings toggle
+    // rows and reward button, the onboarding tab pills (Scenarios, Perks),
+    // Legacy & Lineage, the Store balance chip and the Prestige shop went flat.
+    // 113 -> 105 on 2026-12-09 (swarm pass 2, fixer V3): the Settings Discord
+    // reward card lost its indigo film, top stripe and gem disc gradients;
+    // locked at the measured count with the other pass-2 fixers' edits.
+    max: 105,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -71,7 +77,8 @@ const METRICS = {
     // tier tokens, bodies to fontScale(); the splash, the crash screens and
     // the tab-bar label keep their raw values on purpose (documented there).
     // 94 -> 93 on 2026-10-10: locked in at the measured count.
-    max: 93,
+    // 93 -> 91 on 2026-12-09 (swarm pass 2): Perks tab badge and Legacy rank title.
+    max: 91,
     goal: 0,
     pattern: /fontSize:\s*\d/g,
   },
@@ -88,7 +95,10 @@ const METRICS = {
     // 800 stood on the prestige, legacy and jail surfaces.
     // 645 -> 639 on 2026-12-09 (swarm audit): sentence-case buttons, lighter kickers.
     // 639 -> 638 on 2026-12-09 (jury round: tonal Rent button, lighter onboarding).
-    max: 638,
+    // 638 -> 634 on 2026-12-09 (swarm pass 2, one accent): Legacy Pass, Legacy
+    // & Lineage, Hobbies and the Perks tab badge dropped seven 700-900 labels;
+    // locked at the measured count while other pass-2 edits were in flight.
+    max: 634,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },

@@ -1581,6 +1581,24 @@ const migrations: Record<number, (state: any) => any> = {
     state.version = 58;
     return state;
   },
+  /**
+   * v59 - reprices the stored musician ladder (BAL-5, swarm pass 2,
+   * 2026-12-09). No new field: a stub-shaped bump that runs the v54/v57 rule.
+   * `careers[].levels[].salary` is saved BY VALUE and payroll reads it, so the
+   * new Recording Artist / Rock Star pay ($1,090 / $2,120 -> $800 / $1,400)
+   * would otherwise reach new lives only. `adoptStoredCatalogueValues` adopts
+   * the code's per-level `name`/`salary` for KNOWN ids; `level`, `progress`,
+   * `accepted` and every other progress field are untouched, and so are
+   * unknown ids. Every other ladder is unchanged since v57, so for them (and
+   * for street-job pay and item prices) the adoption is a no-op. No
+   * `repairGameState` mirror: repair restores a MISSING catalogue from the
+   * current defaults, so a partial save gets the new ladder that way.
+   */
+  59: (state) => {
+    adoptStoredCatalogueValues(state);
+    state.version = 59;
+    return state;
+  },
 };
 
 /**
@@ -1620,7 +1638,7 @@ export function deriveLineageId(state: unknown): string {
   return `life_v54_${a.toString(36)}${b.toString(36)}`;
 }
 
-/** v54 (1) and v57 (1): adopt the code catalogue's prices/pay for known ids, in place. Idempotent. */
+/** v54 (1), v57 (1) and v59: adopt the code catalogue's prices/pay for known ids, in place. Idempotent. */
 function adoptStoredCatalogueValues(state: any): void {
   const levelsById = new Map<string, readonly { name: string; salary: number }[]>();
   for (const c of [...INITIAL_CAREERS, ...ADVANCED_CAREERS, POLITICAL_CAREER]) {

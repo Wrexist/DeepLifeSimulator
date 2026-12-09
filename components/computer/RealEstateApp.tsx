@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
  * RealEstateApp - desktop real-estate screen. "Zillow DNA" pass, on the shared
  * primitives (AppHeader, SegmentedControl, StatStrip, Chip, SectionTitle,
@@ -669,9 +669,14 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             a count here - a count that is zero most of the time does not earn
             a permanent tile, and when it is not zero it is the one thing the
             screen is about. */}
+        {/* Hidden until the player owns something: with no property it was
+            "$0" in the identity colour and a green "+$0" over an empty state
+            that already says "You don't own any property yet" (VIS2-25). A zero
+            is neutral, never green or red. */}
+        {ownedProperties.length > 0 ? (
         <StatStrip
           items={[
-            { label: 'Weekly rent', value: formatMoney(weeklyRentEstimate), tint: IDENTITY },
+            { label: 'Weekly rent', value: formatMoney(weeklyRentEstimate), tint: weeklyRentEstimate !== 0 ? IDENTITY : undefined },
             {
               label: 'Owned',
               value: ownedProperties.length,
@@ -679,11 +684,12 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             },
             {
               label: 'Appreciation',
-              value: formatSignedMoney(portfolioStats.appreciation),
-              tint: portfolioStats.appreciation >= 0 ? accent.success : accent.danger,
+              value: portfolioStats.appreciation === 0 ? formatMoney(0) : formatSignedMoney(portfolioStats.appreciation),
+              tint: portfolioStats.appreciation === 0 ? undefined : portfolioStats.appreciation > 0 ? accent.success : accent.danger,
             },
           ]}
         />
+        ) : null}
         {/* Skipped entirely when the lead was the only property: a heading over
             nothing is worse than no heading. The empty state still keys off
             ownership, so a lead never reads as "you own nothing". */}
@@ -955,7 +961,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               accessibilityRole="button"
               accessibilityLabel={`Buy ${p.name}`}
             >
-              <View style={[styles.cta, { backgroundColor: IDENTITY }]}>
+              <View style={[styles.cta, { backgroundColor: actionColors.primary }]}>
                 <Tag size={scale(16)} color={uiPalette.white} />
                 <Text style={styles.ctaText}>Buy this home · {formatMoney(value)}</Text>
               </View>
@@ -968,7 +974,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               accessibilityRole="button"
               accessibilityLabel={`Manage ${p.name}`}
             >
-              <View style={[styles.cta, { backgroundColor: IDENTITY }]}>
+              <View style={[styles.cta, { backgroundColor: actionColors.primary }]}>
                 <Wrench size={scale(16)} color={uiPalette.white} />
                 <Text style={styles.ctaText}>Manage property</Text>
               </View>

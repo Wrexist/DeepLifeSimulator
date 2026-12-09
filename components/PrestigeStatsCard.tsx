@@ -6,7 +6,7 @@ import { Crown, Award, DollarSign } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
-import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
@@ -23,7 +23,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
   const darkMode = useGameSelector((s) => safeSettings(s).darkMode);
   const prestigeAvailable = useGameSelector((s) => s.prestigeAvailable);
   const prestigeData = useGameSelector((s) => s.prestige);
-  const currentNetWorth = useGameSelector((s) => netWorth(s));
+  const currentNetWorth = useGameSelector((s) => prestigeNetWorth(s));
   const prestigeLevel = prestigeData?.prestigeLevel || 0;
   const threshold = getPrestigeThreshold(prestigeLevel);
   const progress = Math.min(100, (currentNetWorth / threshold) * 100);

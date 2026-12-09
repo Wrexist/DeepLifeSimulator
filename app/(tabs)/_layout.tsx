@@ -3,27 +3,31 @@ import {
   responsiveSpacing as layoutSpace,
   scale,
   fontScale,
-  EVENT_PILL_BOTTOM_OFFSET,
   EVENT_PILL_MIN_HEIGHT,
+  eventPillPlacement,
+  tabBarHeightFor,
 } from '@/utils/scaling';
 import { uiPalette } from '@/lib/config/theme';
 import { UserRound , Home, Briefcase, Smartphone, ShoppingCart, Heart, Monitor, Bell, LayoutGrid, Activity } from 'lucide-react-native';
 import { Tabs, useRouter, useSegments } from 'expo-router';
-import { Platform, View, Text, TouchableOpacity, Animated, Easing } from 'react-native';
+import { Platform, View, Text, TouchableOpacity, Animated, Easing, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { modalEventCount } from '@/lib/events/routing';
+import { modalEventCount, modalEvents } from '@/lib/events/routing';
+import { dismissLifeMoment } from '@/lib/events/lifeMomentResolution';
+import ErrorBoundary from '@/components/ErrorBoundary';
 // M16: read through the leaf selector channel, not `useGame()`. `useGame()`
 // subscribed the whole <Tabs> navigator - every tab screen's parent - to every
 // GameState mutation, so a money tick re-rendered the navigator. The sibling
 // app/(onboarding)/_layout.tsx documents the same reasoning (it also avoids the
 // GameContext barrel's import cycle by importing the leaf module directly).
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useGameActions } from '@/contexts/game/GameActionsContext';
 
 import { useFullscreenApp } from '@/utils/fullscreenAppStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTheme } from '@/hooks/useTheme';
-import React, { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import React, { useCallback, useEffect, useState, useRef, lazy, Suspense } from 'react';
 import { getGlassTabBar } from '@/utils/glassmorphismStyles';
 import { haptic } from '@/utils/haptics';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -141,6 +145,87 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
   );
 }
 
+// STAB-3: everything below renders BESIDE <Tabs>, outside every tab screen's
+// own ErrorBoundary. A render throw in any of it used to unwind past this
+// layout to the root route boundary and replace the whole game. Each overlay
+// now sits in a quiet boundary (`fallback={null}`): it disappears, the game
+// stays up, and the error is logged.
+function QuietOverlay({ name, children }: { name: string; children: React.ReactNode }) {
+  const onError = useCallback(
+    (error: Error) => {
+      logger.error(`[TabLayout] ${name} failed to render and was hidden`, { error: error?.message });
+    },
+    [name]
+  );
+  return (
+    <ErrorBoundary fallback={null} onError={onError}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+/**
+ * The weekly event modal, guarded. The event is persisted in `pendingEvents`,
+ * so a template that cannot render would come back on every Continue: on a
+ * render error the offending event is dropped (the same removal-by-identity the
+ * modal's own emergency dismiss uses) and saved. The boundary is keyed on the
+ * head event, so the next event in the queue gets a fresh one.
+ */
+function WeeklyEventGuard({ children }: { children: React.ReactNode }) {
+  const headEventId = useGameSelector((s) => modalEvents(s)[0]?.id ?? null);
+  const setGameState = useSetGameState();
+  const { saveGame } = useGameActions();
+  const dropBrokenEvent = useCallback(
+    (error: Error) => {
+      logger.error('[TabLayout] WeeklyEventModal failed to render - dropping the event', {
+        eventId: headEventId,
+        error: error?.message,
+      });
+      setGameState((prev) => {
+        const head = modalEvents(prev)[0];
+        // Only the event that was on screen; if the queue already moved, leave it.
+        if (!head || (head.id ?? null) !== headEventId) return prev;
+        return { ...prev, pendingEvents: (prev.pendingEvents ?? []).filter((e) => e !== head) };
+      });
+      saveGame();
+    },
+    [headEventId, setGameState, saveGame]
+  );
+  return (
+    <ErrorBoundary key={headEventId ?? 'no-event'} fallback={null} onError={dropBrokenEvent}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+/**
+ * The life moment modal, guarded. Same reasoning: the moment is persisted in
+ * `lifeMoments.pendingMoment`, so a render error dismisses it without applying
+ * a choice (`dismissLifeMoment`, the modal's own dismiss path) and saves.
+ */
+function LifeMomentGuard({ children }: { children: React.ReactNode }) {
+  const momentId = useGameSelector((s) => s?.lifeMoments?.pendingMoment?.id ?? null);
+  const setGameState = useSetGameState();
+  const { saveGame } = useGameActions();
+  const dismissBrokenMoment = useCallback(
+    (error: Error) => {
+      logger.error('[TabLayout] LifeMomentModal failed to render - dismissing the moment', {
+        momentId,
+        error: error?.message,
+      });
+      if (!momentId) return;
+      setGameState((prev) => dismissLifeMoment(prev, momentId));
+      saveGame();
+    },
+    [momentId, setGameState, saveGame]
+  );
+  return (
+    <ErrorBoundary key={momentId ?? 'no-moment'} fallback={null} onError={dismissBrokenMoment}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 export default function TabLayout() {
   // The exact slices this layout reads. Each is a primitive or a stable
   // reference, so the navigator re-renders only when one of them actually
@@ -157,6 +242,8 @@ export default function TabLayout() {
   const pendingEventCount = useGameSelector((s) => modalEventCount(s));
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const eventPill = eventPillPlacement(windowHeight, insets.bottom);
   const router = useRouter();
   const segments = useSegments();
   
@@ -311,7 +398,7 @@ export default function TabLayout() {
           // The 24pt icon and the 10pt label do NOT scale, so the row they sit
           // in must not shrink below 56 either: at 320pt scale(56) is ~48 and
           // the labels lost their bottom half (VIS-5).
-          height: Math.max(56, scale(56)) + Math.max(scale(8), (insets.bottom || 0) - scale(10)),
+          height: tabBarHeightFor(insets.bottom),
         },
         tabBarBackground: () => (
           <View style={{
@@ -412,7 +499,9 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
-    <WeekChangeToast />
+    <QuietOverlay name="WeekChangeToast">
+      <WeekChangeToast />
+    </QuietOverlay>
     {/* R2-H: render exclusively - both modals are <Modal transparent fade>,
         and on a tick that produces both a life moment AND a weekly event,
         their backdrops stack and taps on the lower one are blocked. Let the
@@ -423,52 +512,74 @@ export default function TabLayout() {
         Same for the WeddingPopup - a wedding + life-moment landing on one tick
         stacked two full-screen modals. */}
     {showLifeMoment ? (
-      <Suspense fallback={null}>
-        <LifeMomentModal />
-      </Suspense>
+      <LifeMomentGuard>
+        <Suspense fallback={null}>
+          <LifeMomentModal />
+        </Suspense>
+      </LifeMomentGuard>
     ) : showEventInbox ? (
-      <Suspense fallback={null}>
-        <WeeklyEventModal />
-      </Suspense>
+      <WeeklyEventGuard>
+        <Suspense fallback={null}>
+          <WeeklyEventModal />
+        </Suspense>
+      </WeeklyEventGuard>
     ) : null}
     {/* Urgent smart notifications (critical/high only) auto-surface after a
         week advance - the authored warning content was manual-only before. */}
-    <SmartNotificationTicker />
+    <QuietOverlay name="SmartNotificationTicker">
+      <SmartNotificationTicker />
+    </QuietOverlay>
     {/* Occasional animated premium-pass upsell (gated: unsubscribed + rewards
         already earned & waiting + long cooldown). */}
-    <PremiumPassPromo />
+    <QuietOverlay name="PremiumPassPromo">
+      <PremiumPassPromo />
+    </QuietOverlay>
     {/* Non-blocking event inbox pill - tap to review decisions on your own time. */}
     {/* Not inside a full-screen app: those have their own bottom nav, and the
         compact pill sat on Spark's Profile tab and the Stocks star buttons
         (VIS-8). The decisions wait - the pill is back the moment the app
         closes. */}
     {showEventPill && !fullscreenApp ? (
-      <EventInboxPill
-        count={pendingEventCount}
-        // Shared with getTabBarSafePadding, which reserves room for it (VIS-4).
-        bottom={EVENT_PILL_BOTTOM_OFFSET + insets.bottom}
-        onPress={() => setEventInboxOpen(true)}
-      />
+      <QuietOverlay name="EventInboxPill">
+        <EventInboxPill
+          count={pendingEventCount}
+          // Shared with getTabBarSafePadding, which reserves room for it (VIS-4).
+          // Compact heights dock it onto the tab bar as a corner chip (VIS2-29).
+          bottom={eventPill.bottom}
+          compact={eventPill.compact}
+          onPress={() => setEventInboxOpen(true)}
+        />
+      </QuietOverlay>
     ) : null}
     {/* ENGAGEMENT: Floating stat change indicators on week advance. Tracker +
         indicator live in one leaf overlay here (not on Home) so pills fire on
         whichever tab the player is on WITHOUT subscribing this layout to
         every stat mutation. */}
-    <StatChangeOverlay />
+    <QuietOverlay name="StatChangeOverlay">
+      <StatChangeOverlay />
+    </QuietOverlay>
     {/* Floating "watch ad → cash / vitality" reward orb - mounted at the
         tab-group level so it drifts in over ANY game tab (Home / Work / Apps /
         Life), not just Home. Self-manages its own appear/hide scheduling and
         hides itself during blocking moments (death/wedding/jail) + when ads are
         removed. */}
-    <AdRewardOrb />
-    <YearEndBreak />
+    <QuietOverlay name="AdRewardOrb">
+      <AdRewardOrb />
+    </QuietOverlay>
+    <QuietOverlay name="YearEndBreak">
+      <YearEndBreak />
+    </QuietOverlay>
     {/* The Remove Ads OFFER, as a matching circular orb on the same left edge
         (offset below the reward orb). Self-gating: hidden once ads are removed
         or when IAP is disabled, and paced slower than the reward orb. */}
-    <RemoveAdsOrb />
+    <QuietOverlay name="RemoveAdsOrb">
+      <RemoveAdsOrb />
+    </QuietOverlay>
     {/* Headless: asks for a store rating once, on a week worth celebrating
         (a ready promotion or a streak bonus), never on a timer. */}
-    <InAppReviewPrompt />
+    <QuietOverlay name="InAppReviewPrompt">
+      <InAppReviewPrompt />
+    </QuietOverlay>
     </View>
   );
 }

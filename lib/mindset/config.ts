@@ -68,7 +68,7 @@ export const PERSONALITY_TRAITS: MindsetTrait[] = [
   trait({
     id: 'optimist',
     name: 'Optimist',
-    tagline: 'Good weeks lift you higher. Bad odds barely register.',
+    tagline: 'Hard weeks barely dent you. You trust your luck a little too much.',
     category: 'personality',
     icon: require('@/assets/images/Mindsets/Optimist_final.webp'),
   }),

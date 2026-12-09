@@ -55,7 +55,7 @@ const DECLARED: Record<string, string> = {
   // ── NOT_PLAYER ───────────────────────────────────────────────────────────
   'contexts/game/actions/PetActions.ts': "NOT_PLAYER: moves a pet's own happiness field.",
   'lib/prestige/childStats.ts': "NOT_PLAYER: derives a CHILD's starting stats.",
-  'lib/legacy/heirGeneration.ts': "NOT_PLAYER: derives an HEIR's starting stats for the next life.",
+  'lib/legacy/genetics.ts': "NOT_PLAYER: scales an HEIR's starting stats once, at the handover.",
 
   // ── NOT_A_GAIN ───────────────────────────────────────────────────────────
   'contexts/game/actions/JobActions.ts': 'NOT_A_GAIN: `happinessPenalty` is negative at both sites.',

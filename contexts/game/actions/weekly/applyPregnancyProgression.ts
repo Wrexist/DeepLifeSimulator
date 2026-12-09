@@ -48,6 +48,7 @@ import { clampRelationshipScore } from '@/utils/stateValidation';
 import type { WeekContext } from './weekContext';
 import { chargeOrDefer } from './chargeOrDefer';
 import { NEWBORN_BOND } from '@/lib/parenting/parentingLogic';
+import { rollChildGenes, type GeneticParent } from '@/lib/legacy/genetics';
 
 const CHILD_PERSONALITIES = ['Playful', 'Curious', 'Energetic', 'Sweet', 'Adventurous'];
 
@@ -62,9 +63,16 @@ export interface PregnancyProgressionResult {
   birthMessage: string | null;
 }
 
+/**
+ * `parent` (optional): the state of the life giving birth. When passed, the
+ * newborn is born with its genes (SOC-5, `rollChildGenes`). Without it the
+ * child is stamped on its first aging pass (`applyChildAging`) from the same
+ * inputs, so the genes are identical either way.
+ */
 export function applyPregnancyProgression(
   rel: Relationship,
   ctx: WeekContext,
+  parent?: GeneticParent,
 ): PregnancyProgressionResult | null {
   if (rel.type !== 'partner' && rel.type !== 'spouse') return null;
   if (!rel.isPregnant) return null;
@@ -109,6 +117,7 @@ export function applyPregnancyProgression(
       datesCount: 0,
     };
     (newChild as ChildInfo).birthWeeksLived = nextWeeksLived;
+    if (parent) (newChild as ChildInfo).geneticTraits = rollChildGenes(parent, childId);
 
     // Hospital/birth costs - mandatory, so defer rather than forgive.
     chargeOrDefer(ctx, 5000);

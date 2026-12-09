@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, actionColors, getThemeColors, withAlpha } from '@/lib/config/theme';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { incomeGainFromPurchase, incomeMultiplierHeadroom, isIncomeBonusWasted } from '@/lib/prestige/incomeHeadroom';
 import { inertBonusReason, redundantBonusReason } from '@/lib/prestige/inertBonuses';
@@ -11,7 +11,6 @@ import {
   Animated,
   ScrollView,
 } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { Crown, X, Sparkles, TrendingUp, Unlock, Settings, Star, Check, Lock, Users } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useMoneyActions } from '@/contexts/game/MoneyActionsContext';
@@ -35,7 +34,6 @@ import { ClaimableBadge } from '@/components/ClaimableBadge';
 import DynastyBoard from '@/components/prestige/DynastyBoard';
 import { scale, fontScale } from '@/utils/scaling';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 
 /** The shop's tab set: the prestige-point categories, plus the Legacy tree. */
@@ -66,6 +64,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
   const unlockedBonuses = prestigeData?.unlockedBonuses || [];
   const incomeHeadroom = incomeMultiplierHeadroom(unlockedBonuses);
   const isDarkMode = gameState?.settings?.darkMode ?? false;
+  const theme = getThemeColors(isDarkMode);
 
   const categories: ShopTab[] = ['starting', 'multiplier', 'unlock', 'qol', 'special', 'dynasty'];
 
@@ -146,25 +145,6 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
     }
   };
 
-  const getCategoryColor = (category: ShopTab) => {
-    switch (category) {
-      case 'dynasty':
-        return ['#D97706', '#B45309'];
-      case 'starting':
-        return ['#3B82F6', '#2563EB'];
-      case 'multiplier':
-        return ['#10B981', '#059669'];
-      case 'unlock':
-        return ['#8B5CF6', '#7C3AED'];
-      case 'qol':
-        return ['#F59E0B', '#D97706'];
-      case 'special':
-        return ['#EF4444', '#DC2626'];
-      default:
-        return [uiPalette.lightMuted, uiPalette.lightSecondary];
-    }
-  };
-
   const getRarityColor = (rarity?: string) => {
     switch (rarity) {
       case 'common':
@@ -208,14 +188,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
             },
           ]}
         >
-          <LinearGradient
-            colors={isDarkMode 
-              ? ['rgba(30, 41, 59, 0.95)', 'rgba(15, 23, 42, 0.98)']
-              : ['rgba(255, 255, 255, 0.95)', 'rgba(243, 244, 246, 0.98)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.content}
-          >
+          <View style={[styles.content, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerLeft}>
@@ -268,7 +241,6 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
               >
                 {categories.map(category => {
                   const Icon = getCategoryIcon(category);
-                  const colors = getCategoryColor(category);
                   const isSelected = selectedCategory === category;
                   return (
                     <TouchableOpacity accessibilityRole="button"
@@ -281,15 +253,15 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                           decorating - and six two-stop gradients in one
                           scrolling row was the same decorative habit the
                           overhaul removed everywhere else. The SELECTED tab
-                          keeps its category colour, which is the only thing
-                          the gradient was carrying. */}
+                          takes the one brand accent (VIS2-24); it used to
+                          take its category colour, five accents in one row. */}
                       <View
                         style={[
                           styles.categoryTab,
                           isSelected && styles.categoryTabSelected,
                           {
                             backgroundColor: isSelected
-                              ? colors[0]
+                              ? actionColors.primary
                               : isDarkMode
                                 ? 'rgba(51, 65, 85, 0.6)'
                                 : 'rgba(243, 244, 246, 0.9)',
@@ -531,19 +503,21 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                       key={bonus.id}
                       style={styles.bonusCard}
                     >
-                      <LinearGradient
-                        colors={
-                          isAtMaxLevel
-                            ? ['rgba(16, 185, 129, 0.4)', 'rgba(5, 150, 105, 0.5)']
-                            : hasAnyLevel
-                            ? ['rgba(59, 130, 246, 0.4)', 'rgba(37, 99, 235, 0.5)']
-                            : isDarkMode
-                            ? ['rgba(51, 65, 85, 0.3)', 'rgba(30, 41, 59, 0.4)']
-                            : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)']
-                        }
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={[styles.bonusGradient, hasAnyLevel && styles.bonusGradientOwned]}
+                      {/* Flat neutral card (VIS2-24). Maxed reads from the
+                          green check and rim, owned from a brand rim; the
+                          card fill no longer changes colour. */}
+                      <View
+                        style={[
+                          styles.bonusGradient,
+                          {
+                            backgroundColor: theme.surfaceElevated,
+                            borderColor: isAtMaxLevel
+                              ? withAlpha(accent.success, 0.55)
+                              : hasAnyLevel
+                              ? withAlpha(accent.info, 0.55)
+                              : theme.border,
+                          },
+                        ]}
                       >
                         <View style={styles.bonusHeader}>
                           <View style={styles.bonusInfo}>
@@ -552,7 +526,6 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                                 style={[
                                   styles.bonusName,
                                   isDarkMode && styles.bonusNameDark,
-                                  hasAnyLevel && styles.bonusNameOwned,
                                 ]}
                                 numberOfLines={1}
                               >
@@ -573,7 +546,6 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               style={[
                                 styles.bonusDescription,
                                 isDarkMode && styles.bonusDescriptionDark,
-                                hasAnyLevel && styles.bonusDescriptionOwned,
                               ]}
                               numberOfLines={2}
                             >
@@ -641,41 +613,48 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                             disabled={!canPurchase || !canAfford}
                             activeOpacity={0.7}
                           >
-                            <LinearGradient
-                              colors={
-                                isAtMaxLevel
-                                  ? ['rgba(16, 185, 129, 0.7)', 'rgba(5, 150, 105, 0.8)']
-                                  : !canPurchase || !canAfford
-                                  ? ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)']
-                                  : hasAnyLevel
-                                  ? ['rgba(59, 130, 246, 0.7)', 'rgba(37, 99, 235, 0.8)']
-                                  : ['rgba(59, 130, 246, 0.7)', 'rgba(37, 99, 235, 0.8)']
-                              }
-                              start={{ x: 0, y: 0 }}
-                              end={{ x: 1, y: 1 }}
-                              style={styles.purchaseButton}
+                            {/* Flat: the brand primary when it can be bought,
+                                a neutral inset when it cannot. */}
+                            <View
+                              style={[
+                                styles.purchaseButton,
+                                {
+                                  backgroundColor: isAtMaxLevel
+                                    ? withAlpha(accent.success, 0.16)
+                                    : !canPurchase || !canAfford
+                                    ? theme.surfaceInset
+                                    : actionColors.primary,
+                                },
+                              ]}
                             >
-                              <Text style={[styles.purchaseButtonText, (!canPurchase || !canAfford) && styles.purchaseButtonTextDisabled]}>
+                              <Text
+                                style={[
+                                  styles.purchaseButtonText,
+                                  isAtMaxLevel
+                                    ? { color: accent.success }
+                                    : (!canPurchase || !canAfford) && { color: theme.textMuted },
+                                ]}
+                              >
                                 {isAtMaxLevel
                                   ? 'Max Level'
                                   : !canPurchase
                                   ? 'Max Level'
                                   : !canAfford
-                                  ? 'Insufficient'
+                                  ? "Can't afford"
                                   : hasAnyLevel
                                   ? 'Upgrade'
                                   : 'Buy'}
                               </Text>
-                            </LinearGradient>
+                            </View>
                           </TouchableOpacity>
                         </View>
-                      </LinearGradient>
+                      </View>
                     </View>
                   );
                 })
               )}
             </ScrollView>
-          </LinearGradient>
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -798,11 +777,6 @@ const styles = StyleSheet.create({
   },
   categoryTabSelected: {
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: scale(4) },
-    shadowOpacity: 0.4,
-    shadowRadius: scale(8),
-    elevation: 8,
   },
   categoryTabText: {
     fontSize: fontScale(13),
@@ -839,20 +813,12 @@ const styles = StyleSheet.create({
     marginBottom: scale(12),
     borderRadius: scale(16),
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
   },
   bonusGradient: {
+    borderWidth: 1,
+    borderRadius: scale(16),
     padding: scale(18),
     minHeight: scale(140),
-  },
-  bonusGradientOwned: {
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: scale(2) },
-    shadowOpacity: 0.3,
-    shadowRadius: scale(8),
-    elevation: 4,
   },
   bonusHeader: {
     flexDirection: 'row',
@@ -876,9 +842,6 @@ const styles = StyleSheet.create({
     color: uiPalette.surface,
   },
   bonusNameDark: {
-    color: uiPalette.white,
-  },
-  bonusNameOwned: {
     color: uiPalette.white,
   },
   rarityBadge: {
@@ -915,9 +878,6 @@ const styles = StyleSheet.create({
   },
   bonusDescriptionDark: {
     color: uiPalette.secondary,
-  },
-  bonusDescriptionOwned: {
-    color: 'rgba(255, 255, 255, 0.9)',
   },
   levelContainer: {
     marginTop: scale(4),
@@ -991,8 +951,5 @@ const styles = StyleSheet.create({
     fontSize: fontScale(13),
     fontWeight: '700',
     color: uiPalette.white,
-  },
-  purchaseButtonTextDisabled: {
-    color: 'rgba(255, 255, 255, 0.6)',
   },
 });

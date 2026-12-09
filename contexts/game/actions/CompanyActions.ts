@@ -23,6 +23,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { createDefaultCompanyOverlay } from '@/lib/business/hustleLogic';
 import { hasEarlyCompanyAccess } from '@/lib/prestige/applyUnlocks';
 import { isPlayerJailed } from './_guards';
+import { countNewCompany } from '@/lib/statistics/statisticsTracker';
 
 const log = logger.scope('CompanyActions');
 
@@ -197,6 +198,8 @@ export const createCompany = (
       companies: [...(prev.companies || []), founded],
       company: prev.company ?? founded,
       hustleApp: nextHustle,
+      // Same updater as the append, so the founded count cannot drift from it (LATE-7).
+      lifetimeStatistics: countNewCompany(prev.lifetimeStatistics),
       stats: {
         ...prev.stats,
         money: prevMoney - cost,

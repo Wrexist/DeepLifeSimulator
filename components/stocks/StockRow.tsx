@@ -167,7 +167,8 @@ export default function StockRow({
   const down = (changePct ?? 0) < 0;
   const sparkColor = up ? accent.success : down ? accent.danger : accent.info;
   const pnlPct = owned && (averagePrice ?? 0) > 0 ? (price - (averagePrice as number)) / (averagePrice as number) : null;
-  const prevClose = changePct != null && isFinite(changePct) && changePct > -1 ? price / (1 + changePct) : null;
+  const hasChange = changePct != null && isFinite(changePct);
+  const prevClose = hasChange && (changePct as number) > -1 ? price / (1 + (changePct as number)) : null;
   const stateSuffix = sectorState && sectorState !== 'neutral' ? ` · ${STATE_SUFFIX[sectorState]}` : '';
 
   const a11yLabel =
@@ -206,11 +207,13 @@ export default function StockRow({
           </View>
         ) : (
           <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>
+            {/* VIS2-33: the last fallback was the sector name, which the chip
+                beside the symbol already shows ("Tech" twice). */}
             {dividendYield
               ? `${(dividendYield * 100).toFixed(2)}% yield`
               : prevClose != null
                 ? `Prev ${formatPrice(prevClose)}`
-                : SECTOR_LABEL[sector]}
+                : 'No dividend'}
           </Text>
         )}
       </View>
@@ -221,7 +224,9 @@ export default function StockRow({
         <Text style={[styles.price, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {formatPrice(price)}
         </Text>
-        <ChangeChip changePct={changePct} darkMode={darkMode} />
+        {/* VIS2-25: no prior price yet means no change to show. A bare "-"
+            pill on every row of a fresh market was noise. */}
+        {hasChange ? <ChangeChip changePct={changePct} darkMode={darkMode} /> : null}
       </View>
 
       {onToggleWatch && (

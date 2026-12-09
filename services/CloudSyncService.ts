@@ -28,7 +28,11 @@
  *
  *   1. Server-side verification of the `hash`/`signature` integrity proof this
  *      client already sends — a proof only the client checks is decoration.
- *   2. A cross-device conflict UX beyond the single alert wired here.
+ *   2. A cross-device conflict UX. None runs today (SAVE-6): the A-6 detection
+ *      in `downloadState` fires only without `detectConflicts: false`, and both
+ *      callers (`services/cloudBackup.ts`) pass `false`, so the alert that
+ *      `setConflictCallback` registers can never be raised. Its consumer in
+ *      `GameActionsContext` is slated for removal; do not build on it.
  *
  * The class stays INERT ON IMPORT regardless. It used to arm a network
  * listener and a 30-second `setInterval` in its constructor, and the module
@@ -66,7 +70,8 @@ class CloudSyncService {
   /** The backend column is `revision integer CHECK (revision >= 1)` — int4. */
   private static readonly MIN_CLOUD_REVISION = 1;
   private static readonly MAX_CLOUD_REVISION = 2147483647;
-  private syncQueue: { state: GameState; timestamp: number; retries: number }[] = [];
+  /** `slot` is bound when the item is queued, never re-read at upload time (SAVE-7). */
+  private syncQueue: { state: GameState; slot?: number; timestamp: number; retries: number }[] = [];
   private isSyncing = false;
   private lastSyncTime = 0;
   private syncInterval = 30000; // 30 seconds
@@ -174,7 +179,7 @@ class CloudSyncService {
    *
    * Returns null when there is no identity this device could use AGAIN - every
    * caller already treats null as "skip this operation" (`performUpload` throws,
-   * `downloadState` / `checkConflict` warn and return null).
+   * `downloadState` warns and returns null).
    *
    * The resolution itself now lives in `utils/deviceIdentity.ts`, which added a
    * secure-store tier beneath this one so the id can outlive a reinstall (on
@@ -264,9 +269,10 @@ class CloudSyncService {
    * bound (one item is fewer than five) and its stated reason ("only latest
    * state matters for full-state sync").
    */
-  async queueSync(state: GameState): Promise<void> {
+  async queueSync(state: GameState, slot?: number): Promise<void> {
     this.syncQueue = [{
       state,
+      slot,
       timestamp: Date.now(),
       retries: 0,
     }];
@@ -285,12 +291,15 @@ class CloudSyncService {
    * proof and the unchanged-state guard - and still learn whether it worked.
    * Duplicating any of that for the manual path is how the two drift.
    */
-  private async performUpload(state: GameState, timestamp: number): Promise<'uploaded' | 'stale'> {
+  private async performUpload(state: GameState, timestamp: number, slot?: number): Promise<'uploaded' | 'stale'> {
     const userId = await this.resolveUserId();
     if (!userId) {
       throw new Error('Cloud sync blocked: no trusted user identity');
     }
-    const slotId = await this.resolveSlotId();
+    // SAVE-7: the slot the state was SAVED to, when the caller bound one. Only
+    // an unbound item (manual "Back up now" of the live state) reads
+    // `currentSlot` here.
+    const slotId = await this.resolveSlotId(slot);
 
     // "The cloud already has this" is a question about the STATE, not about the
     // revision number, and it is answered by `updatedAt` (see `stateMarker`).
@@ -415,7 +424,7 @@ class CloudSyncService {
         const item = this.syncQueue.shift()!;
 
         try {
-          const outcome = await this.performUpload(item.state, item.timestamp);
+          const outcome = await this.performUpload(item.state, item.timestamp, item.slot);
           if (outcome === 'stale') continue;
           this.notifyListeners({ status: 'synced', progress: 100 });
         } catch (error) {
@@ -574,62 +583,6 @@ class CloudSyncService {
       }
       default:
         return localState;
-    }
-  }
-
-  /**
-   * Check for conflicts
-   */
-  async checkConflict(localState: GameState): Promise<SyncConflict | null> {
-    try {
-      const userId = await this.resolveUserId();
-      if (!userId) {
-        logger.warn('Cloud conflict check skipped: missing trusted user identity');
-        return null;
-      }
-      const cloudSave = await downloadGameState({
-        userId,
-        slotId: await this.resolveSlotId(),
-      });
-      if (!cloudSave) return null;
-
-      // Validate remote state before using
-      const { validateGameState } = require('@/utils/saveValidation');
-      if (!cloudSave.state) return null;
-      
-      const validation = validateGameState(cloudSave.state);
-      if (!validation.valid) {
-        logger.warn('Remote cloud state failed validation', { errors: validation.errors });
-        return null;
-      }
-      
-      // SAFETY: This assertion is safe because:
-      // 1. validation.valid ensures the state passed all validation checks
-      // 2. validateGameState() checks all required properties exist
-      // 3. We return null if validation fails (above)
-      const remoteState = cloudSave.state as GameState; // ✅ SAFE - Only after validation.valid check
-      // Use optional chaining and type guards instead of 'as any'
-      const localTimestamp = ('updatedAt' in localState && typeof localState.updatedAt === 'number') 
-        ? localState.updatedAt 
-        : localState.lastLogin || 0;
-      const remoteTimestamp = cloudSave.updatedAt || 
-        (('updatedAt' in remoteState && typeof remoteState.updatedAt === 'number') 
-          ? remoteState.updatedAt 
-          : remoteState.lastLogin || 0);
-
-      if (remoteTimestamp > localTimestamp) {
-        return {
-          localVersion: localState.version || 0,
-          remoteVersion: (remoteState as GameState).version || 0,
-          localTimestamp,
-          remoteTimestamp,
-        };
-      }
-
-      return null;
-    } catch (error) {
-      logger.error('Conflict check error:', error);
-      return null;
     }
   }
 

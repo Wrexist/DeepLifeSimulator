@@ -30,11 +30,26 @@ import { payloadRoll, pickSeeded } from './seededPayload';
 
 type Ancestor = NonNullable<GameState['previousLives']>[number];
 
-/** Finished lives, newest first. Empty for a first life. */
+/**
+ * Finished lives of EARLIER generations, newest first. Empty for a first life.
+ *
+ * A prestige reset keeps the character and the generation number but still
+ * appends a life record (2026-12-09 swarm LATE-4), so `previousLives` can hold
+ * the living player's own earlier runs. Those are not ancestors: a letter "from
+ * Ada Stone, written the year before they died" must not reach Ada Stone. Only
+ * records from a strictly older generation count. A record with no generation
+ * (partial, off disk) is kept, because nothing says it is the player.
+ */
 function ancestors(state: GameState): Ancestor[] {
   const lives = state?.previousLives;
   if (!Array.isArray(lives)) return [];
-  return lives.filter(Boolean).slice().reverse();
+  const current =
+    typeof state?.generationNumber === 'number' && state.generationNumber > 0 ? state.generationNumber : 1;
+  return lives
+    .filter(Boolean)
+    .filter((l) => typeof l?.generation !== 'number' || l.generation < current)
+    .slice()
+    .reverse();
 }
 
 function hasAncestors(state: GameState, atLeast = 1): boolean {

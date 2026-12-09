@@ -2,7 +2,7 @@ import { financeColors , uiPalette } from '@/lib/config/theme';
 
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { DollarSign, Home, Car, Building2, TrendingUp, Wallet, Package, Landmark, Bitcoin, Gem } from 'lucide-react-native';
+import { DollarSign, Home, Car, Building2, TrendingUp, Wallet, Landmark, Bitcoin, Gem } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { buildNetWorthItemisation, NetWorthGroup } from '@/utils/netWorthItemisation';
@@ -33,15 +33,13 @@ const GROUP_PRESENTATION: Record<NetWorthGroup, { label: string; icon: LucideIco
   property: { label: 'Real Estate', icon: Home, color: financeColors.property },
   vehicle: { label: 'Vehicles', icon: Car, color: financeColors.vehicle },
   business: { label: 'Businesses', icon: Building2, color: financeColors.business },
-  hardware: { label: 'Hardware', icon: Package, color: '#6366F1' },
-  item: { label: 'Items', icon: Package, color: '#14B8A6' },
 };
 
 export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBreakdownModalProps) {
   const { gameState } = useGame();
   const { theme, isDark } = useTheme();
 
-  const { breakdown, rows } = useMemo(() => buildNetWorthItemisation(gameState), [gameState]);
+  const { breakdown, rows, possessions } = useMemo(() => buildNetWorthItemisation(gameState), [gameState]);
 
   const assetDetails = useMemo(
     () =>
@@ -138,6 +136,38 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
         })}
       </View>
 
+      {/* Belongings: owned, listed, never counted (VIS2-2). Net worth here is
+          the same figure Home and Bank show, and that figure leaves them out. */}
+      {possessions.length > 0 && (
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Belongings</Text>
+          <Text style={[styles.assetPercentage, styles.belongingsNote, { color: theme.textSecondary }]}>
+            Not counted in net worth
+          </Text>
+          <View
+            style={[
+              styles.assetCard,
+              {
+                backgroundColor: isDark ? uiPalette.slate : uiPalette.paper,
+                borderColor: isDark ? uiPalette.lightSecondary : uiPalette.line,
+              },
+            ]}
+          >
+            {possessions.map((p, i) => (
+              <View key={`${p.name}-${i}`} style={styles.assetItem}>
+                <View style={[styles.assetItemDot, { backgroundColor: theme.textSecondary }]} />
+                <Text style={[styles.assetItemName, { color: theme.textSecondary }]}>{p.name}</Text>
+                {p.sellValue !== undefined && (
+                  <Text style={[styles.assetItemValue, { color: theme.text }]}>
+                    Sells for {formatMoney(p.sellValue)}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Summary */}
       <View style={[styles.summaryCard, { backgroundColor: isDark ? uiPalette.slate : uiPalette.lightSurface }]}>
         <Text style={[styles.summaryTitle, { color: theme.text }]}>
@@ -152,10 +182,9 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
           • Luxury: Resale value, condition included{'\n'}
           • Real Estate: Current market value of owned properties{'\n'}
           • Vehicles: Depreciated value based on condition and mileage{'\n'}
-          • Businesses: Valued at one year of income (52x weekly){'\n'}
-          • Hardware: Total value of mining equipment{'\n'}
-          • Items: Market value of owned items{'\n'}
-          • Loans: Outstanding balances are subtracted{'\n'}
+          • Businesses: One year of income (52x weekly), your share only{'\n'}
+          • Loans, card debt and unpaid bills are subtracted{'\n'}
+          • Belongings like phones and bikes are not counted{'\n'}
           {'\n'}
           Net Worth = Total Assets - Total Liabilities
         </Text>
@@ -232,6 +261,10 @@ const styles = StyleSheet.create({
   assetValue: {
     fontSize: fontScale(18),
     fontWeight: 'bold',
+  },
+  belongingsNote: {
+    marginTop: -scale(12),
+    marginBottom: scale(12),
   },
   assetItems: {
     marginTop: scale(8),

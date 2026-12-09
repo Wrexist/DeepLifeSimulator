@@ -78,7 +78,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Starting the next generation no longer jumps the calendar decades ahead.',
           'You cannot start a new generation while a baby is on the way, so no child is lost.',
           'Your heir keeps the family: a surviving spouse and grown-up siblings come along.',
-          'The Genetic Traits panels, which were always empty, are hidden for now.',
+          'Children inherit genetic traits from their parents, and the Genetic Traits panels show them.',
         ],
       },
       {
@@ -90,7 +90,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Selling a financed car shows the cash you will actually get.',
           'Refinance offers show real terms and keep mortgage insurance where it applies.',
           'Brand deal penalties arrive as a bill instead of as negative income.',
-          "The bank's ad bonus is 2% of your net worth with a $300 minimum, down from $2,000.",
+          "The bank's weekly ad bonus is 0.2% of your net worth, from $300 up to $25,000.",
           'Buying a mining rig follows one set of rules, with no false "warehouse full" message.',
         ],
       },

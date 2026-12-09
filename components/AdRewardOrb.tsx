@@ -54,16 +54,20 @@ const VITALITY_BOOST = 100; // +100 Health / Happiness / Energy (caps them at 10
 
 // ── Tuning ──────────────────────────────────────────────────────────────────
 // Cash reward = a small % of net worth, floored/capped so it's meaningful early
-// and never game-breaking late. The cap must stay proportional to late-game
-// wealth: at $15k a $19M player was offered ~0.08% of their worth per ad and
-// (correctly) never tapped it. $500k keeps the full 1.5% meaningful through
-// ~$33M net worth and still caps ad income for whales.
-const REWARD_PCT = 0.015;
+// and never game-breaking late.
+// 0.3% (was 1.5%) and a $50k cap (was $500k), BAL-1, swarm pass 2, 2026-12-09.
+// One cash orb a game week at 1.5% of net worth is ~78% a year, compounding on
+// top of the bank's weekly bonus: measured on the economy personas (150 weeks,
+// a cash orb every third week plus the weekly bank claim) an AVERAGE janitor
+// ended at $699k against $28k with no ads, 27x his career's salary from ads.
+// At 0.3% the same run ends at $122k. The cap binds from ~$16.7M of worth and
+// stays at or above the bank's AD_CASH_BONUS_MAX.
+const REWARD_PCT = 0.003;
 // $1k floor (owner request): a fresh Age-18 character starts with ~$200, so the
 // early-game offer must be worth a 30s ad - $50 read as an insult and was never
 // tapped. Whales stay bounded by REWARD_MAX exactly as before.
 const REWARD_MIN = 1_000;
-const REWARD_MAX = 500_000;
+const REWARD_MAX = 50_000;
 // Appearance cadence (ms). Randomised within each range.
 // The repeat window was [110s, 210s], which put a pulsing orb over the middle
 // of whatever the player was reading 6-8 times in a 15-minute session - the
@@ -454,7 +458,7 @@ function AdRewardOrb() {
 
   const grant = useCallback(() => {
     if (kind === 'cash') {
-      // GAME-WEEK gate. The orb's reward is 1.5% of net worth and its only
+      // GAME-WEEK gate. The orb's reward was 1.5% of net worth and its only
       // limiter was a wall-clock respawn timer - decoupled from `weeksLived`,
       // so tapping every orb compounded net worth ~1.5% each time and doubled
       // it roughly every 2.2 hours of REAL time, invisible to the tax brackets

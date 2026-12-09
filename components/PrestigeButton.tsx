@@ -6,7 +6,7 @@ import { Crown, Sparkles } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
-import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { fontScale } from '@/utils/scaling';
 
@@ -17,7 +17,7 @@ interface PrestigeButtonProps {
 }
 
 export default function PrestigeButton({ onPress }: PrestigeButtonProps) {
-  const currentNetWorth = useGameSelector((s) => netWorth(s));
+  const currentNetWorth = useGameSelector((s) => prestigeNetWorth(s));
   const prestigeLevel = useGameSelector((s) => s.prestige?.prestigeLevel || 0);
   const reduced = useReducedMotion();
   const pulseAnim = useRef(new Animated.Value(1)).current;

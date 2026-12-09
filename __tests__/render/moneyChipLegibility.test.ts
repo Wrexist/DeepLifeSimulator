@@ -13,6 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { styles as topStatsBarStyles } from '@/components/TopStatsBarStyles';
+import { colors } from '@/lib/config/theme';
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -48,6 +49,7 @@ describe('the HUD money chip stays legible', () => {
     const src = read('components/TopStatsBar.tsx');
     expect(src).toMatch(/styles\.moneyChipCash/);
     const cash = topStatsBarStyles.moneyChipCash as { backgroundColor?: string };
-    expect(cash.backgroundColor).toBe('rgba(30, 41, 59, 0.92)');
+    // VIS2-32: the navy elevated surface (was slate rgba(30, 41, 59, 0.92)).
+    expect(cash.backgroundColor).toBe(colors.dark.surfaceElevated);
   });
 });

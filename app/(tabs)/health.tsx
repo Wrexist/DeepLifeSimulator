@@ -28,6 +28,17 @@ import { useTimerManager } from '@/hooks/useTimerManager';
 import { CRITICAL_VITAL, rhythm, vitalState } from '@/lib/config/hierarchy';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { formatMoney } from '@/utils/moneyFormatting';
+
+/**
+ * VIS2-33: one list showed "$2,000" beside "$12K" because formatMoney
+ * abbreviates above $10K. Prices on this list read in whole dollars up to $1M
+ * (where the abbreviation is the clearer form for every row alike).
+ */
+export function healthListPrice(amount: number): string {
+  if (!Number.isFinite(amount) || Math.abs(amount) >= 1_000_000) return formatMoney(amount);
+  const sign = amount < 0 ? '-' : '';
+  return `${sign}$${Math.round(Math.abs(amount)).toLocaleString('en-US')}`;
+}
 import { scaledHappinessGain } from '@/lib/economy/happinessGain';
 import { getDiseaseTemplate } from '@/lib/diseases/diseaseDefinitions';
 
@@ -263,7 +274,7 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
     const locked = !canPerformActivity(activity);
     const activityEnergy = energyCostOf(activity);
     const lockReason = !canAfford(activityPrice)
-      ? `Need ${formatMoney(activityPrice)}`
+      ? `Need ${healthListPrice(activityPrice)}`
       : activityEnergy > 0 && (gameState.stats?.energy ?? 0) < activityEnergy
         ? `Need ${activityEnergy} energy`
         : undefined;
@@ -283,7 +294,7 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
         accent="vitality"
         title={activity.name}
         description={description}
-        priceLabel={activityPrice > 0 ? formatMoney(activityPrice) : 'Free'}
+        priceLabel={activityPrice > 0 ? healthListPrice(activityPrice) : 'Free'}
         deltas={deltas}
         buttonText={locked ? 'Locked' : t('health.do')}
         onPress={() => handleHealthActivityPress(activity)}
@@ -458,16 +469,16 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
               ...(plan.happinessGain ? [{ stat: 'happiness' as const, delta: plan.happinessGain }] : []),
             ];
             const locked = !plan.active && !canAfford(weeklyCost);
-            const lockReason = locked ? `Need ${formatMoney(weeklyCost)}/wk` : undefined;
+            const lockReason = locked ? `Need ${healthListPrice(weeklyCost)}/wk` : undefined;
             return (
               <HealthCard
                 key={plan.id}
                 accent="diet"
                 title={plan.name}
                 description={plan.active && !canAfford(weeklyCost)
-                  ? `Not enough cash for the next ${formatMoney(weeklyCost)} payment. If still unaffordable when processed, this week's benefits and charge are skipped. The plan stays active.`
+                  ? `Not enough cash for the next ${healthListPrice(weeklyCost)} payment. If still unaffordable when processed, this week's benefits and charge are skipped. The plan stays active.`
                   : `${plan.description}. Charged each week; benefits apply only when the payment can be covered.`}
-                priceLabel={`${formatMoney(weeklyCost)}/wk`}
+                priceLabel={`${healthListPrice(weeklyCost)}/wk`}
                 deltas={deltas}
                 buttonText={plan.active ? 'Stop plan' : t('health.select')}
                 onPress={() => toggleDietPlan(plan.id)}
@@ -480,7 +491,7 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
 
           {activeDietPlan ? (
             <Text style={styles.activeDietFooter}>
-              {t('health.activePlan')} {activeDietPlan.name} · {t('health.weeklyCost')} {formatMoney(activeDietPlan.dailyCost * 7)}/wk
+              {t('health.activePlan')} {activeDietPlan.name} · {t('health.weeklyCost')} {healthListPrice(activeDietPlan.dailyCost * 7)}/wk
             </Text>
           ) : null}
           </CollapsibleSection>

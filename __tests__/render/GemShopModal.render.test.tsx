@@ -1,5 +1,6 @@
 import React from 'react';
 import { act } from 'react-test-renderer';
+import { StyleSheet } from 'react-native';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import GemShopModal from '@/components/GemShopModal';
 import { iapService } from '@/services/IAPService';
@@ -81,6 +82,18 @@ describe('render - GemShopModal (IAP store)', () => {
     // …with a truthful, computed per-gem value line (no fabricated slash price).
     expect(json).toContain('gems / $1');
     unmount();
+  });
+
+  it('keeps the Restore footer thin so it does not eat the SE viewport (VIS2-21)', () => {
+    const { renderer, unmount } = renderWithProviders(<GemShopModal visible onClose={() => {}} />);
+    try {
+      const footer = renderer.root.findAll(n => n.props.testID === 'gem-shop-footer' && typeof n.type === 'string')[0];
+      expect(footer).toBeDefined();
+      const flat = StyleSheet.flatten(footer.props.style) as { paddingTop?: number; paddingBottom?: number; paddingVertical?: number };
+      const vertical = (flat.paddingTop ?? flat.paddingVertical ?? 0) + (flat.paddingBottom ?? flat.paddingVertical ?? 0);
+      // Zero safe-area inset (iPhone SE): the 44pt button is the footer's height.
+      expect(vertical).toBeLessThanOrEqual(8);
+    } finally { unmount(); }
   });
 
   it('mounts when hidden without throwing', () => {

@@ -31,6 +31,7 @@ import {
 } from '@/lib/subscription/deepLifePlus';
 import { getPoliticalWeeklySalary } from '@/lib/economy/passiveIncome';
 import { mindsetEffects } from '@/lib/mindset/effects';
+import { geneticCareerPay } from '@/lib/legacy/genetics';
 
 /**
  * Career ids whose `levels[].salary` is an ANNUAL figure.
@@ -111,6 +112,9 @@ export function careerPayMultiplier(state: GameState): number {
   if (hasDeepLifePlusEntitlement(state?.settings)) mult *= DEEP_LIFE_PLUS_INCOME_MULTIPLIER;
   // The life's Mindset (a Workaholic's 1.10, lib/mindset/effects.ts).
   mult *= mindsetEffects(state).careerPay;
+  // Inherited genes (SOC-5): Business Acumen 1.15, Genius 1.5. Written into
+  // `activeTraits` only at an heir handover, so a founder's factor is 1.
+  mult *= geneticCareerPay(state);
   return Number.isFinite(mult) && mult > 0 ? mult : 1;
 }
 

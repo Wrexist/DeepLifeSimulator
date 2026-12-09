@@ -6124,3 +6124,17 @@ readout agrees - check the tick before trusting "still pays".
   held the lock for 30 minutes.
 - "Refuse seeded items" for an achievement made it unearnable on 8 of 15 paths, because no purchase
   record separates a seeded item from a bought one. Check that a fix leaves the goal reachable.
+
+## 2026-12-09 - swarm pass 2: tests that pin source text break on every guard
+
+- What went wrong: wrapping weekly subsystems in `guardTick(...)` (RACE-5) broke three
+  unrelated suites whose only assertion was a regex over `GameActionsContext.tsx`
+  (`taxDueThisYear: accrueYearlyTax(`, `journal: appendWeekToJournal(`, `spouse: resolveFamilySpouse({`).
+  Nothing about the behaviour changed.
+- Pattern: a reachability check written as a source regex couples to formatting. The determinism
+  guard had the same weakness from the other side: its comment stripper blanked template literals,
+  so `${Math.random()}` inside an id was invisible (RACE-4).
+- Rule: when a source-scan test must exist, allow the known wrappers in the pattern
+  (`(?:guardTick\('\w+', \(\) => )?`) and prefer a behavioural test on the real tick. When a
+  balance change makes a guarded branch unreachable (slippage cap -> no sale below zero), rewrite
+  the test to pin the property, not delete it.

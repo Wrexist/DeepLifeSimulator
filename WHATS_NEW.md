@@ -10,13 +10,13 @@
   character back; grown-up children get an education and career and inherit
   fairly; the death screen shows what the heir receives; a new generation no
   longer jumps the calendar decades; no new generation while a baby is on the
-  way; the heir keeps a surviving spouse and grown siblings; the always-empty
-  Genetic Traits panels are hidden.
+  way; the heir keeps a surviving spouse and grown siblings; children inherit
+  genetic traits, and the Genetic Traits panels show them.
 - **Money and business:** the Travel app charges the Market's passport price;
   research competitions are fair and run every quarter; financed car sales show
   the real cash; refinance shows real terms and keeps mortgage insurance; brand
-  deal penalties arrive as a bill; the bank's ad bonus floor drops from $2,000
-  to $300; buying a mining rig follows one rule set.
+  deal penalties arrive as a bill; the bank's weekly ad bonus is 0.2% of net
+  worth, from $300 up to $25,000; buying a mining rig follows one rule set.
 - **Purchases and saves:** a failed restore says so; Verified Pro carries into
   the next life; real-money banking upgrades carry over to new lives and slots (earlier buyers: Restore Purchases once); pack copy makes no lifetime promises; backups keep Time
   Machine checkpoints.

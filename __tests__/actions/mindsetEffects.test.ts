@@ -119,7 +119,7 @@ describe('the copy is generated from the table', () => {
     expect(lines('frugal')).toBe('Market items and food cost 10% less | Luxury items give 25% less happiness');
     expect(lines('workaholic')).toBe('Career pay +10% | Health wears down 20% faster');
     expect(lines('socialite')).toBe('Calls, hangouts and dates build 25% more bond | Hangouts, dates and gifts cost 25% more');
-    expect(lines('optimist')).toBe('Happiness gains are 15% bigger | Street jobs succeed 5% less often');
+    expect(lines('optimist')).toBe('Happiness wears down 15% slower | Street jobs succeed 5% less often');
     expect(lines('perfectionist')).toBe('Promotions come 15% faster | Happiness wears down 20% faster');
     expect(lines('adventurous')).toBe(
       'Trips cost 15% less | Trips give 25% more happiness | Restless: after 26 weeks without a trip, happiness wears down 25% faster',

@@ -69,7 +69,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { getAppIconAsset } from '@/components/ui/appIconAssets';
+import { getAppIconAsset, getAppIconFallbackTint } from '@/components/ui/appIconAssets';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import { ClaimableBadge } from '@/components/ClaimableBadge';
@@ -273,6 +273,9 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const renderTile = (app: DecoratedApp) => {
     const IconGlyph = app.icon;
     const iconAsset = getAppIconAsset(app.id);
+    // A catalog tint (a brand colour) wins; otherwise the stopgap tile colour
+    // for apps still waiting on painted art (VIS2-20).
+    const fallbackTint = app.tint ?? getAppIconFallbackTint(app.id);
     const name = app.nameKey ? t(app.nameKey) || app.name : app.name;
     return (
       <MotionPressable
@@ -323,15 +326,16 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
               // No PNG yet: the Lucide glyph on a brand-tinted tile when the
               // app declares one (appCatalog.tint), else the neutral chip.
               <View
+                testID={`app-icon-fallback-${app.id}`}
                 style={[
                   styles.appIconFallback,
                   darkMode && styles.appIconFallbackDark,
-                  app.tint ? { backgroundColor: app.tint, borderColor: app.tint } : null,
+                  fallbackTint ? { backgroundColor: fallbackTint, borderColor: fallbackTint } : null,
                 ]}
               >
                 <IconGlyph
                   size={responsiveIconSize.lg}
-                  color={app.tint ? uiPalette.white : darkMode ? uiPalette.secondary : uiPalette.lightSecondary}
+                  color={fallbackTint ? uiPalette.white : darkMode ? uiPalette.secondary : uiPalette.lightSecondary}
                 />
               </View>
             )}

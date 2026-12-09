@@ -5,6 +5,7 @@
 import { Platform, StyleSheet } from 'react-native';
 import { responsivePadding, responsiveFontSize, responsiveSpacing, responsiveBorderRadius, touchTargets, scale, fontScale, isIPad } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
+import { colors } from '@/lib/config/theme';
 
 export const styles = StyleSheet.create({
  container: {
@@ -201,7 +202,9 @@ export const styles = StyleSheet.create({
   * and gems - premium currency, not a decision number - is outline only.
   */
  moneyChipCash: {
- backgroundColor: 'rgba(30, 41, 59, 0.92)',
+ // Navy elevated surface, the app's one neutral family (VIS2-32); this was
+ // slate grey (rgba(30, 41, 59)).
+ backgroundColor: colors.dark.surfaceElevated,
  borderColor: 'rgba(255,255,255,0.14)',
  },
  moneyChipQuiet: {
@@ -316,8 +319,9 @@ export const styles = StyleSheet.create({
  dateOuterNeutral: {
  // No border: the box's height is computed to fit its four lines exactly
  // on a 360pt phone, and a 1pt rim on each side clipped the month's
- // descenders ("Januarv").
- backgroundColor: 'rgba(30, 41, 59, 0.92)',
+ // descenders ("Januarv"). Navy elevated surface like the cash chip, not
+ // slate grey (VIS2-32).
+ backgroundColor: colors.dark.surfaceElevated,
  },
  dateInner: {
  alignItems: 'center',
@@ -325,7 +329,6 @@ export const styles = StyleSheet.create({
  paddingHorizontal: 8,
  paddingVertical: 6,
  borderRadius: responsiveBorderRadius.md,
- backgroundColor: 'rgba(255,255,255,0.15)',
  height: '100%',
  },
  dateHeader: {

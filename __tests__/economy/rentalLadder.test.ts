@@ -59,8 +59,14 @@ describe('the ladder is a decision, not a menu', () => {
       expect(`${tier.id} rent`).toBe(tier.weeklyRent > prev.weeklyRent ? `${tier.id} rent` : 'out of order');
       expect(tier.happiness).toBeGreaterThanOrEqual(prev.happiness);
       expect(tier.energy).toBeGreaterThanOrEqual(prev.energy);
-      expect(tier.health).toBeGreaterThanOrEqual(prev.health);
+      // Strictly: each rung pays more health than the one below (BAL-3).
+      expect(tier.health).toBeGreaterThan(prev.health);
     }
+  });
+
+  it('the bottom rung pays health, so a default-toll worker who rents it is not bleeding by design (BAL-3)', () => {
+    expect(RENTAL_TIERS[0].id).toBe('shared-room');
+    expect(RENTAL_TIERS[0].health).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps the bottom rung reachable on the worst income in the game', () => {

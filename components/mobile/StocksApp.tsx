@@ -329,17 +329,28 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 
   // --- Renderers ----------------------------------------------------------
 
+  /**
+   * VIS2-25: a zero is neutral. A green "0 Advancing" or red "0 Declining"
+   * says good/bad about nothing, and a strip that is ALL zeros only repeats
+   * the empty state under it, so those strips are not mounted at all.
+   */
+  const tintIf = (n: number, tint: string) => (n !== 0 ? tint : undefined);
+  const marketStripEmpty = marketStats.up === 0 && marketStats.down === 0 && marketStats.owned === 0;
+  const portfolioStripEmpty = costBasis === 0 && unrealized === 0 && realizedGains === 0 && totalDividends === 0;
+
   const renderMarket = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
       <EconomyEventBanner context="generic" />
 
-      <StatStrip
-        items={[
-          { label: 'Advancing', value: marketStats.up, tint: accent.success },
-          { label: 'Declining', value: marketStats.down, tint: accent.danger },
-          { label: 'You own', value: marketStats.owned, tint: accent.purple },
-        ]}
-      />
+      {marketStripEmpty ? null : (
+        <StatStrip
+          items={[
+            { label: 'Advancing', value: marketStats.up, tint: tintIf(marketStats.up, accent.success) },
+            { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.danger) },
+            { label: 'You own', value: marketStats.owned, tint: tintIf(marketStats.owned, accent.purple) },
+          ]}
+        />
+      )}
 
       <CollapsibleSection
         id="stocks.sectorRotation"
@@ -500,6 +511,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
         </View>
       )}
 
+      {portfolioStripEmpty ? null : (
       <StatStrip
         items={[
           { label: 'Cost basis', value: formatMoney(costBasis) },
@@ -512,6 +524,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           { label: 'Dividends', value: formatMoney(totalDividends), sub: `${formatMoney(dividendsThisYear)} this year` },
         ]}
       />
+      )}
 
       <View style={{ gap: responsiveSpacing.sm }}>
         <SectionTitle
@@ -580,13 +593,15 @@ function StocksAppInner({ onBack }: StocksAppProps) {
     const closed = orderHistory.filter((o) => o.status === 'cancelled' || o.status === 'expired').length;
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <StatStrip
-          items={[
-            { label: 'Open', value: openOrders.length, tint: accent.purple },
-            { label: 'Filled', value: filled, tint: accent.success },
-            { label: 'Closed', value: closed },
-          ]}
-        />
+        {openOrders.length === 0 && filled === 0 && closed === 0 ? null : (
+          <StatStrip
+            items={[
+              { label: 'Open', value: openOrders.length, tint: tintIf(openOrders.length, accent.purple) },
+              { label: 'Filled', value: filled, tint: tintIf(filled, accent.success) },
+              { label: 'Closed', value: closed },
+            ]}
+          />
+        )}
 
         <View style={{ gap: responsiveSpacing.sm }}>
           <SectionTitle title="Open orders" />

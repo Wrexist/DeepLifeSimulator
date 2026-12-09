@@ -6,6 +6,7 @@
  */
 
 import type { DynastyStats, Heirloom } from '@/contexts/game/types';
+import { fnv1a32, makeLifeRoll, mulberry32 } from '@/utils/seededRoll';
 
 /**
  * Default dynasty stats
@@ -142,27 +143,62 @@ export function getHeirloomBonuses(heirlooms: Heirloom[]): {
   return bonuses;
 }
 
+/** A namespaced, deterministic [0,1) roll for one heirloom decision. */
+export type HeirloomRoll = (key: string) => number;
+
 /**
- * Generate a random heirloom (chance when player dies rich)
+ * The heirloom roll for a life, keyed on the life salt (`lineageId:generation`)
+ * and the week it ended. For a caller that holds the state (`computeInheritance`).
+ */
+export function makeHeirloomRoll(
+  state: { lineageId?: string; generationNumber?: number; weeksLived?: number } | null | undefined,
+): HeirloomRoll {
+  const roll = makeLifeRoll(state, state?.weeksLived ?? 0);
+  return (key: string) => roll(`heirloom:${key}`);
+}
+
+/**
+ * The default roll when the caller passes none: a pure function of the same
+ * arguments `generateHeirloom` already receives, so two calls on the same dying
+ * state always agree.
+ */
+function argumentRoll(playerName: string, playerNetWorth: number, generation: number): HeirloomRoll {
+  const base = `heirloom|${playerName}|${generation}|${Math.round(Number.isFinite(playerNetWorth) ? playerNetWorth : 0)}`;
+  return (key: string) => mulberry32(fnv1a32(`${base}|${key}`))();
+}
+
+/**
+ * Generate an heirloom (chance when player dies rich).
+ *
+ * DETERMINISTIC (2026-12-09 swarm RACE-2). Every decision here - whether one
+ * is found, its rarity, which piece, which bonus, its value and its id - used
+ * an unseeded draw or the wall clock. `computeInheritance` runs once for the death
+ * screen's preview and again in `executePrestige`, so the two drew
+ * independently: in about half of rich deaths the screen showed legacy bonuses
+ * the heir did not get (or hid ones they did), and quitting before choosing the
+ * heir and reloading re-rolled a legendary heirloom (§4.3 save-scum). Every
+ * draw now comes from `roll`, which defaults to a hash of the arguments, so the
+ * preview and the application agree by construction.
  */
 export function generateHeirloom(
   playerName: string,
   playerNetWorth: number,
-  _generation: number
+  generation: number,
+  roll: HeirloomRoll = argumentRoll(playerName, playerNetWorth, generation),
 ): Heirloom | null {
   // Only generate heirloom if wealthy enough
   if (playerNetWorth < 1000000) return null;
   
-  // Random chance based on wealth
+  // Chance based on wealth
   const chance = Math.min(0.5, playerNetWorth / 100000000);
-  if (Math.random() > chance) return null;
+  if (roll('found') > chance) return null;
   
   // Determine rarity
   let rarity: 'common' | 'rare' | 'legendary' = 'common';
   if (playerNetWorth >= 50000000) {
-    rarity = Math.random() > 0.7 ? 'legendary' : 'rare';
+    rarity = roll('rarity') > 0.7 ? 'legendary' : 'rare';
   } else if (playerNetWorth >= 10000000) {
-    rarity = Math.random() > 0.5 ? 'rare' : 'common';
+    rarity = roll('rarity') > 0.5 ? 'rare' : 'common';
   }
   
   // Heirloom templates
@@ -191,22 +227,22 @@ export function generateHeirloom(
   };
   
   const templates = heirloomTemplates[rarity];
-  const template = templates[Math.floor(Math.random() * templates.length)];
+  const template = templates[Math.min(templates.length - 1, Math.floor(roll('template') * templates.length))];
   
   // Generate bonuses based on rarity
   const bonusMultiplier = rarity === 'legendary' ? 3 : rarity === 'rare' ? 2 : 1;
   const bonusTypes = ['incomeBonus', 'reputationBonus', 'happinessBonus', 'learningBonus'];
-  const selectedBonus = bonusTypes[Math.floor(Math.random() * bonusTypes.length)];
+  const selectedBonus = bonusTypes[Math.min(bonusTypes.length - 1, Math.floor(roll('bonus') * bonusTypes.length))];
   
   const bonuses: Heirloom['bonuses'] = {};
   bonuses[selectedBonus as keyof typeof bonuses] = bonusMultiplier * 5;
   
   // Calculate value based on rarity and player wealth
   const baseValue = rarity === 'legendary' ? 1000000 : rarity === 'rare' ? 100000 : 10000;
-  const currentValue = baseValue + Math.floor(Math.random() * baseValue);
+  const currentValue = baseValue + Math.floor(roll('value') * baseValue);
   
   return {
-    id: `heirloom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    id: `heirloom_g${generation}_${Math.floor(roll('id') * 0xffffffff).toString(36)}`,
     name: template.name,
     description: template.description,
     rarity,

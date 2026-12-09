@@ -27,8 +27,6 @@ interface JobCardProps {
   buttonText: string;
   onPress?: () => void;
   accent: JobCardAccent;
-  /** Override only the button color (e.g., red Quit button on a green career card). */
-  buttonAccent?: JobCardAccent;
   locked?: boolean;
   lockReason?: string;
   feedback?: string;
@@ -46,22 +44,15 @@ interface JobCardProps {
  */
 const MAX_VISIBLE_CHIPS = 3;
 
-const ACCENTS: Record<JobCardAccent, { reward: string; button: [string, string, string]; glow: string }> = {
-  street: {
-    reward: uiPalette.blue,
-    button: [uiPalette.blue, '#3B82F6', '#1D4ED8'], // light top → deep bottom for depth
-    glow: '#3B82F6',
-  },
-  career: {
-    reward: '#34D399',
-    button: ['#34D399', '#10B981', '#047857'],
-    glow: '#10B981',
-  },
-  crime: {
-    reward: '#F87171',
-    button: ['#F87171', '#DC2626', '#991B1B'],
-    glow: '#DC2626',
-  },
+/**
+ * Category colour lives on the reward line only. The button is always the
+ * shared primary/tonal CTA (VIS2-7): the per-family button gradients and glows
+ * that used to sit here made green, blue and red "primary" buttons on one board.
+ */
+const ACCENTS: Record<JobCardAccent, { reward: string }> = {
+  street: { reward: uiPalette.blue },
+  career: { reward: '#34D399' },
+  crime: { reward: '#F87171' },
 };
 
 const META_TONE: Record<NonNullable<JobCardMetadata['tone']>, string> = {
@@ -79,7 +70,6 @@ export default function JobCard({
   buttonText,
   onPress,
   accent,
-  buttonAccent,
   locked = false,
   lockReason,
   feedback,
@@ -88,7 +78,6 @@ export default function JobCard({
   emphasis = 'primary',
 }: JobCardProps) {
   const palette = ACCENTS[accent];
-  const buttonPalette = ACCENTS[buttonAccent ?? accent];
   const descLine = locked && lockReason ? lockReason : description;
   const scene = workArtwork(jobId, title, accent === 'career');
   const showArt = !!scene && !locked;
@@ -152,8 +141,6 @@ export default function JobCard({
           label={buttonText}
           onPress={onPress}
           disabled={locked || !onPress}
-          colors={buttonPalette.button}
-          glow={buttonPalette.glow}
           style={styles.buttonSpacing}
           emphasis={emphasis}
         />

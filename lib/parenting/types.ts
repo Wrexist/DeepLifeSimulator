@@ -9,7 +9,7 @@
  *
  * The catalog + pure effect logic live in this module. The nurture stats they
  * raise are read by the existing heir/prestige-child pipeline
- * (childSimulation, childStats, heirGeneration) which prefer them when present.
+ * (childSimulation, childStats, prestigeExecution) which prefer them when present.
  */
 
 /** Age bands (inclusive) that gate which actions are available for a child. */

@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, colors as theme } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, colors as theme, actionColors } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import {
   Modal,
@@ -9,6 +9,7 @@ import {
   ScrollView,
   Share,
   Dimensions,
+  StyleSheet,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -31,6 +32,7 @@ import { defaultPrestigeData, getPrestigeThreshold } from '@/lib/prestige/presti
 import { computeInheritance } from '@/lib/legacy/inheritance';
 import { RIBBONS } from '@/lib/legacy/ribbonSystem';
 import { netWorth as computeNetWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { simulateChildrenToAdulthood } from '@/lib/legacy/childSimulation';
 import { calculateChildInheritance } from '@/lib/prestige/childStats';
 import type { ChildInfo } from '@/contexts/game/types';
@@ -56,6 +58,7 @@ import LifeQualityGauge from '@/components/death/LifeQualityGauge';
 import AlertHost from '@/components/ui/AlertHost';
 import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
+import { countOf } from '@/utils/grammar';
 const LinearGradient = Gradient;
 const { height: windowHeight } = Dimensions.get('window');
 
@@ -890,13 +893,15 @@ function DeathPopup() {
       accessibilityRole="button"
       accessibilityLabel="Start a new life"
     >
-      <LinearGradient colors={['#7C4DFF', '#5B2BE0']} style={styles.buttonGradient}>
+      {/* VIS2-7: the app has one accent. This was a purple gradient; it is the
+          same flat primary fill as every other primary CTA (GradientButton). */}
+      <View style={[styles.buttonGradient, tileStyles.primaryFill]}>
         <Sparkles size={20} color={uiPalette.white} />
         <View>
           <Text style={styles.buttonText}>Start New Life</Text>
           <Text style={styles.buttonSubtext}>A new beginning awaits.</Text>
         </View>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 
@@ -1010,7 +1015,7 @@ function DeathPopup() {
                   <Text style={styles.identityDetails} numberOfLines={1}>
                     <Text style={styles.identityAge}>Age {age}</Text>
                     {'  •  '}
-                    {yearsLived > 0 ? `${yearsLived} yrs` : `${weeksLived} wks`} lived
+                    {yearsLived > 0 ? countOf(yearsLived, 'yr') : countOf(weeksLived, 'wk')} lived
                   </Text>
                 </View>
               </View>
@@ -1201,25 +1206,25 @@ function DeathPopup() {
 
                     {/* Stats Cards */}
                     <View style={styles.statsContainer}>
-                      <View style={styles.statCard}>
-                        <View style={[styles.statIconContainer, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
+                      <View style={[styles.statCard, tileStyles.card]}>
+                        <View style={[styles.statIconContainer, tileStyles.icon, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
                           <DollarSign size={20} color={accent.success} />
                         </View>
-                        <View style={styles.statContent}>
-                          <Text style={styles.statLabel}>Net Worth</Text>
-                          <Text style={styles.statValue}>
+                        <View style={[styles.statContent, tileStyles.content]}>
+                          <Text style={styles.statLabel} numberOfLines={1}>Net Worth</Text>
+                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                             {formatMoney(inheritanceSummary.totalNetWorth)}
                           </Text>
                         </View>
                       </View>
 
-                      <View style={styles.statCard}>
-                        <View style={[styles.statIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
+                      <View style={[styles.statCard, tileStyles.card]}>
+                        <View style={[styles.statIconContainer, tileStyles.icon, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
                           <Crown size={20} color={theme.palette.fitness} />
                         </View>
-                        <View style={styles.statContent}>
-                          <Text style={styles.statLabel}>Generation</Text>
-                          <Text style={styles.statValue}>
+                        <View style={[styles.statContent, tileStyles.content]}>
+                          <Text style={styles.statLabel} numberOfLines={1}>Generation</Text>
+                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                             {gameState.generationNumber || 1}
                           </Text>
                         </View>
@@ -1279,9 +1284,14 @@ function DeathPopup() {
                        * calls the real function. The two screens quoted different
                        * figures for the same decision.
                        */
+                      // LATE-10: measured on the figure `executePrestige` gates and
+                      // pays on (`prestigeNetWorth`), not the estate value, which
+                      // drops family businesses and vaulted items and so hid or
+                      // understated this block.
+                      const prestigeWorth = prestigeNetWorth(gameState);
                       const earnedPoints = calculatePrestigePoints(
                         gameState,
-                        totalNetWorth,
+                        prestigeWorth,
                         gameState.prestige || defaultPrestigeData,
                         'reset',
                       ).total;
@@ -1291,7 +1301,7 @@ function DeathPopup() {
                       // figure is zero - showing the curve's value there
                       // promised points no path could pay.
                       const couldHavePrestiged =
-                        totalNetWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
+                        prestigeWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
                       const canBuySmallInheritance = earnedPoints >= 500;
                       const canBuyStatBoost = earnedPoints >= 1000;
                       const canBuyModestInheritance = earnedPoints >= 2000;
@@ -1793,15 +1803,14 @@ function DeathPopup() {
                       disabled={!canContinueLegacy}
                       activeOpacity={0.8}
                     >
-                      <LinearGradient
-                        colors={!canContinueLegacy ? [uiPalette.muted, uiPalette.lightMuted] : [theme.palette.primary, theme.palette.primaryDark]}
-                        style={styles.buttonGradient}
+                      <View
+                        style={[styles.buttonGradient, !canContinueLegacy ? tileStyles.mutedFill : tileStyles.primaryFill]}
                       >
                         <Crown size={18} color={uiPalette.white} />
                         <Text style={styles.buttonText}>
                           {heirs.length === 0 ? 'No Children Available' : !selectedHeirId ? 'Select a Child First' : 'Continue Legacy'}
                         </Text>
-                      </LinearGradient>
+                      </View>
                     </TouchableOpacity>
 
                     {startNewLifeButton}
@@ -1853,3 +1862,17 @@ export default React.memo(DeathPopup);
 // Far outside the window, so the share card is laid out (and capturable)
 // without ever being visible.
 const offscreenStyle = { position: 'absolute' as const, left: -10000, top: 0 };
+
+/**
+ * VIS2-3: the two summary tiles are half the card wide. With the icon beside
+ * the text, a 375-wide phone left the label ~65px and "Generation" broke as
+ * "Generatio / n" and "$3.42M" as "$3.42 / M". The icon now sits above the
+ * text, the column can shrink (minWidth 0), and each line is one line.
+ */
+const tileStyles = StyleSheet.create({
+  card: { flexDirection: 'column', alignItems: 'flex-start' },
+  icon: { marginRight: 0, marginBottom: scale(8) },
+  content: { alignSelf: 'stretch', minWidth: 0 },
+  primaryFill: { backgroundColor: actionColors.primary },
+  mutedFill: { backgroundColor: uiPalette.muted },
+});

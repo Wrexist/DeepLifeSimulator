@@ -2,6 +2,7 @@ import { uiPalette , animation } from '@/lib/config/theme';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, TextStyle } from 'react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 
 interface AnimatedMoneyProps {
@@ -17,26 +18,13 @@ interface AnimatedMoneyProps {
   emphasizeChange?: boolean;
 }
 
-function formatNumber(num: number): string {
-  const a = Math.floor(Math.abs(num) || 0);
-  const sign = num < 0 ? '-' : '';
-
-  let formatted: string;
-  if (a >= 1_000_000_000_000_000) {
-    formatted = `${Math.floor(a / 1_000_000_000_000_000)}Q`;
-  } else if (a >= 1_000_000_000_000) {
-    formatted = `${Math.floor(a / 1_000_000_000_000)}T`;
-  } else if (a >= 1_000_000_000) {
-    formatted = `${Math.floor(a / 1_000_000_000)}B`;
-  } else if (a >= 1_000_000) {
-    formatted = `${Math.floor(a / 1_000_000)}M`;
-  } else if (a > 10_000) {
-    formatted = `${Math.floor(a / 1_000)}K`;
-  } else {
-    formatted = a.toLocaleString('en-US');
-  }
-
-  return `${sign}${formatted}`;
+/**
+ * VIS2-1: the HUD chip used to floor to the unit ($2,995,000 read "$2M", and
+ * $1,999,999 read "$1M") while every other money display showed "$2.99M".
+ * The chip now uses the one shared formatter so they can never disagree.
+ */
+export function formatAnimatedMoneyValue(num: number): string {
+  return formatMoney(num, false);
 }
 
 /**
@@ -119,7 +107,7 @@ function MoneyText({
       minimumFontScale={0.7}
     >
       {prefix}
-      {formatNumber(value)}
+      {formatAnimatedMoneyValue(value)}
       {suffix}
     </Animated.Text>
   );

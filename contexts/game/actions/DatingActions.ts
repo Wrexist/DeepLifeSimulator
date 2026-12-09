@@ -45,6 +45,8 @@ import { getCommitmentModifiers, recordCommitmentActivity } from '@/lib/commitme
 import { composePost } from './PulseActions';
 import { mindsetEffects, mindsetPrice } from '@/lib/mindset/effects';
 import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
+import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
+import { unownedPropertyRecord } from '@/lib/realEstate/unownedProperty';
 
 const log = logger.scope('DatingActions');
 
@@ -86,31 +88,23 @@ const forcedSaleNetProceeds = (state: GameState, property: RealEstate): number =
       linkedMortgageRemaining(state, property),
   );
 
+/**
+ * The settlement basis: the canonical net worth, floored at 0.
+ *
+ * EDGE-1: this used to be a private re-implementation that counted only cash,
+ * `bankSavings`, stocks, property equity and `company.weeklyIncome * 10`. It
+ * missed crypto (owned, staked, laundered), HYSA/CD deposits, vehicles and
+ * luxury, and subtracted no loan but a property's own mortgage. So moving $1M
+ * of cash into BTC before filing cut the bill from $315,000 to the $5,000
+ * lawyer fee, while a player carrying a $500k personal loan was billed on
+ * $500k of cash they did not net own. `netWorth` is the figure that gates
+ * prestige and the scoreboard; the settlement now reads the same one. Assets
+ * the forced sale below cannot reach (crypto, vehicles, luxury) are paid from
+ * cash and savings first, and any rest becomes the settlement loan.
+ */
 const calculateDivorceNetWorth = (state: GameState): number => {
-  let netWorth = safeNumber(state.stats?.money);
-  netWorth += safeNumber(state.bankSavings);
-
-  if (Array.isArray(state.stocks?.holdings)) {
-    state.stocks.holdings.forEach(holding => {
-      netWorth += safeNumber(holding.shares) * safeNumber(holding.currentPrice);
-    });
-  }
-
-  if (Array.isArray(state.realEstate)) {
-    state.realEstate.forEach(property => {
-      if (!property?.owned) return;
-      // Equity, not gross value: the bank's share of the house is not marital wealth.
-      netWorth += Math.max(0, propertyMarketValue(property) - linkedMortgageRemaining(state, property));
-    });
-  }
-
-  if (Array.isArray(state.companies)) {
-    state.companies.forEach(company => {
-      netWorth += Math.max(0, safeNumber(company.weeklyIncome) * 10);
-    });
-  }
-
-  return Math.max(0, netWorth);
+  const value = canonicalNetWorth(state);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
 };
 
 const calculateForcedStockLiquidity = (state: GameState): number => {
@@ -1179,11 +1173,12 @@ export const fileDivorce = (
           return property;
         }
 
-        const { currentResidence: _ignoredCurrentResidence, ...withoutResidence } = property;
+        // EDGE-2: the same reset `sellProperty` applies, so a re-buy at list
+        // price does not merge rooms, decor, upgrade tier, tenant or a
+        // laundering front back in for free.
+        const { currentResidence: _ignoredCurrentResidence, ...unowned } = unownedPropertyRecord(property);
         return {
-          ...withoutResidence,
-          owned: false,
-          status: 'vacant' as const,
+          ...unowned,
           rent: 0,
           upkeep: 0,
           currentValue: safeNumber(property.price),

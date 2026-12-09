@@ -91,6 +91,7 @@ import {
 import type { ChildInfo, Relationship } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { geneticTraitViews } from '@/lib/legacy/genetics';
 const LinearGradient = Gradient;
 
 const c = colors.dark;
@@ -972,8 +973,26 @@ function FamilyTab({ onClose }: FamilyTabProps) {
 
  {renderParentingSection(child)}
 
- {/* SOC-5 (jury D3): the "Genetic Traits" panel is hidden until genetics is
- wired - nothing writes ChildInfo.geneticTraits, so it could never render. */}
+ {/* SOC-5: genes are stamped at birth (or on the first week after an old
+ save loads). Every line is generated from the effects the game applies. */}
+ {Array.isArray(child.geneticTraits) && (
+ <View style={styles.parentingSection}>
+ <Text style={styles.sectionTitle}>Genetic Traits</Text>
+ {geneticTraitViews(child.geneticTraits).length === 0 ? (
+ <Text style={styles.parentingActionDesc}>No inherited traits.</Text>
+ ) : (
+ <>
+ {geneticTraitViews(child.geneticTraits).map((trait) => (
+ <View key={trait.id} style={styles.geneRow}>
+ <Text style={styles.parentingActionLabel}>{trait.name}</Text>
+ <Text style={styles.parentingActionDesc}>{trait.lines.join(' · ')}</Text>
+ </View>
+ ))}
+ <Text style={styles.parentingActionDesc}>Applies if this child becomes your heir.</Text>
+ </>
+ )}
+ </View>
+ )}
 
  {child.isHeirEligible && (
  <View style={styles.heirBanner}>
@@ -1684,6 +1703,9 @@ const styles = StyleSheet.create({
  borderRadius: scale(12),
  borderWidth: 1,
  borderColor: c.border,
+ },
+ geneRow: {
+ marginBottom: scale(8),
  },
  parentingHeader: {
  flexDirection: 'row',

@@ -6,7 +6,7 @@
  *  2. Effect application: stat rises, caps at 100, cooldown enforced, weekly
  *     cap enforced, affordability (money + energy), purity, money/energy deltas.
  *  3. Raised nurture stats measurably improve the heir / prestige-child outcome
- *     (childSimulation education, childStats starting stats, HeirGenerator preview,
+ *     (childSimulation education, childStats starting stats,
  *     and inheritance via education).
  */
 import type { ChildInfo, GameState } from '@/contexts/game/types';
@@ -27,7 +27,6 @@ import {
 } from '@/lib/parenting';
 import { simulateChildToAge } from '@/lib/legacy/childSimulation';
 import { calculateChildStats, calculateChildInheritance } from '@/lib/prestige/childStats';
-import { HeirGenerator } from '@/lib/legacy/heirGeneration';
 import { createTestGameState, type TestGameStateOverrides } from '@/__tests__/helpers/createTestGameState';
 
 // ── factories ─────────────────────────────────────────────────────────────
@@ -315,27 +314,6 @@ describe('nurture → heir / prestige-child pipeline', () => {
       Object.values(high).forEach(v => {
         if (typeof v === 'number') expect(v).toBeLessThanOrEqual(100);
       });
-    } finally {
-      randomSpy.mockRestore();
-    }
-  });
-
-  it('HeirGenerator: higher nurture yields a stronger heir preview', () => {
-    // 0.99 → no genetic traits inherited, so the nurture-adjusted base is what
-    // we observe (isolates the nurture contribution).
-    const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.99);
-    try {
-      const low = HeirGenerator.generateHeir(
-        makeChild({ id: 'h', age: 18, health: 5, happiness: 5, discipline: 5 }),
-        [], 2, 'lineage', 'parent', undefined, [],
-      );
-      const high = HeirGenerator.generateHeir(
-        makeChild({ id: 'h', age: 18, health: 100, happiness: 100, discipline: 100 }),
-        [], 2, 'lineage', 'parent', undefined, [],
-      );
-      expect(high.startingStats.health).toBeGreaterThan(low.startingStats.health);
-      expect(high.startingStats.happiness).toBeGreaterThan(low.startingStats.happiness);
-      expect(high.startingStats.reputation).toBeGreaterThan(low.startingStats.reputation);
     } finally {
       randomSpy.mockRestore();
     }

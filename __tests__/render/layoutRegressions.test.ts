@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors } from '@/lib/config/theme';
 /**
  * Four layout/consistency defects reported from TestFlight screenshots on
  * 2026-09-04. Each is pinned here because each was invisible to the type
@@ -132,17 +132,18 @@ describe('the seasonal card', () => {
   const indicator = read('components/SeasonalIndicator.tsx');
   const events = read('lib/events/seasonalEvents.ts');
 
-  it('gives the holiday panel a dark-mode surface', () => {
-    expect(indicator).toMatch(/holidaySectionDark:\s*\{/);
-    expect(indicator).toContain('styles.holidaySectionDark');
+  // VIS2-23 moved the modal onto BaseModal and theme tokens, so the panel and
+  // the name follow the theme in both modes instead of carrying a hand-written
+  // dark override each.
+  it('gives the holiday panel a themed surface', () => {
+    expect(indicator).toMatch(/styles\.card, \{ backgroundColor: theme\.surfaceElevated/);
+    expect(indicator).not.toMatch(/backgroundColor: uiPalette\.paper/);
   });
 
   it('never renders the holiday name in the panel colour', () => {
-    const nameDark = indicator.match(/holidayNameDark:\s*\{\s*color:\s*uiPalette\.(\w+)/);
-    const panelDark = indicator.match(/holidaySectionDark:\s*\{\s*backgroundColor:\s*uiPalette\.(\w+)/);
-    expect(nameDark).not.toBeNull();
-    expect(panelDark).not.toBeNull();
-    expect(uiPalette[nameDark![1] as keyof typeof uiPalette]).not.toBe(uiPalette[panelDark![1] as keyof typeof uiPalette]);
+    expect(indicator).toMatch(/styles\.holidayName, \{ color: theme\.text \}/);
+    expect(colors.dark.text).not.toBe(colors.dark.surfaceElevated);
+    expect(colors.light.text).not.toBe(colors.light.surfaceElevated);
   });
 
   it('has an icon for every holiday the calendar can return', () => {

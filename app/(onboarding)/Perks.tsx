@@ -19,6 +19,7 @@ import {
   Platform,
   } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useRouter, useNavigation } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
@@ -34,7 +35,6 @@ import {
   Lock,
   Check,
   Gift,
-  Brain,
   Star,
 } from 'lucide-react-native';
 
@@ -496,77 +496,18 @@ export default function Perks() {
             : 'Optional. A mindset shapes your whole life with one upside and one downside. Skip it if you’re not sure.'}
         </Text>
 
-        {/* Tab Selector */}
-        <View style={styles.tabContainer}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'perks' && styles.tabActive]}
-            accessibilityRole="tab"
-            accessibilityLabel="Perks"
-            accessibilityState={{ selected: activeTab === 'perks' }}
-            onPress={() => { haptic.light(); setActiveTab('perks'); }}
-          >
-            <LinearGradient
-              colors={
-                activeTab === 'perks'
-                  ? ['#3B82F6', '#2563EB']
-                  : ['rgba(30, 41, 59, 0.9)', 'rgba(15, 23, 42, 0.8)']
-              }
-              style={styles.tabGradient}
-            >
-              <Gift
-                size={18}
-                color={activeTab === 'perks' ? uiPalette.white : uiPalette.muted}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === 'perks' && styles.tabTextActive,
-                ]}
-              >
-                Perks
-              </Text>
-              {selected.length > 0 && (
-                <View style={styles.tabBadge}>
-                  <Text style={styles.tabBadgeText}>{selected.length}</Text>
-                </View>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'mindset' && styles.tabActive]}
-            accessibilityRole="tab"
-            accessibilityLabel="Mindset"
-            accessibilityState={{ selected: activeTab === 'mindset' }}
-            onPress={() => { haptic.light(); setActiveTab('mindset'); }}
-          >
-            <LinearGradient
-              colors={
-                activeTab === 'mindset'
-                  ? ['#3B82F6', '#2563EB']
-                  : ['rgba(30, 41, 59, 0.9)', 'rgba(15, 23, 42, 0.8)']
-              }
-              style={styles.tabGradient}
-            >
-              <Brain
-                size={18}
-                color={activeTab === 'mindset' ? uiPalette.white : uiPalette.muted}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === 'mindset' && styles.tabTextActive,
-                ]}
-              >
-                Mindset
-              </Text>
-              {selectedMindset && (
-                <View style={[styles.tabBadge, { backgroundColor: '#8B5CF6' }]}>
-                  <Text style={styles.tabBadgeText}>1</Text>
-                </View>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+        {/* The shared neutral control, as Customize and Scenarios use
+            (VIS2-10). The count that used to sit in a blue/purple badge now
+            rides in the label. */}
+        <SegmentedControl
+          segments={[
+            { key: 'perks', label: selected.length > 0 ? `Perks · ${selected.length}` : 'Perks' },
+            { key: 'mindset', label: selectedMindset ? 'Mindset · 1' : 'Mindset' },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+          style={styles.tabContainer}
+        />
 
         <ScrollView
           style={styles.scrollContainer}
@@ -899,61 +840,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   tabContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: responsivePadding.large,
-    paddingTop: responsiveSpacing.sm,
-    paddingBottom: responsiveSpacing.md,
-    gap: 12,
-  },
-  tab: {
-    flex: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  tabActive: {
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 8px rgba(59, 130, 246,0.3)' } as any,
-      default: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 4,
-  },
-  tabGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 12,
-  },
-  tabText: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '600',
-    color: uiPalette.muted,
-  },
-  tabTextActive: {
-    color: uiPalette.white,
-  },
-  tabBadge: {
-    backgroundColor: '#3B82F6',
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  tabBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: uiPalette.white,
+    marginHorizontal: responsivePadding.large,
+    marginTop: responsiveSpacing.sm,
+    marginBottom: responsiveSpacing.md,
   },
   mindsetCardSelected: {
     borderColor: 'rgba(96, 165, 250, 0.85)',

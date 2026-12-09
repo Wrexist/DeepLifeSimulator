@@ -26,7 +26,7 @@ import {
 // Boot breadcrumbs for crash diagnosis
 import { markBootStage } from '@/lib/utils/bootBreadcrumbs';
 
-import { useSegments, usePathname, Slot } from 'expo-router';
+import { useSegments, usePathname, Slot, router } from 'expo-router';
 import Constants from 'expo-constants';
 import { BUILD_TAG } from '@/lib/config/buildTag';
 
@@ -45,6 +45,7 @@ import { initializeDebugContext, setStateGetter } from '@/src/debug/aiDebugConfi
 import { STATE_VERSION } from '@/contexts/game/initialState';
 import TopStatsBar from '@/components/TopStatsBar';
 import { useFullscreenApp } from '@/utils/fullscreenAppStore';
+import { scale, fontScale } from '@/utils/scaling';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import DeathFallback from '@/components/DeathFallback';
 import OfflineIndicator from '@/components/OfflineIndicator';
@@ -120,6 +121,51 @@ function subscribeEarlyInitError(listener: (error: EarlyError | null) => void): 
   return () => {
     earlyErrorListeners.delete(listener);
   };
+}
+
+// STAB-5: the global handlers below are installed for the whole session, and
+// RootLayout subscribes to `setEarlyError` live (H5). Without a scope, an
+// uncaught error in any onPress or timer 200 weeks into a life unmounted the
+// whole provider tree (losing everything since the last save) and showed
+// "App Initialization Error ... incompatible iOS version". The fatal screen is
+// for BOOT: once the first frame has rendered, a global error is logged and the
+// game stays mounted. Render errors never come through here - those are caught
+// by the error boundaries, which have their own recovery UI.
+let layoutBootComplete = false;
+let reportingGlobalError = false;
+
+function markLayoutBootComplete(): void {
+  layoutBootComplete = true;
+}
+
+function isLayoutBootComplete(): boolean {
+  return layoutBootComplete;
+}
+
+/**
+ * The one door every global capture site goes through. During boot it raises
+ * the fatal screen exactly as before; after boot it only logs. `logToConsole`
+ * is false for the ExceptionsManager path, whose input already came FROM a
+ * console.error - logging it again could feed itself.
+ */
+function reportGlobalError(error: EarlyError, source: string, logToConsole = true): void {
+  if (!layoutBootComplete) {
+    setEarlyError(error);
+    return;
+  }
+  if (!logToConsole || reportingGlobalError) return;
+  reportingGlobalError = true;
+  try {
+    logger.error(`[RootLayout] ${source} after boot; the game stays running`, {
+      message: error.message,
+      isFatal: error.isFatal,
+      stack: error.stack,
+    });
+  } catch {
+    // Logging must never throw out of a global handler.
+  } finally {
+    reportingGlobalError = false;
+  }
 }
 
 // CRITICAL: iOS version detection and module audit
@@ -290,11 +336,11 @@ try {
       try {
         const message = error instanceof Error ? error.message : String(error);
         const stack = error instanceof Error ? error.stack : undefined;
-        setEarlyError({
+        reportGlobalError({
           message: message || 'Unknown initialization error',
           stack: stack ? stack.substring(0, 200) : undefined, // Reduced truncation
           isFatal: !!isFatal,
-        } as EarlyError);
+        } as EarlyError, 'Uncaught JS error');
 
         // Defer ALL heavy operations
         if (__DEV__) {
@@ -342,11 +388,11 @@ setTimeout(async () => {
             const errorData = data as ExceptionManagerData;
             const message = errorData.message || errorData.originalMessage || 'Unknown error';
             const stack = errorData.stack || errorData.originalStack;
-            setEarlyError({
+            reportGlobalError({
               message,
               stack: stack ? stack.substring(0, 500) : undefined,
               isFatal: false,
-            } as EarlyError);
+            } as EarlyError, 'ExceptionsManager.reportException', false);
           }
         } catch {
           // ignore
@@ -358,11 +404,11 @@ setTimeout(async () => {
             const errorData = data as ExceptionManagerData;
             const message = errorData.message || errorData.originalMessage || 'Unknown error';
             const stack = errorData.stack || errorData.originalStack;
-            setEarlyError({
+            reportGlobalError({
               message,
               stack: stack ? stack.substring(0, 500) : undefined,
               isFatal: true,
-            } as EarlyError);
+            } as EarlyError, 'ExceptionsManager.reportFatalException');
           }
         } catch {
           // ignore
@@ -413,31 +459,39 @@ if (typeof global !== 'undefined' && typeof global.Promise !== 'undefined') {
         return true; // Prevent default error handling
       }
 
-      if (!layoutEarlyError) {
-        setEarlyError(
+      // STAB-5: after boot a rejection is logged and nothing else. It is not a
+      // startup failure, so it must neither raise the boot fatal screen nor
+      // count toward the circuit breaker's "Startup Protection" lockout, and it
+      // must not sit in the queue the boot-time crash check reads.
+      const bootPhase = !isLayoutBootComplete();
+      if (!layoutEarlyError || !bootPhase) {
+        reportGlobalError(
           createErrorObject(
             truncateError(errorObj.message || 'Unhandled Promise Rejection'),
             {
               stack: truncateStack(errorObj.stack),
               isFatal: false,
             }
-          )
+          ),
+          'Unhandled promise rejection'
         );
       }
 
       // OPTIMIZATION: Defer circuit breaker call - not critical for error handling
       // Error is already captured in layoutEarlyError, circuit breaker is for crash recovery
-      setTimeout(() => {
-        startupCircuitBreaker.recordFailure('error', errorObj.message).catch(() => {
-          // Ignore circuit breaker errors to prevent cascading failures
-        });
-      }, 0);
+      if (bootPhase) {
+        setTimeout(() => {
+          startupCircuitBreaker.recordFailure('error', errorObj.message).catch(() => {
+            // Ignore circuit breaker errors to prevent cascading failures
+          });
+        }, 0);
+      }
 
       if (__DEV__) {
         console.error('[UNHANDLED PROMISE REJECTION]', reason);
       }
 
-      if (typeof global !== 'undefined') {
+      if (bootPhase && typeof global !== 'undefined') {
         if (typeof global.__errorQueue === 'undefined') {
           global.__errorQueue = [] as QueuedError[];
         }
@@ -617,20 +671,49 @@ const WeddingPopup = lazy(() => import('@/components/WeddingPopup'));
 // surfaced passively in the player card "Health Issues" section instead of as a
 // popup, so it is no longer rendered here.
 
-// R8 diagnostic: a REAL error boundary around the route tree. The functional
-// ExpoRouterErrorBoundary below only surfaces the JS stack (no component names);
-// this class boundary captures errorInfo.componentStack so a production
-// "Element type is invalid: undefined" names the exact component that is missing.
-class SlotRenderBoundary extends Component<
-  { children: React.ReactNode; pathname?: string },
-  { error: Error | null; componentStack: string | null }
-> {
-  state: { error: Error | null; componentStack: string | null } = {
+// The route-tree boundary. It started as the R8 diagnostic for the 2.5.0 launch
+// crash (the functional ExpoRouterErrorBoundary below only surfaces the JS
+// stack; this class captures errorInfo.componentStack, so a production
+// "Element type is invalid: undefined" names the exact missing component).
+// That diagnostic shipped AS the player's screen: "Screen failed to render ...
+// paste it to me" over a raw component stack, with no way out but killing the
+// app, and because it catches before the outer ErrorBoundary, the real
+// recovery UI was unreachable for every route-level render error (STAB-1).
+// It now offers Try Again and Go Home, resets itself when the route changes,
+// and keeps the diagnostic behind a Details disclosure.
+export const SLOT_BOUNDARY_MAX_RETRIES = 3;
+
+interface SlotRenderBoundaryProps {
+  children: React.ReactNode;
+  pathname?: string;
+  /** Injectable for tests; defaults to the router's replace to the main menu. */
+  onGoHome?: () => void;
+}
+
+interface SlotRenderBoundaryState {
+  error: Error | null;
+  componentStack: string | null;
+  showDetails: boolean;
+  retryCount: number;
+}
+
+function goToMainMenu(): void {
+  try {
+    router.replace('/(onboarding)/MainMenu');
+  } catch (navError) {
+    logger.warn('[SlotRenderBoundary] could not navigate to the main menu', { error: navError });
+  }
+}
+
+export class SlotRenderBoundary extends Component<SlotRenderBoundaryProps, SlotRenderBoundaryState> {
+  state: SlotRenderBoundaryState = {
     error: null,
     componentStack: null,
+    showDetails: false,
+    retryCount: 0,
   };
-  static getDerivedStateFromError(error: Error) {
-    return { error, componentStack: null };
+  static getDerivedStateFromError(error: Error): Partial<SlotRenderBoundaryState> {
+    return { error, componentStack: null, showDetails: false };
   }
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     this.setState({ error, componentStack: info?.componentStack ?? null });
@@ -644,18 +727,43 @@ class SlotRenderBoundary extends Component<
       /* ignore */
     }
   }
+  componentDidUpdate(prevProps: SlotRenderBoundaryProps) {
+    // Navigating away (the tab bar is gone with the crashed tree, but a deep
+    // link or Go Home still moves the router) is a fresh screen: clear the
+    // error so the new route gets a chance to render.
+    if (this.state.error && prevProps.pathname !== this.props.pathname) {
+      this.setState({ error: null, componentStack: null, showDetails: false, retryCount: 0 });
+    }
+  }
+  private handleRetry = () => {
+    if (this.state.retryCount >= SLOT_BOUNDARY_MAX_RETRIES) return;
+    this.setState((prev) => ({
+      error: null,
+      componentStack: null,
+      showDetails: false,
+      retryCount: prev.retryCount + 1,
+    }));
+  };
+  private handleGoHome = () => {
+    this.setState({ error: null, componentStack: null, showDetails: false, retryCount: 0 });
+    // After the reset commits, so the route tree is mounted again before the
+    // router moves it (the same order ErrorBoundary.handleGoHome uses).
+    const goHome = this.props.onGoHome ?? goToMainMenu;
+    setTimeout(goHome, 0);
+  };
+  private toggleDetails = () => {
+    this.setState((prev) => ({ showDetails: !prev.showDetails }));
+  };
   render() {
     if (this.state.error) {
+      const retriesLeft = this.state.retryCount < SLOT_BOUNDARY_MAX_RETRIES;
       // Single SELECTABLE block so it can be copied on-device (no clipboard
-      // module is installed): long-press → Select All → Copy. Stamped with the
-      // build number so we can confirm which build is actually installed.
+      // module is installed). Stamped with BUILD_TAG, the hardcoded marker we
+      // control (the native build number is unreadable in SDK 54), so a report
+      // says exactly which code is running.
       const diag = [
-        // BUILD_TAG is a hardcoded marker we control (the native build number is
-        // unreadable: app.config.js hardcodes "99" and Constants.nativeBuildVersion
-        // is undefined in SDK 54). When the user reports this tag we know EXACTLY
-        // which code is running.
         `build: ${BUILD_TAG}`,
-        `Route: ${this.props.pathname || '(unknown)'}`,
+        `Route: ${this.props.pathname || '(none)'}`,
         '',
         `ERROR: ${this.state.error.message}`,
         '',
@@ -665,11 +773,49 @@ class SlotRenderBoundary extends Component<
         <SafeAreaView style={[styles.safeArea, styles.safeAreaFatal]} edges={['top', 'left', 'right', 'bottom']}>
           <ScrollView contentContainerStyle={styles.fatalScrollContainer}>
             <View style={styles.fatalContainer}>
-              <Text style={styles.fatalTitle}>Screen failed to render</Text>
-              <Text style={styles.fatalSubtitle}>Long-press the box → Select All → Copy, then paste it to me.</Text>
-              <View style={styles.fatalErrorBox}>
-                <Text style={styles.fatalStack} selectable>{diag}</Text>
-              </View>
+              <Text style={styles.fatalTitle}>Something went wrong</Text>
+              <Text style={styles.fatalSubtitle}>
+                This screen hit a problem.
+              </Text>
+              <Text style={styles.fatalHint}>
+                {retriesLeft
+                  ? 'Try again, or go back to the main menu.'
+                  : 'This screen keeps failing. Go back to the main menu.'}
+              </Text>
+              {retriesLeft ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.fatalButton}
+                  onPress={this.handleRetry}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.fatalButtonText}>Try Again</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.fatalButton, styles.fatalButtonSecondary]}
+                onPress={this.handleGoHome}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.fatalButtonText}>Go Home</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ expanded: this.state.showDetails }}
+                style={styles.fatalDetailsToggle}
+                onPress={this.toggleDetails}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.fatalDetailsToggleText}>
+                  {this.state.showDetails ? 'Hide details' : 'Details'}
+                </Text>
+              </TouchableOpacity>
+              {this.state.showDetails ? (
+                <View style={styles.fatalErrorBox}>
+                  <Text style={styles.fatalStack} selectable>{diag}</Text>
+                </View>
+              ) : null}
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -849,6 +995,9 @@ export default function RootLayout() {
     // Use requestAnimationFrame to ensure we're after first paint
     requestAnimationFrame(() => {
       markFirstFrameRendered();
+      // STAB-5: from here on a global error is logged, not raised as the boot
+      // fatal screen (see reportGlobalError).
+      markLayoutBootComplete();
       markBootStage('app_ready');
       setIsFirstFrameRendered(true);
 
@@ -1640,6 +1789,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#3B82F6',
     borderRadius: 12,
     alignItems: 'center',
+  },
+  fatalButtonSecondary: {
+    marginTop: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  fatalDetailsToggle: {
+    alignSelf: 'center',
+    paddingVertical: scale(8),
+    paddingHorizontal: scale(16),
+  },
+  fatalDetailsToggleText: {
+    color: uiPalette.muted,
+    fontSize: fontScale(14),
+    textDecorationLine: 'underline',
   },
   fatalButtonDisabled: {
     backgroundColor: '#1e40af',

@@ -373,7 +373,11 @@ export function startJob(
   return {
     ok: true,
     job: {
-      id: `job-${template.id}-${startedWeek}-${Math.floor(Math.random() * 1e6).toString(36)}`,
+      // Deterministic (RACE-3): every stage roll is keyed on this id
+      // (`darkweb.stage:${jobId}:...`), so a Math.random() suffix made a
+      // reloaded save re-roll the same job's stages. Template + week is unique:
+      // the caller allows one job a week and no duplicate active template.
+      id: `job-${template.id}-${startedWeek}`,
       templateId: template.id,
       startedWeek,
       currentStage: 0,

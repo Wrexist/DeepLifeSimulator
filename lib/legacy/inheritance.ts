@@ -3,6 +3,7 @@ import { getEarnedAchievementCount } from '@/lib/progress/earnedAchievements';
 import { Memory, MEMORY_TEMPLATES, generateMemoryId } from './memories';
 import {
   generateHeirloom,
+  makeHeirloomRoll,
   updateHeirloomGenerations,
   updateDynastyOnDeath,
   getHeirloomBonuses,
@@ -238,8 +239,12 @@ export function computeInheritance(state: GameState): InheritanceSummary {
     peakFollowersThisLife,
   );
   
-  // Try to generate a new heirloom if wealthy
-  const newHeirloom = generateHeirloom(ancestorName, totalNetWorth, generation);
+  // Try to generate a new heirloom if wealthy. The roll folds in the life
+  // salt (lineage + generation) and weeksLived, so two lives that die with the
+  // same name, generation and estate do not draw the same heirloom, while the
+  // death-screen preview and the prestige handover (both run on the same dying
+  // state) still agree.
+  const newHeirloom = generateHeirloom(ancestorName, totalNetWorth, generation, makeHeirloomRoll(state));
   
   // Update existing heirlooms (increment generations held)
   let updatedHeirlooms = updateHeirloomGenerations(currentDynastyStats.heirlooms);

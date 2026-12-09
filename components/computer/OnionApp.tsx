@@ -1,4 +1,5 @@
 import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { signedCount } from '@/utils/signedAmount';
 /**
  * OnionApp - Dark Web screen.
  *
@@ -794,7 +795,8 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </PromptRow>
         <PromptRow>
           <Text style={{ color: TERM.muted }}>decay = </Text>
-          <Text style={{ color: TERM.green }}>-{weeklyDecay}</Text>
+          {/* VIS2-26: no "-0" when nothing decays this week. */}
+          <Text style={{ color: weeklyDecay > 0 ? TERM.green : TERM.muted }}>{signedCount(weeklyDecay, 'out').text}</Text>
           <Text style={{ color: TERM.muted }}>{` / wk (opsec Lv${opsecLvl})`}</Text>
         </PromptRow>
       </TerminalPanel>

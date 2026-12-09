@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
 import { countOf } from '@/utils/grammar';
 import React, { useState, useMemo } from 'react';
 import { Platform, View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
@@ -322,22 +322,27 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                 <View style={[styles.headerIcon, { backgroundColor: '#F59E0B20' }]}>
                   <Target size={24} color="#F59E0B" />
                 </View>
-                <View>
-                  <Text style={[styles.title, settings.darkMode && styles.textDark]}>
+                <View style={styles.headerText} testID="commitments-header-text">
+                  <Text style={[styles.title, settings.darkMode && styles.textDark]} numberOfLines={1}>
                     Activity Commitments
                   </Text>
-                  <Text style={[styles.subtitle, settings.darkMode && styles.textDarkSecondary]}>
+                  <Text style={[styles.subtitle, settings.darkMode && styles.textDarkSecondary]} numberOfLines={2}>
                     Focus on specific areas for bonuses
                   </Text>
                 </View>
               </View>
               <TouchableOpacity
                 onPress={onClose}
-                style={[styles.closeButton, minTouchTargetStyle]}
+                style={[
+                  styles.closeButton,
+                  minTouchTargetStyle,
+                  { backgroundColor: settings.darkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)' },
+                ]}
                 hitSlop={hitSlopToMinTarget(scale(24))}
+                testID="commitments-close"
                 {...CLOSE_BUTTON_A11Y}
               >
-                <X size={24} color={settings.darkMode ? uiPalette.white : uiPalette.surface} />
+                <X size={20} color={getThemeColors(settings.darkMode).textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -397,14 +402,21 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                 onPress={handleSave}
                 disabled={!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary)}
               >
-                <LinearGradient
-                  colors={(!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary)) 
-                    ? [uiPalette.muted, uiPalette.lightMuted]
-                    : ['#10B981', '#059669']}
-                  style={styles.saveButtonGradient}
+                {/* One accent: the flat primary fill every lead CTA uses (VIS2-7). */}
+                <View
+                  testID="commitments-save-fill"
+                  style={[
+                    styles.saveButtonGradient,
+                    {
+                      backgroundColor:
+                        (!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary))
+                          ? uiPalette.lightMuted
+                          : actionColors.primary,
+                    },
+                  ]}
                 >
                   <Text style={styles.saveButtonText}>Save Changes</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </View>
           </LinearGradient>
@@ -485,8 +497,20 @@ const styles = StyleSheet.create({
     color: uiPalette.lightMuted,
     marginTop: scale(2),
   },
+  // Same text-column contract as BaseModal's header: flex + minWidth 0 so the
+  // column shrinks instead of running under the close button (VIS2-5).
+  headerText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // BaseModal's round close button, so this sheet matches every other modal.
   closeButton: {
-    padding: scale(8),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: scale(12),
   },
   content: {
     // NOT `flex: 1`. The sheet above is bounded by `maxHeight` only, so its own

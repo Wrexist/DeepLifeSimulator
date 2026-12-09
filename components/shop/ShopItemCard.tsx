@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
@@ -86,7 +86,7 @@ const ACCENT_BUTTON: Record<ShopAccent, [string, string, string]> = {
   perks: ['#F59E0B', '#D97706', '#B45309'], // perks - amber
 };
 
-const DISABLED_GRADIENT: [string, string] = [uiPalette.surface, uiPalette.navy];
+const DISABLED_FILL = uiPalette.surface;
 
 export default function ShopItemCard({
   title,
@@ -108,9 +108,11 @@ export default function ShopItemCard({
 }: ShopItemCardProps) {
   const buttonPalette = ACCENT_BUTTON[accent];
   const buttonDisabled = owned || locked || !onPress;
-  const buttonGradient: [string, string, ...string[]] = buttonDisabled
-    ? [DISABLED_GRADIENT[0], DISABLED_GRADIENT[1]]
-    : [buttonPalette[0], buttonPalette[1], buttonPalette[2]];
+  // One accent: every buy button is the shared flat primary (VIS2-7). The
+  // per-category palette stays on the icon rim and feature dots only - four
+  // saturated gradient fills (green / indigo / violet / amber) each claimed to
+  // be "the" button.
+  const buttonFill = buttonDisabled ? DISABLED_FILL : actionColors.primary;
   const hero = variant === 'hero';
 
   const badgeRow =
@@ -183,15 +185,10 @@ export default function ShopItemCard({
       onPress={onPress}
       style={hero ? styles.heroButtonWrap : styles.buttonWrap}
     >
-      <LinearGradient
-        colors={buttonGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={hero ? styles.heroButton : styles.button}
-      >
+      <View testID="shop-card-cta-fill" style={[hero ? styles.heroButton : styles.button, { backgroundColor: buttonFill }]}>
         {owned ? <Check size={scale(14)} color={uiPalette.white} style={{ marginRight: scale(6) }} /> : null}
         <Text style={[styles.buttonText, buttonDisabled && styles.buttonTextDisabled]}>{buttonText}</Text>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 
@@ -205,16 +202,16 @@ export default function ShopItemCard({
           style={StyleSheet.absoluteFill}
         />
         <BlurViewFallback intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
-        {badgeRow}
         <View style={styles.heroBody}>
           <View style={styles.heroTopRow}>
             <View style={[styles.heroIconWrap, { borderColor: buttonPalette[1] + '66' }]}>{media}</View>
             <View style={styles.heroTitleColumn}>
+              {badgeRow}
               <Text style={styles.heroTitle} numberOfLines={2}>
                 {title}
               </Text>
               {description ? (
-                <Text style={styles.heroDescription} numberOfLines={2}>
+                <Text style={styles.heroDescription} numberOfLines={3}>
                   {description}
                 </Text>
               ) : null}
@@ -234,18 +231,18 @@ export default function ShopItemCard({
     <View style={styles.card}>
       <BlurViewFallback intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
 
-      {badgeRow}
 
       <View style={styles.body}>
         <View style={styles.topRow}>
           <View style={[styles.iconWrap, { borderColor: buttonPalette[1] + '55' }]}>{media}</View>
 
           <View style={styles.titleColumn}>
+            {badgeRow}
             <Text style={styles.title} numberOfLines={2}>
               {title}
             </Text>
             {description ? (
-              <Text style={styles.description} numberOfLines={2}>
+              <Text style={styles.description} numberOfLines={3}>
                 {description}
               </Text>
             ) : null}
@@ -278,13 +275,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: 'rgba(10, 14, 26, 0.7)',
   },
+  // In flow above the title (VIS2-21). It used to float top-right, and the
+  // title column reserved 70-90px of right padding for it on EVERY card, badge
+  // or not, which squeezed the selling copy into a sliver and cut it mid-word.
   badgeRow: {
-    position: 'absolute',
-    top: scale(10),
-    right: scale(12),
     flexDirection: 'row',
-    gap: scale(8),
-    zIndex: 1,
+    flexWrap: 'wrap',
+    gap: scale(6),
+    marginBottom: scale(4),
   },
   badge: {
     flexDirection: 'row',
@@ -315,7 +313,6 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     gap: scale(12),
-    paddingRight: scale(8),
   },
   iconWrap: {
     width: scale(48),
@@ -333,8 +330,8 @@ const styles = StyleSheet.create({
   },
   titleColumn: {
     flex: 1,
+    minWidth: 0,
     paddingTop: scale(2),
-    paddingRight: scale(70), // breathing room for the badges
   },
   title: {
     fontSize: fontScale(15),
@@ -356,7 +353,6 @@ const styles = StyleSheet.create({
   heroTopRow: {
     flexDirection: 'row',
     gap: scale(14),
-    paddingRight: scale(90), // breathing room for the badges
   },
   heroIconWrap: {
     width: scale(64),
@@ -370,6 +366,7 @@ const styles = StyleSheet.create({
   },
   heroTitleColumn: {
     flex: 1,
+    minWidth: 0,
     paddingTop: scale(2),
   },
   heroTitle: {

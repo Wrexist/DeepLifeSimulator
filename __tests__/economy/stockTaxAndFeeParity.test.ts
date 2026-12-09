@@ -1,3 +1,4 @@
+import { MAX_MARGINAL_SLIPPAGE } from '@/lib/markets/orderBook';
 /**
  * ECO2-5 / ECO2-6 (second audit swarm, 2026-10-23): the instant Sell button
  * and a resting order are taxed and charged alike.
@@ -42,8 +43,12 @@ describe('ECO2-5: the market sell honours Tax Strategy', () => {
   });
 });
 
-describe('ECO2-7: a sale whose slippage passes 100% is refused, not charged', () => {
-  it('refuses a $300M one-week sale that would fill below zero, keeping cash and shares', () => {
+describe('ECO2-7: a huge sale can never fill below zero', () => {
+  // LATE-3 (swarm pass 2) capped MARGINAL slippage at MAX_MARGINAL_SLIPPAGE
+  // (25%), so the average can never pass 100% and the old refusal branch is
+  // unreachable. The property it protected still holds: a $300M one-week sale
+  // pays out, never charges, and loses at most the cap to slippage.
+  it('sells a $300M position for between 70% and 100% of gross, never negative', () => {
     const s = createTestGameState({
       stats: { money: 5_000_000 },
       stocks: {
@@ -52,7 +57,11 @@ describe('ECO2-7: a sale whose slippage passes 100% is refused, not charged', ()
         realizedGains: 0,
       },
     });
-    expect(resolveSellStockMarket(s, 'AAPL', 300, 1_000_000)).toBe(s);
+    const next = resolveSellStockMarket(s, 'AAPL', 300, 1_000_000);
+    expect(next).not.toBe(s);
+    const proceeds = next.stats.money - s.stats.money;
+    expect(proceeds).toBeGreaterThan(300_000_000 * (1 - MAX_MARGINAL_SLIPPAGE) - 30_000_000);
+    expect(proceeds).toBeLessThan(300_000_000);
   });
 
   it('still sells an ordinary large position', () => {

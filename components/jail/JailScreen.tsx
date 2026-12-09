@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
 import { initialGameState } from '@/contexts/game/initialState';
-import type { JailActivity } from '@/contexts/game/types';
+import type { GameState, JailActivity } from '@/contexts/game/types';
 import { prisonFoodBase, resolvePrisonFoodPurchase } from '@/lib/economy/foodPurchase';
 import { satietyHint, scaledFoodRestore } from '@/lib/economy/foodSatiety';
 import { computeBailCost } from '@/lib/config/gameConstants';
@@ -57,10 +57,24 @@ export function jailActivityRisk(activity: Pick<JailActivity, 'id' | 'risk'>): s
   return fromCode ?? activity.risk;
 }
 
+/**
+ * EDGE-4: while jailed, a terminal illness's death countdown is paused
+ * (`applyDiseases`, `inJail`) and its cure is on the Health tab, which jail
+ * hides. One plain line says so when the player has such an illness.
+ */
+export function jailIllnessNote(state: Pick<GameState, 'diseases'>): string | null {
+  const diseases = Array.isArray(state.diseases) ? state.diseases : [];
+  const terminal = diseases.some((d) => !!d && typeof d.weeksUntilDeath === 'number');
+  return terminal
+    ? 'The prison infirmary is keeping your illness stable. Treatment is available after release.'
+    : null;
+}
+
 export default function JailScreen({ onClose }: JailScreenProps) {
   const { gameState, performJailActivity, payBail, setGameState, nextWeek } = useGame();
   const { showError } = useError();
   const { jailActivities, jailWeeks, stats, foods, economy } = gameState;
+  const illnessNote = jailIllnessNote(gameState);
   const insets = useSafeAreaInsets();
   const [_selectedActivity, _setSelectedActivity] = useState<string | null>(null);
   const [activityCooldowns, setActivityCooldowns] = useState<Record<string, number>>({});
@@ -361,6 +375,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                   <Text style={styles.statusText}>Bail: {formatMoney(bailCost)}</Text>
                 </View>
               </View>
+              {/* EDGE-4: a terminal illness's countdown is paused while jailed
+                  (applyDiseases, `inJail`), and its cure lives on the Health tab
+                  jail hides. Say so, or the player reads the illness as fatal. */}
+              {illnessNote && <Text style={styles.statusText}>{illnessNote}</Text>}
             </LinearGradient>
           </View>
 

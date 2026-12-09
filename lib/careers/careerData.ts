@@ -492,8 +492,13 @@ export const INITIAL_CAREERS: Career[] = [
             { name: 'Session Musician', salary: 130 },
             { name: 'Band Member', salary: 175 },
             { name: 'Solo Artist', salary: 575, experienceRequired: 40, description: 'Your own name on the poster' },
-            { name: 'Recording Artist', salary: 1090, experienceRequired: 100, description: 'A label, a studio, a record' },
-            { name: 'Rock Star', salary: 2120, experienceRequired: 170, description: 'Arenas, and everyone knows the words' },
+            // L4/L5 were $1,090 / $2,120 (BAL-5, swarm pass 2, 2026-12-09): a free
+            // ladder with no hiring bar paid the same as a $72k software degree at
+            // the same week (POOR START busker $303k vs OPTIMIZER $325k at week
+            // 250). Still the best free ladder, now clearly below a degree career.
+            // Stored by value in saves: v59 re-adopts it (adoptStoredCatalogueValues).
+            { name: 'Recording Artist', salary: 800, experienceRequired: 100, description: 'A label, a studio, a record' },
+            { name: 'Rock Star', salary: 1400, experienceRequired: 170, description: 'Arenas, and everyone knows the words' },
         ],
         level: 0,
         description: 'Make music and perform for audiences',

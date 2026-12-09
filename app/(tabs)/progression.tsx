@@ -203,12 +203,16 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   // Notifications stays despite reading like a duplicate of the tabs-layer
   // ticker: this screen is `SmartNotificationCenter`'s ONLY mount, so removing
   // the tile would orphan the feature rather than de-duplicate it.
-  const tools: { key: string; label: string; icon: React.ComponentType<{ size?: number; color?: string }>; color: string; onPress: () => void; badge?: number }[] = [
-    { key: 'skills', label: 'Life Skills', icon: Brain, color: accent.success, onPress: () => setOpenModal('skillTree') },
-    { key: 'hobbies', label: 'Hobbies', icon: Palette, color: accent.purple, onPress: () => setOpenModal('hobbies') },
-    { key: 'story', label: 'Your Story', icon: BookOpen, color: '#8B5CF6', onPress: () => setOpenModal('story') },
-    { key: 'commit', label: 'Commitments', icon: Target, color: accent.warning, onPress: () => setOpenModal('commitments') },
-    { key: 'notif', label: 'Notifications', icon: Bell, color: accent.info, onPress: () => setOpenModal('notifications') },
+  //
+  // No per-row colour (VIS2-9): each tile used to bring its own tint (green,
+  // purple, violet, amber, blue) - the satellite-accent pattern VIS-8 retired
+  // in Settings. Every chip is the same neutral; the icon shape tells them apart.
+  const tools: { key: string; label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void; badge?: number }[] = [
+    { key: 'skills', label: 'Life Skills', icon: Brain, onPress: () => setOpenModal('skillTree') },
+    { key: 'hobbies', label: 'Hobbies', icon: Palette, onPress: () => setOpenModal('hobbies') },
+    { key: 'story', label: 'Your Story', icon: BookOpen, onPress: () => setOpenModal('story') },
+    { key: 'commit', label: 'Commitments', icon: Target, onPress: () => setOpenModal('commitments') },
+    { key: 'notif', label: 'Notifications', icon: Bell, onPress: () => setOpenModal('notifications') },
   ];
 
   return (
@@ -241,7 +245,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
             </View>
             <View style={styles.profileIdentityText}>
               <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>{playerName}</Text>
-              <Text style={[styles.heroMeta, { color: theme.textSecondary }]}>Generation {gameState.generationNumber ?? 1} | Your look</Text>
+              <Text style={[styles.heroMeta, { color: theme.textSecondary }]}>Generation {gameState.generationNumber ?? 1} · Your look</Text>
             </View>
             <ChevronRight size={scale(16)} color={theme.textMuted} />
           </MotionPressable>
@@ -271,10 +275,10 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           summary={`Age ${Math.floor(gameState.date?.age ?? 18)} · ${countOf(weeksInThisLife(gameState), 'week')}`}
         >
         <View style={styles.statsGrid}>
-          <StatCard theme={theme} icon={TrendingUp} color={accent.info} value={String(Math.floor(gameState.date?.age ?? 18))} label="Age" />
-          <StatCard theme={theme} icon={CalendarDays} color={accent.success} value={String(weeksInThisLife(gameState))} label="Weeks Lived" />
-          <StatCard theme={theme} icon={Star} color={accent.purple} value={String((gameState.relationships || []).length)} label="Relationships" />
-          <StatCard theme={theme} icon={Zap} color={accent.gold} value={String((gameState.items || []).filter(i => i.owned).length)} label="Items Owned" />
+          <StatCard theme={theme} icon={TrendingUp} value={String(Math.floor(gameState.date?.age ?? 18))} label="Age" />
+          <StatCard theme={theme} icon={CalendarDays} value={String(weeksInThisLife(gameState))} label="Weeks Lived" />
+          <StatCard theme={theme} icon={Star} value={String((gameState.relationships || []).length)} label="Relationships" />
+          <StatCard theme={theme} icon={Zap} value={String((gameState.items || []).filter(i => i.owned).length)} label="Items Owned" />
         </View>
         </CollapsibleSection>
 
@@ -361,8 +365,8 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
                   onPress={tool.onPress}
                   style={[styles.toolTile, { backgroundColor: theme.surface, borderColor: theme.border }]}
                 >
-                  <View style={[styles.toolIcon, { backgroundColor: tool.color + '1F' }]}>
-                    <ToolIcon size={scale(16)} color={tool.color} />
+                  <View testID={`tool-chip-${tool.key}`} style={[styles.toolIcon, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
+                    <ToolIcon size={scale(16)} color={theme.textSecondary} />
                     <ClaimableBadge count={tool.badge ?? 0} />
                   </View>
                   <Text style={[styles.toolLabel, { color: theme.text }]} numberOfLines={1}>{tool.label}</Text>
@@ -460,23 +464,29 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   );
 }
 
+/**
+ * A neutral tile with ONE accent. The four tiles used to bring four tints
+ * (blue, green, purple, gold) for four plain counts; the icon shape already
+ * tells them apart, so the chip is neutral and every icon uses the brand
+ * accent.
+ */
+const PROFILE_STAT_ICON_COLOR = accent.info;
+
 function StatCard({
   theme,
   icon: Icon,
-  color,
   value,
   label,
 }: {
   theme: ReturnType<typeof getThemeColors>;
   icon: React.ComponentType<{ size?: number; color?: string }>;
-  color: string;
   value: string;
   label: string;
 }) {
   return (
     <View style={[styles.statCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={[styles.statIcon, { backgroundColor: color + '1F' }]}>
-        <Icon size={scale(16)} color={color} />
+      <View testID="profile-stat-icon-chip" style={[styles.statIcon, { backgroundColor: theme.surfaceInset }]}>
+        <Icon size={scale(16)} color={PROFILE_STAT_ICON_COLOR} />
       </View>
       <Text style={[styles.statValue, { color: theme.text }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</Text>
@@ -663,6 +673,7 @@ const styles = StyleSheet.create({
     width: scale(32),
     height: scale(32),
     borderRadius: layoutRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

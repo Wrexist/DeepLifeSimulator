@@ -63,3 +63,16 @@ export function dailyBonusOfferMode(adsRemoved: boolean): 'perk' | 'ad' | null {
   if (adsRemoved) return 'perk';
   return adsAvailable(false) ? 'ad' : null;
 }
+
+/**
+ * The CTA text an ad-free player sees on a rewarded button (BAL-2). The button
+ * is given its "watch ad" copy by the screen; a player who paid to remove ads
+ * claims directly, so no copy may mention an ad (MON-5). A leading
+ * "Watch ad" / "Watch an ad" becomes the perk label ("Watch ad → cash bonus"
+ * reads "Ad-free perk → cash bonus"); any other label is prefixed with it.
+ */
+export function adFreePerkCtaLabel(label: string): string {
+  const stripped = label.replace(/^\s*watch\s+(an\s+)?ads?\b\s*/i, '');
+  if (stripped === label) return `${AD_FREE_PERK_LABEL}: ${label}`;
+  return stripped.length > 0 ? `${AD_FREE_PERK_LABEL} ${stripped}` : AD_FREE_PERK_LABEL;
+}

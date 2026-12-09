@@ -1,12 +1,15 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useContext, useSyncExternalStore } from 'react';
 import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { CAPITAL_GAINS_TAX_RATE } from '@/lib/economy/taxLedger';
 import { X } from 'lucide-react-native';
-import { Crypto, CryptoOrderSide, CryptoOrderType } from '@/contexts/game/types';
+import { Crypto, CryptoOrderSide, CryptoOrderType, CryptoRegime } from '@/contexts/game/types';
+import { marketFillPrice, askPrice, bidPrice } from '@/lib/crypto/orderBook';
+import { priorWeekVolume } from '@/lib/markets/orderBook';
+import { GameStoreContext, type GameStore } from '@/contexts/game/useGameSelector';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getThemeColors, accent } from '@/lib/config/theme';
@@ -35,6 +38,58 @@ function formatPrice(n: number): string {
   if (n >= 1000) return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
   if (n >= 1) return `$${n.toFixed(2)}`;
   return `$${n.toFixed(4)}`;
+}
+
+/**
+ * This coin's regime (it sets the spread) and the notional already traded in it
+ * this game week (ECO-2), read from the game store when there is one, so the
+ * quote prices the order the way `executeMarketOrder` will. Outside a provider
+ * (isolated render tests) it is the stable regime and no volume.
+ */
+function useStoreValue<T extends string | number>(read: (store: GameStore) => T, fallback: T): T {
+  const store = useContext(GameStoreContext);
+  const subscribe = useCallback((cb: () => void) => (store ? store.subscribe(cb) : () => {}), [store]);
+  const get = useCallback((): T => (store ? read(store) : fallback), [store, read, fallback]);
+  return useSyncExternalStore(subscribe, get, get);
+}
+
+function useCoinBook(coinId: string | null): { regime: CryptoRegime; weekVolume: number } {
+  const readRegime = useCallback(
+    (store: GameStore): CryptoRegime =>
+      (coinId && store.getSnapshot().cryptoMarket?.coinMarkets?.[coinId]?.regime) || 'stable',
+    [coinId],
+  );
+  const readVolume = useCallback((store: GameStore): number => {
+    if (!coinId) return 0;
+    const s = store.getSnapshot();
+    return priorWeekVolume(s.cryptoMarket?.weekVolume, coinId, s.weeksLived);
+  }, [coinId]);
+  return { regime: useStoreValue<CryptoRegime>(readRegime, 'stable'), weekVolume: useStoreValue<number>(readVolume, 0) };
+}
+
+/**
+ * LATE-3: what a MARKET order actually fills at, by the same `marketFillPrice`
+ * the action uses (regime spread + slippage on the week's volume), and the
+ * dollars lost to slippage beyond the spread. The confirm used to show
+ * "at mid, excludes spread + slippage" while a large buy lost most of its value.
+ */
+export function quoteCryptoMarketOrder(
+  side: CryptoOrderSide,
+  amount: number,
+  midPrice: number,
+  regime: CryptoRegime,
+  priorVolumeUSD: number,
+): { fillPrice: number; coins: number; proceedsUSD: number; slippageUSD: number } | null {
+  if (!(amount > 0) || !(midPrice > 0) || !isFinite(amount) || !isFinite(midPrice)) return null;
+  const notional = side === 'buy' ? amount : amount * midPrice;
+  const fillPrice = marketFillPrice(midPrice, side, notional, regime, priorVolumeUSD);
+  if (!(fillPrice > 0) || !isFinite(fillPrice)) return null;
+  if (side === 'buy') {
+    const coins = amount / fillPrice;
+    return { fillPrice, coins, proceedsUSD: 0, slippageUSD: Math.max(0, amount - coins * askPrice(midPrice, regime)) };
+  }
+  const proceedsUSD = amount * fillPrice;
+  return { fillPrice, coins: amount, proceedsUSD, slippageUSD: Math.max(0, amount * bidPrice(midPrice, regime) - proceedsUSD) };
 }
 
 export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0, reservedUnits = 0, darkMode, onClose, onSubmit }: Props) {
@@ -75,8 +130,17 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
   }, [coin, amount, availableCash, availableUnits, side, type, limitPrice, stopPrice]);
 
   const amountUnit = side === 'buy' ? 'USD' : coin?.symbol ?? '';
-  const estimatedCoins = side === 'buy' && midPrice > 0 ? amount / midPrice : 0;
-  const estimatedUSD = side === 'sell' && midPrice > 0 ? amount * midPrice : 0;
+  const book = useCoinBook(coin?.id ?? null);
+  // Market orders fill now, at the real price. Limit/stop fill in a later
+  // week at a price not known yet, so they keep the mid estimate.
+  const quote = type === 'market' ? quoteCryptoMarketOrder(side, amount, midPrice, book.regime, book.weekVolume) : null;
+  const estimatedCoins = side === 'buy' ? (quote ? quote.coins : midPrice > 0 ? amount / midPrice : 0) : 0;
+  const estimatedUSD = side === 'sell' ? (quote ? quote.proceedsUSD : midPrice > 0 ? amount * midPrice : 0) : 0;
+  const priceNote = quote ? `at about ${formatPrice(quote.fillPrice)} each, after spread and slippage` : 'at mid (excludes spread and slippage)';
+  const orderUSD = side === 'buy' ? amount : amount * midPrice;
+  const slippageNote = quote && quote.slippageUSD >= 1 && quote.slippageUSD >= orderUSD * 0.001
+    ? `Large order: about ${formatMoney(quote.slippageUSD)} is lost to slippage. Smaller orders, other coins or next week cost less.`
+    : null;
 
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
@@ -145,12 +209,17 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
 
             {side === 'buy' && estimatedCoins > 0 && (
               <Text style={[styles.estimate, { color: theme.textMuted }]}>
-                ≈ {estimatedCoins.toFixed(6)} {coin?.symbol} at mid (excludes spread + slippage)
+                ≈ {estimatedCoins.toFixed(6)} {coin?.symbol} {priceNote}
               </Text>
             )}
             {side === 'sell' && estimatedUSD > 0 && (
               <Text style={[styles.estimate, { color: theme.textMuted }]}>
-                ≈ {formatPrice(estimatedUSD)} at mid (excludes spread, slippage and up to {Math.round(CAPITAL_GAINS_TAX_RATE * 100)}% tax on any gain)
+                ≈ {formatPrice(estimatedUSD)} {priceNote}. Less up to {Math.round(CAPITAL_GAINS_TAX_RATE * 100)}% tax on any gain.
+              </Text>
+            )}
+            {slippageNote && (
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.warning }]}>
+                {slippageNote}
               </Text>
             )}
             {amountText.trim() !== '' && parseAmount(amountText) === null && (

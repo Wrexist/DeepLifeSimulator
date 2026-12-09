@@ -8,6 +8,7 @@ import { closeCircle, closeCircleHappiness, CLOSE_BOND_HAPPINESS_CAP } from '@/l
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
+import { signedCount } from '@/utils/signedAmount';
 
 interface HappinessBreakdownModalProps {
   visible: boolean;
@@ -200,14 +201,19 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     sections.push({
       title: 'Happiness Income (Next Week)',
       kind: 'income',
-      entries: breakdown.incomes.map((income) => ({
-        label: income.label,
-        valueText: `+${income.value}`,
-        positive: true,
-        icon: income.icon,
-        color: income.color,
-        description: income.description,
-      })),
+      entries: breakdown.incomes.map((income) => {
+        // VIS2-26: "Nobody close yet" is a 0 row; it printed a green "+0".
+        // Zero has no direction: bare "0" in the neutral colour.
+        const signed = signedCount(income.value, 'in');
+        return {
+          label: income.label,
+          valueText: signed.text,
+          positive: signed.isZero ? undefined : true,
+          icon: income.icon,
+          color: income.color,
+          description: income.description,
+        };
+      }),
     });
   }
   if (breakdown.drains.length > 0) {

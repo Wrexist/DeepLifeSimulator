@@ -1,6 +1,6 @@
 import CatalogArt from '@/components/ui/CatalogArt';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
  * VehicleApp - desktop vehicle screen. Car-marketplace DNA.
  *
@@ -339,7 +339,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         }}
         style={[
           styles.btn,
-          { backgroundColor: cash >= DRIVERS_LICENSE.cost ? accent.amber : theme.surfaceElevated },
+          // One accent: the lead CTA uses the shared primary fill (VIS2-7).
+          { backgroundColor: cash >= DRIVERS_LICENSE.cost ? actionColors.primary : theme.surfaceElevated },
           cash >= DRIVERS_LICENSE.cost && getPlatformShadows(5, 0.3, 2, 8),
         ]}
       >
@@ -387,7 +388,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           }}
           style={[
             styles.btn,
-            { backgroundColor: enabled ? accent.amber : theme.surfaceElevated },
+            { backgroundColor: enabled ? actionColors.primary : theme.surfaceElevated },
             enabled && getPlatformShadows(5, 0.3, 2, 8),
           ]}
         >
@@ -878,14 +879,21 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`Buy ${t.name} for ${formatMoney(t.price)}`}
+                // Full opacity always: the disabled "License needed" button already
+                // states the lock. Fading the whole card took the muted 11px copy
+                // to ~0.55 x muted and made every car unreadable (VIS2-19). Only
+                // the artwork dims.
+                testID={`dealer-card-${t.id}`}
                 style={[
                   getGlassCard(darkMode, 6),
                   styles.dealerCard,
-                  { backgroundColor: theme.surface, borderColor: theme.border, opacity: buyable ? 1 : 0.55 },
+                  { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}
               >
                 <View style={[styles.dealerArtStage, { backgroundColor: theme.surfaceElevated }]}>
-                  <CatalogArt family="vehicles" id={t.id} style={{ width: '100%', height: '100%' }} />
+                  <View style={{ width: '100%', height: '100%', opacity: buyable ? 1 : 0.6 }} testID={`dealer-art-${t.id}`}>
+                    <CatalogArt family="vehicles" id={t.id} style={{ width: '100%', height: '100%' }} />
+                  </View>
                   <View style={[styles.dealerTypeBadge, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }]}>
                     <Text style={[styles.dealerTypeText, { color: accent.amber }]}>{t.type}</Text>
                   </View>

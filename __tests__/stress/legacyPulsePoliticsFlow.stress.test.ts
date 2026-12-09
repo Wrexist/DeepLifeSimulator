@@ -15,8 +15,13 @@
  *    forever or saturates at 0/100.
  */
 
-import { HeirGenerator } from '@/lib/legacy/heirGeneration';
-import { GeneticsSystem } from '@/lib/legacy/genetics';
+import {
+  applyGeneticStartingStats,
+  generateRandomTraits,
+  getTraitById,
+  inheritTraits,
+  makeGeneRoll,
+} from '@/lib/legacy/genetics';
 import { FamilyTree, type FamilyMemberNode } from '@/lib/legacy/familyTree';
 import { computeInheritance } from '@/lib/legacy/inheritance';
 import {
@@ -33,85 +38,45 @@ import {
   POLICIES,
 } from '@/lib/politics/policies';
 import { createTestGameState } from '../helpers/createTestGameState';
-import type { GameState, ChildInfo } from '@/contexts/game/types';
-import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 
 // ---------------------------------------------------------------------------
-// Heir generation + family tree
+// Genetics (SOC-5: seeded; the callerless HeirGenerator was deleted)
 // ---------------------------------------------------------------------------
-describe('Heir generation + genetics', () => {
-  const baseChild: ChildInfo = {
-    id: 'child_1',
-    name: 'Jane Doe',
-    type: 'child',
-    relationshipScore: 80,
-    personality: 'happy',
-    gender: 'female',
-    age: 18,
-  };
-
-  it('generateHeir: returns finite startingStats for every key', () => {
-    const r = HeirGenerator.generateHeir(baseChild, [], 1, 'lineage_1', 'parent_1');
-    for (const key of Object.keys(r.startingStats) as (keyof typeof r.startingStats)[]) {
-      const v = r.startingStats[key];
-      expect(typeof v).toBe('number');
-      expect(Number.isFinite(v)).toBe(true);
-    }
-  });
-
-  it('generateHeir: applies age modifiers above ADULTHOOD_AGE', () => {
-    const young = HeirGenerator.generateHeir({ ...baseChild, age: 18 }, [], 1, 'l', 'p');
-    const old = HeirGenerator.generateHeir({ ...baseChild, age: 50 }, [], 1, 'l', 'p');
-    expect(old.startingStats.fitness).toBeGreaterThanOrEqual(young.startingStats.fitness);
-    expect(old.startingStats.reputation).toBeGreaterThanOrEqual(young.startingStats.reputation);
-  });
-
-  it('generateHeir: parents array stores both parent and spouse ids', () => {
-    const r = HeirGenerator.generateHeir(baseChild, [], 1, 'l', 'parent_1', 'spouse_1');
-    expect(r.node.parents).toEqual(['parent_1', 'spouse_1']);
-  });
-
-  it('generateHeir: falls back to unknown_spouse if no spouse provided', () => {
-    const r = HeirGenerator.generateHeir(baseChild, [], 1, 'l', 'parent_1');
-    expect(r.node.parents).toEqual(['parent_1', 'unknown_spouse']);
-  });
-
-  it('generateHeir: 100 random children stay finite + non-negative', () => {
-    for (let i = 0; i < 100; i++) {
-      const r = HeirGenerator.generateHeir(
-        {
-          ...baseChild,
-          id: `child_${i}`,
-          age: 15 + Math.random() * 40,
-          income: Math.random() * 5000,
-        },
-        ['strong_constitution', 'high_iq'],
-        Math.floor(Math.random() * 5),
-        'l', 'p', 'spouse',
+describe('Genetics', () => {
+  it('inheritTraits: no duplicates and never both traits of one group', () => {
+    for (let i = 0; i < 200; i++) {
+      const traits = inheritTraits(
+        ['strong_constitution', 'natural_charisma'],
+        ['weak_immune_system', 'introverted', 'high_iq'],
+        makeGeneRoll(`stress-${i}`),
       );
-      expect(r.startingStats.health).toBeGreaterThanOrEqual(0);
-      expect(r.startingStats.fitness).toBeGreaterThanOrEqual(0);
-      expect(Number.isFinite(r.startingStats.health)).toBe(true);
-      expect(Number.isFinite(r.startingStats.fitness)).toBe(true);
+      expect(new Set(traits).size).toBe(traits.length);
+      const groups = traits.map((id) => getTraitById(id)?.exclusivityGroup).filter(Boolean);
+      expect(new Set(groups).size).toBe(groups.length);
     }
   });
 
-  it('GeneticsSystem.inheritTraits: deterministic structure (no dupes)', () => {
-    for (let i = 0; i < 50; i++) {
-      const traits = GeneticsSystem.inheritTraits(['strong_constitution'], ['high_iq']);
-      expect(new Set(traits).size).toBe(traits.length); // no duplicates
-    }
-  });
-
-  it('GeneticsSystem.applyStatModifiers: undefined trait id is ignored, no crash', () => {
+  it('applyGeneticStartingStats: an unknown trait id is ignored, no crash', () => {
     const base = { health: 50, happiness: 50, energy: 50, fitness: 10, money: 0, reputation: 0, gems: 0 };
-    const r = GeneticsSystem.applyStatModifiers(base, ['nonexistent_trait_id']);
-    expect(r).toEqual(base);
+    expect(applyGeneticStartingStats(base, ['nonexistent_trait_id'])).toEqual(base);
   });
 
-  it('GeneticsSystem.generateRandomTraits: returns array, never throws', () => {
-    for (let i = 0; i < 20; i++) {
-      const t = GeneticsSystem.generateRandomTraits(3);
+  it('applyGeneticStartingStats: stays finite and within 0-100', () => {
+    const base = { health: 95, happiness: 0, energy: 100, fitness: 90, money: 5, reputation: 99, gems: 1 };
+    const r = applyGeneticStartingStats(base, ['strong_constitution', 'athletic_genes', 'natural_charisma', 'genius']);
+    for (const v of Object.values(r)) {
+      expect(Number.isFinite(v)).toBe(true);
+      expect(v).toBeGreaterThanOrEqual(0);
+    }
+    expect(r.health).toBeLessThanOrEqual(100);
+    expect(r.fitness).toBeLessThanOrEqual(100);
+    expect(r.reputation).toBeLessThanOrEqual(100);
+    expect(r.money).toBe(5);
+  });
+
+  it('generateRandomTraits: returns a deduped array, never throws', () => {
+    for (let i = 0; i < 50; i++) {
+      const t = generateRandomTraits(makeGeneRoll(`g-${i}`), 3);
       expect(Array.isArray(t)).toBe(true);
       expect(new Set(t).size).toBe(t.length);
     }

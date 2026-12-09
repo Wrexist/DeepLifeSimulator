@@ -28,7 +28,10 @@ it('retains perk and mindset choices when the Perks screen remounts and clears t
   expect(draft.state.mindset).toBe('frugal');
   act(() => remount());
   expect(control('Astute Planner, Epic perk').props.accessibilityState.selected).toBe(true);
-  act(() => control('Mindset').props.onPress());
+  // The segment labels carry the pick count (VIS2-10), so a retained choice
+  // reads back as 'Perks · 1' / 'Mindset · 1' after the remount.
+  expect(control('Perks · 1')).toBeDefined();
+  act(() => control('Mindset · 1').props.onPress());
   expect(control('Frugal, Personality mindset').props.accessibilityState.selected).toBe(true);
   act(() => control('Frugal, Personality mindset').props.onPress());
   expect(draft.state.mindset).toBeNull();

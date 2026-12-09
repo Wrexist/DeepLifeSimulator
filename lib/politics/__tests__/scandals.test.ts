@@ -172,4 +172,22 @@ describe('createScandal', () => {
     expect(s.weeksRemaining).toBeGreaterThan(0);
     expect(s.headline.length).toBeGreaterThan(5);
   });
+
+  // RACE-1: the id is minted on the weekly tick and saved, so it must be a
+  // function of the input, not of Math.random().
+  it('mints the same id for the same input whatever Math.random returns', () => {
+    const input = { darkWebHeat: 50, currentWeek: 812, rolls: { severity: 0.2, category: 0.7, headline: 0.31 } };
+    const spy = jest.spyOn(Math, 'random');
+    try {
+      spy.mockReturnValue(0.11);
+      const a = createScandal(input);
+      spy.mockReturnValue(0.97);
+      const b = createScandal(input);
+      expect(a.id).toBe(b.id);
+      expect(a).toEqual(b);
+      expect(a.id.startsWith('scandal-812-')).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

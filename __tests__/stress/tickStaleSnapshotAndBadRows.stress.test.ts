@@ -111,7 +111,7 @@ describe('TICK-A2 - the challenge snapshot carries this tick\'s changes', () => 
     expect(calls.length).toBe(2);
     const i = SRC.indexOf('const evalState = {');
     expect(SRC.slice(i, SRC.indexOf('} as typeof prevState;', i)))
-      .toMatch(/spouse: resolveFamilySpouse\(\{/);
+      .toMatch(/spouse: (?:guardTick\('\w+', \(\) => )?resolveFamilySpouse\(\{/);
   });
 
   it('the remaining staleness is documented, not silent (the control)', () => {

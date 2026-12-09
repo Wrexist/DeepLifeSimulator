@@ -150,6 +150,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   }, [gameState]);
 
   const maxWeekly = useMemo(() => Math.max(...revenueSeries, 1), [revenueSeries]);
+  const brandPeak = Math.max(lifetime?.peakBrandScore ?? 0, totals.brand);
 
   const handleTilePress = useCallback((id: string) => {
     hustleHaptics.tap();
@@ -224,8 +225,11 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
         <StatStrip
           items={[
             { label: 'Employees', value: totals.employees },
-            { label: 'Market share', value: `${totals.share}%`, tint: HUSTLE_COLORS.accentSecondary },
-            { label: 'Brand', value: totals.brand, sub: lifetime ? `peak ${lifetime.peakBrandScore}` : undefined },
+            // VIS2-25: a zero is neutral, and a "peak" lower than the live
+            // value (lifetime stats start at 0 while a new brand starts at 50)
+            // is never shown: the peak line appears only once it is above it.
+            { label: 'Market share', value: `${totals.share}%`, tint: totals.share > 0 ? HUSTLE_COLORS.accentSecondary : undefined },
+            { label: 'Brand', value: totals.brand, sub: brandPeak > totals.brand ? `peak ${brandPeak}` : undefined },
           ]}
           style={styles.strip}
         />
@@ -261,7 +265,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
             ))}
           </>
         ) : (
-          <MilestonesView theme={theme} isDark={isDark} lifetime={lifetime} />
+          <MilestonesView theme={theme} isDark={isDark} lifetime={lifetime} currentBrand={totals.brand} currentShare={totals.share} />
         )}
       </ScrollView>
     </View>
@@ -269,7 +273,19 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
 }
 
 /** Lifetime records - surfaces hustleApp.lifetimeStats (unused by the old UI). */
-function MilestonesView({ theme, isDark, lifetime }: { theme: any; isDark: boolean; lifetime: any }) {
+function MilestonesView({
+  theme,
+  isDark,
+  lifetime,
+  currentBrand,
+  currentShare,
+}: {
+  theme: any;
+  isDark: boolean;
+  lifetime: any;
+  currentBrand: number;
+  currentShare: number;
+}) {
   const stats: { icon: any; label: string; value: number; color: string }[] = [
     { icon: Building2, label: 'Founded', value: lifetime?.totalCompaniesFounded ?? 0, color: HUSTLE_COLORS.accent },
     { icon: DollarSign, label: 'Sold', value: lifetime?.totalCompaniesSold ?? 0, color: HUSTLE_COLORS.success },
@@ -280,10 +296,15 @@ function MilestonesView({ theme, isDark, lifetime }: { theme: any; isDark: boole
     { icon: UserPlus, label: 'Key hires', value: lifetime?.totalNamedHires ?? 0, color: HUSTLE_COLORS.accent },
     { icon: UserMinus, label: 'Fires', value: lifetime?.totalFires ?? 0, color: HUSTLE_COLORS.danger },
   ];
+  // A record can never sit below today's value, and a record that is still 0
+  // (no IPO yet, so no share price) is not a record: it is left out (VIS2-25).
+  const peakBrand = Math.max(lifetime?.peakBrandScore ?? 0, currentBrand);
+  const peakShare = Math.max(lifetime?.peakMarketShare ?? 0, currentShare);
+  const peakPrice = lifetime?.peakSharePrice ?? 0;
   const records: { label: string; value: string }[] = [
-    { label: 'Peak brand', value: String(lifetime?.peakBrandScore ?? 0) },
-    { label: 'Peak market share', value: `${(lifetime?.peakMarketShare ?? 0).toFixed(1)}%` },
-    { label: 'Peak share price', value: `$${(lifetime?.peakSharePrice ?? 0).toFixed(2)}` },
+    ...(peakBrand > 0 ? [{ label: 'Peak brand', value: String(peakBrand) }] : []),
+    ...(peakShare > 0 ? [{ label: 'Peak market share', value: `${peakShare.toFixed(1)}%` }] : []),
+    ...(peakPrice > 0 ? [{ label: 'Peak share price', value: `$${peakPrice.toFixed(2)}` }] : []),
   ];
   return (
     <>
@@ -291,14 +312,17 @@ function MilestonesView({ theme, isDark, lifetime }: { theme: any; isDark: boole
       <View style={styles.milestoneGrid}>
         {stats.map((s) => {
           const Icon = s.icon;
+          // A zero total gets a neutral bubble: a red "0 Fires" or a green
+          // "0 Sold" says good or bad about nothing (VIS2-25).
+          const tone = s.value > 0 ? s.color : theme.textMuted;
           return (
             <View
               key={s.label}
               style={[getGlassCard(isDark, 6), styles.milestoneCard, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}
             >
               <View style={styles.milestoneIconRow}>
-                <View style={[styles.milestoneBubble, { backgroundColor: withAlpha(s.color, 0.15), borderColor: withAlpha(s.color, 0.3) }]}>
-                  <Icon size={fontScale(14)} color={s.color} strokeWidth={2.4} />
+                <View style={[styles.milestoneBubble, { backgroundColor: withAlpha(tone, 0.15), borderColor: withAlpha(tone, 0.3) }]}>
+                  <Icon size={fontScale(14)} color={tone} strokeWidth={2.4} />
                 </View>
                 <Text style={[styles.milestoneLabel, { color: theme.textSecondary }]} numberOfLines={2}>{s.label}</Text>
               </View>
@@ -308,6 +332,7 @@ function MilestonesView({ theme, isDark, lifetime }: { theme: any; isDark: boole
         })}
       </View>
 
+      {records.length > 0 ? (<>
       <SectionTitle title="Records" />
       <View style={[getGlassCard(isDark, 6), styles.recordsCard, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
         {records.map((r, i) => (
@@ -320,6 +345,7 @@ function MilestonesView({ theme, isDark, lifetime }: { theme: any; isDark: boole
           </View>
         ))}
       </View>
+      </>) : null}
     </>
   );
 }
