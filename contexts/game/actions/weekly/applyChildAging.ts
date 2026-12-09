@@ -12,22 +12,64 @@
  *     though it isn't being modified here — this preserves the inline
  *     behavior of opportunistically clamping any drifted score.
  *
+ * SOC-1: when the optional `parentState` is passed, a child who is an adult
+ * after this week's aging and has no settled education/career gets one here,
+ * once, from the same deterministic coming-of-age rolls the heir simulation
+ * uses (`settleAdultOutcome`). The nurture stats that bias those rolls live on
+ * the `family.children` record, not on the relationship, so they are read
+ * from there.
+ *
  * Pure function. No ctx. No side effects.
  *
  * Returns a NEW Relationship object (spread, never mutates input).
  */
 
-import type { ChildInfo, Relationship } from '@/contexts/game/types';
-import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+import type { ChildInfo, GameState, Relationship } from '@/contexts/game/types';
+import { ADULTHOOD_AGE, WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { clampRelationshipScore } from '@/utils/stateValidation';
 import { applyGrandchildWeek } from '@/lib/parenting/grandchildren';
+import { hasSettledAdultOutcome, settleAdultOutcome } from '@/lib/legacy/childSimulation';
 
-export function applyChildAging(rel: Relationship, weeksLived?: number, lifeSaltKey?: string): Relationship {
-  const aged: Relationship = {
+/**
+ * SOC-1: settle the coming-of-age outcome of a child who is now an adult.
+ * Returns `aged` itself when there is nothing to settle.
+ */
+function settleComingOfAge(aged: Relationship, parentState: GameState | undefined): Relationship {
+  if (!parentState || Math.floor(aged.age || 0) < ADULTHOOD_AGE) return aged;
+  const agedChild = aged as ChildInfo;
+  if (hasSettledAdultOutcome(agedChild) && agedChild.isHeirEligible) return aged;
+  const familyChild = (parentState.family?.children || []).find((c) => !!c && c.id === aged.id);
+  // The relationship's own fields win (age, score); nurture and any outcome
+  // already recorded come from the family record.
+  const child: ChildInfo = {
+    ...familyChild,
+    ...agedChild,
+    educationLevel: agedChild.educationLevel ?? familyChild?.educationLevel,
+    careerPath: agedChild.careerPath ?? familyChild?.careerPath,
+    jobTier: agedChild.jobTier ?? familyChild?.jobTier,
+  };
+  const settled = settleAdultOutcome(child, parentState);
+  const result: ChildInfo = {
+    ...agedChild,
+    educationLevel: settled.educationLevel,
+    careerPath: settled.careerPath,
+    jobTier: settled.jobTier,
+    isHeirEligible: true,
+  };
+  return result;
+}
+
+export function applyChildAging(
+  rel: Relationship,
+  weeksLived?: number,
+  lifeSaltKey?: string,
+  parentState?: GameState,
+): Relationship {
+  const aged: Relationship = settleComingOfAge({
     ...rel,
     age: (rel.age || 0) + (1 / WEEKS_PER_YEAR),
     relationshipScore: clampRelationshipScore(rel.relationshipScore),
-  };
+  }, parentState);
 
   // Grandchild births are evaluated in THIS pass rather than a loop of their
   // own: the tick already walks every child once, and the perf audit tracks

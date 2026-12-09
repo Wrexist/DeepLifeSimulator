@@ -46,6 +46,7 @@ import { STATE_VERSION } from '@/contexts/game/initialState';
 import TopStatsBar from '@/components/TopStatsBar';
 import { useFullscreenApp } from '@/utils/fullscreenAppStore';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import DeathFallback from '@/components/DeathFallback';
 import OfflineIndicator from '@/components/OfflineIndicator';
 // Keep always-rendered components as eager imports to reduce bundler memory pressure
 import AchievementToast from '@/components/anim/AchievementToast';
@@ -1414,11 +1415,22 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
   // P0-14: per-popup auto-dismiss handler. When a lazy modal fails to mount
   // (chunk-load failure, render error), clear its show flag so the game can
   // continue instead of freezing on an invisible popup.
-  const dismissPopupOnError = (flag: 'showDeathPopup' | 'showZeroStatPopup' | 'showWeddingPopup' | 'showSicknessModal') =>
+  // TICK-2: NOT for the death popup. `showDeathPopup` is the tick's only death
+  // gate, so clearing it on a render error revived the character for free.
+  const dismissPopupOnError = (flag: 'showZeroStatPopup' | 'showWeddingPopup' | 'showSicknessModal') =>
     (error: Error) => {
       logger.error(`[StatusBarWrapper] ${flag} popup failed to render - auto-dismissing:`, { error: error?.message });
       setGameState(prev => ({ ...prev, [flag]: false }));
     };
+
+  // TICK-2: a death screen that fails to render keeps the death. The boundary
+  // shows the eager, maths-free DeathFallback instead; "Try Again" remounts the
+  // real screen by bumping the boundary key.
+  const [deathBoundaryKey, setDeathBoundaryKey] = useState(0);
+  const logDeathPopupError = (error: Error) => {
+    logger.error('[StatusBarWrapper] DeathPopup failed to render - showing fallback:', { error: error?.message });
+  };
+  const deathFallback = <DeathFallback onRetry={() => setDeathBoundaryKey((k) => k + 1)} />;
 
   // CRITICAL FIX: Always use StatusBarFallback - do NOT dynamically load StatusBar
   // Dynamic loading causes React Hook violations because StatusBar uses hooks internally
@@ -1478,7 +1490,7 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
           behind route/onboarding state while the block still applied
           elsewhere was a soft lock with nothing on screen to clear it. */}
       {showDeathPopup && (
-        <ErrorBoundary fallback={null} onError={dismissPopupOnError('showDeathPopup')}>
+        <ErrorBoundary key={deathBoundaryKey} fallback={deathFallback} onError={logDeathPopupError}>
           <Suspense fallback={null}>
             <DeathPopup />
           </Suspense>

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { GameState, ChildInfo } from './types';
+import { GameState } from './types';
 import { logger } from '@/utils/logger';
-import { simulateChildToAge } from '@/lib/legacy/childSimulation';
+import { settleAdultOutcome } from '@/lib/legacy/childSimulation';
 import { safeSetItem } from '@/utils/safeStorage';
 import { REVIVE_GEM_COST } from '@/lib/config/gameConstants';
 import { ratchetWealthPeak } from '@/lib/progress/wealthRatchet';
@@ -13,7 +13,11 @@ interface GameStateContextType {
   updateGameState: React.Dispatch<React.SetStateAction<GameState>>;
   currentSlot: number;
   setCurrentSlot: (slot: number) => void;
-  startNewLifeFromLegacy: (childId: string) => void;
+  /**
+   * Hand the life to the chosen heir. Returns false - and changes nothing, the
+   * death screen stays up - when the transition cannot be built (SAVE-4).
+   */
+  startNewLifeFromLegacy: (childId: string, options?: { mindsetId?: string | null }) => boolean;
   reviveCharacter: () => void;
   /** Spend a banked Revival Pack (MON-5). No-op unless dead AND one is banked. */
   reviveWithPack: () => void;
@@ -149,36 +153,65 @@ export function GameStateProvider({
   const updateGameState = wrappedSetGameState;
 
   // Start new life from legacy (continue as child)
-  // Uses functional update to avoid stale state closures
-  const startNewLifeFromLegacy = useCallback((childId: string) => {
-    wrappedSetGameState(prev => {
+  //
+  // SAVE-4: the heir transition and the death-screen clear are ONE state
+  // change. They used to be three updaters: this one caught every error and
+  // returned the dead parent unchanged, then the death screen's own updaters
+  // cleared `showDeathPopup`/`deathReason` on that same parent and saved it - a
+  // free revive. Now the clear (and the inherited mindset) ride only on a
+  // successfully built heir, and the caller learns the outcome synchronously:
+  // the build is done first against the latest committed state, outside any
+  // updater (CLAUDE.md 4.1), and that result is what gets committed.
+  const startNewLifeFromLegacy = useCallback((childId: string, options?: { mindsetId?: string | null }) => {
+    const mindsetId = options?.mindsetId ?? null;
+    const buildHeirState = (prev: GameState): GameState | null => {
       try {
-        const children = prev.family?.children || [];
-        const selectedChild = children.find(c => c.id === childId) as ChildInfo | undefined;
+        const family = prev.family;
+        const children = family?.children || [];
+        const selectedChild = children.find(c => !!c && c.id === childId);
 
-        if (!selectedChild) {
+        if (!family || !selectedChild) {
           logger.error('[startNewLifeFromLegacy] Child not found:', childId);
-          return prev;
+          return null;
         }
 
-        // Simulate child to age 18 if they're younger
-        let childForLegacy = selectedChild;
-        if ((selectedChild.age || 0) < 18) {
-          childForLegacy = simulateChildToAge(selectedChild, prev, 18);
-          logger.info(`[startNewLifeFromLegacy] Simulated child ${childForLegacy.name} to age 18`);
-        }
+        // SOC-1: an adult child whose education/career was never settled (an
+        // older save, or one who came of age before the tick settled it) gets
+        // the same coming-of-age rolls a minor sibling gets, so both inherit
+        // alike. A minor is simulated inside `continueAsChild`.
+        const settledChild = settleAdultOutcome(selectedChild, prev);
+        const source: GameState = settledChild === selectedChild
+          ? prev
+          : { ...prev, family: { ...family, children: children.map(c => (c === selectedChild ? settledChild : c)) } };
 
         // Continue as child WITHOUT prestiging (only increment generation)
         const { continueAsChild } = require('@/lib/prestige/prestigeExecution');
-        const newGameState = continueAsChild(prev, childId);
+        const newGameState: GameState = continueAsChild(source, childId);
 
-        logger.info(`[startNewLifeFromLegacy] Started new life as child: ${childForLegacy.name}`);
-        return newGameState;
+        logger.info(`[startNewLifeFromLegacy] Started new life as child: ${settledChild.name}`);
+        return {
+          ...newGameState,
+          ...(mindsetId ? { mindset: { activeTraitId: mindsetId, traits: [mindsetId] } } : {}),
+          showDeathPopup: false,
+          deathReason: undefined,
+        };
       } catch (error) {
         logger.error('[startNewLifeFromLegacy] Error:', error);
-        return prev;
+        return null;
       }
+    };
+
+    const snapshot = mirrorRef.current?.state;
+    if (!snapshot) return false;
+    const built = buildHeirState(snapshot);
+    if (!built) return false;
+    wrappedSetGameState(prev => {
+      if (prev === snapshot) return built;
+      // Something committed in between: rebuild from what React holds. A
+      // failure there leaves the (still dead) life exactly as it is.
+      return buildHeirState(prev) ?? prev;
     });
+    return true;
   }, [wrappedSetGameState]);
 
   // Revive character

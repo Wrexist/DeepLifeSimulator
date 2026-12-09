@@ -33,6 +33,8 @@ import { computeInheritance } from '@/lib/legacy/inheritance';
 import { RIBBONS } from '@/lib/legacy/ribbonSystem';
 import { netWorth as computeNetWorth } from '@/lib/progress/achievements';
 import { simulateChildrenToAdulthood } from '@/lib/legacy/childSimulation';
+import { calculateChildInheritance } from '@/lib/prestige/childStats';
+import type { ChildInfo } from '@/contexts/game/types';
 import { MINDSET_TRAITS, MindsetId } from '@/lib/mindset/config';
 import { logger } from '@/utils/logger';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -105,23 +107,33 @@ function DeathPopup() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
 
-  // P1-6: depend on specific fields rather than the whole gameState object -
-  // computeInheritance walks money + bank + properties + stocks, so the
-  // recompute is expensive and we don't want it firing on every unrelated save.
-  const inheritanceSummary = useMemo(() => {
-    return computeInheritance(gameState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    gameState.stats?.money,
-    gameState.bankSavings,
-    gameState.realEstate,
-    gameState.stocks?.holdings,
-    gameState.loans,
-  ]);
+  // `computeInheritance` values the estate through the canonical `netWorth`,
+  // which reads far more than cash, bank, property, stocks and loans (companies,
+  // crypto, vehicles, luxury items, bank accounts...). The narrow dependency
+  // list it had (P1-6) let the figure go stale when any of those changed, and
+  // the death screen's state barely moves while it is up, so it keys on the
+  // whole state (SOC-4).
+  const inheritanceSummary = useMemo(() => computeInheritance(gameState), [gameState]);
+
+  // SOC-4: what the heir is actually paid, stated next to the estate, from the
+  // same `calculateChildInheritance` the transition uses - so the copy follows
+  // the rate if it ever changes. Probed far above its low-estate cap.
+  const heirShare = useMemo(() => {
+    const probe = 1_000_000_000;
+    const pct = (amount: number) => Math.round((amount / probe) * 100);
+    return {
+      base: pct(calculateChildInheritance(probe)),
+      max: pct(calculateChildInheritance(probe, { educationLevel: 'specialized', careerPath: 'professional' } as ChildInfo)),
+    };
+  }, []);
+  const familyBusinessCount = inheritanceSummary.familyBusinessIds.length;
 
   const heirs = useMemo(() => {
     if (!gameState.family?.children || gameState.family.children.length === 0) return [];
 
+    // SOC-1: minors are simulated to 18 and adults whose outcome was never
+    // settled are settled with the same rolls, so the preview matches the
+    // transition for both.
     const simulatedChildren = simulateChildrenToAdulthood(gameState.family.children, gameState);
 
     return simulatedChildren.map((child: any) => {
@@ -135,26 +147,8 @@ function DeathPopup() {
         []
       );
 
-      const childInheritance = (() => {
-        const totalNetWorth = inheritanceSummary.totalNetWorth;
-        const baseInheritance = Math.floor(totalNetWorth * 0.1);
-
-        let educationMultiplier = 1.0;
-        if (child.educationLevel === 'university') {
-          educationMultiplier = 1.2;
-        } else if (child.educationLevel === 'specialized') {
-          educationMultiplier = 1.3;
-        }
-
-        if (child.careerPath === 'professional' || child.careerPath === 'entrepreneur') {
-          educationMultiplier += 0.1;
-        }
-
-        const inheritance = Math.floor(baseInheritance * educationMultiplier);
-        return totalNetWorth < 100_000
-          ? Math.min(1_000_000, inheritance)
-          : inheritance;
-      })();
+      // SOC-4: the real payout function, not an inline copy of it.
+      const childInheritance = calculateChildInheritance(inheritanceSummary.totalNetWorth, child);
 
       return {
         id: child.id,
@@ -170,7 +164,7 @@ function DeathPopup() {
         savings: child.savings || 0,
       };
     });
-  }, [gameState.family?.children, gameState.activeTraits, gameState.generationNumber, gameState.lineageId, gameState.mindset?.activeTraitId, inheritanceSummary]);
+  }, [gameState, inheritanceSummary]);
 
   useEffect(() => {
     const entranceAnim = Animated.parallel([
@@ -274,26 +268,19 @@ function DeathPopup() {
       return;
     }
 
+    // SAVE-4: the heir transition, the inherited mindset and the death-screen
+    // clear are one state change inside `startNewLifeFromLegacy`. When it
+    // cannot build the heir nothing is committed: the player stays on the
+    // death screen and nothing is saved. Clearing the death here regardless
+    // used to revive the dead character for free and persist it.
+    const started = startNewLifeFromLegacy(selectedHeirId, { mindsetId: selectedMindset });
+    if (!started) {
+      gameAlert('Error', 'Failed to continue legacy. Please try again.');
+      return;
+    }
+    setSelectedHeirId(null);
+
     try {
-      startNewLifeFromLegacy(selectedHeirId);
-
-      if (selectedMindset) {
-        setGameState(prev => ({
-          ...prev,
-          mindset: {
-            activeTraitId: selectedMindset,
-            traits: [selectedMindset],
-          },
-        }));
-      }
-
-      setGameState(prev => ({
-        ...prev,
-        showDeathPopup: false,
-        deathReason: undefined,
-      }));
-      setSelectedHeirId(null);
-
       // Same reason as the rewind path: without the yield this persists the
       // state as it was BEFORE the heir transition - showDeathPopup still true,
       // so the next load reopens the death screen on an already-continued
@@ -301,14 +288,11 @@ function DeathPopup() {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       await saveGame(true);
     } catch (error) {
-      logger.error('Failed to start new life from legacy:', error);
-      gameAlert('Error', 'Failed to continue legacy. Please try again.');
-      setGameState(prev => ({
-        ...prev,
-        showDeathPopup: true,
-      }));
+      // The heir is already the life in play; a failed write is retried by the
+      // next save. Do not resurrect the death screen over a living heir.
+      logger.error('Failed to save after starting new life from legacy:', error);
     }
-  }, [selectedHeirId, selectedMindset, startNewLifeFromLegacy, setGameState, saveGame]);
+  }, [selectedHeirId, selectedMindset, startNewLifeFromLegacy, saveGame]);
 
   // MON-5: spend the banked Revival Pack. Offered ABOVE the gem revive because
   // it is already paid for - making someone spend 15,000 gems while holding an
@@ -1584,9 +1568,12 @@ function DeathPopup() {
                         </View>
                       )}
 
-                    {/* Inheritance Breakdown */}
+                    {/* Your estate. SOC-4: this used to be titled "Inheritance
+                        Breakdown", which told the player these assets pass to
+                        the heir. They do not: the heir is paid a cash share of
+                        the estate's value. */}
                     <View style={styles.section}>
-                      <Text style={styles.sectionTitle}>Inheritance Breakdown</Text>
+                      <Text style={styles.sectionTitle}>Your Estate</Text>
 
                       <View style={styles.breakdownCard}>
                         <View style={styles.breakdownRow}>
@@ -1630,6 +1617,12 @@ function DeathPopup() {
                           </View>
                         )}
                       </View>
+                      <Text style={[styles.inheritNote, { marginTop: scale(8) }]}>
+                        {`Your heir receives ${heirShare.base}% of the estate's value (${formatMoney(inheritanceSummary.totalNetWorth)}) in cash, up to ${heirShare.max}% for a well-educated professional, plus their own savings. They do not inherit your properties or other companies.`}
+                        {familyBusinessCount > 0
+                          ? ` ${familyBusinessCount === 1 ? 'Your family business passes' : `Your ${familyBusinessCount} family businesses pass`} to them intact.`
+                          : ''}
+                      </Text>
                     </View>
 
                     {/* Legacy Bonuses */}

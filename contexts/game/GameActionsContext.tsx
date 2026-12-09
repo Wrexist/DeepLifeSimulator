@@ -1833,7 +1833,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // weeksLivedNow seeds the deterministic grandchild-birth roll - same save,
  // same week, same outcome, so a reload cannot be used to reroll a birth.
  // lifeSalt keys it on the life too, so an heir does not replay it (S3).
- current = applyChildAging(current, weeksLivedNow, lifeSalt(prevState));
+ current = applyChildAging(current, weeksLivedNow, lifeSalt(prevState), prevState);
  }
 
  // R7 Phase 2 step 2.6-iii-E: relationship health extracted to

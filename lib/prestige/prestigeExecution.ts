@@ -25,7 +25,7 @@ import { getScenario, isScenarioCompleted } from '@/lib/scenarios/scenarioDefini
 import { projectScenarioState } from '@/lib/scenarios/progress';
 import { MAX_PRESTIGE_HISTORY } from './prestigeConstants';
 import { ADULTHOOD_AGE, computeWeeksLived } from '@/lib/config/gameConstants';
-import { simulateChildToAge } from '@/lib/legacy/childSimulation';
+import { settleAdultOutcome, simulateChildToAge } from '@/lib/legacy/childSimulation';
 import { applyHeirStartingBonuses } from '@/lib/legacy/legacyShop';
 import { applyDynastyTransition } from '@/lib/dynasty/transition';
 import { applyStartingBonuses, applyLegacyBonuses } from '@/lib/prestige/applyBonuses';
@@ -599,6 +599,10 @@ export function continueAsChild(
   // Simulate child to age 18 if they're younger
   if ((selectedChild.age || 0) < ADULTHOOD_AGE) {
     selectedChild = simulateChildToAge(selectedChild, gameState, ADULTHOOD_AGE);
+  } else {
+    // SOC-1: an adult child who came of age during the parent's life gets the
+    // same coming-of-age education/career a minor heir is simulated into.
+    selectedChild = settleAdultOutcome(selectedChild, gameState);
   }
 
   // Preserve prestige data WITHOUT incrementing it - no points, no prestige
@@ -649,6 +653,8 @@ function createChildGameState(
   // Simulate child to age 18 if they're younger
   if ((selectedChild.age || 0) < ADULTHOOD_AGE) {
     selectedChild = simulateChildToAge(selectedChild, oldState, ADULTHOOD_AGE);
+  } else {
+    selectedChild = settleAdultOutcome(selectedChild, oldState);
   }
 
   // Start with a fully independent copy - see `freshInitialState` above.
