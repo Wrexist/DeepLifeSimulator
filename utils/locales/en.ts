@@ -88,6 +88,7 @@ export default {
         traits: 'Traits',
         weeklyModifiers: 'Modifiers',
         dayStreak: 'day streak',
+        noPerks: 'Unlock perks through achievements, then choose them when you start a new life.',
     },
     work: {
         title: 'Work',

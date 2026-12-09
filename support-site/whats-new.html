@@ -46,10 +46,41 @@
 
 <section class="wrap" style="padding-top:14px">
 
+  <!-- Keep the top entry in step with CHANGELOG[0] in lib/config/changelog.ts
+       and storeVersion in marketing/aso/metadata.mjs. The App Store shows the
+       store version (1.x); Google Play and the in-app version show the app
+       version (2.x). __tests__/support/whatsNewFresh.test.ts checks both. -->
   <div class="changelog reveal">
     <div class="verbar">
-      <span class="v">Version 2.5.8</span>
+      <span class="v">App Store 1.9.0 · App version 2.18.0</span>
       <span class="chip">LATEST</span>
+    </div>
+    <ul class="cl">
+      <li><span class="tag">🎁</span><div><b>Rewards that mean what they say.</b> <span>Inherited Legacy Bonuses now apply: extra income, faster learning and reputation. Wedding venues give the happiness and reputation they advertise. Cancelling Spark premium keeps it running until the time you paid for ends.</span></div></li>
+      <li><span class="tag">🏦</span><div><b>Money and banking.</b> <span>A locked CD takes no new deposits and drops to the savings rate once it matures. Mortgages and car loans come with the home or car you are buying. Net worth counts IPO shares and staked coins correctly.</span></div></li>
+      <li><span class="tag">👨‍👩‍👧</span><div><b>Love, kids and heirs.</b> <span>Bonds you pay for with your children stick. Marriages count toward your achievements, and your heirs get their own luck instead of replaying their parent's rolls.</span></div></li>
+      <li><span class="tag">💪</span><div><b>Life and health.</b> <span>Resting no longer costs energy, your weekly energy refill is no longer partly thrown away, and event previews show the happiness you will actually get.</span></div></li>
+      <li><span class="tag">💾</span><div><b>Backups and taps.</b> <span>Heirs can restore their own backups, cloud restores keep purchases you just made, and a quick double tap on an alert runs its action only once.</span></div></li>
+    </ul>
+  </div>
+
+  <div class="changelog reveal">
+    <div class="verbar">
+      <span class="v">Earlier — App Store 1.8.0 · App version 2.17.0</span>
+      <span class="chip old">A life that tells the truth</span>
+    </div>
+    <ul class="cl">
+      <li><span class="tag">📸</span><div><b>Share your life card.</b> <span>When a life ends, Share sends a picture of your life card, not just text.</span></div></li>
+      <li><span class="tag">🎲</span><div><b>Events that fit your life.</b> <span>No boss bonuses without a job or car bills without a car, and weekly events wait for your choice.</span></div></li>
+      <li><span class="tag">📈</span><div><b>Money and markets.</b> <span>Your bank balance always matches your wallet, stock and crypto orders tell you whether they went through, and heirs inherit the whole fortune.</span></div></li>
+      <li><span class="tag">💾</span><div><b>Saves and screens.</b> <span>A save that will not load points you to Restore instead of a new game, and labels no longer cut off on small phones.</span></div></li>
+    </ul>
+  </div>
+
+  <div class="changelog reveal">
+    <div class="verbar">
+      <span class="v">Earlier — v2.5.8</span>
+      <span class="chip old">Stability</span>
     </div>
     <ul class="cl">
       <li><span class="tag">🐛</span><div><b>Bug fixes.</b> <span>Fixes across saves, the economy and the in-app store for a more dependable run.</span></div></li>

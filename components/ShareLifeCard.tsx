@@ -29,6 +29,8 @@ import { Heart, Share2 } from 'lucide-react-native';
 import { GameState } from '@/contexts/game/types';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { paidWeeklyCareerSalary } from '@/lib/careers/weeklySalary';
+import { getAge } from '@/lib/progress/lifeChapters';
+import { formatMoneyCompact } from '@/utils/moneyFormatting';
 import { scale, fontScale, responsiveWidth } from '@/utils/scaling';
 
 import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
@@ -61,7 +63,7 @@ function generateTagline(gameState: GameState): string {
  // not backfill `family`); guard it like line 130 in this same file does.
  const childCount = family.children?.length ?? 0;
  if (childCount > 0) {
- return ` Building a legacy! ${childCount} kids deep`;
+ return ` Building a legacy! ${pluralizeKids(childCount)} deep`;
  }
  return ' Happily married & thriving';
  }
@@ -93,42 +95,55 @@ function calculateNetWorth(gameState: GameState): number {
  return canonicalNetWorth(gameState);
 }
 
+function pluralizeKids(count: number): string {
+ return count === 1 ? '1 kid' : `${count} kids`;
+}
+
+function pluralizeChildren(count: number): string {
+ return count === 1 ? '1 child' : `${count} children`;
+}
+
 /**
- * Format currency in a human-readable way
+ * Money on the card goes through the shared formatter, so a negative net worth
+ * reads "-$45k" rather than the old local copy's "$-45000".
  */
 function formatCurrency(amount: number): string {
- if (amount >= 1000000) {
- return `$${(amount / 1000000).toFixed(1)}M`;
- }
- if (amount >= 1000) {
- return `$${(amount / 1000).toFixed(0)}K`;
- }
- return `$${amount.toFixed(0)}`;
+ return formatMoneyCompact(amount);
 }
 
 /**
- * Format age display
+ * The age the rest of the game shows. `GameStats` has no `age` field, so the
+ * old `stats.age` read printed "Age Unknown" on every card.
  */
-function formatAge(stats: any): string {
- if (stats?.age) {
- return `Age ${Math.floor(stats.age)}`;
- }
- return 'Age Unknown';
+function formatAge(gameState: GameState): string {
+ return `Age ${getAge(gameState)}`;
 }
 
-export default function ShareLifeCard({ gameState, onClose }: ShareLifeCardProps) {
- const [isSharing, setIsSharing] = useState(false);
+/**
+ * The job title as the Work tab shows it (`levels[level].name`), not the
+ * career id. The id gave "Fast_food" / "Corporate" and lost the level.
+ */
+function careerTitle(gameState: GameState): string {
+ const careers = Array.isArray(gameState.careers) ? gameState.careers : [];
+ const working = careers.find(c => c.accepted);
+ if (!working) return 'Unemployed';
+ const levels = Array.isArray(working.levels) ? working.levels : [];
+ if (levels.length > 0) {
+ const idx = Math.max(0, Math.min(working.level ?? 0, levels.length - 1));
+ const name = levels[idx]?.name;
+ if (name) return name;
+ }
+ return working.id
+ .split('_')
+ .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+ .join(' ');
+}
 
- const isDarkMode = gameState.settings?.darkMode ?? true;
- const themeColors = getThemeColors(isDarkMode);
-
- // Extract key data
+/** Everything the card and the share sheet print, derived in one place. */
+export function buildShareLifeSummary(gameState: GameState) {
  const characterName = gameState.userProfile?.displayName || gameState.userProfile?.name || 'Unknown';
- const age = formatAge(gameState.stats);
- const workingCareer = gameState.careers.find(c => c.accepted);
- const careerName = workingCareer?.id
- ? workingCareer.id.charAt(0).toUpperCase() + workingCareer.id.slice(1)
- : 'Unemployed';
+ const age = formatAge(gameState);
+ const careerName = careerTitle(gameState);
  // What the week actually pays, not the ladder's listed base - a share card
  // quoting a different salary than the work tab is the same conflicting-
  // numbers report, screenshotted and posted somewhere public.
@@ -139,13 +154,12 @@ export default function ShareLifeCard({ gameState, onClose }: ShareLifeCardProps
  const prestigeLevel = gameState.generationNumber || 1;
  const tagline = generateTagline(gameState);
 
- // Build share text
  const shareText = ` My DeepLife:
  ${characterName} (${age})
  ${careerName} - ${formatCurrency(salary)}/week
  Net Worth: ${formatCurrency(netWorth)}
 ${spouse ? ` Married to ${spouse.name}` : ''}
-${childrenCount > 0 ? ` ${childrenCount} children` : ''}
+${childrenCount > 0 ? ` ${pluralizeChildren(childrenCount)}` : ''}
  Generation ${prestigeLevel}
 ${tagline}
 
@@ -153,6 +167,28 @@ Live your own life in DeepLife Simulator:
 ${shareUrlFor('life_card')}
 
 #DeepLifeSim`;
+
+ return { characterName, age, careerName, salary, netWorth, spouse, childrenCount, prestigeLevel, tagline, shareText };
+}
+
+export default function ShareLifeCard({ gameState, onClose }: ShareLifeCardProps) {
+ const [isSharing, setIsSharing] = useState(false);
+
+ const isDarkMode = gameState.settings?.darkMode ?? true;
+ const themeColors = getThemeColors(isDarkMode);
+
+ const {
+ characterName,
+ age,
+ careerName,
+ salary,
+ netWorth,
+ spouse,
+ childrenCount,
+ prestigeLevel,
+ tagline,
+ shareText,
+ } = buildShareLifeSummary(gameState);
 
  const handleShare = async () => {
  try {

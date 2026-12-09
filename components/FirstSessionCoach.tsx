@@ -255,7 +255,9 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
       Icon: Briefcase,
       tone: accent.info,
       title: 'Application under review',
-      body: 'Advance a week to hear back. If they say no, you can apply again right away.',
+      // No promise of an instant retry: an entry-tier opening can rotate off the
+      // job board the week it rejects you (lib/careers/applicationOdds.ts).
+      body: 'Advance a week to hear back. If they say no, you can try again or pick another job.',
       cta: 'View application',
     },
     advance: {

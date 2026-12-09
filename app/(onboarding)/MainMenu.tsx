@@ -44,6 +44,7 @@ import {
   isSaveUnreadableError,
   SAVE_FROM_FUTURE_MESSAGE,
   SAVE_UNREADABLE_MESSAGE,
+  CURRENT_STATE_VERSION,
 } from '@/utils/saveMigrations';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 import { logger } from '@/utils/logger';
@@ -328,6 +329,25 @@ function TertiaryTile({
   );
 }
 
+/**
+ * Player copy for a save `validateGameEntry` rejected on version.
+ *
+ * The alert used to show the validator's own string ("Missing or invalid state
+ * version", "Save version 12 is too old (minimum supported: …)") and then told
+ * every player to update the game - which cannot help a save that is too old
+ * or unreadable. Only a save from a NEWER build is fixed by updating. The
+ * validator text is still logged by the caller; it is never shown.
+ */
+export function versionAlertCopy(saveVersion: unknown): { title: string; message: string } {
+  if (typeof saveVersion === 'number' && Number.isFinite(saveVersion) && saveVersion > CURRENT_STATE_VERSION) {
+    return { title: 'Newer Save Found', message: SAVE_FROM_FUTURE_MESSAGE };
+  }
+  return {
+    title: 'Save Can\'t Be Loaded',
+    message: `${SAVE_UNREADABLE_MESSAGE} You can also start a new game.`,
+  };
+}
+
 export default function MainMenu() {
   // Memoized so effects/callbacks that log can list it as a stable dependency.
   const log = useMemo(() => logger.scope('MainMenu'), []);
@@ -583,12 +603,9 @@ export default function MainMenu() {
         });
 
         if (!validation.versionCompatible) {
-          const versionError =
-            validation.errors.find((e) => e.includes('version')) ||
-            `This save is from version ${loadedState.version || 'unknown'}, which is incompatible with the current game version.`;
-          gameAlert('Version Incompatible', `${versionError}\n\nPlease update the game or start a new game.`, [
-            { text: 'OK' },
-          ]);
+          // validation.errors are validator strings - logged above, never shown.
+          const copy = versionAlertCopy(loadedState.version);
+          gameAlert(copy.title, copy.message, [{ text: 'OK' }]);
         } else if (!validation.stateComplete) {
           // validation.errors are validator strings ("Missing stat: happiness
           // (value is null or undefined)") - logged above, never shown.

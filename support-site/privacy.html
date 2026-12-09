@@ -66,8 +66,8 @@
   <div class="legal reveal">
     <div class="meta">
       <span>App: <b>DeepLife Sim</b></span>
-      <span>Last updated: <b>September 10, 2026</b></span>
-      <span>Policy revision: <b>3</b></span>
+      <span>Last updated: <b>December 9, 2026</b></span>
+      <span>Policy revision: <b>4</b></span>
     </div>
 
     <div class="panel summary">
@@ -77,9 +77,9 @@
         <li><b>Contact:</b> <a href="mailto:DeepLifeSimulator@gmail.com">DeepLifeSimulator@gmail.com</a>.</li>
         <li><b>What we collect:</b> local game saves, purchase information, device information, and consent-dependent advertising and analytics data.</li>
         <li><b>How we use it:</b> to save your progress, process purchases, improve the app and provide advertising according to your privacy choices.</li>
-        <li><b>Third parties:</b> Apple (payments), RevenueCat (purchase verification and entitlements), Expo (updates), Google AdMob (ads), and Firebase Analytics (consent-gated measurement).</li>
-        <li><b>Your control:</b> delete local saves in the app, choose optional usage analytics and ad privacy choices in app Settings, control tracking in iOS Settings, and contact us about data held by service providers. Deleting the app does not delete purchase records held by Apple or RevenueCat.</li>
-        <li><b>Age:</b> check the current App Store age rating for your region. The game is not intended for children under 13.</li>
+        <li><b>Third parties:</b> Apple App Store and Google Play (distribution and payments), RevenueCat (purchase verification and entitlements), Google AdMob (ads), Firebase Analytics (consent-gated measurement), and GitHub Pages (hosts the game's event calendar and this website).</li>
+        <li><b>Your control:</b> delete local saves in the app, choose optional usage analytics and ad privacy choices in app Settings, control tracking in iOS Settings or your advertising ID in Android Settings, and contact us about data held by service providers. Deleting the app does not delete purchase records held by Apple, Google or RevenueCat.</li>
+        <li><b>Age:</b> check the current age rating on the App Store or Google Play listing for your region. The game is not intended for children under 13.</li>
       </ul>
     </div>
 
@@ -89,8 +89,9 @@
         <li><b>Game Data:</b> your progress, statistics, achievements, save slots, and in-game preferences, stored locally on your device. Limited gameplay events may also be sent for consent-gated analytics.</li>
         <li><b>Device Information:</b> device type, OS version, app version, and device identifiers.</li>
         <li><b>Usage Data:</b> how you interact with the app, features used, session duration, and gameplay patterns.</li>
-        <li><b>Purchase Data:</b> transaction information, purchase history, app-user identifiers and entitlement status, processed by Apple and RevenueCat to verify and deliver purchases.</li>
-        <li><b>Tracking Data (optional):</b> with your explicit permission via App Tracking Transparency, we may collect data for personalized advertising.</li>
+        <li><b>Purchase Data:</b> transaction information, purchase history, app-user identifiers and entitlement status, processed by Apple (App Store) or Google (Google Play Billing) and by RevenueCat to verify and deliver purchases.</li>
+        <li><b>Advertising identifiers:</b> on iOS, the advertising identifier is used only with your explicit permission via App Tracking Transparency. On Android, the app declares the Google advertising ID permission, so Google AdMob can read your device's advertising ID unless you have deleted it in Android Settings.</li>
+        <li><b>Network data:</b> when the app starts, it downloads the game's event calendar from GitHub Pages. As with any web request, GitHub receives your IP address and the request's user agent. No game data is sent with this request.</li>
       </ul>
     </div>
 
@@ -99,7 +100,7 @@
       <ul>
         <li><b>App functionality:</b> save your progress locally, provide game features, and process purchases securely.</li>
         <li><b>User experience:</b> improve performance, fix bugs, and enhance gameplay.</li>
-        <li><b>Advertising:</b> provide ads through Google AdMob. Denying ATT tracking permission does not remove all ads; the app requests non-personalized ads when tracking is not allowed.</li>
+        <li><b>Advertising:</b> provide ads through Google AdMob. On iOS, denying ATT tracking permission does not remove all ads; the app requests non-personalized ads when tracking is not allowed. On Android, whether ads are personalized depends on the ad privacy choice the app asks for where the law requires one, and on your device's advertising ID settings.</li>
         <li><b>Customer support:</b> respond to your questions, feedback, and technical issues.</li>
         <li><b>Legal compliance:</b> comply with applicable laws and protect our legal rights.</li>
       </ul>
@@ -108,13 +109,15 @@
     <div class="panel">
       <h2><span class="num">3</span> Third-party services</h2>
       <ul>
-        <li><b>Apple App Store:</b> secure in-app purchase processing and app distribution.</li>
-        <li><b>Expo:</b> app development, deployment, and over-the-air updates.</li>
+        <li><b>Apple App Store:</b> secure in-app purchase processing and app distribution on iOS.</li>
+        <li><b>Google Play:</b> secure in-app purchase processing (Google Play Billing) and app distribution on Android.</li>
+        <li><b>GitHub Pages:</b> hosts the game's event calendar, which the app downloads at startup, and this website.</li>
+        <li><b>Expo:</b> app development and build tooling. Over-the-air updates are turned off, so the app does not download updates from Expo.</li>
         <li><b>RevenueCat:</b> purchase verification, purchase history, entitlement management and restore support.</li>
         <li><b>Google AdMob:</b> ad delivery and measurement, with non-personalized ad requests when tracking is not allowed.</li>
         <li><b>Firebase Analytics:</b> device, session, gameplay and purchase-funnel measurement when the app enables analytics collection after consent.</li>
       </ul>
-      <p>Game saves are stored locally using AsyncStorage. This does not mean all app data stays on the device: enabled purchase, update, advertising and analytics services communicate with their providers. Cloud backup is a separate optional feature where available. See <a href="https://www.revenuecat.com/privacy/">RevenueCat privacy information</a>, <a href="https://policies.google.com/privacy">Google privacy information</a> and <a href="https://expo.dev/privacy">Expo privacy information</a>.</p>
+      <p>Game saves are stored locally using AsyncStorage. This does not mean all app data stays on the device: enabled purchase, advertising and analytics services communicate with their providers, and the event calendar is downloaded from GitHub Pages. Cloud backup is a separate optional feature where available. See <a href="https://www.revenuecat.com/privacy/">RevenueCat privacy information</a>, <a href="https://policies.google.com/privacy">Google privacy information</a>, <a href="https://www.apple.com/legal/privacy/">Apple privacy information</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy information</a>.</p>
     </div>
 
     <div class="panel">
@@ -122,8 +125,8 @@
       <ul>
         <li><b>Local storage:</b> your playable save state is stored on your device.</li>
         <li><b>Cloud backup:</b> full-save backup is separate from service data and only available when the feature is enabled.</li>
-        <li><b>In-app purchases:</b> Apple and RevenueCat process purchase records and entitlement information. The app keeps local fulfillment records to prevent duplicate grants.</li>
-        <li><b>Data deletion:</b> deleting the app removes its local saves. It does not automatically erase provider records or cancel an Apple subscription.</li>
+        <li><b>In-app purchases:</b> Apple or Google, and RevenueCat, process purchase records and entitlement information. The app keeps local fulfillment records to prevent duplicate grants.</li>
+        <li><b>Data deletion:</b> deleting the app removes its local saves. It does not automatically erase provider records or cancel an App Store or Google Play subscription. Cancel a subscription in your App Store account settings or in Google Play → Payments &amp; subscriptions → Subscriptions.</li>
       </ul>
     </div>
 
@@ -131,16 +134,18 @@
       <h2><span class="num">5</span> Data sharing</h2>
       <p>We do <b>not</b> sell, rent, or trade your personal information. We may share limited data with:</p>
       <ul>
-        <li><b>Apple Inc.:</b> in-app purchase processing and app distribution.</li>
+        <li><b>Apple Inc.:</b> in-app purchase processing and app distribution on iOS.</li>
+        <li><b>Google (Google Play):</b> in-app purchase processing and app distribution on Android.</li>
         <li><b>RevenueCat:</b> purchase and entitlement verification, including restore support.</li>
-        <li><b>Expo:</b> deployment and over-the-air update delivery.</li>
+        <li><b>GitHub:</b> receives standard web request data (IP address, user agent) when the app downloads the event calendar.</li>
         <li><b>Google AdMob and Firebase:</b> ad delivery and consent-gated measurement as described above.</li>
         <li><b>Legal authorities:</b> only when required by law or to protect legal rights.</li>
       </ul>
     </div>
 
     <div class="panel">
-      <h2><span class="num">6</span> App Tracking Transparency (ATT)</h2>
+      <h2><span class="num">6</span> Tracking and advertising choices</h2>
+      <p><b>iOS (App Tracking Transparency):</b></p>
       <ul>
         <li>We request your permission before tracking your activity across other apps and websites.</li>
         <li>You can grant or deny tracking when the iOS permission prompt appears.</li>
@@ -149,6 +154,12 @@
         <li>The app uses the tracking choice to request non-personalized ads and disable Firebase analytics collection when tracking is not allowed.</li>
         <li>Usage analytics requires a separate optional choice in app Settings and is off by default. Granting tracking permission alone does not enable it. This usage-analytics choice does not grant advertising permission.</li>
       </ul>
+      <p><b>Android:</b></p>
+      <ul>
+        <li>Android has no ATT prompt. Where the law requires an ad privacy choice, the app asks for it before requesting ads, and you can change it later from app Settings.</li>
+        <li>You can reset or delete your advertising ID in Android Settings → Privacy → Ads (on some devices, Settings → Google → Ads). Once the ID is deleted, apps cannot use it for personalized ads.</li>
+        <li>Usage analytics is off by default on Android too, and runs only after you turn it on in app Settings.</li>
+      </ul>
     </div>
 
     <div class="panel">
@@ -156,9 +167,9 @@
       <ul>
         <li><b>Save integrity:</b> the app checks save integrity to detect damaged data. Integrity checks are not encryption of local save contents.</li>
         <li><b>Transmission:</b> configured service endpoints use HTTPS.</li>
-        <li><b>Local security:</b> game data relies on iOS device security features.</li>
+        <li><b>Local security:</b> game data relies on your device's security features.</li>
         <li><b>No passwords:</b> the app requires no account or password storage.</li>
-        <li><b>Purchase security:</b> all transactions go through Apple's secure payment system.</li>
+        <li><b>Purchase security:</b> all transactions go through Apple's or Google Play's secure payment system.</li>
       </ul>
     </div>
 
@@ -166,7 +177,7 @@
       <h2><span class="num">8</span> Data retention</h2>
       <ul>
         <li><b>Game data:</b> stored locally until you delete the app or your save files.</li>
-        <li><b>Purchase records:</b> Apple and RevenueCat retain records according to their policies and applicable requirements.</li>
+        <li><b>Purchase records:</b> Apple, Google and RevenueCat retain records according to their policies and applicable requirements.</li>
         <li><b>Support:</b> if you send a diagnostic report or screenshot, we use the information you provide to investigate your request.</li>
         <li><b>Analytics:</b> consent-gated data is processed by Firebase. Contact us for requests concerning data linked to your app installation.</li>
       </ul>
@@ -178,7 +189,7 @@
         <li><b>Access:</b> view game statistics and progress in the app; contact us about personal data held outside the app.</li>
         <li><b>Correct:</b> change your character name and preferences in Settings.</li>
         <li><b>Delete:</b> remove local saves using in-app save-slot deletion. Contact us about other personal data. Some provider records may need to be retained.</li>
-        <li><b>Opt out of tracking:</b> deny or revoke tracking permission in iOS Settings.</li>
+        <li><b>Opt out of tracking:</b> deny or revoke tracking permission in iOS Settings, or delete your advertising ID in Android Settings.</li>
         <li><b>Opt out of ads:</b> purchase "Remove Ads" when available.</li>
         <li><b>Portability:</b> export your game data (cloud save feature, when enabled).</li>
         <li><b>Contact us:</b> email <a href="mailto:DeepLifeSimulator@gmail.com">DeepLifeSimulator@gmail.com</a> with any privacy concerns.</li>
@@ -188,20 +199,20 @@
     <div class="panel">
       <h2><span class="num">10</span> Children's privacy (COPPA)</h2>
       <ul>
-        <li>Check the current App Store age rating for your region. The app is <b>not</b> intended for children under 13.</li>
+        <li>Check the current age rating on the App Store or Google Play listing for your region. The app is <b>not</b> intended for children under 13.</li>
         <li>We do not knowingly collect personal information from children under 13.</li>
         <li>If you believe we have, contact us immediately at <a href="mailto:DeepLifeSimulator@gmail.com">DeepLifeSimulator@gmail.com</a>.</li>
-        <li>Parents can use iOS parental controls to restrict usage and in-app purchases.</li>
+        <li>Parents can use the device's parental controls (iOS Screen Time, or Google Play parental controls and Family Link on Android) to restrict usage and in-app purchases.</li>
       </ul>
     </div>
 
     <div class="panel">
       <h2><span class="num">11</span> In-app purchases</h2>
       <ul>
-        <li>All purchases are processed securely through Apple's In-App Purchase system.</li>
+        <li>All purchases are processed securely through Apple's In-App Purchase system on iOS or Google Play Billing on Android.</li>
         <li>We do <b>not</b> store your payment information — we only receive transaction receipts (no card data).</li>
         <li>Eligible permanent purchases and active subscriptions can be restored with the same store account. Consumable balances are not automatically replayed after reinstall. If a purchase is pending, keep the original save and contact support before buying again.</li>
-        <li>Refunds are handled by Apple according to their refund policy.</li>
+        <li>Refunds are handled by Apple or Google according to their refund policies.</li>
       </ul>
     </div>
 
@@ -218,7 +229,7 @@
     <div class="panel">
       <h2><span class="num">13</span> International users</h2>
       <ul>
-        <li>The app is available worldwide through the Apple App Store.</li>
+        <li>The app is available through the Apple App Store and Google Play.</li>
         <li>Our service providers may process data in countries outside your own, as described in their privacy information.</li>
         <li>Contact us to exercise applicable privacy rights or ask about the handling of your data.</li>
       </ul>
