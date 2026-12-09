@@ -1050,7 +1050,7 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  <View style={styles.statsItem}>
  <Heart size={scale(18)} color={householdMood == null ? c.textMuted : bondColor(householdMood)} />
  {/* An em dash in muted text, not a bare "-" in large type (VIS-26). */}
- <Text style={[styles.statsValue, householdMood == null && { color: c.textMuted }]}>{householdMood == null ? '—' : `${householdMood}%`}</Text>
+ <Text style={[styles.statsValue, householdMood == null && { color: c.textMuted }]}>{householdMood == null ? '-' : `${householdMood}%`}</Text>
  <Text style={styles.statsLabel}>Household Mood</Text>
  </View>
  <View style={styles.statsDivider} />

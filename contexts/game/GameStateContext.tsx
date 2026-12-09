@@ -17,7 +17,12 @@ interface GameStateContextType {
    * Hand the life to the chosen heir. Returns false - and changes nothing, the
    * death screen stays up - when the transition cannot be built (SAVE-4).
    */
-  startNewLifeFromLegacy: (childId: string, options?: { mindsetId?: string | null }) => boolean;
+  /**
+   * Resolves true once the heir transition has been COMMITTED, false when
+   * nothing was (no heir could be built, either against the committed state or
+   * against the newer state React applies the update to).
+   */
+  startNewLifeFromLegacy: (childId: string, options?: { mindsetId?: string | null }) => Promise<boolean>;
   reviveCharacter: () => void;
   /** Spend a banked Revival Pack (MON-5). No-op unless dead AND one is banked. */
   reviveWithPack: () => void;
@@ -162,7 +167,14 @@ export function GameStateProvider({
   // successfully built heir, and the caller learns the outcome synchronously:
   // the build is done first against the latest committed state, outside any
   // updater (CLAUDE.md 4.1), and that result is what gets committed.
-  const startNewLifeFromLegacy = useCallback((childId: string, options?: { mindsetId?: string | null }) => {
+  //
+  // The outcome is a promise settled BY the updater, because only the updater
+  // knows what is committed: when another update lands between the snapshot
+  // and this one, the heir is rebuilt from that newer state, and if that
+  // rebuild fails nothing is committed. Resolving `true` once the snapshot
+  // build succeeded told the death screen a transition happened that never
+  // did (review N4).
+  const startNewLifeFromLegacy = useCallback((childId: string, options?: { mindsetId?: string | null }): Promise<boolean> => {
     const mindsetId = options?.mindsetId ?? null;
     const buildHeirState = (prev: GameState): GameState | null => {
       try {
@@ -202,16 +214,23 @@ export function GameStateProvider({
     };
 
     const snapshot = mirrorRef.current?.state;
-    if (!snapshot) return false;
+    if (!snapshot) return Promise.resolve(false);
     const built = buildHeirState(snapshot);
-    if (!built) return false;
-    wrappedSetGameState(prev => {
-      if (prev === snapshot) return built;
-      // Something committed in between: rebuild from what React holds. A
-      // failure there leaves the (still dead) life exactly as it is.
-      return buildHeirState(prev) ?? prev;
+    if (!built) return Promise.resolve(false);
+    return new Promise<boolean>((settle) => {
+      wrappedSetGameState(prev => {
+        if (prev === snapshot) {
+          settle(true);
+          return built;
+        }
+        // Something committed in between: rebuild from what React holds. A
+        // failure there leaves the (still dead) life exactly as it is, and
+        // the caller is told nothing was committed.
+        const rebuilt = buildHeirState(prev);
+        settle(rebuilt !== null);
+        return rebuilt ?? prev;
+      });
     });
-    return true;
   }, [wrappedSetGameState]);
 
   // Revive character

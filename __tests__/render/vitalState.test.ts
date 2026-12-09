@@ -47,7 +47,8 @@ describe('vitalState - the one ladder', () => {
   it('every surface that grades a vital reads this ladder, not its own', () => {
     for (const rel of [
       'components/health/HealthIssuesCard.tsx',
-      'components/ContextualTip.tsx',
+      // Home's tip ladder moved out of components/ContextualTip (review N5).
+      'lib/goals/vitalAlerts.ts',
       'app/(tabs)/health.tsx',
       'components/mobile/PetApp.tsx',
     ]) {

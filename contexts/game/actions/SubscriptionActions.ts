@@ -357,6 +357,21 @@ export function claimDailyGems(state: GameState, todayKey: string, nowMs?: numbe
  * that the permanent Remove Ads IAP justifies. No-op when there is nothing owed.
  */
 /**
+ * Whether this Pulse Verified Pro record came with a DeepLife+ store
+ * subscription (a store subscription SKU and no in-game cash price) rather
+ * than the in-game cash plan. A store-granted plan is billed and ended by the
+ * App Store / Google Play, not by the game: the reconciler re-asserts it on
+ * every pass while the subscription is active, so an in-game "cancel" could
+ * not stick and would not stop the real billing either. The Pulse screen reads
+ * this to send the player to the store's subscription settings instead
+ * (review N2).
+ */
+export function isStoreGrantedVerifiedPro(vp: { sku?: string; weeklyPrice?: number } | undefined | null): boolean {
+  if (!vp || !isVerifiedProSubscriptionSku(vp.sku)) return false;
+  return !(typeof vp.weeklyPrice === 'number' && vp.weeklyPrice > 0);
+}
+
+/**
  * Deactivate a Pulse Verified Pro that was granted by a DeepLife+ store
  * subscription (its `sku` is a store subscription SKU). The in-game cash plan
  * (`weeklyPrice`) is billed and lapsed by the weekly tick and is left alone.
@@ -366,8 +381,7 @@ export function revokeStoreVerifiedPro(state: GameState): GameState {
   const sm = state.socialMedia;
   const vp = sm?.verifiedPro;
   if (!sm || !vp || vp.active !== true) return state;
-  if (!isVerifiedProSubscriptionSku(vp.sku)) return state;
-  if (typeof vp.weeklyPrice === 'number' && vp.weeklyPrice > 0) return state;
+  if (!isStoreGrantedVerifiedPro(vp)) return state;
   return {
     ...state,
     socialMedia: {

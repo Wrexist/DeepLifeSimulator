@@ -3,7 +3,8 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { showAchievementToast } from './achievementToast';
 import { FeedbackSystem } from './feedbackSystem';
 import { friendsOf } from '@/lib/events/socialCircle';
-import { isVitalTipShowing } from '@/components/ContextualTip';
+import { homeTipVitalOnScreen } from '@/lib/goals/vitalAlerts';
+
 
 /**
  * Net worth rose at least 10% (and $1,000) between the two latest
@@ -74,9 +75,13 @@ export interface SmartNotification {
     curedDiseaseRecently?: boolean;
     /**
      * VIS-25: stand down while Home's contextual tip is already warning about
-     * this vital. The toast and the tip used to show at once with different
-     * copy and different advice; the tip names the free fix and routes to it,
-     * so it owns the warning. A dismissed tip leaves the toast as the reminder.
+     * this vital ON SCREEN. The toast and the tip used to show at once with
+     * different copy and different advice; the tip names the free fix and
+     * routes to it, so it owns the warning. A dismissed tip, or a player on
+     * any other screen (the HUD advances the week from every tab), leaves the
+     * toast as the reminder. Read from `homeTipVitalOnScreen`
+     * (lib/goals/vitalAlerts), which Home's tip host reports while it is
+     * focused (review N5).
      */
     unlessHomeTipShows?: 'health' | 'happiness' | 'energy';
     hasCriticalDisease?: boolean;
@@ -677,7 +682,7 @@ class SmartNotificationSystem {
           if ((gameState.diseases?.length || 0) > 0 !== (value as boolean)) return false;
           break;
         case 'unlessHomeTipShows':
-          if (isVitalTipShowing(value as 'health' | 'happiness' | 'energy', gameState)) return false;
+          if (homeTipVitalOnScreen() === value) return false;
           break;
         case 'curedDiseaseRecently': {
           const now = gameState.weeksLived || 0;

@@ -160,10 +160,14 @@ export function getActiveCompetitions(week: number): Competition[] {
 
 /**
  * The absolute week an entry made in `entryWeek` is judged: the week after
- * the window it was entered in closes. Results therefore always land before
- * the next window opens, so a pending entry never blocks the next cycle's
- * entry (it used to wait a flat `endWeek - startWeek` weeks: 11 for a
- * quarterly, which ran into the next quarter).
+ * the window it was entered in closes. For a quarterly competition that week
+ * is the quiet 13th week, so its result lands before the next window opens.
+ * Annual (weeks 1-52 of 52) and industry (1-26 of 26) windows have no gap:
+ * their result lands in week 1 of the next window, and the next cycle's entry
+ * opens once that pending entry is judged (`hasPendingCompetitionEntry` and
+ * the per-advance processor serialise the two). Either way it no longer waits
+ * a flat `endWeek - startWeek` weeks (11 for a quarterly, which ran into the
+ * next quarter).
  */
 export function competitionResultWeek(comp: Pick<Competition, 'type' | 'endWeek'>, entryWeek: number): number {
   return entryWeek + Math.max(1, comp.endWeek - competitionCycleWeek(comp, entryWeek) + 1);

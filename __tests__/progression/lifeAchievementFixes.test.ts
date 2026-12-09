@@ -12,7 +12,6 @@ import type { CreditCard, GameState } from '@/contexts/game/types';
 import { achievements } from '@/src/features/onboarding/achievementsData';
 import { buildNewGameState } from '@/src/features/onboarding/gameStateBuilder';
 import { scenarios } from '@/src/features/onboarding/scenarioData';
-import { SCENARIOS as CHALLENGES } from '@/lib/scenarios/scenarioDefinitions';
 
 function isMet(id: string, gs: GameState): boolean {
   const a = achievements.find((x) => x.id === id);
@@ -43,18 +42,10 @@ describe('LIFE-2: no beginner achievement is met on a fresh life', () => {
   it.each(scenarios.map((s) => [s.id, s]))('life path %s', (_id, scenario) => {
     const gs = seed(scenario);
     const met = beginner.filter((a) => isMet(a.id, gs)).map((a) => a.id);
-    expect(met).toEqual([]);
-  });
-
-  it('a challenge that seeds a smartphone does not tick Connected', () => {
-    const challenge = CHALLENGES.find((c) => c.startingConditions.items?.includes('smartphone'));
-    expect(challenge).toBeDefined();
-    const gs = seed(
-      { id: challenge!.id, start: { age: 20, cash: 1000, items: challenge!.startingConditions.items } },
-      challenge!.id,
-    );
-    expect(gs.items?.find((i) => i.id === 'smartphone')?.owned).toBe(true);
-    expect(isMet('beginner_connected', gs)).toBe(false);
+    // "Connected" is allowed on a path that starts with a phone (review S1:
+    // without a purchase record, refusing seeded phones made it unearnable).
+    const allowed = scenario.start.items?.includes('smartphone') ? ['beginner_connected'] : [];
+    expect(met).toEqual(allowed);
   });
 
   it('Connected is met by buying a phone in a life that did not start with one', () => {

@@ -64,7 +64,7 @@ describe('SAVE-4 - a failed heir transition keeps the death', () => {
     prestigeExecution.continueAsChild.mockImplementation(actual.continueAsChild);
   });
 
-  it('a throwing transition reports failure and leaves the dead life untouched', () => {
+  it('a throwing transition reports failure and leaves the dead life untouched', async () => {
     const { unmount } = renderWithProviders(<Probe />);
     act(() => {});
     expect(current().showDeathPopup).toBe(true);
@@ -72,45 +72,61 @@ describe('SAVE-4 - a failed heir transition keeps the death', () => {
     prestigeExecution.continueAsChild.mockImplementation(() => {
       throw new Error('malformed family tree');
     });
-    let started = true;
+    let started: Promise<boolean> = Promise.resolve(true);
     act(() => {
       started = ctx!.startNewLifeFromLegacy('heir-1', { mindsetId: 'frugal' });
     });
 
-    expect(started).toBe(false);
+    await expect(started).resolves.toBe(false);
     expect(current().showDeathPopup).toBe(true);
     expect(current().deathReason).toBe('health');
     expect(current().stats.health).toBe(0);
     unmount();
   });
 
-  it('a missing child reports failure', () => {
+  it('a missing child reports failure', async () => {
     const { unmount } = renderWithProviders(<Probe />);
     act(() => {});
-    let started = true;
+    let started: Promise<boolean> = Promise.resolve(true);
     act(() => {
       started = ctx!.startNewLifeFromLegacy('nobody');
     });
-    expect(started).toBe(false);
+    await expect(started).resolves.toBe(false);
     expect(current().showDeathPopup).toBe(true);
     unmount();
   });
 
-  it('a successful transition clears the death and applies the mindset in the same commit', () => {
+  it('a successful transition clears the death and applies the mindset in the same commit', async () => {
     const { unmount } = renderWithProviders(<Probe />);
     act(() => {});
     const before = current();
-    let started = false;
+    let started: Promise<boolean> = Promise.resolve(false);
     act(() => {
       started = ctx!.startNewLifeFromLegacy('heir-1', { mindsetId: 'frugal' });
     });
-    expect(started).toBe(true);
+    await expect(started).resolves.toBe(true);
     const after = current();
     expect(after).not.toBe(before);
     expect(after.showDeathPopup).toBe(false);
     expect(after.deathReason).toBeUndefined();
     expect(after.mindset?.activeTraitId).toBe('frugal');
     expect(after.generationNumber).toBe((before.generationNumber || 1) + 1);
+    unmount();
+  });
+
+  it('a rebuild that fails against a newer state reports failure (review N4)', async () => {
+    const { unmount } = renderWithProviders(<Probe />);
+    act(() => {});
+    let started: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      // An update queued before the transition and not yet committed: the
+      // snapshot still holds the heir, the state the update applies to does not.
+      ctx!.setGameState((prev) => ({ ...prev, family: { ...prev.family, children: [] } }));
+      started = ctx!.startNewLifeFromLegacy('heir-1', { mindsetId: 'frugal' });
+    });
+    await expect(started).resolves.toBe(false);
+    expect(current().showDeathPopup).toBe(true);
+    expect(current().deathReason).toBe('health');
     unmount();
   });
 
@@ -122,7 +138,8 @@ describe('SAVE-4 - a failed heir transition keeps the death', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', '..', 'components', 'DeathPopup.tsx'), 'utf8');
     const start = src.indexOf('const handleContinueLegacy');
     const body = src.slice(start, src.indexOf('const handleReviveWithPack', start));
-    expect(body).toMatch(/const started = startNewLifeFromLegacy\(/);
+    // Awaited: the outcome is only known once the update has been applied.
+    expect(body).toMatch(/started = await startNewLifeFromLegacy\(/);
     expect(body.indexOf('if (!started)')).toBeLessThan(body.indexOf('saveGame(true)'));
     // The handler no longer clears the death itself.
     expect(body).not.toMatch(/showDeathPopup: false/);

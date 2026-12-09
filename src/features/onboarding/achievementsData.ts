@@ -8,8 +8,6 @@ import { isLuxuryLifeComplete, getOwnedLuxuryCount, getTotalLuxuryValue } from '
 import { ownsPassport } from '@/lib/travel/passport';
 import { highestOfficeHeld } from '@/lib/politics/lifeOperations';
 import { totalCreditCardDebt } from '@/lib/banking/operations';
-import { scenarios } from './scenarioData';
-import { getScenario as getChallengeScenario } from '@/lib/scenarios/scenarioDefinitions';
 
 const socialIcon = require('@/assets/images/Achivements/Career Titan.webp');
 const familyIcon = require('@/assets/images/Achivements/Generational Wealth.webp');
@@ -63,23 +61,6 @@ const weeksTowardGoal = (gs: GameState, achievementId: string, goal: number): nu
   const claimed = gs?.claimedProgressAchievements;
   if (Array.isArray(claimed) && claimed.includes(achievementId)) return goal;
   return weeksInThisLife(gs);
-};
-
-/**
- * True when this life's scenario handed the player a smartphone at the start
- * (`gameStateBuilder` marks scenario items `owned: true`). 8 of the 15 life
- * paths and most challenges do, so "Buy your first smartphone" read as complete on frame one and
- * paid out before the player had done anything (LIFE-2). A seeded phone was
- * not bought, so it does not count.
- */
-const scenarioSeededSmartphone = (gs: GameState): boolean => {
-  const lifePath = gs?.scenarioId ? scenarios.find((s) => s.id === gs.scenarioId) : undefined;
-  if (lifePath?.start.items?.includes('smartphone')) return true;
-  // Challenge scenarios seed items from `startingConditions.items` too.
-  for (const id of [gs?.challengeScenarioId, gs?.scenarioId]) {
-    if (id && getChallengeScenario(id)?.startingConditions.items?.includes('smartphone')) return true;
-  }
-  return false;
 };
 
 /**
@@ -174,9 +155,11 @@ export const achievements: Achievement[] = [
     description: 'Buy your first smartphone.',
     progressSpec: {
       kind: 'boolean',
-      met: gs =>
-        !scenarioSeededSmartphone(gs) &&
-        (gs.items?.some((i: any) => i.owned && i.id === 'smartphone') ?? false),
+      // A life path that starts with a phone gets this one on frame one. That is
+      // deliberate (review S1): there is no purchase record to tell a seeded phone
+      // from a bought one, and refusing seeded phones made it unearnable on 8 of 15
+      // paths and revoked it from saves that had not claimed it yet.
+      met: gs => gs.items?.some((i: any) => i.owned && i.id === 'smartphone') ?? false,
     },
     goldReward: 10,
     group: 'beginner',

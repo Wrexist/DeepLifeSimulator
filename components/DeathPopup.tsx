@@ -262,6 +262,7 @@ function DeathPopup() {
     }
   }, [gameState]);
 
+  const continuingLegacyRef = useRef(false);
   const handleContinueLegacy = useCallback(async () => {
     if (!selectedHeirId) {
       gameAlert('No Heir Selected', 'Please select a child to continue your legacy.');
@@ -273,7 +274,19 @@ function DeathPopup() {
     // cannot build the heir nothing is committed: the player stays on the
     // death screen and nothing is saved. Clearing the death here regardless
     // used to revive the dead character for free and persist it.
-    const started = startNewLifeFromLegacy(selectedHeirId, { mindsetId: selectedMindset });
+    // One transition at a time: a second tap would rebuild from the heir the
+    // first one committed, find no such child and report a false failure.
+    if (continuingLegacyRef.current) return;
+    continuingLegacyRef.current = true;
+    let started = false;
+    try {
+      // Resolves once the update is applied: false also covers a rebuild that
+      // failed against a newer state, which used to read as success and
+      // leave the tap silently doing nothing (review N4).
+      started = await startNewLifeFromLegacy(selectedHeirId, { mindsetId: selectedMindset });
+    } finally {
+      continuingLegacyRef.current = false;
+    }
     if (!started) {
       gameAlert('Error', 'Failed to continue legacy. Please try again.');
       return;

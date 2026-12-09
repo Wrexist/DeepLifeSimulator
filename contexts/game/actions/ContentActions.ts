@@ -477,8 +477,12 @@ export function startLiveStream(
  * publish a full-state commit (and wake every subscriber) for each one.
  */
 export const LIVE_COMMIT_EVERY_TICKS = 5;
-/** Commits between checkpoint saves while live (~every 20s at the default cadence). */
-export const LIVE_SAVE_EVERY_COMMITS = 4;
+/**
+ * UI ticks between checkpoint saves while live (~every 10s at the default
+ * cadence). Counted in ticks, not commits, so changing the commit batch size
+ * cannot quietly stretch how much a crash mid-stream can lose.
+ */
+export const LIVE_SAVE_EVERY_TICKS = 10;
 
 /**
  * The per-step audience wobble (0.85..1.20), keyed on the session and the time

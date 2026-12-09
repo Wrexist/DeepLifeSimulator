@@ -29,6 +29,7 @@ import { uiPalette, creatorBrand, getThemeColors, accent, withAlpha } from '@/li
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   View,
   Text,
   StyleSheet,
@@ -81,7 +82,7 @@ import {
   LIVE_TICK_MS,
   LIVE_MAX_TICK_GAP_S,
   LIVE_COMMIT_EVERY_TICKS,
-  LIVE_SAVE_EVERY_COMMITS,
+  LIVE_SAVE_EVERY_TICKS,
   liveTickDelta,
   isLiveSessionFromThisRuntime,
 } from '@/contexts/game/actions/ContentActions';
@@ -388,21 +389,22 @@ export default function GamingStreamingApp({ onBack }: Props) {
   useEffect(() => {
     if (!isLiveNow) return;
     let ticksSinceCommit = 0;
-    let commitsSinceSave = 0;
+    let ticksSinceSave = 0;
     const flush = (updateView: boolean) => {
       const steps = pendingStepsRef.current;
-      if (!steps.length) return;
+      if (!steps.length) return false;
       pendingStepsRef.current = [];
       tickLiveStreamSteps(setGameState, steps);
       if (updateView) setPendingSteps([]);
       ticksSinceCommit = 0;
-      // Checkpoint accrued progress periodically so a crash/kill mid-stream
-      // can't make the stale-session resolver finalize from a much older
-      // snapshot. Throttled (saveGame validates + writes): every few commits.
-      if (++commitsSinceSave >= LIVE_SAVE_EVERY_COMMITS) {
-        commitsSinceSave = 0;
-        saveGameRef.current();
-      }
+      return true;
+    };
+    // Checkpoint accrued progress so a crash/kill mid-stream can't make the
+    // stale-session resolver finalize from a much older snapshot. saveGame
+    // waits for the commit above before it reads, so it writes the new seconds.
+    const checkpoint = () => {
+      ticksSinceSave = 0;
+      saveGameRef.current();
     };
     const runTick = () => {
       const gs = applyLiveSteps(gameStateRef.current, pendingStepsRef.current);
@@ -418,16 +420,26 @@ export default function GamingStreamingApp({ onBack }: Props) {
       pendingStepsRef.current = [...pendingStepsRef.current, deltaSeconds];
       // A capped gap means the app was suspended or the JS thread stalled:
       // commit straight away rather than sit on the time that passed.
-      if (++ticksSinceCommit >= LIVE_COMMIT_EVERY_TICKS || deltaSeconds >= LIVE_MAX_TICK_GAP_S) {
+      const saveDue = ++ticksSinceSave >= LIVE_SAVE_EVERY_TICKS;
+      if (++ticksSinceCommit >= LIVE_COMMIT_EVERY_TICKS || deltaSeconds >= LIVE_MAX_TICK_GAP_S || saveDue) {
         flush(true);
+        if (saveDue) checkpoint();
       } else {
         setPendingSteps(pendingStepsRef.current);
       }
     };
     runTick();
     const interval = setInterval(runTick, LIVE_TICK_MS);
+    // Going to the background: the OS may kill the app without another JS
+    // turn, and the app-level background save only writes what is committed.
+    // Commit the pending seconds and checkpoint them now.
+    const appStateSub = AppState.addEventListener('change', (next) => {
+      if (next !== 'background' && next !== 'inactive') return;
+      if (flush(true)) checkpoint();
+    });
     return () => {
       clearInterval(interval);
+      appStateSub.remove();
       // Unmount (tab away / re-mount) or the session ended: the clock already
       // stamped these seconds, so commit them or they would be lost. Once the
       // session is finalized this is a no-op (the steps need a live session).
