@@ -9,6 +9,7 @@ import { GameState, JournalEntry, Relationship } from '@/contexts/game/types';
 import { getAge as canonicalAge } from '@/lib/progress/lifeChapters';
 import { ageFromWeeksLived } from '@/utils/weekCounters';
 import { shareUrlFor } from '@/lib/config/appConfig';
+import { characterName } from '@/utils/characterName';
 
 export interface StoryChapter {
  title: string;
@@ -37,6 +38,11 @@ export interface LifeStory {
  */
 const weeksToAge = ageFromWeeksLived;
 
+/** "20–24", or just "20" when the span is one year (it read "20–20"). */
+function ageSpan(from: number, to: number): string {
+ return to > from ? `${from}–${to}` : `${from}`;
+}
+
 function ageLabel(age: number): string {
  if (age < 25) return 'Early Twenties';
  if (age < 30) return 'Late Twenties';
@@ -52,7 +58,7 @@ function ageLabel(age: number): string {
 // ---------------------------------------------------------------------------
 
 function openingParagraph(state: GameState): string {
- const name = [state.userProfile?.firstName, state.userProfile?.lastName].filter(Boolean).join('') || state.userProfile?.name || 'Alex';
+ const name = characterName(state) || 'Alex';
  const birthYear = Math.floor((state.date?.year || 2025) - (state.date?.age || 18));
  return `${name} was born in ${birthYear}, ready to take on the world. This is the story of their life.`;
 }
@@ -106,7 +112,7 @@ function relationshipNarrative(relationships: Relationship[]): string[] {
  if (children.length === 1) {
  lines.push(`They welcomed a child named ${children[0].name} into the family.`);
  } else if (children.length > 1) {
- const names = children.map(c => c.name).join(',');
+ const names = children.map(c => c.name).join(', ');
  lines.push(`They raised ${children.length} children: ${names}.`);
  }
 
@@ -148,7 +154,7 @@ function journalHighlights(journal: JournalEntry[]): string[] {
 }
 
 function closingParagraph(state: GameState): string {
- const name = [state.userProfile?.firstName, state.userProfile?.lastName].filter(Boolean).join('') || state.userProfile?.name || 'Alex';
+ const name = characterName(state) || 'Alex';
  const age = canonicalAge(state);
  const karma = state.karma;
 
@@ -171,11 +177,14 @@ function closingParagraph(state: GameState): string {
 // ---------------------------------------------------------------------------
 
 export function generateLifeStory(state: GameState): LifeStory {
- const name = [state.userProfile?.firstName, state.userProfile?.lastName].filter(Boolean).join('') || state.userProfile?.name || 'Alex';
+ const name = characterName(state) || 'Alex';
  const age = canonicalAge(state);
  const events = state.eventLog || [];
  const journal = state.journal || [];
  const relationships = state.relationships || [];
+ // The age this LIFE began at. Chapter 1 said "18–24" for a character who
+ // started at 20 (VIS-26); `lifeStartWeek` is absent on pre-v43 saves -> 18.
+ const startAge = Math.min(weeksToAge(state.lifeStartWeek ?? 0), age);
 
  // Group events into life phases
  const earlyEvents = events.filter(e => weeksToAge(e.weeksLived || 0) < 25);
@@ -190,7 +199,7 @@ export function generateLifeStory(state: GameState): LifeStory {
  // Chapter 1: The Beginning
  chapters.push({
  title: 'The Beginning',
- ageRange: '18–24',
+ ageRange: ageSpan(startAge, Math.max(startAge, Math.min(age, 24))),
  paragraphs: [
  openingParagraph(state),
  ...careerNarrative(earlyEvents).slice(0, 2),
@@ -225,7 +234,7 @@ export function generateLifeStory(state: GameState): LifeStory {
  if (highlights.length > 0) {
  chapters.push({
  title: 'Milestones & Memories',
- ageRange: age >= 40 ? '40+' : `${Math.min(age, 25)}–${age}`,
+ ageRange: age >= 40 ? '40+' : ageSpan(startAge, age),
  paragraphs: highlights.slice(0, 8),
  });
  }

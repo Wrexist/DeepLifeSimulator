@@ -3,12 +3,13 @@ import { PRODUCT_NAME, WORDMARK } from '@/lib/config/brand';
 import { AccessibilityInfo, Animated, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, ArrowRight, Briefcase, Heart, Store } from 'lucide-react-native';
+import { ArrowLeft, Briefcase, Heart, Store } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { useTranslation } from '@/hooks/useTranslation';
-import { uiPalette } from '@/lib/config/theme';
-import { fontScale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
+import { colors, uiPalette } from '@/lib/config/theme';
+import { fontScale, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
+import OnboardingFloatingButton from '@/components/onboarding/OnboardingFloatingButton';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { isValidSlotNumber } from '@/src/features/onboarding/slotSafety';
 import { markIntroSeen } from '@/src/features/onboarding/introSeen';
@@ -16,6 +17,9 @@ import { markIntroSeen } from '@/src/features/onboarding/introSeen';
 const directions = ['career', 'business', 'people'] as const;
 const icons = [Briefcase, Store, Heart];
 const office = require('@/assets/images/scenes/work-office-modern.webp');
+// Chapter 2 is one week's story (apply, hear back, get paid): its own art, not
+// a second copy of chapter 1's laptop (VIS-17).
+const planner = require('@/assets/images/scenes/entry-planner.webp');
 
 /**
  * A read-only introduction, shown once per device (ONB-10). Its beats are
@@ -72,8 +76,11 @@ export default function Intro() {
       </View>
       <TouchableOpacity accessibilityRole="button" onPress={finish} style={styles.quiet}><Text style={styles.muted}>{text('skip')}</Text></TouchableOpacity>
     </View>
+    {/* VIS-17: page dots, not a segmented step bar. This is a read-only
+        introduction shown once per device, so it must not read as steps 1-3
+        of the wizard that follows (whose own step bar then restarted at 1). */}
     <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={text('progress')} accessibilityValue={{ min: 1, max: 3, now: chapter + 1 }}>
-      {[0, 1, 2].map(i => <View key={i} style={[styles.segment, i <= chapter && styles.segmentActive]} />)}
+      {[0, 1, 2].map(i => <View key={i} style={[styles.dot, i === chapter && styles.dotActive]} />)}
     </View>
     <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
       <Animated.View style={{ opacity }}>
@@ -103,7 +110,7 @@ export default function Intro() {
         {chapter === 1 && <>
           <View style={styles.story}>
             <Text style={styles.eyebrow}>{text('illustrative')}</Text>
-            <Image source={office} resizeMode="contain" style={styles.storyArt} accessible={false} />
+            <Image source={planner} resizeMode="contain" style={styles.storyArt} accessible={false} />
             {[0, 1, 2].map(i => <View key={i} style={styles.beat}>
               <Text style={styles.eventTitle}>{text(`career.moment${i}`)}</Text>
               <Text style={styles.rowDetail}>{text(`career.body${i}`)}</Text>
@@ -127,9 +134,9 @@ export default function Intro() {
             </View>;
           })}
         </>}
-        <TouchableOpacity accessibilityRole="button" onPress={() => chapter === 2 ? finish() : setChapter(chapter + 1)} style={styles.primary}>
-          <Text style={styles.primaryText}>{text(`chapter${chapter}.action`)}</Text><ArrowRight size={22} color={uiPalette.navy} />
-        </TouchableOpacity>
+        <View style={styles.primary}>
+          <OnboardingFloatingButton title={text(`chapter${chapter}.action`)} onPress={() => chapter === 2 ? finish() : setChapter(chapter + 1)} />
+        </View>
         <Text style={styles.footnote}>{text('footnote')}</Text>
       </Animated.View>
     </ScrollView>
@@ -144,9 +151,9 @@ const styles = StyleSheet.create({
   logo: { width: 36, height: 36, borderRadius: 9 },
   brandText: { fontSize: fontScale(13), fontWeight: '600', letterSpacing: 2, color: uiPalette.paper },
   muted: { color: uiPalette.muted, fontSize: fontScale(14) },
-  progress: { flexDirection: 'row', gap: 8, marginVertical: 16, marginHorizontal: 24 },
-  segment: { flex: 1, height: 3, backgroundColor: uiPalette.raised, borderRadius: 2 },
-  segmentActive: { backgroundColor: '#71E2C4' },
+  progress: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: scale(6), marginVertical: 16 },
+  dot: { width: scale(6), height: scale(6), borderRadius: responsiveBorderRadius.full, backgroundColor: colors.dark.borderStrong },
+  dotActive: { width: scale(18), backgroundColor: colors.palette.primary },
   scroll: { padding: responsiveSpacing.lg, paddingTop: 8, paddingBottom: 30, width: '100%', maxWidth: 620, alignSelf: 'center' },
   eyebrow: { fontSize: fontScale(11), letterSpacing: 1.5, fontWeight: '600', color: uiPalette.blue, marginBottom: 10 },
   title: { fontSize: fontScale(32), fontWeight: '600', letterSpacing: -1, color: uiPalette.paper },
@@ -171,7 +178,7 @@ const styles = StyleSheet.create({
   heir: { borderStyle: 'dashed', borderColor: uiPalette.muted },
   portraitFrame: { width: '100%', aspectRatio: 1 },
   portrait: { width: '100%', height: '100%', borderRadius: responsiveBorderRadius.md },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: '#FAF3DF', borderRadius: responsiveBorderRadius.lg, padding: 18, minHeight: 56, marginTop: 24 },
-  primaryText: { flexShrink: 1, fontSize: fontScale(16), fontWeight: '600', color: uiPalette.navy },
+  // The shared onboarding CTA, so the intro and the wizard share one button.
+  primary: { marginTop: 24 },
   footnote: { fontSize: fontScale(12), lineHeight: fontScale(18), color: uiPalette.muted, textAlign: 'center', marginTop: 12 },
 });

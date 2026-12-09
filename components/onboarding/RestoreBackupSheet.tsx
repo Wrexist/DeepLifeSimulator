@@ -29,6 +29,7 @@ import { Clock, History, RotateCcw, ShieldCheck, X } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
 import { listBackups, restoreFromBackup, type BackupMetadata } from '@/utils/saveBackup';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { logger } from '@/utils/logger';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { fontScale, scale, verticalScale } from '@/utils/scaling';
@@ -93,8 +94,17 @@ export function describeRestorePoint(meta: BackupMetadata): string {
   const name = info?.characterName?.trim() || 'Unnamed Character';
   const bits: string[] = [];
   if (typeof info?.age === 'number' && Number.isFinite(info.age)) bits.push(`Age ${Math.floor(info.age)}`);
-  if (typeof info?.weeksLived === 'number' && Number.isFinite(info.weeksLived)) {
-    bits.push(`${Math.floor(info.weeksLived)} weeks`);
+  // Weeks in THIS life, the slot card's measure. `weeksLived` is absolute and
+  // seeded from the starting age (an age-20 life starts at 104), so printing
+  // it raw read "164 weeks" beside a slot card saying "Weeks 60" (PLAY-6).
+  // Only a backup that recorded its life's baseline can say how far it got.
+  const start = info && 'lifeStartWeek' in info ? info.lifeStartWeek : undefined;
+  if (
+    typeof info?.weeksLived === 'number' && Number.isFinite(info.weeksLived) &&
+    typeof start === 'number' && Number.isFinite(start)
+  ) {
+    const weeks = weeksSinceLifeStart(info.weeksLived, start);
+    bits.push(`${weeks} week${weeks === 1 ? '' : 's'}`);
   }
   if (typeof info?.money === 'number' && Number.isFinite(info.money)) bits.push(formatMoney(info.money));
   return bits.length > 0 ? `${name} · ${bits.join(' · ')}` : name;

@@ -159,8 +159,22 @@ export const fontScale = (size: number): number => {
 // bug). TAB_BAR_HEIGHT mirrors the bar height in the layout; the extra spacing gives
 // breathing room above it, and the caller adds the device's bottom safe-area inset.
 export const TAB_BAR_HEIGHT = scale(70);
+
+// The floating "N decisions waiting" pill (app/(tabs)/_layout.tsx) sits ABOVE
+// the bar at `EVENT_PILL_BOTTOM_OFFSET + inset` and is at least
+// `EVENT_PILL_MIN_HEIGHT` tall. It cannot be scrolled away, so the bar-only
+// reserve left it covering the last row of every tab (Profile's Settings and
+// Help buttons, the Apps explainer, Market's Passport copy - VIS-4). The layout
+// positions the pill from these constants and the tab padding reserves them,
+// so the two cannot drift apart. Reserved always, not only while decisions are
+// waiting: the pill pops in after a week tick, and content jumping under the
+// player's thumb each time it appears would be worse than ~44pt of tail space.
+export const EVENT_PILL_BOTTOM_OFFSET = scale(88);
+export const EVENT_PILL_MIN_HEIGHT = 44;
+const EVENT_PILL_CLEARANCE = EVENT_PILL_BOTTOM_OFFSET + EVENT_PILL_MIN_HEIGHT + scale(12);
+
 export const getTabBarSafePadding = (bottomInset = 0): number =>
-  TAB_BAR_HEIGHT + scale(30) + bottomInset;
+  Math.max(TAB_BAR_HEIGHT + scale(30), EVENT_PILL_CLEARANCE) + bottomInset;
 
 // In-phone / in-computer apps run full-screen (see utils/fullscreenAppStore):
 // while an app is open the game's floating tab bar is HIDDEN, so those screens

@@ -1,7 +1,7 @@
 import { responsiveSpacing as layoutSpace , fontScale, scale, responsiveBorderRadius, responsiveSpacing } from '@/utils/scaling';
 /**
  * SegmentedControl - the one shared tab/segment control for the app's in-screen
- * tab bars (Market, Work, Computer). Dark-glass container, tinted active
+ * tab bars (Market, Work, Computer). Dark-glass container, neutral raised active
  * segment, muted inactive text. Replaces three near-identical hand-rolled bars.
  *
  * Each segment may carry an optional `icon` (leading) and an optional
@@ -17,7 +17,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
-import { accent, withAlpha } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
 
 
 export interface Segment<T extends string> {
@@ -48,7 +48,11 @@ interface SegmentedControlProps<T extends string> {
    * which is exactly the dead tap the padlock exists to avoid.
    */
   onLockedPress?: (key: T, reason: string) => void;
-  /** Active tint + icon color. Default: theme info blue. */
+  /**
+   * The app's identity colour, applied to the ACTIVE segment's icon only. The
+   * active fill is always the neutral raised surface: an alpha tint of a warm
+   * identity (amber, gold) over the navy inset mixed to brown/olive (VIS-20).
+   */
   activeColor?: string;
   style?: ViewStyle;
   /**
@@ -79,7 +83,7 @@ export default function SegmentedControl<T extends string>({
   compact = false,
   scrollable = false,
 }: SegmentedControlProps<T>) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const scrollRef = useRef<ScrollView>(null);
   const offset = useRef(0);
@@ -119,6 +123,9 @@ export default function SegmentedControl<T extends string>({
   const MUTED = theme.textSecondary;
   const ACTIVE_TEXT = theme.text;
   const material = { backgroundColor: theme.surfaceInset, borderColor: theme.border };
+  // Neutral raised pill, the same in every app (VIS-20). Dark: the elevated
+  // slate on the navy inset; light: the white card surface on the pale inset.
+  const activeFill = { backgroundColor: isDark ? theme.surfaceElevated : theme.surface, borderColor: theme.border };
   const body = segments.map((seg) => {
         // A locked segment can never also be the active one in practice - the
         // unlock tier only ever rises - but if it somehow were, "locked" wins
@@ -138,7 +145,7 @@ export default function SegmentedControl<T extends string>({
                 compact && styles.tabCompact,
                 scrollable && styles.tabScroll,
                 stacked && styles.tabStacked,
-                active && { backgroundColor: withAlpha(activeColor, 0.24) },
+                active && [styles.tabActive, activeFill],
                 locked && styles.tabLocked,
               ]}
               onPress={() => (locked ? onLockedPress?.(seg.key, seg.lockReason || '') : onChange(seg.key))}
@@ -286,6 +293,10 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 2,
     paddingHorizontal: 2,
+  },
+  // Full hairline on all four sides so the raised pill reads on both themes.
+  tabActive: {
+    borderWidth: StyleSheet.hairlineWidth,
   },
   // Matches the dimming the app grids use for locked entries.
   tabLocked: {

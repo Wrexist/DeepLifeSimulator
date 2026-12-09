@@ -53,7 +53,9 @@ const METRICS = {
     // Life Skills / shared-control layout pass.
     // 136 -> 135 on 2026-10-21: the weekly event's pre-selected green first
     // choice went flat, so every choice reads as an equal option.
-    max: 135,
+    // 135 -> 126 on 2026-12-09 (swarm audit VIS-6/7/8/12/17/18): flat primary
+    // CTAs, neutral recap chips and Family actions, flat onboarding button.
+    max: 126,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -84,7 +86,8 @@ const METRICS = {
     // tier scale (lib/config/hierarchy.ts) putting 600 where 700/800 stood.
     // 693 -> 652 on 2026-09-02 (Program 5): the tier tokens put 600/700 where
     // 800 stood on the prestige, legacy and jail surfaces.
-    max: 645,
+    // 645 -> 639 on 2026-12-09 (swarm audit): sentence-case buttons, lighter kickers.
+    max: 639,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },

@@ -1222,12 +1222,23 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
       startupOrchestrator.addTask(liveOpsTask);
     }
 
-    // Add ATT task (if enabled)
+    // ATT prompt FIRST, then the ad SDK (MON-4).
+    //
+    // This task used to await the prompt under a 3s race timeout. The player
+    // reads the system alert for longer than that, so the orchestrator moved
+    // on, AdMob initialized while the alert was still up, read ATT as
+    // `undetermined`, and served non-personalized ads for the whole session
+    // (and UMP could present its form over the alert). The ordering is now
+    // owned by the ATT gate (`utils/attGate.ts`): this task only STARTS the
+    // prompt, and `adMobService.initialize()` waits for the answer itself,
+    // with a long safety timeout only for a native prompt that never settles.
+    // Neither holds the orchestrator, so IAP and cloud backup are not queued
+    // behind a dialog the player is still reading.
     if (enableATT) {
       const attTask = createSafeServiceTask(
         'ATT Permission',
-        async () => {
-          await requestTrackingPermission();
+        () => {
+          void requestTrackingPermission();
         },
         { timeout: 3000, critical: false, enabled: enableATT }
       );
@@ -1236,13 +1247,17 @@ function InnerLayout({ showStatsBar }: { showStatsBar: boolean }) {
       }
     }
 
-    // Add AdMob task (if enabled)
+    // Add AdMob task (if enabled). Fire-and-forget: initialization waits for
+    // the ATT decision and the UMP form, both paced by the player, so a race
+    // timeout here would only log a false failure.
     if (enableAdMob) {
       const adMobTask = createSafeServiceTask(
         'AdMob Service',
         async () => {
           const { adMobService } = await import('@/services/AdMobService');
-          await adMobService.initialize();
+          adMobService.initialize().catch((error: unknown) => {
+            logger.warn('AdMob initialization failed', { error });
+          });
         },
         { timeout: 5000, critical: false, enabled: enableAdMob }
       );

@@ -10,6 +10,7 @@
 import type { GameState } from '@/contexts/game/types';
 import { netWorth } from '@/lib/progress/achievements';
 import { getAge as canonicalAge } from '@/lib/progress/lifeChapters';
+import { characterName } from '@/utils/characterName';
 
 export interface RibbonDefinition {
   id: string;
@@ -83,7 +84,7 @@ export const RIBBONS: RibbonDefinition[] = [
     name: 'Mediocre',
     emoji: '😐',
     color: '#9CA3AF',
-    description: 'Lived an entirely unremarkable life. No achievements, no family, no fortune.',
+    description: 'Lived an entirely unremarkable life: few achievements, no family, barely any savings.',
     hidden: true,
     priority: 1,
     condition: (s) => {
@@ -438,7 +439,7 @@ export function addRibbonToCollection(
     generation: state.generationNumber ?? 1,
     earnedTimestamp: Date.now(),
     lifeAge: getAge(state),
-    lifeName: state.userProfile?.name ?? 'Unknown',
+    lifeName: characterName(state) || 'Unknown',
   };
 
   const last = existingEarned[existingEarned.length - 1];

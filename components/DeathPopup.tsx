@@ -1072,7 +1072,7 @@ function DeathPopup() {
                             {lifeRibbon
                               ? lifeRibbon.hidden &&
                                 !gameState.ribbonCollection?.discoveredIds?.includes(lifeRibbon.id)
-                                ? 'NEW RIBBON DISCOVERED!'
+                                ? `NEW RIBBON: ${lifeRibbon.name.toUpperCase()}`
                                 : lifeRibbon.name.toUpperCase()
                               : quality.verdict.toUpperCase()}
                           </Text>

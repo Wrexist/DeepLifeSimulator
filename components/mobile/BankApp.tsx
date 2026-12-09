@@ -637,7 +637,9 @@ function BankAppInner({ onBack }: BankAppProps) {
         right={
           <HeaderChip
             label="Credit score"
-            value={String(banking.creditScore.score)}
+            // HeaderChip shows only its value, so "630" alone read as an
+            // unlabeled number in a circle (VIS-14).
+            value={`Credit ${banking.creditScore.score}`}
             tint={accent.info}
             onPress={() => setSubView({ kind: 'credit' })}
           />
@@ -719,7 +721,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <SectionTitle
           title="Accounts"
           subtitle={`${banking.accounts.length} ${banking.accounts.length === 1 ? 'account' : 'accounts'} · tap for details`}
-          right={<Chip label="Open" tone="info" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
+          right={<Chip label="Open account" tone="info" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
         />
         {banking.accounts.map((acct) => (
           <AccountRow
@@ -762,14 +764,18 @@ function BankAppInner({ onBack }: BankAppProps) {
         {/* Tax breakdown - always offered, not gated on having paid any yet.
             A week-1 player who has paid nothing is exactly the one who benefits
             from seeing the bands before they cross one. */}
+        {/* One grouped list (VIS-14): the two report links share a container
+            with a hairline divider, and every row icon in this screen is the
+            same muted tone instead of four different section colours. */}
+        <View style={[styles.linkGroup, { borderColor: theme.border, backgroundColor: theme.surface }]}>
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => setSubView({ kind: 'tax' })}
           accessibilityRole="button"
           accessibilityLabel="View tax breakdown"
-          style={[styles.linkRow, { borderColor: theme.border }]}
+          style={styles.linkRow}
         >
-          <Percent size={scale(15)} color={accent.warning} />
+          <Percent size={scale(15)} color={theme.textMuted} />
           <Text style={[styles.linkRowText, { color: theme.text }]}>
             Income &amp; tax
           </Text>
@@ -781,18 +787,18 @@ function BankAppInner({ onBack }: BankAppProps) {
           onPress={() => setSubView({ kind: 'credit' })}
           accessibilityRole="button"
           accessibilityLabel="View full credit report"
-          style={[styles.linkRow, { borderColor: theme.border }]}
+          style={[styles.linkRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
         >
-          <FileText size={scale(15)} color={accent.info} />
+          <FileText size={scale(15)} color={theme.textMuted} />
           <Text style={[styles.linkRowText, { color: theme.text }]}>View full credit report</Text>
           <ChevronRight size={scale(16)} color={theme.textMuted} />
         </TouchableOpacity>
+        </View>
 
         <CollapsibleSection
           id="bank-loans"
           title="Loans"
-          icon={<Landmark size={scale(15)} color={accent.info} />}
-          tint={accent.info}
+          icon={<Landmark size={scale(15)} color={theme.textMuted} />}
           summary={loans.length === 0 ? 'None' : `${loans.length} · ${formatMoney(loans.reduce((s, l) => s + l.remaining, 0))} owed`}
           // Open when its row is the lead: the lead names the problem, the
           // section is where the whole ledger sits.
@@ -811,8 +817,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <CollapsibleSection
           id="bank-cards"
           title="Credit Cards"
-          icon={<CreditCardIcon size={scale(15)} color={accent.purple} />}
-          tint={accent.purple}
+          icon={<CreditCardIcon size={scale(15)} color={theme.textMuted} />}
           summary={
             banking.creditCards.length === 0
               ? 'None'
@@ -833,8 +838,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <CollapsibleSection
           id="bank-goals"
           title="Savings Goals"
-          icon={<Target size={scale(15)} color={accent.success} />}
-          tint={accent.success}
+          icon={<Target size={scale(15)} color={theme.textMuted} />}
           summary={
             banking.savingsGoals.length === 0
               ? 'None'
@@ -861,8 +865,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <CollapsibleSection
           id="bank-autopay"
           title="Auto-Pay"
-          icon={<CalendarClock size={scale(15)} color={accent.warning} />}
-          tint={accent.warning}
+          icon={<CalendarClock size={scale(15)} color={theme.textMuted} />}
           summary={banking.billPayRules.length === 0 ? 'None' : `${banking.billPayRules.length} set up`}
           defaultCollapsed={banking.billPayRules.length === 0 && dueLead?.kind !== 'bill'}
         >
@@ -1172,14 +1175,17 @@ const styles = StyleSheet.create({
   },
   // The two report links that used to be tinted CTA banners above the account
   // deck. They are navigation, not offers, so they read as rows.
+  linkGroup: {
+    borderRadius: responsiveBorderRadius.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: responsiveSpacing.sm,
     paddingHorizontal: responsiveSpacing.md,
     minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: 1,
   },
   linkRowText: { flex: 1, fontSize: responsiveFontSize.sm, fontWeight: '600' },
   addChip: { alignSelf: 'flex-start' },

@@ -16,6 +16,7 @@
 import { AppState, Platform } from 'react-native';
 import { logger } from '@/utils/logger';
 import { isTrackingAllowed } from '@/utils/trackingTransparency';
+import { getPendingAttRequest, waitForAttDecision } from '@/utils/attGate';
 import { track } from '@/lib/analytics';
 import { revenueCatService } from '@/services/RevenueCatService';
 import {
@@ -429,6 +430,9 @@ class AdMobServiceImpl {
     try {
       const sub = AppState?.addEventListener?.('change', (next: string) => {
         if (next !== 'active') return;
+        // The ATT alert's dismissal and a change in iOS Settings both land
+        // here, so the personalization choice is re-read, never cached.
+        void this.refreshTrackingAllowed();
         (['rewarded', 'interstitial', 'rewardedInterstitial'] as const).forEach((format) => {
           if (this.wanted[format]) void this.ensureLoaded(format);
         });
@@ -437,6 +441,28 @@ class AdMobServiceImpl {
     } catch (error) {
       log.warn('Foreground refresh unavailable', { error: errMessage(error) });
     }
+  }
+
+  private async refreshTrackingAllowed(): Promise<void> {
+    this.trackingAllowed = await isTrackingAllowed().catch(() => false);
+  }
+
+  /**
+   * An ATT request outlived the safety timeout. When it finally settles,
+   * pick up the answer: re-read the tracking choice, or run the
+   * initialization that was held back so UMP would not stack over the alert.
+   */
+  private followLateAttDecision(pendingAtt: Promise<boolean>): void {
+    const settle = async () => {
+      // Let the initialization that gave up on ATT finish first, so its
+      // result is what this follow-up builds on.
+      if (this.initializing) await this.initializing;
+      if (this.state.isInitialized) return this.refreshTrackingAllowed();
+      return this.initialize();
+    };
+    pendingAtt.then(settle, settle).catch((error: unknown) => {
+      log.warn('Late ATT follow-up failed', { error: errMessage(error) });
+    });
   }
 
   /** ATT is an additional restriction; UMP manages regional consent signals. */
@@ -612,19 +638,32 @@ class AdMobServiceImpl {
     try {
       this.setState({ isLoading: true });
       if (!NativeConsent) throw new Error('Ad privacy module not available');
+      // ATT first, then the ad SDK (MON-4). The player's answer to the system
+      // alert decides personalization, and the UMP form must not present on
+      // top of it. Only a request that never settles is given up on, after a
+      // long safety timeout.
+      const att = await waitForAttDecision();
+      const lateAtt = att === 'timed-out' ? getPendingAttRequest() : null;
       try {
-        await NativeConsent.gatherConsent();
+        if (lateAtt) {
+          // The alert may still be up: refresh consent info without UI and
+          // leave any form to the follow-up once ATT settles.
+          await NativeConsent.requestInfoUpdate();
+        } else {
+          await NativeConsent.gatherConsent();
+        }
       } catch (error) {
         // UMP may retain a valid choice from the preceding session. Only its
         // current canRequestAds result can authorize a request after an error.
         log.warn('Ad privacy update failed', { error: errMessage(error) });
       }
+      if (lateAtt) this.followLateAttDecision(lateAtt);
       const { canRequestAds } = await NativeConsent.getConsentInfo();
       if (canRequestAds !== true) {
         this.setState({ isLoading: false, error: 'Ad privacy choice required' });
         return;
       }
-      this.trackingAllowed = await isTrackingAllowed().catch(() => false);
+      await this.refreshTrackingAllowed();
       await mobileAds().initialize();
       this.setState({ isInitialized: true, isLoading: false, error: null });
       this.recordSuccess('init');

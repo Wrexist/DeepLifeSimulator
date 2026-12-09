@@ -1,13 +1,15 @@
 import { uiPalette } from '@/lib/config/theme';
 /**
- * DangerZone - Restart game and bug report buttons with confirmation modal.
- * Extracted from SettingsModal to reduce its size.
+ * DangerZone - the Restart Game button and its confirmation modal.
+ * Extracted from SettingsModal to reduce its size. Report a Bug used to live
+ * here too, styled as a peer of the destructive action; it is support, not
+ * danger, so it moved to the Settings list beside Help & FAQ (VIS-19).
  */
 
 import React, { useState } from 'react';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
-import { Shield, Bug, RotateCcw, X } from 'lucide-react-native';
+import { Shield, RotateCcw, X } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -25,11 +27,10 @@ import AlertHost from '@/components/ui/AlertHost';
 const LinearGradient = Gradient;
 
 interface Props {
-  onShowBugReport: () => void;
   onModalClose: () => void;
 }
 
-export default function DangerZone({ onShowBugReport, onModalClose }: Props) {
+export default function DangerZone({ onModalClose }: Props) {
   const router = useRouter();
   const { t } = useTranslation();
   const { gameState, setGameState, currentSlot } = useGame();
@@ -152,23 +153,6 @@ export default function DangerZone({ onShowBugReport, onModalClose }: Props) {
               </LinearGradient>
               <Text style={styles.dangerTitle}>{t('settings.dangerZone')}</Text>
             </View>
-
-            <TouchableOpacity
-              style={styles.buttonContainer}
-              onPress={onShowBugReport}
-              accessibilityLabel={t('settings.reportBug')}
-              accessibilityRole="button"
-            >
-              <LinearGradient
-                colors={['#3B82F6', '#1D4ED8']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.button}
-              >
-                <Bug size={18} color={uiPalette.white} style={styles.buttonIcon} />
-                <Text style={styles.buttonText}>{t('settings.reportBug')}</Text>
-              </LinearGradient>
-            </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.buttonContainer}

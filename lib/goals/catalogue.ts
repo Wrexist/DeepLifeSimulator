@@ -30,6 +30,7 @@ import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 
 import type { GoalDefinition } from './types';
 import { playstyleEmphasis, investedValue, strongRelationshipCount } from './playstyle';
+import { vitalGoalPriority } from './vitalAlerts';
 
 /** Liquid cash + bank. The "can I actually spend this" number, which is what a
  *  savings goal should measure — net worth counts illiquid property. */
@@ -38,12 +39,25 @@ const liquid = (s: GameState): number => (s.stats?.money ?? 0) + (s.bankSavings 
 const ownedProperties = (s: GameState): number =>
   (s.realEstate ?? []).filter((r) => r?.owned).length;
 
+/**
+ * Compact money for goal progress. FLOORED, never rounded (VIS-3): rounding
+ * showed $1,697 as "$2k" and $4,726 against a $5k rung as "$5k / $5k" with
+ * the bar still short - a goal that reads complete but is not. One decimal
+ * under $10k (and under $10M) so a few hundred dollars of progress still moves
+ * the label.
+ */
+const floorTo = (n: number, decimals: number): string => {
+  const f = 10 ** decimals;
+  const v = Math.floor(n * f) / f;
+  return Number.isInteger(v) ? String(v) : v.toFixed(decimals);
+};
+
 const money = (n: number): string =>
   n >= 1_000_000
-    ? `$${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`
+    ? `$${floorTo(n / 1_000_000, n >= 10_000_000 ? 0 : 1)}M`
     : n >= 1_000
-      ? `$${Math.round(n / 1_000)}k`
-      : `$${Math.round(n)}`;
+      ? `$${floorTo(n / 1_000, n >= 10_000 ? 0 : 1)}k`
+      : `$${Math.floor(n)}`;
 
 const moneyPair = (current: number, target: number): string =>
   `${money(Math.max(0, current))} / ${money(target)}`;
@@ -143,8 +157,10 @@ export const GOAL_CATALOGUE: GoalDefinition[] = [
     route: '/(tabs)/life?segment=health',
     isEligible: (s) => (s.stats?.health ?? 100) < 60,
     measure: (s) => ({ current: s.stats?.health ?? 0, target: 60 }),
-    // Outranks money: a life that ends early banks nothing.
-    priority: (s) => 120 + Math.max(0, 60 - (s.stats?.health ?? 60)),
+    // Outranks money: a life that ends early banks nothing. Shared curve with
+    // happiness (PLAY-1): at 0 it outranks everything, otherwise the lower
+    // vital leads.
+    priority: (s) => vitalGoalPriority(s.stats?.health ?? 60, s.healthZeroWeeks),
     format: (c, t) => `${Math.round(c)} / ${Math.round(t)} health`,
     achievementLevel: (s) => ((s.stats?.health ?? 0) >= 60 ? 1 : 0),
   },
@@ -156,7 +172,10 @@ export const GOAL_CATALOGUE: GoalDefinition[] = [
     route: '/(tabs)/life',
     isEligible: (s) => (s.stats?.happiness ?? 100) < 45,
     measure: (s) => ({ current: s.stats?.happiness ?? 0, target: 45 }),
-    priority: (s) => 90 + Math.max(0, 45 - (s.stats?.happiness ?? 45)),
+    // Was `90 + (45 - happiness)`: 30 points under health's curve, so health
+    // 16 outranked happiness 0 and Home pointed at the wrong stat while
+    // happiness ran out the zero-week clock (PLAY-1).
+    priority: (s) => vitalGoalPriority(s.stats?.happiness ?? 45, s.happinessZeroWeeks),
     format: (c, t) => `${Math.round(c)} / ${Math.round(t)} happiness`,
     achievementLevel: (s) => ((s.stats?.happiness ?? 0) >= 45 ? 1 : 0),
   },

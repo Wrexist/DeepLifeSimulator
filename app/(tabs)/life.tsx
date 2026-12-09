@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsivePadding, scale, touchTargets } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -88,8 +88,9 @@ function LifeScreen() {
         <ScreenHeader
           style={styles.header}
           title="Your Life"
-          icon={<Activity size={scale(18)} color="#F472B6" />}
-          tint="#F472B6"
+          // VIS-8: muted, not pink. The pink satellite accent is retired
+          // (blueprint §13); the header icon is decoration, not a signal.
+          icon={<Activity size={scale(18)} color={accent.muted} />}
           right={
             // Family is a LAUNCHER, so it lives with the header actions rather
             // than inside the segmented control, where a pill that opens a
@@ -102,7 +103,7 @@ function LifeScreen() {
               accessibilityLabel="Family"
               accessibilityHint="Opens your family - partner, children and heir"
             >
-              <Users size={scale(14)} color="#F472B6" />
+              <Users size={scale(14)} color={colors.dark.textSecondary} />
               <Text style={styles.familyActionLabel}>Family</Text>
             </Pressable>
           }
@@ -203,8 +204,9 @@ const styles = StyleSheet.create({
   segmentHidden: {
     display: 'none',
   },
-  // Header launcher chip - tinted like the screen's own accent, full border on
-  // all four sides (Hard Rule #7).
+  // Header launcher chip - a quiet secondary control: neutral surface and a
+  // full hairline border on all four sides (Hard Rule #7). It used the pink
+  // satellite accent, which §13 retires; the one accent is for primary actions.
   familyAction: {
     minHeight: touchTargets.minimum,
     minWidth: touchTargets.minimum,
@@ -214,9 +216,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: layoutSpace.compact,
     paddingVertical: layoutSpace.sm,
     borderRadius: layoutRadius.md,
-    backgroundColor: 'rgba(244, 114, 182, 0.12)',
+    backgroundColor: colors.dark.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(244, 114, 182, 0.35)',
+    borderColor: colors.dark.borderStrong,
   },
   familyActionPressed: {
     opacity: 0.72,
@@ -224,7 +226,7 @@ const styles = StyleSheet.create({
   familyActionLabel: {
     fontSize: fontScale(12.5),
     fontWeight: '600',
-    color: '#F472B6',
+    color: colors.dark.text,
   },
 });
 

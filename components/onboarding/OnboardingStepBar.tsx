@@ -1,27 +1,33 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { responsiveBorderRadius, verticalScale } from '@/utils/scaling';
+import { colors } from '@/lib/config/theme';
+import { responsiveBorderRadius, responsivePadding, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
 
 interface OnboardingStepBarProps {
   currentStep: number;
   totalSteps: number;
 }
 
+/**
+ * The wizard's progress (Scenario -> Identity -> Perks). Inset to the header's
+ * gutter and followed by its own breathing room, so the guidance line under it
+ * no longer touches the bar (VIS-17). Done steps and the current step share the
+ * one brand accent; upcoming steps are a hairline track.
+ */
 export default function OnboardingStepBar({ currentStep, totalSteps }: OnboardingStepBarProps) {
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Step ${currentStep} of ${totalSteps}`}
+      accessibilityValue={{ min: 1, max: totalSteps, now: currentStep }}
+    >
       {Array.from({ length: totalSteps }, (_, i) => {
         const step = i + 1;
-        const isFilled = step <= currentStep;
-        const isCurrent = step === currentStep;
         return (
           <View
             key={step}
-            style={[
-              styles.segment,
-              isFilled ? styles.segmentFilled : styles.segmentEmpty,
-              isCurrent ? styles.segmentCurrent : undefined,
-            ]}
+            style={[styles.segment, step <= currentStep ? styles.segmentFilled : styles.segmentEmpty]}
           />
         );
       })}
@@ -32,8 +38,10 @@ export default function OnboardingStepBar({ currentStep, totalSteps }: Onboardin
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    gap: 4,
+    gap: scale(6),
     marginTop: verticalScale(8),
+    marginBottom: responsiveSpacing.md,
+    paddingHorizontal: responsivePadding.large,
   },
   segment: {
     flex: 1,
@@ -41,12 +49,9 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.full,
   },
   segmentEmpty: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: colors.dark.border,
   },
   segmentFilled: {
-    backgroundColor: 'rgba(59, 130, 246, 0.6)',
-  },
-  segmentCurrent: {
-    backgroundColor: 'rgba(59, 130, 246, 0.85)',
+    backgroundColor: colors.palette.primary,
   },
 });

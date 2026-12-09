@@ -64,6 +64,13 @@ import { actionColors } from '@/lib/config/theme';
 // built on every TopStatsBar render).
 // HUD quick-action pills draw ~24pt tall (xs padding around a 16pt icon).
 const QUICK_ACTION_SLOP = hitSlopToMinTarget(scale(24)).top;
+// VIS-5: the gem '+' used to take a 44pt-wide LAYOUT box for a 16pt badge, and
+// the wallet chip beside it paid for that width - cash clipped to "$4,7…" as
+// soon as the gem count reached two digits. The box is now drawn narrow and the
+// missing width comes back as hitSlop, so the touch target is still 44pt while
+// the most-read number in the game gets the room.
+const GEM_PLUS_WIDTH = scale(28);
+const GEM_PLUS_SLOP = hitSlopToMinTarget(GEM_PLUS_WIDTH).left;
 const SettingsModal = React.lazy(() => import('./SettingsModal'));
 // GemShopModal is no longer mounted here - the app-level GemStoreProvider
 // (contexts/AppProviders.tsx) owns the single mount. This bar deep-links into
@@ -750,7 +757,8 @@ function TopStatsBarComponent() {
  accessibilityLabel="Buy gems"
  accessibilityRole="button"
  accessibilityHint="Opens the gem store"
- style={styles.gemPurchaseTarget}
+ style={[styles.gemPurchaseTarget, { width: GEM_PLUS_WIDTH }]}
+ hitSlop={{ left: GEM_PLUS_SLOP, right: GEM_PLUS_SLOP, top: 0, bottom: 0 }}
  >
  <View style={styles.gemChipPlus}>
  <Plus size={12} color="#FFFFFF" />
@@ -1080,8 +1088,11 @@ const RightSide = React.memo(function RightSide({ date }: { date?: { week?: numb
      tap, and it spent its whole life as an unlabeled 20px arrow in a
      circle - the audit's clearest "primary action buried" finding. A word
      plus the arrow, sized to the date box above it, at the same corner it
-     has always lived in. Flat fill (the gradient said nothing). */}
- <View style={[styles.nextWeekButton, { width: actionWidth, backgroundColor: isAdvancingWeek ? '#64748B' : actionColors.success }]}>
+     has always lived in. Flat fill (the gradient said nothing). The fill is
+     the brand primary, not success-green (VIS-6): it is the same colour as
+     the first-session coach's CTA that points at it, and green stays
+     reserved for "positive" outcomes. */}
+ <View style={[styles.nextWeekButton, { width: actionWidth, backgroundColor: isAdvancingWeek ? '#64748B' : actionColors.primary }]}>
  {/* The arrow yields before the word does. The box is capped by the right
      column while the label scales with the device, so on a 360pt phone AND
      on a Pro Max the two do not fit together (and react-native-web ignores

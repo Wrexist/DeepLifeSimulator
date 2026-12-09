@@ -31,6 +31,7 @@ import {
   readSaveSlotMeta,
   ensureSaveSlotMeta,
   deleteSaveSlotMeta,
+  saveSlotStatusText,
   probeSaveSlotBlob,
 } from '@/utils/saveSlotMeta';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
@@ -98,6 +99,9 @@ function RevealItem({
 // A stable logger keeps loadSlots and its focus/mount effects stable after state updates.
 const log = logger.scope('SaveSlots');
 
+/** A slot card: the summary plus whether its life has ended (PLAY-7). */
+type SlotCardData = SaveSlotData & { isDead?: boolean };
+
 export default function SaveSlots() {
   const router = useRouter();
   const navigation = useNavigation();
@@ -105,7 +109,7 @@ export default function SaveSlots() {
   const reduced = useReducedMotion();
   const { state, setState } = useOnboarding();
   const { loadGame } = useGameActions();
-  const [slots, setSlots] = useState<SaveSlotData[]>([]);
+  const [slots, setSlots] = useState<SlotCardData[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(state.slot || null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
   // The slot whose restore points are open. A slot marked "Recovery Needed"
@@ -175,7 +179,7 @@ export default function SaveSlots() {
       // HMAC-decoding + JSON.parsing all three multi-MB blobs on every visit.
       // The only decode+parse now lives inside ensureSaveSlotMeta's one-time
       // backfill (cold path), so the list paints instantly on revisits.
-      const resolveSlot = async (i: number): Promise<SaveSlotData> => {
+      const resolveSlot = async (i: number): Promise<SlotCardData> => {
         try {
           let meta = await readSaveSlotMeta(i);
           if (!meta) meta = await ensureSaveSlotMeta(i);
@@ -192,6 +196,7 @@ export default function SaveSlots() {
               date: { age: meta.age },
               weeksLived: meta.weeksLived,
               lifeStartWeek: meta.lifeStartWeek,
+              isDead: meta.isDead === true,
             };
           }
 
@@ -565,8 +570,12 @@ export default function SaveSlots() {
             // present as empty: that path enables "Start New Game", silently
             // overwriting whatever the unreadable payload was.
             const needsRecovery = !!slot.error;
-            const statusText = needsRecovery ? 'Recovery Needed' : slot.hasData ? 'Playable' : 'Empty';
-            const statusColor = needsRecovery ? '#F97316' : slot.hasData ? uiPalette.blue : uiPalette.muted;
+            const statusText = saveSlotStatusText({ ...slot, age: slot.date?.age });
+            const statusColor = needsRecovery
+              ? '#F97316'
+              : slot.hasData && !slot.isDead
+                ? uiPalette.blue
+                : uiPalette.muted;
             const fullName = `${slot.userProfile?.firstName || ''} ${slot.userProfile?.lastName || ''}`.trim();
             // `undefined` means "no cloud copy, or one that is not ahead of this
             // slot" - the offer is only shown when restoring can gain something.
@@ -687,7 +696,9 @@ export default function SaveSlots() {
             selectedCard?.error && !selectedCard?.hasData
               ? 'Delete Slot to Continue'
               : selectedCard?.hasData
-                ? 'Continue Game'
+                ? selectedCard.isDead
+                  ? 'View Ending'
+                  : 'Continue Game'
                 : 'Start New Game'
           }
           onPress={() => {

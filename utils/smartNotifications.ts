@@ -3,6 +3,7 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { showAchievementToast } from './achievementToast';
 import { FeedbackSystem } from './feedbackSystem';
 import { friendsOf } from '@/lib/events/socialCircle';
+import { isVitalTipShowing } from '@/components/ContextualTip';
 
 /**
  * Net worth rose at least 10% (and $1,000) between the two latest
@@ -71,6 +72,13 @@ export interface SmartNotification {
      * ill (tester pass, 2026-10-10).
      */
     curedDiseaseRecently?: boolean;
+    /**
+     * VIS-25: stand down while Home's contextual tip is already warning about
+     * this vital. The toast and the tip used to show at once with different
+     * copy and different advice; the tip names the free fix and routes to it,
+     * so it owns the warning. A dismissed tip leaves the toast as the reminder.
+     */
+    unlessHomeTipShows?: 'health' | 'happiness' | 'energy';
     hasCriticalDisease?: boolean;
     hasDeathWarning?: boolean;
     /**
@@ -327,33 +335,33 @@ class SmartNotificationSystem {
         id: 'low_health_warning',
         type: 'warning',
         title: 'Health Warning',
-        message: 'Your health is getting low. Consider visiting a doctor or taking better care of yourself.',
+        message: 'Health is low. A walk in Life → Health is free; food in the Market helps too.',
         priority: 'high',
         category: 'health',
         icon: '⚠️',
-        conditions: { minHealth: 0, maxHealth: 15 },
+        conditions: { minHealth: 0, maxHealth: 15, unlessHomeTipShows: 'health' },
         cooldown: 72, // Was 24h, threshold was 30 — only warn when truly critical
       },
       {
         id: 'low_happiness_warning',
         type: 'warning',
         title: 'Happiness Warning',
-        message: 'Your happiness is declining. Try spending time with friends or doing activities you enjoy.',
+        message: 'Happiness is low. Meditation and a walk in Life → Health are free.',
         priority: 'high',
         category: 'health',
         icon: '😢',
-        conditions: { minHappiness: 0, maxHappiness: 15 },
+        conditions: { minHappiness: 0, maxHappiness: 15, unlessHomeTipShows: 'happiness' },
         cooldown: 72, // Was 24h, threshold was 30
       },
       {
         id: 'low_energy_warning',
         type: 'warning',
         title: 'Energy Warning',
-        message: 'You\'re running low on energy. Make sure to get enough rest and eat well.',
+        message: 'Low energy. Each week restores some; food in Life → Market restores it now.',
         priority: 'medium',
         category: 'health',
         icon: '😴',
-        conditions: { minEnergy: 0, maxEnergy: 10 },
+        conditions: { minEnergy: 0, maxEnergy: 10, unlessHomeTipShows: 'energy' },
         cooldown: 48, // Was 12h, threshold was 20
       },
       {
@@ -667,6 +675,9 @@ class SmartNotificationSystem {
           break;
         case 'hasDiseases':
           if ((gameState.diseases?.length || 0) > 0 !== (value as boolean)) return false;
+          break;
+        case 'unlessHomeTipShows':
+          if (isVitalTipShowing(value as 'health' | 'happiness' | 'energy', gameState)) return false;
           break;
         case 'curedDiseaseRecently': {
           const now = gameState.weeksLived || 0;

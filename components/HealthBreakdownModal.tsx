@@ -228,6 +228,16 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
     });
   }
 
+  const shownChange = Math.round(breakdown.projectedHealth) - Math.round(breakdown.currentHealth);
+  const uncappedNext = breakdown.currentHealth + breakdown.netChange;
+  const capNote = uncappedNext > 100 ? ' (at max)' : uncappedNext < 0 ? ' (at 0)' : '';
+  // Green/'+' for a rise or a hold; a loss the floor swallowed stays red.
+  const changeUp = shownChange > 0 || (shownChange === 0 && breakdown.netChange >= 0);
+  // Help text names only what is on screen (VIS-11): the career sentence
+  // points at a Career line, and the formula needs both sections.
+  const hasCareerLine = [...breakdown.incomes, ...breakdown.drains].some((e) => e.label.startsWith('Career:'));
+  const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+
   return (
     <StatBreakdownModal
       visible={visible}
@@ -237,9 +247,12 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: 'Current Health',
         valueText: `${Math.round(breakdown.currentHealth)} / 100`,
         subLines: [{ text: `Projected Next Week: ${Math.round(breakdown.projectedHealth)} / 100` }],
+        // The hero's change is what the two numbers beside it differ by, as a
+        // whole number like every row (VIS-10). It printed the UNCAPPED sum -
+        // "+35.0" under "Projected Next Week: 100 / 100".
         netChange: {
-          text: `${breakdown.netChange >= 0 ? '+' : ''}${breakdown.netChange.toFixed(1)} Health`,
-          positive: breakdown.netChange >= 0,
+          text: `${changeUp ? '+' : ''}${shownChange} Health${capNote}`,
+          positive: changeUp,
         },
       }}
       sections={sections}
@@ -248,12 +261,11 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         text: (
           <>
             {'\u2022'} Health naturally decreases over time; wealth slows it down{'\n'}
-            {'\u2022'} Each job has its own weekly toll - see the Career line above{'\n'}
+            {hasCareerLine ? '\u2022 Each job has its own weekly toll - see the Career line above\n' : ''}
             {'\u2022'} Studying multiple educations simultaneously increases health drain{'\n'}
             {'\u2022'} Paused educations don't affect health{'\n'}
-            {'\u2022'} Use health activities, food, and medical services to restore health{'\n'}
-            {'\n'}
-            Net Change = Income - Drain
+            {'\u2022'} Use health activities, food, and medical services to restore health
+            {showsFormula ? '\n\nNet Change = Income - Drain' : ''}
           </>
         ),
       }}

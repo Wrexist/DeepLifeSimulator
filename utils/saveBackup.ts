@@ -119,6 +119,8 @@ export interface BackupGameInfo {
   age: number;
   money: number;
   weeksLived: number;
+  /** PLAY-6: weeksLived when this life began, so the sheet can show weeks in this life. */
+  lifeStartWeek?: number;
 }
 
 export interface BackupMetadata {
@@ -553,9 +555,11 @@ function extractGameInfo(state: any): BackupGameInfo | undefined {
     
     return {
       characterName,
-      age: Math.ceil(state.date?.age || 0),
+      // PLAY-6: whole years, like every other age readout (ceil showed 21 as 22).
+      age: Math.floor(state.date?.age || 0),
       money: state.stats?.money || 0,
       weeksLived: state.weeksLived || 0,
+      lifeStartWeek: typeof state.lifeStartWeek === 'number' ? state.lifeStartWeek : undefined,
     };
   } catch (error) {
     logger.warn('Failed to extract game info for backup', { error: error instanceof Error ? error.message : String(error) });

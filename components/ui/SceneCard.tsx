@@ -73,6 +73,7 @@ export default function SceneCard({ scene, title, subtitle, thumbnail = false }:
     </Animated.View>
   </View>;
 }
+const ART_WIDTH = '36%';
 const styles = StyleSheet.create({
   thumbnail: { width: scale(72), minHeight: 0, marginBottom: 0, borderWidth: 0, backgroundColor: 'transparent', flexShrink: 0 },
   thumbnailArt: { width: scale(72), height: scale(56) },
@@ -80,6 +81,8 @@ const styles = StyleSheet.create({
   copy: { flex: 1, padding: layoutSpace.md, paddingRight: 0, gap: layoutSpace.sm },
   title: { ...tier2 },
   subtitle: { ...tier4 },
-  line: { position: 'absolute', bottom: 0, right: 0, width: '100%', height: scale(72), opacity: 0.1 },
-  art: { width: '36%', height: scale(96) }, image: { width: '100%', height: '100%' },
+  // VIS-21: the line art lives in the art column only (the same 36% the image
+  // takes), never behind the copy, so the stroke cannot cross the subtitle.
+  line: { position: 'absolute', bottom: 0, right: 0, width: ART_WIDTH, height: scale(72), opacity: 0.1 },
+  art: { width: ART_WIDTH, height: scale(96) }, image: { width: '100%', height: '100%' },
 });

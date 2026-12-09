@@ -1,5 +1,11 @@
 import WeekChangeToast from '@/components/feedback/WeekChangeToast';
-import { responsiveSpacing as layoutSpace , scale, fontScale } from '@/utils/scaling';
+import {
+  responsiveSpacing as layoutSpace,
+  scale,
+  fontScale,
+  EVENT_PILL_BOTTOM_OFFSET,
+  EVENT_PILL_MIN_HEIGHT,
+} from '@/utils/scaling';
 import { uiPalette } from '@/lib/config/theme';
 import { UserRound , Home, Briefcase, Smartphone, ShoppingCart, Heart, Monitor, Bell, LayoutGrid, Activity } from 'lucide-react-native';
 import { Tabs, useRouter, useSegments } from 'expo-router';
@@ -32,6 +38,7 @@ import { resumeLifeAutosave } from '@/utils/autosaveSuspension';
 import { isPristineUnstartedState } from '@/utils/saveValidation';
 import { logger } from '@/utils/logger';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
+import { useNavigationReady } from '@/hooks/useNavigationReady';
 
 const WeeklyEventModal = lazy(() => import('@/components/WeeklyEventModal'));
 const LifeMomentModal = lazy(() => import('@/components/LifeMomentModal'));
@@ -114,8 +121,8 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
           gap: layoutSpace.sm,
           paddingVertical: layoutSpace.sm,
           paddingHorizontal: compact ? layoutSpace.sm : layoutSpace.md,
-          minHeight: 44,
-          minWidth: 44,
+          minHeight: EVENT_PILL_MIN_HEIGHT,
+          minWidth: EVENT_PILL_MIN_HEIGHT,
           justifyContent: 'center',
           borderRadius: scale(999),
           // Opaque: at 0.92 the card text it floats over ghosted through the
@@ -175,12 +182,20 @@ export default function TabLayout() {
   // pristine-state save guard silently never persisted. Bounce to the main
   // menu instead, where Continue loads the real save. A real life always has
   // a scenario or a name, so this never fires mid-game.
+  //
+  // PLAY-4: the template state is exactly what a reload or deep link onto a
+  // tab URL mounts with, and on that first commit the root navigator is not
+  // mounted yet - `router.replace` threw "Attempted to navigate before
+  // mounting the Root Layout component" and the player got the crash screen
+  // instead of the menu. Wait until the container can accept a navigation
+  // (see hooks/useNavigationReady.ts for why not `useRootNavigationState`).
+  const navReady = useNavigationReady();
   const isTemplateState = useGameSelector((s) => isPristineUnstartedState(s));
   useEffect(() => {
-    if (!isTemplateState) return;
+    if (!isTemplateState || !navReady) return;
     logger.warn('[TabLayout] Tabs mounted on the unstarted template state - returning to the main menu');
     router.replace('/(onboarding)/MainMenu');
-  }, [isTemplateState, router]);
+  }, [isTemplateState, navReady, router]);
 
   const isInPrison = jailWeeks > 0;
   // Hide the floating tab bar while an in-phone app runs full-screen.
@@ -239,6 +254,7 @@ export default function TabLayout() {
 
   // Force navigation to work tab when entering prison
   useEffect(() => {
+    if (!navReady) return;
     if (isInPrison && currentRoute && currentRoute !== 'work') {
       try {
         router.replace('/(tabs)/work');
@@ -249,7 +265,7 @@ export default function TabLayout() {
         }
       }
     }
-  }, [isInPrison, currentRoute, router]);
+  }, [isInPrison, currentRoute, router, navReady]);
 
   // Apps remains a stable destination. Its launchers enforce device ownership.
   // Profile is the long-term progression destination; prison still owns navigation.
@@ -429,7 +445,8 @@ export default function TabLayout() {
     {showEventPill && !fullscreenApp ? (
       <EventInboxPill
         count={pendingEventCount}
-        bottom={scale(88) + insets.bottom}
+        // Shared with getTabBarSafePadding, which reserves room for it (VIS-4).
+        bottom={EVENT_PILL_BOTTOM_OFFSET + insets.bottom}
         onPress={() => setEventInboxOpen(true)}
       />
     ) : null}

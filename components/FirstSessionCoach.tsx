@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
 /**
  * First-session coach - one action at a time, driven by what the life IS.
  *
@@ -281,7 +281,10 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
 
   const content = (
     <Animated.View style={[!embedded && styles.wrap, { opacity: enter, transform: [{ translateY }] }]}>
-      <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: tone }, embedded && styles.embedded]}>
+      {/* VIS-6: `tone` colours the small badge only. The card rim and the CTA are
+          the same on every step - one accent, the brand primary, which is also
+          the HUD's Next week fill - instead of blue, then green, then gold. */}
+      <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.borderStrong }, embedded && styles.embedded]}>
         <View style={styles.row}>
           <View style={[styles.badge, { backgroundColor: tone + '22', borderColor: tone + '55' }]}>
             <Icon size={scale(18)} color={tone} />
@@ -298,10 +301,10 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={cta}
-            style={[styles.cta, { backgroundColor: tone }]}
+            style={[styles.cta, { backgroundColor: actionColors.primary }]}
           >
-            <Text style={[styles.ctaText, { color: step === 'paid' ? '#172033' : uiPalette.white }]}>{cta}</Text>
-            <ArrowRight size={scale(16)} color={step === 'paid' ? '#172033' : uiPalette.white} />
+            <Text style={[styles.ctaText, { color: uiPalette.white }]}>{cta}</Text>
+            <ArrowRight size={scale(16)} color={uiPalette.white} />
           </TouchableOpacity>
         </Animated.View>
       </View>

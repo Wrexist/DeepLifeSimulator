@@ -36,6 +36,7 @@ import { scale, fontScale, responsiveWidth } from '@/utils/scaling';
 import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { logger } from '@/utils/logger';
 import { shareUrlFor } from '@/lib/config/appConfig';
+import { characterName as resolveCharacterName } from '@/utils/characterName';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 const BlurView = BlurViewFallback;
 
@@ -141,7 +142,7 @@ function careerTitle(gameState: GameState): string {
 
 /** Everything the card and the share sheet print, derived in one place. */
 export function buildShareLifeSummary(gameState: GameState) {
- const characterName = gameState.userProfile?.displayName || gameState.userProfile?.name || 'Unknown';
+ const characterName = resolveCharacterName(gameState) || gameState.userProfile?.displayName || 'Unknown';
  const age = formatAge(gameState);
  const careerName = careerTitle(gameState);
  // What the week actually pays, not the ladder's listed base - a share card

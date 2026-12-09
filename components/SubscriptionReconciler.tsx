@@ -104,11 +104,15 @@ export function SubscriptionReconciler(): null {
       // lifetime-premium owner - the same ordering hazard MON-1 fixed for
       // `isAdsRemoved()`, one line higher up.
       const plusActive = subscriptionService.hasPremiumAccess();
+      // A store SUBSCRIPTION specifically (not the lifetime unlock): only that
+      // purchase grants Pulse Verified Pro, so only it re-grants it after a
+      // life boundary or a fresh save (MON-6).
+      const storeSubscriptionActive = subscriptionService.getSubscriptionTier() !== 'free';
 
       const welcomeGrantedElsewhere = subscriptionService.hasGrantedWelcomeGems();
       setGameState((prev) => {
         const afterSub = reconcileSubscriptionBenefits(
-          prev, plusActive, ownsRemoveAds, authoritative, welcomeGrantedElsewhere,
+          prev, plusActive, ownsRemoveAds, authoritative, welcomeGrantedElsewhere, storeSubscriptionActive,
         );
         // Same `authoritative` flag: "could not ask" must not strip the paid
         // premium track. See the note on `entitlementCheckAuthoritative`.

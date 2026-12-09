@@ -18,6 +18,8 @@ import { AlertTriangle } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 
 import { tier1Title, vitalState } from '@/lib/config/hierarchy';
+import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
+import { cheapestRoomLine, weeksToRecover } from '@/lib/goals/vitalAlerts';
 
 
 interface HealthIssue {
@@ -39,6 +41,7 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
   const restUsed = useGameSelector((s) => s.settings?.quickActionWeeks?.rest === s.weeksLived);
   const healthZeroWeeks = useGameSelector((s) => s.healthZeroWeeks);
   const happinessZeroWeeks = useGameSelector((s) => s.happinessZeroWeeks);
+  const homeless = useGameSelector((s) => computeHousingWellbeing(s).homeless);
 
   const healthIssues = useMemo(() => {
     const issues: HealthIssue[] = [];
@@ -68,15 +71,17 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
     });
 
     // Bands from the one vital-state ladder (lib/config/hierarchy.ts). The
-    // zero-week countdown is gameplay and stays exact; 'low' is the shared
-    // LOW_VITAL band, so this card, the HUD and the tips agree on the word.
+    // zero-week countdown is gameplay and stays exact - `weeksToRecover` is the
+    // one copy of that arithmetic, shared with Home's lead tip (PLAY-1); 'low'
+    // is the shared LOW_VITAL band, so this card, the HUD and the tips agree.
+    const roomLine = (stat: 'health' | 'happiness') => (homeless ? ` ${cheapestRoomLine(stat)}` : '');
     const health = stats?.health ?? 100;
     if (health <= 0) {
-      const weeksLeft = Math.max(1, 4 - (healthZeroWeeks || 0));
+      const weeksLeft = weeksToRecover(healthZeroWeeks);
       issues.push({
         id: 'health-zero',
         title: `Health critical - ${weeksLeft} week${weeksLeft !== 1 ? 's' : ''} to recover`,
-        fix: 'Use free Walk in Park or Meditation to raise health if you have energy. Rest restores energy, not health.',
+        fix: `Use free Walk in Park or Meditation to raise health if you have energy. Rest restores energy, not health.${roomLine('health')}`,
         level: 'critical',
       });
     } else if (vitalState(health).level !== 'fair' && vitalState(health).level !== 'good') {
@@ -90,11 +95,11 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
 
     const happiness = stats?.happiness ?? 100;
     if (happiness <= 0) {
-      const weeksLeft = Math.max(1, 4 - (happinessZeroWeeks || 0));
+      const weeksLeft = weeksToRecover(happinessZeroWeeks);
       issues.push({
         id: 'happiness-zero',
         title: `Happiness critical - ${weeksLeft} week${weeksLeft !== 1 ? 's' : ''} to recover`,
-        fix: 'Do something fun or spend time with people you care about.',
+        fix: `Meditation and Walk in Park raise happiness for free; both need energy.${roomLine('happiness')}`,
         level: 'critical',
       });
     } else if (vitalState(happiness).level !== 'fair' && vitalState(happiness).level !== 'good') {
@@ -119,7 +124,7 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
     }
 
     return issues;
-  }, [diseases, healthZeroWeeks, happinessZeroWeeks, restUsed, stats?.health, stats?.happiness, stats?.energy]);
+  }, [diseases, healthZeroWeeks, happinessZeroWeeks, homeless, restUsed, stats?.health, stats?.happiness, stats?.energy]);
 
   if (healthIssues.length === 0) return null;
 

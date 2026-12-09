@@ -3523,8 +3523,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (newStats.health <= 0) {
  newHealthZeroWeeks = (newHealthZeroWeeks || 0) + 1;
  // No zero-stat popup on week advance anymore - the health warning is
- // surfaced passively in the player card (IdentityCard "Health Issues")
- // instead of interrupting the Next Week flow. Death tracking continues.
+ // surfaced as Home's non-dismissible lead tip (ContextualTip zero_health /
+ // zero_happiness) and HealthIssuesCard on Life -> Health, instead of
+ // interrupting the Next Week flow. Death tracking continues.
  if (newHealthZeroWeeks >= ZERO_STAT_DEATH_WEEKS) {
  newShowDeathPopup = true;
  newDeathReason = 'health';

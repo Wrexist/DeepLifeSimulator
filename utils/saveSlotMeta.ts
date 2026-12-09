@@ -43,7 +43,32 @@ export interface SaveSlotMeta {
    * are rewritten on the slot's next save.
    */
   lifeStartWeek?: number;
+  /**
+   * The life in this save has ended (`showDeathPopup` is set): Continue opens
+   * the death screen. The card said "Playable" for it (PLAY-7). Optional:
+   * absent on older summaries until the slot's next write.
+   */
+  isDead?: boolean;
   updatedAt: number;
+}
+
+/**
+ * The status chip on a save-slot card. One place, so the card and its tests
+ * cannot disagree about what a dead save is called.
+ */
+export function saveSlotStatusText(slot: {
+  hasData: boolean;
+  error?: boolean;
+  isDead?: boolean;
+  age?: number;
+}): string {
+  if (slot.error) return 'Recovery Needed';
+  if (!slot.hasData) return 'Empty';
+  if (slot.isDead) {
+    const age = typeof slot.age === 'number' && Number.isFinite(slot.age) ? Math.floor(slot.age) : null;
+    return age != null ? `Died at ${age}` : 'Life ended';
+  }
+  return 'Playable';
 }
 
 /** Storage key for a slot's cached summary. */
@@ -75,6 +100,7 @@ export function extractSaveSlotMeta(data: unknown): SaveSlotMeta | null {
     stats?: { money?: number };
     weeksLived?: number;
     lifeStartWeek?: number;
+    showDeathPopup?: boolean;
     updatedAt?: number;
   };
 
@@ -90,6 +116,7 @@ export function extractSaveSlotMeta(data: unknown): SaveSlotMeta | null {
     ...(typeof snap.lifeStartWeek === 'number' && Number.isFinite(snap.lifeStartWeek)
       ? { lifeStartWeek: clampCount(snap.lifeStartWeek) }
       : {}),
+    ...(snap.showDeathPopup === true ? { isDead: true } : {}),
     updatedAt,
   };
 }
@@ -127,6 +154,7 @@ export async function readSaveSlotMeta(slot: number): Promise<SaveSlotMeta | nul
       ...(typeof parsed.lifeStartWeek === 'number' && Number.isFinite(parsed.lifeStartWeek)
         ? { lifeStartWeek: clampCount(parsed.lifeStartWeek) }
         : {}),
+      ...(parsed.isDead === true ? { isDead: true } : {}),
       updatedAt:
         typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : 0,
     };

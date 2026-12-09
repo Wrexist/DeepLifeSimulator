@@ -4,6 +4,7 @@
  */
 
 import { Platform } from 'react-native';
+import { getPendingAttRequest, trackAttRequest } from '@/utils/attGate';
 
 // Only import on native platforms (iOS/Android), not on web
 // Lazy-load to avoid bundler issues on web
@@ -68,8 +69,18 @@ function loadTrackingTransparency(): boolean {
 /**
  * Request tracking permission from the user
  * This MUST be called before any tracking occurs
+ *
+ * The request is registered with the ATT gate (`utils/attGate.ts`) so the ad
+ * SDK can wait for the player's answer instead of racing it, and concurrent
+ * callers share the one in-flight prompt.
  */
-export async function requestTrackingPermission(): Promise<boolean> {
+export function requestTrackingPermission(): Promise<boolean> {
+  const inFlight = getPendingAttRequest();
+  if (inFlight) return inFlight;
+  return trackAttRequest(requestTrackingPermissionOnce());
+}
+
+async function requestTrackingPermissionOnce(): Promise<boolean> {
   // Only relevant for iOS 14+
   if (Platform.OS !== 'ios') {
     if (__DEV__) {

@@ -1,4 +1,3 @@
-import LifeLine from '@/components/ui/LifeLine';
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
 import { accent, colors, uiPalette } from '@/lib/config/theme';
 import React, { useMemo, useState, useEffect, lazy, Suspense } from 'react';
@@ -539,7 +538,9 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
           worth, with this week's cash flow under it). Everything that is
           reference lives behind Details, closed by default. */}
       <View style={[styles.card, styles.strip, compact && styles.compactStrip]}>
-        <View style={styles.heroBackdrop} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><LifeLine /></View>
+        {/* VIS-21: no LifeLine backdrop here. The strip is text from edge to
+            edge (the net-worth row is full width), so there is no column the
+            line art could sit in without running behind the numbers. */}
         {!compact && <View style={styles.recordHeader}>
           <Text style={styles.recordLabel}>DEEP LIFE</Text>
           <Text style={styles.recordLabel}>Week {weeksInThisLife(gameState) + 1}</Text>

@@ -21,6 +21,7 @@
 import type { GameState } from '@/contexts/game/types';
 import { track } from '@/lib/analytics';
 import { logger } from '@/utils/logger';
+import { currentCareerOf, recapPromotionBadge } from '@/lib/careers/promotionState';
 
 const log = logger.scope('InAppReview');
 
@@ -54,14 +55,16 @@ export function shouldAskForReview(o: ReviewEligibilityInput): boolean {
 /**
  * Is the week just lived worth a celebration prompt?
  *
- * `careerProgressPercent >= 100` is the "promotion ready" beat; a streak bonus
- * is a returning-player beat. Both are unambiguously good weeks, which is what
- * makes them the right moment to ask.
+ * A ready promotion is the career beat; a streak bonus is a returning-player
+ * beat. Both are unambiguously good weeks, which is what makes them the right
+ * moment to ask. "Ready" is the recap's own rule (PLAY-2): progress sits at
+ * 100 forever on the top rung, so `>= 100` alone made every week of a maxed
+ * career a "celebration".
  */
 export function isPositiveWeek(state: GameState | null | undefined): boolean {
   const wr = state?.weekResult;
   if (!wr) return false;
-  if ((wr.careerProgressPercent ?? 0) >= 100) return true;
+  if (recapPromotionBadge(wr.careerProgressPercent ?? 0, currentCareerOf(state)) === 'ready') return true;
   return (wr.streakBonus ?? 0) > 0;
 }
 

@@ -180,6 +180,28 @@ function sexFromLegacyAvatarId(avatarId: string | undefined | null): 'male' | 'f
   return match[1] === 'f' ? 'female' : 'male';
 }
 
+/**
+ * The Pulse identity a new life starts with, derived from the character's
+ * name. `initialGameState.userProfile` carries the template `@player` /
+ * `Player`, and nothing replaced it, so every life posted as "@player"
+ * (PLAY-9). An empty name keeps the template values.
+ */
+export function deriveSocialIdentity(
+  firstName: string | undefined,
+  lastName: string | undefined,
+): { handle: string; username: string; displayName: string } {
+  const first = (firstName ?? '').trim();
+  const last = (lastName ?? '').trim();
+  const displayName = `${first} ${last}`.trim();
+  const username = `${first}${last}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '');
+  if (!username) return { handle: '@player', username: 'player', displayName: displayName || 'Player' };
+  return { handle: `@${username}`, username, displayName };
+}
+
 export function buildNewGameState(params: BuildGameStateParams): any {
   const {
     initialGameState,
@@ -348,6 +370,7 @@ export function buildNewGameState(params: BuildGameStateParams): any {
     })(),
     userProfile: {
       ...initialGameState.userProfile,
+      ...deriveSocialIdentity(firstName, lastName),
       firstName,
       lastName,
       sex: resolvedSex,

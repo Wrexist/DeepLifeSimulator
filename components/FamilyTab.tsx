@@ -1,6 +1,6 @@
 import { familyPlanningBlock } from '@/lib/dating/familyPlanning';
 import { isFeatureUnlocked, unlockRequirement } from '@/lib/progress/featureUnlocks';
-import { uiPalette , colors, accent } from '@/lib/config/theme';
+import { uiPalette , colors, accent, actionColors } from '@/lib/config/theme';
 /**
  * Family Tab - spouse / partner, children, pregnancy and the parenting loop.
  *
@@ -174,7 +174,6 @@ function ActionRow({
  label,
  hint,
  tone,
- gradient,
  onPress,
  lockedReason,
 }: {
@@ -182,7 +181,6 @@ function ActionRow({
  label: string;
  hint?: string;
  tone: 'primary' | 'secondary';
- gradient?: readonly [string, string];
  onPress?: () => void;
  lockedReason?: string | null;
 }) {
@@ -218,14 +216,7 @@ function ActionRow({
  accessibilityState={{ disabled: locked }}
  >
  {tone === 'primary' && !locked ? (
- <LinearGradient
- colors={gradient ?? (['#6366F1', '#8B5CF6'] as const)}
- start={{ x: 0, y: 0 }}
- end={{ x: 1, y: 1 }}
- style={styles.actionRowFill}
- >
- {body}
- </LinearGradient>
+ <View style={styles.actionRowFill}>{body}</View>
  ) : (
  <View style={styles.actionRowPlain}>{body}</View>
  )}
@@ -587,7 +578,6 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  label="Try for a baby"
  hint="Start or grow your family"
  tone="primary"
- gradient={['#EC4899', '#DB2777'] as const}
  onPress={handleHaveChild}
  lockedReason={babyLockReason(target, true)}
  />
@@ -648,7 +638,6 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  label="Plan the wedding"
  hint="Pick a venue, a date and a budget"
  tone="primary"
- gradient={['#EC4899', '#DB2777'] as const}
  onPress={() => setShowWeddingModal(true)}
  />
  )}
@@ -1060,7 +1049,8 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  <View style={styles.statsCard}>
  <View style={styles.statsItem}>
  <Heart size={scale(18)} color={householdMood == null ? c.textMuted : bondColor(householdMood)} />
- <Text style={styles.statsValue}>{householdMood == null ? '-' : `${householdMood}%`}</Text>
+ {/* An em dash in muted text, not a bare "-" in large type (VIS-26). */}
+ <Text style={[styles.statsValue, householdMood == null && { color: c.textMuted }]}>{householdMood == null ? '—' : `${householdMood}%`}</Text>
  <Text style={styles.statsLabel}>Household Mood</Text>
  </View>
  <View style={styles.statsDivider} />
@@ -1116,15 +1106,10 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  accessibilityRole="button"
  accessibilityLabel={findPartnerLabel}
  >
- <LinearGradient
- colors={['#EC4899', '#DB2777']}
- start={{ x: 0, y: 0 }}
- end={{ x: 1, y: 1 }}
- style={styles.emptyStateCtaFill}
- >
+ <View style={styles.emptyStateCtaFill}>
  <Search size={scale(17)} color={uiPalette.white} />
  <Text style={styles.emptyStateCtaText}>{findPartnerLabel}</Text>
- </LinearGradient>
+ </View>
  </TouchableOpacity>
  )}
  <View style={styles.pathList}>
@@ -1361,9 +1346,12 @@ const styles = StyleSheet.create({
  actionRowLocked: {
  opacity: 0.75,
  },
+ // VIS-8: primary rows are the ONE accent, flat - not the pink/violet
+ // satellite gradients blueprint §13 retires.
  actionRowFill: {
  paddingVertical: scale(11),
  paddingHorizontal: scale(12),
+ backgroundColor: actionColors.primary,
  },
  actionRowPlain: {
  paddingVertical: scale(11),
@@ -1529,6 +1517,7 @@ const styles = StyleSheet.create({
  marginTop: scale(16),
  },
  emptyStateCtaFill: {
+ backgroundColor: actionColors.primary,
  flexDirection: 'row',
  alignItems: 'center',
  justifyContent: 'center',

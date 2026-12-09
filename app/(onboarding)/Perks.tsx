@@ -36,7 +36,6 @@ import {
   Gift,
   Brain,
   Star,
-  Play,
 } from 'lucide-react-native';
 
 import OnboardingStepBar from '@/components/onboarding/OnboardingStepBar';
@@ -473,7 +472,6 @@ export default function Perks() {
       title="Start your life"
       onPress={start}
       loading={isStarting}
-      icon={<Play size={24} color={uiPalette.white} />}
     />
   );
 

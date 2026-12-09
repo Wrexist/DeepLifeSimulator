@@ -8,6 +8,7 @@ import type { GameState } from '@/contexts/game/types';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { ADULTHOOD_AGE } from '@/lib/config/gameConstants';
 import { shareUrlFor } from '@/lib/config/appConfig';
+import { characterName } from '@/utils/characterName';
 
 /**
  * The same facts as `shareText`, split into fields so the share-image card
@@ -35,7 +36,9 @@ export interface Obituary {
 }
 
 export function generateObituary(state: GameState): Obituary {
-  const name = state.userProfile?.name || 'Unknown';
+  // `userProfile.name` is the HANDLE ('Player'); the card and the share text
+  // printed "RIP Player" (VIS-2). One resolver, shared with DeathPopup.
+  const name = characterName(state) || 'Unknown';
   const age = Math.floor(state.date?.age ?? ADULTHOOD_AGE);
   const deathReasonMap: Record<string, string> = {
     health: 'health complications',
