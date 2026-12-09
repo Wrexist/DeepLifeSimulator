@@ -18,7 +18,7 @@
   deal penalties arrive as a bill; the bank's ad bonus floor drops from $2,000
   to $300; buying a mining rig follows one rule set.
 - **Purchases and saves:** a failed restore says so; Verified Pro carries into
-  the next life; real-money banking upgrades carry over to new lives and slots; pack copy makes no lifetime promises; backups keep Time
+  the next life; real-money banking upgrades carry over to new lives and slots (earlier buyers: Restore Purchases once); pack copy makes no lifetime promises; backups keep Time
   Machine checkpoints.
 - **Look and feel:** one accent color, nothing covering the last row of a tab,
   a smoother achievements list and skill tree, and copy that matches what the

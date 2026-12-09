@@ -6,7 +6,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { CONSUMABLE_PRODUCTS, NON_CONSUMABLE_PRODUCTS, isConsumableProduct } from '@/utils/iapConfig';
+import { CONSUMABLE_PRODUCTS, NON_CONSUMABLE_PRODUCTS, IAP_PRODUCTS, isConsumableProduct, isSubscriptionProduct } from '@/utils/iapConfig';
 
 const SRC = fs.readFileSync(path.join(__dirname, '../../services/IAPService.ts'), 'utf8');
 
@@ -20,5 +20,14 @@ describe('finishTransactionAsync consumes only consumables', () => {
   it('non-consumables are never treated as consumable', () => {
     for (const id of NON_CONSUMABLE_PRODUCTS) expect(isConsumableProduct(id)).toBe(false);
     for (const id of CONSUMABLE_PRODUCTS) expect(isConsumableProduct(id)).toBe(true);
+  });
+
+  it('every one-time product is classified exactly once (else Android can never re-sell a consumable)', () => {
+    const ids = Object.values(IAP_PRODUCTS as Record<string, string>).filter((id) => !isSubscriptionProduct(id));
+    for (const id of ids) {
+      const inC = (CONSUMABLE_PRODUCTS as readonly string[]).includes(id);
+      const inN = (NON_CONSUMABLE_PRODUCTS as readonly string[]).includes(id);
+      expect([id, inC !== inN]).toEqual([id, true]);
+    }
   });
 });
