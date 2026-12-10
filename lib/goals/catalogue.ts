@@ -386,8 +386,10 @@ export const GOAL_CATALOGUE: GoalDefinition[] = [
     route: '/(tabs)/progression',
     // Only once the player is genuinely in range - offering prestige to a
     // week-3 character is noise, and the repo already holds the preview card
-    // back on the same principle.
-    isEligible: (s) => netWorth(s) >= 1_000_000,
+    // back on the same principle. Gated on the same prestige-eligible figure
+    // it measures (Codex review, PR #288): an inherited family business can
+    // lift plain net worth past $1M while the prestige figure is far below.
+    isEligible: (s) => prestigeNetWorth(s) >= 1_000_000,
     // The REAL gate, from its single source - the same call the prestige
     // execution, the modal and Chapter 5 make. This was a literal $100M while
     // prestige opens at $10M (rising 25% per level), so the card told a player

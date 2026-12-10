@@ -147,7 +147,7 @@ import { chargeOrDefer } from './actions/weekly/chargeOrDefer';
 import { applyCommitmentStats } from './actions/weekly/applyCommitmentStats';
 import { applySubscriptionsForWeek } from './actions/weekly/applySubscriptions';
 import { applyDiseasesForWeek } from './actions/weekly/applyDiseases';
-import { computeWeeklyIncome } from './actions/weekly/applyIncome';
+import { computeWeeklyIncome, householdPartnerIncome } from './actions/weekly/applyIncome';
 import { getRetirementIncomeWeekly } from '@/lib/retirement';
 import { applyAutoReinvest } from './actions/weekly/applyAutoReinvest';
 import { applyRentAndHousing } from './actions/weekly/applyRentAndHousing';
@@ -1381,7 +1381,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // subsystems above already computed, summed with no multipliers (what the
  // week paid before any bonus), never a guess at the bonuses.
  const finiteOrZero = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
- const unmultipliedIncome = finiteOrZero(careerSalary) + finiteOrZero(passiveIncome)
+ // The partner's share is a base stream like salary, so the fallback keeps it
+ // (Codex review, PR #287): computed in its own guard, because the aggregation
+ // it normally rides in is exactly what just threw.
+ const fallbackPartnerIncome = finiteOrZero(guardTick('partnerIncomeFallback', () => householdPartnerIncome(prevState.relationships), 0));
+ const unmultipliedIncome = finiteOrZero(careerSalary) + finiteOrZero(passiveIncome) + fallbackPartnerIncome
    + (isJailed ? 0 : finiteOrZero(pulseTickResult?.pulseEarnings)) + finiteOrZero(retirementIncome);
  const incomeResult = guardTick('weeklyIncome', () => computeWeeklyIncome({
    prevState,
@@ -1396,7 +1400,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    // Macro teeth: recession/crash/boom now moves the paycheck (was a dead field).
    economyIncomeMultiplier: prevState.economy?.economyEvents?.modifiers?.incomeMultiplier,
    retirementIncome,
- }), { partnerIncome: 0, baseTotalIncome: unmultipliedIncome, totalIncome: Math.round(unmultipliedIncome) });
+ }), { partnerIncome: fallbackPartnerIncome, baseTotalIncome: unmultipliedIncome, totalIncome: Math.round(unmultipliedIncome) });
  const { partnerIncome, baseTotalIncome, totalIncome } = incomeResult;
 
  // R7 Phase 2 step 2.4b: auto-reinvest dividends extracted into
