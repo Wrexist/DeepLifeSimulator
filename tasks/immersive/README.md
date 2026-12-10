@@ -231,3 +231,8 @@ Next: decide item 1 in §6, then run Stage 0 from `PROMPTS.md`.
 - In these frames, settings stays as a button in HUD row 2 (S1 owner decision).
 - The glow on the window and laptop is faint against cream walls. Stage 3 should calibrate the glow colour per room.
 - The room bake is still the simple first version. The premium look depends on the ASSETS §3 calibration pass.
+
+### Capture of today's build
+`capture/` holds 36 contact sheets and an INDEX of 472 screenshots (393x852 plus an iPhone SE subset). The full PNGs live outside the repo. Coverage gaps are listed in INDEX.md: Life Moment, the Spark chat screen, and the rare states (sickness, jail, wedding, promotion). Two findings belong in Stage 0:
+- **Profile achievement chips** render as full-height pills (`profile__achievements-card__late-scroll1`). Verify this on a device, since it may be a web flex artifact.
+- **Achievement count disagrees:** the card says 0/42 and the Profile header says 0/159. One of the two counts is wrong.
