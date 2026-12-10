@@ -42,6 +42,7 @@ import { TrendingUp } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { haptic } from '@/utils/haptics';
 import { playSound } from '@/utils/soundManager';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -73,6 +74,7 @@ export default function PromotionCelebrationModal({
   onClose,
 }: PromotionCelebrationModalProps) {
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   const animate = visible && !reducedMotion;
 
   const backdrop = useRef(new Animated.Value(0)).current;
@@ -169,19 +171,8 @@ export default function PromotionCelebrationModal({
       Animated.timing(salaryBlock, { toValue: 1, duration: 260, useNativeDriver: true }),
     ]).start();
 
-    // Slow continuous ray rotation behind the crest - the "something is
-    // happening" bed the staged text lands on top of.
-    const rays = Animated.loop(
-      Animated.timing(rayspin, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    );
-    rays.start();
-
     // Shine sweep across the card, twice, then rest.
+    // ambient-exempt: finite (2 passes) and part of the one-shot open choreography; it stops itself.
     const sweep = Animated.loop(
       Animated.sequence([
         Animated.delay(900),
@@ -236,7 +227,6 @@ export default function PromotionCelebrationModal({
       : null;
 
     return () => {
-      rays.stop();
       sweep.stop();
       clearTimeout(countTimer);
       counter.removeListener(sub);
@@ -245,6 +235,23 @@ export default function PromotionCelebrationModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
   }, [visible, reducedMotion]);
+
+  // Slow continuous ray rotation behind the crest - the "something is
+  // happening" bed the staged text lands on top of. Ambient: its own effect so
+  // a blur/background pauses it (at rest) without replaying the open sequence.
+  useEffect(() => {
+    if (!visible || !ambient) return undefined;
+    const rays = Animated.loop(
+      Animated.timing(rayspin, {
+        toValue: 1,
+        duration: 14000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    rays.start();
+    return () => { rays.stop(); rayspin.setValue(0); };
+  }, [visible, ambient, rayspin]);
 
   if (!visible || !promotion) return null;
 

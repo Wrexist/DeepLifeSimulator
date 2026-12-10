@@ -13,7 +13,7 @@ import StatStrip from '@/components/ui/StatStrip';
 import Chip from '@/components/ui/Chip';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { PULSE_COLORS, PULSE_MOTION } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
@@ -44,19 +44,23 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
   // Pulsing ring animation
   const ringScale = useRef(new Animated.Value(1)).current;
 
-  const reduced = useReducedMotion();
+  // Ambient: paused at rest under Reduce Motion, on a blurred screen and in
+  // background. The session tick below is game logic and is NOT gated.
+  const ambient = useAmbientActive();
   useEffect(() => {
-    if (phase !== 'live' || reduced) return;
-    Animated.loop(
+    if (phase !== 'live' || !ambient) return;
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(ringScale, { toValue: 1.05, duration: PULSE_MOTION.liveRingLoop / 2, useNativeDriver: true }),
         Animated.timing(ringScale, { toValue: 1, duration: PULSE_MOTION.liveRingLoop / 2, useNativeDriver: true }),
       ]),
-    ).start();
+    );
+    loop.start();
     return () => {
-      ringScale.stopAnimation();
+      loop.stop();
+      ringScale.setValue(1);
     };
-  }, [phase, ringScale, reduced]);
+  }, [phase, ringScale, ambient]);
 
   // Drive the live session tick every 30 real seconds
   useEffect(() => {

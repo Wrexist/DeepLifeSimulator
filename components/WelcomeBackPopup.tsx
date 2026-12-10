@@ -36,6 +36,7 @@ import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { track } from '@/lib/analytics';
 import { useRouter } from 'expo-router';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 const LinearGradient = Gradient;
 
 const { width: _screenWidth } = Dimensions.get('window');
@@ -52,6 +53,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
   const { gameState } = useGameState();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   const nextGoal = primaryGoal(gameState);
   const settings = safeSettings(gameState); // R3-D: defensive - see utils/safeGameState.ts
   const isDarkMode = settings.darkMode;
@@ -86,9 +88,6 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    let glowLoopRef: Animated.CompositeAnimation | null = null;
-    let pulseLoopRef: Animated.CompositeAnimation | null = null;
-
     if (visible) {
       if (reducedMotion) {
         scaleAnim.setValue(1);
@@ -125,47 +124,55 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
           useNativeDriver: true,
         }),
       ]).start();
-
-      // Glow pulse animation
-      glowLoopRef = Animated.loop(
-        Animated.sequence([
-          Animated.timing(glowAnim, {
-            toValue: 1,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(glowAnim, {
-            toValue: 0,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      glowLoopRef.start();
-
-      // Pulse animation for icon
-      pulseLoopRef = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      pulseLoopRef.start();
     }
+  }, [visible, reducedMotion]);
+
+  // Ambient glow + icon pulse: only while visible, focused and foregrounded
+  // (useAmbientActive also folds in Reduce Motion). Kept apart from the
+  // entrance so a refocus restarts the loops without replaying the entrance.
+  useEffect(() => {
+    if (!visible || !ambient) return;
+    // Glow pulse animation
+    const glowLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    glowLoop.start();
+
+    // Pulse animation for icon
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    pulseLoop.start();
 
     return () => {
-      if (glowLoopRef) glowLoopRef.stop();
-      if (pulseLoopRef) pulseLoopRef.stop();
+      glowLoop.stop();
+      pulseLoop.stop();
+      glowAnim.setValue(0);
+      pulseAnim.setValue(1);
     };
-  }, [visible, reducedMotion]);
+  }, [visible, ambient, glowAnim, pulseAnim]);
 
   const close = (afterClose?: () => void) => {
     if (closingRef.current) return;

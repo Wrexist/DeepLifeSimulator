@@ -1,4 +1,14 @@
 import { Platform } from 'react-native';
+import { accentSplit } from './depth';
+import { duration, spring } from './motion';
+
+// Depth (elevation, glass, glow, scrim, light, radius, the accent split,
+// `withAlpha`) and motion (durations, easings, springs, cues, the Next Week
+// timeline) live in their own modules - SYSTEM §3 - and are re-exported here so
+// `import { ... } from '@/lib/config/theme'` is the one import line.
+export * from './depth';
+export * from './motion';
+
 /**
  * Design Token System — DeepLifeSim
  *
@@ -137,16 +147,41 @@ export function getThemeColors(darkMode: boolean) {
  *   accent.success   →  positive state (gains, completion)
  *   accent.warning   →  caution (high heat, missed payments, dirty BTC)
  *   accent.danger    →  failure (late payments, scams, debt)
- *   accent.info      →  neutral primary action (CTAs, focus)
- *   accent.purple    →  premium / identity / dark-web tier
+ *   accent.info      →  DEPRECATED for text (see below)
+ *   accent.purple    →  premium / identity / dark-web tier (icons; text = premiumText)
  *   accent.gold      →  reputation stars / premium tier
  *   accent.amber     →  middle band (warm heat, mid-tier mixer)
+ *
+ * The one accent (SYSTEM §3.2, values in `./depth` `accentSplit`):
+ *
+ *   accent.brand       →  icons, rings, focus, active segment icon, glow colour
+ *   accent.brandText   →  any brand-coloured TEXT (>= 4.5:1 on e0/surface/e1/e2)
+ *   accent.fill        →  the filled primary button, ONE per viewport
+ *   accent.tint        →  tonal button / selected chip fill (+ accent.tintBorder)
+ *   accent.dangerText  →  red TEXT on a card (danger #EF4444 is 4.3:1 there)
+ *   accent.premiumText →  purple TEXT on premium/identity surfaces only
+ *
+ * Semantic colour is for meaning only. Category hues (`financeColors`,
+ * `STAT_IDENTITY`, the in-phone app palettes) are identity, not accent: never
+ * button fills, never card borders.
  */
 export const accent = {
   success: palette.success,       // #10B981
   warning: palette.warning,       // #F59E0B
   danger: palette.danger,         // #EF4444
-  info: palette.info,             // #3B82F6
+  /**
+   * #3B82F6. 4.4:1 on a card, so it FAILS AA as body text there (SYSTEM §1.6).
+   * @deprecated for text: use `accent.brandText`; for icons use `accent.brand`.
+   * Value unchanged so no screen moves; the literal sweep re-points callers.
+   */
+  info: palette.info,
+  brand: accentSplit.brand,             // #168BFF (= palette.primary)
+  brandText: accentSplit.brandText,     // #4D9FFF
+  fill: accentSplit.fill,               // #0864C8 (= actionColors.primary)
+  tint: accentSplit.tint,               // brand @ 0.14
+  tintBorder: accentSplit.tintBorder,   // brand @ 0.35
+  dangerText: accentSplit.dangerText,   // #F87171 (= palette.dangerLight)
+  premiumText: accentSplit.premiumText, // #C084FC
   purple: '#A855F7',
   gold: '#FACC15',
   amber: '#F97316',
@@ -190,28 +225,10 @@ export const uiPalette = {
 } as const;
 
 /**
- * `withAlpha('#3B82F6', 0.16)` → `'rgba(59, 130, 246, 0.16)'`.
- *
- * The ONE tint helper. Before it existed the 19 phone apps carried four
- * different techniques for the same job - `withAlpha()` in Education,
- * `${color}22` string suffixes in Pets/Hustle, `rgba(${IDENTITY_RGB}, x)`
- * templates in Luxury, and ~120 hand-typed `rgba(...)` literals everywhere
- * else - which is how one accent ended up at eleven slightly different
- * opacities across the app. Accepts 3- or 6-digit hex; anything else (an
- * rgba string, a theme token that is already rgba) is returned untouched so a
- * caller can pass whatever it holds.
+ * `withAlpha` now lives in `./depth` (the depth tokens are built from it) and
+ * is re-exported below, so `import { withAlpha } from '@/lib/config/theme'`
+ * is unchanged.
  */
-export function withAlpha(hex: string, alpha: number): string {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return hex;
-  let h = m[1];
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  const a = Math.max(0, Math.min(1, alpha));
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-}
 
 // ---------------------------------------------------------------------------
 // Spacing (4px base grid)
@@ -253,6 +270,11 @@ export function withAlpha(hex: string, alpha: number): string {
  *
  * `weight` and `lineHeight` stay: `utils/scaling.ts` has no competing ladder
  * for either, so there is nothing for them to collide with.
+ *
+ * Weight policy (SYSTEM §3.5): 400 body, 500 metadata, 600 titles and numbers,
+ * 700 only for `tier1Title` and the `display` style. 800 and 900 are RETIRED:
+ * the shared tokens map them to 700, the heaviest allowed weight. The frozen
+ * size ladder, `snapFontWeight` and `textCaps` live in `./hierarchy`.
  */
 export const typography = {
   weight: {
@@ -260,7 +282,16 @@ export const typography = {
     medium: '500' as const,
     semibold: '600' as const,
     bold: '700' as const,
-    extrabold: '800' as const,
+    /**
+     * @deprecated 800 is retired (SYSTEM §3.5). Resolves to '700', the
+     * heaviest allowed weight; use `typography.weight.bold`.
+     */
+    extrabold: '700' as const,
+    /**
+     * @deprecated 900 is retired (SYSTEM §3.5). Resolves to '700', the
+     * heaviest allowed weight; use `typography.weight.bold`.
+     */
+    black: '700' as const,
   },
 
   lineHeight: {
@@ -372,21 +403,47 @@ export const shadows = {
 // Animation Timing
 // ---------------------------------------------------------------------------
 
-// Motion tiers: micro = press/selection feedback, fast = small state changes,
-// normal = screen/content transitions, slow = emphasis. `MotiStub` and
-// `usePressableScale` read these as their defaults, so most of the app's motion
-// follows this scale without each call site naming a number.
+/**
+ * The OLD motion scale, kept as deprecated aliases so `MotiStub`,
+ * `usePressableScale`, `AnimatedMoney`, `CollapsibleSection` and
+ * `SectionGroup` keep compiling and keep their exact timing. The new scale is
+ * `duration` / `easing` / `spring` in `./motion` (SYSTEM §3.6); each alias
+ * names its successor. The durations are deliberately NOT re-pointed at the
+ * new values (100 -> 120 etc.): a token change in this stage must not move a
+ * screen, so the switch happens per call site when it migrates.
+ *
+ * @deprecated use `duration`, `easing` and `spring` from `@/lib/config/motion`
+ * (re-exported here).
+ */
 export const animation = {
+  /** @deprecated 100 ms; successor `duration.press` (120). */
   micro: 100,
+  /** @deprecated 150 ms; successor `duration.fast` (180). */
   fast: 150,
+  /** @deprecated 300 ms; successor `duration.base` (260). */
   normal: 300,
+  /** @deprecated 500 ms; successor `duration.reveal` (400). */
   slow: 500,
 
   spring: {
-    snappy: { damping: 20, stiffness: 300 },
-    gentle: { damping: 15, stiffness: 150 },
+    /** @deprecated alias of `spring.snappy`. */
+    snappy: spring.snappy,
+    /** @deprecated alias of `spring.gentle`. */
+    gentle: spring.gentle,
+    /** @deprecated retired: overshoot reads as a toy (SYSTEM §3.6). No successor. */
     bouncy: { damping: 10, stiffness: 200 },
   },
+} as const;
+
+/**
+ * Successor token for each deprecated `animation` duration, for the call-site
+ * migration and for the test that pins the aliases.
+ */
+export const animationSuccessor = {
+  micro: duration.press,
+  fast: duration.fast,
+  normal: duration.base,
+  slow: duration.reveal,
 } as const;
 
 /** Solid action fills paired with white labels; quieter than page-level gradients. */

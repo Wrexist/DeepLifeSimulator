@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, ViewStyle } from 'react-native';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 
 interface SkeletonProps {
   height?: number;
@@ -17,11 +17,12 @@ interface SkeletonProps {
 }
 
 export default function Skeleton({ height = 16, radius = 4, style }: SkeletonProps) {
-  const reduced = useReducedMotion();
+  // Static under Reduce Motion, on a blurred screen and in background.
+  const ambient = useAmbientActive();
   const opacity = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
-    if (reduced) {
+    if (!ambient) {
       opacity.setValue(0.45);
       return;
     }
@@ -33,7 +34,7 @@ export default function Skeleton({ height = 16, radius = 4, style }: SkeletonPro
     );
     pulse.start();
     return () => pulse.stop();
-  }, [reduced, opacity]);
+  }, [ambient, opacity]);
 
   return (
     <Animated.View

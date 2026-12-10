@@ -134,7 +134,9 @@ export function vitalState(value: number | undefined | null): VitalState {
 
 /** Semantic names for the existing, device-scaled hierarchy. */
 export const textStyles = {
-  display: { fontSize: fontScale(32), lineHeight: fontScale(40), fontWeight: '700' } as TextStyle,
+  // 34, not 32: 32 is off the frozen ladder (SYSTEM §3.5). Zero consumers when
+  // it moved, so nothing on screen changed.
+  display: { fontSize: fontScale(34), lineHeight: fontScale(40), fontWeight: '700' } as TextStyle,
   h1: tier1Title,
   h2: { ...tier2, fontSize: fontScale(18), lineHeight: fontScale(24) } as TextStyle,
   h3: tier2,
@@ -143,4 +145,122 @@ export const textStyles = {
   caption: tier4,
   micro: kicker,
   numericLarge: tier1Value,
+};
+
+// ---------------------------------------------------------------------------
+// The frozen type ladder, the weight policy and text caps (SYSTEM §3.5)
+// ---------------------------------------------------------------------------
+
+/**
+ * The type ladder, FROZEN at 13 steps (from 34 distinct `fontScale(N)` sizes,
+ * 117 of them half-steps, when measured). These are the only `N` a
+ * `fontScale(N)` may take. The values are design points; `fontScale` still does
+ * the device scaling.
+ */
+export const TYPE_LADDER = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 28, 34, 40] as const;
+export type TypeStep = (typeof TYPE_LADDER)[number];
+
+export function isTypeStep(size: number): size is TypeStep {
+  return (TYPE_LADDER as readonly number[]).includes(size);
+}
+
+/**
+ * Snap a design size onto the ladder: the largest step that is <= `size`, so
+ * half-steps snap DOWN (11.5 -> 11, 12.5 -> 12, 13.5 -> 13; under a pixel on a
+ * 375 pt screen). Anything below the bottom step clamps to it, anything above
+ * the top step to the top. For the literal sweep; not a runtime fallback.
+ */
+export function snapToTypeLadder(size: number): TypeStep {
+  let snapped: TypeStep = TYPE_LADDER[0];
+  for (const step of TYPE_LADDER) {
+    if (step <= size) snapped = step;
+  }
+  return snapped;
+}
+
+/** The weights the policy allows: 400 body, 500 metadata, 600 titles and
+ *  numbers, 700 only for `tier1Title` and `textStyles.display`. */
+export const ALLOWED_FONT_WEIGHTS = ['400', '500', '600', '700'] as const;
+export type AllowedFontWeight = (typeof ALLOWED_FONT_WEIGHTS)[number];
+
+/** The heaviest allowed weight; where retired 800/900 resolve. */
+export const HEAVIEST_FONT_WEIGHT: AllowedFontWeight = '700';
+
+/**
+ * Map any RN `fontWeight` onto the policy: 800/900 (retired) and `'bold'`
+ * resolve to 700, `'normal'` to 400, 100-300 to 400 (no light weights in the
+ * system). The shared tokens already return only allowed weights; this is for
+ * the literal sweep and for primitives that accept a weight prop.
+ */
+export function snapFontWeight(weight: TextStyle['fontWeight']): AllowedFontWeight {
+  if (weight === undefined || weight === 'normal') return '400';
+  if (weight === 'bold') return HEAVIEST_FONT_WEIGHT;
+  const n = typeof weight === 'number' ? weight : Number(weight);
+  if (!Number.isFinite(n)) return '400';
+  if (n >= 700) return HEAVIEST_FONT_WEIGHT;
+  if (n >= 600) return '600';
+  if (n >= 500) return '500';
+  return '400';
+}
+
+/**
+ * `maxFontSizeMultiplier` policy. `fontScale()` scales with screen WIDTH; the
+ * OS text-size setting multiplies on top, and React 19 has no global
+ * `Text.defaultProps`, so each primitive spreads the cap for its role:
+ *
+ *   chrome  1.3   HUD, tab bar, chips, segmented, button labels
+ *   body    2.0   body copy may grow
+ *   number  1.2   hero numbers are already big
+ *   kicker  1.3   small-caps labels
+ *
+ * `textCapProps.chrome` etc. are ready to spread onto a `<Text>`.
+ */
+export const textCaps = {
+  chrome: 1.3,
+  body: 2.0,
+  number: 1.2,
+  kicker: 1.3,
+} as const;
+
+export type TextCapRole = keyof typeof textCaps;
+
+export const textCapProps: Record<TextCapRole, { maxFontSizeMultiplier: number }> = {
+  chrome: { maxFontSizeMultiplier: textCaps.chrome },
+  body: { maxFontSizeMultiplier: textCaps.body },
+  number: { maxFontSizeMultiplier: textCaps.number },
+  kicker: { maxFontSizeMultiplier: textCaps.kicker },
+};
+
+/**
+ * Number styles (SYSTEM §3.5 `number.*`). Tabular figures throughout, so a
+ * counting number does not jitter.
+ *
+ *   hero    the ONE hero number in a `NumberHero` (40/46, 600); spread
+ *           `textCapProps.number` with it
+ *   large   = `tier1Value` (28/34, 600), secondary hero / stage caption
+ *   medium  stat tiles, list-row values (20/26, 600)
+ *   delta   "+$420 this week" (13/18, 500); colour by sign, never green or
+ *           red for 0
+ */
+export const numberStyles = {
+  hero: {
+    fontSize: fontScale(40),
+    lineHeight: fontScale(46),
+    fontWeight: '600',
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
+  large: tier1Value,
+  medium: {
+    fontSize: fontScale(20),
+    lineHeight: fontScale(26),
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
+  delta: {
+    fontSize: fontScale(13),
+    lineHeight: fontScale(18),
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
 };

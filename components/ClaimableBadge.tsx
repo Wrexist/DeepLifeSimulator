@@ -5,16 +5,17 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale } from '@/utils/scaling';
 import { accent, colors } from '@/lib/config/theme';
 
 export function ClaimableBadge({ count }: { count: number }): React.ReactElement | null {
-  const reduced = useReducedMotion();
+  // Pauses (at rest) under Reduce Motion, on a blurred screen and in background.
+  const ambient = useAmbientActive();
   const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (reduced || count <= 0) {
+    if (!ambient || count <= 0) {
       scale.setValue(1);
       return undefined;
     }
@@ -25,8 +26,8 @@ export function ClaimableBadge({ count }: { count: number }): React.ReactElement
       ]),
     );
     loop.start();
-    return () => loop.stop();
-  }, [reduced, count, scale]);
+    return () => { loop.stop(); scale.setValue(1); };
+  }, [ambient, count, scale]);
 
   if (count <= 0) return null;
 

@@ -5,6 +5,7 @@ import Gradient from '@/components/ui/Gradient';
 import { Crown, Sparkles } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -20,6 +21,7 @@ export default function PrestigeButton({ onPress }: PrestigeButtonProps) {
   const currentNetWorth = useGameSelector((s) => prestigeNetWorth(s));
   const prestigeLevel = useGameSelector((s) => s.prestige?.prestigeLevel || 0);
   const reduced = useReducedMotion();
+  const ambient = useAmbientActive();
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
   const sparkleAnim = useRef(new Animated.Value(0)).current;
@@ -38,6 +40,8 @@ export default function PrestigeButton({ onPress }: PrestigeButtonProps) {
         glowAnim.setValue(0.5);
         return;
       }
+      // Off-screen or backgrounded: no loop, park at rest.
+      if (!ambient) return;
 
       // Pulse animation
       const pulse = Animated.loop(
@@ -87,10 +91,13 @@ export default function PrestigeButton({ onPress }: PrestigeButtonProps) {
         pulse.stop();
         glow.stop();
         sparkle.stop();
+        pulseAnim.setValue(1);
+        glowAnim.setValue(0);
+        sparkleAnim.setValue(0);
       };
     }
     return;
-  }, [isAvailable, reduced, pulseAnim, glowAnim, sparkleAnim]);
+  }, [isAvailable, reduced, ambient, pulseAnim, glowAnim, sparkleAnim]);
 
   const glowOpacity = glowAnim.interpolate({
     inputRange: [0, 1],

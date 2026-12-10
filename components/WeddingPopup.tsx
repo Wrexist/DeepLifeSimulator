@@ -7,6 +7,7 @@ import { Heart, Sparkles, Crown, PartyPopper, Gem as Rings } from 'lucide-react-
 import { scale, fontScale, responsivePadding } from '@/utils/scaling';
 import { getShadow } from '@/utils/shadow';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { fnv1a32, mulberry32 } from '@/utils/seededRoll';
 const LinearGradient = Gradient;
 
@@ -51,6 +52,7 @@ export default function WeddingPopup() {
   const sparkleAnim = useRef(new Animated.Value(0)).current;
   const confettiAnim = useRef(new Animated.Value(0)).current;
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
 
   // P2-2: keep refs to the running loops so the cleanup function always runs
   // (the previous version only registered cleanup inside the
@@ -74,7 +76,14 @@ export default function WeddingPopup() {
         Animated.spring(scaleAnim, { toValue: 1, tension: 50, friction: 7, useNativeDriver: true }),
         Animated.timing(slideAnim, { toValue: 0, duration: 700, useNativeDriver: true }),
       ]).start();
+    }
+  }, [showWeddingPopup, reducedMotion, fadeAnim, scaleAnim, slideAnim, heartPulseAnim, sparkleAnim, confettiAnim]);
 
+  // The three ambient loops: only while the popup is up, the screen focused,
+  // the app foregrounded and Reduce Motion off. Apart from the entrance so a
+  // refocus restarts them without replaying it.
+  useEffect(() => {
+    if (showWeddingPopup && ambient) {
       const heartLoop = Animated.loop(Animated.sequence([
         Animated.timing(heartPulseAnim, { toValue: 1.3, duration: 1000, useNativeDriver: true }),
         Animated.timing(heartPulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
@@ -95,10 +104,14 @@ export default function WeddingPopup() {
     // Unconditional cleanup - fires on unmount or when showWeddingPopup
     // toggles back to false.
     return () => {
+      if (loopsRef.current.length === 0) return;
       loopsRef.current.forEach(l => l.stop());
       loopsRef.current = [];
+      heartPulseAnim.setValue(1);
+      sparkleAnim.setValue(0);
+      confettiAnim.setValue(0);
     };
-  }, [showWeddingPopup, reducedMotion, fadeAnim, scaleAnim, slideAnim, heartPulseAnim, sparkleAnim, confettiAnim]);
+  }, [showWeddingPopup, ambient, heartPulseAnim, sparkleAnim, confettiAnim]);
 
   /**
    * A raised flag must always have something that can lower it.

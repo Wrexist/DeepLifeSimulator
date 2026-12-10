@@ -13,6 +13,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { SPARK_COLORS, SPARK_MOTION } from '../styles/sparkTheme';
@@ -46,6 +47,7 @@ export default function MatchBanner({
   const flameScale = useRef(new Animated.Value(1)).current;
 
   const reduced = useReducedMotion();
+  const ambient = useAmbientActive();
   useEffect(() => {
     if (!visible) {
       opacity.setValue(0);
@@ -56,18 +58,24 @@ export default function MatchBanner({
       duration: reduced ? 0 : SPARK_MOTION.matchCelebration,
       useNativeDriver: true,
     }).start();
-    if (!reduced) {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(flameScale, { toValue: 1.12, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
-          Animated.timing(flameScale, { toValue: 1, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
-        ]),
-      ).start();
-    }
+  }, [visible, opacity, reduced]);
+
+  // The flame pulse is ambient: its own effect so a blur/background pauses it
+  // (at rest) without replaying the fade-in.
+  useEffect(() => {
+    if (!visible || !ambient) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(flameScale, { toValue: 1.12, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
+        Animated.timing(flameScale, { toValue: 1, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
     return () => {
-      flameScale.stopAnimation();
+      loop.stop();
+      flameScale.setValue(1);
     };
-  }, [visible, opacity, flameScale, reduced]);
+  }, [visible, flameScale, ambient]);
 
   if (!visible) return null;
 

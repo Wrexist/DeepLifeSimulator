@@ -111,7 +111,132 @@ const METRICS = {
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
+
+  // ── Immersive program metrics (tasks/immersive/audit/SYSTEM.md §6.2) ──────
+  // Added 2026-12-10 (immersive Stage 1, S1C). Every ceiling is the count
+  // MEASURED on the Stage 1 tree that day, not the audit's figure (the audit
+  // measured an earlier tree; where they differ, the difference is noted).
+  // Goals are SYSTEM §6.2's targets. Same rule as above: lower in the commit
+  // that earns it, never raise.
+
+  /** Hex colour literals in UI code. Colours belong to lib/config tokens. */
+  hexLiterals: {
+    // 1183 on 2026-12-10 (S1C). SYSTEM measured 1226 on the Stage 0 base.
+    max: 1183,
+    goal: 150, // the in-phone app DNA palettes may keep theirs
+    pattern: /'#[0-9A-Fa-f]{3,8}'/g,
+  },
+  /** rgb()/rgba() literals: the hand-mixed translucency the depth tokens replace. */
+  rgbaLiterals: {
+    // 1350 on 2026-12-10 (S1C). SYSTEM: 1353.
+    max: 1350,
+    goal: 100,
+    pattern: /rgba?\(/g,
+  },
+  /** `color + '33'` / `${color}33` alpha suffixes: use withAlpha() or a tint token. */
+  alphaSuffixHacks: {
+    // 70 on 2026-12-10 (S1C). SYSTEM: 73.
+    max: 70,
+    goal: 0,
+    pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
+  },
+  /** Raw <Modal>: everything should go through Sheet / AlertHost. */
+  rawModals: {
+    // 82 on 2026-12-10 (S1C). SYSTEM: 82.
+    max: 82,
+    goal: 3, // Sheet, AlertHost, one system dialog
+    pattern: /<Modal\b/g,
+  },
+  /** <TouchableOpacity>: opacity-only press feedback; MotionPressable/Button replace it. */
+  rawTouchables: {
+    // 627 on 2026-12-10 (S1C). SYSTEM: 632.
+    max: 627,
+    goal: 150, // in-phone apps may keep theirs
+    pattern: /<TouchableOpacity\b/g,
+  },
+  /** shadowColor in UI code. Shadows come from elevationStyle() in lib/config/depth.ts. */
+  rawShadowColor: {
+    // 72 on 2026-12-10 (S1C). SYSTEM: 74.
+    max: 72,
+    goal: 0,
+    pattern: /shadowColor:/g,
+  },
+  /** Literal Android elevation. Same owner as shadowColor. */
+  rawElevation: {
+    // 67 on 2026-12-10 (S1C). SYSTEM: 69.
+    max: 67,
+    goal: 0,
+    pattern: /elevation:\s*\d/g,
+  },
+  /** Literal animation durations. Timing comes from lib/config/motion.ts `duration`. */
+  durationLiterals: {
+    // 153 on 2026-12-10 (S1C). SYSTEM: 154.
+    max: 153,
+    goal: 20,
+    pattern: /duration:\s*\d/g,
+  },
+  /** fontScale(13.5) and friends: half steps are off the type ladder (hierarchy.ts TYPE_LADDER). */
+  halfStepFontScale: {
+    // 117 on 2026-12-10 (S1C). SYSTEM: 117.
+    max: 117,
+    goal: 0,
+    pattern: /fontScale\(\d+\.5\)/g,
+  },
+  /** Literal borderRadius. Radii come from depth.ts `radius` / responsiveBorderRadius. */
+  rawBorderRadius: {
+    // 228 on 2026-12-10 (S1C). SYSTEM: 228.
+    max: 228,
+    goal: 0,
+    pattern: /borderRadius:\s*\d/g,
+  },
+  /**
+   * FILES with an `Animated.loop(` that is neither gated (the file uses
+   * useAmbientActive / useIsFocused / AppState) nor marked
+   * `// ambient-exempt: <reason>` within the 3 lines above it. SYSTEM §6.2's
+   * per-file predicate plus the exemption __tests__/tooling/ambientLoopGuard
+   * honours, so the two gates agree.
+   */
+  unpausedLoops: {
+    // 22 -> 0 on 2026-12-10 (immersive Stage 1, S1B): useAmbientActive gates 35
+    // loops; 4 are ambient-exempt busy/one-shot loops (the guard test caps them).
+    max: 0,
+    goal: 0,
+    count: countUnpausedLoopFiles,
+  },
+  /** JS-driven animation (useNativeDriver: false): only NumberHero text and HUD vitals should remain. */
+  jsDrivenAnimations: {
+    // 12 on 2026-12-10 (S1C). SYSTEM: 12.
+    max: 12,
+    goal: 4,
+    pattern: /useNativeDriver:\s*false/g,
+  },
+  /**
+   * Literal fontWeight '800' / '900'. Not in SYSTEM §6.2: added because Stage 1
+   * (S1A) retired both weights in the tokens (hierarchy.ts HEAVIEST_FONT_WEIGHT
+   * '700'), so every remaining one is a literal the sweep still has to reach.
+   * A subset of heavyWeights, counted separately so it can fall to zero.
+   */
+  heavyLiteralWeights: {
+    // 171 on 2026-12-10 (S1C): 151 x '800' + 20 x '900' (matches S1A's count).
+    max: 171,
+    goal: 0,
+    pattern: /fontWeight:\s*'(?:800|900)'/g,
+  },
 };
+
+/** See METRICS.unpausedLoops. Returns 1 when the file is an offender, else 0. */
+function countUnpausedLoopFiles(src) {
+  if (!src.includes('Animated.loop(')) return 0;
+  if (/useAmbientActive|useIsFocused|AppState/.test(src)) return 0;
+  const lines = src.split('\n');
+  const offending = lines.some((text, i) => {
+    const t = text.trim();
+    if (!text.includes('Animated.loop(') || t.startsWith('//') || t.startsWith('*')) return false;
+    const window = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+    return !/ambient-exempt:\s*\S/.test(window);
+  });
+  return offending ? 1 : 0;
+}
 
 function walk(dir, out) {
   for (const name of readdirSync(dir)) {
@@ -123,6 +248,13 @@ function walk(dir, out) {
       out.push(full);
     }
   }
+}
+
+/** One metric over one file's source: a regex match count or a custom counter. */
+function countIn(metric, src) {
+  if (metric.count) return metric.count(src);
+  const m = src.match(metric.pattern);
+  return m ? m.length : 0;
 }
 
 function measure() {
@@ -137,9 +269,8 @@ function measure() {
   const counts = Object.fromEntries(Object.keys(METRICS).map((k) => [k, 0]));
   for (const file of files) {
     const src = readFileSync(file, 'utf8');
-    for (const [key, { pattern }] of Object.entries(METRICS)) {
-      const m = src.match(pattern);
-      if (m) counts[key] += m.length;
+    for (const [key, metric] of Object.entries(METRICS)) {
+      counts[key] += countIn(metric, src);
     }
   }
   return counts;
@@ -156,6 +287,8 @@ function main() {
         `[ui-ratchet] FAIL - ${key} rose to ${n} (ceiling ${max}). ` +
           'New UI code must not add to this count; see tasks/ui-overhaul-blueprint.md.'
       );
+    } else if (n <= goal && max <= goal) {
+      console.log(`[ui-ratchet] ${key}: ${n} - at goal (${goal}); the ceiling holds it there.`);
     } else if (n <= goal) {
       console.log(
         `[ui-ratchet] ${key}: ${n} - GOAL REACHED (${goal}). Consider lowering the ceiling to ${n}.`
@@ -172,4 +305,6 @@ function main() {
   console.log('[ui-ratchet] OK');
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { METRICS, measure, countIn, countUnpausedLoopFiles };

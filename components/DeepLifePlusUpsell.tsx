@@ -17,7 +17,7 @@ import { Crown, ChevronRight, Sparkles } from 'lucide-react-native';
 import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useDeepLifePlusUpsell } from '@/hooks/useDeepLifePlusUpsell';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useEntryPointTrialDays } from '@/hooks/useEntryPointTrialDays';
 import { scale, fontScale } from '@/utils/scaling';
 
@@ -57,7 +57,7 @@ interface Props {
 
 export default function DeepLifePlusUpsell({ variant = 'banner', surface, style }: Props) {
   const { active, open, present, close } = useDeepLifePlusUpsell(surface);
-  const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   // MON-10: 0 (show "PREMIUM") while subscription health is unknown, once a
   // current/prior subscription is observed (the intro offer is used), and when
   // the loaded store product reports no intro offer. Never inferred from the
@@ -74,7 +74,8 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   useEffect(() => {
     // Only the badge animates; the banner uses baked-in art and the inline pill
     // is static.
-    if (reducedMotion || memberHidden || variant !== 'badge') {
+    // !ambient covers Reduce Motion, a blurred screen and a backgrounded app.
+    if (!ambient || memberHidden || variant !== 'badge') {
       // Leave a calm, visible glow when motion is off (0 would read as "off").
       pulse.setValue(memberHidden ? 0 : 0.35);
       breathe.setValue(0);
@@ -110,7 +111,7 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
       breatheLoop.stop();
       twinkleLoop.stop();
     };
-  }, [reducedMotion, memberHidden, pulse, breathe, twinkle, variant]);
+  }, [ambient, memberHidden, pulse, breathe, twinkle, variant]);
 
   // Never upsell an existing member (unless the QA force flag is on).
   if (memberHidden) return null;

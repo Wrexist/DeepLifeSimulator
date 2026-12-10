@@ -154,6 +154,7 @@ function useAnimatedValues(
     }).filter(Boolean) as Animated.CompositeAnimation[];
 
     if (transition?.loop) {
+      // ambient-exempt: only caller is LoadingSpinner, a busy indicator (load-bearing feedback).
       animations = animations.map((anim) => Animated.loop(anim));
     }
 

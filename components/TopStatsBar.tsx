@@ -21,6 +21,7 @@ import { useGameSelector, useSetGameState, useGameStateGetter, shallowEqual } fr
 import type { GameState } from '@/contexts/game/types';
 import { useGemStore } from '@/contexts/GemStoreContext';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { maybeShowInterstitialForWeek } from '@/lib/ads/interstitial';
 import { maybeOfferYearEndBreak } from '@/lib/ads/yearEndTrigger';
 import { isPayingPlayer } from '@/lib/ads/yearEndBreak';
@@ -139,6 +140,20 @@ function TopStatsBarComponent() {
  happiness: new Animated.Value(0),
  energy: new Animated.Value(0),
  }), []);
+ // The low-vital glow is an ambient attention cue: it only starts while the
+ // screen is visible, and an in-flight glow is parked at rest when the screen
+ // blurs or the app backgrounds. Read through a ref so the stat effect below
+ // keeps its deps (a refocus must not replay the cue).
+ const ambient = useAmbientActive();
+ const ambientRef = useRef(ambient);
+ ambientRef.current = ambient;
+ useEffect(() => {
+ if (ambient) return;
+ (Object.keys(glowAnimations) as (keyof typeof glowAnimations)[]).forEach((key) => {
+ glowAnimations[key].stopAnimation();
+ glowAnimations[key].setValue(0);
+ });
+ }, [ambient, glowAnimations]);
 
  // Stat anims (JS driver) - must be initialized before early return (Rules of Hooks)
  const animatedStats = useRef({
@@ -347,7 +362,7 @@ function TopStatsBarComponent() {
  // `opacity` overlay (see progressFill below), so this continuous loop runs on
  // the UI thread and no longer touches the JS thread every frame - it stopped
  // janking the already-busy post-tick window.
- if (shouldGlow(value)) {
+ if (shouldGlow(value) && ambientRef.current) {
  // NOISE: pulse a few cycles as an attention cue, then rest. The old
  // unbounded loop kept the HUD pulsing for as long as the stat stayed
  // low - which early-game is basically always.
@@ -870,6 +885,7 @@ const RightSide = React.memo(function RightSide({ date }: { date?: { week?: numb
  return;
  }
  spinValue.setValue(0);
+ // ambient-exempt: busy spinner while the week advances (load-bearing feedback).
  const spinLoop = Animated.loop(
  Animated.timing(spinValue, {
  toValue: 1,

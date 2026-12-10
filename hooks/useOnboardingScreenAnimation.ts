@@ -1,4 +1,5 @@
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
 
@@ -11,6 +12,8 @@ interface UseOnboardingScreenAnimationOptions {
 
 export function useOnboardingScreenAnimation(options?: UseOnboardingScreenAnimationOptions) {
   const reduced = useReducedMotion();
+  // The background spin is ambient: off-screen, backgrounded or Reduce Motion -> at rest.
+  const ambient = useAmbientActive();
   const duration = reduced ? 0 : Math.min(options?.duration ?? 240, 300);
   const offsetY = options?.offsetY ?? 22;
   const rotateBackground = options?.rotateBackground ?? false;
@@ -44,7 +47,7 @@ export function useOnboardingScreenAnimation(options?: UseOnboardingScreenAnimat
   }, [duration, opacity, translateY]);
 
   useEffect(() => {
-    if (!rotateBackground || reduced) {
+    if (!rotateBackground || !ambient) {
       return undefined;
     }
 
@@ -61,8 +64,9 @@ export function useOnboardingScreenAnimation(options?: UseOnboardingScreenAnimat
 
     return () => {
       animation.stop();
+      rotateProgress.setValue(0);
     };
-  }, [rotateBackground, rotateDuration, rotateProgress, reduced]);
+  }, [rotateBackground, rotateDuration, rotateProgress, ambient]);
 
   const rotate = rotateProgress.interpolate({
     inputRange: [0, 1],

@@ -20,6 +20,7 @@ import { Crown, Sparkles, X, ChevronRight } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useFeedback } from '@/utils/feedbackSystem';
 import { safeGetItem, safeSetItem } from '@/utils/safeStorage';
 import { scale, fontScale } from '@/utils/scaling';
@@ -36,6 +37,7 @@ const LAST_WEEK_KEY = 'premium_promo_last_week';
 function PremiumPassPromo() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   const { haptic } = useFeedback();
   const legacyPassRaw = useGameSelector((s) => s.legacyPass);
   const weeksLived = useGameSelector((s) => s.weeksLived) ?? 0;
@@ -80,10 +82,16 @@ function PremiumPassPromo() {
     // nothing; the spring settles it to 1.
     pop.setValue(0.9);
     Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 6, tension: 80 }).start();
+  }, [visible, reducedMotion, pop]);
+
+  // The shimmer is ambient: apart from the entrance so a refocus restarts it
+  // without replaying the pop.
+  useEffect(() => {
+    if (!visible || !ambient) return;
     const sh = Animated.loop(Animated.timing(shimmer, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }));
     sh.start();
-    return () => sh.stop();
-  }, [visible, reducedMotion, pop, shimmer]);
+    return () => { sh.stop(); shimmer.setValue(0); };
+  }, [visible, ambient, shimmer]);
 
   // Trigger on week advance.
   useEffect(() => {

@@ -1,8 +1,8 @@
 /** Shared matte illustration renderer for portraits, editable faces and NPCs. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { colors } from '@/lib/config/theme';
 import { createAvatar } from '@dicebear/core';
 // Imported from its OWN package, not from `@dicebear/collection`. The
@@ -60,15 +60,11 @@ function VectorAvatarImpl({
   alive = false,
   zoom = ART_ZOOM,
 }: VectorAvatarProps) {
-  const reducedMotion = useReducedMotion();
-  const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-  useEffect(() => {
-    if (!alive) return;
-    setActive(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-    const subscription = AppState.addEventListener('change', state => setActive(state === 'active'));
-    return () => subscription.remove();
-  }, [alive]);
-  const animate = alive && !reducedMotion && active;
+  // Focused screen, foreground app, Reduce Motion off. Gates both the breath
+  // loop and the timer-driven blink.
+  // Subscribes only for an `alive` avatar: list avatars stay listener-free.
+  const ambient = useAmbientActive(alive);
+  const animate = alive && ambient;
 
   const render = useMemo(() => {
     const safe = normalizeAvatar(config);
@@ -125,7 +121,7 @@ function VectorAvatarImpl({
       ])
     );
     loop.start();
-    return () => loop.stop();
+    return () => { loop.stop(); breath.setValue(0); };
   }, [animate, breath]);
 
   const xml = animate && blinking && render.closed ? render.closed : render.open;

@@ -13,6 +13,7 @@ import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelecto
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
 
 import {
@@ -62,6 +63,7 @@ const reasonMessage = (reason: string): string => {
 export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props) {
   const { theme } = useTheme();
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   const legacyPassRaw = useGameSelector((s) => s.legacyPass);
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
@@ -117,7 +119,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
   const shimmerAnim = useRef(new Animated.Value(0)).current;
   const crownAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!visible || !showUpsell || reducedMotion) {
+    if (!visible || !showUpsell || !ambient) {
       glowAnim.setValue(0); shimmerAnim.setValue(0); crownAnim.setValue(0);
       return;
     }
@@ -131,8 +133,11 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
       Animated.timing(crownAnim, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
     ]));
     glow.start(); shimmer.start(); crown.start();
-    return () => { glow.stop(); shimmer.stop(); crown.stop(); };
-  }, [visible, showUpsell, reducedMotion, glowAnim, shimmerAnim, crownAnim]);
+    return () => {
+      glow.stop(); shimmer.stop(); crown.stop();
+      glowAnim.setValue(0); shimmerAnim.setValue(0); crownAnim.setValue(0);
+    };
+  }, [visible, showUpsell, ambient, glowAnim, shimmerAnim, crownAnim]);
 
   useEffect(() => {
     if (reducedMotion) {
