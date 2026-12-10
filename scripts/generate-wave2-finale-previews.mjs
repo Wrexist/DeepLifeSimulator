@@ -18,8 +18,6 @@ const MONO = `font-family:'Menlo','SFMono-Regular','Courier New',monospace;`;
 const PHOS = '#22C55E';
 const PURP = '#A855F7';
 const asset = (rel) => `data:image/png;base64,${readFileSync(resolve(ROOT, 'assets/images', rel)).toString('base64')}`;
-const FORTNITE = asset('Games/Fortnite.png');
-const MINECRAFT = asset('Games/Minecraft.png');
 const icon = (stroke, path, size = 16, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${sw}">${path}</svg>`;
 const ring = (pct, color, size = 46, label, track = T.surface2) => {
   const r = (size - 6) / 2, c = 2 * Math.PI * r;
@@ -171,7 +169,7 @@ function miniYouVideo() {
       <div style="color:${T.muted};font-size:9px;${tnum}">48.2K subs · 214 videos · 1.2M views</div></div></div>
     <div style="${L1}padding:0;overflow:hidden;">
       <div style="position:relative;height:96px;">
-        <img src="${FORTNITE}" style="width:100%;height:100%;object-fit:cover;"/>
+        <div style="width:100%;height:100%;background:linear-gradient(135deg,#1e293b,#0f172a);"></div>
         <span style="position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,0.75);color:#fff;font-size:8.5px;font-weight:700;padding:2px 6px;border-radius:4px;">12:41</span>
         <div style="position:absolute;left:0;right:0;bottom:0;height:44%;background:rgba(0,0,0,0.45);"></div>
         <div style="position:absolute;left:9px;bottom:6px;color:#fff;font-size:11px;font-weight:800;">Unboxing my new rig</div>
@@ -179,7 +177,7 @@ function miniYouVideo() {
       <div style="padding:8px 12px;display:flex;gap:6px;">${['12K views', '+214 subs', '$86'].map((c) => `<span style="background:${T.surface2};color:${T.text2};font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:5px;${tnum}">${c}</span>`).join('')}</div>
     </div>
     <div style="${L1}padding:9px 12px;display:flex;gap:9px;align-items:center;">
-      <img src="${MINECRAFT}" style="width:64px;height:38px;object-fit:cover;border-radius:6px;"/>
+      <div style="width:64px;height:38px;border-radius:6px;background:#1e293b;"></div>
       <div style="flex:1;"><div style="color:${T.text};font-size:10.5px;font-weight:700;">Minecraft mega-base tour</div>
       <div style="color:${T.muted};font-size:8.5px;${tnum}">8.1K views · 2w ago</div></div></div>
   `);

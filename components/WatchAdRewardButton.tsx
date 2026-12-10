@@ -16,11 +16,12 @@ import { actionColors, uiPalette } from '@/lib/config/theme';
  */
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Play } from 'lucide-react-native';
+import { ChevronRight, Play } from 'lucide-react-native';
+import { useTheme } from '@/hooks/useTheme';
 import { useGame } from '@/contexts/GameContext';
 import { areAdsRemoved, runRewardedAd, isGranted } from '@/lib/ads/rewardedAd';
 import { adFreePerkCtaLabel } from '@/lib/ads/orbGates';
-import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
+import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets } from '@/utils/scaling';
 import { haptic } from '@/utils/haptics';
 
 
@@ -57,6 +58,13 @@ interface WatchAdRewardButtonProps {
   disabledLabel?: string;
   /** Names this surface in ad analytics (`ad_shown.placement`). */
   placement?: string;
+  /**
+   * `fill` (default): the flat primary pill. `row`: a plain grouped-list row on
+   * the neutral surface, for a screen where the reward must not outrank the
+   * screen's own actions (Bank, S3 A6: the advert was the brightest object in
+   * the bank). Presentation only; the press path is identical.
+   */
+  variant?: 'fill' | 'row';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -69,9 +77,11 @@ export default function WatchAdRewardButton({
   disabled = false,
   disabledLabel,
   placement = 'reward_button',
+  variant = 'fill',
   style,
 }: WatchAdRewardButtonProps) {
   const { gameState } = useGame();
+  const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
 
   const adsRemoved = areAdsRemoved(gameState);
@@ -105,6 +115,28 @@ export default function WatchAdRewardButton({
   const primaryText = busy
     ? (adsRemoved ? 'Claiming…' : 'Loading ad…')
     : disabled && disabledLabel ? disabledLabel : ctaLabel;
+
+  if (variant === 'row') {
+    return (
+      <Pressable
+        onPress={handlePress}
+        disabled={inactive}
+        accessibilityRole="button"
+        accessibilityLabel={ctaLabel}
+        accessibilityState={{ disabled: inactive, busy }}
+        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }, style]}
+      >
+        <Icon size={fontScale(16)} color={theme.textMuted} strokeWidth={2} />
+        <View style={styles.textWrap}>
+          <Text style={[styles.rowLabel, { color: inactive ? theme.textMuted : theme.text }]} numberOfLines={1}>{primaryText}</Text>
+          {sublabel && !busy ? (
+            <Text style={[styles.rowSublabel, { color: theme.textMuted }]} numberOfLines={1}>{sublabel}</Text>
+          ) : null}
+        </View>
+        {inactive ? null : <ChevronRight size={scale(16)} color={theme.textMuted} />}
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable
@@ -147,6 +179,24 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
     fontSize: fontScale(14),
     fontWeight: '800',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsiveSpacing.sm,
+    paddingHorizontal: responsiveSpacing.md,
+    paddingVertical: responsiveSpacing.xs,
+    minHeight: touchTargets.minimum,
+    borderRadius: responsiveBorderRadius.lg,
+    borderWidth: 1,
+  },
+  rowLabel: {
+    fontSize: fontScale(14),
+    fontWeight: '600',
+  },
+  rowSublabel: {
+    fontSize: fontScale(12),
+    marginTop: 1,
   },
   sublabel: {
     color: 'rgba(255,255,255,0.85)',

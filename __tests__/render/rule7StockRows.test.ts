@@ -39,11 +39,13 @@ describe('StockRow - grouped list variant', () => {
     expect(STOCK_ROW).not.toMatch(/styles\.stripe/);
   });
 
-  it('still carries the sector colour, now as a row tint', () => {
-    // The meaning must survive the fix. `0F` is ~6% alpha — deliberately far
-    // weaker than the sector chip's `26`, because the chip in this same row
-    // already names the sector in full colour.
-    expect(STOCK_ROW).toMatch(/backgroundColor: `\$\{sectorColor\}0F`/);
+  it('is neutral, and still names the sector (immersive Stage 0, S3 A5)', () => {
+    // The faint sector tint that replaced the stripe is gone too: Apple Stocks
+    // rows are neutral. The meaning survives as the sector LABEL in muted text.
+    expect(STOCK_ROW).not.toMatch(/\$\{sectorColor\}0F/);
+    expect(STOCK_ROW).not.toMatch(/sectorColor/);
+    expect(STOCK_ROW).toMatch(/styles\.sectorText, \{ color: theme\.textMuted \}/);
+    expect(STOCK_ROW).toMatch(/\{SECTOR_LABEL\[sector\]\}/);
   });
 
   it('keeps the hairline row divider (the control)', () => {
@@ -53,10 +55,10 @@ describe('StockRow - grouped list variant', () => {
     expect(STOCK_ROW).toMatch(/borderBottomWidth: StyleSheet\.hairlineWidth, borderBottomColor: theme\.border/);
   });
 
-  it('and the standalone card still carries the sector on its full border (the control)', () => {
-    // The standalone variant was fixed in an earlier pass. This pins it so the
-    // two variants cannot drift back apart.
-    expect(STOCK_ROW).toMatch(/borderColor: sectorColor/);
+  it('and the standalone card keeps a full four-sided, neutral border (the control)', () => {
+    // Pinned so the two variants cannot drift back apart: the card border is
+    // the neutral hairline colour, on all four sides, never a stripe.
+    expect(STOCK_ROW).toMatch(/borderColor: theme\.border \}\]\}/);
     expect(STOCK_ROW).toMatch(/cardOuter: \{ borderRadius: [^,]+, borderWidth: 1 \}/);
   });
 });

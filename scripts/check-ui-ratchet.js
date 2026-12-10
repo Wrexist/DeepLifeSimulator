@@ -61,7 +61,12 @@ const METRICS = {
     // 113 -> 105 on 2026-12-09 (swarm pass 2, fixer V3): the Settings Discord
     // reward card lost its indigo film, top stripe and gem disc gradients;
     // locked at the measured count with the other pass-2 fixers' edits.
-    max: 105,
+    // 105 -> 104 on 2026-12-10 (immersive Stage 0, task D): Politics "Run for"
+    // CTA went flat (S3 B8).
+    // 104 -> 102 on 2026-12-10 (immersive Stage 0, integration): one more
+    // flat surface from the Stage 0 fixers and the dead ProgressOverview was
+    // deleted; locked at the measured count.
+    max: 102,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -98,7 +103,11 @@ const METRICS = {
     // 638 -> 634 on 2026-12-09 (swarm pass 2, one accent): Legacy Pass, Legacy
     // & Lineage, Hobbies and the Perks tab badge dropped seven 700-900 labels;
     // locked at the measured count while other pass-2 edits were in flight.
-    max: 634,
+    // 634 -> 633 on 2026-12-10 (immersive Stage 0, task D): the Stocks row's
+    // sector label became muted 500 text instead of a 700 coloured chip.
+    // 633 -> 632 on 2026-12-10 (immersive Stage 0, integration): the dead
+    // ProgressOverview was deleted.
+    max: 632,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },

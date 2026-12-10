@@ -25,6 +25,7 @@ import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
 const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
@@ -86,9 +87,25 @@ function SicknessModal() {
   const diseasesLength = diseases?.length || 0;
   const hasDiseases = diseasesLength > 0;
   
+  // One queue for every interrupting surface: the sheet presents only while it
+  // holds the slot, so a promo or ad break cannot stack a second Modal on it.
+  // Player-opened (the HUD disease badge), so it never spends the week's budget.
+  const slotGranted = useInterruptionSlot(
+    'health:sickness',
+    INTERRUPTION_PRIORITY.SICKNESS,
+    isInActiveGame && showSicknessModal && hasDiseases,
+    { countsTowardBudget: false }
+  );
+
   // Use a ref to track previous state and prevent unnecessary updates
   const prevStateRef = useRef({ showSicknessModal: false, hasDiseases: false, isClosing: false });
   const isProcessingRef = useRef(false);
+  // Mirrors `isVisible` without putting it in the effect deps (see below). The
+  // sheet mounts fresh on every badge tap with the slot not yet granted, so the
+  // first pass lands in the hide branch: fading out a sheet that was never shown
+  // used to set isProcessingRef and swallow the grant a few ms later, leaving
+  // the sheet invisible while it kept the interruption slot (review B1).
+  const shownRef = useRef(false);
   
   // Reset isClosing when modal should be visible
   useEffect(() => {
@@ -102,12 +119,13 @@ function SicknessModal() {
     // Compute the desired visibility from external state only - NEVER include
     // `isVisible` in deps and set it from inside (that's an infinite-loop trap
     // that fires "Maximum update depth exceeded" warnings).
-    const shouldShow = isInActiveGame && showSicknessModal && hasDiseases && !isClosing;
+    const shouldShow = isInActiveGame && showSicknessModal && hasDiseases && slotGranted && !isClosing;
 
     if (isProcessingRef.current) return;
 
     if (shouldShow) {
       isProcessingRef.current = true;
+      shownRef.current = true;
       setIsVisible(true);
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -117,17 +135,20 @@ function SicknessModal() {
         isProcessingRef.current = false;
       });
     } else {
+      // Nothing on screen: nothing to fade, and the grant must not be blocked.
+      if (!shownRef.current) return;
       isProcessingRef.current = true;
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 200,
         useNativeDriver: true,
       }).start(() => {
+        shownRef.current = false;
         setIsVisible(false);
         isProcessingRef.current = false;
       });
     }
-  }, [isInActiveGame, showSicknessModal, hasDiseases, isClosing, fadeAnim]);
+  }, [isInActiveGame, showSicknessModal, hasDiseases, slotGranted, isClosing, fadeAnim]);
 
   // Cleanup effect to reset state when component unmounts
   useEffect(() => {
@@ -155,6 +176,7 @@ function SicknessModal() {
       duration: 200,
       useNativeDriver: true,
     }).start(() => {
+      shownRef.current = false;
       setIsVisible(false);
     });
     
@@ -169,7 +191,7 @@ function SicknessModal() {
   }, [isClosing, dismissSicknessModal, fadeAnim]);
 
   // Don't render if not in active game or if conditions aren't met
-  if (!isInActiveGame || !showSicknessModal || diseasesLength === 0 || !isVisible) {
+  if (!isInActiveGame || !showSicknessModal || diseasesLength === 0 || !slotGranted || !isVisible) {
     return null;
   }
 

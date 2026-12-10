@@ -38,6 +38,7 @@ const CLAIMANT_FILES = [
   'components/AdRewardOrb.tsx',
   'components/PremiumPassPromo.tsx',
   'components/YearEndBreak.tsx',
+  'components/SicknessModal.tsx',
 ];
 
 /**
@@ -79,6 +80,14 @@ describe('interruption priorities all have claimants', () => {
     const tabsLayout = readFileSync(join(ROOT, 'app', '(tabs)', '_layout.tsx'), 'utf8');
     expect(tabsLayout).toContain('INTERRUPTION_PRIORITY.LIFE_MOMENT');
     expect(tabsLayout).toContain('INTERRUPTION_PRIORITY.EVENT_INBOX');
+  });
+
+  it('claims the disease sheet from the sheet itself, outside the week budget', () => {
+    // It used to present with no claim at all, so a promo or ad break could
+    // stack a second Modal over it. Player-opened, so it must not spend budget.
+    const sheet = readFileSync(join(ROOT, 'components', 'SicknessModal.tsx'), 'utf8');
+    expect(sheet).toContain('INTERRUPTION_PRIORITY.SICKNESS');
+    expect(sheet).toMatch(/countsTowardBudget:\s*false/);
   });
 
   it('keeps both monetization surfaces below everything the player must act on', () => {

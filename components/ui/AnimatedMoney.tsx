@@ -1,6 +1,6 @@
 import { uiPalette , animation } from '@/lib/config/theme';
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, TextStyle } from 'react-native';
+import { Animated, StyleProp, StyleSheet, TextStyle } from 'react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatMoney } from '@/utils/moneyFormatting';
 
@@ -9,13 +9,19 @@ interface AnimatedMoneyProps {
   value: number;
   /** @deprecated Retained for call-site compatibility; the value never lags. */
   duration?: number;
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
   prefix?: string;
   suffix?: string;
   precision?: number;
   useNativeDriver?: boolean;
   /** Opt out of the change emphasis (e.g. a static summary row). */
   emphasizeChange?: boolean;
+  /**
+   * Replaces the default `formatMoney` body. The HUD chip passes
+   * `formatHudMoney` (which carries its own "$" and sign) with `prefix=""`, so
+   * the cash always fits its pill. Absent = the shared formatter, unchanged.
+   */
+  formatValue?: (value: number) => string;
 }
 
 /**
@@ -60,6 +66,7 @@ function MoneyText({
   prefix = '$',
   suffix = '',
   emphasizeChange = true,
+  formatValue = formatAnimatedMoneyValue,
 }: Omit<AnimatedMoneyProps, 'useNativeDriver'>) {
   const reducedMotion = useReducedMotion();
   const pop = useRef(new Animated.Value(1)).current;
@@ -107,7 +114,7 @@ function MoneyText({
       minimumFontScale={0.7}
     >
       {prefix}
-      {formatAnimatedMoneyValue(value)}
+      {formatValue(value)}
       {suffix}
     </Animated.Text>
   );

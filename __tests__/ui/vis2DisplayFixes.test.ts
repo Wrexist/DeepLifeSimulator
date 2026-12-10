@@ -17,7 +17,7 @@ import { signedMoney, signedCount } from '@/utils/signedAmount';
 import { resolvePeakNetWorth } from '@/components/computer/StatisticsApp';
 import { createTestGameState } from '../helpers/createTestGameState';
 
-describe('VIS2-1: the HUD cash chip uses the shared money formatter', () => {
+describe('VIS2-1: the AnimatedMoney default formatter matches formatMoney (the HUD cash chip now uses formatHudMoney, see hudCashNoEllipsis)', () => {
   it.each([2_995_000, 1_999_999, 19_999, 1_500, 0, -45_678, 3_000_000_000])('%p matches formatMoney', (v) => {
     expect(formatAnimatedMoneyValue(v)).toBe(formatMoney(v, false));
   });

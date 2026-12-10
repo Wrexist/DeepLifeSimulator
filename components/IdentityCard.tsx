@@ -40,6 +40,7 @@ import { hasRememberedLives, readLifeArchiveCount } from '@/utils/lifeArchive';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip } from '@/lib/mindset/effects';
+import { NET_WORTH_SCOPE, PROJECTED_CASH_LABEL } from '@/components/homeMoneyLabels';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so their
 // code + element tree isn't built on every home-tab render.
 const YouthPillModal = lazy(() => import('./YouthPillModal'));
@@ -619,17 +620,26 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
           onPress={() => setShowNetWorth(true)}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={`${t('game.netWorth')} ${formatMoney(netWorth)}, ${t('game.weeklyCashFlow')} ${cashFlowLabel}`}
+          accessibilityLabel={`${t('game.netWorth')} ${formatMoney(netWorth)}, ${NET_WORTH_SCOPE}. ${PROJECTED_CASH_LABEL} ${cashFlowLabel}`}
           accessibilityHint="Opens the net worth breakdown"
         >
+          {/* Stage 0 task B: two different quantities share this row, and
+              they used to read as one. The big number is NET WORTH (cash,
+              savings and every holding at today's price, minus loans), which
+              moves with market prices. The signed number is the PROJECTED
+              CASH change for next week (`projectedIncome - expenses`, after
+              tax), which knows nothing about prices. "+$9,313/wk forecast"
+              sat directly under "Net Worth" while net worth fell, so each
+              figure now names what it measures. */}
           <Text style={styles.stripWorthValue} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {formatMoney(netWorth)}
           </Text>
           <Text style={styles.stripWorthLabel} numberOfLines={1}>
-            {t('game.netWorth')}
+            {t('game.netWorth')} ({NET_WORTH_SCOPE})
           </Text>
-          <Text style={[styles.stripFlow, { color: cashFlowColor }]} numberOfLines={1}>
-            {cashFlowLabel}/wk forecast
+          <Text style={[styles.stripWorthLabel, styles.stripFlow]} numberOfLines={1}>
+            {PROJECTED_CASH_LABEL}{' '}
+            <Text style={{ color: cashFlowColor }}>{cashFlowLabel}</Text>
           </Text>
         </TouchableOpacity>
       </View>

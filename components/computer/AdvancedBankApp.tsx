@@ -1,6 +1,6 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import FinanceOverview from '@/components/finance/FinanceOverview';
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, withAlpha, colors } from '@/lib/config/theme';
 /**
  * AdvancedBankApp - "Bank Pro" desktop banking screen.
  *
@@ -375,30 +375,33 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
   // ─────────────────────────── Statement (overview) ──────────────────────────
   const renderStatement = () => {
-    // VIS2-26: zero has no direction, so it prints "$0" in the neutral text
-    // colour instead of a green "+$0" or a red "-$0".
+    // VIS2-26: zero has no direction, so it prints "$0" with no sign.
+    // S3 B1: the statement is white; the SIGN is the signal. The glyph keeps
+    // its category tint. The one exception is a late fee above zero, which is
+    // a problem the player should see, so it reads in the AA-safe red.
     const signedActivityRow = (
       icon: React.ComponentType<{ size: number; color: string }>,
       label: string,
       amount: number,
       direction: 'in' | 'out',
       tint: string,
+      problemColor?: string,
     ) => {
       const v = signedMoney(amount, direction);
-      return { icon, tintHex: tint, label, value: v.text, valueColor: v.isZero ? theme.text : tint };
+      return { icon, tintHex: tint, label, value: v.text, valueColor: !v.isZero && problemColor ? problemColor : theme.text };
     };
     const activityRows: { icon: React.ComponentType<{ size: number; color: string }>; tintHex: string; label: string; value: string; valueColor: string }[] = [
-      { icon: Coins, tintHex: accent.success, label: 'Weekly income', value: `${formatMoney(weeklyIncome)}/wk`, valueColor: accent.success },
+      { icon: Coins, tintHex: accent.success, label: 'Weekly income', value: `${formatMoney(weeklyIncome)}/wk`, valueColor: theme.text },
       signedActivityRow(TrendingUp, 'Interest earned', banking.totalInterestEarned, 'in', accent.success),
       signedActivityRow(TrendingDown, 'Interest paid', banking.totalInterestPaid, 'out', accent.danger),
-      signedActivityRow(Receipt, 'Late fees paid', banking.totalLateFeesPaid, 'out', accent.warning),
+      signedActivityRow(Receipt, 'Late fees paid', banking.totalLateFeesPaid, 'out', accent.warning, colors.palette.dangerLight),
     ];
     // Live at last: `taxDueThisYear` now has a writer (the week loop's tax
     // ledger), so this row is no longer permanently hidden behind its `> 0`
     // gate. Relabelled to what the number actually is - tax already PAID, not
     // a bill waiting to be settled.
     if (banking.taxDueThisYear > 0) {
-      activityRows.push({ icon: Percent, tintHex: accent.warning, label: 'Tax paid this year', value: `-${formatMoney(banking.taxDueThisYear)}`, valueColor: accent.warning });
+      activityRows.push({ icon: Percent, tintHex: accent.warning, label: 'Tax paid this year', value: `-${formatMoney(banking.taxDueThisYear)}`, valueColor: theme.text });
     }
     // The Tax tab is the fifth of five - the one furthest from the thumb and
     // the easiest to never notice. The statement row that summarises it links
@@ -538,9 +541,9 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         {/* Deposit summary strip - totals + blended APY the flat list hid. */}
         <StatStrip
           items={[
-            { label: 'On deposit', value: formatMoney(totalBank), tint: accent.success },
+            { label: 'On deposit', value: formatMoney(totalBank) },
             { label: 'Accounts', value: banking.accounts.length },
-            { label: 'Blended APY', value: `${(blendedAPY * 100).toFixed(2)}%`, tint: accent.success },
+            { label: 'Blended APY', value: `${(blendedAPY * 100).toFixed(2)}%` },
           ]}
         />
 
@@ -725,7 +728,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
           items={[
             { label: 'Last 4 wks', value: formatMoney(last4Total) },
             { label: 'Weeks logged', value: weeksTracked },
-            { label: 'Weekly avg', value: formatMoney(weeklyAvg), tint: accent.warning },
+            { label: 'Weekly avg', value: formatMoney(weeklyAvg) },
           ]}
         />
 
@@ -930,7 +933,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
           <View style={[getGlassCard(darkMode, 6), styles.groupCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <StatStrip
               items={[
-                { label: 'Type', value: accountTypeShortLabel(account.type), tint: pal.hex },
+                { label: 'Type', value: accountTypeShortLabel(account.type) },
                 {
                   label: 'Interest APR',
                   value: `${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}%`,

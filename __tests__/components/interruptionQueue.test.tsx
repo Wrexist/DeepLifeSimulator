@@ -337,4 +337,58 @@ describe('InterruptionContext', () => {
     expect(shown(tree(), 'orb')).toBe(false);
     expect(shown(tree(), 'daily')).toBe(true);
   });
+
+  it('keeps a promo off an open disease sheet, then lets it present after', () => {
+    // SicknessModal sat outside the queue: the premium promo fires 1.8s after a
+    // week advance, so tapping the HUD disease badge inside that window stacked
+    // a paywall Modal on the sheet. Both now claim; the open sheet holds.
+    const harness = (sickWants: boolean, promoWants: boolean) => (
+      <InterruptionProvider>
+        <Surface
+          id="sickness"
+          priority={INTERRUPTION_PRIORITY.SICKNESS}
+          wants={sickWants}
+          options={{ countsTowardBudget: false }}
+        />
+        <Surface id="promo" priority={INTERRUPTION_PRIORITY.PROMO} wants={promoWants} />
+      </InterruptionProvider>
+    );
+    const { tree, update } = mount(harness(true, false));
+    expect(shown(tree(), 'sickness')).toBe(true);
+
+    update(harness(true, true));
+    expect(shown(tree(), 'sickness')).toBe(true);
+    expect(shown(tree(), 'promo')).toBe(false);
+
+    update(harness(false, true));
+    expect(shown(tree(), 'promo')).toBe(true);
+  });
+
+  it('opens the disease sheet on a tap even after the week budget is spent', () => {
+    const harness = (aWants: boolean, bWants: boolean, sickWants: boolean) => (
+      <InterruptionProvider>
+        <Surface id="a" priority={INTERRUPTION_PRIORITY.WELCOME_BACK} wants={aWants} />
+        <Surface id="b" priority={INTERRUPTION_PRIORITY.DAILY_REWARD} wants={bWants} />
+        <Surface
+          id="sickness"
+          priority={INTERRUPTION_PRIORITY.SICKNESS}
+          wants={sickWants}
+          options={{ countsTowardBudget: false }}
+        />
+      </InterruptionProvider>
+    );
+    const { tree, update } = mount(harness(true, true, false));
+    update(harness(false, true, false));
+    update(harness(false, false, true)); // budget spent; player taps the badge
+    expect(shown(tree(), 'sickness')).toBe(true);
+  });
+
+  it('ranks the disease sheet below the event inbox and above the reward beats', () => {
+    const P = INTERRUPTION_PRIORITY;
+    expect(P.SICKNESS).toBeLessThan(P.EVENT_INBOX);
+    expect(P.SICKNESS).toBeGreaterThan(P.WELCOME_BACK);
+    // 60 was GOAL_COMPLETE; the gap is kept so no surface below reorders.
+    expect(Object.values(P)).not.toContain(60);
+    expect(new Set(Object.values(P)).size).toBe(Object.values(P).length);
+  });
 });

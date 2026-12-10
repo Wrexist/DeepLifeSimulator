@@ -39,7 +39,6 @@ import LiquidGlassDisc from '@/components/ui/LiquidGlassDisc';
 import ProgressRing from '@/components/ui/ProgressRing';
 import { styles } from '@/components/TopStatsBarStyles';
 import {
- Wallet,
  Gem,
  Plus,
  Settings,
@@ -56,7 +55,7 @@ import usePressableScale from '@/hooks/usePressableScale';
 import { useFeedback } from '@/utils/feedbackSystem';
 import { usePerformanceMonitor } from '@/utils/performanceOptimization';
 import { getProgressAccessibilityProps, ACCESSIBILITY_HINTS } from '@/utils/accessibility';
-import { formatMoney } from '@/utils/moneyFormatting';
+import { formatHudMoney, formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { actionColors, colors as themeColors } from '@/lib/config/theme';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
@@ -702,7 +701,9 @@ function TopStatsBarComponent() {
 
  {/* Money, Bank, Gems - NEW CHIP STYLES */}
  <View style={styles.moneyRow}>
- <View style={[styles.leftMoneySection, { flexWrap: isVerySmallDevice ?'wrap': 'nowrap'}]}>
+ {/* Always allowed to wrap: the cash chip never shrinks (no ellipsis), so
+     if the row ever runs out of room the gem chip moves down instead. */}
+ <View style={styles.leftMoneySection}>
  <TouchableOpacity
  onPress={() => {
  buttonPress();
@@ -724,11 +725,14 @@ function TopStatsBarComponent() {
  }
  ]}
  >
- <Wallet size={14} color={STAT_IDENTITY.money.color} style={styles.chipIcon} />
+ {/* Stage 0 (S1 U1): no wallet glyph - the "$" already names the figure,
+     and its 20pt went to the number, which read "$9...." on a 375pt phone. */}
  <View style={styles.chipTextContainer}>
  <AnimatedMoney
  value={stats?.money ?? 0}
- style={styles.chipText}
+ style={[styles.chipText, styles.cashText]}
+ prefix=""
+ formatValue={formatHudMoney}
  duration={300}
  />
  </View>

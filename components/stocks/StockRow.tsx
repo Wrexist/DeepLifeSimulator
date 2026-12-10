@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, colors } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -166,11 +166,12 @@ export default function StockRow({
 }: Props) {
   const theme = getThemeColors(darkMode);
   const sector = sectorForSymbol(symbol);
-  const sectorColor = SECTOR_COLOR[sector];
   const owned = (shares ?? 0) > 0;
   const up = (changePct ?? 0) > 0;
   const down = (changePct ?? 0) < 0;
-  const sparkColor = up ? accent.success : down ? accent.danger : accent.info;
+  // Apple Stocks: a line that did not move is grey, never the brand blue (a
+  // fresh market used to be a wall of blue lines, and blue reads as "up").
+  const sparkColor = up ? accent.success : down ? accent.danger : theme.textMuted;
   const pnlPct = owned && (averagePrice ?? 0) > 0 ? (price - (averagePrice as number)) / (averagePrice as number) : null;
   const hasChange = changePct != null && isFinite(changePct);
   const prevClose = hasChange && (changePct as number) > -1 ? price / (1 + (changePct as number)) : null;
@@ -191,12 +192,12 @@ export default function StockRow({
           <Text style={[styles.symbol, { color: theme.text }]} numberOfLines={1}>
             {symbol}
           </Text>
-          <View style={[styles.sectorChip, { backgroundColor: `${sectorColor}26` }]}>
-            <Text style={[styles.sectorText, { color: sectorColor }]} numberOfLines={1}>
-              {SECTOR_LABEL[sector]}
-              {stateSuffix}
-            </Text>
-          </View>
+          {/* Apple Stocks rows are neutral: the sector is muted text, not a
+              coloured chip. Only the signed change pill carries colour. */}
+          <Text style={[styles.sectorText, { color: theme.textMuted }]} numberOfLines={1}>
+            {SECTOR_LABEL[sector]}
+            {stateSuffix}
+          </Text>
         </View>
         {owned ? (
           <View style={styles.metaRow}>
@@ -204,7 +205,7 @@ export default function StockRow({
               {shares?.toFixed(2)} sh · avg {formatPrice(averagePrice ?? 0)}
             </Text>
             {pnlPct != null && (
-              <Text style={[styles.metaPnl, { color: pnlPct >= 0 ? accent.success : accent.danger }]} numberOfLines={1}>
+              <Text style={[styles.metaPnl, { color: theme.textMuted }]} numberOfLines={1}>
                 {' '}· P/L {pnlPct >= 0 ? '+' : ''}
                 {(pnlPct * 100).toFixed(1)}%
               </Text>
@@ -258,20 +259,14 @@ export default function StockRow({
         activeOpacity={onPress ? 0.7 : 1}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={a11yLabel}
-        // Hard Rule #7: this row carried the sector as a scale(3) bar down its
-        // left edge - a side accent bar, which the rule bans by name even
-        // though it is a View rather than a border.
-        //
-        // The colour moves onto a faint row tint. Deliberately much weaker than
-        // the sector chip's `26` (~15%): the chip inside this row ALREADY names
-        // the sector in that colour, so the tint is a scan aid, not the signal.
-        // At chip strength a list of these reads as stripes of solid colour.
+        // Hard Rule #7 removed the sector's side bar; the faint sector tint that
+        // replaced it is gone too (immersive Stage 0, S3 A5): Apple Stocks rows
+        // are neutral, and the sector is named in muted text beside the ticker.
         //
         // The borderBottom below stays - a neutral `theme.border` hairline row
         // divider is one of the rule's explicit structural exceptions.
         style={[
           styles.groupRow,
-          { backgroundColor: `${sectorColor}0F` },
           !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
         ]}
       >
@@ -286,11 +281,9 @@ export default function StockRow({
       activeOpacity={onPress ? 0.85 : 1}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={a11yLabel}
-      // Hard Rule #7: the standalone card carried the sector as a scale(3) bar
-      // down its left edge, clipped by borderRadius.xl + overflow:hidden. The
-      // colour moves onto the full border. The sector chip inside the row is
-      // already tinted with the same colour, so nothing is lost.
-      style={[getGlassCard(darkMode, 6), styles.cardOuter, { backgroundColor: theme.surface, borderColor: sectorColor }]}
+      // Hard Rule #7: no side bar. The border is the neutral hairline (S3 A5:
+      // rows are neutral; the sector is the muted label beside the ticker).
+      style={[getGlassCard(darkMode, 6), styles.cardOuter, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
       <View style={styles.cardInner}>
         {content}
@@ -318,15 +311,9 @@ const styles = StyleSheet.create({
   },
   leftCol: { flex: 1, gap: scale(2) },
   symbolRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
-  ownedDot: { width: scale(6), height: scale(6), borderRadius: scale(3), backgroundColor: accent.purple },
+  ownedDot: { width: scale(6), height: scale(6), borderRadius: scale(3), backgroundColor: colors.palette.primary },
   symbol: { fontSize: responsiveFontSize.md, fontWeight: '700', flexShrink: 0 },
-  sectorChip: {
-    paddingHorizontal: responsiveSpacing.xs,
-    paddingVertical: 2,
-    borderRadius: responsiveBorderRadius.sm,
-    flexShrink: 1,
-  },
-  sectorText: { fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  sectorText: { fontSize: responsiveFontSize.xs, fontWeight: '500', flexShrink: 1 },
   metaRow: { flexDirection: 'row', alignItems: 'center' },
   meta: { fontSize: responsiveFontSize.xs },
   metaPnl: { fontSize: responsiveFontSize.xs, fontWeight: '700' },
