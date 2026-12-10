@@ -15,7 +15,8 @@
  *   4. highestSalary — `max(existing, effectiveSalary)`.
  *   5. careerHistory — finds the FIRST open entry (no endWeek) for
  *      `prevState.currentJob` and accumulates this week's earnings + 1
- *      week. Only updates one entry even if multiple match.
+ *      week. Only updates one entry even if multiple match. A paid week
+ *      with no open entry opens one (a hiring path that skipped it).
  *   6. peakNetWorth — `max(existing, safeNetWorth)`.
  *   7. peakNetWorthWeek — set to `nextWeeksLived` ONLY when a strictly-greater
  *      net worth was set this tick. Otherwise unchanged.
@@ -109,6 +110,7 @@ export function applyLifetimeStatistics(input: LifetimeStatisticsInput): Lifetim
     input.prevState.currentJob,
     effectiveSalary,
     currentJobTitle(input.prevState),
+    input.prevState.weeksLived ?? 0,
   );
 
   const careerHistory = input.hiredCareerId
@@ -235,12 +237,13 @@ function updateCareerHistory(
   currentJob: GameState['currentJob'],
   careerSalary: number,
   title: string,
+  paidWeek: number,
 ): NonNullable<LifetimeStatistics['careerHistory']> {
   if (!(careerSalary > 0 && currentJob)) {
     return history;
   }
   let foundOpen = false;
-  return history.map((entry) => {
+  const credited = history.map((entry) => {
     if (!foundOpen && entry.job === currentJob && entry.endWeek === undefined) {
       foundOpen = true;
       return {
@@ -255,4 +258,22 @@ function updateCareerHistory(
     }
     return entry;
   });
+  if (foundOpen) return credited;
+  // A paid week with NO open entry for the job means some hiring path set
+  // `currentJob` without opening one - the mail offer letter did, for every
+  // delayed application, and Dev Tools still does. The week was worked and
+  // paid, so record it rather than drop it: open the entry here, dated to the
+  // week being paid. This is what repairs a save that was hired that way -
+  // from its next paid week it reads the role, and every week after it
+  // accrues as normal. The weeks before are gone; nothing records them.
+  return [
+    ...history,
+    {
+      job: currentJob,
+      startWeek: Number.isFinite(paidWeek) ? paidWeek : 0,
+      weeks: 1,
+      earnings: careerSalary,
+      ...(title ? { title } : {}),
+    },
+  ];
 }

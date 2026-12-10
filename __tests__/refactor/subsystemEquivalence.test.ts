@@ -5121,7 +5121,11 @@ describe('pre-tick equivalence - applyLifetimeStatistics', () => {
     ]);
   });
 
-  it('careerHistory: no open entry for currentJob → all entries untouched', () => {
+  it('careerHistory: no open entry for currentJob → existing entries untouched, the paid week opens one', () => {
+    // Deliberate change (2026-12-10): a paid week with no open entry used to be
+    // dropped, which is how a job hired through the mail offer letter read
+    // "Roles 0 / Career $0" in Statistics. The tick now opens the entry.
+    // __tests__/statistics/careerHistoryHiringPaths.test.ts holds the reasoning.
     const history = [
       { job: 'cashier', earnings: 1000, weeks: 5, endWeek: 50 } as any, // closed
     ];
@@ -5129,7 +5133,10 @@ describe('pre-tick equivalence - applyLifetimeStatistics', () => {
       prevState: { lifetimeStatistics: lsStubLs({ careerHistory: history }), currentJob: 'cashier' } as any,
       newBornChildrenCount: 0, careerSalary: 200, safeNetWorth: 0, totalIncome: 0, nextWeeksLived: 1,
     });
-    expect(result.updatedLifetimeStatistics?.careerHistory).toEqual(history);
+    expect(result.updatedLifetimeStatistics?.careerHistory).toEqual([
+      ...history,
+      { job: 'cashier', earnings: 200, weeks: 1, startWeek: 0 },
+    ]);
   });
 
   // -------- peakNetWorth + peakNetWorthWeek --------
