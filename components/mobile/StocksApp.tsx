@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
 /**
  * StocksApp - mobile stock trading, Apple Stocks DNA.
  *
@@ -36,7 +36,6 @@ import {
 } from '@/utils/scaling';
 
 import { getGlassCard, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
-import Gradient from '@/components/ui/Gradient';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import StockRow, { Sparkline, ChangeChip, SECTOR_COLOR, SECTOR_LABEL } from '@/components/stocks/StockRow';
 import StockTradeModal from '@/components/stocks/StockTradeModal';
@@ -61,7 +60,6 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 
-const LinearGradient = Gradient;
 
 type Theme = ReturnType<typeof getThemeColors>;
 
@@ -329,17 +327,28 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 
   // --- Renderers ----------------------------------------------------------
 
+  /**
+   * VIS2-25: a zero is neutral. A green "0 Advancing" or red "0 Declining"
+   * says good/bad about nothing, and a strip that is ALL zeros only repeats
+   * the empty state under it, so those strips are not mounted at all.
+   */
+  const tintIf = (n: number, tint: string) => (n !== 0 ? tint : undefined);
+  const marketStripEmpty = marketStats.up === 0 && marketStats.down === 0 && marketStats.owned === 0;
+  const portfolioStripEmpty = costBasis === 0 && unrealized === 0 && realizedGains === 0 && totalDividends === 0;
+
   const renderMarket = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
       <EconomyEventBanner context="generic" />
 
-      <StatStrip
-        items={[
-          { label: 'Advancing', value: marketStats.up, tint: accent.success },
-          { label: 'Declining', value: marketStats.down, tint: accent.danger },
-          { label: 'You own', value: marketStats.owned, tint: accent.purple },
-        ]}
-      />
+      {marketStripEmpty ? null : (
+        <StatStrip
+          items={[
+            { label: 'Advancing', value: marketStats.up, tint: tintIf(marketStats.up, accent.success) },
+            { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.danger) },
+            { label: 'You own', value: marketStats.owned, tint: tintIf(marketStats.owned, accent.purple) },
+          ]}
+        />
+      )}
 
       <CollapsibleSection
         id="stocks.sectorRotation"
@@ -455,6 +464,8 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 
         <View style={styles.heroChips}>
           <View style={styles.heroChipGroup}>
+            {/* E14 L3: the pill only when there is a week-on-week change; the
+                dollar caption beside it stays. */}
             <ChangeChip changePct={portfolioWeekPct} darkMode={darkMode} size="md" />
             <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
               {formatSignedMoney(portfolioWeekChange)} this week
@@ -500,6 +511,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
         </View>
       )}
 
+      {portfolioStripEmpty ? null : (
       <StatStrip
         items={[
           { label: 'Cost basis', value: formatMoney(costBasis) },
@@ -512,6 +524,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           { label: 'Dividends', value: formatMoney(totalDividends), sub: `${formatMoney(dividendsThisYear)} this year` },
         ]}
       />
+      )}
 
       <View style={{ gap: responsiveSpacing.sm }}>
         <SectionTitle
@@ -580,13 +593,15 @@ function StocksAppInner({ onBack }: StocksAppProps) {
     const closed = orderHistory.filter((o) => o.status === 'cancelled' || o.status === 'expired').length;
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <StatStrip
-          items={[
-            { label: 'Open', value: openOrders.length, tint: accent.purple },
-            { label: 'Filled', value: filled, tint: accent.success },
-            { label: 'Closed', value: closed },
-          ]}
-        />
+        {openOrders.length === 0 && filled === 0 && closed === 0 ? null : (
+          <StatStrip
+            items={[
+              { label: 'Open', value: openOrders.length, tint: tintIf(openOrders.length, accent.purple) },
+              { label: 'Filled', value: filled, tint: tintIf(filled, accent.success) },
+              { label: 'Closed', value: closed },
+            ]}
+          />
+        )}
 
         <View style={{ gap: responsiveSpacing.sm }}>
           <SectionTitle title="Open orders" />
@@ -677,11 +692,14 @@ function StocksAppInner({ onBack }: StocksAppProps) {
     const marketRows: { label: string; value: string; color?: string }[] = [
       { label: 'Last price', value: formatPrice(price) },
       ...(prevClose != null ? [{ label: 'Previous close', value: formatPrice(prevClose) }] : []),
-      {
-        label: 'Week change',
-        value: changePct != null ? `${changePct >= 0 ? '+' : ''}${(changePct * 100).toFixed(2)}%` : '-',
-        color: changePct != null ? (changePct > 0 ? accent.success : changePct < 0 ? accent.danger : theme.textMuted) : theme.textMuted,
-      },
+      // E14 L3: like the hero pill, no row at all until there is a prior price.
+      ...(changePct != null && isFinite(changePct)
+        ? [{
+            label: 'Week change',
+            value: `${changePct >= 0 ? '+' : ''}${(changePct * 100).toFixed(2)}%`,
+            color: changePct > 0 ? accent.success : changePct < 0 ? accent.danger : theme.textMuted,
+          }]
+        : []),
       { label: 'Dividend yield', value: dividendYield > 0 ? `${(dividendYield * 100).toFixed(2)}%` : 'None' },
       ...(owned && estAnnual > 0 ? [{ label: 'Est. annual income', value: formatMoney(estAnnual) }] : []),
       { label: 'Sector', value: `${SECTOR_LABEL[sector]} · ${state}` },
@@ -721,12 +739,16 @@ function StocksAppInner({ onBack }: StocksAppProps) {
             <Text style={[styles.detailPrice, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {formatPrice(price)}
             </Text>
-            <View style={styles.heroChipGroup}>
-              <ChangeChip changePct={changePct} darkMode={darkMode} size="md" />
-              <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
-                this week{prevClose != null ? ` · prev ${formatPrice(prevClose)}` : ''}
-              </Text>
-            </View>
+            {/* E14 L3: no prior price means no change to show, so neither the
+                pill nor a bare "this week" caption (StockRow's VIS2-25 rule). */}
+            {changePct != null && isFinite(changePct) ? (
+              <View style={styles.heroChipGroup} testID="stock-detail-change">
+                <ChangeChip changePct={changePct} darkMode={darkMode} size="md" />
+                <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
+                  this week{prevClose != null ? ` · prev ${formatPrice(prevClose)}` : ''}
+                </Text>
+              </View>
+            ) : null}
             <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={responsiveWidth(64)} height={scale(56)} strokeWidth={2.5} />
             <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>Illustrative trend · not price history</Text>
           </HeroCard>
@@ -771,9 +793,9 @@ function StocksAppInner({ onBack }: StocksAppProps) {
               accessibilityRole="button"
               accessibilityLabel={`Trade ${symbol}`}
             >
-              <LinearGradient colors={[accent.purple, '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tradeCtaFill}>
+              <View style={[styles.tradeCtaFill, { backgroundColor: actionColors.primary }]}>
                 <Text style={styles.tradeCtaText}>{owned ? `Trade ${symbol} · ${shares.toFixed(2)} sh` : `Trade ${symbol}`}</Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </ScrollView>

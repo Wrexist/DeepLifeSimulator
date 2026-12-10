@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, colors, uiPalette } from '@/lib/config/theme';
 /**
  * BugReportSheet - Modal for composing and sending bug reports via email.
  * Extracted from SettingsModal to reduce its size.
@@ -126,19 +126,19 @@ export default function BugReportSheet({ visible, onClose }: Props) {
           </ScrollView>
 
           <View style={styles.actions}>
-            <TouchableOpacity accessibilityRole="button" style={styles.discordButton} onPress={handleDiscord}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.tonalButton]} onPress={handleDiscord} testID="bug-report-discord">
               <MessageCircle size={18} color={uiPalette.white} />
-              <Text style={styles.sendButtonText}>Discord</Text>
+              <Text style={styles.sendButtonText} numberOfLines={1}>Discord</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity accessibilityRole="button" style={styles.shareButton} onPress={handleShare}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.tonalButton]} onPress={handleShare} testID="bug-report-share">
               <Share2 size={18} color={uiPalette.white} />
-              <Text style={styles.sendButtonText}>Share</Text>
+              <Text style={styles.sendButtonText} numberOfLines={1}>Share</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity accessibilityRole="button" style={styles.sendButton} onPress={handleEmail}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.primaryButton]} onPress={handleEmail} testID="bug-report-email">
               <Mail size={18} color={uiPalette.white} />
-              <Text style={styles.sendButtonText}>Email</Text>
+              <Text style={styles.sendButtonText} numberOfLines={1}>Email</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -219,40 +219,38 @@ const styles = StyleSheet.create({
     color: uiPalette.paper,
     minHeight: 120,
   },
+  // Three equal-width buttons that share the row, so the set can never be
+  // wider than the sheet (Discord was clipped off the left edge at 375 when the
+  // row was `flex-end` with intrinsic-width buttons - VIS2-6). `flexWrap` is a
+  // backstop for very large Dynamic Type.
   actions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     padding: responsivePadding.large,
-    gap: 10,
+    gap: scale(10),
     borderTopWidth: 1,
     borderTopColor: 'rgba(229, 231, 235, 0.15)',
   },
-  discordButton: {
+  actionButton: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    justifyContent: 'center',
+    gap: scale(6),
+    paddingVertical: scale(10),
+    paddingHorizontal: scale(8),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: '#5865F2',
   },
-  shareButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(107, 114, 128, 0.5)',
+  // One accent: Email is the single filled primary; the other two are tonal.
+  primaryButton: {
+    backgroundColor: actionColors.primary,
   },
-  sendButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: responsiveBorderRadius.md,
-    backgroundColor: '#3B82F6',
+  tonalButton: {
+    backgroundColor: colors.dark.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.dark.borderStrong,
   },
   sendButtonText: {
     fontSize: responsiveFontSize.base,

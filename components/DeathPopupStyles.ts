@@ -28,6 +28,12 @@ const { width, height } = Dimensions.get('window');
  */
 export function createStyles(darkMode: boolean) {
   const c = getThemeColors(darkMode);
+  // The one brand accent (E14 L1). This screen used to carry its own violet on
+  // the hero, identity ring, verdict card and Mindset picker. Text takes the
+  // shade that reads on the surface; fills and rings take the brand blue at
+  // low alpha.
+  const brandText = darkMode ? theme.palette.primaryLight : theme.palette.primaryDark;
+  const brandTint = (alpha: number) => `rgba(22,139,255,${alpha})`;
 
   return StyleSheet.create({
     container: {
@@ -110,7 +116,7 @@ export function createStyles(darkMode: boolean) {
     heroSubtitle: {
       fontSize: fontScale(14.5),
       fontWeight: '600',
-      color: darkMode ? '#A78BFA' : '#6D28D9',
+      color: brandText,
       textAlign: 'center',
       marginTop: scale(6),
     },
@@ -141,7 +147,7 @@ export function createStyles(darkMode: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: scale(2),
-      borderColor: darkMode ? '#7C4DFF' : '#7C3AED',
+      borderColor: theme.palette.primary,
       overflow: 'hidden',
     },
     identityAvatar: {
@@ -164,7 +170,7 @@ export function createStyles(darkMode: boolean) {
       marginTop: scale(2),
     },
     identityAge: {
-      color: darkMode ? '#A78BFA' : '#6D28D9',
+      color: brandText,
       fontWeight: '700',
     },
     // TOP MENU BAR — segmented control switching between pages.
@@ -209,16 +215,16 @@ export function createStyles(darkMode: boolean) {
       gap: scale(14),
       padding: scale(14),
       borderRadius: scale(16),
-      backgroundColor: darkMode ? 'rgba(124,77,255,0.07)' : 'rgba(124,58,237,0.05)',
+      backgroundColor: brandTint(darkMode ? 0.07 : 0.05),
       borderWidth: 1,
-      borderColor: darkMode ? 'rgba(124,77,255,0.22)' : 'rgba(124,58,237,0.18)',
+      borderColor: brandTint(darkMode ? 0.22 : 0.18),
     },
     verdictText: { flex: 1, gap: scale(4) },
     verdictName: {
       fontSize: fontScale(17),
       fontWeight: '800',
       letterSpacing: 0.3,
-      color: darkMode ? '#A78BFA' : '#6D28D9',
+      color: brandText,
     },
     verdictDesc: {
       fontSize: fontScale(12.5),
@@ -243,9 +249,9 @@ export function createStyles(darkMode: boolean) {
       borderRadius: scale(10),
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: darkMode ? 'rgba(124,77,255,0.16)' : 'rgba(124,58,237,0.10)',
+      backgroundColor: brandTint(darkMode ? 0.16 : 0.1),
       borderWidth: 1,
-      borderColor: darkMode ? 'rgba(124,77,255,0.3)' : 'rgba(124,58,237,0.2)',
+      borderColor: brandTint(darkMode ? 0.3 : 0.2),
     },
     summaryCard: {
       ...getGlassCard(darkMode),
@@ -853,8 +859,8 @@ export function createStyles(darkMode: boolean) {
       position: 'relative',
     },
     mindsetOptionSelected: {
-      borderColor: '#8B5CF6',
-      backgroundColor: 'rgba(139, 92, 246, 0.1)',
+      borderColor: theme.palette.primary,
+      backgroundColor: brandTint(0.1),
     },
     mindsetIcon: {
       width: scale(40),
@@ -867,7 +873,7 @@ export function createStyles(darkMode: boolean) {
       color: c.text,
     },
     mindsetOptionNameSelected: {
-      color: '#8B5CF6',
+      color: brandText,
     },
     mindsetCheck: {
       position: 'absolute',
@@ -876,9 +882,17 @@ export function createStyles(darkMode: boolean) {
       width: scale(20),
       height: scale(20),
       borderRadius: scale(10),
-      backgroundColor: '#8B5CF6',
+      backgroundColor: theme.palette.primary,
       justifyContent: 'center',
       alignItems: 'center',
+    },
+    // E14 L1: the icon wells and badge on the summary and bonus rows, which
+    // were violet, in the one brand accent.
+    brandIconWell: {
+      backgroundColor: brandTint(0.1),
+    },
+    brandText: {
+      color: brandText,
     },
     heirActions: {
       padding: scale(20),

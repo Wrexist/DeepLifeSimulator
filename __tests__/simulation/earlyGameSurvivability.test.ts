@@ -155,6 +155,16 @@ describe('a reasonable new player survives the first 20 weeks', () => {
     expect(r.rows[r.rows.length - 1].week).toBe(20);
   });
 
+  // BAL-3 (swarm pass 2, 2026-12-09): the 20-week horizon hid two deaths just
+  // past it. With a 0-health shared room, a default-toll job and decay, the
+  // average player lost ~1.4 health a week and died at week 31 (food_courier)
+  // and week 24 (immigrant_story). The room pays +1 health now.
+  it.each(['food_courier', 'immigrant_story'])('%s: the average player is still alive at week 40', async (id) => {
+    const r = await runPersona({ name: 'A average', policy: PERSONAS['A average'](), scenarioId: id, seed: 1, weeks: 40 });
+    expect(r.died).toBe(false);
+    expect(r.rows[r.rows.length - 1].week).toBe(40);
+  });
+
   it.each(['food_courier', 'highschool_dropout'])('%s: the struggling player (late job, steak every week, never rents) is alive at week 20', async (id) => {
     const r = await run('D struggling', id);
     expect(r.died).toBe(false);

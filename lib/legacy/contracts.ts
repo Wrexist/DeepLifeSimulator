@@ -31,6 +31,7 @@
 import type { GameState } from '@/contexts/game/types';
 import { hasSeatWing } from '@/lib/dynasty/seat';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
+import { inheritedFamilyBusinessIds } from '@/lib/prestige/prestigeNetWorth';
 
 export type ContractMetric =
   | 'totalPrestiges'
@@ -178,11 +179,15 @@ export function readMetric(state: GameState | undefined | null, metric: Contract
       // read 1,500 / 2,000 and could not be claimed (LATE2-3). "This life" is
       // weeks PLAYED, not the age-seeded absolute counter (§4.2).
       return num(lifetime?.totalWeeksLived) + weeksSinceLifeStart(state.weeksLived, state.lifeStartWeek);
-    case 'companiesFounded':
-      return Math.max(
-        num(state.lifetimeStatistics?.totalCompaniesOwned),
-        (state.companies ?? []).length
-      );
+    case 'companiesFounded': {
+      // A family business this life was BORN holding was founded by an
+      // ancestor, not by this character: it must not count toward "Found 5
+      // companies in a single life" (swarm pass 2, LATE-1/LATE-11 class). The
+      // founding counter keeps a company founded and later sold.
+      const inherited = new Set(inheritedFamilyBusinessIds(state));
+      const foundedHeld = (state.companies ?? []).filter((c) => !!c && !inherited.has(c.id)).length;
+      return Math.max(num(state.lifetimeStatistics?.totalCompaniesOwned), foundedHeld);
+    }
     default:
       return 0;
   }

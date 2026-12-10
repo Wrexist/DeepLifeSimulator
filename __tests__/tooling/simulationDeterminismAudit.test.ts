@@ -28,14 +28,58 @@ import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-/** Strip comments and string bodies so a mention in prose is not a call. */
-function codeOnly(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ')
-    .replace(/`(?:\\.|[^`\\])*`/g, '``')
-    .replace(/'(?:\\.|[^'\\])*'/g, "''")
-    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+/**
+ * Strip comments and string bodies so a mention in prose is not a call, but
+ * KEEP the `${...}` expressions inside template literals: they are code.
+ *
+ * This used to blank whole template literals with a regex, which hid every
+ * draw written as an id interpolation (`` `scandal-${week}-${Math.random()}` ``).
+ * That is the exact shape of RACE-1 (swarm pass 2), so all three tiers were
+ * blind to it. A small scanner is the only way to keep the interpolations.
+ */
+export function codeOnly(src: string): string {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  // Each frame is code (with a brace depth, and whether it is a `${` body) or a template.
+  const stack: Array<{ tpl: boolean; depth: number; interp: boolean }> = [{ tpl: false, depth: 0, interp: false }];
+  while (i < n) {
+    const top = stack[stack.length - 1];
+    const c = src[i];
+    const d = src[i + 1];
+    if (top.tpl) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === '`') { out += '`'; stack.pop(); i++; continue; }
+      if (c === '$' && d === '{') { out += '${'; stack.push({ tpl: false, depth: 0, interp: true }); i += 2; continue; }
+      if (c === '\n') out += '\n';
+      i++;
+      continue;
+    }
+    if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '/' && d === '*') {
+      const e = src.indexOf('*/', i + 2);
+      const end = e < 0 ? n : e + 2;
+      out += src.slice(i, end).replace(/[^\n]/g, ' ');
+      i = end;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      while (j < n && src[j] !== c && src[j] !== '\n') { if (src[j] === '\\') j++; j++; }
+      out += c + c;
+      i = j + 1;
+      continue;
+    }
+    if (c === '`') { out += '`'; stack.push({ tpl: true, depth: 0, interp: false }); i++; continue; }
+    if (c === '{') top.depth++;
+    if (c === '}') {
+      if (top.interp && top.depth === 0) { out += '}'; stack.pop(); i++; continue; }
+      top.depth--;
+    }
+    out += c;
+    i++;
+  }
+  return out;
 }
 
 const RANDOM_CALL = /\bMath\s*\.\s*random\s*\(/;
@@ -59,42 +103,75 @@ const WEEK_LOOP = [
   'contexts/game/GameActionsContext.tsx',
 ];
 
-// ── TIER 2: what the week loop imports, one hop into `lib/`. ────────────────
-/** Resolve an `@/...` import to a repo-relative file, or null. */
-function resolveAlias(spec: string): string | null {
-  if (!spec.startsWith('@/')) return null;
-  const base = spec.slice(2);
-  for (const cand of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
-    if (fs.existsSync(path.join(ROOT, cand))) return cand;
+// ── TIER 2: everything the week loop imports, transitively. ────────────────
+/**
+ * Resolve an import spec to a repo-relative file, or null for a package.
+ *
+ * Relative specs (`./scandals`, `../legacy/dynasty`) resolve against the
+ * importing file. The walk used to follow `@/` specs only, so a draw one
+ * relative import away was invisible: that is how RACE-1
+ * (`lib/politics/operations.ts` -> `./scandals`) and RACE-2
+ * (`lib/legacy/inheritance.ts` -> `./dynasty`) got past it (swarm pass 2, RACE-4).
+ */
+function resolveImport(spec: string, fromRel: string): string | null {
+  let base: string;
+  if (spec.startsWith('@/')) base = spec.slice(2);
+  else if (spec.startsWith('./') || spec.startsWith('../')) {
+    base = path.relative(ROOT, path.resolve(ROOT, path.dirname(fromRel), spec));
+  } else return null;
+  for (const cand of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
+    const abs = path.join(ROOT, cand);
+    if (/\.tsx?$/.test(cand) && fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      return cand.split(path.sep).join('/');
+    }
   }
   return null;
 }
 
-/** Every `@/lib/...` module the week loop pulls in, transitively (2 hops). */
-function tickReachableLibModules(): string[] {
-  const seen = new Set<string>();
-  const frontier = [...WEEK_LOOP];
-  for (let hop = 0; hop < 3 && frontier.length; hop++) {
-    const next: string[] = [];
-    for (const file of frontier.splice(0)) {
-      const abs = path.join(ROOT, file);
-      if (!fs.existsSync(abs)) continue;
-      const src = fs.readFileSync(abs, 'utf8');
-      // VALUE imports only — `import type` is erased by tsc and cannot execute.
-      for (const m of src.matchAll(/^\s*import\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)) {
-        const rel = resolveAlias(m[1]);
-        if (!rel || !rel.startsWith('lib/') || seen.has(rel)) continue;
-        seen.add(rel);
-        next.push(rel);
-      }
+/** VALUE imports and re-exports only: `import type` / `export type` are erased by tsc. */
+const IMPORT_FROM = /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gm;
+
+/**
+ * Every module the week loop pulls in, walked to a FIXED POINT through every
+ * directory (it used to stop after 3 hops and only enter `lib/`). The walk
+ * passes through `contexts/`, `utils/` and `services/` so a `lib/` module
+ * reached THROUGH one of them is still found.
+ */
+export function tickReachableModules(): string[] {
+  const seen = new Set<string>(WEEK_LOOP);
+  const queue = [...WEEK_LOOP];
+  while (queue.length) {
+    const file = queue.shift() as string;
+    const abs = path.join(ROOT, file);
+    if (!fs.existsSync(abs)) continue;
+    const src = fs.readFileSync(abs, 'utf8');
+    for (const m of src.matchAll(IMPORT_FROM)) {
+      const rel = resolveImport(m[1], file);
+      if (!rel || seen.has(rel)) continue;
+      seen.add(rel);
+      queue.push(rel);
     }
-    frontier.push(...next);
   }
+  WEEK_LOOP.forEach((f) => seen.delete(f));
   return [...seen].sort();
 }
 
 /**
- * `lib/` modules on the tick path that still contain an unseeded draw or a
+ * The part of the reachable set that is SIMULATION: game logic and the action
+ * modules the tick imports. `utils/` and `services/` (save pipeline, storage,
+ * analytics, IAP, cloud) and the React providers read the clock because they
+ * do I/O in real time; they stay under the TIER 3 ratchet instead.
+ */
+function isSimulationModule(rel: string): boolean {
+  return rel.startsWith('lib/') || rel.startsWith('contexts/game/actions/');
+}
+
+function tickReachableSimulationModules(): string[] {
+  return tickReachableModules().filter(isSimulationModule);
+}
+
+/**
+ * Simulation modules (`lib/`, `contexts/game/actions/`) on the tick path that still contain an unseeded draw or a
  * clock read, each with the reason it is not a determinism bug. A NEW entry
  * here needs a real reason; the default answer is to thread the seeded roll.
  */
@@ -164,7 +241,83 @@ const DECLARED_TICK_REACHABLE: Record<string, string> = {
     'the viral check, post engagement, follower gain and ad revenue - takes a seeded roll as ' +
     'of Program 14. The viral check is the one to read: it carried an "ANTI-EXPLOIT: ' +
     'deterministic hash instead of Math.random()" comment over a hash of `Date.now()`.',
+
+  // ── Found when the walk learned relative imports and template ids (RACE-4) ──
+  // Each traced to its function on 2026-12-09. They are player-action or
+  // display paths: none of these functions runs inside the weekly updater.
+  'lib/stocks/operations.ts':
+    'order ids (`stk-ord-`/`stk-mkt-`) in `placeOrder` / `executeMarket`, both player actions. ' +
+    'The tick reaches this module for `processOpenOrders` / `tickSectors`, which mint no ids.',
+  'lib/crypto/operations.ts':
+    '`newId` for order and DCA-rule ids in `placeOrder` / `executeMarketOrder` / `addDCARule`, all ' +
+    'player actions. The tick calls `processOpenOrders` / `recordPriceTick` / `recordDCAExecution`, ' +
+    'which mint no ids.',
+  'lib/banking/operations.ts':
+    'account, card, bill-pay rule and savings-goal ids in `openAccount` / `applyForCreditCard` / ' +
+    '`addBillPayRule` / `addSavingsGoal`, all player actions. No roll is keyed on them.',
+  'lib/education/operations.ts':
+    '`newId` for enrolment ids in `enroll` (player action), re-exported for loan ids. ' +
+    'No roll is keyed on them.',
+  'lib/darkweb/laundering.ts':
+    'the mix id in `buildLaunderingTx`, built when the player starts a laundering run. ' +
+    'Nothing rolls on it.',
+  'lib/legacy/memories.ts':
+    '`generateMemoryId` (`Date.now()` base36). Called on the event-answer path ' +
+    '(`createMemoryFromChoice`) and at inheritance, never inside the weekly updater, and no roll ' +
+    'is keyed on a memory id.',
+  'lib/events/fameEvents.ts': '`timestamp` on a Pulse post written by `applyFameEventToPulse`, display only.',
+  'lib/prestige/childStats.ts': '`date` on the heir\'s inherited memories (`generateChildMemories`), display only.',
+  'lib/social/randomProfiles.ts':
+    'filler NPC posts for the Pulse feed UI (names, text, like counts). Nothing in the life reads them.',
+  'lib/social/brandPartnerships.ts':
+    '`Date.now()` offer ids in the legacy `generateBrandOffers`, which has no production caller. ' +
+    'The tick uses `generateBrandOffersExtended`, which has no draw or clock read.',
+  'lib/analytics/AnalyticsService.ts':
+    'the analytics session id, retention-cohort dates and event timestamps. Real time by design ' +
+    '(docs/ANALYTICS.md); nothing in the save reads them.',
+  'lib/analytics/storage.ts': 'analytics queue housekeeping timestamps.',
+  'contexts/game/actions/LoanActions.ts':
+    'the loan id in `acceptLoan`, a player action. Nothing rolls on it.',
+  'contexts/game/actions/PulseActions.ts':
+    '`timestamp` fields on posts (display) and the follow-back draw in `followNpc`, a player tap. ' +
+    'The tick imports this module but runs none of those functions.',
+  'contexts/game/actions/VehicleActions.ts':
+    'draws in `processAccident` and the legacy `processVehicleWeekly`. Neither has a production tick ' +
+    'caller: the tick runs `applyVehicles`, which uses the fixed `ACCIDENT_CONDITION_DAMAGE` table.',
+  'contexts/game/actions/LegacyPassActions.ts':
+    '`nowMs = Date.now()` default parameters: the Legacy Pass season is real calendar time by ' +
+    'design (see `lib/legacyPass/legacyPass.ts`).',
+
+  'lib/legacy/dynasty.ts':
+    'one clock read, the display `dynastyFoundedYear` in `DEFAULT_DYNASTY_STATS`. `generateHeirloom` ' +
+    'draws from a seeded roll as of RACE-2 (swarm pass 2), so the death-screen preview and the ' +
+    'heir handover compute the same heirloom.',
 };
+
+describe('the guard can see what it is looking for (RACE-4)', () => {
+  it('a draw inside a template-literal id interpolation is code, prose in a string is not', () => {
+    const src = [
+      'const id = `scandal-${week}-${Math.floor(Math.random() * 1e6).toString(36)}`;',
+      "const note = 'Math.random() is banned';",
+      '// Math.random() in a comment',
+      'const t = `literal Math.random() text`;',
+    ].join('\n');
+    const code = codeOnly(src);
+    expect(code.match(/Math\s*\.\s*random\s*\(/g)).toHaveLength(1);
+    // Nested template and object braces inside an interpolation do not end it early.
+    expect(RANDOM_CALL.test(codeOnly('`a${f({ k: `b${x}` })}c${Date.now()}d${Math.random()}`'))).toBe(true);
+  });
+
+  it('the walk follows relative imports and does not stop at a hop limit', () => {
+    const reachable = tickReachableModules();
+    // `lib/politics/operations.ts` reaches `./scandals` only relatively (RACE-1).
+    expect(reachable).toContain('lib/politics/scandals.ts');
+    // `lib/legacy/inheritance.ts` reaches `./dynasty` only relatively (RACE-2).
+    expect(reachable).toContain('lib/legacy/dynasty.ts');
+    // Action modules the tick imports are in scope, not just `lib/`.
+    expect(reachable).toContain('contexts/game/actions/LoanActions.ts');
+  });
+});
 
 describe('the simulation does not read the wall clock or an unseeded die', () => {
   it('TIER 1: no Math.random() anywhere in the week loop', () => {
@@ -175,8 +328,8 @@ describe('the simulation does not read the wall clock or an unseeded die', () =>
     expect(offenders).toEqual([]);
   });
 
-  it('TIER 2: every tick-reachable lib module with a draw or a clock read is declared', () => {
-    const reachable = tickReachableLibModules();
+  it('TIER 2: every tick-reachable simulation module with a draw or a clock read is declared', () => {
+    const reachable = tickReachableSimulationModules();
     const flagged = reachable.filter((f) => {
       const src = read(f);
       return RANDOM_CALL.test(src) || CLOCK_CALL.test(src);
@@ -200,7 +353,16 @@ describe('the simulation does not read the wall clock or an unseeded die', () =>
     // Lower it in the commit that earns it; never raise it to get unstuck.
     // Measured at 37 on 2026-10-17 (it had sat at a stale 55), after the pet
     // show and street-work mindsets moved their draws onto seeded rolls.
-    const CEILING = 37;
+    //
+    // Re-measured at 46 on 2026-12-09 (RACE-4). Nothing new draws: the count
+    // was 31 under the old stripper, which blanked template literals whole and
+    // so could not see a `Math.random()` inside an id interpolation. The 15
+    // files it now sees were always there (order/loan/account ids, toast ids,
+    // the save-queue id). This is a correction of the measurement, not a raise.
+    // 45 after RACE-2 moved `lib/legacy/dynasty.ts` (`generateHeirloom`) onto a
+    // seeded roll. 44 after SOC-5 rewrote `lib/legacy/genetics.ts` onto seeded
+    // rolls (births run on the tick) and deleted the callerless `heirGeneration.ts`.
+    const CEILING = 44;
     const dirs = ['lib', 'contexts', 'utils', 'components', 'services', 'hooks', 'src'];
     const hits: string[] = [];
     const walk = (dir: string) => {

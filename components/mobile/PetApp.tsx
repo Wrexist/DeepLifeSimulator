@@ -1,6 +1,6 @@
 import { STAT_IDENTITY, weeklyStatDeltaPresentation } from '@/lib/config/statIdentity';
 import CatalogArt from '@/components/ui/CatalogArt';
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
  * PetApp - Tamagotchi / Fitness DNA pass (Remake 12).
  *
@@ -109,8 +109,6 @@ const WEEKS_PER_YEAR = 52; // display constant only - mirrors lib/pets/lifecycle
 // constants this file used to carry were one colour at a dozen slightly
 // different opacities; `withAlpha` derives them from the one token instead.
 const GOLD = accent.gold;
-// Dark ink for text on solid gold (white on gold fails contrast).
-const GOLD_INK = uiPalette.navy;
 const GOLD_FILL = withAlpha(GOLD, 0.15);
 const GOLD_FILL_SOFT = withAlpha(GOLD, 0.12);
 const GOLD_RIM = withAlpha(GOLD, 0.3);
@@ -454,7 +452,11 @@ export default function PetApp({ onBack }: PetAppProps) {
           </View>
         ) : null}
 
-        <View style={[getGlassCard(darkMode, 6), styles.bondCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        {/* Only with a companion. With none, the card was all zeros ("0 / 0 / 0",
+            "0 companions", "No sick pets", "0 vaccinated") under an empty state
+            that already says so (VIS2-25). */}
+        {pets.length > 0 ? (
+        <View testID="pet-bond-card" style={[getGlassCard(darkMode, 6), styles.bondCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Companion bonus" />
           <StatStrip
             items={[
@@ -469,6 +471,7 @@ export default function PetApp({ onBack }: PetAppProps) {
             <Chip label={`${vaccinatedPetCount} vaccinated`} tone={vaccinatedPetCount ? 'success' : 'neutral'} icon={<Shield size={scale(11)} color={vaccinatedPetCount ? accent.success : theme.textSecondary} />} />
           </View>
         </View>
+        ) : null}
 
         {deadPets.length > 0 ? (
           <View style={styles.section}>
@@ -1069,12 +1072,12 @@ export default function PetApp({ onBack }: PetAppProps) {
               <Text style={[styles.chipText, { color: theme.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.chipBase, styles.primaryGold, getPlatformShadows(5, 0.3, 2, 8)]}
+              style={[styles.chipBase, styles.primaryCta, getPlatformShadows(5, 0.3, 2, 8)]}
               onPress={() => buyModal && handleBuy(buyModal, petName.trim())}
               accessibilityRole="button"
               accessibilityLabel="Adopt"
             >
-              <Text style={[styles.chipText, { color: GOLD_INK }]}>Adopt</Text>
+              <Text style={[styles.chipText, { color: uiPalette.white }]}>Adopt</Text>
             </TouchableOpacity>
           </View>
         }
@@ -1492,7 +1495,9 @@ const styles = StyleSheet.create({
   },
   goldChip: { backgroundColor: GOLD_FILL_SOFT, borderWidth: 1, borderColor: GOLD_RIM },
   chipText: { fontSize: fs.sm, fontWeight: '600' },
-  primaryGold: { backgroundColor: GOLD },
+  // One accent: the confirm CTA is the shared flat primary (VIS2-7); gold
+  // stays on the app's icons and chips.
+  primaryCta: { backgroundColor: actionColors.primary },
 
   section: { gap: sp.sm },
 

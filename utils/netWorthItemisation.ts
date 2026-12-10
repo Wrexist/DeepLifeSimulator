@@ -26,6 +26,10 @@ import { getOwnedLuxuryItems, getLuxuryHoldingValue } from '@/lib/luxury';
 import { MINER_PRICES } from '@/lib/economy/constants';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { calculateVehicleSellPrice } from '@/lib/vehicles/resale';
+import { companyOwnerShare } from '@/lib/business/ownership';
+import { getInflatedPrice } from '@/lib/economy/inflation';
+import { ITEM_SELL_RATE } from '@/lib/config/gameConstants';
+import { isItemOwned } from '@/lib/travel/passport';
 
 /** Display groups, in the order the modal renders them. */
 export const NET_WORTH_GROUPS = [
@@ -38,8 +42,6 @@ export const NET_WORTH_GROUPS = [
   'property',
   'vehicle',
   'business',
-  'hardware',
-  'item',
 ] as const;
 
 export type NetWorthGroup = (typeof NET_WORTH_GROUPS)[number];
@@ -52,9 +54,27 @@ export interface NetWorthGroupRow {
   items: { name: string; value: number }[];
 }
 
+/**
+ * Something the player owns that is NOT part of net worth.
+ *
+ * VIS2-2: generic items (bike, phone, computer) and company mining rigs used to
+ * be summed into the modal's total at full purchase price, while the canonical
+ * `netWorth()` (Home, Bank, the prestige gate, every "reach $X net worth"
+ * goal) counts neither. Tapping "$1,500 net worth" opened a modal saying
+ * $2,550. They are listed here instead, outside the total, so the modal shows
+ * what the player owns without contradicting the figure that opened it.
+ */
+export interface NetWorthPossession {
+  name: string;
+  /** What selling it pays today, when the game has a sell path for it. */
+  sellValue?: number;
+}
+
 export interface NetWorthItemisation {
   breakdown: NetWorthBreakdown;
   rows: NetWorthGroupRow[];
+  /** Owned, shown, never counted. See {@link NetWorthPossession}. */
+  possessions: NetWorthPossession[];
 }
 
 /** An asset plus the display metadata `computeNetWorth` ignores. */
@@ -63,9 +83,11 @@ type TaggedAsset = Asset & { group: NetWorthGroup; rowName: string };
 export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisation {
   const { stats, bankSavings = 0, items, companies, realEstate, vehicles } = gameState;
   const assets: TaggedAsset[] = [];
+  const possessions: NetWorthPossession[] = [];
 
-  if ((stats?.money ?? 0) > 0) {
-    assets.push({ id: 'cash', type: 'cash', baseValue: stats.money, group: 'cash', rowName: 'Wallet' });
+  const money = stats?.money ?? 0;
+  if (isFinite(money) && money > 0) {
+    assets.push({ id: 'cash', type: 'cash', baseValue: money, group: 'cash', rowName: 'Wallet' });
   }
 
   if ((bankSavings || 0) > 0) {
@@ -156,18 +178,43 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
     });
   }
 
-  // Stocks - held holdings at their current price.
-  (gameState.stocks?.holdings || []).forEach((h, i) => {
-    const value = (h?.shares || 0) * (h?.currentPrice || 0);
-    if (value <= 0) return;
+  // ECO2-2: staked coins are still owned (canonical counts them at the live
+  // price), so they get a named row rather than vanishing from the list.
+  (gameState.warehouse?.stakingPositions ?? []).forEach((position, i) => {
+    const amount = position?.amount;
+    if (typeof amount !== 'number' || !isFinite(amount) || amount <= 0) return;
+    const coin = (gameState.cryptos ?? []).find((c) => c?.id === position.cryptoId);
+    const price = coin?.price;
+    if (typeof price !== 'number' || !isFinite(price) || price <= 0) return;
     assets.push({
-      id: `stock_${h?.symbol ?? i}`,
+      id: `staked_${position.cryptoId}_${i}`,
       type: 'investment',
-      baseValue: value,
-      group: 'stocks',
-      rowName: h?.symbol || `Holding ${i + 1}`,
+      baseValue: amount * price,
+      group: 'crypto',
+      rowName: `${coin?.name || coin?.symbol || position.cryptoId} (staked)`,
     });
   });
+
+  // Stocks - held holdings at their current price. Legacy saves without the
+  // modern `holdings` slice fall back to `stocksOwned`, as canonical does.
+  if (gameState.stocks?.holdings) {
+    gameState.stocks.holdings.forEach((h, i) => {
+      const value = (h?.shares || 0) * (h?.currentPrice || 0);
+      if (!isFinite(value) || value <= 0) return;
+      assets.push({
+        id: `stock_${h?.symbol ?? i}`,
+        type: 'investment',
+        baseValue: value,
+        group: 'stocks',
+        rowName: h?.symbol || `Holding ${i + 1}`,
+      });
+    });
+  } else if (gameState.stocksOwned) {
+    Object.entries(gameState.stocksOwned).forEach(([symbol, value]) => {
+      if (typeof value !== 'number' || !isFinite(value) || value <= 0) return;
+      assets.push({ id: `stock_${symbol}`, type: 'investment', baseValue: value, group: 'stocks', rowName: symbol });
+    });
+  }
 
   // Luxury - resale value per piece, condition and appreciation included,
   // matching what a sale would actually pay. `getLuxuryHoldingValue` is the
@@ -185,47 +232,47 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
     });
   });
 
+  // Generic items are possessions, not net worth (VIS2-2). Shown with what the
+  // market would pay for them today, the same formula `sellItem` uses.
+  const priceIndex = gameState.economy?.priceIndex;
+  const safePriceIndex = typeof priceIndex === 'number' && isFinite(priceIndex) && priceIndex > 0 ? priceIndex : 1;
   (items || [])
-    .filter((i) => i?.owned)
-    .forEach((item) =>
-      assets.push({
-        id: item.id,
-        type: 'item',
-        baseValue: item.price,
-        group: 'item',
-        rowName: item.name || item.id,
-      }),
-    );
+    .filter((item) => item && isItemOwned(gameState, item))
+    .forEach((item) => {
+      const base = typeof item.price === 'number' && isFinite(item.price) && item.price >= 0 ? item.price : 0;
+      const sellValue = Math.round(getInflatedPrice(base, safePriceIndex) * ITEM_SELL_RATE);
+      possessions.push({ name: item.name || item.id, sellValue: isFinite(sellValue) ? sellValue : undefined });
+    });
 
   companies?.forEach((company) => {
+    if (!company) return;
     assets.push({
       id: company.id,
       type: 'business',
       baseValue: 0,
-      trailingWeeklyProfit: company.weeklyIncome,
-      // Annualised, matching the canonical calculation (weekly × 52). The old
-      // 10x multiple was a third answer to what a company is worth.
+      // Annualised, matching the canonical calculation (weekly × 52), and only
+      // the share the player still owns after an IPO (ECO2-1).
+      trailingWeeklyProfit: (company.weeklyIncome || 0) * companyOwnerShare(gameState, company.id),
       valuationMultiple: WEEKS_PER_YEAR,
       group: 'business',
       rowName: company.name || company.id,
     });
+    // Mining rigs drive the company's income, which is already valued above;
+    // canonical does not count the hardware itself, so neither does the total.
     Object.entries(company.miners || {}).forEach(([id, count]) => {
       const price = MINER_PRICES[id as keyof typeof MINER_PRICES];
-      if (price && (count as number) > 0) {
-        assets.push({
-          id: `${company.id}_miner_${id}`,
-          type: 'hardware',
-          baseValue: price * (count as number),
-          group: 'hardware',
-          rowName: `${company.name || company.id} - ${id} Miner${(count as number) > 1 ? 's' : ''} (${count}x)`,
+      if (price && typeof count === 'number' && count > 0) {
+        possessions.push({
+          name: `${company.name || company.id}: ${id} miner${count > 1 ? 's' : ''} (${count}x)`,
         });
       }
     });
   });
 
-  // Real Estate - CURRENT value, not what was paid for it.
+  // Real Estate - CURRENT value, not what was paid for it. `owned === false`
+  // (not `!owned`) like canonical, so legacy rows lacking the flag still count.
   (realEstate || [])
-    .filter((p) => p?.owned)
+    .filter((p) => p && p.owned !== false)
     .forEach((p) =>
       assets.push({
         id: p.id,
@@ -271,9 +318,10 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
 
   // Debt is part of net worth. The modal used to pass an empty array here, so
   // loans and mortgages simply did not count against the headline.
+  // `remaining ?? principal`, as canonical: legacy loans carry no `remaining`.
   const liabilities: Liability[] = (gameState.loans || [])
-    .filter((l) => (l?.remaining || 0) > 0)
-    .map((l) => ({ id: l.id, type: 'loan', principal: l.remaining }));
+    .map((l, i) => ({ id: l?.id ?? `loan-${i}`, type: 'loan', principal: l ? (l.remaining ?? l.principal ?? 0) : 0 }))
+    .filter((l) => isFinite(l.principal) && l.principal > 0);
 
   // Revolving credit-card debt, which the canonical `netWorth()` subtracts and
   // the modal used to ignore - so a player carrying a balance saw a headline
@@ -285,6 +333,17 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
   } as never);
   if (isFinite(creditCardDebt) && creditCardDebt > 0) {
     liabilities.push({ id: 'credit-card-debt', type: 'creditCard', principal: creditCardDebt });
+  }
+
+  // Unpaid weekly bills (v31 arrears) - canonical subtracts them in full.
+  const overdue = gameState.overdueBalance;
+  if (typeof overdue === 'number' && isFinite(overdue) && overdue > 0) {
+    liabilities.push({ id: 'overdue-bills', type: 'overdue', principal: overdue });
+  }
+
+  // A negative wallet is debt too: canonical sums `stats.money` as-is.
+  if (isFinite(money) && money < 0) {
+    liabilities.push({ id: 'overdrawn', type: 'overdrawn', principal: -money });
   }
 
   // `transactionFee: 0` - this breakdown exists to EXPLAIN the canonical
@@ -314,5 +373,5 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
     rows.push({ group, value: Math.round(bucket.value), items: bucket.items });
   }
 
-  return { breakdown, rows };
+  return { breakdown, rows, possessions };
 }

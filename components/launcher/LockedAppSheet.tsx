@@ -27,10 +27,17 @@ import { BookOpen, CalendarClock, Circle, Lock, Monitor, TrendingUp } from 'luci
 import type { UnlockGuide } from '@/lib/progress/featureUnlocks';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { haptic } from '@/utils/haptics';
-import { uiPalette, withAlpha } from '@/lib/config/theme';
+import { actionColors, colors as themeColors, uiPalette, withAlpha } from '@/lib/config/theme';
 import { fontScale, scale } from '@/utils/scaling';
 
-const GOLD = '#FBBF24';
+/**
+ * VIS2-7: the sheet used to be painted gold (badge, eyebrow, the closest route
+ * and a gold "Go to Market"). The app has ONE accent: brand blue marks the
+ * closest route and the CTA is the shared flat primary fill; other routes are
+ * neutral.
+ */
+const ACCENT = themeColors.palette.primaryLight;
+const NEUTRAL = uiPalette.secondary;
 
 export interface LockedAppInfo {
   name: string;
@@ -123,8 +130,8 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket }: Props) {
             <>
               <Text style={styles.lead}>This is a desktop app. Get a computer and it appears in your Apps.</Text>
               <View style={[styles.route, styles.routeBest]}>
-                <View style={[styles.routeIcon, { backgroundColor: withAlpha(GOLD, 0.18) }]}>
-                  <Monitor size={scale(18)} color={GOLD} />
+                <View style={[styles.routeIcon, { backgroundColor: withAlpha(ACCENT, 0.18) }]}>
+                  <Monitor size={scale(18)} color={ACCENT} />
                 </View>
                 <View style={styles.routeBody}>
                   <Text style={styles.routeLabel}>Buy a Computer</Text>
@@ -151,8 +158,8 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket }: Props) {
                     accessible
                     accessibilityLabel={`${r.label}. ${r.detail}. ${pct} percent there${best ? ', closest' : ''}`}
                   >
-                    <View style={[styles.routeIcon, { backgroundColor: withAlpha(best ? GOLD : uiPalette.blue, 0.16) }]}>
-                      <Icon size={scale(18)} color={best ? GOLD : uiPalette.blue} />
+                    <View style={[styles.routeIcon, { backgroundColor: withAlpha(best ? ACCENT : NEUTRAL, best ? 0.16 : 0.1) }]}>
+                      <Icon size={scale(18)} color={best ? ACCENT : NEUTRAL} />
                     </View>
                     <View style={styles.routeBody}>
                       <View style={styles.routeTop}>
@@ -161,7 +168,7 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket }: Props) {
                       </View>
                       <Text style={styles.routeDetail}>{r.detail}</Text>
                       <View style={styles.bar}>
-                        <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: best ? GOLD : uiPalette.blue }]} />
+                        <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: best ? ACCENT : uiPalette.muted }]} />
                       </View>
                     </View>
                   </View>
@@ -203,7 +210,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: scale(26),
     borderTopRightRadius: scale(26),
     borderWidth: 1,
-    borderColor: withAlpha(GOLD, 0.25),
+    borderColor: 'rgba(148,163,184,0.16)',
     paddingHorizontal: scale(20),
     paddingTop: scale(10),
     paddingBottom: scale(32),
@@ -222,13 +229,13 @@ const styles = StyleSheet.create({
     width: scale(30),
     height: scale(30),
     borderRadius: scale(15),
-    backgroundColor: GOLD,
+    backgroundColor: NEUTRAL,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: uiPalette.navy,
   },
-  eyebrow: { fontSize: fontScale(11), letterSpacing: 2, fontWeight: '600', color: GOLD, marginTop: scale(4) },
+  eyebrow: { fontSize: fontScale(11), letterSpacing: 2, fontWeight: '600', color: ACCENT, marginTop: scale(4) },
   title: { fontSize: fontScale(24), fontWeight: '600', color: uiPalette.paper, textAlign: 'center' },
   lead: { fontSize: fontScale(14), color: uiPalette.muted, textAlign: 'center', marginBottom: scale(2) },
   route: {
@@ -241,12 +248,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.16)',
     backgroundColor: 'rgba(148,163,184,0.06)',
   },
-  routeBest: { borderColor: withAlpha(GOLD, 0.5), backgroundColor: withAlpha(GOLD, 0.07) },
+  routeBest: { borderColor: withAlpha(ACCENT, 0.45), backgroundColor: withAlpha(ACCENT, 0.07) },
   routeIcon: { width: scale(36), height: scale(36), borderRadius: scale(18), alignItems: 'center', justifyContent: 'center' },
   routeBody: { flex: 1, gap: scale(4) },
   routeTop: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   routeLabel: { flex: 1, fontSize: fontScale(14), fontWeight: '600', color: uiPalette.paper },
-  closest: { fontSize: fontScale(9), fontWeight: '600', letterSpacing: 1, color: GOLD },
+  closest: { fontSize: fontScale(9), fontWeight: '600', letterSpacing: 1, color: ACCENT },
   routeDetail: { fontSize: fontScale(12), color: uiPalette.muted },
   bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(148,163,184,0.18)', overflow: 'hidden', marginTop: scale(2) },
   barFill: { height: '100%', borderRadius: 3 },
@@ -259,12 +266,12 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     minHeight: 48,
     borderRadius: scale(14),
-    backgroundColor: GOLD,
+    backgroundColor: actionColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: scale(4),
   },
-  primaryText: { fontSize: fontScale(15), fontWeight: '600', color: uiPalette.navy },
+  primaryText: { fontSize: fontScale(15), fontWeight: '600', color: uiPalette.white },
   secondary: {
     alignSelf: 'stretch',
     minHeight: 48,

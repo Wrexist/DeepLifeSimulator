@@ -71,32 +71,45 @@ every 5 s instead of every second, and the four main tabs stopped subscribing to
 ## Waiting on you
 
 These need a decision, a store console, or a native build, so they were not changed here.
+(Corrected in pass 2: the jury round inside this PR already closed several items that the first
+version of this list still showed as waiting. They are listed under "Closed by the jury" below.)
 
 1. **MON-1, App Review risk.** Mega/Premium/Ultimate packs and Work Pay Boost hold permanent
    unlocks but are consumable products, so a reinstall can't restore them. Needs new
    non-consumable SKUs (or a RevenueCat entitlement) in App Store Connect / Play Console.
-2. **MON-2.** Real-money banking unlocks and gold upgrades are per save, so a New Game in another
-   slot starts without them.
-3. **SOC-5.** The genetics system is not wired in. Both "Genetic Traits" panels are always empty.
-   Wire it or remove the panels.
-4. **SOC-6.** The heir starts with no family (surviving parent and siblings vanish).
-5. **SOC-3 follow-up.** Should `legacy_*` bonuses apply on a same-character reset? They do today,
+   The gold upgrades those consumable packs grant are still per save until the restorable
+   successor SKUs exist (jury D1).
+2. **SOC-5, decision.** The genetics system is not wired in. The two "Genetic Traits" panels are
+   hidden for now (jury D3). Decide: wire it, or remove the panels and the dead code.
+3. **SOC-3 follow-up.** Should `legacy_*` bonuses apply on a same-character reset? They do today,
    and the copy says "future generations".
-6. **Early-game balance.** Rough sleeping still costs about 10 happiness a week. Now visible,
-   not changed. The Bank's watch-ad bonus pays $2,000 a week against a $110 starting wage.
-7. **ECON-6.** The miner Buy button skips the warehouse cost and cap.
-8. **Native-build items:** PERF-2, PERF-7, REL-3 and REL-6 are deferred; the plan for each is
+4. **Early-game balance.** Rough sleeping still costs about 10 happiness a week. Now visible,
+   not changed.
+5. **Native-build items:** PERF-2, PERF-7, REL-3 and REL-6 are deferred; the plan for each is
    under "Deferred native items" below. REL-7 (the add-only Photos purpose string that lets the
    life-card share sheet offer Save Image) is in this PR, but only a device build can show
    whether iOS now offers Save Image. Check it on TestFlight (release checklist step 6).
-9. **REL-4.** Check the Play Console Data safety form against the new privacy policy, and confirm
+6. **REL-4.** Check the Play Console Data safety form against the new privacy policy, and confirm
    data deletion requests go through the support email.
-10. Jail activity risk text is stored by value in saves, so existing players keep the old wording
-    until the next migration that touches it.
-11. Small leftovers: Work/Profile header icon colours (VIS-8), the green "Rent" text link in
-    `components/work/TransportCard.tsx` (VIS-12), deleting the three legacy company/hack helpers
-    once their test callers go (ECON-7), cloud save edge cases (SAVE-6, SAVE-7; cloud save is
-    preview-only).
+
+### Closed by the jury (in code, in the changelog)
+
+- **MON-2, banking half.** Paid banking unlocks are recorded account-wide and apply to a new life
+  in any slot (jury D2). The gold-upgrade half rides on MON-1 above.
+- **SOC-6.** The heir keeps the family: a surviving spouse and grown-up siblings come along
+  (jury D4). Pass 2 gap: an unmarried or divorced co-parent still does not (SOC-6b).
+- **ECON-6.** Buying a mining rig follows one set of rules, warehouse cost and cap included
+  (jury D8).
+- **The Bank's watch-ad bonus** is 2% of net worth with a $300 minimum, down from a flat $2,000.
+- **Jail risk text** is read from the code catalogue by id, so existing saves show the current
+  wording without a migration (jury D10-L4).
+- **VIS-8** (Work/Profile header icon colours), **VIS-12** (the green "Rent" link is a tonal
+  button) and **ECON-7** (the legacy company helpers and the module `performHack` are deleted,
+  jury D10-L3). Pass 2 leftover: the callerless context `performHack` / `buyHack` (ECON-7b).
+- **Cloud save edge cases (preview-only flag).** Pass 2: SAVE-7 (a pending auto-backup could
+  upload into the wrong slot) binds the slot at schedule time in the service; `saveGame` still
+  has to pass its slot. SAVE-6 (the cloud conflict alert can never fire) is documented as
+  unreachable; removing its handler in `GameActionsContext` is still open.
 
 ## Verification
 

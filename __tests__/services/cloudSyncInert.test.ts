@@ -345,32 +345,20 @@ describe('CloudSyncService disabled-transport no-op', () => {
 });
 
 /**
- * `resolveConflict('merge')` unions `achievements` and `relationships` by id but
- * takes every other field — `family.children` included — from whichever side won
- * on TIMESTAMP. A child in the loser's `relationships` therefore arrived with no
- * `family.children` entry: the exact family↔relationships split `loadGame`
- * reconciles on every load, and which the relationship validator reports as
- * corruption. The merge now finishes through the shared hydration, which owns
- * that reconciliation.
+ * SAVE-6: the cross-device conflict path was unreachable (both `downloadState`
+ * callers opted out of detection) and was deleted. Conflict handling has to be
+ * designed and built before cloud save is anything more than a same-device
+ * backup; this pins that nothing half-built is left for a caller to reach.
  */
-describe('CloudSyncService.resolveConflict("merge")', () => {
-  it('returns a state whose family and relationships agree', async () => {
+describe('CloudSyncService has no conflict path (SAVE-6)', () => {
+  it('exposes neither setConflictCallback nor resolveConflict', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { getCloudSyncService } = require('@/services/CloudSyncService');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createTestGameState } = require('../helpers/createTestGameState');
+    const service = getCloudSyncService() as Record<string, unknown>;
 
-    const local = createTestGameState({ weeksLived: 500, updatedAt: 2_000 });
-    const remote = createTestGameState({ weeksLived: 500, updatedAt: 1_000 });
-    // The child lives only on the side that LOSES the timestamp comparison, and
-    // only in `relationships` — so nothing but the reconciliation can save it.
-    remote.relationships = [
-      { id: 'kid-m', name: 'Kid M', type: 'child', relationshipScore: 55 },
-    ] as typeof remote.relationships;
-
-    const merged = await getCloudSyncService().resolveConflict(local, remote, 'merge');
-
-    expect(merged.relationships.map((r: { id: string }) => r.id)).toContain('kid-m');
-    expect(merged.family.children.map((c: { id: string }) => c.id)).toContain('kid-m');
+    expect(service.setConflictCallback).toBeUndefined();
+    expect(service.resolveConflict).toBeUndefined();
+    expect(typeof service.pauseSync).toBe('function');
+    expect(typeof service.resumeSync).toBe('function');
   });
 });

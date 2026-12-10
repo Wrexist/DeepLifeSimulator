@@ -1,8 +1,13 @@
 import { GameState } from '@/contexts/GameContext';
 
 /**
- * Advance game state by specified number of weeks
- * Mimics the nextWeek() logic from GameContext
+ * Step the date / age / weeksLived counters forward by `weeks`.
+ *
+ * This is NOT the weekly tick: no subsystem runs, nothing decays, nothing is
+ * paid. Use it only to put a state at a given age or week. To simulate weeks,
+ * drive production code (`__tests__/helpers/earlyGameSim.ts`, or the real
+ * provider loop in `realProviderLoop.stress.test.ts`). Seven suites that used
+ * this as if it were the tick were deleted in swarm pass 2 (STAB-6).
  */
 export function advanceWeeks(state: GameState, weeks: number): GameState {
   let newState = { ...state };

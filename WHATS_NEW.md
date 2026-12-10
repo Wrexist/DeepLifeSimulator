@@ -1,6 +1,36 @@
 # What's New - DeepLife Simulator
 
-## v2.19.0 - Warnings in time, heirs done right (not yet released; store version and build set at submission)
+## v2.20.0 - Families that last, money that adds up (not yet released; store version and build set at submission)
+
+**Compatibility:** every save loads; save format v59 (the stored musician pay
+ladder is repriced on load; no new fields).
+
+- **When something goes wrong:** a screen that breaks offers Try Again and Go
+  Home instead of a dead end; a hiccup during play shows a short notice and the
+  game keeps running.
+- **Genetics:** children are born with genetic traits from both parents, heirs
+  carry them into the next life, and the heir list shows their genes.
+- **Heirs and family:** an heir keeps their own children and their real other
+  parent (married or not); no heir starts in debt when the parent died broke;
+  a fresh start no longer lists you as your own ancestor.
+- **Jail and divorce:** jail pauses promotions, coursework and illness
+  countdowns; divorce splits what you really own (crypto, cars, savings and
+  debts count) but not an inherited family business; a home sold in a divorce
+  loses its upgrades, and buying it back does not restore them.
+- **Money and markets:** big stock and crypto orders no longer lose most of
+  their value to the price moving, and the trade screen shows the real fill;
+  the bank's weekly ad bonus is 0.2% of net worth, from $300 up to $25,000; the
+  cash bonus bubble pays 0.3%, from $1,000 up to $50,000; with Remove Ads the
+  bank bonus is claimed without an ad.
+- **Health, pay and mindsets:** every rental gives a little more health and
+  owned homes give more than before; musician pay at the top two levels is $800
+  and $1,400 a week; the Optimist makes happiness fade more slowly; very fit
+  characters live a few years longer, and chronic illness costs years.
+- **Look and progress:** one accent color across the app, including the death
+  screen, plus many small fixes; Chapter 3 completes with a partner or two close
+  bonds, and Home points to Contacts when close bonds are all Chapter 2 needs.
+
+## v2.19.0 - Warnings in time, heirs done right (not released on its own; ships inside 2.20.0)
 
 **Compatibility:** every save loads; save format unchanged at v58.
 
@@ -10,13 +40,11 @@
   character back; grown-up children get an education and career and inherit
   fairly; the death screen shows what the heir receives; a new generation no
   longer jumps the calendar decades; no new generation while a baby is on the
-  way; the heir keeps a surviving spouse and grown siblings; the always-empty
-  Genetic Traits panels are hidden.
+  way; the heir keeps a surviving spouse and grown siblings.
 - **Money and business:** the Travel app charges the Market's passport price;
   research competitions are fair and run every quarter; financed car sales show
   the real cash; refinance shows real terms and keeps mortgage insurance; brand
-  deal penalties arrive as a bill; the bank's ad bonus floor drops from $2,000
-  to $300; buying a mining rig follows one rule set.
+  deal penalties arrive as a bill; buying a mining rig follows one rule set.
 - **Purchases and saves:** a failed restore says so; Verified Pro carries into
   the next life; real-money banking upgrades carry over to new lives and slots (earlier buyers: Restore Purchases once); pack copy makes no lifetime promises; backups keep Time
   Machine checkpoints.

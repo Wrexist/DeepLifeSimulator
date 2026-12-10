@@ -33,9 +33,13 @@ const APP_ICON_ASSETS: Record<string, ImageSourcePropType> = {
   political: require('@/assets/images/AppIcons/politics.webp'),
   statistics: require('@/assets/images/AppIcons/statistics.webp'),
   vehicle: require('@/assets/images/AppIcons/garage.webp'),
+  // Generated, not painted: scripts/generate-luxury-icon.mjs (Lucide Crown on
+  // a gold gradient). Re-run it to rebuild the tile.
+  luxury: require('@/assets/images/AppIcons/luxury.webp'),
 };
 
 /** The custom PNG for an app id, or undefined to fall back to the Lucide glyph. */
 export function getAppIconAsset(id: string): ImageSourcePropType | undefined {
   return APP_ICON_ASSETS[id];
 }
+

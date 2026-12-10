@@ -82,7 +82,12 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'Shared Room',
     description: 'A room in a shared flat. Thin walls, but it is a door that locks.',
     weeklyRent: 45,
-    health: 0,
+    // 1, not 0 (BAL-3, swarm pass 2, 2026-12-09): on a default-toll job
+    // (-2 health) plus decay (-2.4) a 0-health room left the "average" player
+    // who taps one free walk when the ring reads Low losing ~1.4 health a week
+    // until death (food_courier wk 31, immigrant_story wk 24). The whole
+    // ladder moved up one so it stays strictly increasing.
+    health: 1,
     happiness: 1,
     energy: 1,
     incomeRequirement: 0,
@@ -92,7 +97,7 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'Bedsit',
     description: 'One room, your own kitchenette. Nobody else’s dishes.',
     weeklyRent: 80,
-    health: 1,
+    health: 2,
     happiness: 2,
     energy: 2,
     // 100, not 120: the bottom-rung career pays $110, and a requirement above
@@ -106,7 +111,7 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'Rented Studio',
     description: 'A proper studio with light and a real bed. You sleep better here.',
     weeklyRent: 140,
-    health: 2,
+    health: 3,
     happiness: 4,
     energy: 3,
     incomeRequirement: 220,
@@ -116,7 +121,7 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'City Apartment',
     description: 'Two rooms in a decent building. Room to actually live.',
     weeklyRent: 260,
-    health: 3,
+    health: 4,
     happiness: 6,
     energy: 4,
     incomeRequirement: 400,
@@ -126,7 +131,7 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'Suburban House',
     description: 'A house with a garden. Quiet, and space to keep a family.',
     weeklyRent: 480,
-    health: 4,
+    health: 5,
     happiness: 9,
     energy: 5,
     incomeRequirement: 750,
@@ -136,7 +141,7 @@ export const RENTAL_TIERS: RentalTier[] = [
     name: 'Penthouse Lease',
     description: 'Top floor, floor-to-ceiling glass, a concierge who knows your name.',
     weeklyRent: 950,
-    health: 5,
+    health: 6,
     happiness: 13,
     energy: 6,
     incomeRequirement: 1500,
@@ -407,7 +412,14 @@ export function computeHousingWellbeing(
       // Owning is the comfortable outcome, so health scales off the same tier
       // signal the other two use rather than adding a field to every catalogue
       // row. Halved because health moves slower than mood by design.
-      health: Math.round(energy / 2),
+      // E12 (jury pass 2): `ceil(energy / 2) + 1`, not `round(energy / 2)`.
+      // The old figure ran 1,1,2,2,3,3,4,5 from studio to penthouse while the
+      // rentals run 1..6, so a rented Suburban House (+5) beat the owned one
+      // (+2) and renting won at every comparable tier. Now 2,2,3,3,4,4,5,6:
+      // each owned home at least matches the rental it compares to. This is
+      // code, not save data - `weeklyEnergy` stays as stored. A residence
+      // with no energy signal (0) pays no health, as before.
+      health: ownedHomeHealth(energy),
       happiness,
       energy,
       rent: 0,
@@ -429,6 +441,11 @@ export function computeHousingWellbeing(
   }
 
   return { ...HOMELESS_PENALTY, rent: 0, homeless: true, owned: false };
+}
+
+/** Weekly health from an owned residence, derived from its `weeklyEnergy`. */
+export function ownedHomeHealth(weeklyEnergy: number): number {
+  return weeklyEnergy > 0 ? Math.ceil(weeklyEnergy / 2) + 1 : 0;
 }
 
 const numberOr = (n: unknown, fallback: number): number =>

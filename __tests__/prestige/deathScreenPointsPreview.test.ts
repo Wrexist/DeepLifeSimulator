@@ -106,7 +106,9 @@ describe('F1 - the preview quotes the real award', () => {
   it('only quotes "would have banked" for a life that could have prestiged', () => {
     // Below the threshold executePrestige is a no-op, so the card's claim is
     // false there. It is gated on the same threshold the award checks.
-    expect(CODE).toMatch(/couldHavePrestiged\s*=\s*totalNetWorth >= getPrestigeThreshold\(/);
+    // LATE-10: measured on `prestigeNetWorth`, the figure executePrestige gates on.
+    expect(CODE).toMatch(/const prestigeWorth = prestigeNetWorth\(gameState\)/);
+    expect(CODE).toMatch(/couldHavePrestiged\s*=\s*prestigeWorth >= getPrestigeThreshold\(/);
     expect(CODE).toMatch(/return couldHavePrestiged && earnedPoints > 0 \?/);
   });
 

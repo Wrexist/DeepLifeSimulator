@@ -6,6 +6,7 @@ import { GameState, HackResult } from '../types';
 import { logger } from '@/utils/logger';
 import { updateMoney } from './MoneyActions';
 import { trackBudgetSpend } from '@/lib/banking/operations';
+import { trackMoneySpent, getDefaultStatistics } from '@/lib/statistics/statisticsTracker';
 import { getInflatedPrice } from '@/lib/economy/inflation';
 import { getItemPurchasePrice } from '@/lib/economy/itemPricing';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -115,9 +116,15 @@ export const buyItem = (
       ? trackBudgetSpend(prev.banking, prev.weeksLived ?? 0, 'lifestyle', price)
       : prev.banking;
 
+    // VIS2-17: this updater writes money directly instead of going through
+    // `updateMoney`, so it skipped the lifetime "spent" counter and Statistics
+    // read "Spent $0" after a $5,000 computer. Same helper `updateMoney` uses.
+    const lifetimeStatistics = trackMoneySpent(prev.lifetimeStatistics || getDefaultStatistics(), moneyChange);
+
     return {
       ...prev,
       banking,
+      lifetimeStatistics,
       stats: {
         ...prev.stats,
         money: newMoney, // Explicitly set the new money value

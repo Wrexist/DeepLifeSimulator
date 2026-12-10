@@ -43,7 +43,15 @@ function referenceFill(
 ): number {
   const m = Math.max(0.0001, safe(mid, 1));
   const notional = Math.max(0, safe(notionalUSD));
-  const slippage = Math.max(0, notional / ceiling - 1) * coefficient;
+  // LATE-3: the marginal slippage rate is capped at 25%. Below the knee
+  // (where the marginal rate reaches the cap) this is the pre-extraction
+  // formula verbatim; above it the extra volume costs a flat 25%.
+  const CAP = 0.25;
+  const raw = (v: number) => v * Math.max(0, v / ceiling - 1) * coefficient;
+  const knee = Math.max(ceiling, (ceiling * (CAP / coefficient + 1)) / 2);
+  const slippage = notional <= knee
+    ? Math.max(0, notional / ceiling - 1) * coefficient
+    : (raw(knee) + CAP * (notional - knee)) / notional;
   const halfSpread = spread / 2;
   if (side === 'buy') return m * (1 + halfSpread + slippage);
   return m * (1 - halfSpread - slippage);

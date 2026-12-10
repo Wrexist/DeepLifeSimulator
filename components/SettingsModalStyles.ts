@@ -357,14 +357,14 @@ export const styles = StyleSheet.create({
     maxWidth: scale(340),
     borderRadius: responsiveBorderRadius.xl + 4,
     overflow: 'hidden',
-    // Solid slate panel so the card reads as a real surface; the blurple
-    // gradient (fallback renders only colors[0]) stays as an accent film on top.
+    // Solid slate panel so the card reads as a real surface (the indigo film
+    // and accent stripe are gone: one accent, E14 L2).
     backgroundColor: 'rgba(15,23,42,0.97)',
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.3)',
     ...Platform.select({
       ios: {
-        shadowColor: '#6366F1',
+        shadowColor: '#000',
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.35,
         shadowRadius: 24,
@@ -377,13 +377,6 @@ export const styles = StyleSheet.create({
     paddingTop: scale(8),
     paddingBottom: scale(24),
     paddingHorizontal: scale(24),
-  },
-  rewardAccentLine: {
-    width: '60%',
-    height: 3,
-    borderRadius: 2,
-    marginBottom: scale(20),
-    opacity: 0.8,
   },
   rewardGemContainer: {
     marginBottom: scale(16),
@@ -398,7 +391,7 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.4)',
     ...Platform.select({
       ios: {
-        shadowColor: '#818CF8',
+        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.4,
         shadowRadius: 12,
@@ -417,7 +410,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(6),
-    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+    backgroundColor: colors.dark.surfaceInset,
     paddingHorizontal: scale(16),
     paddingVertical: scale(8),
     borderRadius: responsiveBorderRadius.lg,
@@ -428,12 +421,12 @@ export const styles = StyleSheet.create({
   rewardAmountText: {
     fontSize: fontScale(26),
     fontWeight: '800',
-    color: '#A5B4FC',
+    color: colors.dark.text,
   },
   rewardAmountLabel: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    color: '#C7D2FE',
+    color: colors.dark.textSecondary,
   },
   rewardMessage: {
     fontSize: fontScale(14),

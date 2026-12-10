@@ -97,6 +97,13 @@ export interface CareerProgressInput {
    * `startedWeeksLived` alone (legacy behaviour).
    */
   careerHistory?: readonly Pick<CareerHistoryEntry, 'job' | 'startWeek'>[] | null;
+  /**
+   * True while the character is in jail at the start of this week. A jailed
+   * week is not a worked week (no salary, no pension credit, `requestPromotion`
+   * refused), so it earns no promotion progress either; before EDGE-5 a
+   * 52-week sentence walked out at 100%. Omitted means not jailed.
+   */
+  jailed?: boolean;
 }
 
 export interface CareerProgressResult {
@@ -146,7 +153,7 @@ export function applyCareerProgress(input: CareerProgressInput): CareerProgressR
   // "Next Week" for that save (CLAUDE.md §4.3).
   const careers: Career[] = Array.isArray(input.prevCareers) ? input.prevCareers : [];
 
-  if (!input.currentJob) {
+  if (!input.currentJob || input.jailed) {
     return { updatedCareers: careers };
   }
 

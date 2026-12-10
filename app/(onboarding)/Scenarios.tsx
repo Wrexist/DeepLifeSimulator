@@ -25,9 +25,9 @@ import {
   Smartphone,
   Sparkles,
   Star,
-  Target,
 } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import OnboardingScreenShellV2 from '@/components/onboarding/OnboardingScreenShellV2';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
@@ -60,6 +60,11 @@ const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
 type TabType = 'life_paths' | 'challenges';
+
+const SCENARIO_TABS: { key: TabType; label: string }[] = [
+  { key: 'life_paths', label: 'Life Paths' },
+  { key: 'challenges', label: 'Challenges' },
+];
 
 interface ChallengeScenarioCard extends OnboardingScenario {
   isChallenge: true;
@@ -136,21 +141,6 @@ const fallbackDifficultyLabel = (difficulty: ChallengeScenarioDefinition['diffic
   }
 };
 
-const fallbackDifficultyColor = (difficulty: ChallengeScenarioDefinition['difficulty']): string => {
-  switch (difficulty) {
-    case 'easy':
-      return '#10B981';
-    case 'medium':
-      return '#3B82F6';
-    case 'hard':
-      return '#F59E0B';
-    case 'expert':
-      return '#EF4444';
-    default:
-      return uiPalette.muted;
-  }
-};
-
 // Starting-item chips use the same lucide icon set as the rest of the game UI
 // (crisp line icons on the blue accent) instead of platform emoji, which render
 // inconsistently and clash with the dark design.
@@ -183,17 +173,6 @@ const safeGetDifficultyLabel = (difficulty: ChallengeScenarioDefinition['difficu
   return fallbackDifficultyLabel(difficulty);
 };
 
-const safeGetDifficultyColor = (difficulty: ChallengeScenarioDefinition['difficulty']): string => {
-  try {
-    if (typeof getDifficultyColor === 'function') {
-      return getDifficultyColor(difficulty);
-    }
-  } catch {
-    // Fallback below.
-  }
-  return fallbackDifficultyColor(difficulty);
-};
-
 interface ScenarioCardViewProps {
   scenario: ScenarioCard;
   isSelected: boolean;
@@ -211,17 +190,9 @@ const ScenarioCardView = React.memo(function ScenarioCardView({
   const groundedArt = (isChallenge ? challengeArtwork : entryArtwork)[scenario.id];
   const isRecommended = !isChallenge && scenario.id === RECOMMENDED_SCENARIO_ID;
   const rewardGems = isChallenge ? scenario.rewardGems : 0;
-  const difficultyBadgeColor = isChallenge
-    ? safeGetDifficultyColor(scenario.difficultyKey)
-    : uiPalette.muted;
-  const difficultyColor =
-    scenario.difficulty === 'Easy'
-      ? '#10B981'
-      : scenario.difficulty === 'Medium'
-        ? '#3B82F6'
-        : scenario.difficulty === 'Hard'
-          ? '#F59E0B'
-          : uiPalette.muted;
+  // One map for both tabs (VIS2-11): a life path's 'Medium' and a
+  // challenge's 'medium' must be the same colour.
+  const difficultyColor = getDifficultyColor(isChallenge ? scenario.difficultyKey : scenario.difficulty);
 
   return (
     <TouchableOpacity
@@ -272,7 +243,7 @@ const ScenarioCardView = React.memo(function ScenarioCardView({
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {scenario.title}
               </Text>
-              <View style={[styles.difficultyChip, { backgroundColor: isChallenge ? difficultyBadgeColor : difficultyColor }]}>
+              <View style={[styles.difficultyChip, { backgroundColor: difficultyColor }]}>
                 <Text style={styles.difficultyText}>{scenario.difficulty.toUpperCase()}</Text>
               </View>
             </View>
@@ -537,52 +508,15 @@ export default function Scenarios() {
           : 'Challenges add tougher goals and gem rewards - best once you know the game.'}
       </Text>
 
-      {/* Tab Selector */}
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'life_paths' && styles.tabActive]}
-          onPress={() => { haptic.light(); setActiveTab('life_paths'); }}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: activeTab === 'life_paths' }}
-          accessibilityLabel="Life Paths"
-        >
-          <LinearGradient
-            colors={
-              activeTab === 'life_paths'
-                ? ['#3B82F6', '#2563EB']
-                : ['rgba(30, 41, 59, 0.8)', 'rgba(15, 23, 42, 0.8)']
-            }
-            style={styles.tabGradient}
-          >
-            <Target size={18} color={activeTab === 'life_paths' ? uiPalette.white : uiPalette.muted} />
-            <Text style={[styles.tabText, activeTab === 'life_paths' && styles.tabTextActive]}>
-              Life Paths
-            </Text>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'challenges' && styles.tabActive]}
-          onPress={() => { haptic.light(); setActiveTab('challenges'); }}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: activeTab === 'challenges' }}
-          accessibilityLabel="Challenges"
-        >
-          <LinearGradient
-            colors={
-              activeTab === 'challenges'
-                ? ['#3B82F6', '#2563EB']
-                : ['rgba(30, 41, 59, 0.8)', 'rgba(15, 23, 42, 0.8)']
-            }
-            style={styles.tabGradient}
-          >
-            <Sparkles size={18} color={activeTab === 'challenges' ? uiPalette.white : uiPalette.muted} />
-            <Text style={[styles.tabText, activeTab === 'challenges' && styles.tabTextActive]}>
-              Challenges
-            </Text>
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
+      {/* The shared neutral control, as Customize and Perks use (VIS2-10).
+          This was a hand-rolled blue gradient pill that competed with the
+          blue Continue button below. */}
+      <SegmentedControl
+        segments={SCENARIO_TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        style={styles.tabContainer}
+      />
 
       <ScrollView
         style={styles.scrollContainer}
@@ -614,47 +548,9 @@ const styles = StyleSheet.create({
     height: scale(140),
   },
   tabContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: responsivePadding.large,
-    paddingTop: responsiveSpacing.sm,
-    paddingBottom: responsiveSpacing.md,
-    gap: 12,
-  },
-  tab: {
-    flex: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  tabActive: {
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 8px rgba(59, 130, 246,0.3)' } as any,
-      default: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 4,
-  },
-  tabGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 12,
-  },
-  tabText: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '600',
-    color: uiPalette.muted,
-  },
-  tabTextActive: {
-    color: uiPalette.white,
+    marginHorizontal: responsivePadding.large,
+    marginTop: responsiveSpacing.sm,
+    marginBottom: responsiveSpacing.md,
   },
   guidanceText: {
     fontSize: fontScale(13),

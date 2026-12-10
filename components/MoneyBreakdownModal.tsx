@@ -22,6 +22,16 @@ const exactUSD = (value: number) =>
   });
 
 /**
+ * VIS2-22: the exact-cents line under a figure, ONLY when the headline was
+ * abbreviated ("$1.23M" -> "$1,234,567.00"). Below the abbreviation threshold
+ * it just repeated the number ("$1,500" then "$1,500.00", "$0" then "$0.00").
+ */
+export function exactMoneyLine(value: number): string | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  return /[KMBTQ]$/.test(formatMoney(value)) ? exactUSD(value) : undefined;
+}
+
+/**
  * The ONE money modal. It used to be two - a cash-only card behind the green
  * chip and a "Bank & Investments" modal behind a separate amber savings chip.
  * The phase-2 HUD de-clutter removed the savings chip, so everything the
@@ -98,7 +108,7 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
           icon: PiggyBank,
           color: '#F59E0B',
           description: 'Money deposited in your bank account',
-          monoFootnote: exactUSD(breakdown.savings),
+          monoFootnote: exactMoneyLine(breakdown.savings),
         },
         // Accounts the player opened themselves. These carry a real balance and
         // a real APR, and were previously absent from both this list and the
@@ -112,7 +122,7 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
           description:
             accountTypeLabel(account.type) +
             (account.baseAPR > 0 ? ` · ${(account.baseAPR * 100).toFixed(2)}% APR` : ''),
-          monoFootnote: exactUSD(account.balance ?? 0),
+          monoFootnote: exactMoneyLine(account.balance ?? 0),
         })),
       ],
     },
@@ -138,11 +148,13 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
             text: `${isPositive ? '+' : ''}${formatMoney(item.gainLoss)} (${isPositive ? '+' : ''}${item.gainLossPercent.toFixed(2)}%)`,
             positive: isPositive,
           },
-          monoFootnote: exactUSD(item.totalValue),
+          monoFootnote: exactMoneyLine(item.totalValue),
         };
       }),
     });
   }
+
+  const exactCash = exactMoneyLine(money);
 
   return (
     <StatBreakdownModal
@@ -154,7 +166,7 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
         valueText: formatMoney(money),
         valueColor: isDark ? '#22C55E' : '#16A34A',
         subLines: [
-          { text: exactUSD(money), emphasis: true },
+          ...(exactCash ? [{ text: exactCash, emphasis: true }] : []),
           { text: `Savings & investments: ${formatMoney(breakdown.totalSavings)}` },
         ],
       }}

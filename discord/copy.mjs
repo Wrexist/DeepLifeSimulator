@@ -33,6 +33,7 @@ export const LINKS = {
   privacy: 'https://wrexist.github.io/DeepLifeSimulator/privacy.html',
   support: 'deeplifesimulator@gmail.com',
   discord: 'https://discord.gg/rzktazdX8v',
+  whatsNew: 'https://wrexist.github.io/DeepLifeSimulator/whats-new.html',
 };
 
 /** Embed accent colors, matched to the category the document sits in. */
@@ -454,21 +455,56 @@ export function playRatingAsk() {
   };
 }
 
-/** A plain announcement. */
 /**
- * @param {{title: string, body: string, color?: number}} input
+ * Cut `text` to at most `limit` code points, ending on a line break or a word
+ * boundary rather than mid-word. Prefers the last whole line when that keeps
+ * at least half the budget (announcement bodies are bullet lists, and a cut
+ * bullet reads worse than a dropped one); otherwise the last space; a single
+ * unbroken run longer than the budget is cut hard as a last resort.
+ *
+ * @param {string} text
+ * @param {number} limit
+ * @returns {string}
+ */
+export function truncateAtBoundary(text, limit) {
+  const chars = [...text];
+  if (chars.length <= limit) return text;
+  const head = chars.slice(0, limit + 1).join('');
+  const lastLine = head.lastIndexOf('\n');
+  if (lastLine >= limit / 2) return head.slice(0, lastLine).trimEnd();
+  const lastSpace = head.search(/\s\S*$/);
+  if (lastSpace > 0) return head.slice(0, lastSpace).trimEnd();
+  return chars.slice(0, limit).join('');
+}
+
+/**
+ * A plain announcement.
+ *
+ * A body over Discord's 4,096-character embed limit is TRUNCATED, not
+ * refused: it is cut on a line or word boundary, closed with an ellipsis and a
+ * link to the full text (`moreUrl`, defaulting to the public What's New page).
+ * It used to throw, and because the activity watcher builds its body from
+ * merged PR notes it does not author, one long PR (an 8,344-character body)
+ * failed the scheduled "Discord release + activity watchers" run every half
+ * hour on `main` until somebody edited a merged PR. `renderReleasePost` still
+ * refuses oversize copy on purpose: that text is hand-written store copy and a
+ * silent cut there is a bug to fix at the source.
+ *
+ * @param {{title: string, body: string, color?: number, moreUrl?: string}} input
  * @returns {{embeds: {title: string, description: string, color: number}[]}}
  */
-export function renderAnnouncement({ title, body, color = ACCENT.welcome }) {
+export function renderAnnouncement({ title, body, color = ACCENT.welcome, moreUrl = LINKS.whatsNew }) {
   if (!title?.trim()) throw new Error('An announcement needs a title.');
   if (!body?.trim()) throw new Error('An announcement needs a body.');
   if ([...title.trim()].length > EMBED.title) {
     throw new Error(`Announcement title is ${[...title.trim()].length} characters; Discord allows ${EMBED.title}.`);
   }
-  if ([...body.trim()].length > EMBED.description) {
-    throw new Error(`Announcement body is ${[...body.trim()].length} characters; Discord allows ${EMBED.description}. Split it, or link to the long version.`);
+  let description = body.trim();
+  if ([...description].length > EMBED.description) {
+    const tail = `…\n\n[Read the rest](${moreUrl})`;
+    description = `${truncateAtBoundary(description, EMBED.description - [...tail].length)}${tail}`;
   }
-  return { embeds: [{ title: title.trim(), description: body.trim(), color }] };
+  return { embeds: [{ title: title.trim(), description, color }] };
 }
 
 // ── Validation ────────────────────────────────────────────────────────────

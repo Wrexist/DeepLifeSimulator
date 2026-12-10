@@ -167,10 +167,15 @@ export function isPrestigeAvailable(state: {
   //
   // Note what it is NOT: this is not a cycle-breaker (achievements does not
   // reach prestigeTypes), and it does not degrade types — the
-  // `as typeof import(...)` keeps `netWorth` fully typed, which is exactly the
+  // `as typeof import(...)` keeps the getter fully typed, which is exactly the
   // "typed lazy getter" CLAUDE.md §5 asks for. The rule is off for this line
   // only, on those grounds.
+  //
+  // LATE-1: the figure is `prestigeNetWorth` (net worth without the family
+  // businesses this life inherited), the same one executePrestige gates on.
+  // That module imports achievements statically, so the weight reason above
+  // still holds and the require now points at it.
   // eslint-disable-next-line no-restricted-syntax, @typescript-eslint/no-require-imports
-  const { netWorth } = require('@/lib/progress/achievements') as typeof import('@/lib/progress/achievements');
-  return netWorth(state as never) >= getPrestigeThreshold(state?.prestige?.prestigeLevel ?? 0);
+  const { prestigeNetWorth } = require('@/lib/prestige/prestigeNetWorth') as typeof import('@/lib/prestige/prestigeNetWorth');
+  return prestigeNetWorth(state as never) >= getPrestigeThreshold(state?.prestige?.prestigeLevel ?? 0);
 }

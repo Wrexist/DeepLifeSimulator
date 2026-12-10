@@ -34,6 +34,8 @@ import {
 } from './earlyGameSim';
 import { unlockTier } from '@/lib/progress/featureUnlocks';
 import { ENGAGEMENT_RINGS } from '@/lib/dating/engagementRings';
+import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
+import type { Relationship } from '@/contexts/game/types';
 
 /**
  * The survival reflexes every persona shares, lifted from the economic
@@ -128,10 +130,55 @@ export const friendshipFocused: SimPolicy = async (ctx) => {
   }
 };
 
+/** The partner or spouse in this life, read fresh (actions change the record). */
+function currentPartner(ctx: SimWeekContext): Relationship | undefined {
+  return (ctx.state().relationships ?? []).find((r) => r?.type === 'partner' || r?.type === 'spouse');
+}
+
+/**
+ * The relationship milestones, in the order the Contacts / Family surfaces
+ * offer them: move in (bond 60 and a roof), propose (living together, bond 60,
+ * a ring the wallet covers), then book the wedding the planner offers. The
+ * ceremony itself is held by the weekly tick on the booked week. Every step is
+ * the production action; a refusal is noted with the game's own reason.
+ */
+async function pursueMarriage(ctx: SimWeekContext): Promise<void> {
+  let partner = currentPartner(ctx);
+  if (!partner || partner.type !== 'partner') return;
+  const bond = partner.relationshipScore ?? 0;
+
+  if (!partner.livingTogether && bond >= 60 && !computeHousingWellbeing(ctx.state()).homeless) {
+    const r = await ctx.actions.moveIn(partner.id);
+    ctx.note(r?.success ? 'moved in' : `move in refused: ${(r?.message ?? '').slice(0, 32)}`);
+    partner = currentPartner(ctx);
+    if (!partner || partner.type !== 'partner') return;
+  }
+
+  const money = ctx.state().stats.money;
+  if (partner.livingTogether && partner.engagementWeek == null && (partner.relationshipScore ?? 0) >= 60) {
+    // The best ring that leaves most of the savings intact; the simple band
+    // when that is all a modest wage covers.
+    const ring = [...ENGAGEMENT_RINGS].reverse().find((r) => r.price <= money * 0.4);
+    if (ring) {
+      const r = await ctx.actions.propose(partner.id, ring.id);
+      ctx.note(r?.success ? `proposed (${ring.id})` : `propose refused: ${(r?.message ?? '').slice(0, 32)}`);
+    }
+    return;
+  }
+
+  if (partner.engagementWeek != null && !partner.weddingPlanned) {
+    // A courthouse wedding is the plan a modest wage books; a bigger budget
+    // takes the church.
+    const venue = money > 30_000 ? 'local_church' : 'courthouse';
+    const r = await ctx.actions.planWedding(partner.id, venue, venue === 'courthouse' ? 8 : 40);
+    ctx.note(r?.success ? `wedding booked (${venue})` : `wedding refused: ${(r?.message ?? '').slice(0, 32)}`);
+  }
+}
+
 /**
  * 4. ROMANCE-FOCUSED — swipes for a partner, plays the Spark chat toward
- * going steady, then dates and gifts, moves in, and proposes when the game
- * lets them. Everything through the surface a player taps.
+ * going steady, then dates and gifts, moves in, proposes and marries when the
+ * game lets them. Everything through the surface a player taps.
  */
 export function makeRomanceFocused(): SimPolicy {
   return async (ctx) => {
@@ -139,7 +186,7 @@ export function makeRomanceFocused(): SimPolicy {
     await meetIfSocial(ctx);
     if (!sparkOpen(ctx)) return;
     const s = ctx.state();
-    const partner = (s.relationships ?? []).find((r) => r?.type === 'partner' || r?.type === 'spouse');
+    const partner = currentPartner(ctx);
     if (!partner) {
       await swipeForMatches(ctx, 10);
       await courtMatches(ctx, 2);
@@ -149,17 +196,7 @@ export function makeRomanceFocused(): SimPolicy {
     const money = s.stats.money;
     await courtPartner(ctx, money > 3000 ? 'romantic' : money > 400 ? 'dinner' : 'chat');
     if (money > 800) await ctx.actions.gift(partner.id, 'flowers');
-    if (
-      partner.type === 'partner' &&
-      partner.livingTogether &&
-      partner.engagementWeek == null &&
-      (partner.relationshipScore ?? 0) >= 60 &&
-      money > 6000
-    ) {
-      const ring = ENGAGEMENT_RINGS.find((r) => r.price <= money * 0.4) ?? ENGAGEMENT_RINGS[0];
-      const r = await ctx.actions.propose(partner.id, ring.id);
-      ctx.note(r?.success ? 'proposed' : `propose refused: ${(r?.message ?? '').slice(0, 32)}`);
-    }
+    await pursueMarriage(ctx);
   };
 }
 
@@ -170,24 +207,37 @@ export function makeRomanceFocused(): SimPolicy {
  */
 export const careerObsessed: SimPolicy = async (ctx) => {
   await baseline(ctx);
+  // The Work tab's "Ask for a Raise", every week it is worth asking. The
+  // production action refuses (free, no state change) on cooldown, a maxed
+  // band or low performance, so asking weekly is the same as asking the week
+  // the button would succeed - and a denial costs what it costs a player.
+  const job = ctx.state().currentJob;
+  if (job) {
+    const r = await ctx.actions.requestRaise(job);
+    if (r?.success) ctx.note(r.approved ? 'raise approved' : 'raise denied');
+  }
   const s = ctx.state();
   if (s.stats.energy >= 40 && !s.currentJob) await ctx.actions.performStreetJob('wash_cars');
   if (s.stats.energy < 30 && s.stats.money > 100) await ctx.actions.buyFood('sandwich');
 };
 
 /**
- * 6. FAMILY-FOCUSED — the romance persona, plus the family moves: move in,
- * marry, and use the parenting actions on every child the game gives them.
+ * 6. FAMILY-FOCUSED — the romance persona (move in, propose, marry), plus the
+ * family moves: once married, try for a child whenever the Family tab would
+ * let them, and keep every family bond warm.
  */
 export function makeFamilyFocused(): SimPolicy {
   const romance = makeRomanceFocused();
   return async (ctx) => {
     await romance(ctx);
-    const s = ctx.state();
     // Keep every family bond warm — parents and children both live in
     // `relationships`, so the same Call the Contacts app offers works here.
     if (contactsOpen(ctx) && ctx.week % 2 === 0) await keepInTouch(ctx, { hangOut: false });
-    void s;
+    const spouse = currentPartner(ctx);
+    if (spouse?.type === 'spouse' && !spouse.isPregnant) {
+      const r = await ctx.actions.tryForChild(spouse.id);
+      if (r?.success) ctx.note('expecting');
+    }
   };
 }
 

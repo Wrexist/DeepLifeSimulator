@@ -173,6 +173,32 @@ export const EVENT_PILL_BOTTOM_OFFSET = scale(88);
 export const EVENT_PILL_MIN_HEIGHT = 44;
 const EVENT_PILL_CLEARANCE = EVENT_PILL_BOTTOM_OFFSET + EVENT_PILL_MIN_HEIGHT + scale(12);
 
+// The floating tab bar's real height: a 56pt icon row (never below 56, VIS-5)
+// plus the trimmed bottom inset. app/(tabs)/_layout.tsx sizes the bar from this.
+export const tabBarHeightFor = (bottomInset = 0): number =>
+  Math.max(56, scale(56)) + Math.max(scale(8), (bottomInset || 0) - scale(10));
+
+// Below this window height (iPhone SE / 8 class, 667pt) the screen has no
+// spare row: the centred pill at EVENT_PILL_BOTTOM_OFFSET landed on Home's
+// "Find a job" button at rest (VIS2-29).
+export const COMPACT_WINDOW_HEIGHT = 700;
+
+/**
+ * Where the decisions pill sits. Tall screens keep the centred pill at the
+ * shared offset. Compact heights dock it onto the tab bar's top edge and use
+ * the bell + count chip in the corner, so it covers a corner of the last
+ * visible row instead of the middle of a card. Both positions sit inside the
+ * room getTabBarSafePadding reserves, so scrolled content still clears it.
+ */
+export const eventPillPlacement = (
+  windowHeight: number,
+  bottomInset = 0,
+): { bottom: number; compact: boolean } => {
+  const compact = Number.isFinite(windowHeight) && windowHeight > 0 && windowHeight < COMPACT_WINDOW_HEIGHT;
+  if (!compact) return { bottom: EVENT_PILL_BOTTOM_OFFSET + bottomInset, compact: false };
+  return { bottom: tabBarHeightFor(bottomInset) + scale(6), compact: true };
+};
+
 export const getTabBarSafePadding = (bottomInset = 0): number =>
   Math.max(TAB_BAR_HEIGHT + scale(30), EVENT_PILL_CLEARANCE) + bottomInset;
 

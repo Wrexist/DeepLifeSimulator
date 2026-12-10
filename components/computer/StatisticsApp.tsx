@@ -67,7 +67,7 @@ import {
   getAchievementProgress,
   getDefaultStatistics,
 } from '@/lib/statistics/statisticsTracker';
-import { calculateLifeExpectancy } from '@/lib/statistics/lifeExpectancy';
+import { calculateLifeExpectancy, oldAgeOutlook, LONGEVITY_PIVOT_MIN, LONGEVITY_PIVOT_MAX, type LongevityDriver } from '@/lib/statistics/lifeExpectancy';
 import { calculateFIRETracker } from '@/lib/statistics/fireTracker';
 import { calculateRetirementPlanning } from '@/lib/statistics/retirementCalculator';
 import { buildCrossSystemSummary, SystemCard } from '@/lib/statistics/crossSystemSummary';
@@ -162,6 +162,10 @@ export default function StatisticsApp({ onBack }: Props) {
   );
 
   const netWorth = useMemo(() => calculateNetWorth(gameState), [gameState]);
+  // VIS2-27: the stored peak is sampled on the weekly tick, so mid-week it can
+  // sit BELOW the live figure ("Peak $3,411,000" under "$3,421,823").
+  const peak = useMemo(() => resolvePeakNetWorth(s.peakNetWorth, netWorth), [s.peakNetWorth, netWorth]);
+  const peakWeekLabel = peak.isLive || !s.peakNetWorthWeek ? undefined : formatLifeWeek(s.peakNetWorthWeek, gameState.lifeStartWeek);
   const contactsByKind = useMemo(
     () => contactCountsByKind(aggregateContacts(gameState)),
     [gameState]
@@ -195,6 +199,10 @@ export default function StatisticsApp({ onBack }: Props) {
   const achProgress = useMemo(() => getAchievementProgress(gameState), [gameState]);
 
   const lifeExp = useMemo(() => calculateLifeExpectancy(gameState), [gameState]);
+  // The numbers shown are the old-age pivot the death roll actually uses
+  // (LONGEVITY_PIVOT_MIN-LONGEVITY_PIVOT_MAX, 72-96), not the raw 37-125
+  // expectancy model behind it.
+  const oldAge = useMemo(() => oldAgeOutlook(gameState), [gameState]);
   const fire = useMemo(() => calculateFIRETracker(gameState), [gameState]);
   const retirement = useMemo(() => calculateRetirementPlanning(gameState, 65), [gameState]);
   const retirementOnTrack = retirement.savingsGap <= 0;
@@ -215,11 +223,11 @@ export default function StatisticsApp({ onBack }: Props) {
   // ---- Records ("bests") ------------------------------------------------
   const records = useMemo(() => {
     const list: RecordItem[] = [];
-    if (s.peakNetWorth > 0) {
+    if (peak.value > 0) {
       list.push({
         id: 'peak', Icon: Crown, color: accent.gold, label: 'Peak net worth',
-        value: formatMoney(s.peakNetWorth),
-        sub: s.peakNetWorthWeek ? formatLifeWeek(s.peakNetWorthWeek, gameState.lifeStartWeek) : undefined,
+        value: formatMoney(peak.value),
+        sub: peak.isLive ? 'Right now' : peakWeekLabel,
       });
     }
     if (s.highestSalary > 0) {
@@ -248,7 +256,7 @@ export default function StatisticsApp({ onBack }: Props) {
       list.push({ id: 'ach', Icon: Award, color: accent.gold, label: 'Achievements', value: `${achProgress.unlocked}/${achProgress.total}`, sub: `${achProgress.percentage}%` });
     }
     return list;
-  }, [s, careerSummary, achProgress, gameState.lifeStartWeek]);
+  }, [s, careerSummary, achProgress, gameState.lifeStartWeek, peak, peakWeekLabel]);
 
   const handleBack = () => {
     if (detail) setDetail(null);
@@ -298,8 +306,8 @@ export default function StatisticsApp({ onBack }: Props) {
           ) : null}
           <View style={styles.peakRow}>
             <Text style={[styles.peakLabel, { color: theme.textMuted }]}>Peak</Text>
-            <Text style={[styles.peakValue, { color: accent.gold }]}>${Math.round(s.peakNetWorth || netWorth).toLocaleString('en-US')}</Text>
-            {s.peakNetWorthWeek ? <Text style={[styles.peakLabel, { color: theme.textMuted }]}>{formatLifeWeek(s.peakNetWorthWeek, gameState.lifeStartWeek)}</Text> : null}
+            <Text style={[styles.peakValue, { color: accent.gold }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
+            {peakWeekLabel ? <Text style={[styles.peakLabel, { color: theme.textMuted }]}>{peakWeekLabel}</Text> : null}
           </View>
         </View>
       </TouchableOpacity>
@@ -397,7 +405,9 @@ export default function StatisticsApp({ onBack }: Props) {
           items={[
             { label: 'Earned', value: formatMoney(Math.round(s.totalMoneyEarned)), tint: accent.success },
             { label: 'Spent', value: formatMoney(Math.round(s.totalMoneySpent)), tint: accent.danger },
-            { label: 'Top salary', value: `${formatMoney(Math.round(s.highestSalary))}/wk`, tint: accent.info },
+            // VIS2-27: "/wk" lives in the label; in the value it truncated
+            // ("$3,750/…") in a three-column strip on a small phone.
+            { label: 'Top salary / wk', value: formatMoney(Math.round(s.highestSalary)), tint: accent.info },
           ]}
         />
       </View>
@@ -531,23 +541,26 @@ export default function StatisticsApp({ onBack }: Props) {
       <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <CollapsibleSection
           id="statistics-life-expectancy"
-          title="Life expectancy"
+          title="Old age"
           compact
           defaultCollapsed
-          summary={`${Math.round(lifeExp.totalLifeExpectancy)}y`}
+          summary={`from ${oldAge.startsAt}`}
         >
           <View style={styles.sectionBody}>
             <StatStrip
               items={[
-                { label: 'Total', value: `${Math.round(lifeExp.totalLifeExpectancy)}y`, tint: accent.info },
-                { label: 'Remaining', value: `${Math.round(lifeExp.yearsRemaining)}y`, tint: accent.success },
-                { label: 'Base', value: `${Math.round(lifeExp.baseAge)}y` },
+                { label: 'Risk starts at', value: `${oldAge.startsAt}y`, tint: accent.info },
+                { label: 'Years until', value: `${oldAge.yearsUntil}y`, tint: accent.success },
+                { label: 'Range', value: `${LONGEVITY_PIVOT_MIN}-${LONGEVITY_PIVOT_MAX}` },
               ]}
             />
             <View style={styles.detailRows}>
-              <DetailRow label="Health" value={signedYears(lifeExp.healthModifier)} theme={theme} />
-              <DetailRow label="Mood" value={signedYears(lifeExp.happinessModifier)} theme={theme} />
-              <DetailRow label="Lifestyle" value={signedYears(lifeExp.lifestyleModifier)} theme={theme} />
+              <DetailRow label="Health" value={driverLabel(oldAge.health)} theme={theme} />
+              <DetailRow label="Mood" value={driverLabel(oldAge.mood)} theme={theme} />
+              <DetailRow label="Fitness" value={driverLabel(oldAge.fitness)} theme={theme} />
+              {oldAge.chronicYears > 0 ? (
+                <DetailRow label="Chronic illness" value={`-${oldAge.chronicYears}y`} theme={theme} />
+              ) : null}
             </View>
             {lifeExp.recommendations.slice(0, 3).map((r, i) => (
               <Text key={i} style={[styles.recItem, { color: theme.textSecondary }]}>• {r}</Text>
@@ -719,15 +732,18 @@ export default function StatisticsApp({ onBack }: Props) {
           <SectionTitle title="Longevity breakdown" />
           <StatStrip
             items={[
-              { label: 'Life expectancy', value: `${Math.round(lifeExp.totalLifeExpectancy)}y`, tint: accent.info },
-              { label: 'Years left', value: `${Math.round(lifeExp.yearsRemaining)}y`, tint: accent.success },
-              { label: 'Base', value: `${Math.round(lifeExp.baseAge)}y` },
+              { label: 'Old-age risk from', value: `${oldAge.startsAt}y`, tint: accent.info },
+              { label: 'Years until', value: `${oldAge.yearsUntil}y`, tint: accent.success },
+              { label: 'Range', value: `${LONGEVITY_PIVOT_MIN}-${LONGEVITY_PIVOT_MAX}` },
             ]}
           />
           <View style={styles.detailRows}>
-            <DetailRow label="Health modifier" value={signedYears(lifeExp.healthModifier)} theme={theme} />
-            <DetailRow label="Mood modifier" value={signedYears(lifeExp.happinessModifier)} theme={theme} />
-            <DetailRow label="Lifestyle modifier" value={signedYears(lifeExp.lifestyleModifier)} theme={theme} />
+            <DetailRow label="Health" value={driverLabel(oldAge.health)} theme={theme} />
+            <DetailRow label="Mood" value={driverLabel(oldAge.mood)} theme={theme} />
+            <DetailRow label="Fitness" value={driverLabel(oldAge.fitness)} theme={theme} />
+            {oldAge.chronicYears > 0 ? (
+              <DetailRow label="Chronic illness" value={`-${oldAge.chronicYears}y`} theme={theme} />
+            ) : null}
           </View>
           {lifeExp.recommendations.map((r, i) => (
             <Text key={i} style={[styles.recItem, { color: theme.textSecondary }]}>• {r}</Text>
@@ -1215,6 +1231,16 @@ function DetailRow({ label, value, theme }: { label: string; value: string; them
 // Pure helpers
 // =======================================================================
 
+/**
+ * The peak to display: never below the live net worth. `isLive` means the
+ * live figure IS the peak, so the stored peak week no longer describes it.
+ */
+export function resolvePeakNetWorth(storedPeak: unknown, current: number): { value: number; isLive: boolean } {
+  const stored = safeNum(storedPeak);
+  const live = Number.isFinite(current) ? current : 0;
+  return live > stored ? { value: live, isLive: true } : { value: stored, isLive: false };
+}
+
 function safeNum(n: unknown, fb = 0): number {
   return typeof n === 'number' && isFinite(n) ? n : fb;
 }
@@ -1223,9 +1249,8 @@ function clampPct(n: number): number {
   return Math.max(0, Math.min(100, isFinite(n) ? n : 0));
 }
 
-function signedYears(n: number): string {
-  const v = Math.round(n * 10) / 10;
-  return `${v > 0 ? '+' : ''}${v}y`;
+function driverLabel(d: LongevityDriver): string {
+  return d === 'helps' ? 'Adds years' : d === 'hurts' ? 'Costs years' : 'No effect';
 }
 
 /** Turn a raw job id ("software-engineer" / "softwareEngineer") into a title. */

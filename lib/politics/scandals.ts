@@ -240,7 +240,12 @@ export function createScandal(input: {
     roll: input.rolls.category,
   });
   return {
-    id: `scandal-${input.currentWeek}-${Math.floor(Math.random() * 1e6).toString(36)}`,
+    // Built from the week and the seeded headline roll, never Math.random():
+    // this runs on the weekly tick, and the id lands in saved state, in the
+    // notification id and in the journal key. A fresh draw here made a replay
+    // differ and let a double-invoked updater queue the toast twice (RACE-1).
+    // At most one scandal fires per week, so the week alone is already unique.
+    id: `scandal-${input.currentWeek}-${Math.floor(Math.min(Math.max(safe(input.rolls.headline), 0), 1) * 1e6).toString(36)}`,
     category,
     severity,
     headline: generateHeadline(category, input.rolls.headline),

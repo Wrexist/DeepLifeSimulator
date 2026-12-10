@@ -11,7 +11,7 @@ import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
 import { AppState, AppStateStatus } from 'react-native';
 import { logger } from '@/utils/logger';
 import { isLifeAutosaveSuspended, lifeAutosaveSuspendReason, resumeLifeAutosave } from '@/utils/autosaveSuspension';
-import { hydrateLoadedState, hydrateRemoteState } from '@/utils/hydrateLoadedState';
+import { hydrateLoadedState } from '@/utils/hydrateLoadedState';
 // Cloud device backup. The module is flag-gated internally (`cloudSave`) and
 // the service it wraps is inert on import, so this costs nothing when off.
 import {
@@ -147,7 +147,7 @@ import { chargeOrDefer } from './actions/weekly/chargeOrDefer';
 import { applyCommitmentStats } from './actions/weekly/applyCommitmentStats';
 import { applySubscriptionsForWeek } from './actions/weekly/applySubscriptions';
 import { applyDiseasesForWeek } from './actions/weekly/applyDiseases';
-import { computeWeeklyIncome } from './actions/weekly/applyIncome';
+import { computeWeeklyIncome, householdPartnerIncome } from './actions/weekly/applyIncome';
 import { getRetirementIncomeWeekly } from '@/lib/retirement';
 import { applyAutoReinvest } from './actions/weekly/applyAutoReinvest';
 import { applyRentAndHousing } from './actions/weekly/applyRentAndHousing';
@@ -573,7 +573,10 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  //       startup queue replay drains through those without any of them).
  // `gameData` is the exact blob written to disk, so the cloud copy matches the
  // local slot rather than a state that has moved on since.
- scheduleCloudBackup(gameData);
+ // SAVE-7: bind the slot now. The timer fires up to 5 minutes later, and a
+ // loadGame in between changes currentSlot, which used to upload this life
+ // into the other slot's cloud copy.
+ scheduleCloudBackup(gameData, slotToUse);
 
  return true;
  } catch (error) {
@@ -1192,6 +1195,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    // The early-career boost counts from this career's FIRST start in this
    // life, so quitting and re-applying cannot re-arm it.
    careerHistory: prevState.lifetimeStatistics?.careerHistory,
+   // EDGE-5: a jailed week is not a worked week; no promotion progress.
+   jailed: isJailed,
  }).updatedCareers, updatedCareers);
 
  // Progress enrolled educations automatically
@@ -1209,9 +1214,13 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // ./actions/weekly/applyEducationStress.ts. Mutates ctx.newStats.{happiness,
  // health, energy} and returns the active count + log message. The
  // per-education map block below is still inline pending step 2.5c-ii.
- const educationStressResult = guardTick('educationStress',
-   () => applyEducationStress(prevState.educations, weeklyCtx),
-   { numActiveEducations: 0, logMessage: '' });
+ // EDGE-5: jail freezes coursework like a pause, and a paused program carries
+ // no study stress, so a jailed week carries none either.
+ const educationStressResult = isJailed
+   ? { numActiveEducations: 0, logMessage: '' }
+   : guardTick('educationStress',
+     () => applyEducationStress(prevState.educations, weeklyCtx),
+     { numActiveEducations: 0, logMessage: '' });
  if (educationStressResult.logMessage) {
    logger.info(educationStressResult.logMessage);
  }
@@ -1253,6 +1262,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    experienceMultiplier: getExperienceMultiplier(prevState.prestige?.unlockedBonuses || []) * legacyLearningMultiplier(prevState),
    // Exams are drawn per life (lifeSalt), not per week - see the input doc.
    life: { lineageId: prevState.lineageId, generationNumber: prevState.generationNumber },
+   // EDGE-5: no coursework from a cell; the student loan is still charged.
+   jailed: isJailed,
  }, weeklyCtx), { updatedEducations, pendingCampusEvent: undefined });
  updatedEducations = progressionResult.updatedEducations;
  educationWeeklyCost = Math.max(0, moneyBeforeEducation - (typeof newStats.money === 'number' && isFinite(newStats.money) ? newStats.money : 0));
@@ -1363,8 +1374,20 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  const weeksLivedNow = prevState.weeksLived || 0;
  // Retirement pension - 0 while working; the frozen weekly pension once retired.
  // Credited flat through the canonical income path below (no minting/amplifying).
- const retirementIncome = getRetirementIncomeWeekly(prevState);
- const incomeResult = computeWeeklyIncome({
+ // RACE-5: guarded like every sibling subsystem (§4.3). A throw here used to
+ // reach the outer catch and cost the whole week, every week, for that save.
+ const retirementIncome = guardTick('retirementIncome', () => getRetirementIncomeWeekly(prevState), 0);
+ // Fallback if the income aggregation throws: the streams the guarded
+ // subsystems above already computed, summed with no multipliers (what the
+ // week paid before any bonus), never a guess at the bonuses.
+ const finiteOrZero = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
+ // The partner's share is a base stream like salary, so the fallback keeps it
+ // (Codex review, PR #287): computed in its own guard, because the aggregation
+ // it normally rides in is exactly what just threw.
+ const fallbackPartnerIncome = finiteOrZero(guardTick('partnerIncomeFallback', () => householdPartnerIncome(prevState.relationships), 0));
+ const unmultipliedIncome = finiteOrZero(careerSalary) + finiteOrZero(passiveIncome) + fallbackPartnerIncome
+   + (isJailed ? 0 : finiteOrZero(pulseTickResult?.pulseEarnings)) + finiteOrZero(retirementIncome);
+ const incomeResult = guardTick('weeklyIncome', () => computeWeeklyIncome({
    prevState,
    careerSalary,
    passiveIncome,
@@ -1377,7 +1400,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    // Macro teeth: recession/crash/boom now moves the paycheck (was a dead field).
    economyIncomeMultiplier: prevState.economy?.economyEvents?.modifiers?.incomeMultiplier,
    retirementIncome,
- });
+ }), { partnerIncome: fallbackPartnerIncome, baseTotalIncome: unmultipliedIncome, totalIncome: Math.round(unmultipliedIncome) });
  const { partnerIncome, baseTotalIncome, totalIncome } = incomeResult;
 
  // R7 Phase 2 step 2.4b: auto-reinvest dividends extracted into
@@ -1465,13 +1488,14 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // R7 Phase 2 step 2.4d: savings interest extracted into
  // ./actions/weekly/applySavingsInterest.ts. Pure helper - same APR
  // gating, same soft-cap math, same Good Credit perk stack.
- const savingsResult = computeSavingsInterest({
+ // RACE-5: guarded; on a throw no interest is paid and the balance is kept.
+ const savingsResult = guardTick('savingsInterest', () => computeSavingsInterest({
    prevBankSavings: prevState.bankSavings,
    creditScore: prevState.banking?.creditScore?.score ?? 0,
    financialPlanning: prevState.settings?.financialPlanning === true,
    goldCreditUpgrade: Boolean(prevState.goldUpgrades?.good_credit),
    goodCreditPerk: Boolean(prevState.perks?.goodCredit),
- });
+ }), { savingsInterest: 0, newBankSavings: Math.max(0, finiteOrZero(prevState.bankSavings)) });
  const { savingsInterest, newBankSavings } = savingsResult;
 
  // Progressive income tax on weekly earnings.
@@ -1488,9 +1512,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // for the tax base without moving where the cash lands.
  //
  // Life Skills: Tax Strategy (-10% tax) scales the owed tax down (bounded mult).
- const taxableLuxuryYield =
+ const taxableLuxuryYield = guardTick('taxableLuxuryYield', () =>
    getTotalLuxuryYield(prevState.luxuryItems) +
-   getLoanIncome(prevState.luxuryItems, prevState.luxuryHoldings, nextWeeksLived);
+   getLoanIncome(prevState.luxuryItems, prevState.luxuryHoldings, nextWeeksLived), 0);
  // Channel memberships (YouVideo + Streamly) - computed HERE, before the tax,
  // and credited through the same cash line as salary and rent below.
  //
@@ -1656,15 +1680,15 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // no tax shelter), deferred into arrears when cash runs short, and still owed
  // in jail. The recap reads it as an expense through the cash change.
  const pulseBreachPenalty = pulseTickResult?.breachPenaltyUSD ?? 0;
- if (pulseBreachPenalty > 0) chargeOrDefer(weeklyCtx, pulseBreachPenalty);
+ if (pulseBreachPenalty > 0) guardTick('pulseBreachPenalty', () => chargeOrDefer(weeklyCtx, pulseBreachPenalty), undefined);
 
  // R7 Phase 2 step 2.4f: finance summary log builder extracted to
  // ./actions/weekly/summarizeWeeklyFinance.ts. Same gating, same format.
- const financeSummary = summarizeWeeklyFinance({
+ const financeSummary = guardTick('financeSummary', () => summarizeWeeklyFinance({
    careerSalary, partnerIncome, passiveIncome, totalIncome,
    incomeTax, weeklyRent, totalLoanAutoPaid, totalLoanPenalty,
    savingsInterest, currentMoney, newMoney,
- });
+ }), { logMessage: null });
  if (financeSummary.logMessage) {
    logger.info(financeSummary.logMessage);
  }
@@ -1691,7 +1715,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // Natural death from old age - escalating per-week chance past the
  // LONGEVITY PIVOT, capped near-certain ~40 years past it. The pivot
- // (72-92) is derived from the life-expectancy model the Statistics app
+ // (72-96 since jury E1) is derived from the life-expectancy model the Statistics app
  // has always shown - display-only until the 2026-08-24 balance pass, so
  // a player at 1 health lived exactly as long as one at 100. Health,
  // happiness and fitness now buy (or cost) real years; the quadratic
@@ -1790,8 +1814,10 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // R7 Phase 2 step 2.6-iii-D: pregnancy progression + birth extracted to
  // applyPregnancyProgression. Same birth math (5000 cost, +30 happiness,
  // +15 relationship), same late/mid pregnancy stat ramps, same childId
- // format and personality array.
- const pregResult = applyPregnancyProgression(current, weeklyCtx);
+ // format and personality array. `prevState` is the life giving birth, so the
+ // newborn carries its genes from its birth week (SOC-5); applyChildAging
+ // rolls the same genes from the same inputs if this is ever skipped.
+ const pregResult = applyPregnancyProgression(current, weeklyCtx, prevState);
  if (pregResult) {
  if (pregResult.newborn) {
  newBornChildren.push(pregResult.newborn);
@@ -2230,6 +2256,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    prevShowSicknessModal: prevState.showSicknessModal,
    prevLastDiseaseWeek: prevState.lastDiseaseWeek,
    newDisease: preGeneratedDisease,
+   // EDGE-4: the prison infirmary keeps a terminal illness from counting down.
+   inJail: isJailed,
  }, weeklyCtx);
       } catch (diseaseErr) {
         logger.error('[DISEASE TICK] Failed:', diseaseErr);
@@ -2548,11 +2576,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    relationships: processedRelationships,
    family: {
      ...prevState.family,
-     spouse: resolveFamilySpouse({
+     spouse: guardTick('familySpouseEval', () => resolveFamilySpouse({
        prevSpouse: prevState.family?.spouse,
        relationships: processedRelationships,
        newWeddingSpouse: newWeddingSpouse ?? undefined,
-     }),
+     }), prevState.family?.spouse),
      // An evaluation-only projection: the only thing any objective reads off
      // this array is its LENGTH, and the child relationships are exactly the
      // children. The full merge the returned state performs (preserving each
@@ -3113,8 +3141,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    const netHappinessMove = (newStats.happiness ?? 0) - happinessAfterDecay;
    if (netHappinessMove > 0) {
      newStats.happiness = clampStat0to100(
-       // An Optimist's good week counts for more (before the diminishing curve).
-       happinessAfterDecay + scaledHappinessGain(happinessAfterDecay, netHappinessMove, mindsetMods.happinessGain),
+       happinessAfterDecay + scaledHappinessGain(happinessAfterDecay, netHappinessMove),
      );
    }
  }
@@ -3407,11 +3434,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (nextBankingSlice) {
    nextBankingSlice = {
      ...nextBankingSlice,
-     taxDueThisYear: accrueYearlyTax(
+     taxDueThisYear: guardTick('yearlyTax', () => accrueYearlyTax(
        prevState.banking?.taxDueThisYear,
        taxPaidThisWeek,
        nextWeeksLived
-     ),
+     ), nextBankingSlice.taxDueThisYear),
    };
  }
 
@@ -3577,8 +3604,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // A car the accident roll totaled: move the active car off the wreck and
  // unlink its auto loan (the debt stays). Same refs when nothing was totaled.
- const totalLossSettlement = settleTotaledVehicles(
-   prevState.vehicles, updatedVehicles, prevState.activeVehicleId, bankingTick.loansWithTrackers);
+ const totalLossSettlement = guardTick('totaledVehicles', () => settleTotaledVehicles(
+   prevState.vehicles, updatedVehicles, prevState.activeVehicleId, bankingTick.loansWithTrackers),
+   { activeVehicleId: prevState.activeVehicleId, loans: bankingTick.loansWithTrackers, totaledIds: [] });
 
  let nextState: GameState = {
  ...prevState,
@@ -3725,7 +3753,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // messages, so the digest is both a message and a permanent record.
  // Keyed by notification id (which encodes the week), so a StrictMode
  // double-invoke of this updater cannot double-append.
- journal: appendWeekToJournal(prevState.journal, pendingNotifications, nextWeeksLived),
+ journal: guardTick('journal', () => appendWeekToJournal(prevState.journal, pendingNotifications, nextWeeksLived), prevState.journal),
  // v32: the tenancy, with its eviction clock advanced. `undefined` here means
  // evicted (or never renting), and writing it unconditionally is what makes an
  // eviction actually take the home away.
@@ -3749,11 +3777,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Honor the field's "resets at year boundary" contract (was accumulate-forever,
  // converging on lifetime totalDividends). Zeroes on the 52-week boundary,
  // mirroring crypto's realizedGainsThisYear reset.
- dividendsThisYear: accumulateDividendsThisYear(
+ dividendsThisYear: guardTick('dividendsThisYear', () => accumulateDividendsThisYear(
  prevState.stocks?.dividendsThisYear ?? 0,
  stocksTickResult.dividendsUSD,
  nextWeeksLived,
- ),
+ ), prevState.stocks?.dividendsThisYear ?? 0),
  }
 : (() => {
  const holdingsToUpdate = reinvestedStocks.length > 0 ? reinvestedStocks: prevState.stocks?.holdings || [];
@@ -3830,11 +3858,11 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 ...prevState.family,
  // Re-derived, not carried: the health pass can end a marriage mid-tick and
  // this denormalized copy used to survive it (2026-07-28 audit GL-5).
- spouse: resolveFamilySpouse({
+ spouse: guardTick('familySpouse', () => resolveFamilySpouse({
  prevSpouse: prevState.family?.spouse,
  relationships: processedRelationships,
  newWeddingSpouse: newWeddingSpouse ?? undefined,
- }),
+ }), prevState.family?.spouse),
  children,
  };
  })(),
@@ -3877,7 +3905,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // byte-identical to before. Everything downstream reads the surface through
  // `lib/events/routing.ts` rather than filtering `pendingEvents` by hand, so
  // the inbox pill and the modal cannot disagree about who owns an event.
- pendingEvents: routeEvents(updatedPendingEvents, (prevState.weeksLived ?? 0) + 1),
+ pendingEvents: guardTick('routeEvents', () => routeEvents(updatedPendingEvents, (prevState.weeksLived ?? 0) + 1), updatedPendingEvents),
  // #16: persist the dequeued follow-up chain queue (due ones surfaced above).
  pendingChainedEvents: updatedPendingChainedEvents,
  // GL-1 self-heal: a save latched by the old off-by-one carries an
@@ -5321,109 +5349,6 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  const { getCloudSyncService } = require('@/services/CloudSyncService');
  const cloudSyncService = getCloudSyncService();
  cloudSyncService.resumeSync();
-
- // A-6: Register conflict callback to show native alert on sync conflict
- const { Alert } = require('react-native');
- cloudSyncService.setConflictCallback((conflict: any) => {
- Alert.alert(
- 'Cloud Sync Conflict',
- 'Both this device and the cloud have changes. Which version would you like to keep?',
- [
- {
- text: 'Keep This Device',
- onPress: () => {
- // Local wins - next save will overwrite cloud
- logger.info('[CloudSync] User chose to keep local version');
- },
- },
- {
- text: 'Keep Cloud Version',
- style: 'destructive',
- onPress: async () => {
- try {
- if (conflict.remoteState) {
- // A-4 parity with loadGame: run version migrations BEFORE repair. A
- // cloud save from an OLDER app version (synced from a device that
- // hasn't updated) must be migrated, not just shape-repaired, or
- // current code crashes on the stale schema. Refuse a FUTURE-version save.
- let remote = conflict.remoteState;
- try {
- const { runMigrations } = await import('@/utils/saveMigrations');
- const migrationResult = runMigrations(remote);
- if (migrationResult.versionFromFuture) {
- logger.error('[CloudSync] Cloud save is from a newer app version - refusing to apply.');
- return;
- }
- remote = migrationResult.state;
- } catch (migErr) {
- logger.error('[CloudSync] Migration of cloud state failed (continuing with repair):', migErr);
- }
- // M6: the SAME hardening `loadGame` runs, plus a regression guard.
- //
- // This path used to lean entirely on `repairGameState` - no merge onto
- // `initialGameState`, no `mergeLoadedSlice` for the four key-by-key
- // sub-objects, no family↔relationships reconciliation - so a remote save
- // missing a field that repair has no mirror for was applied with that
- // field simply absent, and a remote `family.children` that disagreed
- // with `relationships` stayed inconsistent. A state from ANOTHER DEVICE
- // deserves at least what a local one gets.
- //
- // The guard mirrors `saveQueue.restoreQueue`'s replay check: `weeksLived`
- // is the absolute counter (§4.2) and only ever grows, so a remote state
- // behind the live one is a rollback of weeks the player actually played -
- // on a destructive action whose alert only promised to pick "which
- // version to keep". Refused with a logged reason, like the sibling
- // future-version refusal above.
- const decision = hydrateRemoteState(remote, {
- localWeeksLived: gameStateRef.current?.weeksLived ?? 0,
- source: 'cloudSync:keep-cloud',
- logTag: '[CloudSync]',
- });
- if (!decision.applied) {
- logger.error('[CloudSync] Cloud state not applied', {
- reason: decision.reason,
- details: decision.details,
- localWeeks: decision.localWeeks,
- remoteWeeks: decision.remoteWeeks,
- });
- return;
- }
- if (decision.repairs.length > 0) {
- logger.warn('[CloudSync] Remote state required repair:', decision.repairs);
- }
- // D17: same entitlement union as `restoreFromCloud` - a purchase made on
- // this device since the cloud copy was written must survive the swap.
- //
- // SAVE-5: and the same tail as `restoreFromCloud`. Disarm the pending
- // cloud upload BEFORE the swap (it carries the LOCAL state and would upload
- // the replaced life over the copy the player just chose), sync the
- // module-level stock board to the cloud copy's market, then persist - a
- // chosen state that never reaches disk is undone by a kill before the
- // next autosave.
- const cloudState = decision.state;
- resetCloudBackupSchedule();
- setGameState(prev => mergeAccountEntitlementsFromLive(prev, cloudState));
- syncStockBoardTo(cloudState, '[CloudSync]');
- logger.info('[CloudSync] User chose cloud version - migrated + hydrated + state replaced (validated)', {
- localWeeks: decision.localWeeks,
- remoteWeeks: decision.remoteWeeks,
- });
- // `saveGame` waits for the commit carrying the swap before it reads.
- await new Promise<void>((resolve) => setTimeout(resolve, 0));
- const saved = await saveGameRef.current?.(true);
- if (!saved) {
-   logger.warn('[CloudSync] Cloud version is live but could not be persisted; the next save will retry');
- }
- }
- } catch (err) {
- logger.error('[CloudSync] Failed to apply cloud state:', err);
- }
- },
- },
- ],
- { cancelable: false }
- );
- });
  } catch (e) {
  // Non-critical
  }

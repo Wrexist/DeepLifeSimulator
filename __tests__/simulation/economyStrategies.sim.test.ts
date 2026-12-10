@@ -14,6 +14,7 @@
 import { runPersona, rowAt, type SimResult, type SimWeekContext, type SimPolicy } from '../helpers/earlyGameSim';
 import { averageWorker } from '../helpers/economyPersonas';
 import type { GameState } from '@/contexts/game/types';
+import { setPropertyRentMode } from '@/contexts/game/actions/RealEstateActions';
 
 jest.mock('@/utils/saveQueue', () => ({
   saveQueue: {
@@ -86,6 +87,19 @@ const STRATEGIES: Record<string, (capital: number) => SimPolicy> = {
     if (ctx.week === 0) {
       const r = await ctx.actions.buyProperty('studio-apt', 'standard', '30y', false);
       ctx.note(r?.success ? 'bought studio (let)' : `studio refused: ${r?.message ?? ''}`);
+      // Buying with asResidence=false leaves the unit EMPTY (status 'owner'):
+      // it has to be put on the market to earn anything. Until BAL-6 (swarm
+      // pass 2) this strategy never did, so "let it" measured an empty flat
+      // paying carrying costs (-$21k vs cash) rather than a let one (~+$0.5k).
+      const p = (ctx.state().realEstate ?? []).find((x) => x?.owned && !x.currentResidence);
+      if (p) {
+        await ctx.actions.setState((prev) => {
+          let next = prev;
+          setPropertyRentMode((u) => { next = typeof u === 'function' ? u(prev) : u; }, p.id, 'longTerm', 0);
+          return next;
+        });
+        ctx.note('let at market (longTerm)');
+      }
     }
     void capital;
   },
@@ -137,7 +151,7 @@ describeSim('Mid-game strategy comparison (manual)', () => {
     out.push(`strategy                        | seed | ${horizons.map((h) => `netW@${h}`.padStart(9)).join(' | ')} | cash | save | invest | prop | debt | passive | status | notes`);
     for (const r of results) {
       const last = r.rows[r.rows.length - 1];
-      const notes = r.rows.flatMap((row) => row.notes.filter((n) => /bought|refused|founded|machinery|deposit|buy 4|enrol/.test(n))).slice(0, 4).join('; ');
+      const notes = r.rows.flatMap((row) => row.notes.filter((n) => /bought|refused|founded|machinery|deposit|buy 4|enrol|let at/.test(n))).slice(0, 4).join('; ');
       out.push(
         `${r.name.padEnd(31)} | ${String(r.seed).padStart(4)} | ${horizons.map((h) => k(rowAt(r, h)?.netWorth).padStart(9)).join(' | ')} | ${k(last.cash).padStart(4)} | ${k(last.savings).padStart(4)} | ${k(last.invested).padStart(6)} | ${k(last.property).padStart(4)} | ${k(last.debt).padStart(4)} | ${k(last.passive).padStart(7)} | ${r.died ? `DIED ${r.deathWeek}` : 'alive'} | ${notes}`,
       );

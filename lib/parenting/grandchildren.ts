@@ -31,6 +31,7 @@
  */
 
 import type { ChildInfo } from '@/contexts/game/types';
+import { rollChildGenes, type GeneticParent } from '@/lib/legacy/genetics';
 
 /** Age at which a child may start a family of their own. */
 export const GRANDCHILD_MIN_PARENT_AGE = 24;
@@ -157,9 +158,45 @@ export function rollGrandchild(
     name: FIRST_NAMES[nameSeed % FIRST_NAMES.length],
     birthWeeksLived: week,
     // Traits pass down one more generation, which is what makes the 13 authored
-    // genetic traits keep mattering instead of terminating at the heir.
-    geneticTraits: Array.isArray(child!.geneticTraits) ? [...child!.geneticTraits] : undefined,
+    // genetic traits keep mattering instead of terminating at the heir. They are
+    // INHERITED through the same seeded roll a birth uses (`rollChildGenes`),
+    // with the child as the parent, not copied: a verbatim copy made every
+    // grandchild a clone of its parent and never let a recessive drop out. A
+    // child with no genes yet passes none (the heir handover rolls them later).
+    geneticTraits: Array.isArray(child!.geneticTraits)
+      ? rollChildGenes(geneticParentOf(child!, lifeSaltKey), coParentScopedId(week, identity))
+      : undefined,
   };
+}
+
+/**
+ * The child as a genetic parent: their own genes, on the life's stream. The
+ * life is read back from `lifeSaltKey` (`lifeSalt(state)` = `lineage:generation`)
+ * so `rollChildGenes` re-derives exactly that salt. No key = the legacy
+ * unsalted caller (unit tests), which keeps the default life.
+ */
+function geneticParentOf(child: ChildInfo, lifeSaltKey?: string): GeneticParent {
+  const parent: GeneticParent = { activeTraits: child.geneticTraits };
+  if (typeof lifeSaltKey !== 'string' || lifeSaltKey.length === 0) return parent;
+  const cut = lifeSaltKey.lastIndexOf(':');
+  if (cut < 0) return { ...parent, lineageId: lifeSaltKey };
+  const generation = Number(lifeSaltKey.slice(cut + 1));
+  return {
+    ...parent,
+    lineageId: lifeSaltKey.slice(0, cut),
+    ...(Number.isFinite(generation) ? { generationNumber: generation } : {}),
+  };
+}
+
+/**
+ * The key the gene roll is made under, in the birth-minted `child_<week>_<suffix>_<coParent>`
+ * shape so `rollChildGenes` reads a co-parent from it: one partner per child of
+ * the player (`<identity>-partner`), so a child's own children share a
+ * co-parent and two siblings' families do not. The week keeps each birth's own
+ * roll apart (births are at least a cooldown apart).
+ */
+function coParentScopedId(week: number, identity: string): string {
+  return `child_${week}_gc_${identity}-partner`;
 }
 
 /**

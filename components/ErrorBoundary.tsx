@@ -13,6 +13,7 @@ import {
   decodePersistedSaveEnvelope,
   shouldAllowUnsignedLegacySaves,
 } from '@/utils/saveValidation';
+import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { DISCORD_URL } from '@/lib/config/appConfig';
 import { router } from 'expo-router';
 const LinearGradient = Gradient;
@@ -135,6 +136,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentWillUnmount() {
+    this.unmounted = true;
     ErrorBoundary.releasePresentation(this);
   }
 
@@ -150,38 +152,65 @@ class ErrorBoundary extends Component<Props, State> {
     };
   }
 
-  async componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    logger.error('ErrorBoundary caught an error:', error, errorInfo);
-    ErrorBoundary.claimPresentation(this);
+  /**
+   * True when the caller supplied its own fallback, INCLUDING `fallback={null}`.
+   * `null` means "render nothing", and a truthiness test read it as "no
+   * fallback given", so every quiet boundary (TopStatsBar, the wedding and
+   * sickness popups, the tabs overlays) put the full crash page on screen
+   * instead (STAB-2).
+   */
+  private hasCustomFallback(): boolean {
+    return this.props.fallback !== undefined;
+  }
 
-    // Categorize error
+  private unmounted = false;
+
+  // Synchronous on purpose. It used to be `async` and call `onError` only after
+  // awaiting two AsyncStorage reads, so a popup's auto-dismiss ran a storage
+  // round trip late while the crash UI sat on screen (STAB-2).
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    logger.error('ErrorBoundary caught an error:', error, errorInfo);
+    const usesDefaultUi = !this.hasCustomFallback();
+    // Only a boundary that will actually SHOW the crash screen may claim the
+    // single presentation slot. A quiet boundary that claimed it hid the crash
+    // UI of the next real screen crash, which then rendered blank (STAB-2).
+    if (usesDefaultUi) {
+      ErrorBoundary.claimPresentation(this);
+    }
+
     const category = this.categorizeError(error);
     const recoverySuggestion = this.getRecoverySuggestion(category);
-
-    // Is the player's last save intact on disk? (A render crash does not touch
-    // it; this only decides whether we may truthfully say so.)
-    let gameStateBackedUp = false;
-    try {
-      gameStateBackedUp = await this.checkSaveOnDisk();
-    } catch (backupError) {
-      logger.error('Failed to check the save on error:', backupError);
-    }
 
     this.setState({
       error,
       errorInfo,
       errorCategory: category,
       recoverySuggestion,
-      gameStateBackedUp,
     });
 
-    // Call custom error handler if provided
     if (this.props.onError) {
-      this.props.onError(error, errorInfo);
+      try {
+        this.props.onError(error, errorInfo);
+      } catch (handlerError) {
+        logger.error('ErrorBoundary onError handler threw:', handlerError);
+      }
     }
 
-    // Log error for debugging
     this.logError(error, errorInfo, category);
+
+    // Is the player's last save intact on disk? (A render crash does not touch
+    // it; this only decides whether the crash screen may truthfully say so.)
+    if (usesDefaultUi) {
+      this.checkSaveOnDisk()
+        .then((gameStateBackedUp) => {
+          if (!this.unmounted && this.state.error === error) {
+            this.setState({ gameStateBackedUp });
+          }
+        })
+        .catch((backupError: unknown) => {
+          logger.error('Failed to check the save on error:', backupError);
+        });
+    }
   }
 
   /**
@@ -242,15 +271,9 @@ class ErrorBoundary extends Component<Props, State> {
     } catch {
       // best-effort
     }
-    try {
-      const lastSlot = await AsyncStorage.getItem('lastSlot');
-      if (!lastSlot) return false;
-      const savedData = await readSaveSlot(parseInt(lastSlot, 10));
-      return !!savedData;
-    } catch (error) {
-      logger.error('Failed to check the save on disk:', error);
-      return false;
-    }
+    // The read itself is shared with the post-boot error toast (E3), which
+    // must not delete anything, so the sweep above stays here.
+    return isLastSaveOnDisk(AsyncStorage);
   }
 
   private logError = async (error: Error, errorInfo: ErrorInfo, category?: 'save' | 'progression' | 'ui' | 'network' | 'unknown') => {
@@ -695,9 +718,9 @@ Discord: ${DISCORD_URL}`;
 
   render() {
     if (this.state.hasError) {
-      // Custom fallback UI
-      if (this.props.fallback) {
-        return this.props.fallback;
+      // Custom fallback UI. `fallback={null}` renders nothing (STAB-2).
+      if (this.hasCustomFallback()) {
+        return this.props.fallback ?? null;
       }
 
       // Another boundary already presents the full crash screen - stay quiet.

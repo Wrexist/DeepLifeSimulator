@@ -1,4 +1,4 @@
-import { uiPalette , accent, colors } from '@/lib/config/theme';
+import { uiPalette , accent, actionColors, colors, withAlpha } from '@/lib/config/theme';
 /**
  * LegacyPassModal - the seasonal Legacy Pass UI (dual free/premium track).
  *
@@ -352,7 +352,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                   <Sparkles size={scale(15)} color="#FDE68A" style={styles.heroSpark1} />
                   <Sparkles size={scale(11)} color="#FDE68A" style={styles.heroSpark2} />
                   <View style={styles.bestValuePill}>
-                    <Sparkles size={scale(10)} color="#3B2F00" />
+                    <Sparkles size={scale(10)} color={colors.palette.primaryLight} />
                     <Text style={styles.bestValueText}>BEST VALUE</Text>
                   </View>
                 </ImageBackground>
@@ -363,10 +363,10 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                   <Text style={styles.heroSub} numberOfLines={3}>{valueCopy}</Text>
                   <TouchableOpacity style={styles.heroCta} onPress={onSubscribe} accessibilityRole="button" accessibilityLabel="Upgrade to Premium">
                     <Text style={styles.heroCtaText}>Upgrade to Premium</Text>
-                    <ArrowRight size={scale(16)} color="#1A1206" />
+                    <ArrowRight size={scale(16)} color={colors.palette.white} />
                   </TouchableOpacity>
                   <View style={styles.heroFootRow}>
-                    <CheckCircle2 size={scale(13)} color="#FCD34D" />
+                    <CheckCircle2 size={scale(13)} color={theme.textSecondary} />
                     <Text style={styles.heroFootText}>Subscribe monthly - or unlock forever.</Text>
                   </View>
                 </View>
@@ -398,7 +398,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
 
             {/* Claim all */}
             {claimableCount > 0 && (
-              <TouchableOpacity style={[styles.claimAll, { backgroundColor: accent.success }]} onPress={handleClaimAll} accessibilityRole="button" accessibilityLabel={`Claim all ${claimableCount} rewards`}>
+              <TouchableOpacity style={[styles.claimAll, { backgroundColor: actionColors.primary }]} onPress={handleClaimAll} accessibilityRole="button" accessibilityLabel={`Claim all ${claimableCount} rewards`}>
                 <Gift size={scale(16)} color={colors.palette.white} />
                 <Text style={styles.claimAllText}>Claim all ({claimableCount})</Text>
               </TouchableOpacity>
@@ -416,7 +416,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
               <Text style={[styles.trackHeaderTier, { color: theme.textMuted }]}>Tier</Text>
               <Text style={[styles.trackHeader, { color: theme.textSecondary }]}>Free</Text>
               <View style={styles.premiumHeaderPill}>
-                <Crown size={scale(12)} color="#1A1206" fill="#1A1206" />
+                <Crown size={scale(12)} color={accent.warning} fill={accent.warning} />
                 <Text style={styles.premiumHeaderText}>Premium</Text>
               </View>
             </View>
@@ -528,13 +528,15 @@ const styles = StyleSheet.create({
   // ── HERO "Go Premium" card ──────────────────────────────────────────────
   heroWrap: {
     marginBottom: scale(14), borderRadius: responsiveBorderRadius.lg, overflow: 'hidden',
-    borderWidth: 1, borderColor: 'rgba(245,197,66,0.35)',
-    backgroundColor: '#0B1020',
-    shadowColor: '#F5C542', shadowOpacity: 0.45, shadowRadius: scale(16), shadowOffset: { width: 0, height: scale(4) }, elevation: 8,
+    // VIS2-24: neutral card, brand CTA. The gold rim, gold glow, gold pills
+    // and gold button made this the one gold surface in a blue app; gold now
+    // stays on the crown glyph only.
+    borderWidth: 1, borderColor: colors.dark.border,
+    backgroundColor: colors.dark.surface,
   },
   heroImageBand: { height: scale(150), justifyContent: 'flex-end', overflow: 'hidden' },
   heroImg: { borderTopLeftRadius: responsiveBorderRadius.lg, borderTopRightRadius: responsiveBorderRadius.lg },
-  heroImageFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scale(64), backgroundColor: '#0B1020' },
+  heroImageFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scale(64), backgroundColor: colors.dark.surface },
   heroShimmer: {
     position: 'absolute', top: -scale(40), bottom: -scale(40), width: scale(70),
     backgroundColor: 'rgba(255,255,255,0.22)',
@@ -548,21 +550,21 @@ const styles = StyleSheet.create({
   heroContent: { padding: scale(16), paddingTop: scale(12) },
   bestValuePill: {
     flexDirection: 'row', alignItems: 'center', gap: scale(4), alignSelf: 'flex-start',
-    backgroundColor: '#FCD34D', borderRadius: scale(999),
+    backgroundColor: withAlpha(colors.palette.primary, 0.22), borderRadius: scale(999),
+    borderWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(colors.palette.primaryLight, 0.5),
     paddingHorizontal: scale(9), paddingVertical: scale(3), margin: scale(12),
   },
-  bestValueText: { fontSize: fontScale(9.5), fontWeight: '900', color: '#3B2F00', letterSpacing: 0.6 },
+  bestValueText: { fontSize: fontScale(9.5), fontWeight: '700', color: colors.palette.primaryLight, letterSpacing: 0.6 },
   heroTitle: { fontSize: fontScale(24), fontWeight: '900', color: uiPalette.white, letterSpacing: 0.2 },
   heroSub: { fontSize: fontScale(12.5), fontWeight: '600', color: 'rgba(241,245,249,0.92)', marginTop: scale(4), lineHeight: fontScale(18) },
   heroCta: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(6),
-    backgroundColor: '#FCD34D', borderRadius: scale(999),
+    backgroundColor: actionColors.primary, borderRadius: responsiveBorderRadius.md,
     paddingVertical: scale(11), paddingHorizontal: scale(18), marginTop: scale(14), alignSelf: 'flex-start',
-    shadowColor: '#F59E0B', shadowOpacity: 0.5, shadowRadius: scale(10), shadowOffset: { width: 0, height: scale(2) }, elevation: 4,
   },
-  heroCtaText: { fontSize: fontScale(14), fontWeight: '900', color: '#1A1206' },
+  heroCtaText: { fontSize: fontScale(14), fontWeight: '600', color: colors.palette.white },
   heroFootRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6), marginTop: scale(10) },
-  heroFootText: { fontSize: fontScale(11), fontWeight: '600', color: 'rgba(253,230,138,0.95)' },
+  heroFootText: { fontSize: fontScale(11), fontWeight: '600', color: colors.dark.textSecondary },
 
   cosmeticsBox: { borderWidth: 1, borderRadius: responsiveBorderRadius.md, padding: scale(10), marginBottom: scale(12) },
   cosmeticsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: scale(8) },
@@ -592,9 +594,10 @@ const styles = StyleSheet.create({
   trackHeader: { flex: 1, textAlign: 'center', fontSize: fontScale(12), fontWeight: '700' },
   premiumHeaderPill: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(4),
-    backgroundColor: '#FCD34D', borderRadius: scale(999), paddingVertical: scale(5),
+    backgroundColor: withAlpha(colors.palette.primary, 0.14), borderRadius: scale(999), paddingVertical: scale(5),
+    borderWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(colors.palette.primaryLight, 0.4),
   },
-  premiumHeaderText: { fontSize: fontScale(12), fontWeight: '900', color: '#1A1206', letterSpacing: 0.2 },
+  premiumHeaderText: { fontSize: fontScale(12), fontWeight: '600', color: colors.palette.primaryLight, letterSpacing: 0.2 },
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: scale(8), gap: scale(8) },
   tierBadge: { width: scale(28), height: scale(28), borderRadius: scale(14), alignItems: 'center', justifyContent: 'center' },
   tierBadgeText: { fontSize: fontScale(12), fontWeight: '700' },

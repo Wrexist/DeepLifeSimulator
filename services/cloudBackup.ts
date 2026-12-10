@@ -96,6 +96,14 @@ export function isCloudBackupEnabled(): boolean {
 // ── The debounce ───────────────────────────────────────────────────────────
 // Module-level, because there is exactly one device and one upload pipeline.
 let pendingState: GameState | null = null;
+/**
+ * The slot `pendingState` was saved to, bound at SCHEDULE time (SAVE-7).
+ * Without it the service resolved `currentSlot` from storage at UPLOAD time,
+ * up to 5 minutes later, so loading another slot inside the window uploaded
+ * slot A's life as slot B's cloud copy. Undefined only for a caller that did
+ * not say, which falls back to the stored `currentSlot` (the old behaviour).
+ */
+let pendingSlot: number | undefined;
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 let lastUploadStartedAt = 0;
 
@@ -109,16 +117,23 @@ let lastUploadStartedAt = 0;
  * released, via `queueSync` — the service owns the retry/offline handling.
  *
  * Two saves inside the window produce ONE upload, carrying whichever state was
- * newest when the timer fired.
+ * newest when the timer fired, to the slot THAT state was saved to.
+ *
+ * `slot` is the slot the local save just wrote (`saveGame`'s `slotToUse`).
+ * Pass it: the upload runs minutes later, and by then `currentSlot` in storage
+ * can point at a different life.
  */
-export function scheduleCloudBackup(state: GameState): void {
+export function scheduleCloudBackup(state: GameState, slot?: number): void {
   if (!isCloudBackupEnabled()) return;
   // R3-S1 parity with `saveGame`: the player is out in the pre-game stack and
   // the loaded life is not authoritative. Uploading it would push a state the
   // menus have just deleted or replaced over the cloud copy.
   if (isLifeAutosaveSuspended()) return;
 
+  // State and slot travel together: a later save replaces both, so the upload
+  // can never pair one save's state with another save's slot.
   pendingState = state;
+  pendingSlot = slot;
   // A timer is already armed — this save just replaces the payload. This is
   // what collapses a burst of saves into a single upload.
   if (pendingTimer) return;
@@ -129,7 +144,9 @@ export function scheduleCloudBackup(state: GameState): void {
   pendingTimer = setTimeout(() => {
     pendingTimer = null;
     const state2 = pendingState;
+    const slot2 = pendingSlot;
     pendingState = null;
+    pendingSlot = undefined;
     if (!state2) return;
     // Re-checked at FIRE time, not just at schedule time: the window is
     // minutes long, and the player can have walked out to the menus since.
@@ -137,7 +154,7 @@ export function scheduleCloudBackup(state: GameState): void {
     const startedAt = Date.now();
     lastUploadStartedAt = startedAt;
     void getCloudSyncService()
-      .queueSync(state2)
+      .queueSync(state2, slot2)
       .catch((error) => {
         logger.warn('[CloudBackup] Scheduled upload failed to queue', { error });
         // The upload never started, so the window it consumed was never earned.
@@ -161,6 +178,7 @@ export function resetCloudBackupSchedule(): void {
   if (pendingTimer) clearTimeout(pendingTimer);
   pendingTimer = null;
   pendingState = null;
+  pendingSlot = undefined;
   lastUploadStartedAt = 0;
 }
 
@@ -267,7 +285,6 @@ export async function fetchCloudRestoreCandidate(options: {
   try {
     const remoteRaw = await getCloudSyncService().downloadState(options.localState, {
       slot: options.slot,
-      detectConflicts: false,
     });
     if (!remoteRaw) {
       return { status: 'empty', message: 'No cloud backup was found for this slot.' };
@@ -342,7 +359,7 @@ export async function probeCloudSlot(
 ): Promise<{ newer: boolean; remoteWeeks: number; remoteLifeStartWeek?: number } | null> {
   if (!isCloudBackupEnabled()) return null;
   try {
-    const remote = await getCloudSyncService().downloadState(undefined, { slot, detectConflicts: false });
+    const remote = await getCloudSyncService().downloadState(undefined, { slot });
     if (!remote) return null;
     const remoteWeeks = typeof remote.weeksLived === 'number' ? remote.weeksLived : 0;
     // Returned for DISPLAY only: `weeksLived` is seeded from the starting age,

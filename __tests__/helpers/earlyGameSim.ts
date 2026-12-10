@@ -18,7 +18,7 @@
  */
 import React from 'react';
 import { GameProvider } from '@/contexts/game/GameProvider';
-import { useGameState, useGameActions, useItemActions, useJobActions, useMoneyActions } from '@/contexts/game';
+import { useGameState, useGameActions, useItemActions, useJobActions, useMoneyActions, useSocialActions } from '@/contexts/game';
 import { UIUXProvider } from '@/contexts/UIUXContext';
 import type { GameState } from '@/contexts/game/types';
 import { buildNewGameState } from '@/src/features/onboarding/gameStateBuilder';
@@ -61,7 +61,14 @@ import { unlockTier } from '@/lib/progress/featureUnlocks';
 import { swipeOnProfile, promoteMatchToFriend, promoteMatchToRelationship, playConversationOption, getSparkConversationView } from '@/contexts/game/actions/SparkActions';
 import { DATING_PROFILES } from '@/lib/dating/datingProfiles';
 import { recordInteraction, raiseRelationship, meetSomeone } from '@/contexts/game/actions/ContactsActions';
-import { goOnDate as goOnDateAction, giveGift as giveGiftAction, proposeMarriage as proposeMarriageAction, type DateType } from '@/contexts/game/actions/DatingActions';
+import {
+  goOnDate as goOnDateAction,
+  giveGift as giveGiftAction,
+  proposeMarriage as proposeMarriageAction,
+  planWedding as planWeddingAction,
+  type DateType,
+} from '@/contexts/game/actions/DatingActions';
+import { familyPlanningBlock } from '@/lib/dating/familyPlanning';
 import { updateStats as updateStatsModule } from '@/contexts/game/actions/StatsActions';
 import { strongRelationshipCount } from '@/lib/goals/playstyle';
 import type { SparkConversationOptionId, SparkDateVenueId } from '@/lib/spark/conversation';
@@ -139,6 +146,24 @@ export interface SimActions {
   propose: (partnerId: string, ringId: string) => Promise<SimActionResult | undefined>;
   /** Take the tier-1 introduction the Contacts app is offering this week. */
   meet: () => Promise<SimActionResult | undefined>;
+  // ── Life-milestone actions (swarm pass 2, E7) ─────────────────────────
+  /** Contacts / Family tab "Move in together" (`GameActions.moveInTogether`). */
+  moveIn: (partnerId: string) => Promise<SimActionResult | undefined>;
+  /**
+   * The wedding planner's confirm (`DatingActions.planWedding`) with the
+   * arguments `WeddingPlanningModal` passes: 4 weeks out, add-ons as chosen.
+   * The weekly tick's `applyScheduledWedding` then holds the ceremony.
+   */
+  planWedding: (partnerId: string, venueId: string, guestCount: number) => Promise<SimActionResult | undefined>;
+  /**
+   * Family tab "Try for a baby" (`SocialActions.haveChild`). The action reports
+   * a refusal with an alert and returns nothing, so the result is read off the
+   * state: success means the partner is now expecting, and a refusal carries
+   * the reason the production gate (`familyPlanningBlock`) gives.
+   */
+  tryForChild: (partnerId: string) => Promise<SimActionResult | undefined>;
+  /** Work tab "Ask for a raise" (`JobActions.requestRaise`). */
+  requestRaise: (careerId: string) => Promise<(SimActionResult & { approved?: boolean }) | undefined>;
 }
 
 /** Where a persona's cash went this week, by the tab it was spent on. */
@@ -259,6 +284,12 @@ export interface SimSpec {
    * tick.
    */
   seedMathRandom?: boolean;
+  /**
+   * Stop the run early once this holds after a tick. For gates that pin "X is
+   * reached by week N": the life past X measures nothing they assert, and the
+   * weeks they skip are suite time.
+   */
+  stopWhen?: (state: GameState) => boolean;
 }
 
 /** mulberry32 — small, fast, good enough to make a run reproducible. */
@@ -301,7 +332,9 @@ type Probe = {
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   nextWeek: () => Promise<void> | void;
   resolveEvent: (eventId: string, choiceId: string) => void;
+  moveInTogether: (partnerId: string) => { success: boolean; message: string } | void;
   job: ReturnType<typeof useJobActions>;
+  social: ReturnType<typeof useSocialActions>;
   item: ReturnType<typeof useItemActions>;
   money: ReturnType<typeof useMoneyActions>;
 };
@@ -314,12 +347,15 @@ function ProbeComponent() {
   const job = useJobActions();
   const item = useItemActions();
   const money = useMoneyActions();
+  const social = useSocialActions();
   captured = {
     state: gameState,
     setGameState,
     nextWeek: actions.nextWeek as () => Promise<void> | void,
     resolveEvent: actions.resolveEvent as (eventId: string, choiceId: string) => void,
+    moveInTogether: actions.moveInTogether,
     job,
+    social,
     item,
     money,
   };
@@ -652,6 +688,23 @@ export async function runPersona(spec: SimSpec): Promise<SimResult> {
           }),
         ),
       meet: () => spend('other', () => meetSomeone(captured!.state, captured!.setGameState)),
+      // ── Life-milestone actions (swarm pass 2, E7) ────────────────────
+      moveIn: (partnerId) =>
+        wrap(() => captured!.moveInTogether(partnerId) ?? undefined),
+      planWedding: (partnerId, venueId, guestCount) =>
+        spend('other', () =>
+          planWeddingAction(captured!.state, captured!.setGameState, partnerId, venueId, guestCount, 4, {}),
+        ),
+      tryForChild: async (partnerId) => {
+        const before = captured!.state;
+        const blocked = familyPlanningBlock(before, partnerId);
+        await spend('other', () => captured!.social.haveChild(partnerId));
+        const expecting = (captured!.state.relationships ?? []).some(
+          (r) => r?.id === partnerId && r.isPregnant && !before.relationships.find((b) => b.id === partnerId)?.isPregnant,
+        );
+        return expecting ? { success: true } : { success: false, message: blocked ?? 'refused' };
+      },
+      requestRaise: (careerId) => wrap(() => captured!.job.requestRaise(careerId)),
     };
     // Journal ids already folded into a row, so each week reports only its own
     // relationship news rather than the running total.
@@ -716,6 +769,7 @@ export async function runPersona(spec: SimSpec): Promise<SimResult> {
         deathReason = s.deathReason ?? null;
         break;
       }
+      if (spec.stopWhen?.(s)) break;
     }
 
     return {

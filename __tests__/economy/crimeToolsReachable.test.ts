@@ -83,7 +83,7 @@ describe('the buy path is atomic now that it has a caller', () => {
   const source = readCode('contexts/game/ItemActionsContext.tsx');
   const body = source.slice(
     source.indexOf('const buyDarkWebItem'),
-    source.indexOf('const buyHack')
+    source.indexOf('const buyFood')
   );
 
   it('isolated the right function (guards the assertions below)', () => {

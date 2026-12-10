@@ -23,7 +23,7 @@ const STATEMENT = read('components/banking/TaxStatement.tsx');
 
 describe('taxDueThisYear finally has a writer', () => {
   it('the week loop accrues into it', () => {
-    expect(TICK).toMatch(/taxDueThisYear: accrueYearlyTax\(/);
+    expect(TICK).toMatch(/taxDueThisYear: (?:guardTick\('\w+', \(\) => )?accrueYearlyTax\(/);
   });
 
   it('the accrued figure covers every stream, not just the weekly withholding', () => {

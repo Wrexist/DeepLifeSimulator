@@ -193,8 +193,13 @@ describe('F6 - the Help describes the dark web that shipped', () => {
       .map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
   };
 
-  it('the hack actions still have no UI caller (the surviving premise)', () => {
+  it('the callerless hack actions are gone, not just unwired (ECON-7b)', () => {
+    // `performHack` paid cash with a raw add outside `applyMoneyDelta`. With no
+    // caller it was one wiring away from an unaccounted income path, so the
+    // context copies were deleted. Nothing may define or call them again.
     expect(uiCallersOf(/\b(performHack|buyHack)\s*\(/)).toEqual([]);
+    const ctx = fs.readFileSync(path.join(ROOT, 'contexts/game/ItemActionsContext.tsx'), 'utf8');
+    expect(ctx).not.toMatch(/\b(performHack|buyHack)\b/);
   });
 
   it('but buyDarkWebItem DOES - the gear store is wired', () => {

@@ -37,6 +37,25 @@ import { cardStyle } from '@/components/ui/Card';
 import { scale, fontScale } from '@/utils/scaling';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 
+/**
+ * VIS2-14: "unlocked" means CLAIMED, the same definition Profile uses
+ * (`app/(tabs)/progression.tsx`, `liveAchievements.filter(a => a.claimed)`).
+ * This card used to also count complete-but-unclaimed ones, so Home said
+ * "2 of 159" while Profile said "0/159". Ready-to-claim ones are counted
+ * separately and shown on the chip.
+ */
+export function summariseAchievements<A extends { claimed: boolean; progress?: number }>(achievements: readonly A[]) {
+  const total = achievements.length;
+  const completed = achievements.filter(a => a.claimed).length;
+  const claimable = achievements.filter(a => (a.progress ?? 0) >= 0.9999 && !a.claimed);
+  const ongoing = achievements
+    .filter(a => !a.claimed && (a.progress ?? 0) < 0.9999)
+    .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
+  // Claimable first (actionable), then closest-to-done. Cap at 3.
+  const highlights = [...claimable, ...ongoing].slice(0, 3);
+  return { total, completed, claimableCount: claimable.length, highlights };
+}
+
 interface AchievementsSummaryCardProps {
   onViewAll: () => void;
 }
@@ -44,17 +63,10 @@ interface AchievementsSummaryCardProps {
 export default function AchievementsSummaryCard({ onViewAll }: AchievementsSummaryCardProps) {
   const { achievements } = useAchievements();
 
-  const { total, completed, claimableCount, highlights } = useMemo(() => {
-    const total = achievements.length;
-    const completed = achievements.filter(a => a.claimed || (a.progress ?? 0) >= 1).length;
-    const claimable = achievements.filter(a => (a.progress ?? 0) >= 0.9999 && !a.claimed);
-    const ongoing = achievements
-      .filter(a => !a.claimed && (a.progress ?? 0) < 0.9999)
-      .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
-    // Claimable first (actionable), then closest-to-done. Cap at 3.
-    const highlights = [...claimable, ...ongoing].slice(0, 3);
-    return { total, completed, claimableCount: claimable.length, highlights };
-  }, [achievements]);
+  const { total, completed, claimableCount, highlights } = useMemo(
+    () => summariseAchievements(achievements),
+    [achievements],
+  );
 
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 

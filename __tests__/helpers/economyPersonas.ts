@@ -317,6 +317,26 @@ export function makeOptimizer(): SimPolicy {
   };
 }
 
+/**
+ * 10. STREET HUSTLER - the average worker who also works the street's illegal
+ * end: "Find Lost Items" (`steal_from_cars`, the one illegal street job with no
+ * gear to buy) twice a week with spare energy, banking the takings. The persona
+ * that reaches the illegal-pay and arrest seams the Gambler, Risk-Averse,
+ * Hustler and Optimist Mindsets turn (swarm pass 2, BAL-12): no other persona
+ * ever commits a crime, so for every one of them those rows read as `none`.
+ * A refusal (jailed, too tired) ends the week's attempts.
+ */
+export const streetHustler: SimPolicy = async (ctx) => {
+  await baseline(ctx);
+  await eatIfHungry(ctx, 30);
+  for (let i = 0; i < 2; i++) {
+    if (ctx.state().stats.energy < 40) break;
+    const r = await ctx.actions.performStreetJob('steal_from_cars');
+    if (!r?.success) break;
+    ctx.note('street: lost items');
+  }
+};
+
 /** 9. TEXT-SKIPPER - takes the first job, taps Next Week, reads nothing. */
 export const textSkipper: SimPolicy = async (ctx) => {
   await takeFirstJob(ctx);
@@ -337,4 +357,5 @@ export const ECONOMY_PERSONAS: Record<string, EconomyPersonaSpec> = {
   'RISK-TAKER': { make: makeRiskTaker, scenarioId: 'food_courier' },
   OPTIMIZER: { make: makeOptimizer, scenarioId: 'food_courier' },
   'TEXT-SKIPPER': { make: () => textSkipper, scenarioId: 'food_courier' },
+  'STREET HUSTLER': { make: () => streetHustler, scenarioId: 'food_courier' },
 };

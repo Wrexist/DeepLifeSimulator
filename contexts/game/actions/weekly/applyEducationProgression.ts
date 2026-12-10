@@ -81,6 +81,15 @@ export interface EducationProgressionInput {
    * the old week-only stream.
    */
   life?: { lineageId?: string; generationNumber?: number };
+  /**
+   * True while the character is in jail at the start of this week. A program
+   * with weeks left is frozen (no weeks counted, no exam, no study group, no
+   * campus event): there is no coursework from a cell (EDGE-5). The student
+   * loan is still charged, like every other bill a prisoner keeps paying. A
+   * program already at 0 weeks still finalizes; that work was done before.
+   * Omitted means not jailed.
+   */
+  jailed?: boolean;
 }
 
 export interface EducationProgressionResult {
@@ -189,6 +198,17 @@ export function applyEducationProgression(
     // enrolled-class stat bonuses, and the "🎓 Completed!" toast) instead of
     // stranding at 100% / 0w / "IN PROGRESS". Study leaves `completed` false
     // precisely so the tick does this once, in one place.
+    if (input.jailed && needsEducationProgressionTick(edu) && edu.weeksRemaining > 0) {
+      if (edu.studentLoan && edu.studentLoan.remaining > 0) {
+        const payment = Math.min(edu.studentLoan.weeklyPayment, edu.studentLoan.remaining);
+        chargeOrDefer(ctx, payment);
+        return {
+          ...edu,
+          studentLoan: { ...edu.studentLoan, remaining: Math.max(0, edu.studentLoan.remaining - payment) },
+        };
+      }
+      return edu;
+    }
     if (needsEducationProgressionTick(edu)) {
       const newWeeksRemaining = Math.max(0, edu.weeksRemaining - educationDecrement);
       const isCompleted = newWeeksRemaining === 0;

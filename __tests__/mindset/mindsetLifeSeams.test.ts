@@ -35,12 +35,11 @@ import { useGameState, useGameActions } from '@/contexts/game';
 import { UIUXProvider } from '@/contexts/UIUXContext';
 import type { GameState, RealEstate, Relationship } from '@/contexts/game/types';
 import type { MindsetId } from '@/lib/mindset/config';
-import { mindsetEffects, weeksWithoutTrip, NEUTRAL_MINDSET_EFFECTS } from '@/lib/mindset/effects';
+import { describeMindsetEffects, mindsetEffects, weeksWithoutTrip, NEUTRAL_MINDSET_EFFECTS } from '@/lib/mindset/effects';
 import type { WeekContext } from '@/contexts/game/actions/weekly/weekContext';
 import { careerPayMultiplier } from '@/lib/careers/weeklySalary';
 import { applyCareerProgress } from '@/contexts/game/actions/weekly/applyCareerProgress';
 import { projectWeeklyVitalDrift, projectedDecayRate } from '@/lib/economy/vitalDrift';
-import { scaledHappinessGain } from '@/lib/economy/happinessGain';
 import { recordInteraction } from '@/contexts/game/actions/ContactsActions';
 import { DATE_CONFIGS, goOnDate } from '@/contexts/game/actions/DatingActions';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
@@ -150,10 +149,21 @@ describe("Home's vitals projection applies the same decay factors as the tick", 
   });
 });
 
-describe('Optimist: happiness gains are 15% bigger, before the diminishing curve', () => {
-  it('scales a gain and leaves a loss alone', () => {
-    expect(scaledHappinessGain(40, 10, 1.15)).toBeCloseTo(scaledHappinessGain(40, 10) * 1.15, 10);
-    expect(scaledHappinessGain(40, -10, 1.15)).toBe(-10);
+describe('Optimist: happiness wears down 15% slower (BAL-11)', () => {
+  const decay = (st: GameState) => projectWeeklyVitalDrift(st).causes.find((c) => c.id === 'decay')!;
+
+  it('resolves to a 0.85 decay factor and nothing on health', () => {
+    expect(mindsetEffects(life('optimist'))).toMatchObject({ happinessDecay: 0.85, healthDecay: 1 });
+  });
+
+  it('the card promises exactly that, generated from the table', () => {
+    expect(describeMindsetEffects('optimist')).toEqual(['Happiness wears down 15% slower', 'Street jobs succeed 5% less often']);
+  });
+
+  it("Home's projection shows the slower decay, and the same health", () => {
+    const rate = projectedDecayRate(life(null));
+    expect(decay(life('optimist')).happiness).toBe(-Math.round(rate * 0.8 * 0.85));
+    expect(decay(life('optimist')).health).toBe(decay(life(null)).health);
   });
 });
 
@@ -425,16 +435,12 @@ describe('on the real weekly tick', () => {
     expect(traveled.stats.happiness).toBeCloseTo(plain.stats.happiness, 6);
   });
 
-  it("an Optimist's good week counts for more", () => {
-    // A low start and the five happiest luxury items, so the week nets a GAIN.
-    const joyful = LUXURY_CATALOG.slice().sort((a, b) => b.happiness - a.happiness).slice(0, 5).map((i) => i.id);
-    const setup: Partial<GameState> = {
-      stats: { ...createTestGameState().stats, money: 50_000_000, health: 60, happiness: 20, energy: 50, fitness: 50 },
-      luxuryItems: joyful,
-    };
-    const plain = oneWeek(null, setup);
-    const optimist = oneWeek('optimist', setup);
-    expect(plain.stats.happiness).toBeGreaterThan(20);
+  it('an Optimist loses less happiness in an ORDINARY week, and the same health (BAL-11)', () => {
+    // No setup: a plain week nets a LOSS. The old effect ("gains +15%") only
+    // scaled a net-positive week, so it measured identical to no Mindset here.
+    const plain = oneWeek(null);
+    const optimist = oneWeek('optimist');
     expect(optimist.stats.happiness).toBeGreaterThan(plain.stats.happiness);
+    expect(optimist.stats.health).toBeCloseTo(plain.stats.health, 6);
   });
 });

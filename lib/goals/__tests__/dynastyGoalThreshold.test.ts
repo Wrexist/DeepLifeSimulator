@@ -10,6 +10,8 @@ import { GOAL_CATALOGUE } from '../catalogue';
 import { getPrestigeThreshold, isPrestigeAvailable } from '@/lib/prestige/prestigeTypes';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 import type { GameState } from '@/contexts/game/types';
+import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 
 const dynasty = GOAL_CATALOGUE.find((g) => g.id === 'dream_dynasty')!;
 
@@ -40,5 +42,28 @@ describe('dream_dynasty target', () => {
     const shortMeasure = dynasty.measure(short);
     expect(isPrestigeAvailable(short)).toBe(false);
     expect(shortMeasure.current).toBeLessThan(shortMeasure.target);
+  });
+});
+
+describe('dream_dynasty eligibility (Codex review, PR #288)', () => {
+  it('stays hidden while only an inherited family business clears $1M', () => {
+    const base = createTestGameState();
+    const heir = createTestGameState({
+      generationNumber: 2,
+      stats: { ...base.stats, money: 1_000 },
+      bankSavings: 0,
+      loans: [],
+      realEstate: [],
+      companies: [{ id: 'fam_shop', name: 'Family Shop', weeklyIncome: 100_000 } as never],
+      familyBusinesses: [{ companyId: 'fam_shop', foundedGeneration: 1, generationsHeld: 1, brandValue: 0, reputation: 50 }],
+    });
+    // The trap: the raw figure is in range, the prestige figure is not.
+    expect(netWorth(heir)).toBeGreaterThanOrEqual(1_000_000);
+    expect(prestigeNetWorth(heir)).toBeLessThan(1_000_000);
+    expect(dynasty.isEligible(heir)).toBe(false);
+  });
+
+  it('shows once the life itself is in range', () => {
+    expect(dynasty.isEligible(atLevel(0, 1_500_000))).toBe(true);
   });
 });

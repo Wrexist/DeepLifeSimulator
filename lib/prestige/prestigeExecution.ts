@@ -36,6 +36,10 @@ import { computeInheritance, estateValue, isCarriedFamilyBusinessLoan } from '@/
 import { appendLifeRecord, buildLifeRecord } from '@/lib/legacy/lifeRecord';
 import { createDefaultCompanyOverlay } from '@/lib/business/hustleLogic';
 import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
+import { weeksSinceLifeStart } from '@/utils/weekCounters';
+import { prestigeNetWorth } from './prestigeNetWorth';
+import { buildHeirChildren, findHeirCoParent } from './heirKin';
+import { applyGeneticStartingStats, geneticTraitsOf, rollChildGenes } from '@/lib/legacy/genetics';
 
 
 /**
@@ -77,6 +81,10 @@ export function executePrestige(
   childId?: string
 ): GameState {
   const currentNetWorth = netWorth(gameState);
+  // LATE-1: the gate and the points read what THIS life is worth, without the
+  // family businesses it inherited - otherwise a carried business re-qualified
+  // every new life at week 0 and prestige could be chained for free.
+  const earnedNetWorth = prestigeNetWorth(gameState);
   const prestigeData = gameState.prestige || defaultPrestigeData;
 
   // Model-layer gate (M-4): the net-worth requirement was enforced ONLY in
@@ -84,7 +92,7 @@ export function executePrestige(
   // point (or a modified client) could prestige at $0 net worth and still mint
   // prestige points and first-prestige gems. Re-validate here, matching the
   // modal which gates both the reset and child paths.
-  if (currentNetWorth < getPrestigeThreshold(prestigeData.prestigeLevel)) {
+  if (earnedNetWorth < getPrestigeThreshold(prestigeData.prestigeLevel)) {
     return gameState; // below threshold — no-op
   }
 
@@ -96,7 +104,7 @@ export function executePrestige(
   // Calculate prestige points earned
   const pointsBreakdown = calculatePrestigePoints(
     gameState,
-    currentNetWorth,
+    earnedNetWorth,
     prestigeData,
     chosenPath
   );
@@ -113,7 +121,10 @@ export function executePrestige(
     prestigeNumber: prestigeData.totalPrestiges + 1,
     netWorthAtPrestige: currentNetWorth,
     ageAtPrestige: Math.floor(gameState.date?.age || 18),
-    weeksLived: gameState.weeksLived || 0,
+    // Weeks played in THIS life (LATE-8), the same figure as the life record's
+    // `weeksLivedAtEnd` - not the absolute counter, which an heir or a late
+    // start seeds from their starting age.
+    weeksLived: weeksSinceLifeStart(gameState.weeksLived, gameState.lifeStartWeek),
     prestigePointsEarned: pointsBreakdown.total,
     timestamp: Date.now(),
     chosenPath,
@@ -594,12 +605,14 @@ const HEIR_FAMILY_MAX_AGE = 100;
  * the drop said they were kept, and Chapter 2's "call your mother", Contacts
  * and the support wire all started from nothing.
  *
- * - The deceased's surviving spouse becomes the heir's `parent`.
+ * - The heir's other parent becomes their `parent`: the spouse or partner
+ *   the heir was born to (`findHeirCoParent`, LATE-6 / SOC-6b), not simply
+ *   whoever the deceased was married to at the end.
  * - The other children become `friend` records (there is no sibling type, and
  *   adding one would be a schema change). Minors are skipped: a `friend` can
  *   be asked for money and invited out, which is wrong for a child, and
  *   inventing a coming-of-age for them is state nobody chose.
- * - With no surviving spouse, the seeded parent from `initialGameState` that
+ * - With no surviving co-parent, the seeded parent from `initialGameState` that
  *   is NOT the deceased's gender stands in, so the dead parent is not
  *   resurrected as "Mom"/"Dad".
  *
@@ -619,23 +632,22 @@ export function buildHeirFamily(
   const validAge = (age: unknown): age is number => typeof age === 'number' && Number.isFinite(age) && age >= 0;
   const family: Relationship[] = [];
 
-  const spouse = oldState.family?.spouse
-    ?? (oldState.relationships || []).find((r) => r?.type === 'spouse');
-  const spouseAge = spouse && validAge(spouse.age) ? Math.floor(spouse.age) + years : undefined;
-  const spouseSurvives =
-    !!spouse && typeof spouse.name === 'string' && spouse.name.length > 0 &&
-    spouseAge !== undefined && spouseAge <= HEIR_FAMILY_MAX_AGE;
+  const coParent = findHeirCoParent(oldState, heir);
+  const coParentAge = coParent && validAge(coParent.age) ? Math.floor(coParent.age) + years : undefined;
+  const coParentSurvives =
+    !!coParent && typeof coParent.name === 'string' && coParent.name.length > 0 &&
+    coParentAge !== undefined && coParentAge <= HEIR_FAMILY_MAX_AGE;
 
-  if (spouse && spouseSurvives) {
+  if (coParent && coParentSurvives) {
     family.push({
-      id: `heir-g${gen}-parent-${spouse.id}`,
-      name: spouse.name,
+      id: `heir-g${gen}-parent-${coParent.id}`,
+      name: coParent.name,
       type: 'parent',
       relationshipScore: HEIR_FAMILY_BOND,
-      personality: spouse.personality || 'caring',
-      gender: spouse.gender === 'female' ? 'female' : 'male',
-      age: spouseAge,
-      ...(spouse.profilePicture ? { profilePicture: spouse.profilePicture } : {}),
+      personality: coParent.personality || 'caring',
+      gender: coParent.gender === 'female' ? 'female' : 'male',
+      age: coParentAge,
+      ...(coParent.profilePicture ? { profilePicture: coParent.profilePicture } : {}),
     });
   } else {
     const deceasedGender = oldState.userProfile?.gender || oldState.userProfile?.sex;
@@ -730,6 +742,15 @@ function createChildGameState(
     // Fallback to reset if no child found
     return createResetGameState(oldState, prestigeData);
   }
+
+  // SOC-5: the heir's genes - stamped at birth or on the first aging pass, or
+  // rolled here from the same inputs for a child the tick never reached. They
+  // become the new life's `activeTraits`, scale its starting stats below, and
+  // are carried on the heir's record so the heir's own children inherit them.
+  const heirGenes = Array.isArray(selectedChild.geneticTraits)
+    ? geneticTraitsOf(selectedChild.geneticTraits)
+    : rollChildGenes(oldState, String(selectedChild.id));
+  selectedChild = { ...selectedChild, geneticTraits: heirGenes };
 
   // SOC-10: the heir's age when the parent's life ENDED, captured before the
   // simulation below ages them to 18. Reading it afterwards made every minor
@@ -913,7 +934,8 @@ function createChildGameState(
     parents: [prestigedCharacterId], // Link to parent
     children: [],
     spouse: undefined,
-    traits: selectedChild.geneticTraits || oldState.activeTraits || [],
+    // The heir's own genes - never the parent's scenario traits (`fit`, `tough`).
+    traits: [...heirGenes],
     finalStats: undefined, // Will be set when this child dies/prestiges
     occupation: selectedChild.careerPath || (selectedChild.educationLevel === 'university' ? 'Student' : 'Unknown'),
     netWorth: selectedChild.savings || 0,
@@ -1002,8 +1024,14 @@ function createChildGameState(
   // This gives 10% of net worth (with bonuses for educated children)
   const childInheritance = calculateChildInheritance(parentNetWorth, selectedChild);
   
-  // Add child's personal savings to inheritance
-  const totalInheritance = childInheritance + (selectedChild.savings || 0);
+  // Add child's personal savings to inheritance.
+  // EDGE-3: never below zero. An insolvent estate (debts over assets) made
+  // `childInheritance` negative, and the heir opened the new life with negative
+  // cash - breaking the `stats.money >= 0` invariant the arrears system is
+  // built on. The loans themselves stay behind with the estate (the new life
+  // starts with none but the family-business ones), so the heir inherits $0,
+  // not the debt.
+  const totalInheritance = Math.max(0, childInheritance) + Math.max(0, selectedChild.savings || 0);
   
   // Use inheritance summary's legacy bonuses (includes heirloom bonuses)
   newState.legacyBonuses = inheritanceSummary.legacyBonuses;
@@ -1034,12 +1062,24 @@ function createChildGameState(
   // This ensures the child receives the calculated inheritance
   newState.stats.money = totalInheritance;
 
-  // The heir has no spouse or children of their own yet; the family tree keeps
-  // the lineage.
+  // The heir starts unmarried (the deceased's partner is not theirs), but keeps
+  // any children they already had (LATE-5): births recorded during the parent's
+  // life as `grandchildren` on the heir's record become the heir's own.
+  const heirChildren = buildHeirChildren(
+    oldState,
+    selectedChild,
+    newYear - currentYear,
+    newState.weeksLived,
+    newState.generationNumber,
+  );
   newState.family = {
     spouse: undefined,
-    children: [],
+    children: heirChildren.children,
   };
+  // SOC-5: the genes the heir was born with. A fresh life's `activeTraits` is
+  // empty (`freshInitialState`), so this holds genetic ids only; scenario
+  // traits are a founder's, picked at onboarding.
+  newState.activeTraits = [...heirGenes];
 
   // The deceased's own relationship RECORDS (spouse/partner/friend/parent/ex)
   // must NOT carry over - otherwise the heir starts already dating the
@@ -1054,6 +1094,7 @@ function createChildGameState(
       r => !DROP_FOR_HEIR.has(r.type) && r.id !== selectedChild.id
     ),
     ...buildHeirFamily(oldState, selectedChild, newYear - currentYear, childAge),
+    ...heirChildren.relationships,
   ];
   // Born into, not met: none of them came through a relationship door, so they
   // are kept OUT of the met-record (v58). Absent would seed it from the list
@@ -1087,7 +1128,9 @@ function createChildGameState(
 
   // BUG FIX: Use calculateChildStats for proper stat calculation with percentages
   // This ensures stats are calculated properly and can be displayed with %
-  const childStats = calculateChildStats(selectedChild, oldState, prestigeData);
+  // SOC-5: genes scale the rolled stats (clamped 0-100) BEFORE the Dynasty
+  // Tree head start and any Trial, so a Trial's ceiling still lands last.
+  const childStats = applyGeneticStartingStats(calculateChildStats(selectedChild, oldState, prestigeData), heirGenes);
   
   // Apply calculated child stats (includes parent influence, age bonus, prestige bonus)
   newState.stats = {

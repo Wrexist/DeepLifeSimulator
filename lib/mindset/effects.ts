@@ -84,8 +84,6 @@ export interface MindsetLifeEffect {
   healthDecay?: number;
   /** Natural HAPPINESS decay each week (tick + Home's vitals projection). */
   happinessDecay?: number;
-  /** The week's net happiness GAIN, before the diminishing curve. */
-  happinessGain?: number;
   /** Bond gained from calls, hangouts and dates. */
   bondGain?: number;
   /** Price of hangouts, dates and gifts. */
@@ -127,7 +125,17 @@ export const MINDSET_EFFECTS: Readonly<Record<MindsetId, MindsetEffectRow>> = {
   frugal: { life: { marketPrice: 0.9, luxuryHappiness: 0.75 }, street: {} },
   workaholic: { life: { careerPay: 1.1, healthDecay: 1.2 }, street: {} },
   socialite: { life: { bondGain: 1.25, socialCost: 1.25 }, street: {} },
-  optimist: { life: { happinessGain: 1.15 }, street: { success: -5 } },
+  // Optimist's upside is SLOWER HAPPINESS DECAY, not bigger gains (BAL-11,
+  // 2026-12-09). It used to be `happinessGain: 1.15`, which the tick could
+  // only apply to the week's NET movement after decay, and only when that net
+  // was positive. An ordinary early life (entry wage, job toll) nets negative
+  // almost every week, so the sim measured the Optimist IDENTICAL to no
+  // Mindset to the decimal, while every gain a player actually causes
+  // (activities, food, events, dates) goes through ~15 other callers of the
+  // curve. Decay is one seam that runs every week of every life (the tick and
+  // Home's projection both read `happinessDecay`), so the card's promise now
+  // reaches every life. Mirror of the Perfectionist's 1.2 downside.
+  optimist: { life: { happinessDecay: 0.85 }, street: { success: -5 } },
   perfectionist: { life: { careerProgress: 1.15, happinessDecay: 1.2 }, street: {} },
   adventurous: {
     life: { travelCost: 0.85, travelHappiness: 1.25, restlessAfterWeeks: 26, restlessHappinessDecay: 1.25 },
@@ -175,7 +183,6 @@ export interface ResolvedMindsetEffects {
   careerProgress: number;
   healthDecay: number;
   happinessDecay: number;
-  happinessGain: number;
   bondGain: number;
   socialCost: number;
   neglectBondLoss: number;
@@ -195,7 +202,6 @@ export const NEUTRAL_MINDSET_EFFECTS: Readonly<ResolvedMindsetEffects> = Object.
   careerProgress: 1,
   healthDecay: 1,
   happinessDecay: 1,
-  happinessGain: 1,
   bondGain: 1,
   socialCost: 1,
   neglectBondLoss: 1,
@@ -251,7 +257,7 @@ export function mindsetEffects(state: MindsetState | null | undefined): Resolved
 
   const out: ResolvedMindsetEffects = { ...NEUTRAL_MINDSET_EFFECTS };
   const keys: (keyof Omit<ResolvedMindsetEffects, 'restless'>)[] = [
-    'careerPay', 'careerProgress', 'healthDecay', 'happinessDecay', 'happinessGain', 'bondGain',
+    'careerPay', 'careerProgress', 'healthDecay', 'happinessDecay', 'bondGain',
     'socialCost', 'neglectBondLoss', 'travelCost', 'travelHappiness', 'marketPrice', 'luxuryHappiness',
     'dividends', 'rent', 'propertyPrice',
   ];
@@ -320,7 +326,6 @@ export function mindsetEffectLines(id: MindsetId): MindsetEffectLine[] {
   mult(L.careerPay, true, (up, p) => `Career pay ${up ? '+' : '-'}${p}%`);
   mult(L.careerProgress, true, (up, p) => `Promotions come ${p}% ${moreLess(up, 'faster', 'slower')}`);
   mult(L.bondGain, true, (up, p) => `Calls, hangouts and dates build ${p}% ${moreLess(up, 'more', 'less')} bond`);
-  mult(L.happinessGain, true, (up, p) => `Happiness gains are ${p}% ${moreLess(up, 'bigger', 'smaller')}`);
   mult(L.travelCost, false, (up, p) => `Trips cost ${p}% ${moreLess(up, 'more', 'less')}`);
   mult(L.travelHappiness, true, (up, p) => `Trips give ${p}% ${moreLess(up, 'more', 'less')} happiness`);
   mult(L.marketPrice, false, (up, p) => `Market items and food cost ${p}% ${moreLess(up, 'more', 'less')}`);

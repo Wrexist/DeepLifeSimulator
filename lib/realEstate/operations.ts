@@ -22,6 +22,7 @@ import {
   TenantSnapshot,
 } from './tenancy';
 import { CYCLE_PARAMS, NeighborhoodCycle, nextCycle, sampleCycleDuration } from './market';
+import { unownedPropertyRecord } from './unownedProperty';
 
 const safe = (n: number | undefined, fb = 0): number =>
   typeof n === 'number' && isFinite(n) ? n : fb;
@@ -195,23 +196,10 @@ export function sellProperty(
   const p = properties[idx];
   const { proceeds, mortgagePayoff, capitalGain: gain, residualDebt } = quotePropertySale(p, mortgageRemaining);
   const next = [...properties];
-  next[idx] = {
-    ...p,
-    owned: false,
-    status: 'vacant',
-    currentResidence: false,
-    mortgageId: undefined,
-    tenant: undefined,
-    rentMode: undefined,
-    launderingFront: false,
-    // The improvements go with the house (exploit sweep, 2026-10-19). Left on
-    // the unowned record, a re-buy at list price merged them back in for free:
-    // rooms, decor and upgrade tier, every time.
-    interior: [],
-    upgradeLevel: 0,
-    rooms: undefined,
-    totalHappinessBonus: undefined,
-  };
+  // The improvements, tenant, rent mode, laundering front and mortgage link go
+  // with the house (exploit sweep, 2026-10-19). One shared reset, so the
+  // divorce forced sale and this sale cannot drift apart (EDGE-2).
+  next[idx] = unownedPropertyRecord(p);
   return {
     properties: next,
     saleProceeds: proceeds,

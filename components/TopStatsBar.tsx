@@ -58,12 +58,28 @@ import { usePerformanceMonitor } from '@/utils/performanceOptimization';
 import { getProgressAccessibilityProps, ACCESSIBILITY_HINTS } from '@/utils/accessibility';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
-import { actionColors } from '@/lib/config/theme';
+import { actionColors, colors as themeColors } from '@/lib/config/theme';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
 // longer sit permanently mounted with visible={false} (which kept their trees
 // built on every TopStatsBar render).
 // HUD quick-action pills draw ~24pt tall (xs padding around a 16pt icon).
 const QUICK_ACTION_SLOP = hitSlopToMinTarget(scale(24)).top;
+
+/**
+ * Places the long-press hint dot on the vital ring's lower-right edge (the
+ * disease badge owns the upper-right). A dark rim keeps it readable over the
+ * ring stroke. Local because TopStatsBarStyles holds the dot's base look.
+ */
+const VITAL_MORE_HINT_ON_RING = {
+ position: 'absolute' as const,
+ right: -scale(1),
+ bottom: -scale(1),
+ width: scale(7),
+ height: scale(7),
+ borderRadius: scale(3.5),
+ borderWidth: 1,
+ borderColor: themeColors.dark.surfaceInset,
+};
 // VIS-5: the gem '+' used to take a 44pt-wide LAYOUT box for a 16pt badge, and
 // the wallet chip beside it paid for that width - cash clipped to "$4,7…" as
 // soon as the gem count reached two digits. The box is now drawn narrow and the
@@ -626,6 +642,19 @@ function TopStatsBarComponent() {
  <AlertTriangle size={scale(9)} color="#FFFFFF" />
  </TouchableOpacity>
  )}
+ {/* Visible long-press affordance. The quick actions (Rest / Eat /
+ Exercise / Socialize) are the fastest way to fix a low vital - the
+ exact thing the contextual tips nag about - but the only place the
+ gesture was ever announced was `accessibilityHint`, i.e. VoiceOver
+ users were told and sighted users were not. Tap opens the breakdown
+ modal, so that is what everyone discovered instead. This dot is the
+ smallest honest hint that there is more here; it hides while the
+ row is open so it never reads as a state indicator. It sits on the
+ ring's lower-right edge, not after the number: inline it read as a
+ decimal point ("100·", VIS2-31). */}
+ {quickActions && showQuickActions !== key && (
+ <View testID={`vital-more-hint-${key}`} style={[styles.vitalRingMoreDot, VITAL_MORE_HINT_ON_RING]} />
+ )}
  </View>
  <View style={styles.vitalRingLabelRow}>
  <Text
@@ -634,17 +663,6 @@ function TopStatsBarComponent() {
  >
  {Math.round(value)}
  </Text>
- {/* Visible long-press affordance. The quick actions (Rest / Eat /
- Exercise / Socialize) are the fastest way to fix a low vital - the
- exact thing the contextual tips nag about - but the only place the
- gesture was ever announced was `accessibilityHint`, i.e. VoiceOver
- users were told and sighted users were not. Tap opens the breakdown
- modal, so that is what everyone discovered instead. This dot is the
- smallest honest hint that there is more here; it hides while the
- row is open so it never reads as a state indicator. */}
- {quickActions && showQuickActions !== key && (
- <View style={styles.vitalRingMoreDot} />
- )}
  </View>
  </TouchableOpacity>
 

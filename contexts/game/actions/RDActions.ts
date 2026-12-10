@@ -199,7 +199,6 @@ export const startResearch = (
   const rdBonusMultiplier = 1 + (rdBonus / 100);
   
   // Create research project
-  const projectId = `research_${technologyId}_${Date.now()}`;
   const researchTime = Math.ceil(technology.researchTime / (labInfo.researchSpeedMultiplier * rdBonusMultiplier));
 
   // Update state: deduct money AND update company in a single state update.
@@ -235,9 +234,13 @@ export const startResearch = (
     const spend = applyMoneyDelta(prev, -technology.researchCost, `Research: ${technology.name}`);
     if (!spend) return prev;
 
-    // Create project inside updater to use fresh weeksLived
+    // Create project inside updater to use fresh weeksLived.
+    // Deterministic id (RACE-3): the breakthrough roll is keyed on it, so the
+    // old Date.now() suffix let a reload re-roll a permanent income multiplier.
+    // One project per technology at a time is enforced above, and a finished
+    // one unlocks the technology, so technology + week is unique.
     const newProject = {
-      id: projectId,
+      id: `research_${technologyId}_${prev.weeksLived || 0}`,
       technologyId,
       startWeek: prev.weeksLived || 0,
       duration: researchTime,

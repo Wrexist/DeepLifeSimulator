@@ -1,47 +1,56 @@
 import { responsiveSpacing as layoutSpace , fontScale, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, colors as themeColors, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
- * Shared CTA: restrained color depth without a glass overlay or colored halo.
- * Semantic colors, primary/secondary emphasis and reduced-motion press feedback
- * remain owned by the existing button API.
+ * Shared CTA. Despite the (kept) name it no longer draws a gradient: the app
+ * has ONE accent, so a primary is a flat brand fill and a secondary is a
+ * brand-tinted tonal button, whatever family the caller belongs to.
+ *
+ * VIS2-7: the work board's lead "Apply" was a green gradient, Crime's
+ * "Execute" a red one and Street Hustle's "Work" blue - three "primary"
+ * colours on one screen. Category colour belongs on chips and icons, not on
+ * the button fill, so `colors`/`glow` are accepted for API compatibility but
+ * no longer paint anything.
  */
 import React, { useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { haptic } from '@/utils/haptics';
+
+/** The one primary fill and its tonal (secondary) twin. Exported for tests. */
+export const GRADIENT_BUTTON_FILLS = {
+  primary: actionColors.primary,
+  secondaryBg: withAlpha(themeColors.palette.primary, 0.14),
+  secondaryBorder: withAlpha(themeColors.palette.primary, 0.35),
+  secondaryLabel: themeColors.palette.primaryLight,
+} as const;
 
 interface GradientButtonProps {
   label: string;
   onPress?: () => void;
   disabled?: boolean;
-  /** [top, mid, bottom] - top lightest for a raised, glossy feel. */
-  colors: [string, string, string];
-  /** Accent used for secondary surface and border; retained API name. */
-  glow: string;
+  /**
+   * @deprecated Ignored. Kept so existing call sites compile; the fill is
+   * always the brand primary (see the file header).
+   */
+  colors?: [string, string, string];
+  /** @deprecated Ignored, as `colors`. */
+  glow?: string;
   /** Optional leading icon element. */
   icon?: React.ReactNode;
   style?: ViewStyle;
   accessibilityLabel?: string;
   /**
-   * 'primary' (default) is the saturated gradient - ONE per
-   * viewport. 'secondary' is the same button flat: a tint of the glow colour,
-   * a rim, the label in that colour. Lists of cards used to stack a saturated
-   * primary on every row, so none of them read as the one to press.
+   * 'primary' (default) is the filled brand button - ONE per viewport.
+   * 'secondary' is the tonal version: a brand tint, a rim, the label in brand.
    */
   emphasis?: 'primary' | 'secondary';
 }
-
-// Unique-ish gradient id per render so multiple buttons don't collide on web.
-let _gid = 0;
 
 export default function GradientButton({
   label,
   onPress,
   disabled = false,
-  colors,
-  glow,
   icon,
   style,
   accessibilityLabel,
@@ -50,22 +59,20 @@ export default function GradientButton({
   const reduced = useReducedMotion();
   const secondary = emphasis === 'secondary';
   const press = useRef(new Animated.Value(0)).current;
-  const idRef = useRef(`gb${_gid++}`);
-  const gid = idRef.current;
 
   const scaleAnim = press.interpolate({ inputRange: [0, 1], outputRange: [1, reduced ? 1 : 0.97] });
 
   const animateTo = (v: number) =>
     Animated.timing(press, { toValue: v, duration: reduced ? 0 : 140, useNativeDriver: true }).start();
 
+  const fillStyle = disabled
+    ? styles.disabledFill
+    : secondary
+      ? [styles.fill, { backgroundColor: GRADIENT_BUTTON_FILLS.secondaryBg, borderColor: GRADIENT_BUTTON_FILLS.secondaryBorder }]
+      : [styles.fill, { backgroundColor: GRADIENT_BUTTON_FILLS.primary, borderColor: 'transparent' }];
+
   return (
-    <Animated.View
-      style={[
-        styles.wrap,
-        { transform: [{ scale: scaleAnim }], backgroundColor: disabled || secondary ? 'transparent' : colors[2] },
-        style,
-      ]}
-    >
+    <Animated.View style={[styles.wrap, { transform: [{ scale: scaleAnim }] }, style]}>
       <TouchableOpacity
         activeOpacity={0.92}
         onPress={onPress}
@@ -81,32 +88,17 @@ export default function GradientButton({
         style={styles.touch}
       >
         <View style={styles.clip}>
-          {disabled ? (
-            <View style={styles.disabledFill} />
-          ) : secondary ? (
-            <View style={[styles.disabledFill, { backgroundColor: `${glow}24`, borderColor: `${glow}59` }]} />
-          ) : (
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-              <Defs>
-                {/* Main depth gradient: light top → dark bottom. */}
-                <SvgLinearGradient id={`${gid}-fill`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors[0]} />
-                  <Stop offset="0.55" stopColor={colors[1]} />
-                  <Stop offset="1" stopColor={colors[2]} />
-                </SvgLinearGradient>
-              </Defs>
-              {/* Rounded rects (rx/ry = the button radius) so the gradient shape
-                  itself is rounded - no square-corner seam against the clip. */}
-              <Rect x="0" y="0" width="100%" height="100%" rx={RADIUS} ry={RADIUS} fill={`url(#${gid}-fill)`} />
-            </Svg>
-          )}
-
+          <View testID="gradient-button-fill" style={fillStyle} />
           <View style={styles.content}>
             {icon}
             <Text
               style={[
                 styles.label,
-                disabled ? styles.labelDisabled : secondary ? { color: colors[0], fontWeight: '600' } : styles.labelActive,
+                disabled
+                  ? styles.labelDisabled
+                  : secondary
+                    ? { color: GRADIENT_BUTTON_FILLS.secondaryLabel }
+                    : styles.labelActive,
               ]}
               numberOfLines={2}
             >
@@ -133,6 +125,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     minHeight: scale(44),
     justifyContent: 'center',
+  },
+  fill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: RADIUS,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   disabledFill: {
     ...StyleSheet.absoluteFillObject,

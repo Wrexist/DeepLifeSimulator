@@ -11,6 +11,8 @@ import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 import type { GameState } from '@/contexts/game/types';
 import { ancestorEventTemplates } from '@/lib/events/ancestorEvents';
 import { familyRecords } from '@/lib/legacy/records';
+import { executePrestige } from '@/lib/prestige/prestigeExecution';
+import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 
 const life = (over: Record<string, unknown> = {}) => ({
   generation: 1,
@@ -26,7 +28,13 @@ function withLives(count: number, over: Record<string, unknown> = {}): GameState
   const lives = Array.from({ length: count }, (_, i) =>
     life({ generation: i + 1, name: `Gen${i + 1} Vance`, netWorth: (i + 1) * 1_000_000, ...over }),
   );
-  return createTestGameState({ weeksLived: 500, lifeStartWeek: 0, previousLives: lives as never });
+  // The living player is the generation after the newest record.
+  return createTestGameState({
+    weeksLived: 500,
+    lifeStartWeek: 0,
+    generationNumber: count + 1,
+    previousLives: lives as never,
+  });
 }
 
 describe('the ancestor gate', () => {
@@ -46,6 +54,44 @@ describe('the ancestor gate', () => {
       ancestorEventTemplates.filter((t) => t.condition?.(withLives(n)) ?? true).length;
     expect(eligibleAt(1)).toBeGreaterThan(0);
     expect(eligibleAt(3)).toBeGreaterThan(eligibleAt(1));
+  });
+});
+
+describe('LATE-4: a prestige reset is not an ancestor', () => {
+  it('after a gen-1 reset, no ancestor beat is eligible in the new run', () => {
+    const before = createTestGameState({
+      name: 'Ada Stone',
+      generationNumber: 1,
+      weeksLived: 600,
+      stats: { money: getPrestigeThreshold(0) + 5_000_000 },
+      previousLives: [],
+    } as never);
+    const after = executePrestige(before, 'reset');
+    // Premise: the reset DID append a record for the same character.
+    expect((after.previousLives ?? []).length).toBe(1);
+    expect(after.generationNumber).toBe(1);
+    const ready = { ...after, weeksLived: 500, lifeStartWeek: 0 };
+    for (const t of ancestorEventTemplates) {
+      expect(t.condition?.(ready) ?? true).toBe(false);
+    }
+  });
+
+  it('a reset run inside a later generation does not count, the real ancestors still do', () => {
+    const state = createTestGameState({
+      weeksLived: 500,
+      lifeStartWeek: 0,
+      generationNumber: 2,
+      previousLives: [
+        life({ generation: 1, name: 'Old Vance' }),
+        life({ generation: 2, name: 'Me Myself' }),
+      ] as never,
+    });
+    for (const t of ancestorEventTemplates) {
+      if (!(t.condition?.(state) ?? true)) continue;
+      expect(t.generate(state).description).not.toContain('Me Myself');
+    }
+    const graves = ancestorEventTemplates.find((t) => t.id === 'ancestor_graves')!;
+    expect(graves.condition?.(state)).toBe(false);
   });
 });
 
@@ -107,6 +153,7 @@ describe('the record challenge quotes the records board', () => {
     const brokeLine = createTestGameState({
       weeksLived: 500,
       lifeStartWeek: 0,
+      generationNumber: 2,
       previousLives: [life({ netWorth: 0 })] as never,
     });
     const template = ancestorEventTemplates.find((t) => t.id === 'ancestor_record_challenge')!;

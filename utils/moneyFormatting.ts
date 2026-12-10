@@ -3,6 +3,41 @@
  * Formats money with M, B, T, Q abbreviations and max 2 decimals
  */
 
+/**
+ * The suffix tiers, smallest first. LATE-9: the tier used to be picked BEFORE
+ * rounding, so 999,995 printed "$1000K", 999,995,000 "$1000M" and
+ * 999,999,999,999 "$1000B" (late-game net worth sits on these values on the
+ * HUD, the death screen and the prestige button). `tiered` rounds first and
+ * promotes a mantissa that rounded up to 1000 into the next tier.
+ */
+function tiered(
+  absAmount: number,
+  thousands: { min: number; inclusive: boolean; suffix: string; decimals: number },
+): string | null {
+  const ladder = [
+    { div: 1_000, suffix: thousands.suffix, decimals: thousands.decimals },
+    { div: 1_000_000, suffix: 'M', decimals: 2 },
+    { div: 1_000_000_000, suffix: 'B', decimals: 2 },
+    { div: 1_000_000_000_000, suffix: 'T', decimals: 2 },
+    { div: 1_000_000_000_000_000, suffix: 'Q', decimals: 2 },
+  ];
+  let i = -1;
+  for (let t = ladder.length - 1; t >= 1; t--) {
+    if (absAmount >= ladder[t].div) { i = t; break; }
+  }
+  if (i < 0) {
+    const inK = thousands.inclusive ? absAmount >= thousands.min : absAmount > thousands.min;
+    if (!inK) return null;
+    i = 0;
+  }
+  let text = (absAmount / ladder[i].div).toFixed(ladder[i].decimals);
+  while (Number(text) >= 1000 && i < ladder.length - 1) {
+    i += 1;
+    text = (absAmount / ladder[i].div).toFixed(ladder[i].decimals);
+  }
+  return `${text}${ladder[i].suffix}`;
+}
+
 export function formatMoney(amount: number, showDollarSign: boolean = true): string {
   // BUGFIX: NaN/Infinity/undefined from upstream calc bugs would otherwise
   // render as "$NaN" or "$Infinity" in the UI — actively confusing for players.
@@ -12,27 +47,10 @@ export function formatMoney(amount: number, showDollarSign: boolean = true): str
   const absAmount = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
 
-  let formatted: string;
-  
-  if (absAmount >= 1_000_000_000_000_000) {
-    // Quadrillions (Q)
-    formatted = `${(absAmount / 1_000_000_000_000_000).toFixed(2)}Q`;
-  } else if (absAmount >= 1_000_000_000_000) {
-    // Trillions (T)
-    formatted = `${(absAmount / 1_000_000_000_000).toFixed(2)}T`;
-  } else if (absAmount >= 1_000_000_000) {
-    // Billions (B)
-    formatted = `${(absAmount / 1_000_000_000).toFixed(2)}B`;
-  } else if (absAmount >= 1_000_000) {
-    // Millions (M)
-    formatted = `${(absAmount / 1_000_000).toFixed(2)}M`;
-  } else if (absAmount > 10_000) {
-    // Thousands (K) - only for numbers above 10,000
-    formatted = `${(absAmount / 1_000).toFixed(2)}K`;
-  } else {
+  let formatted: string =
+    tiered(absAmount, { min: 10_000, inclusive: false, suffix: 'K', decimals: 2 }) ??
     // Regular numbers (0-10,000) - show full number
-    formatted = Math.floor(absAmount).toLocaleString('en-US');
-  }
+    Math.floor(absAmount).toLocaleString('en-US');
   
   // Remove trailing zeros and the decimal point when not needed. The lookahead
   // matters: suffixed values end in K/M/B/T/Q, so an end-of-string anchor alone
@@ -60,20 +78,9 @@ export function formatMoneyCompact(amount: number, showDollarSign: boolean = tru
   const absAmount = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
 
-  let formatted: string;
-  if (absAmount >= 1_000_000_000_000_000) {
-    formatted = `${(absAmount / 1_000_000_000_000_000).toFixed(2)}Q`;
-  } else if (absAmount >= 1_000_000_000_000) {
-    formatted = `${(absAmount / 1_000_000_000_000).toFixed(2)}T`;
-  } else if (absAmount >= 1_000_000_000) {
-    formatted = `${(absAmount / 1_000_000_000).toFixed(2)}B`;
-  } else if (absAmount >= 1_000_000) {
-    formatted = `${(absAmount / 1_000_000).toFixed(2)}M`;
-  } else if (absAmount >= 10_000) {
-    formatted = `${(absAmount / 1_000).toFixed(1)}k`;
-  } else {
-    formatted = Math.round(absAmount).toLocaleString('en-US');
-  }
+  let formatted: string =
+    tiered(absAmount, { min: 10_000, inclusive: true, suffix: 'k', decimals: 1 }) ??
+    Math.round(absAmount).toLocaleString('en-US');
 
   // Same trailing-zero trim as formatMoney - the lookahead has to include the
   // lowercase k, or "$10.0k" ships.
@@ -102,27 +109,10 @@ export function formatCurrency(amount: number, currency: string = ''): string {
   const absAmount = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
 
-  let formatted: string;
-  
-  if (absAmount >= 1_000_000_000_000_000) {
-    // Quadrillions (Q)
-    formatted = `${(absAmount / 1_000_000_000_000_000).toFixed(2)}Q`;
-  } else if (absAmount >= 1_000_000_000_000) {
-    // Trillions (T)
-    formatted = `${(absAmount / 1_000_000_000_000).toFixed(2)}T`;
-  } else if (absAmount >= 1_000_000_000) {
-    // Billions (B)
-    formatted = `${(absAmount / 1_000_000_000).toFixed(2)}B`;
-  } else if (absAmount >= 1_000_000) {
-    // Millions (M)
-    formatted = `${(absAmount / 1_000_000).toFixed(2)}M`;
-  } else if (absAmount > 10_000) {
-    // Thousands (K) - only for numbers above 10,000
-    formatted = `${(absAmount / 1_000).toFixed(2)}K`;
-  } else {
+  let formatted: string =
+    tiered(absAmount, { min: 10_000, inclusive: false, suffix: 'K', decimals: 2 }) ??
     // Regular numbers (0-10,000) - show full number
-    formatted = Math.floor(absAmount).toLocaleString('en-US');
-  }
+    Math.floor(absAmount).toLocaleString('en-US');
   
   // Remove trailing zeros and the decimal point when not needed (lookahead:
   // suffixed values end in K/M/B/T/Q - same fix as formatMoney above).

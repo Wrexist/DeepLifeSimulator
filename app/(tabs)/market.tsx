@@ -24,6 +24,17 @@ import { ITEM_SELL_RATE } from '@/lib/config/gameConstants';
 import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
 
+/**
+ * VIS2-28: the compact formatter hid the cost of a small buy on a big balance
+ * ("You'll have $3M remaining" after $5,000 at $3M). The remaining balance is
+ * printed in whole dollars so the change is always visible.
+ */
+function formatExactDollars(amount: number): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '$0';
+  const whole = Math.floor(Math.abs(amount)).toLocaleString('en-US');
+  return amount < 0 ? `-$${whole}` : `$${whole}`;
+}
+
 import { styles } from '@/components/market/marketScreenStyles';
 import StatEffectChips from '@/components/market/StatEffectChips';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
@@ -626,7 +637,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         <ConfirmDialog
           visible={true}
           title={`Purchase ${showPurchaseConfirm.itemName}?`}
-          message={`This will cost ${formatMoney(showPurchaseConfirm.price)}. You'll have ${formatMoney(gameState.stats.money - showPurchaseConfirm.price)} remaining.${showPurchaseConfirm.itemId === 'computer'
+          message={`This will cost ${formatMoney(showPurchaseConfirm.price)}. You'll have ${formatExactDollars(gameState.stats.money - showPurchaseConfirm.price)} remaining.${showPurchaseConfirm.itemId === 'computer'
             ? '\n\nThis will unlock computer apps including Crypto, Real Estate and YouVideo!'
             : showPurchaseConfirm.itemId === 'smartphone'
               ? '\n\nThis will unlock mobile apps including Bank, Spark and Pulse!'

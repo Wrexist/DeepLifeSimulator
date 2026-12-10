@@ -694,8 +694,9 @@ describe('the §7 carve-out fields survive the load merge', () => {
     expect(CARVE_OUTS).toHaveLength(40);
     // Bumps that add NO field, so they have no row here: v53 reprices the
     // stored diet catalogue; v54 reprices careers/street jobs/items and mints
-    // `lineageId`. Declared, so an undeclared new field still fails.
-    const NON_FIELD_BUMPS = [53, 54];
+    // `lineageId`; v59 reprices the stored musician ladder (BAL-5). Declared,
+    // so an undeclared new field still fails.
+    const NON_FIELD_BUMPS = [53, 54, 59];
     const latestCarveOut = Math.max(...CARVE_OUTS.map((c) => c.version));
     for (let v = latestCarveOut + 1; v <= STATE_VERSION; v++) {
       expect(NON_FIELD_BUMPS).toContain(v);

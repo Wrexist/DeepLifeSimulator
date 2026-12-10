@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import { Platform, View,
   Text,
@@ -47,6 +47,17 @@ export default function SmartNotificationCenter({
 }: SmartNotificationCenterProps) {
   const { gameState } = useGame();
   const { buttonPress, haptic } = useFeedback();
+  // Surfaces and chips resolve from the theme tokens. The filter chips and the
+  // cards used to hard-code light-theme fills (lightSurface / white), so the
+  // shipped dark sheet showed white pills with dark text (VIS2-12).
+  const theme = getThemeColors(gameState.settings.darkMode);
+  const themed = {
+    filterChip: { backgroundColor: theme.surfaceInteractive, borderColor: theme.border },
+    filterChipActive: { backgroundColor: actionColors.primary, borderColor: actionColors.primary },
+    filterText: { color: theme.textSecondary },
+    card: { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+    panel: { backgroundColor: theme.surfaceElevated },
+  };
   
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'unread' | 'achievement' | 'warning' | 'tip'>('all');
   const [showSettings, setShowSettings] = useState(false);
@@ -261,7 +272,7 @@ export default function SmartNotificationCenter({
 
               {/* Settings Panel */}
               {showSettings && (
-                <View style={[styles.settingsPanel, gameState.settings.darkMode && styles.settingsPanelDark]}>
+                <View style={[styles.settingsPanel, themed.panel]}>
                   <Text style={[styles.settingsTitle, gameState.settings.darkMode && styles.settingsTitleDark]}>
                     Notification Preferences
                   </Text>
@@ -372,13 +383,17 @@ export default function SmartNotificationCenter({
                       <TouchableOpacity accessibilityRole="button"
                         key={filter.key}
                         onPress={() => handleFilterChange(filter.key as typeof selectedFilter)}
+                        testID={`notif-filter-${filter.key}`}
+                        accessibilityState={{ selected: selectedFilter === filter.key }}
                         style={[
                           styles.filterButton,
-                          selectedFilter === filter.key && styles.filterButtonActive,
+                          themed.filterChip,
+                          selectedFilter === filter.key && themed.filterChipActive,
                         ]}
                       >
                         <Text style={[
                           styles.filterButtonText,
+                          themed.filterText,
                           selectedFilter === filter.key && styles.filterButtonTextActive,
                         ]}>
                           {filter.label}
@@ -408,7 +423,8 @@ export default function SmartNotificationCenter({
                     <TouchableOpacity accessibilityRole="button"
                       key={notification.id}
                       onPress={() => handleNotificationPress(notification)}
-                      style={[styles.notificationCard, gameState.settings.darkMode && styles.notificationCardDark]}
+                      style={[styles.notificationCard, themed.card]}
+                      testID={`notif-card-${notification.id}`}
                       activeOpacity={0.8}
                     >
                       <View style={styles.notificationHeader}>
@@ -526,12 +542,8 @@ const styles = StyleSheet.create({
   settingsPanel: {
     marginHorizontal: 20,
     marginBottom: 16,
-    backgroundColor: uiPalette.paper,
     borderRadius: 12,
     padding: 16,
-  },
-  settingsPanelDark: {
-    backgroundColor: uiPalette.slate,
   },
   settingsTitle: {
     fontSize: fontScale(16),
@@ -589,16 +601,12 @@ const styles = StyleSheet.create({
   filterButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: uiPalette.lightSurface,
     borderRadius: 20,
-  },
-  filterButtonActive: {
-    backgroundColor: '#3B82F6',
+    borderWidth: 1,
   },
   filterButtonText: {
     fontSize: fontScale(14),
     fontWeight: '500',
-    color: uiPalette.slate,
   },
   filterButtonTextActive: {
     color: uiPalette.white,
@@ -630,8 +638,8 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   notificationCard: {
-    backgroundColor: uiPalette.white,
     borderRadius: 12,
+    borderWidth: 1,
     padding: 16,
     marginBottom: 12,
     boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
@@ -645,9 +653,6 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
       },
     }),
-  },
-  notificationCardDark: {
-    backgroundColor: uiPalette.slate,
   },
   notificationHeader: {
     flexDirection: 'row',

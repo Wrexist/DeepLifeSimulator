@@ -101,14 +101,47 @@ export function marketFillPriceFor(
 }
 
 /**
+ * The most one more dollar of volume can ever cost in slippage, as a fraction
+ * of mid (LATE-3). No order, however large or however split, pays an AVERAGE
+ * slippage at or above this.
+ *
+ * Uncapped, the curve below is quadratic in size, so the fraction grew without
+ * bound: a $100M stock buy lost about 50% to slippage, a $1B buy about 83%
+ * (fill at 6x mid) and a $980B buy 99.98%, at the wealth the late game is built
+ * around ($10M prestige, $100M-$5B Seat wings). ECO-2 meant slippage as a SIZE
+ * BRAKE, not a confiscation.
+ *
+ * Why 25%: the cap is on the MARGINAL rate, and the marginal rate first reaches
+ * 25% at $25.5M of weekly volume in a stock and $3.25M in a coin. Every order
+ * below those sizes (every size ECO-2 measured and tuned, including the 9% on
+ * $2.5M of crypto) prices exactly as before. Above them the average climbs
+ * toward 25% and never past it, so a huge order is still clearly punished and
+ * spreading it across symbols and weeks still pays, but one tap can no longer
+ * destroy most of a fortune.
+ */
+export const MAX_MARGINAL_SLIPPAGE = 0.25;
+
+/**
  * Total slippage paid, in USD per USD of mid, for `volume` traded in one week:
- * `volume x max(0, volume / ceiling - 1) x coefficient`. For a single order
- * this is the historical per-order charge exactly; the point of writing it as
- * a total is that it is PATH-INDEPENDENT.
+ * `volume x max(0, volume / ceiling - 1) x coefficient` while the marginal
+ * rate `(2 x volume / ceiling - 1) x coefficient` is under
+ * {@link MAX_MARGINAL_SLIPPAGE}, then a flat `MAX_MARGINAL_SLIPPAGE` per extra
+ * dollar. Below the knee this is the historical per-order charge exactly; the
+ * point of writing it as a total is that it is PATH-INDEPENDENT, and capping
+ * the marginal (not the average) keeps it continuous, convex and
+ * path-independent.
  */
 function weeklySlippageCost(volumeUSD: number, { liquidityCeiling, slippageCoefficient }: OrderBookLiquidity): number {
   const v = Math.max(0, safe(volumeUSD));
-  return v * Math.max(0, v / liquidityCeiling - 1) * slippageCoefficient;
+  const uncapped = (x: number) => x * Math.max(0, x / liquidityCeiling - 1) * slippageCoefficient;
+  if (!(slippageCoefficient > 0) || !(liquidityCeiling > 0)) return uncapped(v);
+  // Where the marginal rate reaches the cap. Never below the ceiling.
+  const knee = Math.max(
+    liquidityCeiling,
+    (liquidityCeiling * (MAX_MARGINAL_SLIPPAGE / slippageCoefficient + 1)) / 2,
+  );
+  if (v <= knee) return uncapped(v);
+  return uncapped(knee) + MAX_MARGINAL_SLIPPAGE * (v - knee);
 }
 
 /**

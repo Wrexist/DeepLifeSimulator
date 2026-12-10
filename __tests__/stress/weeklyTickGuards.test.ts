@@ -196,7 +196,46 @@ function enclosingBraces(index: number): number[] {
  * other shapes are the subsystems that predate it and would otherwise be
  * invisible to a convention-based scan.
  */
-const CALL_RE = /\b(apply[A-Z]\w*|process[A-Z]\w*Tick|calcWeeklyPassiveIncome)\s*\(/g;
+const NAME_SHAPED = String.raw`apply[A-Z]\w*|process[A-Z]\w*Tick|calcWeeklyPassiveIncome`;
+
+/**
+ * Every VALUE the tick imports from `./actions/weekly/` (swarm pass 2, RACE-5).
+ *
+ * The name-shaped pattern above only knows the `apply*` convention, so the
+ * weekly subsystems named any other way (`computeWeeklyIncome`,
+ * `computeSavingsInterest`, `chargeOrDefer`, `summarizeWeeklyFinance`,
+ * `settleTotaledVehicles`, `resolveFamilySpouse`, ...) ran bare under the outer
+ * catch with nothing noticing. A module in `actions/weekly/` is a tick
+ * subsystem by where it lives, whatever it is called, so the import list is
+ * the definition. `guardTick` itself is the guard, not a subsystem.
+ */
+function weeklyImports(src: string): string[] {
+  const names = new Set<string>();
+  const re = /import\s*\{([^}]*)\}\s*from\s*['"](?:\.\/actions\/weekly\/|@\/contexts\/game\/actions\/weekly\/)[^'"]+['"]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    for (const part of m[1].split(',')) {
+      const spec = part.trim();
+      if (!spec || spec.startsWith('type ')) continue;
+      const local = spec.split(/\s+as\s+/).pop()?.trim();
+      // SCREAMING_CASE imports are constants, not calls.
+      if (local && local !== 'guardTick' && !/^[A-Z0-9_]+$/.test(local)) names.add(local);
+    }
+  }
+  return [...names].sort();
+}
+
+const WEEKLY_IMPORTS = weeklyImports(fs.readFileSync(TICK, 'utf8'));
+
+const CALL_RE = new RegExp(String.raw`\b(${NAME_SHAPED}|${WEEKLY_IMPORTS.join('|')})\s*\(`, 'g');
+
+/**
+ * Bare calls that are being guarded in the SAME change (swarm pass 2, RACE-5,
+ * fixer F4 wraps them in `guardTick` in GameActionsContext.tsx). Keyed by
+ * the called name. Remove the entries once F4's change lands; a test below
+ * fails on an entry that is no longer bare, so a stale one cannot linger.
+ */
+const PENDING_GUARD: Record<string, string> = {};
 
 /**
  * Modules that carry their OWN try/catch and are therefore allowed to be called
@@ -211,6 +250,23 @@ const SELF_GUARDED: Record<string, string> = {
   applyCliffhangerRoll: 'contexts/game/actions/weekly/applyCliffhangerRoll.ts',
   applyDeathRibbon: 'contexts/game/actions/weekly/applyDeathRibbon.ts',
   applyAutoCheckpoint: 'contexts/game/actions/weekly/applyAutoCheckpoint.ts',
+  // Found by the RACE-5 widening. Its one throwing step (the canonical net
+  // worth over the whole save) is inside its own try with a safe default.
+  computeDecayInputs: 'contexts/game/actions/weekly/preTick.ts',
+};
+
+/**
+ * Weekly-module helpers that are TOTAL: they cannot throw on any input the
+ * tick can hand them, so a guard would be noise. Found by the RACE-5 widening
+ * (swarm pass 2) and read one by one. A new entry needs the same reading.
+ */
+const TOTAL_HELPERS: Record<string, string> = {
+  buildPreRolls:
+    'seeded hash rolls from lineageId / generationNumber / nextWeeksLived; no save data is walked.',
+  noMembershipPayout:
+    'an object literal; it is the guardTick FALLBACK for contentMemberships, so it is evaluated ' +
+    'eagerly, outside the guarded lambda.',
+  dedupePendingEventsById: 'a filter on `event?.id` over an array the tick built itself.',
 };
 
 /**
@@ -221,6 +277,37 @@ const SELF_GUARDED: Record<string, string> = {
  * module drops it back under the guard requirement.
  */
 const LOCAL_HELPERS = ['applyCashAndRecord'];
+
+/**
+ * The body of every `guardTick(name, () => ..., fallback)` lambda, as [start, end)
+ * offsets. A call anywhere inside the lambda is guarded, not only one placed
+ * right after `() =>` (e.g. `softCapEfficiency: membershipSoftCapEfficiency(...)`
+ * inside the object the subsystem receives). The FALLBACK argument is not
+ * inside the span: it is evaluated before guardTick runs, so a call there is bare.
+ */
+function guardTickLambdaSpans(): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  const re = /\bguardTick\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code))) {
+    const open = m.index + m[0].length - 1;
+    let depth = 0;
+    const commas: number[] = [];
+    let close = code.length;
+    for (let i = open; i < code.length; i++) {
+      const ch = code[i];
+      if (ch === '(' || ch === '{' || ch === '[') depth++;
+      else if (ch === ')' || ch === '}' || ch === ']') {
+        depth--;
+        if (depth === 0) { close = i; break; }
+      } else if (ch === ',' && depth === 1) commas.push(i);
+    }
+    if (commas.length >= 1) spans.push([commas[0], commas[1] ?? close]);
+  }
+  return spans;
+}
+
+const GUARD_SPANS = guardTickLambdaSpans();
 
 interface CallSite {
   name: string;
@@ -242,7 +329,8 @@ function collectCallSites(): CallSite[] {
     // the call — with an optional `x = ` for the guarded-assignment form.
     const before = code.slice(Math.max(0, index - 200), index).replace(/\s+/g, ' ');
     const guardTickWrapped =
-      /guardTick\s*\(\s*['"][^'"]*['"]\s*,\s*\(\s*\)\s*=>\s*(?:[\w.]+\s*=\s*)?$/.test(before);
+      /guardTick\s*\(\s*['"][^'"]*['"]\s*,\s*\(\s*\)\s*=>\s*(?:[\w.]+\s*=\s*)?$/.test(before) ||
+      GUARD_SPANS.some(([from, to]) => index > from && index < to);
 
     // Any try INSIDE the updater's outer try counts. Braces at or before the
     // outer try are the outer try itself and the enclosing callback/provider —
@@ -288,13 +376,40 @@ describe('every subsystem call in the weekly tick is guarded', () => {
           !s.guardTickWrapped &&
           !s.insideInnerTry &&
           !LOCAL_HELPERS.includes(s.name) &&
-          !(s.name in SELF_GUARDED),
+          !(s.name in SELF_GUARDED) &&
+          !(s.name in TOTAL_HELPERS) &&
+          !(s.name in PENDING_GUARD),
       )
       .map((s) => `${s.name} (GameActionsContext.tsx:${s.line})`);
 
     // Printed as a list, not a count: the failure message has to name the call
     // the author just added, or they will not know where to put the guard.
     expect(bare).toEqual([]);
+  });
+
+  it('scans every subsystem the tick imports from actions/weekly, whatever it is called (RACE-5)', () => {
+    // The names that ran bare because they are not `apply*`-shaped.
+    expect(WEEKLY_IMPORTS).toEqual(expect.arrayContaining([
+      'computeWeeklyIncome',
+      'computeSavingsInterest',
+      'chargeOrDefer',
+      'summarizeWeeklyFinance',
+      'settleTotaledVehicles',
+      'resolveFamilySpouse',
+    ]));
+    const scanned = new Set(callSites.map((s) => s.name));
+    for (const name of ['computeWeeklyIncome', 'computeSavingsInterest', 'summarizeWeeklyFinance']) {
+      expect(scanned.has(name)).toBe(true);
+    }
+  });
+
+  it('every PENDING_GUARD entry is still a bare call (delete it once guarded)', () => {
+    for (const name of Object.keys(PENDING_GUARD)) {
+      const bare = callSites.some(
+        (s) => s.name === name && !s.guardTickWrapped && !s.insideInnerTry,
+      );
+      expect({ name, bare }).toEqual({ name, bare: true });
+    }
   });
 
   it('the guarded subsystems are the ones that actually run in the tick', () => {

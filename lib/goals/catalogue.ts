@@ -19,7 +19,12 @@ import { countOf } from '@/utils/grammar';
 import type { GameState } from '@/contexts/game/types';
 import { netWorth } from '@/lib/progress/achievements';
 import { financialIndependence } from '@/lib/statistics/fireTracker';
-import { weeksInThisLife } from '@/lib/progress/lifeChapters';
+import {
+  weeksInThisLife,
+  bestRelationshipScore,
+  STRONG_BOND,
+  isCloseBondLastChapterTwoGoal,
+} from '@/lib/progress/lifeChapters';
 import { visibleContracts, getContractProgress } from '@/lib/legacy/contracts';
 import { lifeQuality } from '@/lib/legacy/lifeQuality';
 import { getNextCollectionTarget, getCompletedCollections } from '@/lib/luxury/collections';
@@ -27,6 +32,7 @@ import { EDUCATION_PROGRAMS } from '@/lib/education/programs';
 import { isEntryTierCareer } from '@/lib/careers/jobMarket';
 import { unlockTier } from '@/lib/progress/featureUnlocks';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 
 import type { GoalDefinition } from './types';
 import { playstyleEmphasis, investedValue, strongRelationshipCount } from './playstyle';
@@ -200,6 +206,27 @@ export const GOAL_CATALOGUE: GoalDefinition[] = [
     achievementLevel: (s) => ((s.overdueBalance ?? 0) <= 0 ? 1 : 0),
   },
 
+  {
+    // Jury pass 2, E4: the Home nudge toward Contacts. Eligible ONLY while
+    // "Someone in Your Corner" is the last open Chapter 2 goal, so it never
+    // competes with the job hunt or the cash buffer while those are still the
+    // thing to do. Derived from state (no stored timer); it drops out the
+    // moment one bond reaches 60 or the chapter completes.
+    id: 'now_call_someone',
+    horizon: 'now',
+    title: 'Call someone you know',
+    rationale: 'One relationship at 60 finishes Chapter 2. Open Contacts in Apps to call or meet up.',
+    route: '/(tabs)/apps?app=contacts',
+    isEligible: (s) => isCloseBondLastChapterTwoGoal(s),
+    measure: (s) => ({ current: bestRelationshipScore(s), target: STRONG_BOND }),
+    // Above the cash buffer (80), below getting hired (100), the vitals and
+    // arrears: it is the step that opens the next chapter, but never more
+    // urgent than a life that is failing.
+    priority: () => 85,
+    format: (c, t) => `Closest bond ${Math.round(c)} / ${Math.round(t)}`,
+    achievementLevel: (s) => (strongRelationshipCount(s) >= 1 ? 1 : 0),
+  },
+
   // ── SOON - a handful of weeks of deliberate play ──────────────────────────
   {
     id: 'soon_promotion',
@@ -359,13 +386,15 @@ export const GOAL_CATALOGUE: GoalDefinition[] = [
     route: '/(tabs)/progression',
     // Only once the player is genuinely in range - offering prestige to a
     // week-3 character is noise, and the repo already holds the preview card
-    // back on the same principle.
-    isEligible: (s) => netWorth(s) >= 1_000_000,
+    // back on the same principle. Gated on the same prestige-eligible figure
+    // it measures (Codex review, PR #288): an inherited family business can
+    // lift plain net worth past $1M while the prestige figure is far below.
+    isEligible: (s) => prestigeNetWorth(s) >= 1_000_000,
     // The REAL gate, from its single source - the same call the prestige
     // execution, the modal and Chapter 5 make. This was a literal $100M while
     // prestige opens at $10M (rising 25% per level), so the card told a player
     // who could already prestige that they were a tenth of the way there.
-    measure: (s) => ({ current: netWorth(s), target: getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0) }),
+    measure: (s) => ({ current: prestigeNetWorth(s), target: getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0) }),
     priority: () => 80,
     format: moneyPair,
     achievementLevel: (s) => s.prestige?.prestigeLevel ?? 0,

@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
 /**
  * StatBreakdownModal - the shared chassis for the HUD stat breakdown modals
  * (Energy / Health / Happiness / Bank / Money / Gems).
@@ -98,18 +98,20 @@ export default function StatBreakdownModal({
   summary,
   children,
 }: StatBreakdownModalProps) {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
 
-  const cardBg = isDark ? uiPalette.slate : uiPalette.lightSurface;
-  const itemBg = isDark ? uiPalette.slate : uiPalette.paper;
-  const itemBorder = isDark ? uiPalette.lightSecondary : uiPalette.line;
+  // The app's one neutral family (VIS2-32). These were slate grey (#334155)
+  // in dark mode, a second neutral family beside every navy card in the app.
+  const cardBg = theme.surfaceElevated;
+  const itemBg = theme.surfaceInset;
+  const itemBorder = theme.border;
 
   const renderSectionIcon = (section: StatBreakdownSection) => {
     if (section.kind === 'income') {
-      return <TrendingUp size={scale(18)} color="#10B981" />;
+      return <TrendingUp size={scale(18)} color={accent.success} />;
     }
     if (section.kind === 'drain') {
-      return <TrendingDown size={scale(18)} color="#EF4444" />;
+      return <TrendingDown size={scale(18)} color={accent.danger} />;
     }
     if (section.icon) {
       const Icon = section.icon;
@@ -278,10 +280,10 @@ const styles = StyleSheet.create({
     marginTop: layoutSpace.xs,
   },
   netChangePositive: {
-    color: '#10B981',
+    color: accent.success,
   },
   netChangeNegative: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   section: {
     marginBottom: layoutSpace.compact,
@@ -343,15 +345,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   positiveValue: {
-    color: '#10B981',
+    color: accent.success,
   },
   negativeValue: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   monoFootnote: {
     fontSize: fontScale(12),
     marginTop: layoutSpace.xs,
-    fontFamily: 'monospace',
+    // VIS2-22: the app font with aligned digits, not Courier.
+    fontVariant: ['tabular-nums'],
   },
   summaryCard: {
     padding: layoutSpace.compact,

@@ -94,6 +94,7 @@ import { getLifeSkillModifiers } from '@/lib/skillTrees/lifeSkillEffects';
 import TaxStatement from '@/components/banking/TaxStatement';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { signedMoney } from '@/utils/signedAmount';
 import { gameAlert } from '@/utils/gameAlert';
 import AppHeader, { HeaderChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -374,11 +375,23 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
   // ─────────────────────────── Statement (overview) ──────────────────────────
   const renderStatement = () => {
+    // VIS2-26: zero has no direction, so it prints "$0" in the neutral text
+    // colour instead of a green "+$0" or a red "-$0".
+    const signedActivityRow = (
+      icon: React.ComponentType<{ size: number; color: string }>,
+      label: string,
+      amount: number,
+      direction: 'in' | 'out',
+      tint: string,
+    ) => {
+      const v = signedMoney(amount, direction);
+      return { icon, tintHex: tint, label, value: v.text, valueColor: v.isZero ? theme.text : tint };
+    };
     const activityRows: { icon: React.ComponentType<{ size: number; color: string }>; tintHex: string; label: string; value: string; valueColor: string }[] = [
       { icon: Coins, tintHex: accent.success, label: 'Weekly income', value: `${formatMoney(weeklyIncome)}/wk`, valueColor: accent.success },
-      { icon: TrendingUp, tintHex: accent.success, label: 'Interest earned', value: `+${formatMoney(banking.totalInterestEarned)}`, valueColor: accent.success },
-      { icon: TrendingDown, tintHex: accent.danger, label: 'Interest paid', value: `-${formatMoney(banking.totalInterestPaid)}`, valueColor: accent.danger },
-      { icon: Receipt, tintHex: accent.warning, label: 'Late fees paid', value: `-${formatMoney(banking.totalLateFeesPaid)}`, valueColor: banking.totalLateFeesPaid > 0 ? accent.warning : theme.text },
+      signedActivityRow(TrendingUp, 'Interest earned', banking.totalInterestEarned, 'in', accent.success),
+      signedActivityRow(TrendingDown, 'Interest paid', banking.totalInterestPaid, 'out', accent.danger),
+      signedActivityRow(Receipt, 'Late fees paid', banking.totalLateFeesPaid, 'out', accent.warning),
     ];
     // Live at last: `taxDueThisYear` now has a writer (the week loop's tax
     // ledger), so this row is no longer permanently hidden behind its `> 0`

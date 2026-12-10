@@ -226,6 +226,32 @@ export function aggregateContacts(
 /**
  * Bucket counts for quick stat headers.
  */
+/**
+ * VIS2-16: tags are stable slugs (filters and tests key on them), and the UI
+ * printed them verbatim, so a spouse row carried a "living-together" chip.
+ * Every chip goes through this. An unmapped tag is title-cased from its slug,
+ * never shown raw.
+ */
+const CONTACT_TAG_LABELS: Record<string, string> = {
+  'living-together': 'Lives with you',
+  expecting: 'Expecting',
+  engaged: 'Engaged',
+  active: 'Active',
+  political: 'Political',
+  flagged: 'Flagged',
+  trusted: 'Trusted',
+  partner: 'Partner',
+  prospect: 'Prospect',
+  company: 'Company',
+};
+
+export function contactTagLabel(tag: string): string {
+  const known = CONTACT_TAG_LABELS[tag];
+  if (known) return known;
+  const words = tag.split(/[-_\s]+/).filter(Boolean).join(' ');
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : tag;
+}
+
 export function contactCountsByKind(contacts: ContactView[]): Record<ContactKind, number> {
   const acc: Record<ContactKind, number> = {
     family: 0, partner: 0, friend: 0, lobbyist: 0,

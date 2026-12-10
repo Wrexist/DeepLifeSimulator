@@ -73,6 +73,17 @@ export interface DiseaseTickInput {
   prevLastDiseaseWeek: number | undefined;
   /** Pre-generated disease (or null if no admission this tick). */
   newDisease: Disease | null;
+  /**
+   * True while the character is in jail at the START of this week
+   * (`prevState.jailWeeks > 0`). Every countdown (`weeksUntilDeath`) holds
+   * still for the week: the prison infirmary keeps you stable. Without it a
+   * critical illness was a death sentence for a prisoner who could not afford
+   * bail, because its only cure (Experimental Treatment) lives on the Health
+   * tab, which jail hides for the whole sentence (EDGE-4). The countdown
+   * resumes on release, when the cure is reachable again. Symptoms and
+   * complications still apply. Omitted means not jailed.
+   */
+  inJail?: boolean;
 }
 
 /**
@@ -298,8 +309,8 @@ export function applyDiseasesForWeek(
       }
     }
 
-    // Death countdown.
-    if ('weeksUntilDeath' in disease && typeof disease.weeksUntilDeath === 'number') {
+    // Death countdown. Paused in jail (see `DiseaseTickInput.inJail`).
+    if (!input.inJail && 'weeksUntilDeath' in disease && typeof disease.weeksUntilDeath === 'number') {
       const updatedWeeksUntilDeath = disease.weeksUntilDeath - 1;
       if (updatedWeeksUntilDeath <= 0) {
         // Death triggered.

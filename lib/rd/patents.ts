@@ -46,7 +46,12 @@ export function createPatent(
   const duration = base.duration;
 
   return {
-    id: `patent_${technologyId}_${week}_${Date.now()}`,
+    // Deterministic, like RDActions' research id (`research_<tech>_<weeksLived>`).
+    // It used a `Date.now()` suffix; no roll reads the id, and it is still
+    // unique within a company: filing refuses while a patent for the same
+    // technology is active, and one can only expire on a later week's tick, so
+    // a refiled patent always carries a later `week`.
+    id: `patent_${technologyId}_${week}`,
     technologyId,
     name: `${technologyName} Patent`,
     filedWeek: week,

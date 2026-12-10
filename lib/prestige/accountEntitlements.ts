@@ -291,7 +291,8 @@ const REVOCABLE_SETTINGS_KEYS: ReadonlySet<string> = new Set(['deepLifePlusActiv
  * Apply a state that came from ELSEWHERE (the cloud) over the live one without
  * losing an account purchase either copy holds (D17, 2026-10-23).
  *
- * "Keep Cloud Version" and "Restore from cloud" both replaced the whole state.
+ * "Keep Cloud Version" (since deleted as unreachable, jury E10, 2026-12-10)
+ * and "Restore from cloud" both replaced the whole state.
  * The cloud copy is minutes to days old, so a Remove Ads, Lifetime Premium,
  * gold upgrade or banking unlock bought on THIS device since the last upload
  * was silently reverted. The reverse matters too: the cloud copy may carry a

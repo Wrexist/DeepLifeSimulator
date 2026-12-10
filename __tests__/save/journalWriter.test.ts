@@ -177,6 +177,6 @@ describe('the writer is REACHABLE from the week loop', () => {
       path.join(__dirname, '../../contexts/game/GameActionsContext.tsx'),
       'utf8'
     );
-    expect(source).toMatch(/journal: appendWeekToJournal\(prevState\.journal, pendingNotifications/);
+    expect(source).toMatch(/journal: (?:guardTick\('\w+', \(\) => )?appendWeekToJournal\(prevState\.journal, pendingNotifications/);
   });
 });

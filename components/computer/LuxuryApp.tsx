@@ -1,5 +1,5 @@
 import CatalogArt from '@/components/ui/CatalogArt';
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
  * LuxuryApp - desktop "Luxury & Collectibles" screen (premium redesign).
  *
@@ -112,6 +112,21 @@ import { luxuryTierVisual } from '@/components/computer/luxury/luxuryArt';
 // `withAlpha`. Emerald = benefit/complete, amber = the cautionary (lossy but
 // reversible) resale flow; both come from the shared accent scale too.
 const IDENTITY = accent.info;
+
+/**
+ * Tier label over the artwork. The tier tint is low-alpha, so on its own the
+ * painting showed straight through the chip ("PREMIU M" with a frame edge
+ * through it - VIS2-18). An opaque theme surface sits under the tint so the
+ * chip reads the same over any artwork.
+ */
+export function TierChip({ tv, theme }: { tv: ReturnType<typeof luxuryTierVisual>; theme: ThemeColors }) {
+  return (
+    <View style={[styles.tierChip, { backgroundColor: theme.surface, borderColor: tv.accentBorder }]} testID="luxury-tier-chip">
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tv.accentSoft }]} />
+      <Text style={[styles.tierChipText, { color: tv.accent }]}>{tv.label}</Text>
+    </View>
+  );
+}
 const EMERALD = accent.success;
 const AMBER = accent.warning;
 
@@ -194,9 +209,7 @@ function LuxuryCard({
             >
               <View style={[styles.bannerBox, { height: scale(132) }]}>
                 <ArtworkBanner item={item} />
-                <View style={[styles.tierChip, { backgroundColor: tv.accentSoft, borderColor: tv.accentBorder }]}>
-                  <Text style={[styles.tierChipText, { color: tv.accent }]}>{tv.label}</Text>
-                </View>
+                <TierChip tv={tv} theme={theme} />
                 {isOwned ? (
                   <View style={[styles.statePill, { backgroundColor: withAlpha(EMERALD, 0.92) }]}>
                     <BadgeCheck size={scale(12)} color={uiPalette.white} />
@@ -241,7 +254,7 @@ function LuxuryCard({
                   onPress={() => onBuy(item)}
                   style={[
                     styles.buyBtn,
-                    affordable ? { backgroundColor: IDENTITY } : { backgroundColor: theme.surfaceElevated },
+                    affordable ? { backgroundColor: actionColors.primary } : { backgroundColor: theme.surfaceElevated },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={
@@ -580,7 +593,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={() => requestFromSheet('buy', item)}
-        style={[styles.sheetCta, affordable ? { backgroundColor: IDENTITY, borderColor: IDENTITY } : { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+        style={[styles.sheetCta, affordable ? { backgroundColor: actionColors.primary, borderColor: actionColors.primary } : { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
         accessibilityRole="button"
         accessibilityLabel={
           affordable ? `Buy ${item.name} for ${formatMoney(item.price)}` : `Not enough cash for ${item.name}`
@@ -605,9 +618,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         <View style={styles.sheetBody}>
               <View style={[styles.sheetHeroBox, { height: scale(190), borderColor: theme.border }]}>
                 <ArtworkBanner item={item} />
-                <View style={[styles.tierChip, { backgroundColor: tv.accentSoft, borderColor: tv.accentBorder }]}>
-                  <Text style={[styles.tierChipText, { color: tv.accent }]}>{tv.label}</Text>
-                </View>
+                <TierChip tv={tv} theme={theme} />
                 {isOwned ? (
                   <View style={[styles.statePill, { backgroundColor: withAlpha(EMERALD, 0.92) }]}>
                     <BadgeCheck size={scale(12)} color={uiPalette.white} />
@@ -979,6 +990,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
+    overflow: 'hidden',
   },
   tierChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8 },
   pricePill: {

@@ -1,7 +1,7 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { MEDIA_ART } from './mediaArtAssets';
 import { mediaArtForTopic, STREAM_ART_KEYS } from '@/lib/content/mediaArtwork';
-import { uiPalette, creatorBrand, getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
  * GamingStreamingApp - "Streaming", the live half of the creator career.
  *
@@ -597,10 +597,11 @@ export default function GamingStreamingApp({ onBack }: Props) {
               {/* The dashboard's one saturated action. It only opens the
                   console (category + energy gate live there), which is why it
                   is never disabled here - the gate would be a lie this far
-                  from the control. */}
+                  from the control. VIS2-7: the fill is the app's one primary
+                  token, not the platform violet (that stays on chips/icons). */}
               <TouchableOpacity onPress={() => setActiveTab('live')} activeOpacity={0.8}
                 accessibilityRole="button" accessibilityLabel="Open the Go Live console"
-                style={[styles.publishBtn, { backgroundColor: creatorBrand.stream.action }]}>
+                style={[styles.publishBtn, { backgroundColor: actionColors.primary }]}>
                 <Play size={scale(15)} color={uiPalette.white} />
                 <Text style={styles.publishBtnText}>Go live</Text>
               </TouchableOpacity>
@@ -873,7 +874,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
             accessibilityState={{ disabled: !canGo || capped }}
             style={[styles.publishBtnWrap, canGo && !capped && getPlatformShadows(5, 0.3, 2, 8)]}
           >
-            <View style={[styles.publishBtn, { backgroundColor: canGo && !capped ? creatorBrand.stream.action : theme.surfaceElevated }]}>
+            <View style={[styles.publishBtn, { backgroundColor: canGo && !capped ? actionColors.primary : theme.surfaceElevated }]}>
               <Play size={scale(15)} color={canGo && !capped ? 'white' : theme.textMuted} />
               <Text style={[styles.publishBtnText, { color: canGo && !capped ? 'white' : theme.textMuted }]}>
                 {capped ? 'Weekly cap reached' : canGo ? 'Go live' : `Need ${LIVE_MIN_ENERGY} energy`}

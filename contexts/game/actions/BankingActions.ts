@@ -718,13 +718,24 @@ export const AD_CASH_BONUS_COOLDOWN_WEEKS = 1;
  * worth watching for (a few weeks of the first wage) without replacing work.
  */
 export const AD_CASH_BONUS_MIN = 300;
-/** Share of the player's worth paid out, once per in-game week. */
-export const AD_CASH_BONUS_RATE = 0.02;
 /**
- * Ceiling. Matches `AdRewardOrb`'s `REWARD_MAX` so the game's two cash ad
- * rewards top out at the same number instead of two unrelated ones.
+ * Share of the player's worth paid out, once per in-game week.
+ *
+ * 0.2%, down from 2% (BAL-1, swarm pass 2, 2026-12-09). 2% of net worth a week
+ * is ~180% a year, compounding: measured on the economy personas (150 weeks,
+ * one claim a week) it paid an AVERAGE janitor 10.4x his whole career's salary
+ * and made the career ladder, investing, property and companies rounding
+ * errors. 0.2% is about one market week's return, so a weekly claim keeps pace
+ * with wealth instead of outrunning it.
  */
-export const AD_CASH_BONUS_MAX = 500_000;
+export const AD_CASH_BONUS_RATE = 0.002;
+/**
+ * Ceiling. $25,000, down from $500,000 with the rate (BAL-1): at 0.2% it binds
+ * from $12.5M of worth. `AdRewardOrb`'s `REWARD_MAX` is $50,000 - the orb
+ * pays a slightly higher rate (0.3%) and is offered less often - so the orb's
+ * cap is never below this one.
+ */
+export const AD_CASH_BONUS_MAX = 25_000;
 
 /**
  * The bank's weekly sponsored bonus, scaled off everything the player owns.
@@ -756,8 +767,8 @@ export const AD_CASH_BONUS_MAX = 500_000;
  * (exploit sweep, 2026-10-19). Net worth is cash plus everything owned minus
  * everything owed, so it is the honest base on its own.
  *
- * The floor is what makes this worth watching an ad for early - 2% of a
- * starting $1,500 is $30 - and it binds until roughly $15k of worth, after
+ * The floor is what makes this worth watching an ad for early - 0.2% of a
+ * starting $1,500 is $3 - and it binds until roughly $150k of worth, after
  * which the percentage takes over.
  */
 export const getAdCashBonusAmount = (state: GameState): number => {

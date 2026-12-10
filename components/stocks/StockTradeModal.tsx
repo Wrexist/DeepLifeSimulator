@@ -1,7 +1,7 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useContext, useSyncExternalStore } from 'react';
 import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { X } from 'lucide-react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
@@ -9,7 +9,9 @@ import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getThemeColors, accent } from '@/lib/config/theme';
 import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
 import Gradient from '@/components/ui/Gradient';
-import { StockOrderSide, StockOrderType } from '@/lib/stocks/orderBook';
+import { StockOrderSide, StockOrderType, marketFillPrice, askPrice, bidPrice } from '@/lib/stocks/orderBook';
+import { priorWeekVolume } from '@/lib/markets/orderBook';
+import { GameStoreContext } from '@/contexts/game/useGameSelector';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { STOCK_CAPITAL_GAINS_TAX_RATE } from '@/lib/stocks/weeklyTick';
@@ -52,6 +54,50 @@ function formatPrice(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+/**
+ * Notional already traded in `symbol` this game week (ECO-2), read from the
+ * game store when there is one. The action charges slippage on it, so the
+ * quote has to as well. Outside a provider (isolated render tests) it is 0.
+ */
+function useWeekVolume(symbol: string | null): number {
+  const store = useContext(GameStoreContext);
+  const subscribe = useCallback((cb: () => void) => (store ? store.subscribe(cb) : () => {}), [store]);
+  const read = useCallback((): number => {
+    if (!store || !symbol) return 0;
+    const s = store.getSnapshot();
+    return priorWeekVolume(s.stocks?.weekVolume, symbol.toUpperCase(), s.weeksLived);
+  }, [store, symbol]);
+  return useSyncExternalStore(subscribe, read, read);
+}
+
+/**
+ * LATE-3: what a MARKET order actually fills at, by the same `marketFillPrice`
+ * `executeMarket` uses (spread + slippage on the week's volume), and the
+ * dollars lost to slippage beyond the spread. The confirm used to show
+ * "shares at mid, excludes slippage" while a large buy lost most of its value.
+ */
+export function quoteStockMarketOrder(
+  side: StockOrderSide,
+  amount: number,
+  midPrice: number,
+  priorVolumeUSD: number,
+): { fillPrice: number; shares: number; proceedsUSD: number; slippageUSD: number } | null {
+  if (!(amount > 0) || !(midPrice > 0) || !isFinite(amount) || !isFinite(midPrice)) return null;
+  const notional = side === 'buy' ? amount : amount * midPrice;
+  const fillPrice = marketFillPrice(midPrice, side, notional, priorVolumeUSD);
+  if (!(fillPrice > 0) || !isFinite(fillPrice)) return null;
+  if (side === 'buy') {
+    const shares = amount / fillPrice;
+    return { fillPrice, shares, proceedsUSD: 0, slippageUSD: Math.max(0, amount - shares * askPrice(midPrice)) };
+  }
+  const proceedsUSD = amount * fillPrice;
+  return { fillPrice, shares: amount, proceedsUSD, slippageUSD: Math.max(0, amount * bidPrice(midPrice) - proceedsUSD) };
+}
+
+function amountUSDOf(side: StockOrderSide, amount: number, midPrice: number): number {
+  return side === 'buy' ? amount : amount * midPrice;
+}
+
 export default function StockTradeModal({ visible, symbol, midPrice, cash, reservedCash = 0, reservedUnits = 0, ownedShares, darkMode, onClose, onSubmit }: Props) {
   const theme = getThemeColors(darkMode);
   const reducedMotion = useReducedMotion();
@@ -90,8 +136,16 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
     return true;
   }, [symbol, amount, availableCash, availableUnits, side, type, limit, stop]);
 
-  const estimatedShares = side === 'buy' && midPrice > 0 ? amount / midPrice : 0;
-  const estimatedUSD = side === 'sell' && midPrice > 0 ? amount * midPrice : 0;
+  const weekVolume = useWeekVolume(symbol);
+  // Market orders fill now, at the real price. Limit/stop fill in a later
+  // week at a price not known yet, so they keep the mid estimate.
+  const quote = type === 'market' ? quoteStockMarketOrder(side, amount, midPrice, weekVolume) : null;
+  const estimatedShares = side === 'buy' ? (quote ? quote.shares : midPrice > 0 ? amount / midPrice : 0) : 0;
+  const estimatedUSD = side === 'sell' ? (quote ? quote.proceedsUSD : midPrice > 0 ? amount * midPrice : 0) : 0;
+  const priceNote = quote ? `at about ${formatPrice(quote.fillPrice)} each, after spread and slippage` : 'at mid (excludes spread and slippage)';
+  const slippageNote = quote && quote.slippageUSD >= 1 && quote.slippageUSD >= amountUSDOf(side, amount, midPrice) * 0.001
+    ? `Large order: about ${formatMoney(quote.slippageUSD)} is lost to slippage. Smaller orders, other stocks or next week cost less.`
+    : null;
 
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
@@ -155,12 +209,17 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
 
             {side === 'buy' && estimatedShares > 0 && (
               <Text style={[styles.estimate, { color: theme.textMuted }]}>
-                ≈ {estimatedShares.toFixed(2)} shares at mid (excludes 2% commission, spread, slippage)
+                ≈ {estimatedShares.toFixed(2)} shares {priceNote}. Plus 2% commission.
               </Text>
             )}
             {side === 'sell' && estimatedUSD > 0 && (
               <Text style={[styles.estimate, { color: theme.textMuted }]}>
-                ≈ {formatMoney(estimatedUSD)} at mid (excludes 2% commission, spread, slippage and {Math.round(STOCK_CAPITAL_GAINS_TAX_RATE * 100)}% tax on any gain)
+                ≈ {formatMoney(estimatedUSD)} {priceNote}. Less 2% commission and {Math.round(STOCK_CAPITAL_GAINS_TAX_RATE * 100)}% tax on any gain.
+              </Text>
+            )}
+            {slippageNote && (
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.warning }]}>
+                {slippageNote}
               </Text>
             )}
             {amountText.trim() !== '' && parseAmount(amountText) === null && (

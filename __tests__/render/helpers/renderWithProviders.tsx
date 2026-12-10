@@ -57,6 +57,25 @@ function throwIfBoundaryCaught(json: string): void {
   );
 }
 
+/**
+ * `JSON.stringify` that drops a repeated object instead of throwing on it.
+ *
+ * Host props can hold objects with cycles (a React context, an element tree
+ * passed as a prop). Since the jest FlatList mock renders list headers and rows
+ * (swarm pass 2, STAB-9), those subtrees reach the serialized tree, and a plain
+ * stringify threw "Converting circular structure to JSON" before any assertion.
+ */
+function safeStringify(value: unknown): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v && typeof v === 'object') {
+      if (seen.has(v)) return '[Circular]';
+      seen.add(v);
+    }
+    return v;
+  });
+}
+
 export function renderWithProviders(ui: ReactElement): RenderResult {
   let renderer: TestRenderer.ReactTestRenderer | undefined;
   act(() => {
@@ -66,8 +85,18 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
     throw new Error('renderWithProviders: renderer failed to initialize');
   }
   const r = renderer;
-  const json = JSON.stringify(r.toJSON());
-  throwIfBoundaryCaught(json);
+  const json = safeStringify(r.toJSON());
+  try {
+    throwIfBoundaryCaught(json);
+  } catch (err) {
+    // The caller never gets a handle to unmount when we throw, so the mounted
+    // providers' timers kept jest alive after the run (CI coverage hung until
+    // its 30-minute timeout). Tear the tree down before rethrowing.
+    act(() => {
+      r.unmount();
+    });
+    throw err;
+  }
   return {
     renderer: r,
     json,

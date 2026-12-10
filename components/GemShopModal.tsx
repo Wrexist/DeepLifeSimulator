@@ -1,4 +1,4 @@
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, financeColors } from '@/lib/config/theme';
 import { tier1Value } from '@/lib/config/hierarchy';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Easing, Platform } from 'react-native';
@@ -9,7 +9,6 @@ import { safeSettings } from '@/utils/safeGameState';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { X, Gem, Sparkles, Star, TrendingUp, RefreshCw, AlertCircle, ChevronRight } from 'lucide-react-native';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
-import Gradient from '@/components/ui/Gradient';
 import { scale, fontScale, responsiveBorderRadius, responsiveSpacing, verticalScale } from '@/utils/scaling';
 import { iapService, restoreAlertCopy } from '@/services/IAPService';
 import { requestSubscriptionReconcile } from '@/components/SubscriptionReconciler';
@@ -62,7 +61,6 @@ const UPGRADE_RIBBON: Partial<Record<GemUpgradeId, string>> = {
   chronomaster: 'Prestige',
 };
 
-const LinearGradient = Gradient;
 
 // Entrance motion follows the house motion feel:
 // a short slide-up + fade on an ease-out curve, kept under the 300ms UI budget.
@@ -963,14 +961,16 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     owned: false,
   };
 
-  const tabs: { id: StoreTab; label: string; icon: React.ComponentType<{ size?: number; color?: string }>; color: string }[] = wallet ? [
-    { id: 'gems', label: 'Top up', icon: Gem, color: '#6366F1' },
-    { id: 'upgrades', label: 'Spend gems', icon: TrendingUp, color: '#10B981' },
+  // One underline colour for every tab: the brand accent (VIS2-24). Each tab
+  // used to bring its own (indigo, violet, amber, green).
+  const tabs: { id: StoreTab; label: string; icon: React.ComponentType<{ size?: number; color?: string }> }[] = wallet ? [
+    { id: 'gems', label: 'Top up', icon: Gem },
+    { id: 'upgrades', label: 'Spend gems', icon: TrendingUp },
   ] : [
-    { id: 'gems', label: 'Gems', icon: Gem, color: '#6366F1' },
-    { id: 'store', label: 'Featured', icon: Sparkles, color: '#8B5CF6' },
-    { id: 'perks', label: 'Perks', icon: Star, color: '#F59E0B' },
-    { id: 'upgrades', label: 'Upgrades', icon: TrendingUp, color: '#10B981' },
+    { id: 'gems', label: 'Gems', icon: Gem },
+    { id: 'store', label: 'Featured', icon: Sparkles },
+    { id: 'perks', label: 'Perks', icon: Star },
+    { id: 'upgrades', label: 'Upgrades', icon: TrendingUp },
   ];
 
   const storeBanner = !storeReady ? (
@@ -1008,16 +1008,13 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               <Text style={styles.title}>{wallet ? 'Gem wallet' : 'Store'}</Text>
               <Text style={styles.subtitle}>{wallet ? 'Top up or unlock permanent upgrades.' : 'Gems, unlocks & bundles'}</Text>
             </View>
-            {!wallet && <LinearGradient
-              colors={['#6366F1', '#4F46E5']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.balancePill}
-            >
-              <Gem size={scale(14)} color={uiPalette.paper} />
+            {/* A neutral chip with the gem glyph in its currency colour
+                (VIS2-24); it was a violet gradient pill, a second accent. */}
+            {!wallet && <View style={styles.balancePill}>
+              <Gem size={scale(14)} color={financeColors.premium} />
               <Text style={styles.balanceValue}>{gems.toLocaleString('en-US')}</Text>
               <Text style={styles.balanceLabel}>Gems</Text>
-            </LinearGradient>}
+            </View>}
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close store">
               <X size={scale(18)} color="rgba(226, 232, 240, 0.7)" />
             </TouchableOpacity>
@@ -1058,7 +1055,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                       {tabItem.label}
                     </Text>
                   </View>
-                  {isSelected ? <View style={[styles.tabUnderline, { backgroundColor: tabItem.color }]} /> : null}
+                  {isSelected ? <View style={[styles.tabUnderline, { backgroundColor: colors.palette.primary }]} /> : null}
                 </TouchableOpacity>
               );
             })}
@@ -1182,8 +1179,10 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
             ) : null}
           </ScrollView>
 
-          {/* Footer - Restore Purchases */}
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, responsiveSpacing.sm) }]}>
+          {/* Footer - Restore Purchases. VIS2-21: kept thin. The 44pt button
+              is its own breathing room; the old 12pt padding on both sides ate
+              enough of an SE viewport to cut the lead card's value line. */}
+          <View testID="gem-shop-footer" style={[styles.footer, { paddingBottom: Math.max(insets.bottom, responsiveSpacing.xs) }]}>
             <TouchableOpacity
               onPress={handleRestorePurchases}
               disabled={iapBusy}
@@ -1276,7 +1275,8 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(7),
     borderRadius: scale(999),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: colors.dark.border,
+    backgroundColor: colors.dark.surfaceElevated,
   },
   balanceValue: {
     fontSize: fontScale(15),
@@ -1453,7 +1453,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: verticalScale(12),
+    paddingTop: verticalScale(2),
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(255, 255, 255, 0.08)',
     alignItems: 'center',

@@ -23,8 +23,10 @@ import {
   canRent,
   computeHousingWellbeing,
   getRentalTier,
+  ownedHomeHealth,
   weeklyIncomeForLetting,
 } from '@/lib/realEstate/rentals';
+import { PROPERTY_CATALOG } from '@/lib/realEstate/catalog';
 import { createTestGameState } from '../helpers/createTestGameState';
 import type { GameState } from '@/contexts/game/types';
 
@@ -59,8 +61,14 @@ describe('the ladder is a decision, not a menu', () => {
       expect(`${tier.id} rent`).toBe(tier.weeklyRent > prev.weeklyRent ? `${tier.id} rent` : 'out of order');
       expect(tier.happiness).toBeGreaterThanOrEqual(prev.happiness);
       expect(tier.energy).toBeGreaterThanOrEqual(prev.energy);
-      expect(tier.health).toBeGreaterThanOrEqual(prev.health);
+      // Strictly: each rung pays more health than the one below (BAL-3).
+      expect(tier.health).toBeGreaterThan(prev.health);
     }
+  });
+
+  it('the bottom rung pays health, so a default-toll worker who rents it is not bleeding by design (BAL-3)', () => {
+    expect(RENTAL_TIERS[0].id).toBe('shared-room');
+    expect(RENTAL_TIERS[0].health).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps the bottom rung reachable on the worst income in the game', () => {
@@ -285,5 +293,43 @@ describe('having nowhere to live costs something', () => {
       expect(Number.isFinite(wellbeing.energy)).toBe(true);
       expect(Number.isFinite(wellbeing.rent)).toBe(true);
     }
+  });
+});
+
+describe('E12: owning a home is never worse for health than renting the same thing', () => {
+  const homes = PROPERTY_CATALOG.filter((p) => (p.weeklyEnergy ?? 0) > 0).slice().sort((a, b) => a.price - b.price);
+  const ownedHealth = (p: (typeof homes)[number]) =>
+    computeHousingWellbeing(
+      createTestGameState({
+        realEstate: [{ ...p, owned: true, currentResidence: true, status: 'owner' }],
+      } as unknown as Partial<GameState>),
+    ).health;
+
+  it('pays 2,2,3,3,4,4,5,6 from studio to penthouse', () => {
+    expect(homes.map(ownedHealth)).toEqual([2, 2, 3, 3, 4, 4, 5, 6]);
+  });
+
+  it('the owned ladder never drops as the price rises', () => {
+    const ladder = homes.map(ownedHealth);
+    ladder.forEach((h, i) => {
+      if (i > 0) expect(h).toBeGreaterThanOrEqual(ladder[i - 1]);
+    });
+  });
+
+  it('the owned penthouse at least ties the best lease', () => {
+    const penthouse = homes.find((p) => p.id === 'penthouse')!;
+    expect(ownedHealth(penthouse)).toBeGreaterThanOrEqual(Math.max(...RENTAL_TIERS.map((t) => t.health)));
+  });
+
+  it('owning beats the old round(energy / 2) figure at every tier', () => {
+    // The pre-E12 owned ladder, for the before/after record.
+    const old = homes.map((p) => Math.round((p.weeklyEnergy ?? 0) / 2));
+    expect(old).toEqual([1, 1, 2, 2, 3, 3, 4, 5]);
+    homes.forEach((p, i) => expect(ownedHealth(p)).toBeGreaterThan(old[i]));
+  });
+
+  it('a residence with no energy signal pays no health', () => {
+    expect(ownedHomeHealth(0)).toBe(0);
+    expect(ownedHomeHealth(-3)).toBe(0);
   });
 });

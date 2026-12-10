@@ -57,7 +57,7 @@ import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import type { Relationship } from '@/contexts/game/types';
-import { aggregateContacts, ContactView, contactsNeedingAttention } from '@/lib/contacts/aggregator';
+import { aggregateContacts, ContactView, contactsNeedingAttention, contactTagLabel } from '@/lib/contacts/aggregator';
 import {
   netMoneyPosition,
   openFavors,
@@ -682,7 +682,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             {c.tags && c.tags.length > 0 ? (
               <View style={styles.tagRow}>
                 {c.tags.slice(0, 3).map((t) => (
-                  <Chip key={t} label={t} tint={accent.amber} />
+                  <Chip key={t} label={contactTagLabel(t)} tint={accent.amber} />
                 ))}
               </View>
             ) : null}
@@ -977,7 +977,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
         ) : null}
         <View style={styles.tagRow}>
           {c.tags.slice(0, 2).map((t) => (
-            <Chip key={t} label={t} tint={color} />
+            <Chip key={t} label={contactTagLabel(t)} tint={color} />
           ))}
           {c.costPerWeek ? (
             <Chip label={`$${c.costPerWeek.toLocaleString('en-US')}/wk`} tone="warning" />
@@ -1043,7 +1043,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             <SectionTitle title="Tags" />
             <View style={styles.tagRow}>
               {c.tags.map((t) => (
-                <Chip key={t} label={t} tint={color} />
+                <Chip key={t} label={contactTagLabel(t)} tint={color} />
               ))}
             </View>
           </View>

@@ -4,10 +4,9 @@ import { saveBeforeLeaving } from '@/utils/saveBeforeLeaving';
 import { Volume2, VolumeX , X, Vibrate,
   VibrateOff,
   Save, HelpCircle, Calendar, Settings, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff, Bug, Trash2 } from 'lucide-react-native';
-import { uiPalette, colors, withAlpha } from '@/lib/config/theme';
+import { actionColors, uiPalette, colors, withAlpha } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Modal, ScrollView, Switch, Linking, Animated, Platform, StyleSheet } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import AlertHost from '@/components/ui/AlertHost';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +53,6 @@ import { nothingToRestoreMessage } from '@/lib/shop/storeAccount';
 import { firebaseAnalyticsService } from '@/services/FirebaseAnalyticsService';
 import { hasUsageAnalyticsConsent, isUsageAnalyticsAllowed, saveUsageAnalyticsConsent } from '@/utils/usageAnalyticsConsent';
 const HelpModal = React.lazy(() => import('./HelpModal'));
-const LinearGradient = Gradient;
 
 // Dev/QA tooling is gated behind a build-time flag so the heavy simulator +
 // debug graph (DevToolsModal → TestRunner / AIDebugMenu → SimulationRunner →
@@ -413,7 +411,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
     // Never silently no-op: say why, and where to redeem instead. (The sheet
     // is iOS-only and does not exist on the simulator.)
     gameAlert(
-      'Redeem A Code',
+      'Redeem a code',
       Platform.OS === 'ios'
         ? 'The App Store redemption sheet could not be opened on this device. You can also redeem a code in the App Store app: tap your profile picture, then "Redeem Gift Card or Code".'
         : 'Codes are redeemed in the Google Play Store app: tap your profile picture, then Payments and subscriptions, then Redeem code.',
@@ -615,49 +613,39 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
             {activeSettingsTab === 'settings' ? (
               <>
+                {/* Toggle rows share SettingsActionButton's surface and
+                    NEUTRAL icon chip (VIS2-8). They used to be grey gradient
+                    cards with a green gradient chip, one satellite accent per
+                    row; green now lives on the Switch track only, where it
+                    means "on". */}
                 {settingItems.map(item => (
-                  <View key={item.id} style={[styles.settingItem,  styles.settingItemDark]}>
-                    <View style={[styles.settingItemBlur, { backgroundColor: 'rgba(0, 0, 0, 0.2)' }]}>
-                      <LinearGradient
-                        colors={['rgba(55, 65, 81, 0.8)', 'rgba(31, 41, 55, 0.8)']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.settingItemGradient}
+                  <View key={item.id} style={styles.actionButtonContainer}>
+                    <View style={styles.glassActionButton}>
+                      <View
+                        testID={`setting-toggle-chip-${item.id}`}
+                        style={[styles.glassActionIconChip, localStyles.neutralIconChip]}
                       >
-                        <View style={styles.settingInfo}>
-                          <View style={styles.settingHeader}>
-                            <LinearGradient
-                              colors={item.value ? ['#10B981', '#059669'] as const : [uiPalette.muted, uiPalette.lightSecondary] as const}
-                              start={{ x: 0, y: 0 }}
-                              end={{ x: 1, y: 1 }}
-                              style={styles.settingIconContainer}
-                            >
-                              <item.icon size={18} color={uiPalette.white} />
-                            </LinearGradient>
-                            <View style={styles.settingTextContainer}>
-                              <Text style={[styles.settingTitle,  styles.settingTitleDark]}>
-                                {item.title}
-                              </Text>
-                              <Text style={[styles.settingDescription,  styles.settingDescriptionDark]}>
-                                {item.description}
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-                        <View style={styles.switchContainer}>
-                          <Switch
-                            value={item.value}
-                            onValueChange={(value) => handleToggle(item.id, value)}
-                            trackColor={{ false: uiPalette.lightSecondary, true: '#10B981' }}
-                            thumbColor={item.value ? uiPalette.white : uiPalette.lightSurface}
-                            ios_backgroundColor={uiPalette.lightSecondary}
-                            accessibilityLabel={item.title}
-                            accessibilityHint={`Toggle ${item.title.toLowerCase()}. Currently ${item.value ? 'enabled' : 'disabled'}`}
-                            accessibilityRole="switch"
-                            accessibilityState={{ checked: item.value }}
-                          />
-                        </View>
-                      </LinearGradient>
+                        <item.icon size={scale(18)} color={colors.dark.textSecondary} />
+                      </View>
+                      <View style={styles.settingTextContainer}>
+                        <Text style={[styles.settingTitle, styles.settingTitleDark]}>
+                          {item.title}
+                        </Text>
+                        <Text style={[styles.settingDescription, styles.settingDescriptionDark]}>
+                          {item.description}
+                        </Text>
+                      </View>
+                      <Switch
+                        value={item.value}
+                        onValueChange={(value) => handleToggle(item.id, value)}
+                        trackColor={{ false: uiPalette.lightSecondary, true: colors.palette.success }}
+                        thumbColor={item.value ? uiPalette.white : uiPalette.lightSurface}
+                        ios_backgroundColor={uiPalette.lightSecondary}
+                        accessibilityLabel={item.title}
+                        accessibilityHint={`Toggle ${item.title.toLowerCase()}. Currently ${item.value ? 'enabled' : 'disabled'}`}
+                        accessibilityRole="switch"
+                        accessibilityState={{ checked: item.value }}
+                      />
                     </View>
                   </View>
                 ))}
@@ -738,7 +726,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                   icon={Gift}
                   label="Redeem Code"
                   onPress={handleRedeemOfferCode}
-                  accessibilityLabel="Redeem an App Store code"
+                  accessibilityLabel={Platform.OS === 'ios' ? 'Redeem an App Store code' : 'Redeem a Google Play code'}
                 />
 
                 {/* Remove Ads - the genre is majority ad-monetized, so this
@@ -883,25 +871,18 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
           <TouchableOpacity style={styles.rewardOverlayTouch} activeOpacity={1} onPress={dismissRewardPopup} accessible={false}>
             <Animated.View style={[
               styles.rewardCard,
+              localStyles.rewardCardNeutral,
               {
                 transform: [
                   { scale: rewardScaleAnim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
                 ],
               },
             ]}>
-              <LinearGradient
-                colors={['rgba(88, 101, 242, 0.25)', 'rgba(99, 102, 241, 0.15)', 'rgba(15, 23, 42, 0.6)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.rewardGradient}
-              >
-                {/* Top accent line */}
-                <LinearGradient
-                  colors={['#5865F2', '#818CF8', '#5865F2']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.rewardAccentLine}
-                />
+              {/* A neutral surface with ONE accent (the brand-tinted badge and
+                  the primary button). It was an indigo film, an indigo stripe
+                  across the top, an indigo gem disc and a green "$" with
+                  lilac amount text: four tints on one card. */}
+              <View testID="discord-reward-card" style={[styles.rewardGradient, localStyles.rewardBodyTop]}>
 
                 {/* Gem icon with bounce */}
                 <Animated.View style={[
@@ -912,22 +893,19 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                     ],
                   },
                 ]}>
-                  <LinearGradient
-                    colors={['#818CF8', '#6366F1', '#4F46E5']}
-                    style={styles.rewardGemCircle}
-                  >
-                    <Sparkles size={scale(28)} color={uiPalette.white} />
-                  </LinearGradient>
+                  <View style={[styles.rewardGemCircle, localStyles.rewardBadgeAccent]}>
+                    <Sparkles size={scale(28)} color={colors.palette.primaryLight} />
+                  </View>
                 </Animated.View>
 
                 {/* Title */}
                 <Text style={styles.rewardTitle}>Reward Claimed!</Text>
 
                 {/* Cash amount */}
-                <View style={styles.rewardAmountRow}>
-                  <Text style={styles.rewardAmountText}>+{formatMoney(rewardPopupAmount)}</Text>
-                  <DollarSign size={scale(16)} color="#6EE7B7" />
-                  <Text style={styles.rewardAmountLabel}>Cash</Text>
+                <View style={[styles.rewardAmountRow, localStyles.rewardAmountNeutral]}>
+                  <Text style={[styles.rewardAmountText, localStyles.rewardAmountTextNeutral]}>+{formatMoney(rewardPopupAmount)}</Text>
+                  <DollarSign size={scale(16)} color={colors.dark.textSecondary} />
+                  <Text style={[styles.rewardAmountLabel, localStyles.rewardAmountLabelNeutral]}>Cash</Text>
                 </View>
 
                 {/* Message */}
@@ -935,16 +913,12 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
                 {/* Dismiss button */}
                 <TouchableOpacity style={styles.rewardDismissButton} onPress={dismissRewardPopup} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Awesome! Dismiss">
-                  <LinearGradient
-                    colors={['#5865F2', '#4752C4']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.rewardDismissGradient}
-                  >
+                  {/* Flat brand primary, the one CTA fill (VIS2-7). */}
+                  <View style={[styles.rewardDismissGradient, localStyles.primaryFill]}>
                     <Text style={styles.rewardDismissText}>Awesome!</Text>
-                  </LinearGradient>
+                  </View>
                 </TouchableOpacity>
-              </LinearGradient>
+              </View>
             </Animated.View>
           </TouchableOpacity>
         </Animated.View>
@@ -962,6 +936,35 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 export default React.memo(SettingsModal);
 
 const localStyles = StyleSheet.create({
+  primaryFill: {
+    backgroundColor: actionColors.primary,
+  },
+  // Discord reward popup: neutral card, one accent (brand tint + primary CTA).
+  rewardCardNeutral: {
+    backgroundColor: colors.dark.surface,
+    borderColor: colors.dark.border,
+    shadowColor: '#000000',
+  },
+  // The removed accent stripe carried the top spacing (3pt + 20pt margin).
+  rewardBodyTop: {
+    paddingTop: scale(28),
+  },
+  rewardBadgeAccent: {
+    backgroundColor: withAlpha(colors.palette.primary, 0.16),
+    borderColor: withAlpha(colors.palette.primaryLight, 0.4),
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  rewardAmountNeutral: {
+    backgroundColor: colors.dark.surfaceInset,
+    borderColor: colors.dark.border,
+  },
+  rewardAmountTextNeutral: {
+    color: colors.dark.text,
+  },
+  rewardAmountLabelNeutral: {
+    color: colors.dark.textSecondary,
+  },
   neutralIconChip: {
     backgroundColor: colors.dark.surfaceInset,
     borderColor: colors.dark.border,

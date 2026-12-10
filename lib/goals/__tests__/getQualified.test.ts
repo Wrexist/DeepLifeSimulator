@@ -78,3 +78,66 @@ describe('soon_get_qualified', () => {
     expect(rec.map((g) => g.id)).toContain('soon_get_qualified');
   });
 });
+
+/**
+ * Jury pass 2, E5: the "janitor dead zone" (weeks 120-250 with no promotion,
+ * move or tier change) was measured on scripted personas that never act on a
+ * goal. The game already has the pointer for that life; this pins that it is
+ * actually ON the Home feed, in the SOON slot, for an AVERAGE WORKER-shaped
+ * state: janitor at the last rung, no schooling, chapter spine stuck at 1, and
+ * the tier carried by wealth and the 120-week hatch.
+ */
+describe('soon_get_qualified reaches the SOON spotlight for a topped-out entry career', () => {
+  function averageWorkerAt(weeks: number, money: number): GameState {
+    const base = createTestGameState();
+    return createTestGameState({
+      weeksLived: weeks,
+      lifeStartWeek: 0,
+      currentJob: 'janitor',
+      careers: base.careers.map((c) =>
+        c.id === 'janitor'
+          ? { ...c, accepted: true, applied: true, level: (c.levels?.length ?? 1) - 1, progress: 0 }
+          : c,
+      ),
+      stats: { ...base.stats, money, health: 70, happiness: 70 },
+      rental: { tierId: 'shared-room', startedWeek: 0 },
+      educations: [],
+      completedChapters: ['ch1_fresh_start'],
+    });
+  }
+
+  const soonAt = (s: GameState) => recommendGoals(s).find((g) => g.horizon === 'soon')?.id;
+
+  it('the state really is topped out (no promotion goal competes)', () => {
+    const s = averageWorkerAt(150, 30_000);
+    expect(GOAL_CATALOGUE.find((g) => g.id === 'soon_promotion')!.isEligible(s)).toBe(false);
+    expect(goal!.isEligible(s)).toBe(true);
+  });
+
+  it('holds the SOON slot every week from 120 to 250 once the course is affordable', () => {
+    const misses: number[] = [];
+    for (let w = 120; w <= 250; w++) {
+      if (soonAt(averageWorkerAt(w, 30_000)) !== 'soon_get_qualified') misses.push(w);
+    }
+    expect(misses).toEqual([]);
+  });
+
+  it('while still saving for it, takes its turn in every full spotlight rotation', () => {
+    // Below 60% of the course price the SOON slot rotates (Program 9) through
+    // every eligible SOON goal, one per 8-week window. Priority does not change
+    // how often a goal gets a turn, only the order, so the property to pin is
+    // "at least once per rotation", where a rotation is as many windows as
+    // there are eligible SOON goals (four here: qualify, property, partner,
+    // friendships).
+    const probe = averageWorkerAt(150, 3_000);
+    const rotation = GOAL_CATALOGUE.filter((g) => g.horizon === 'soon' && g.isEligible(probe)).length;
+    expect(rotation).toBeGreaterThan(1);
+    const shown: boolean[] = [];
+    for (let w = 120; w <= 250; w += 8) {
+      shown.push(soonAt(averageWorkerAt(w, 3_000)) === 'soon_get_qualified');
+    }
+    for (let i = 0; i + rotation <= shown.length; i++) {
+      expect(shown.slice(i, i + rotation)).toContain(true);
+    }
+  });
+});

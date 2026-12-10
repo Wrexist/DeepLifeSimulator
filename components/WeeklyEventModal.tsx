@@ -910,7 +910,9 @@ const styles = StyleSheet.create({
  choiceNote: {
  fontSize: fontScale(12),
  fontWeight: '600',
- textAlign: 'center',
+ textAlign: 'left',
+ // Indented under the label, past the radio (19px glyph + 8px gap).
+ marginLeft: scale(19) + scale(8),
  },
  choiceButtonContent: {
  paddingVertical: verticalScale(15),
@@ -923,17 +925,20 @@ const styles = StyleSheet.create({
  borderColor: 'rgba(148, 163, 184, 0.25)',
  borderRadius: responsiveBorderRadius.lg,
  },
+ // Radio and label read as one left-aligned row. A centred label beside a
+ // left radio drifted away from it whenever the label wrapped (VIS2-30).
  choiceContent: {
  flexDirection: 'row',
  alignItems: 'center',
- justifyContent: 'center',
+ justifyContent: 'flex-start',
  gap: scale(8),
  },
  choiceText: {
  fontSize: fontScale(16),
  fontWeight: '700',
- textAlign: 'center',
- flexShrink: 1,
+ textAlign: 'left',
+ flex: 1,
+ minWidth: 0,
  },
  secondaryChoiceText: {
  color: 'rgba(226, 232, 240, 0.92)',

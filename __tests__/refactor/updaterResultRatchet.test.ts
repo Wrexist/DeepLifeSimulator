@@ -641,7 +641,7 @@ function allSuspects(): string[] {
  *
  *   contexts/game/company.ts::sellCompany, ::sellMiner, ::upgradeWarehouse
  *   contexts/game/GameActionsContext.tsx::proposeToPartner, ::moveInTogether
- *   contexts/game/ItemActionsContext.tsx::performHack
+ *   contexts/game/ItemActionsContext.tsx::performHack (deleted 2026-12-09, ECON-7b)
  *   contexts/game/MoneyActionsContext.tsx::purchasePrestigeBonus
  *   contexts/game/SocialActionsContext.tsx::haveChild
  *
@@ -658,8 +658,11 @@ function allSuspects(): string[] {
  * not a broken scan: the shapes that lived there (`AdRewardOrb`,
  * `SkillTreeModal`) were fixed in 2d99a22, and the fixtures below prove the
  * extraction still reaches a component-shaped handler.
+ *
+ * 101 -> 100 (2026-12-09, ECON-7b): `ItemActionsContext.tsx::performHack` was
+ * deleted (callerless, and it paid cash outside `applyMoneyDelta`).
  */
-const RATCHET = 101;
+const RATCHET = 100;
 
 describe('C-9 / ARCH-1 - the read-out-of-updater ratchet', () => {
   it('the detector finds something (it is not silently matching nothing)', () => {

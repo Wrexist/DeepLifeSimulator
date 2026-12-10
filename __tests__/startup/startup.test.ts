@@ -1,132 +1,65 @@
 /**
- * Startup Sequence Tests
- * 
- * Tests the app startup sequence from cold launch to first rendered screen.
+ * The startup globals `app/_layout.tsx` installs at module evaluation
+ * (swarm pass 2, STAB-7).
+ *
+ * This suite used to reinstall `ErrorUtils`, `RCTFatal` and
+ * `__STARTUP_HEALTH_CHECK__` in its own `beforeEach` and then assert that they
+ * existed, read `__IOS_VERSION_INFO__` as an object (production sets a
+ * function), skipped every check behind an `if`, and waited 600 ms twice to
+ * read a static fixture from `jest.setup.js`. It could not fail. These tests
+ * load the real module and check what it actually installs.
  */
+import { loadLayout, type LoadedLayout } from '../helpers/loadLayout';
 
-import { Platform } from 'react-native';
-
-describe('Startup Sequence', () => {
-  function installStartupTestGlobals() {
-    (global as any).__STARTUP_HEALTH_CHECK__ = () => ({
-      criticalModules: ['expo-splash-screen'],
-      availableModules: ['expo-splash-screen'],
-      failedModules: [],
-      ready: true,
-    });
-    (global as any).__EARLY_INIT_ERROR__ = () => null;
-    (global as any).RCTFatal = () => {};
-    (global as any).ErrorUtils = {
-      getGlobalHandler: () => () => {},
-      setGlobalHandler: () => {},
-    };
-  }
+describe('app/_layout startup globals', () => {
+  let layout: LoadedLayout;
 
   beforeEach(() => {
-    // Reset global state
-    (global as any).__IOS_VERSION_INFO__ = undefined;
-    (global as any).__MODULE_AUDIT_REPORT__ = undefined;
-    (global as any).__STARTUP_HEALTH_CHECK__ = undefined;
-    (global as any).__EARLY_INIT_ERROR__ = undefined;
-    (global as any).__errorQueue = [];
-    installStartupTestGlobals();
+    layout = loadLayout();
   });
 
-  describe('iOS Version Detection', () => {
-    it('should detect iOS version on iOS platform', () => {
-      const iosVersionInfo = (global as any).__IOS_VERSION_INFO__;
-      if (Platform.OS === 'ios' && iosVersionInfo) {
-        expect(iosVersionInfo).toHaveProperty('version');
-        expect(iosVersionInfo).toHaveProperty('isBeta');
-        expect(iosVersionInfo).toHaveProperty('isIOS26Beta');
-      }
-    });
-
-    it('should identify iOS 26 beta correctly', () => {
-      const iosVersionInfo = (global as any).__IOS_VERSION_INFO__;
-      if (Platform.OS === 'ios' && iosVersionInfo?.version) {
-        const major = parseInt(iosVersionInfo.version.split('.')[0], 10);
-        if (major === 26) {
-          expect(iosVersionInfo.isIOS26Beta).toBe(true);
-        }
-      }
-    });
+  afterEach(() => {
+    layout.dispose();
   });
 
-  describe('Startup Health Check', () => {
-    it('should have startup health check available', () => {
-      const healthCheck = (global as any).__STARTUP_HEALTH_CHECK__;
-      expect(typeof healthCheck).toBe('function');
-      
-      const health = healthCheck();
-      expect(health).toHaveProperty('criticalModules');
-      expect(health).toHaveProperty('availableModules');
-      expect(health).toHaveProperty('failedModules');
-      expect(health).toHaveProperty('ready');
-    });
-
-    it('should track critical modules', () => {
-      const healthCheck = (global as any).__STARTUP_HEALTH_CHECK__;
-      if (healthCheck) {
-        const health = healthCheck();
-        expect(health.criticalModules).toContain('expo-splash-screen');
-      }
-    });
+  it('stubs RCTFatal with a no-op so a native abort cannot fire from JS', () => {
+    expect.hasAssertions();
+    const rctFatal = layout.globals().RCTFatal;
+    expect(typeof rctFatal).toBe('function');
+    expect(() => (rctFatal as (e?: unknown) => unknown)(new Error('native abort'))).not.toThrow();
+    // A no-op: it does not route into the boot fatal screen.
+    expect(layout.earlyError()).toBeNull();
   });
 
-  describe('Module Audit', () => {
-    it('should have module audit report available after startup', (done) => {
-      // Module audit runs asynchronously after 500ms
-      setTimeout(() => {
-        const auditReport = (global as any).__MODULE_AUDIT_REPORT__;
-        if (auditReport) {
-          expect(auditReport).toHaveProperty('iosVersion');
-          expect(auditReport).toHaveProperty('modules');
-          expect(auditReport).toHaveProperty('summary');
-        }
-        done();
-      }, 600);
-    });
-
-    it('should identify incompatible modules on iOS 26 beta', (done) => {
-      setTimeout(() => {
-        const auditReport = (global as any).__MODULE_AUDIT_REPORT__;
-        if (auditReport?.isIOS26Beta) {
-          expect(auditReport.summary).toHaveProperty('incompatible');
-          // Should log warnings for incompatible modules
-        }
-        done();
-      }, 600);
-    });
+  it('exposes the early-init-error getter, empty until something is captured', () => {
+    expect.hasAssertions();
+    expect(typeof layout.globals().__EARLY_INIT_ERROR__).toBe('function');
+    expect(layout.earlyError()).toBeNull();
   });
 
-  describe('Early Error Handling', () => {
-    it('should have early error getter available', () => {
-      const earlyErrorGetter = (global as any).__EARLY_INIT_ERROR__;
-      expect(typeof earlyErrorGetter).toBe('function');
-    });
-
-    it('should store early errors in error queue', () => {
-      const errorQueue = (global as any).__errorQueue;
-      expect(Array.isArray(errorQueue)).toBe(true);
-    });
+  it('installs an onunhandledrejection handler', () => {
+    expect.hasAssertions();
+    expect(typeof layout.globals().onunhandledrejection).toBe('function');
   });
 
-  describe('Error Handler Setup', () => {
-    it('should have error handler set up', () => {
-      const errorUtils = (global as any).ErrorUtils;
-      if (errorUtils) {
-        const handler = errorUtils.getGlobalHandler();
-        expect(typeof handler).toBe('function');
-      }
-    });
+  it('the startup health check is not ready at evaluation and becomes ready after the deferred pass', () => {
+    expect.hasAssertions();
+    const getter = layout.globals().__STARTUP_HEALTH_CHECK__ as () => { ready: boolean; failedModules: string[] };
+    expect(typeof getter).toBe('function');
+    expect(getter().ready).toBe(false);
+    jest.advanceTimersByTime(1);
+    expect(getter().ready).toBe(true);
+    expect(getter().failedModules).toEqual([]);
+  });
 
-    it('should have RCTFatal stubbed', () => {
-      const rctFatal = (global as any).RCTFatal;
-      expect(typeof rctFatal).toBe('function');
-      // Should be a no-op function
-      expect(() => rctFatal()).not.toThrow();
-    });
+  it('exposes iOS version info as a getter (the production shape), after the deferred detection', () => {
+    expect.hasAssertions();
+    expect(layout.globals().__IOS_VERSION_INFO__).toBeUndefined();
+    jest.advanceTimersByTime(1);
+    const getter = layout.globals().__IOS_VERSION_INFO__;
+    expect(typeof getter).toBe('function');
+    // The jest RN mock reports Platform.Version as the number 17; detection
+    // must survive a non-string version rather than throw out of the timer.
+    expect(() => (getter as () => unknown)()).not.toThrow();
   });
 });
-

@@ -119,7 +119,7 @@ export const DYNASTY_TRIALS: DynastyTrial[] = [
     id: 'trial_pauper',
     name: "Pauper's Vow",
     blurb: 'The family money stays in the family. It just does not come to you.',
-    cost: 'Begin with $0. Every inheritance and starting-cash bonus is forfeit.',
+    cost: 'Begin with $0, and no starting shares, home or company. Every cash inheritance and head-start bonus is forfeit. Family businesses stay.',
     reward: 200,
     effects: { noStartingMoney: true },
   },
@@ -292,6 +292,43 @@ export function trialYearsLost(state: GameState | undefined | null): number {
  * AFTER every bonus so a ceiling cannot be re-raised by a starting bonus
  * applied later.
  */
+/**
+ * Pauper's Vow: the liquid head start the prestige shop hands a new life goes
+ * too, not just the cash (2026-12-09 swarm LATE-12). `starting_investment_portfolio`
+ * ($50k of shares), `starting_real_estate` (a house) and `starting_company`
+ * (a factory) all sold for cash on day one, so "Begin with $0" opened at
+ * ~$50k-$200k and the Trial still paid its Legacy Points.
+ *
+ * At this point in the transition a new life holds no shares and no property
+ * except what a starting bonus granted (heirs inherit cash, never holdings, and
+ * both builders start from the empty `initialGameState`), so both are cleared.
+ * Companies are cleared EXCEPT the carried family businesses: those are the
+ * dynasty's live business, not a starting bonus. Vaulted luxury items are not
+ * touched either: the player paid a preservation fee to keep them.
+ */
+function stripStartingHoldings(newState: GameState): void {
+  if (newState.stocks && Array.isArray(newState.stocks.holdings) && newState.stocks.holdings.length > 0) {
+    newState.stocks = { ...newState.stocks, holdings: [] };
+  }
+  if (Array.isArray(newState.realEstate) && newState.realEstate.some((p) => p?.owned)) {
+    newState.realEstate = newState.realEstate.filter((p) => !!p && !p.owned);
+  }
+  if (Array.isArray(newState.companies) && newState.companies.length > 0) {
+    const familyIds = new Set(
+      (Array.isArray(newState.familyBusinesses) ? newState.familyBusinesses : [])
+        .map((fb) => fb?.companyId)
+        .filter((id): id is string => typeof id === 'string'),
+    );
+    const kept = newState.companies.filter((c) => !!c && familyIds.has(c.id));
+    if (kept.length !== newState.companies.length) {
+      newState.companies = kept;
+      if (newState.company && !kept.some((c) => c.id === newState.company?.id)) {
+        newState.company = kept[0];
+      }
+    }
+  }
+}
+
 export function applyTrialEffectsToNewLife(
   newState: GameState,
   trialIds: readonly string[]
@@ -300,6 +337,7 @@ export function applyTrialEffectsToNewLife(
 
   if (effects.noStartingMoney) {
     newState.stats = { ...newState.stats, money: 0 };
+    stripStartingHoldings(newState);
   }
 
   if (effects.statCeilings) {

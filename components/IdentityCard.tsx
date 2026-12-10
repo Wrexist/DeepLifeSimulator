@@ -601,7 +601,7 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
             {name}
           </Text>
           <Text style={styles.stripMeta} numberOfLines={2}>
-            Age {Math.floor(date?.age ?? 18)} | {job} | {relationshipStatus}
+            Age {Math.floor(date?.age ?? 18)} · {job} · {relationshipStatus}
           </Text>
           {/* Login-streak badge - surfaces the daily-reward streak outside the
               popup so loss aversion can do its job. */}

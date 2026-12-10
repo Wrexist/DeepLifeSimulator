@@ -1,20 +1,21 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useState } from 'react';
-import { Platform, View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { Leaf, Sun, Snowflake, X, Calendar, Heart, Ghost, Trees, Sparkles, Rabbit, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
-import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
-import { safeSettings } from "@/utils/safeGameState";
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Leaf, Sun, Snowflake, Heart, Ghost, Trees, Sparkles, Rabbit, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
+import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { getCurrentSeason, WEEKS_PER_SEASON } from '@/lib/events/seasonalEvents';
-import { isIPad, touchTargets, fontScale } from '@/utils/scaling';
+import { isIPad, touchTargets, fontScale, scale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
+import BaseModal from '@/components/ui/BaseModal';
+import { useTheme } from '@/hooks/useTheme';
 import LiquidGlassDisc from '@/components/ui/LiquidGlassDisc';
-import { tier1Title, tier2 } from '@/lib/config/hierarchy';
+import { tier2 } from '@/lib/config/hierarchy';
 
 interface SeasonalIndicatorProps {
   size?: number;
 }
 
 export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps) {
-  const settings = useGameSelector((s) => safeSettings(s), shallowEqual);
+  const { theme } = useTheme();
   const weeksLived = useGameSelector((s) => s.weeksLived);
   const [showInfo, setShowInfo] = useState(false);
   const seasonData = getCurrentSeason(weeksLived || 0);
@@ -36,7 +37,6 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
         return {
           icon: Leaf,
           color: '#10B981',
-          gradient: ['#10B981', '#059669'],
           name: 'Spring',
           nextSeason: 'Summer',
           nextIcon: Sun,
@@ -46,7 +46,6 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
         return {
           icon: Sun,
           color: '#F59E0B',
-          gradient: ['#F59E0B', '#D97706'],
           name: 'Summer',
           nextSeason: 'Fall',
           nextIcon: Leaf,
@@ -56,7 +55,6 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
         return {
           icon: Leaf, // Using Leaf for fall (LeafFall doesn't exist in lucide-react-native)
           color: '#EF4444',
-          gradient: ['#EF4444', '#DC2626'],
           name: 'Fall',
           nextSeason: 'Winter',
           nextIcon: Snowflake,
@@ -66,7 +64,6 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
         return {
           icon: Snowflake,
           color: '#3B82F6',
-          gradient: ['#3B82F6', '#2563EB'],
           name: 'Winter',
           nextSeason: 'Spring',
           nextIcon: Leaf,
@@ -139,262 +136,110 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
         </LiquidGlassDisc>
       </TouchableOpacity>
 
-      <Modal
+      {/* BaseModal's standard neutral header and round close button (VIS2-23).
+          This used to be a full saturated slab in the season colour with white
+          text, a header no other modal has; the colour now lives on the icons. */}
+      <BaseModal
         visible={showInfo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowInfo(false)}
+        onClose={() => setShowInfo(false)}
+        title={`${config.name} season`}
+        testID="season-info-modal"
       >
-        <View style={styles.modalOverlay}>
-          <View style={[
-            styles.modalContainer,
-            settings.darkMode && styles.modalContainerDark
-          ]}>
-            <View style={[styles.modalHeader, { backgroundColor: config.color }]}>
-              <View style={styles.modalHeaderContent}>
-                <SeasonIcon size={32} color={uiPalette.white} />
-                <Text style={styles.modalTitle}>{config.name} Season</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => setShowInfo(false)}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-              >
-                <X size={24} color={uiPalette.white} />
-              </TouchableOpacity>
+        {holiday && HolidayIcon && (
+          <View style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            <HolidayIcon size={scale(32)} color={holiday.color} style={styles.holidayIcon} />
+            <Text style={[styles.holidayName, { color: theme.text }]}>{holiday.name}</Text>
+            <Text style={[styles.holidayDescription, { color: theme.textSecondary }]}>
+              Holiday events can happen this week.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.infoSection}>
+          <View style={styles.infoRow}>
+            <SeasonIcon size={scale(20)} color={config.color} />
+            <View style={styles.infoTextContainer}>
+              <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Week in season</Text>
+              <Text style={[styles.infoValue, { color: theme.text }]}>
+                {seasonData.weekInSeason + 1} / {WEEKS_PER_SEASON}
+              </Text>
             </View>
+          </View>
 
-            <View style={[
-              styles.modalContent,
-              settings.darkMode && styles.modalContentDark
-            ]}>
-              {holiday && HolidayIcon && (
-                <View style={[styles.holidaySection, settings.darkMode && styles.holidaySectionDark]}>
-                  <HolidayIcon size={48} color={holiday.color} style={{ marginBottom: 8 }} />
-                  <Text style={[
-                    styles.holidayName,
-                    settings.darkMode && styles.holidayNameDark
-                  ]}>
-                    {holiday.name}
-                  </Text>
-                  <Text style={[
-                    styles.holidayDescription,
-                    settings.darkMode && styles.holidayDescriptionDark
-                  ]}>
-                    Special holiday events are active this week!
-                  </Text>
-                </View>
-              )}
-
-              <View style={styles.infoSection}>
-                <View style={styles.infoRow}>
-                  <Calendar size={20} color={config.color} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={[
-                      styles.infoLabel,
-                      settings.darkMode && styles.infoLabelDark
-                    ]}>
-                      Week in Season
-                    </Text>
-                    <Text style={[
-                      styles.infoValue,
-                      settings.darkMode && styles.infoValueDark
-                    ]}>
-                      {seasonData.weekInSeason + 1} / {WEEKS_PER_SEASON}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.infoRow}>
-                  <NextSeasonIcon size={20} color={config.nextColor} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={[
-                      styles.infoLabel,
-                      settings.darkMode && styles.infoLabelDark
-                    ]}>
-                      Next Season
-                    </Text>
-                    <Text style={[
-                      styles.infoValue,
-                      settings.darkMode && styles.infoValueDark
-                    ]}>
-                      {weeksUntilNext === 0
-                        ? `${config.nextSeason} next week`
-                        : `${config.nextSeason} in ${weeksUntilNext} week${weeksUntilNext === 1 ? '' : 's'}`}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={[
-                styles.tipSection,
-                settings.darkMode && styles.tipSectionDark
-              ]}>
-                <Text style={[
-                  styles.tipTitle,
-                  settings.darkMode && styles.tipTitleDark
-                ]}>
-                  Seasonal Events
-                </Text>
-                <Text style={[
-                  styles.tipText,
-                  settings.darkMode && styles.tipTextDark
-                ]}>
-                  Special seasonal events occur 1-2 times per season. Keep an eye out for unique opportunities and rewards!
-                </Text>
-              </View>
+          <View style={styles.infoRow}>
+            <NextSeasonIcon size={scale(20)} color={config.nextColor} />
+            <View style={styles.infoTextContainer}>
+              <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Next season</Text>
+              <Text style={[styles.infoValue, { color: theme.text }]}>
+                {weeksUntilNext === 0
+                  ? `${config.nextSeason} next week`
+                  : `${config.nextSeason} in ${weeksUntilNext} week${weeksUntilNext === 1 ? '' : 's'}`}
+              </Text>
             </View>
           </View>
         </View>
-      </Modal>
+
+        <View style={[styles.card, styles.tipCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+          <Text style={[styles.tipTitle, { color: theme.text }]}>Season events</Text>
+          <Text style={[styles.tipText, { color: theme.textSecondary }]}>
+            Some events only happen in {config.name.toLowerCase()}. Expect one or two before the season ends.
+          </Text>
+        </View>
+      </BaseModal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   container: {},
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
+  card: {
     alignItems: 'center',
-    padding: 20,
+    marginBottom: responsiveSpacing.md,
+    padding: responsiveSpacing.md,
+    borderRadius: responsiveBorderRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  modalContainer: {
-    backgroundColor: uiPalette.white,
-    borderRadius: 20,
-    width: '100%',
-    maxWidth: 400,
-    overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 16,
-      },
-    }),
-    elevation: 12,
+  tipCard: {
+    alignItems: 'stretch',
+    marginBottom: 0,
   },
-  modalContainerDark: {
-    backgroundColor: uiPalette.surface,
-  },
-  modalHeader: {
-    padding: 20,
-    paddingTop: 30,
-  },
-  modalHeaderContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  modalTitle: {
-    ...tier1Title,
-    color: uiPalette.white,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    padding: 4,
-  },
-  modalContent: {
-    padding: 20,
-  },
-  modalContentDark: {
-    backgroundColor: uiPalette.surface,
-  },
-  holidaySection: {
-    alignItems: 'center',
-    marginBottom: 24,
-    padding: 16,
-    backgroundColor: uiPalette.paper,
-    borderRadius: 12,
-  },
-  /**
-   * The dark-mode fill this card never had.
-   *
-   * `holidaySection` was `#F8FAFC` in BOTH modes while `holidayNameDark` is
-   * `#F8FAFC` - so in dark mode the holiday's name was white text on a white
-   * card and had never once been readable, and the card itself was a glaring
-   * light block in an otherwise dark modal (screenshot report, 2026-09-04).
-   * A style that overrides the text for dark mode but not the surface under it
-   * is the shape to look for.
-   */
-  holidaySectionDark: {
-    backgroundColor: uiPalette.slate,
+  holidayIcon: {
+    marginBottom: responsiveSpacing.sm,
   },
   holidayName: {
     ...tier2,
-    color: uiPalette.surface,
-    marginBottom: 4,
-  },
-  holidayNameDark: {
-    color: uiPalette.paper,
+    marginBottom: scale(4),
   },
   holidayDescription: {
     fontSize: fontScale(14),
-    color: uiPalette.lightMuted,
     textAlign: 'center',
   },
-  holidayDescriptionDark: {
-    color: uiPalette.muted,
-  },
   infoSection: {
-    gap: 16,
-    marginBottom: 20,
+    gap: responsiveSpacing.md,
+    marginBottom: responsiveSpacing.md,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: responsiveSpacing.compact,
   },
   infoTextContainer: {
     flex: 1,
   },
   infoLabel: {
     fontSize: fontScale(14),
-    color: uiPalette.lightMuted,
-    marginBottom: 2,
-  },
-  infoLabelDark: {
-    color: uiPalette.muted,
+    marginBottom: scale(2),
   },
   infoValue: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    color: uiPalette.surface,
-  },
-  infoValueDark: {
-    color: uiPalette.paper,
-  },
-  tipSection: {
-    backgroundColor: uiPalette.lightSurface,
-    borderRadius: 12,
-    padding: 16,
-  },
-  tipSectionDark: {
-    backgroundColor: uiPalette.slate,
   },
   tipTitle: {
     ...tier2,
-    color: uiPalette.surface,
-    marginBottom: 8,
-  },
-  tipTitleDark: {
-    color: uiPalette.paper,
+    marginBottom: responsiveSpacing.sm,
   },
   tipText: {
     fontSize: fontScale(14),
-    color: uiPalette.lightMuted,
     lineHeight: fontScale(20),
   },
-  tipTextDark: {
-    color: uiPalette.secondary,
-  },
 });
-
-

@@ -24,6 +24,7 @@ import {
   countGrandchildren,
 } from '@/lib/parenting/grandchildren';
 import { applyChildAging } from '@/contexts/game/actions/weekly/applyChildAging';
+import { rollChildGenes } from '@/lib/legacy/genetics';
 
 const child = (over: Partial<ChildInfo> = {}): ChildInfo =>
   ({
@@ -36,9 +37,9 @@ const child = (over: Partial<ChildInfo> = {}): ChildInfo =>
   }) as ChildInfo;
 
 /** Walk weeks until a birth happens, so tests never depend on a magic week. */
-function firstBirthWeek(c: ChildInfo, from = 0, limit = 5_000): number | null {
+function firstBirthWeek(c: ChildInfo, from = 0, limit = 5_000, salt?: string): number | null {
   for (let w = from; w < from + limit; w += 1) {
-    if (rollGrandchild(c, w)) return w;
+    if (rollGrandchild(c, w, salt)) return w;
   }
   return null;
 }
@@ -121,10 +122,37 @@ describe('births', () => {
     expect(born.birthWeeksLived).toBe(week);
   });
 
-  it('passes genetic traits down one more generation', () => {
-    const c = child({ geneticTraits: ['bright', 'hardy'] });
+  it('passes genetic traits down one more generation, INHERITED through the birth roll', () => {
+    const genes = ['athletic_genes', 'genius'];
+    const c = child({ geneticTraits: genes });
+    const week = firstBirthWeek(c, 0, 5_000, 'lin-gc:3')!;
+    const born = rollGrandchild(c, week, 'lin-gc:3')!;
+    // The same seeded roll a birth makes, with the child as the parent on this life.
+    expect(born.geneticTraits).toEqual(
+      rollChildGenes({ activeTraits: genes, lineageId: 'lin-gc', generationNumber: 3 }, `child_${week}_gc_Alex:0-partner`),
+    );
+    // Deterministic: the same child and week always give the same genes.
+    expect(rollGrandchild(c, week, 'lin-gc:3')!.geneticTraits).toEqual(born.geneticTraits);
+  });
+
+  it('is not a verbatim copy: across families some grandchildren differ from their parent', () => {
+    const genes = ['athletic_genes', 'genius'];
+    let differs = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const c = child({ name: `Kid${i}`, geneticTraits: genes });
+      const week = firstBirthWeek(c, 0, 5_000, `lin-${i}:1`);
+      if (week == null) continue;
+      const born = rollGrandchild(c, week, `lin-${i}:1`)!;
+      expect(Array.isArray(born.geneticTraits)).toBe(true);
+      if ([...born.geneticTraits!].sort().join(',') !== [...genes].sort().join(',')) differs += 1;
+    }
+    expect(differs).toBeGreaterThan(0);
+  });
+
+  it('a child with no genes yet passes none (the heir handover rolls them later)', () => {
+    const c = child();
     const week = firstBirthWeek(c)!;
-    expect(rollGrandchild(c, week)!.geneticTraits).toEqual(['bright', 'hardy']);
+    expect(rollGrandchild(c, week)!.geneticTraits).toBeUndefined();
   });
 
   it('never exceeds the cap however long the family runs', () => {

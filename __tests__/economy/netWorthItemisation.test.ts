@@ -20,6 +20,7 @@ import { buildNetWorthItemisation, NET_WORTH_GROUPS } from '@/utils/netWorthItem
 import { computeNetWorth } from '@/utils/netWorth';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { LUXURY_CATALOG } from '@/lib/luxury';
+import { createDefaultCompanyOverlay } from '@/lib/business/hustleLogic';
 import type {
   GameState,
   BankAccount,
@@ -312,19 +313,67 @@ describe('the itemised headline equals the canonical net worth', () => {
     expect(savings?.items.some((i) => /Emergency Fund/.test(i.name))).toBe(true);
   });
 
-  it('the ONLY remaining gap is miners and generic items, which canonical omits', () => {
-    // The modal itemises company mining hardware and generic owned items;
-    // `netWorth()` counts neither. This locks that as the sole residual so a NEW
-    // divergence (a re-introduced fee, a dropped term) cannot hide behind it.
-    // If net worth should include hardware/inventory, that is a canonical change
-    // for the owner to make - not something the modal decides on its own.
+  it('miners and generic items are listed as belongings, never counted (VIS2-2)', () => {
+    // The modal used to add mining hardware and owned items at full purchase
+    // price, so "$1,500 net worth" on Home opened a modal saying "$2,550".
+    // Canonical counts neither, so the modal now lists them outside the total.
     const withHardware = liquidState({
-      companies: [ACME], // 2 basic miners @ 2,500 = 5,000, income already in canonical
-      items: [LAPTOP], // 1,200, no resale path in the canonical figure
+      companies: [ACME],
+      items: [LAPTOP],
     });
-    const modal = buildNetWorthItemisation(withHardware).breakdown.netWorth;
-    const canonical = canonicalNetWorth(withHardware);
-    expect(modal - canonical).toBe(2 * 2_500 + 1_200);
+    const { breakdown, possessions, rows } = buildNetWorthItemisation(withHardware);
+    expect(breakdown.netWorth).toBe(canonicalNetWorth(withHardware));
+    expect(possessions.map((p) => p.name)).toEqual(['Laptop', 'Acme Co: basic miners (2x)']);
+    // Shown at what the market pays (ITEM_SELL_RATE), not the sticker price.
+    expect(possessions[0].sellValue).toBe(600);
+    expect(rows.some((r) => (r.group as string) === 'item' || (r.group as string) === 'hardware')).toBe(false);
+  });
+});
+
+describe('VIS2-2: the modal total equals the Home/Bank net worth', () => {
+  it('Quick Play start: cash plus a bike and a phone reads the same in both', () => {
+    const state = createTestGameState({
+      stats: { money: 1_500 },
+      bankSavings: 0,
+      items: [
+        { id: 'bike', name: 'Bike', price: 450, owned: true, description: '' },
+        { id: 'smartphone', name: 'Smartphone', price: 600, owned: true, description: '' },
+      ],
+    });
+    const { breakdown } = buildNetWorthItemisation(state);
+    expect(breakdown.netWorth).toBe(canonicalNetWorth(state));
+    expect(breakdown.netWorth).toBe(1_500);
+  });
+
+  it('staked coins, an IPO share and unpaid bills match canonical too', () => {
+    const overlay = createDefaultCompanyOverlay('co-1', 100);
+    const baseHustle = requireSlice(createTestGameState().hustleApp, 'hustleApp');
+    const state = createTestGameState({
+      stats: { money: 10_000 },
+      bankSavings: 0,
+      cryptos: [BTC],
+      warehouse: {
+        level: 1,
+        miners: {},
+        stakingPositions: [{ cryptoId: 'btc', amount: 0.1, lockWeeks: 4, startWeek: 0, rewardRate: 0.01 }],
+      },
+      companies: [{ ...ACME, miners: {} }],
+      hustleApp: {
+        ...baseHustle,
+        companies: { 'co-1': { ...overlay, ipo: { ...overlay.ipo, status: 'public', ownershipPercent: 60 } } },
+      },
+      overdueBalance: 2_000,
+    });
+    const { breakdown, rows } = buildNetWorthItemisation(state);
+    expect(breakdown.netWorth).toBe(canonicalNetWorth(state));
+    expect(rows.find((r) => r.group === 'crypto')?.items.map((i) => i.name)).toContain('Bitcoin (staked)');
+    // The business row is the 60% the player still owns.
+    expect(rows.find((r) => r.group === 'business')?.value).toBe(Math.round(2_000 * 52 * 0.6));
+  });
+
+  it('a negative wallet counts against the total, as on Home', () => {
+    const state = createTestGameState({ stats: { money: -800 }, bankSavings: 300 });
+    expect(buildNetWorthItemisation(state).breakdown.netWorth).toBe(canonicalNetWorth(state));
   });
 });
 

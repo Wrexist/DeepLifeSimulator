@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors } from '@/lib/config/theme';
+import { accent, colors, getThemeColors, withAlpha } from '@/lib/config/theme';
 /**
  * HobbiesModal - the Hobby Mastery screen (v21). Practice hobbies weekly to
  * level them up; each level grants a stronger reward + perk. Refills the gap
@@ -6,7 +6,7 @@ import { uiPalette , getThemeColors } from '@/lib/config/theme';
  */
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
-import { X, Zap } from 'lucide-react-native';
+import { Bike, BookOpen, CakeSlice, Camera, ChefHat, Code, Fish, Footprints, Gem, Guitar, HandHeart, Mic, Music, Palette, PenLine, PersonStanding, Puzzle, Sparkles, Sprout, X, Zap } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,42 @@ import {
 import { fontScale, scale, responsiveBorderRadius, responsiveSpacing, getTabBarSafePadding } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getCommitmentModifiers } from '@/lib/commitments/commitmentSystem';
+
+type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
+
+/**
+ * Line icons from the app's icon set, keyed by pursuit id (VIS2-34). The cards
+ * used to lead with a platform emoji as artwork (a running figure, a guitar),
+ * which renders differently on every OS and sat beside line icons everywhere
+ * else. Unknown ids fall back to Sparkles so a new pursuit never renders blank.
+ */
+export const PURSUIT_ICONS: Record<string, IconComponent> = {
+  running: Footprints,
+  guitar: Guitar,
+  cooking: ChefHat,
+  chess: Puzzle,
+  painting: Palette,
+  coding: Code,
+  photography: Camera,
+  gardening: Sprout,
+  yoga: PersonStanding,
+  reading: BookOpen,
+  cycling: Bike,
+  baking: CakeSlice,
+  dancing: Music,
+  writing: PenLine,
+  fishing: Fish,
+  collecting: Gem,
+  volunteering: HandHeart,
+  singing: Mic,
+};
+
+/** The one tonal Practice button, the same for every hobby. Exported for tests. */
+export const PRACTICE_BUTTON = {
+  background: withAlpha(colors.palette.primary, 0.16),
+  border: withAlpha(colors.palette.primaryLight, 0.4),
+  label: colors.palette.primaryLight,
+} as const;
 
 interface HobbiesModalProps {
   visible: boolean;
@@ -69,7 +105,7 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
           </View>
 
           <View style={[styles.energyRow]}>
-            <Zap size={scale(15)} color="#3B82F6" />
+            <Zap size={scale(15)} color={accent.info} />
             <Text style={[styles.energyText, { color: theme.textSecondary }]}>{Math.round(energy)} energy available</Text>
           </View>
 
@@ -89,25 +125,28 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
               const atMax = pursuit.level >= MAX_PURSUIT_LEVEL;
               const into = xpIntoLevel(pursuit.xp);
               const tier = tierForLevel(pursuit.level);
+              const Icon = PURSUIT_ICONS[p.id] ?? Sparkles;
 
               return (
-                <View key={p.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: p.color + '55' }]}>
+                <View key={p.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                   <View style={styles.cardHeader}>
-                    <Text style={styles.emoji}>{p.emoji}</Text>
+                    <View testID={`hobby-icon-${p.id}`} style={[styles.iconChip, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
+                      <Icon size={scale(22)} color={theme.textSecondary} />
+                    </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.name, { color: theme.text }]}>
-                        {p.name} <Text style={{ color: p.color }}>· Lv {pursuit.level}{atMax ? ' (Max)' : ''}</Text>
+                        {p.name} <Text style={{ color: theme.textSecondary }}>· Lv {pursuit.level}{atMax ? ' (Max)' : ''}</Text>
                       </Text>
                       <Text style={[styles.tagline, { color: theme.textSecondary }]}>{p.tagline}</Text>
                     </View>
-                    <View style={[styles.tierBadge, { backgroundColor: p.color + '22', borderColor: p.color + '66' }]}>
-                      <Text style={[styles.tierText, { color: p.color }]}>{tier.name}</Text>
+                    <View style={[styles.tierBadge, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
+                      <Text style={[styles.tierText, { color: theme.textSecondary }]}>{tier.name}</Text>
                     </View>
                   </View>
 
                   {/* XP bar */}
                   <View style={styles.barBg}>
-                    <View style={[styles.barFill, { width: `${Math.round((into / XP_PER_LEVEL) * 100)}%`, backgroundColor: p.color }]} />
+                    <View style={[styles.barFill, { width: `${Math.round((into / XP_PER_LEVEL) * 100)}%`, backgroundColor: accent.info }]} />
                   </View>
 
                   <Text style={[styles.perk, { color: theme.textSecondary }]}>{p.perk(pursuit.level)}</Text>
@@ -115,10 +154,16 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
                   <TouchableOpacity accessibilityRole="button"
                     onPress={() => handlePractice(p.id)}
                     disabled={disabled}
-                    style={[styles.practiceBtn, { backgroundColor: disabled ? theme.surfaceElevated : p.color }]}
+                    testID={`hobby-practice-${p.id}`}
+                    style={[
+                      styles.practiceBtn,
+                      disabled
+                        ? { backgroundColor: theme.surfaceElevated, borderColor: theme.border }
+                        : { backgroundColor: PRACTICE_BUTTON.background, borderColor: PRACTICE_BUTTON.border },
+                    ]}
                     activeOpacity={0.85}
                   >
-                    <Text style={[styles.practiceText, { color: disabled ? theme.textMuted : uiPalette.navy }]}>
+                    <Text style={[styles.practiceText, { color: disabled ? theme.textMuted : PRACTICE_BUTTON.label }]}>
                       {capped
                         ? `Practiced ${p.weeklyCap}/${p.weeklyCap} this week`
                         : tooTired
@@ -151,14 +196,17 @@ const styles = StyleSheet.create({
   energyText: { fontSize: fontScale(12), fontWeight: '600' },
   card: { padding: scale(14), borderRadius: responsiveBorderRadius.lg, borderWidth: 1, gap: scale(10) },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  emoji: { fontSize: fontScale(30) },
+  iconChip: {
+    width: scale(44), height: scale(44), borderRadius: scale(22), borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center', justifyContent: 'center',
+  },
   name: { fontSize: fontScale(16), fontWeight: '700' },
   tagline: { fontSize: fontScale(12), marginTop: scale(2) },
   tierBadge: { paddingHorizontal: scale(8), paddingVertical: scale(3), borderRadius: scale(999), borderWidth: 1 },
-  tierText: { fontSize: fontScale(10.5), fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
+  tierText: { fontSize: fontScale(10.5), fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   barBg: { height: scale(6), borderRadius: scale(3), backgroundColor: 'rgba(148,163,184,0.2)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: scale(3) },
   perk: { fontSize: fontScale(12), fontWeight: '600' },
-  practiceBtn: { paddingVertical: scale(11), borderRadius: responsiveBorderRadius.md, alignItems: 'center' },
-  practiceText: { fontSize: fontScale(13.5), fontWeight: '800' },
+  practiceBtn: { paddingVertical: scale(11), borderRadius: responsiveBorderRadius.md, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  practiceText: { fontSize: fontScale(13.5), fontWeight: '600' },
 });

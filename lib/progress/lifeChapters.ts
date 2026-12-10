@@ -13,6 +13,7 @@ import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { netWorth } from '@/lib/progress/achievements';
 import { ADULTHOOD_AGE } from '@/lib/config/gameConstants';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { outstandingDebt } from '@/lib/progress/wealthRatchet';
 // Chapter 10's non-monetary capstone. Leaf module (types + constants only), so
 // no cycle back into lib/progress.
@@ -292,6 +293,12 @@ export function bestRelationshipScore(s: GameState): number {
   );
 }
 
+/** A romantic partner or a spouse, from either place the game records one. */
+export function hasPartner(s: GameState): boolean {
+  if (s.family?.spouse) return true;
+  return (s.relationships ?? []).some((r) => r?.type === 'partner' || r?.type === 'spouse');
+}
+
 export const LIFE_CHAPTERS: LifeChapter[] = [
   {
     id: 'ch1_fresh_start',
@@ -444,11 +451,28 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
         checkProgress: (s) => Math.min(1, wealthMark(s) / 10000),
       },
       {
+        /**
+         * Was "Find a Partner": a romance or a spouse, nothing else. That broke
+         * the rule `ch2_someone_close` states above (do not punish singles),
+         * and measured on the persona simulator none of 21 personas finished
+         * Chapter 3, so every reward and unlock behind it was out of reach for
+         * a single life (jury pass 2, E4).
+         *
+         * A partner still passes. So do TWO bonds at `STRONG_BOND` - the same
+         * "close" `ch2_someone_close` asks for one of - which a single player
+         * reaches by keeping up with the parents every life is seeded with.
+         *
+         * The id is kept on purpose. Nothing is stored per goal (progress is
+         * recomputed from state, and the reward is paid once per CHAPTER id
+         * through `completedChapters` in `applyChapterProgress`), so a looser
+         * check needs no migration, cannot un-complete anything, and cannot
+         * pay twice.
+         */
         id: 'ch3_partner',
-        title: 'Find a Partner',
-        description: 'Start a romantic relationship',
-        checkComplete: (s) => !!s.family?.spouse || (s.relationships?.some((r: any) => r.type === 'partner' || r.type === 'spouse') ?? false),
-        checkProgress: (s) => (s.family?.spouse || s.relationships?.some((r: any) => r.type === 'partner' || r.type === 'spouse')) ? 1 : 0,
+        title: 'Someone in Your Life',
+        description: 'Find a partner, or build two relationships to 60 (Apps > Contacts)',
+        checkComplete: (s) => hasPartner(s) || strongRelationshipCount(s) >= 2,
+        checkProgress: (s) => (hasPartner(s) ? 1 : Math.min(1, strongRelationshipCount(s) / 2)),
       },
       {
         id: 'ch3_invest',
@@ -569,14 +593,15 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
         // flag was dead. Deriving it from the same threshold the prestige system
         // itself uses is what makes it true. 2026-07-28 audit UX-1.
         checkComplete: (s) =>
-          !!s.prestigeAvailable || netWorth(s) >= getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0),
+          !!s.prestigeAvailable || prestigeNetWorth(s) >= getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0),
         checkProgress: (s) => {
           if (s.prestigeAvailable) return 1;
           const threshold = getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0);
           if (!(threshold > 0)) return 0;
           // The old formula divided by a hardcoded $100M — 10x the real $10M
           // threshold — and capped at 0.9, so the bar could never fill either.
-          return Math.max(0, Math.min(1, netWorth(s) / threshold));
+          // LATE-1: the same figure executePrestige gates on (no inherited businesses).
+          return Math.max(0, Math.min(1, prestigeNetWorth(s) / threshold));
         },
       },
     ],
@@ -686,8 +711,9 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
   // REACHABILITY (tasks/lessons.md 2026-08-10 — two content goals shipped
   // unreachable). Chapters pay only on FULL completion, so every goal here has
   // to be co-achievable in one life:
-  //   • Age stops at 85. `LONGEVITY_PIVOT_MAX` caps life expectancy at 92, so
-  //     an age-90 goal would be a coin-flip on the mortality tail and chapter
+  //   • Age stops at 85. `LONGEVITY_PIVOT_MAX` caps life expectancy at 96 (92
+  //     before jury E1, 2026-12-10; most lives sit at 92-96), so an age-90
+  //     goal would be a coin-flip on the mortality tail and chapter
   //     10 deliberately has NO age goal — a capstone must not be gated on
   //     outliving the curve.
   //   • 100 of the 159 shipped achievements is demanding, not impossible.
@@ -879,4 +905,21 @@ export function getChapterProgress(chapter: LifeChapter, state: GameState): {
     isComplete: completedGoals >= chapter.goals.length,
     goals,
   };
+}
+
+/**
+ * True while the close-bond goal is the ONLY thing left between the player and
+ * the end of Chapter 2 (jury pass 2, E4).
+ *
+ * The goal copy already says "Apps > Contacts", but nothing on Home routed
+ * there, and on the persona simulator most lives that stalled in Chapter 2
+ * stalled on exactly this goal. The Home goal card reads this to show a
+ * "call someone" nudge. Derived from state on every read: no stored field, no
+ * timer, nothing to migrate.
+ */
+export function isCloseBondLastChapterTwoGoal(state: GameState): boolean {
+  const active = getActiveChapter(state);
+  if (!active || active.id !== 'ch2_settling_in') return false;
+  const open = getChapterProgress(active, state).goals.filter((g) => !g.complete);
+  return open.length === 1 && open[0].id === 'ch2_someone_close';
 }

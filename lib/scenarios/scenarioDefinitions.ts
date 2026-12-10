@@ -5,6 +5,7 @@
  */
 
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+import { accent } from '@/lib/config/theme';
 
 export interface ScenarioCondition {
   type: 'money' | 'reputation' | 'health' | 'age' | 'education' | 'career' | 'achievement' | 'relationship' | 'netWorth';
@@ -1085,21 +1086,24 @@ export function getDifficultyLabel(difficulty: Scenario['difficulty']): string {
 }
 
 /**
- * Get difficulty color for display
- * CRITICAL FIX: Added missing function to prevent "undefined is not a function" crash
+ * The ONE difficulty colour map, for both onboarding tabs (Life Paths and
+ * Challenges) and the challenge card. Semantic only: easy reads as safe
+ * (success), medium as caution (warning), hard and expert as danger. The two
+ * tabs used to disagree (a life path's Medium was blue, a challenge's amber),
+ * and expert was a purple satellite accent (VIS2-11). Case-insensitive so a
+ * life path's 'Medium' and a challenge's 'medium' resolve to the same colour.
  */
-export function getDifficultyColor(difficulty: Scenario['difficulty']): string {
-  switch (difficulty) {
+export function getDifficultyColor(difficulty: Scenario['difficulty'] | string): string {
+  switch (String(difficulty).toLowerCase()) {
     case 'easy':
-      return '#10B981'; // Green
+      return accent.success;
     case 'medium':
-      return '#F59E0B'; // Orange
+      return accent.warning;
     case 'hard':
-      return '#EF4444'; // Red
     case 'expert':
-      return '#8B5CF6'; // Purple
+      return accent.danger;
     default:
-      return '#6B7280'; // Gray
+      return accent.muted;
   }
 }
 

@@ -273,6 +273,9 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const renderTile = (app: DecoratedApp) => {
     const IconGlyph = app.icon;
     const iconAsset = getAppIconAsset(app.id);
+    // An app with no icon art draws its glyph on its catalog tint (a brand
+    // colour, e.g. DeepMail's blue), else on the neutral chip.
+    const fallbackTint = app.tint;
     const name = app.nameKey ? t(app.nameKey) || app.name : app.name;
     return (
       <MotionPressable
@@ -323,15 +326,16 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
               // No PNG yet: the Lucide glyph on a brand-tinted tile when the
               // app declares one (appCatalog.tint), else the neutral chip.
               <View
+                testID={`app-icon-fallback-${app.id}`}
                 style={[
                   styles.appIconFallback,
                   darkMode && styles.appIconFallbackDark,
-                  app.tint ? { backgroundColor: app.tint, borderColor: app.tint } : null,
+                  fallbackTint ? { backgroundColor: fallbackTint, borderColor: fallbackTint } : null,
                 ]}
               >
                 <IconGlyph
                   size={responsiveIconSize.lg}
-                  color={app.tint ? uiPalette.white : darkMode ? uiPalette.secondary : uiPalette.lightSecondary}
+                  color={fallbackTint ? uiPalette.white : darkMode ? uiPalette.secondary : uiPalette.lightSecondary}
                 />
               </View>
             )}

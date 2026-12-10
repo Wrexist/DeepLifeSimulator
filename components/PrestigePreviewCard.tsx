@@ -6,7 +6,7 @@ import { Crown, TrendingUp, Sparkles } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
-import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
@@ -18,7 +18,7 @@ interface PrestigePreviewCardProps {
 }
 
 function PrestigePreviewCard({ onPress }: PrestigePreviewCardProps) {
-  const currentNetWorth = useGameSelector((s) => netWorth(s));
+  const currentNetWorth = useGameSelector((s) => prestigeNetWorth(s));
   const darkMode = useGameSelector((s) => safeSettings(s).darkMode);
   const prestigeLevel = 0; // Preview for players who haven't prestiged yet
   const threshold = getPrestigeThreshold(prestigeLevel);

@@ -54,6 +54,81 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.20.0',
+    date: 'December 2026',
+    headline: 'Families that last, money that adds up',
+    summary: 'Heirs keep their families, genes run in the family, and money and health play fair.',
+    pendingRelease: true,
+    changes: [
+      {
+        category: 'improved',
+        title: 'When something goes wrong',
+        bullets: [
+          'A screen that breaks now offers Try Again and Go Home instead of a dead end.',
+          'A hiccup during play shows a short notice, and the game keeps running.',
+        ],
+      },
+      {
+        category: 'new',
+        title: 'Genetics',
+        bullets: [
+          'Children are born with genetic traits from both parents.',
+          'Heirs carry their traits into the next life, and the heir list shows their genes.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Heirs and family',
+        bullets: [
+          'An heir who already has children keeps them when they take over.',
+          "Your heir keeps their real other parent, even if you never married.",
+          'An heir no longer starts the next life in debt when the parent died broke.',
+          'After a fresh start you are no longer listed as your own ancestor.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Jail and divorce',
+        bullets: [
+          'Time in jail pauses promotions, coursework and illness countdowns.',
+          'Divorce splits what you really own: crypto, cars, savings and debts all count.',
+          'A family business you inherited is not split in a divorce.',
+          'A home sold in a divorce loses its upgrades, and buying it back does not restore them.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Money and markets',
+        bullets: [
+          'Big stock and crypto orders no longer lose most of their value to the price moving.',
+          'The trade screen shows the price you will actually pay.',
+          "The bank's weekly ad bonus is now 0.2% of net worth, from $300 up to $25,000.",
+          'The cash bonus bubble pays 0.3% of net worth, from $1,000 up to $50,000.',
+          'With Remove Ads, you can claim the bank bonus without watching an ad.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Health, pay and mindsets',
+        bullets: [
+          'Every rental home gives a little more health, and owned homes give more than before.',
+          'Musician pay at the top two levels is now $800 and $1,400 a week.',
+          'The Optimist mindset now makes happiness fade more slowly.',
+          'Healthy lives last a few years longer, fitness adds a bit, chronic illness costs years.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Look and progress',
+        bullets: [
+          'One accent color across the whole app, including the death screen, plus many small fixes.',
+          'Chapter 3 no longer needs a partner: two close bonds count too.',
+          'When close bonds are all Chapter 2 still needs, Home points you to Contacts.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.19.0',
     date: 'December 2026',
     headline: 'Warnings in time, heirs done right',
@@ -78,7 +153,6 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Starting the next generation no longer jumps the calendar decades ahead.',
           'You cannot start a new generation while a baby is on the way, so no child is lost.',
           'Your heir keeps the family: a surviving spouse and grown-up siblings come along.',
-          'The Genetic Traits panels, which were always empty, are hidden for now.',
         ],
       },
       {
@@ -90,7 +164,6 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Selling a financed car shows the cash you will actually get.',
           'Refinance offers show real terms and keep mortgage insurance where it applies.',
           'Brand deal penalties arrive as a bill instead of as negative income.',
-          "The bank's ad bonus is 2% of your net worth with a $300 minimum, down from $2,000.",
           'Buying a mining rig follows one set of rules, with no false "warehouse full" message.',
         ],
       },

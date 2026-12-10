@@ -1,10 +1,13 @@
-import { uiPalette } from '@/lib/config/theme';
+import { actionColors, uiPalette } from '@/lib/config/theme';
 /**
  * WatchAdRewardButton - a reusable, self-contained "watch ad → reward" CTA that
  * any in-app screen can drop in to offer an optional rewarded ad.
  *
  * Behaviour:
- *  - Renders nothing when the player owns Remove Ads / DeepLife+ (`areAdsRemoved`).
+ *  - When the player owns Remove Ads / DeepLife+ (`areAdsRemoved`) it still
+ *    renders, as an "Ad-free perk" with no ad copy, and grants directly (BAL-2):
+ *    paying to remove ads must not cost the player the bonus. Same gate and
+ *    same `disabled` cooldown as the ad version.
  *  - On press, funnels through the shared `runRewardedAd` helper: shows a real
  *    rewarded video when AdMob is live, otherwise grants directly. The `onReward`
  *    mutation runs ONLY when the reward is actually earned.
@@ -14,14 +17,12 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Play } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
 import { areAdsRemoved, runRewardedAd, isGranted } from '@/lib/ads/rewardedAd';
+import { adFreePerkCtaLabel } from '@/lib/ads/orbGates';
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import { haptic } from '@/utils/haptics';
 
-const LinearGradient = Gradient;
-const DEFAULT_COLORS = ['#6366F1', '#4338CA'] as const;
 
 // Matches the lucide-react-native icon call signature we rely on here.
 type IconComponent = React.ComponentType<{
@@ -48,8 +49,6 @@ interface WatchAdRewardButtonProps {
   onReward: () => void;
   /** Optional side-effect after a successful grant (e.g. queue a save). */
   onGranted?: () => void;
-  /** Gradient for the pill. Defaults to indigo. */
-  colors?: readonly [string, string];
   /** Leading icon. Defaults to a Play glyph. */
   icon?: IconComponent;
   /** When true, the button is shown but not tappable (e.g. cooldown). */
@@ -66,7 +65,6 @@ export default function WatchAdRewardButton({
   sublabel,
   onReward,
   onGranted,
-  colors = DEFAULT_COLORS,
   icon: Icon = Play,
   disabled = false,
   disabledLabel,
@@ -95,23 +93,29 @@ export default function WatchAdRewardButton({
     }
   }, [busy, disabled, adsRemoved, onReward, onGranted, placement]);
 
-  // A paid ad-free player never sees a "watch ad" affordance.
-  if (adsRemoved) return null;
-
+  // A paid ad-free player keeps the bonus as a perk (BAL-2, the MON-5 rule the
+  // orb and the daily doubler already follow): same pill, no ad copy, and
+  // `runRewardedAd` grants directly because `adsRemoved` is passed through.
+  // It used to return null here, so a Remove Ads buyer could never claim it.
+  const ctaLabel = adsRemoved ? adFreePerkCtaLabel(label) : label;
   const inactive = disabled || busy;
-  const gradient = (inactive ? [uiPalette.muted, uiPalette.lightMuted] : colors) as unknown as string[];
-  const primaryText = busy ? 'Loading ad…' : disabled && disabledLabel ? disabledLabel : label;
+  // One accent (VIS2-7): a flat primary fill like GradientButton's primary,
+  // not the indigo gradient this pill used to carry. Muted while inactive.
+  const fill = inactive ? uiPalette.muted : actionColors.primary;
+  const primaryText = busy
+    ? (adsRemoved ? 'Claiming…' : 'Loading ad…')
+    : disabled && disabledLabel ? disabledLabel : ctaLabel;
 
   return (
     <Pressable
       onPress={handlePress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={ctaLabel}
       accessibilityState={{ disabled: inactive, busy }}
       style={[styles.wrap, style]}
     >
-      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fill}>
+      <View style={[styles.fill, { backgroundColor: fill }]}>
         <Icon size={fontScale(18)} color={uiPalette.white} strokeWidth={2.3} fill={Icon === Play ? uiPalette.white : 'none'} />
         <View style={styles.textWrap}>
           <Text style={styles.label} numberOfLines={1}>{primaryText}</Text>
@@ -119,7 +123,7 @@ export default function WatchAdRewardButton({
             <Text style={styles.sublabel} numberOfLines={1}>{sublabel}</Text>
           ) : null}
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }

@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, colors as theme } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, colors as theme, actionColors } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import {
   Modal,
@@ -9,6 +9,7 @@ import {
   ScrollView,
   Share,
   Dimensions,
+  StyleSheet,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -31,6 +32,7 @@ import { defaultPrestigeData, getPrestigeThreshold } from '@/lib/prestige/presti
 import { computeInheritance } from '@/lib/legacy/inheritance';
 import { RIBBONS } from '@/lib/legacy/ribbonSystem';
 import { netWorth as computeNetWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { simulateChildrenToAdulthood } from '@/lib/legacy/childSimulation';
 import { calculateChildInheritance } from '@/lib/prestige/childStats';
 import type { ChildInfo } from '@/contexts/game/types';
@@ -50,12 +52,14 @@ import { suspendLifeAutosave, resumeLifeAutosave } from '@/utils/autosaveSuspens
 import { stashNewLifeCarryOver } from '@/utils/newLifeCarryOver';
 import { characterName } from '@/utils/characterName';
 import { lifeQuality } from '@/lib/legacy/lifeQuality';
+import { geneticTraitViews, type GeneticTraitView } from '@/lib/legacy/genetics';
 import { earnedCapstones, capstoneLegacyBonus } from '@/lib/legacy/lifeCapstone';
 import DeathHero from '@/components/death/DeathHero';
 import LifeQualityGauge from '@/components/death/LifeQualityGauge';
 import AlertHost from '@/components/ui/AlertHost';
 import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
+import { countOf } from '@/utils/grammar';
 const LinearGradient = Gradient;
 const { height: windowHeight } = Dimensions.get('window');
 
@@ -101,6 +105,8 @@ function DeathPopup() {
   // Theme-aware styles + color tokens (lib/config/theme.ts). Rebuilt only when
   // the player toggles dark mode so colors stay centrally managed.
   const styles = useMemo(() => createStyles(settings.darkMode), [settings.darkMode]);
+  // E14 L1: icons in the one brand accent, the shade that reads on this theme.
+  const brandIcon = settings.darkMode ? theme.palette.primaryLight : theme.palette.primaryDark;
   const c = getThemeColors(settings.darkMode);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -135,10 +141,9 @@ function DeathPopup() {
     // transition for both.
     const simulatedChildren = simulateChildrenToAdulthood(gameState.family.children, gameState);
 
-    // SOC-5 (jury D3): the HeirGenerator preview that used to run here
-    // computed genetic traits and stats that were never rendered or applied
-    // (the heir is built by `continueAsChild`), so it is gone until genetics
-    // is wired as a feature of its own.
+    // E14 L6: each heir's genes, the same `geneticTraitViews` FamilyTab reads,
+    // so every effect named is one the heir transition applies (the heir's
+    // `geneticTraits` become `activeTraits`, lib/prestige/heirKin.ts).
     return simulatedChildren.map((child: any) => {
       // SOC-4: the real payout function, not an inline copy of it.
       const childInheritance = calculateChildInheritance(inheritanceSummary.totalNetWorth, child);
@@ -152,6 +157,7 @@ function DeathPopup() {
         educationLevel: child.educationLevel,
         careerPath: child.careerPath,
         savings: child.savings || 0,
+        genesLine: heirGenesLine(geneticTraitViews(child.geneticTraits)),
       };
     });
   }, [gameState, inheritanceSummary]);
@@ -890,13 +896,15 @@ function DeathPopup() {
       accessibilityRole="button"
       accessibilityLabel="Start a new life"
     >
-      <LinearGradient colors={['#7C4DFF', '#5B2BE0']} style={styles.buttonGradient}>
+      {/* VIS2-7: the app has one accent. This was a purple gradient; it is the
+          same flat primary fill as every other primary CTA (GradientButton). */}
+      <View style={[styles.buttonGradient, tileStyles.primaryFill]}>
         <Sparkles size={20} color={uiPalette.white} />
         <View>
           <Text style={styles.buttonText}>Start New Life</Text>
           <Text style={styles.buttonSubtext}>A new beginning awaits.</Text>
         </View>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 
@@ -1010,7 +1018,7 @@ function DeathPopup() {
                   <Text style={styles.identityDetails} numberOfLines={1}>
                     <Text style={styles.identityAge}>Age {age}</Text>
                     {'  •  '}
-                    {yearsLived > 0 ? `${yearsLived} yrs` : `${weeksLived} wks`} lived
+                    {yearsLived > 0 ? countOf(yearsLived, 'yr') : countOf(weeksLived, 'wk')} lived
                   </Text>
                 </View>
               </View>
@@ -1059,7 +1067,7 @@ function DeathPopup() {
                     <View style={styles.section}>
                       <View style={styles.sectionHeader}>
                         <View style={styles.sectionIcon}>
-                          <Sparkles size={16} color={settings.darkMode ? '#A78BFA' : '#7C3AED'} />
+                          <Sparkles size={16} color={brandIcon} />
                         </View>
                         <Text style={styles.sectionTitle}>Life Summary</Text>
                       </View>
@@ -1115,8 +1123,8 @@ function DeathPopup() {
                         {/* Education */}
                         {highestEducation && (
                           <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                              <GraduationCap size={18} color={theme.palette.fitness} />
+                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
+                              <GraduationCap size={18} color={brandIcon} />
                             </View>
                             <View style={styles.summaryContent}>
                               <Text style={styles.summaryLabel}>Education</Text>
@@ -1173,8 +1181,8 @@ function DeathPopup() {
                         {/* Achievements */}
                         {totalAchievements > 0 && (
                           <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(168, 85, 247, 0.1)' }]}>
-                              <Trophy size={18} color={accent.purple} />
+                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
+                              <Trophy size={18} color={brandIcon} />
                             </View>
                             <View style={styles.summaryContent}>
                               <Text style={styles.summaryLabel}>Achievements</Text>
@@ -1201,25 +1209,25 @@ function DeathPopup() {
 
                     {/* Stats Cards */}
                     <View style={styles.statsContainer}>
-                      <View style={styles.statCard}>
-                        <View style={[styles.statIconContainer, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
+                      <View style={[styles.statCard, tileStyles.card]}>
+                        <View style={[styles.statIconContainer, tileStyles.icon, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
                           <DollarSign size={20} color={accent.success} />
                         </View>
-                        <View style={styles.statContent}>
-                          <Text style={styles.statLabel}>Net Worth</Text>
-                          <Text style={styles.statValue}>
+                        <View style={[styles.statContent, tileStyles.content]}>
+                          <Text style={styles.statLabel} numberOfLines={1}>Net Worth</Text>
+                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                             {formatMoney(inheritanceSummary.totalNetWorth)}
                           </Text>
                         </View>
                       </View>
 
-                      <View style={styles.statCard}>
-                        <View style={[styles.statIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                          <Crown size={20} color={theme.palette.fitness} />
+                      <View style={[styles.statCard, tileStyles.card]}>
+                        <View style={[styles.statIconContainer, tileStyles.icon, styles.brandIconWell]}>
+                          <Crown size={20} color={brandIcon} />
                         </View>
-                        <View style={styles.statContent}>
-                          <Text style={styles.statLabel}>Generation</Text>
-                          <Text style={styles.statValue}>
+                        <View style={[styles.statContent, tileStyles.content]}>
+                          <Text style={styles.statLabel} numberOfLines={1}>Generation</Text>
+                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                             {gameState.generationNumber || 1}
                           </Text>
                         </View>
@@ -1229,7 +1237,7 @@ function DeathPopup() {
                     {/* Life Statistics */}
                     <View style={styles.section}>
                       <View style={styles.sectionHeader}>
-                        <Calendar size={20} color={settings.darkMode ? theme.palette.fitness : theme.palette.primary} />
+                        <Calendar size={20} color={brandIcon} />
                         <Text style={styles.sectionTitle}>Life Statistics</Text>
                       </View>
 
@@ -1279,9 +1287,14 @@ function DeathPopup() {
                        * calls the real function. The two screens quoted different
                        * figures for the same decision.
                        */
+                      // LATE-10: measured on the figure `executePrestige` gates and
+                      // pays on (`prestigeNetWorth`), not the estate value, which
+                      // drops family businesses and vaulted items and so hid or
+                      // understated this block.
+                      const prestigeWorth = prestigeNetWorth(gameState);
                       const earnedPoints = calculatePrestigePoints(
                         gameState,
-                        totalNetWorth,
+                        prestigeWorth,
                         gameState.prestige || defaultPrestigeData,
                         'reset',
                       ).total;
@@ -1291,7 +1304,7 @@ function DeathPopup() {
                       // figure is zero - showing the curve's value there
                       // promised points no path could pay.
                       const couldHavePrestiged =
-                        totalNetWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
+                        prestigeWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
                       const canBuySmallInheritance = earnedPoints >= 500;
                       const canBuyStatBoost = earnedPoints >= 1000;
                       const canBuyModestInheritance = earnedPoints >= 2000;
@@ -1646,8 +1659,8 @@ function DeathPopup() {
                         </View>
 
                         <View style={styles.bonusItem}>
-                          <View style={[styles.bonusIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                            <Brain size={16} color={theme.palette.fitness} />
+                          <View style={[styles.bonusIconContainer, styles.brandIconWell]}>
+                            <Brain size={16} color={brandIcon} />
                           </View>
                           <View style={styles.bonusContent}>
                             <Text style={styles.bonusLabel}>Learning</Text>
@@ -1684,7 +1697,7 @@ function DeathPopup() {
                             Select a child to continue your legacy. Children under 18 will be simulated to age 18.
                           </Text>
                           <View style={styles.childrenList}>
-                            {heirs.map(({ child, inheritance, educationLevel, careerPath, savings, age }) => {
+                            {heirs.map(({ child, inheritance, educationLevel, careerPath, savings, age, genesLine }) => {
                               const isSelected = selectedHeirId === child.id;
                               const childTotalNetWorth = inheritance + savings;
 
@@ -1726,14 +1739,19 @@ function DeathPopup() {
                                       )}
                                       {careerPath && (
                                         <View style={styles.badgeContainer}>
-                                          <View style={[styles.badge, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                                            <Text style={[styles.badgeText, { color: theme.palette.fitness }]}>
+                                          <View style={[styles.badge, styles.brandIconWell]}>
+                                            <Text style={[styles.badgeText, styles.brandText]}>
                                               {careerPath === 'entrepreneur' ? 'Entrepreneur' :
                                                careerPath === 'professional' ? 'Professional' :
                                                careerPath === 'whiteCollar' ? 'White Collar' : 'Blue Collar'}
                                             </Text>
                                           </View>
                                         </View>
+                                      )}
+                                      {genesLine && (
+                                        <Text testID={`heir-genes-${child.id}`} style={styles.childDetails}>
+                                          {genesLine}
+                                        </Text>
                                       )}
                                     </View>
                                     {isSelected && (
@@ -1793,15 +1811,14 @@ function DeathPopup() {
                       disabled={!canContinueLegacy}
                       activeOpacity={0.8}
                     >
-                      <LinearGradient
-                        colors={!canContinueLegacy ? [uiPalette.muted, uiPalette.lightMuted] : [theme.palette.primary, theme.palette.primaryDark]}
-                        style={styles.buttonGradient}
+                      <View
+                        style={[styles.buttonGradient, !canContinueLegacy ? tileStyles.mutedFill : tileStyles.primaryFill]}
                       >
                         <Crown size={18} color={uiPalette.white} />
                         <Text style={styles.buttonText}>
                           {heirs.length === 0 ? 'No Children Available' : !selectedHeirId ? 'Select a Child First' : 'Continue Legacy'}
                         </Text>
-                      </LinearGradient>
+                      </View>
                     </TouchableOpacity>
 
                     {startNewLifeButton}
@@ -1850,6 +1867,31 @@ function DeathPopup() {
 
 export default React.memo(DeathPopup);
 
+/**
+ * E14 L6: the one line an heir row shows about genes, or null when the heir
+ * has none. Built from `geneticTraitViews`, whose effect copy is generated
+ * from what the game applies (§4.9), so nothing here is hand-written.
+ */
+export function heirGenesLine(views: GeneticTraitView[]): string | null {
+  if (views.length === 0) return null;
+  const parts = views.map((v) => (v.lines.length > 0 ? `${v.name} (${v.lines.join(', ')})` : v.name));
+  return `Genes: ${parts.join(' · ')}`;
+}
+
 // Far outside the window, so the share card is laid out (and capturable)
 // without ever being visible.
 const offscreenStyle = { position: 'absolute' as const, left: -10000, top: 0 };
+
+/**
+ * VIS2-3: the two summary tiles are half the card wide. With the icon beside
+ * the text, a 375-wide phone left the label ~65px and "Generation" broke as
+ * "Generatio / n" and "$3.42M" as "$3.42 / M". The icon now sits above the
+ * text, the column can shrink (minWidth 0), and each line is one line.
+ */
+const tileStyles = StyleSheet.create({
+  card: { flexDirection: 'column', alignItems: 'flex-start' },
+  icon: { marginRight: 0, marginBottom: scale(8) },
+  content: { alignSelf: 'stretch', minWidth: 0 },
+  primaryFill: { backgroundColor: actionColors.primary },
+  mutedFill: { backgroundColor: uiPalette.muted },
+});

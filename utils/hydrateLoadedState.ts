@@ -4,7 +4,8 @@
  * This is the hardening core that used to live inline in `loadGame`
  * (`contexts/game/GameActionsContext.tsx`). It is extracted because `loadGame`
  * was not the only path that applies a foreign state: the cloud-sync conflict
- * resolver ("Keep Cloud Version") applies a state that arrived from ANOTHER
+ * resolver ("Keep Cloud Version", deleted as unreachable by jury E10 on
+ * 2026-12-10) applied a state that arrived from ANOTHER
  * DEVICE, and it did so with none of this — no `initialGameState` merge, no
  * `mergeLoadedSlice`, no family↔relationships reconciliation. A cloud state is
  * strictly less trustworthy than a local one (it was written by a different
