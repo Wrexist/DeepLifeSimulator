@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 // Drives night.html headlessly; writes raw passes to out/raw/. Proof only.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
