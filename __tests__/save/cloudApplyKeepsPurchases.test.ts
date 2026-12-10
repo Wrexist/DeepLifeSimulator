@@ -214,13 +214,14 @@ describe('both cloud-apply paths route through the merge', () => {
     expect(source).not.toMatch(/setGameState\(\s*decision\.state\s*\)/);
   });
 
-  it('"Restore from cloud" and "Keep Cloud Version" both merge against prev', () => {
+  it('"Restore from cloud" merges against prev, and the dead "Keep Cloud Version" path is gone', () => {
     const restoreStart = source.indexOf('const restoreFromCloud = useCallback');
     const restoreBody = source.slice(restoreStart, source.indexOf('}, [currentSlot, saveGame, setGameState]);', restoreStart));
     expect(restoreBody).toMatch(/setGameState\(prev => mergeAccountEntitlementsFromLive\(prev, /);
 
-    const keepCloudStart = source.indexOf("text: 'Keep Cloud Version'");
-    const keepCloudBody = source.slice(keepCloudStart, keepCloudStart + 6000);
-    expect(keepCloudBody).toMatch(/setGameState\(prev => mergeAccountEntitlementsFromLive\(prev, /);
+    // Jury E10 (2026-12-10): the conflict alert could never fire (both callers
+    // passed detectConflicts:false), so its "Keep Cloud Version" apply path was
+    // deleted. Restore from cloud is the only cloud-apply path left.
+    expect(source).not.toContain("text: 'Keep Cloud Version'");
   });
 });

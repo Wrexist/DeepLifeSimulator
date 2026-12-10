@@ -229,6 +229,26 @@ function probeStates(): GameState[] {
     createTestGameState({
       luxuryItems: ['rare_watch_collection', 'museum_diamond', 'fine_art_collection'],
     }),
+    // Chapter 2 with only the close-bond goal open, closest bond at 30 and 50,
+    // so `now_call_someone` (jury pass 2, E4) is eligible with a moving bar.
+    ...[30, 50].map((score) => {
+      const base = createTestGameState();
+      return createTestGameState({
+        weeksLived: 10,
+        lifeStartWeek: 0,
+        completedChapters: ['ch1_fresh_start'],
+        currentJob: 'janitor',
+        careers: base.careers.map((c) =>
+          c.id === 'janitor' ? { ...c, accepted: true, applied: true, level: 1 } : c,
+        ),
+        stats: { money: 5_000 },
+        rental: { tierId: 'shared-room', startedWeek: 0 },
+        relationships: [
+          { id: 'mom', name: 'Mom', type: 'parent', relationshipScore: score,
+            personality: 'kind', gender: 'female', age: 50 },
+        ],
+      });
+    }),
     // A prestiged dynasty with nothing claimed, then with two contracts in —
     // the legacy-contracts bar off its floor.
     createTestGameState({

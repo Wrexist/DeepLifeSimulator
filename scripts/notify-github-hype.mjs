@@ -116,6 +116,10 @@ async function main() {
     title: '✨ Your next chapter is taking shape',
     body: developmentNoteBody(notes),
     color: 0x57f287,
+    // An over-long body is cut and ends with "Read the rest". One PR: link it,
+    // since the public What's New page never shows unreleased notes. Several:
+    // fall back to the default page rather than pick one PR arbitrarily.
+    moreUrl: fresh.length === 1 && typeof fresh[0].html_url === 'string' ? fresh[0].html_url : undefined,
   });
   payload.allowed_mentions = { parse: [] };
 

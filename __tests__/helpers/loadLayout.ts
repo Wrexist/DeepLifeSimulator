@@ -84,7 +84,16 @@ function startupGlobals(): StartupGlobals {
   return globalThis as unknown as StartupGlobals;
 }
 
-export function loadLayout(opts: { previousRejectionHandler?: RejectionHandler } = {}): LoadedLayout {
+export interface LoadLayoutOptions {
+  previousRejectionHandler?: RejectionHandler;
+  /**
+   * Runs INSIDE the isolated registry, before `_layout` is required, so a test
+   * can `jest.doMock` a module the layout imports (e.g. the save check).
+   */
+  beforeLoad?: () => void;
+}
+
+export function loadLayout(opts: LoadLayoutOptions = {}): LoadedLayout {
   const g = startupGlobals();
   const saved: StartupGlobals = {};
   for (const k of STARTUP_KEYS) saved[k] = g[k];
@@ -121,6 +130,7 @@ export function loadLayout(opts: { previousRejectionHandler?: RejectionHandler }
       jest.doMock('react-native-gesture-handler', () => ({
         GestureHandlerRootView: ({ children }: { children?: React.ReactNode }) => children ?? null,
       }));
+      opts.beforeLoad?.();
       const { logger } = require('@/utils/logger') as typeof import('@/utils/logger');
       loggerError = jest.spyOn(logger, 'error').mockImplementation(() => {});
       // The default export is the component; the module's side effects are the point.

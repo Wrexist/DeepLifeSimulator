@@ -28,11 +28,14 @@
  *
  *   1. Server-side verification of the `hash`/`signature` integrity proof this
  *      client already sends — a proof only the client checks is decoration.
- *   2. A cross-device conflict UX. None runs today (SAVE-6): the A-6 detection
- *      in `downloadState` fires only without `detectConflicts: false`, and both
- *      callers (`services/cloudBackup.ts`) pass `false`, so the alert that
- *      `setConflictCallback` registers can never be raised. Its consumer in
- *      `GameActionsContext` is slated for removal; do not build on it.
+ *   2. Cross-device conflict handling. NOT BUILT. The old A-6 detection,
+ *      `setConflictCallback`, `resolveConflict` and the "Keep Cloud Version"
+ *      alert were unreachable (both `downloadState` callers opted out) and were
+ *      deleted (SAVE-6, swarm pass 2, 2026-12-10). Today a download is only an
+ *      explicit restore the player asked for. Conflict handling MUST exist
+ *      before cloud save ships as anything more than a same-device backup:
+ *      two devices writing one slot would otherwise silently overwrite each
+ *      other.
  *
  * The class stays INERT ON IMPORT regardless. It used to arm a network
  * listener and a 30-second `setInterval` in its constructor, and the module
@@ -42,26 +45,13 @@
  * explicit `start()`, which only the flag-gated boot task calls. 2026-08-16
  * architecture audit M6.
  */
-import { GameState, Relationship } from '@/contexts/game/types';
+import { GameState } from '@/contexts/game/types';
 import { uploadGameState, downloadGameState, getCloudSyncStatus } from '@/lib/progress/cloud';
 import { logger } from '@/utils/logger';
 import { safeGetItem, safeSetItem } from '@/utils/safeStorage';
 import { resolveDeviceId } from '@/utils/deviceIdentity';
 import { offlineManager } from '@/utils/offlineManager';
 import { calculateChecksum, calculateHmacSignature } from '@/utils/saveValidation';
-import { hydrateLoadedState } from '@/utils/hydrateLoadedState';
-
-export interface SyncConflict {
-  localVersion: number;
-  remoteVersion: number;
-  localTimestamp: number;
-  remoteTimestamp: number;
-}
-
-export type ConflictResolution = 'local' | 'remote' | 'merge';
-
-// A-6: Conflict callback for UI integration
-export type ConflictCallback = (conflict: SyncConflict & { remoteState: GameState; localState: GameState }) => void;
 
 class CloudSyncService {
   private static instance: CloudSyncService;
@@ -84,8 +74,6 @@ class CloudSyncService {
   /** Last STATE (`updatedAt`) actually uploaded per slot — the "nothing changed" guard. */
   private lastUploadedStateAtBySlot: Map<string, number> = new Map();
   private static readonly MAX_RETRIES = 3;
-  // A-6: Conflict detection
-  private onConflictDetected: ConflictCallback | null = null;
 
   /** Set by `start()`. Nothing here touches the network or a timer until then. */
   private started = false;
@@ -448,15 +436,19 @@ class CloudSyncService {
   }
 
   /**
-   * Download state from cloud
-   * A-6: Now checks for conflicts and notifies callback when local/remote diverge
+   * Download state from cloud. An explicit restore only: there is no
+   * conflict detection (see the file header, future-work item 2).
    */
   async downloadState(
-    localState?: GameState,
-    options?: { slot?: number; detectConflicts?: boolean }
+    // Unused since the conflict path went (SAVE-6). Kept so the existing
+    // callers in `services/cloudBackup.ts` compile unchanged.
+    _localState?: GameState,
+    options?: {
+      slot?: number;
+    }
   ): Promise<GameState | null> {
     try {
-      // Identity no longer depends on `localState` - it is the device id (see
+      // Identity does not depend on the local state - it is the device id (see
       // `resolveUserId`), which is what lets the pre-game SaveSlots screen read
       // a slot's cloud save with no life loaded.
       const userId = await this.resolveUserId();
@@ -492,105 +484,11 @@ class CloudSyncService {
         }
       }
 
-      const remoteState = cloudSave.state as GameState;
-
-      // A-6: Detect conflict when both local and remote have diverged.
-      // Opt-OUT for an explicit restore: the player has already asked for the
-      // cloud copy, so raising the "which version?" alert and returning null
-      // would answer a question nobody asked and silently do nothing.
-      if (localState && this.onConflictDetected && options?.detectConflicts !== false) {
-        const localTimestamp = localState.updatedAt || localState.lastLogin || 0;
-        const remoteTimestamp = cloudSave.updatedAt ||
-          (remoteState.updatedAt || remoteState.lastLogin || 0);
-        const localWeeks = localState.weeksLived || 0;
-        const remoteWeeks = remoteState.weeksLived || 0;
-
-        // Conflict: remote is newer AND local has progressed since last sync
-        // (both devices played offline)
-        if (remoteTimestamp > localTimestamp && localWeeks > 0 && remoteWeeks > 0 && localWeeks !== remoteWeeks) {
-          logger.warn('[CloudSync] Conflict detected: both devices have offline changes', {
-            localWeeks, remoteWeeks, localTimestamp, remoteTimestamp,
-          });
-          this.onConflictDetected({
-            localVersion: localState.version || 0,
-            remoteVersion: remoteState.version || 0,
-            localTimestamp,
-            remoteTimestamp,
-            remoteState,
-            localState,
-          });
-          // Don't auto-overwrite - let UI decide
-          return null;
-        }
-      }
-
-      return remoteState;
+      return cloudSave.state as GameState;
     } catch (error) {
       logger.error('Download error:', error);
       return null;
     }
-  }
-
-  /**
-   * Resolve sync conflict
-   */
-  async resolveConflict(
-    localState: GameState,
-    remoteState: GameState,
-    resolution: ConflictResolution
-  ): Promise<GameState> {
-    switch (resolution) {
-      case 'local':
-        return localState;
-      case 'remote':
-        return remoteState;
-      case 'merge': {
-        // Merge strategy: use most recent for most fields, combine arrays
-        // Use optional chaining and type guards instead of 'as any'
-        const localTimestamp = ('updatedAt' in localState && typeof localState.updatedAt === 'number')
-          ? localState.updatedAt
-          : localState.lastLogin || 0;
-        const remoteTimestamp = ('updatedAt' in remoteState && typeof remoteState.updatedAt === 'number')
-          ? remoteState.updatedAt
-          : remoteState.lastLogin || 0;
-        const merged: GameState = {
-          ...(localTimestamp > remoteTimestamp ? localState : remoteState),
-          // Merge arrays with stable key dedupe.
-          achievements: Array.from(new Map(
-            [...(localState.achievements || []), ...(remoteState.achievements || [])]
-              .map(achievement => [achievement.id, achievement] as const)
-          ).values()),
-          relationships: [
-            ...Array.from(new Map<string, Relationship>([
-              ...(localState.relationships || []).map((r: Relationship) => [r.id, r] as [string, Relationship]),
-              ...(remoteState.relationships || []).map((r: Relationship) => [r.id, r] as [string, Relationship]),
-            ]).values()),
-          ],
-        };
-        // M6: the union above merges `relationships` by id but takes
-        // `family.children` from whichever side won on TIMESTAMP, so a child
-        // present in the loser's relationships arrived with no matching
-        // `family.children` entry - the exact family↔relationships split that
-        // `loadGame` reconciles on every load and that the relationship
-        // validator reports as corruption. Hand-merging the two arrays here
-        // would be a third copy of that reconciliation; run the shared
-        // hydration instead, which owns it (and heals whatever else the
-        // union left partial).
-        return hydrateLoadedState(merged, {
-          source: 'cloudSync:resolveConflict-merge',
-          logTag: '[CloudSync]',
-        }).state;
-      }
-      default:
-        return localState;
-    }
-  }
-
-  /**
-   * A-6: Set conflict detection callback for UI integration
-   */
-  setConflictCallback(callback: ConflictCallback | null): void {
-    this.onConflictDetected = callback;
   }
 
   /**

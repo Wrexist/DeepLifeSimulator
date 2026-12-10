@@ -1,7 +1,7 @@
 /**
  * The Statistics app's longevity card reads the old-age pivot the death roll
- * uses (72-92), not the raw 37-125 expectancy model. A healthy life used to
- * read "125y" while its old-age roll started at 92 at the latest.
+ * uses (72-96), not the raw 37-125 expectancy model. A healthy life used to
+ * read "125y" while its old-age roll started at 92 at the latest (96 since E1).
  */
 import {
   oldAgeOutlook,

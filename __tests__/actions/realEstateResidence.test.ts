@@ -73,7 +73,8 @@ describe('makePropertyHome - moving into a house you own', () => {
     expect(wellbeing.homeless).toBe(false);
     expect(wellbeing.owned).toBe(true);
     // The house's own figures now apply instead of -2/-4/-5.
-    expect(wellbeing).toMatchObject({ health: 2, happiness: 8, energy: 4, rent: 0 });
+    // E12: owned health is ceil(energy / 2) + 1, so energy 4 pays +3.
+    expect(wellbeing).toMatchObject({ health: 3, happiness: 8, energy: 4, rent: 0 });
   });
 
   it('moves the player out of their previous owned home - one residence at a time', () => {

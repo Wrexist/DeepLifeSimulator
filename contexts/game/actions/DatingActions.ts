@@ -45,7 +45,10 @@ import { getCommitmentModifiers, recordCommitmentActivity } from '@/lib/commitme
 import { composePost } from './PulseActions';
 import { mindsetEffects, mindsetPrice } from '@/lib/mindset/effects';
 import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
-import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
+// E2: `prestigeNetWorth` is the canonical net worth minus the family businesses
+// this life was handed at birth. Aliased here because a divorce has nothing to
+// do with prestige; the figure is "what this life is worth".
+import { prestigeNetWorth as lifeEarnedNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { unownedPropertyRecord } from '@/lib/realEstate/unownedProperty';
 
 const log = logger.scope('DatingActions');
@@ -101,9 +104,17 @@ const forcedSaleNetProceeds = (state: GameState, property: RealEstate): number =
  * prestige and the scoreboard; the settlement now reads the same one. Assets
  * the forced sale below cannot reach (crypto, vehicles, luxury) are paid from
  * cash and savings first, and any rest becomes the settlement loan.
+ *
+ * E2 (jury pass 2): the basis leaves out the family businesses this life was
+ * BORN holding (`prestigeNetWorth`), the same carve-out the prestige gate
+ * makes. A spouse has no claim on a company inherited before the marriage
+ * could exist. Their loans still count, so borrowing against an inherited
+ * company cannot shrink the bill. A company founded in this life counts in
+ * full. No second company valuation: this is `netWorth` minus inherited
+ * property, nothing else.
  */
 const calculateDivorceNetWorth = (state: GameState): number => {
-  const value = canonicalNetWorth(state);
+  const value = lifeEarnedNetWorth(state);
   return Number.isFinite(value) ? Math.max(0, value) : 0;
 };
 

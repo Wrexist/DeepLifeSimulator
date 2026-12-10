@@ -52,6 +52,7 @@ import { suspendLifeAutosave, resumeLifeAutosave } from '@/utils/autosaveSuspens
 import { stashNewLifeCarryOver } from '@/utils/newLifeCarryOver';
 import { characterName } from '@/utils/characterName';
 import { lifeQuality } from '@/lib/legacy/lifeQuality';
+import { geneticTraitViews, type GeneticTraitView } from '@/lib/legacy/genetics';
 import { earnedCapstones, capstoneLegacyBonus } from '@/lib/legacy/lifeCapstone';
 import DeathHero from '@/components/death/DeathHero';
 import LifeQualityGauge from '@/components/death/LifeQualityGauge';
@@ -104,6 +105,8 @@ function DeathPopup() {
   // Theme-aware styles + color tokens (lib/config/theme.ts). Rebuilt only when
   // the player toggles dark mode so colors stay centrally managed.
   const styles = useMemo(() => createStyles(settings.darkMode), [settings.darkMode]);
+  // E14 L1: icons in the one brand accent, the shade that reads on this theme.
+  const brandIcon = settings.darkMode ? theme.palette.primaryLight : theme.palette.primaryDark;
   const c = getThemeColors(settings.darkMode);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -138,10 +141,9 @@ function DeathPopup() {
     // transition for both.
     const simulatedChildren = simulateChildrenToAdulthood(gameState.family.children, gameState);
 
-    // SOC-5 (jury D3): the HeirGenerator preview that used to run here
-    // computed genetic traits and stats that were never rendered or applied
-    // (the heir is built by `continueAsChild`), so it is gone until genetics
-    // is wired as a feature of its own.
+    // E14 L6: each heir's genes, the same `geneticTraitViews` FamilyTab reads,
+    // so every effect named is one the heir transition applies (the heir's
+    // `geneticTraits` become `activeTraits`, lib/prestige/heirKin.ts).
     return simulatedChildren.map((child: any) => {
       // SOC-4: the real payout function, not an inline copy of it.
       const childInheritance = calculateChildInheritance(inheritanceSummary.totalNetWorth, child);
@@ -155,6 +157,7 @@ function DeathPopup() {
         educationLevel: child.educationLevel,
         careerPath: child.careerPath,
         savings: child.savings || 0,
+        genesLine: heirGenesLine(geneticTraitViews(child.geneticTraits)),
       };
     });
   }, [gameState, inheritanceSummary]);
@@ -1064,7 +1067,7 @@ function DeathPopup() {
                     <View style={styles.section}>
                       <View style={styles.sectionHeader}>
                         <View style={styles.sectionIcon}>
-                          <Sparkles size={16} color={settings.darkMode ? '#A78BFA' : '#7C3AED'} />
+                          <Sparkles size={16} color={brandIcon} />
                         </View>
                         <Text style={styles.sectionTitle}>Life Summary</Text>
                       </View>
@@ -1120,8 +1123,8 @@ function DeathPopup() {
                         {/* Education */}
                         {highestEducation && (
                           <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                              <GraduationCap size={18} color={theme.palette.fitness} />
+                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
+                              <GraduationCap size={18} color={brandIcon} />
                             </View>
                             <View style={styles.summaryContent}>
                               <Text style={styles.summaryLabel}>Education</Text>
@@ -1178,8 +1181,8 @@ function DeathPopup() {
                         {/* Achievements */}
                         {totalAchievements > 0 && (
                           <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(168, 85, 247, 0.1)' }]}>
-                              <Trophy size={18} color={accent.purple} />
+                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
+                              <Trophy size={18} color={brandIcon} />
                             </View>
                             <View style={styles.summaryContent}>
                               <Text style={styles.summaryLabel}>Achievements</Text>
@@ -1219,8 +1222,8 @@ function DeathPopup() {
                       </View>
 
                       <View style={[styles.statCard, tileStyles.card]}>
-                        <View style={[styles.statIconContainer, tileStyles.icon, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                          <Crown size={20} color={theme.palette.fitness} />
+                        <View style={[styles.statIconContainer, tileStyles.icon, styles.brandIconWell]}>
+                          <Crown size={20} color={brandIcon} />
                         </View>
                         <View style={[styles.statContent, tileStyles.content]}>
                           <Text style={styles.statLabel} numberOfLines={1}>Generation</Text>
@@ -1234,7 +1237,7 @@ function DeathPopup() {
                     {/* Life Statistics */}
                     <View style={styles.section}>
                       <View style={styles.sectionHeader}>
-                        <Calendar size={20} color={settings.darkMode ? theme.palette.fitness : theme.palette.primary} />
+                        <Calendar size={20} color={brandIcon} />
                         <Text style={styles.sectionTitle}>Life Statistics</Text>
                       </View>
 
@@ -1656,8 +1659,8 @@ function DeathPopup() {
                         </View>
 
                         <View style={styles.bonusItem}>
-                          <View style={[styles.bonusIconContainer, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                            <Brain size={16} color={theme.palette.fitness} />
+                          <View style={[styles.bonusIconContainer, styles.brandIconWell]}>
+                            <Brain size={16} color={brandIcon} />
                           </View>
                           <View style={styles.bonusContent}>
                             <Text style={styles.bonusLabel}>Learning</Text>
@@ -1694,7 +1697,7 @@ function DeathPopup() {
                             Select a child to continue your legacy. Children under 18 will be simulated to age 18.
                           </Text>
                           <View style={styles.childrenList}>
-                            {heirs.map(({ child, inheritance, educationLevel, careerPath, savings, age }) => {
+                            {heirs.map(({ child, inheritance, educationLevel, careerPath, savings, age, genesLine }) => {
                               const isSelected = selectedHeirId === child.id;
                               const childTotalNetWorth = inheritance + savings;
 
@@ -1736,14 +1739,19 @@ function DeathPopup() {
                                       )}
                                       {careerPath && (
                                         <View style={styles.badgeContainer}>
-                                          <View style={[styles.badge, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-                                            <Text style={[styles.badgeText, { color: theme.palette.fitness }]}>
+                                          <View style={[styles.badge, styles.brandIconWell]}>
+                                            <Text style={[styles.badgeText, styles.brandText]}>
                                               {careerPath === 'entrepreneur' ? 'Entrepreneur' :
                                                careerPath === 'professional' ? 'Professional' :
                                                careerPath === 'whiteCollar' ? 'White Collar' : 'Blue Collar'}
                                             </Text>
                                           </View>
                                         </View>
+                                      )}
+                                      {genesLine && (
+                                        <Text testID={`heir-genes-${child.id}`} style={styles.childDetails}>
+                                          {genesLine}
+                                        </Text>
                                       )}
                                     </View>
                                     {isSelected && (
@@ -1858,6 +1866,17 @@ function DeathPopup() {
 
 
 export default React.memo(DeathPopup);
+
+/**
+ * E14 L6: the one line an heir row shows about genes, or null when the heir
+ * has none. Built from `geneticTraitViews`, whose effect copy is generated
+ * from what the game applies (§4.9), so nothing here is hand-written.
+ */
+export function heirGenesLine(views: GeneticTraitView[]): string | null {
+  if (views.length === 0) return null;
+  const parts = views.map((v) => (v.lines.length > 0 ? `${v.name} (${v.lines.join(', ')})` : v.name));
+  return `Genes: ${parts.join(' · ')}`;
+}
 
 // Far outside the window, so the share card is laid out (and capturable)
 // without ever being visible.

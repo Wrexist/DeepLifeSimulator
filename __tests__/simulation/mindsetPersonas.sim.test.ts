@@ -10,7 +10,23 @@
  *   RUN_MINDSET_SIM=1 npx jest mindsetPersonas --silent=false
  *   RUN_MINDSET_SIM=1 DUMP=out.json npx jest mindsetPersonas
  *
- * Gated like the other soaks (CLAUDE.md §4.3): 72 lives of 100 weeks.
+ * Narrow a run (the 2-CPU box): MINDSET_PERSONAS="SOCIAL OPTIMIZER,STREET HUSTLER",
+ * MINDSETS=none,socialite,gambler, MINDSET_SEEDS=1, MINDSET_WEEKS=50. `none` is
+ * always run, because every row is read against it.
+ *
+ * Gated like the other soaks (CLAUDE.md §4.3): 5 personas x 12 x 3 seeds = 180
+ * lives of 100 weeks in full.
+ *
+ * Persona coverage (swarm pass 2, BAL-12). A Mindset can only differ from
+ * `none` for a persona that reaches its seam, so the set is chosen by seam:
+ *   CAREER CLIMBER    workaholic, perfectionist, optimist (decay runs in every life)
+ *   HIGH-SPENDER      frugal, spender (market prices, luxury happiness)
+ *   SOCIAL OPTIMIZER  socialite (bond gain, social cost), hustler (neglect)
+ *   RISK-TAKER        the economic one (growth stocks, crypto, a loan): market seams
+ *   STREET HUSTLER    gambler, riskAverse, hustler, optimist (illegal street work)
+ * Before it, the sim ran only the first two, so frugal-for-a-climber,
+ * socialite, gambler and the street half of optimist read as `none` by
+ * construction and the dominance check was silent on them.
  */
 
 /* eslint-disable import/first -- jest.mock goes above the imports, matching the stress suites. */
@@ -31,15 +47,30 @@ jest.mock('@/utils/saveQueue', () => ({
 import fs from 'fs';
 import { runPersona } from '../helpers/earlyGameSim';
 import { ECONOMY_PERSONAS } from '../helpers/economyPersonas';
+import { SOCIAL_PERSONAS } from '../helpers/socialPersonas';
 import { MINDSET_TRAITS, type MindsetId } from '@/lib/mindset/config';
 import { netWorth } from '@/lib/progress/achievements';
 
 const RUN = process.env.RUN_MINDSET_SIM === '1';
 const d = RUN ? describe : describe.skip;
 
-const PERSONAS = ['CAREER CLIMBER', 'HIGH-SPENDER'] as const;
-const SEEDS = [1, 2, 3];
-const WEEKS = 100;
+/** Economic and social personas share one shape: a policy factory and a scenario. */
+const PERSONA_SPECS = {
+  'CAREER CLIMBER': ECONOMY_PERSONAS['CAREER CLIMBER'],
+  'HIGH-SPENDER': ECONOMY_PERSONAS['HIGH-SPENDER'],
+  'SOCIAL OPTIMIZER': SOCIAL_PERSONAS['SOCIAL OPTIMIZER'],
+  'RISK-TAKER': ECONOMY_PERSONAS['RISK-TAKER'],
+  'STREET HUSTLER': ECONOMY_PERSONAS['STREET HUSTLER'],
+} as const;
+type PersonaName = keyof typeof PERSONA_SPECS;
+
+const csv = (v: string | undefined) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : null);
+const PERSONAS = (csv(process.env.MINDSET_PERSONAS) ?? Object.keys(PERSONA_SPECS)).filter(
+  (p): p is PersonaName => p in PERSONA_SPECS,
+);
+const SEEDS = (csv(process.env.MINDSET_SEEDS) ?? ['1', '2', '3']).map(Number);
+const WEEKS = Number(process.env.MINDSET_WEEKS ?? 100);
+const MINDSET_FILTER = csv(process.env.MINDSETS);
 
 interface Row {
   mindset: MindsetId | 'none';
@@ -55,10 +86,14 @@ d('Mindset personas (100 weeks, real tick)', () => {
   jest.setTimeout(30 * 60 * 1000);
 
   it('reports every Mindset against no Mindset', async () => {
+    expect(PERSONAS.length).toBeGreaterThan(0);
     const rows: Row[] = [];
-    const mindsets: (MindsetId | 'none')[] = ['none', ...MINDSET_TRAITS.map((t) => t.id)];
+    const mindsets: (MindsetId | 'none')[] = [
+      'none',
+      ...MINDSET_TRAITS.map((t) => t.id).filter((id) => !MINDSET_FILTER || MINDSET_FILTER.includes(id)),
+    ];
     for (const persona of PERSONAS) {
-      const spec = ECONOMY_PERSONAS[persona];
+      const spec = PERSONA_SPECS[persona];
       for (const mindset of mindsets) {
         // Keep NUMBERS only: each run's final state and weekly rows are large,
         // and holding 72 of them exhausted the heap.

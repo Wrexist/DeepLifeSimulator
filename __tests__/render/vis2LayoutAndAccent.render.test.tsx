@@ -23,7 +23,7 @@ import { luxuryTierVisual } from '@/components/computer/luxury/luxuryArt';
 import PetApp from '@/components/mobile/PetApp';
 import RealEstateApp from '@/components/computer/RealEstateApp';
 import { APP_CATALOG } from '@/components/launcher/appCatalog';
-import { getAppIconAsset, getAppIconFallbackTint } from '@/components/ui/appIconAssets';
+import { getAppIconAsset } from '@/components/ui/appIconAssets';
 import { actionColors, colors, uiPalette } from '@/lib/config/theme';
 
 type Node = TestRenderer.ReactTestInstance;
@@ -146,10 +146,21 @@ describe('VIS2-19 Garage dealership cards stay readable without a licence', () =
 
 describe('VIS2-20 every launcher app has art or a coloured tile', () => {
   it('no app falls back to the grey placeholder chip', () => {
-    const bare = APP_CATALOG.filter(
-      (app) => !getAppIconAsset(app.id) && !app.tint && !getAppIconFallbackTint(app.id),
-    ).map((app) => app.id);
+    const bare = APP_CATALOG.filter((app) => !getAppIconAsset(app.id) && !app.tint).map((app) => app.id);
     expect(bare).toEqual([]);
+  });
+
+  it('luxury resolves its generated tile, not a stopgap tint (E8)', () => {
+    expect(getAppIconAsset('luxury')).toBeDefined();
+  });
+
+  it('the luxury tile is a 256x256 WebP small enough to sit with its siblings', () => {
+    const file = path.join(process.cwd(), 'assets/images/AppIcons/luxury.webp');
+    const buf = fs.readFileSync(file);
+    expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
+    expect(buf.length).toBeLessThan(8 * 1024);
+    expect(fs.existsSync(path.join(process.cwd(), 'scripts/generate-luxury-icon.mjs'))).toBe(true);
   });
 });
 

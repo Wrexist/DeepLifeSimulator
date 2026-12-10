@@ -285,7 +285,6 @@ export async function fetchCloudRestoreCandidate(options: {
   try {
     const remoteRaw = await getCloudSyncService().downloadState(options.localState, {
       slot: options.slot,
-      detectConflicts: false,
     });
     if (!remoteRaw) {
       return { status: 'empty', message: 'No cloud backup was found for this slot.' };
@@ -360,7 +359,7 @@ export async function probeCloudSlot(
 ): Promise<{ newer: boolean; remoteWeeks: number; remoteLifeStartWeek?: number } | null> {
   if (!isCloudBackupEnabled()) return null;
   try {
-    const remote = await getCloudSyncService().downloadState(undefined, { slot, detectConflicts: false });
+    const remote = await getCloudSyncService().downloadState(undefined, { slot });
     if (!remote) return null;
     const remoteWeeks = typeof remote.weeksLived === 'number' ? remote.weeksLived : 0;
     // Returned for DISPLAY only: `weeksLived` is seeded from the starting age,

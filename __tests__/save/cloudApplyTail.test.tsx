@@ -4,12 +4,12 @@
  * The stock board is module-level state shared by every slot, so swapping the
  * GameState alone left this device's market in place: the portfolio was valued
  * at the wrong prices and the next tick walked on from this board, overwriting
- * the cloud copy's market for good. "Keep Cloud Version" also left the pending
- * cloud upload (armed with the LOCAL state) in place and never persisted the
- * chosen state.
+ * the cloud copy's market for good.
  *
- * Both paths must now: disarm the pending upload, sync the board to the cloud
- * copy's `stocks.savedMarketPrices`, and persist.
+ * The restore path must: disarm the pending upload, sync the board to the
+ * cloud copy's `stocks.savedMarketPrices`, and persist. (The second path this
+ * suite covered, the "Keep Cloud Version" conflict alert, was unreachable and
+ * was deleted with the rest of the conflict path, SAVE-6.)
  */
 
 /* eslint-disable import/first -- jest.mock goes above the imports, matching the stress suites. */
@@ -55,20 +55,16 @@ jest.mock('@/lib/economy/stockMarket', () => {
   return { ...actual, restoreStockPrices: jest.fn(actual.restoreStockPrices) };
 });
 
-let mockConflictCallback: ((conflict: unknown) => void) | null = null;
 jest.mock('@/services/CloudSyncService', () => ({
   getCloudSyncService: () => ({
     resumeSync: jest.fn(),
     pauseSync: jest.fn(),
-    setConflictCallback: (cb: (conflict: unknown) => void) => { mockConflictCallback = cb; },
   }),
 }));
 
 import React from 'react';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const TestRenderer = require('react-test-renderer');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const RN = require('react-native');
 import { GameProvider } from '@/contexts/game/GameProvider';
 import { useGameState, useGameActions } from '@/contexts/game';
 import { UIUXProvider } from '@/contexts/UIUXContext';
@@ -157,33 +153,6 @@ describe('SAVE-5: cloud apply paths run the full foreign-state tail', () => {
       expect(jest.mocked(resetCloudBackupSchedule)).toHaveBeenCalledTimes(1);
       expect(lastBoardRestore()).toEqual(CLOUD_PRICES);
       expect(captured!.state.weeksLived).toBe(320);
-    } finally {
-      act(() => root.unmount());
-    }
-  });
-
-  it('"Keep Cloud Version" disarms the upload, syncs the board and persists', async () => {
-    const root = mount();
-    try {
-      // The conflict callback is registered when the app returns to the foreground.
-      const appStateCalls = jest.mocked(RN.AppState.addEventListener).mock.calls as [string, (s: string) => void][];
-      const onChange = appStateCalls[appStateCalls.length - 1][1];
-      act(() => { onChange('active'); });
-      expect(mockConflictCallback).not.toBeNull();
-
-      jest.mocked(RN.Alert.alert).mockClear();
-      act(() => { mockConflictCallback!({ remoteState: cloudCopy() }); });
-      const alertCalls = jest.mocked(RN.Alert.alert).mock.calls as unknown[][];
-      const buttons = alertCalls[alertCalls.length - 1][2] as { text: string; onPress: () => Promise<void> }[];
-      const keepCloud = buttons.find((b) => b.text === 'Keep Cloud Version')!;
-
-      let pending!: Promise<void>;
-      act(() => { pending = keepCloud.onPress(); });
-      await settle(pending);
-
-      expect(captured!.state.weeksLived).toBe(320);
-      expect(jest.mocked(resetCloudBackupSchedule)).toHaveBeenCalledTimes(1);
-      expect(lastBoardRestore()).toEqual(CLOUD_PRICES);
       const saves = jest.mocked(forceSave).mock.calls;
       expect(saves.length).toBeGreaterThan(0);
       expect((saves[saves.length - 1][1] as GameState).weeksLived).toBe(320);

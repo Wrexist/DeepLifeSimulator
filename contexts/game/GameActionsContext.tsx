@@ -11,7 +11,7 @@ import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
 import { AppState, AppStateStatus } from 'react-native';
 import { logger } from '@/utils/logger';
 import { isLifeAutosaveSuspended, lifeAutosaveSuspendReason, resumeLifeAutosave } from '@/utils/autosaveSuspension';
-import { hydrateLoadedState, hydrateRemoteState } from '@/utils/hydrateLoadedState';
+import { hydrateLoadedState } from '@/utils/hydrateLoadedState';
 // Cloud device backup. The module is flag-gated internally (`cloudSave`) and
 // the service it wraps is inert on import, so this costs nothing when off.
 import {
@@ -1711,7 +1711,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // Natural death from old age - escalating per-week chance past the
  // LONGEVITY PIVOT, capped near-certain ~40 years past it. The pivot
- // (72-92) is derived from the life-expectancy model the Statistics app
+ // (72-96 since jury E1) is derived from the life-expectancy model the Statistics app
  // has always shown - display-only until the 2026-08-24 balance pass, so
  // a player at 1 health lived exactly as long as one at 100. Health,
  // happiness and fitness now buy (or cost) real years; the quadratic
@@ -5345,109 +5345,6 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  const { getCloudSyncService } = require('@/services/CloudSyncService');
  const cloudSyncService = getCloudSyncService();
  cloudSyncService.resumeSync();
-
- // A-6: Register conflict callback to show native alert on sync conflict
- const { Alert } = require('react-native');
- cloudSyncService.setConflictCallback((conflict: any) => {
- Alert.alert(
- 'Cloud Sync Conflict',
- 'Both this device and the cloud have changes. Which version would you like to keep?',
- [
- {
- text: 'Keep This Device',
- onPress: () => {
- // Local wins - next save will overwrite cloud
- logger.info('[CloudSync] User chose to keep local version');
- },
- },
- {
- text: 'Keep Cloud Version',
- style: 'destructive',
- onPress: async () => {
- try {
- if (conflict.remoteState) {
- // A-4 parity with loadGame: run version migrations BEFORE repair. A
- // cloud save from an OLDER app version (synced from a device that
- // hasn't updated) must be migrated, not just shape-repaired, or
- // current code crashes on the stale schema. Refuse a FUTURE-version save.
- let remote = conflict.remoteState;
- try {
- const { runMigrations } = await import('@/utils/saveMigrations');
- const migrationResult = runMigrations(remote);
- if (migrationResult.versionFromFuture) {
- logger.error('[CloudSync] Cloud save is from a newer app version - refusing to apply.');
- return;
- }
- remote = migrationResult.state;
- } catch (migErr) {
- logger.error('[CloudSync] Migration of cloud state failed (continuing with repair):', migErr);
- }
- // M6: the SAME hardening `loadGame` runs, plus a regression guard.
- //
- // This path used to lean entirely on `repairGameState` - no merge onto
- // `initialGameState`, no `mergeLoadedSlice` for the four key-by-key
- // sub-objects, no family↔relationships reconciliation - so a remote save
- // missing a field that repair has no mirror for was applied with that
- // field simply absent, and a remote `family.children` that disagreed
- // with `relationships` stayed inconsistent. A state from ANOTHER DEVICE
- // deserves at least what a local one gets.
- //
- // The guard mirrors `saveQueue.restoreQueue`'s replay check: `weeksLived`
- // is the absolute counter (§4.2) and only ever grows, so a remote state
- // behind the live one is a rollback of weeks the player actually played -
- // on a destructive action whose alert only promised to pick "which
- // version to keep". Refused with a logged reason, like the sibling
- // future-version refusal above.
- const decision = hydrateRemoteState(remote, {
- localWeeksLived: gameStateRef.current?.weeksLived ?? 0,
- source: 'cloudSync:keep-cloud',
- logTag: '[CloudSync]',
- });
- if (!decision.applied) {
- logger.error('[CloudSync] Cloud state not applied', {
- reason: decision.reason,
- details: decision.details,
- localWeeks: decision.localWeeks,
- remoteWeeks: decision.remoteWeeks,
- });
- return;
- }
- if (decision.repairs.length > 0) {
- logger.warn('[CloudSync] Remote state required repair:', decision.repairs);
- }
- // D17: same entitlement union as `restoreFromCloud` - a purchase made on
- // this device since the cloud copy was written must survive the swap.
- //
- // SAVE-5: and the same tail as `restoreFromCloud`. Disarm the pending
- // cloud upload BEFORE the swap (it carries the LOCAL state and would upload
- // the replaced life over the copy the player just chose), sync the
- // module-level stock board to the cloud copy's market, then persist - a
- // chosen state that never reaches disk is undone by a kill before the
- // next autosave.
- const cloudState = decision.state;
- resetCloudBackupSchedule();
- setGameState(prev => mergeAccountEntitlementsFromLive(prev, cloudState));
- syncStockBoardTo(cloudState, '[CloudSync]');
- logger.info('[CloudSync] User chose cloud version - migrated + hydrated + state replaced (validated)', {
- localWeeks: decision.localWeeks,
- remoteWeeks: decision.remoteWeeks,
- });
- // `saveGame` waits for the commit carrying the swap before it reads.
- await new Promise<void>((resolve) => setTimeout(resolve, 0));
- const saved = await saveGameRef.current?.(true);
- if (!saved) {
-   logger.warn('[CloudSync] Cloud version is live but could not be persisted; the next save will retry');
- }
- }
- } catch (err) {
- logger.error('[CloudSync] Failed to apply cloud state:', err);
- }
- },
- },
- ],
- { cancelable: false }
- );
- });
  } catch (e) {
  // Non-critical
  }

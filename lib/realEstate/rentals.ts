@@ -412,7 +412,14 @@ export function computeHousingWellbeing(
       // Owning is the comfortable outcome, so health scales off the same tier
       // signal the other two use rather than adding a field to every catalogue
       // row. Halved because health moves slower than mood by design.
-      health: Math.round(energy / 2),
+      // E12 (jury pass 2): `ceil(energy / 2) + 1`, not `round(energy / 2)`.
+      // The old figure ran 1,1,2,2,3,3,4,5 from studio to penthouse while the
+      // rentals run 1..6, so a rented Suburban House (+5) beat the owned one
+      // (+2) and renting won at every comparable tier. Now 2,2,3,3,4,4,5,6:
+      // each owned home at least matches the rental it compares to. This is
+      // code, not save data - `weeklyEnergy` stays as stored. A residence
+      // with no energy signal (0) pays no health, as before.
+      health: ownedHomeHealth(energy),
       happiness,
       energy,
       rent: 0,
@@ -434,6 +441,11 @@ export function computeHousingWellbeing(
   }
 
   return { ...HOMELESS_PENALTY, rent: 0, homeless: true, owned: false };
+}
+
+/** Weekly health from an owned residence, derived from its `weeklyEnergy`. */
+export function ownedHomeHealth(weeklyEnergy: number): number {
+  return weeklyEnergy > 0 ? Math.ceil(weeklyEnergy / 2) + 1 : 0;
 }
 
 const numberOr = (n: unknown, fallback: number): number =>

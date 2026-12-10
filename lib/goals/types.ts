@@ -33,7 +33,8 @@ export type GoalRoute =
   | '/(tabs)/life?segment=shop'
   | '/(tabs)/progression'
   | '/(tabs)/home'
-  | '/(tabs)/apps';
+  | '/(tabs)/apps'
+  | '/(tabs)/apps?app=contacts';
 
 export interface GoalDefinition {
   id: string;

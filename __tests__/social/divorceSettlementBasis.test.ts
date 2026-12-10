@@ -16,6 +16,7 @@ import { buyPropertyWithMortgage } from '@/contexts/game/actions/RealEstateActio
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
 import { updateStats } from '@/contexts/game/actions/StatsActions';
 import { netWorth } from '@/lib/progress/achievements';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { PROPERTY_CATALOG } from '@/lib/realEstate/catalog';
 import { sellProperty } from '@/lib/realEstate/operations';
 import { unownedPropertyRecord } from '@/lib/realEstate/unownedProperty';
@@ -87,6 +88,72 @@ describe('EDGE-1: the divorce settlement is based on the canonical net worth', (
     const debt = (h.get().loans ?? []).find((l) => l.name === 'Divorce Settlement Debt');
     expect(debt?.principal).toBe(quoted.totalCost);
     expect(quoted.projectedDebt).toBe(quoted.totalCost);
+  });
+});
+
+describe('E2: inherited family businesses are not marital property', () => {
+  const WEEKLY = 10_000; // netWorth values a company at weeklyIncome x 52 = $520k
+
+  /** A gen-2 life born holding `fam_co` (no foundedWeek) beside `own_co` founded this life. */
+  function heirLife(money = 100_000): GameState {
+    const s = married(money);
+    s.generationNumber = 2;
+    s.loans = [];
+    s.realEstate = [];
+    s.companies = [
+      { id: 'fam_co', name: 'Family Co', weeklyIncome: WEEKLY } as never,
+      { id: 'own_co', name: 'Own Co', weeklyIncome: WEEKLY, foundedWeek: 380 } as never,
+    ];
+    s.familyBusinesses = [{ companyId: 'fam_co', foundedGeneration: 1, generationsHeld: 1, brandValue: 0, reputation: 50 }];
+    s.cryptos = (s.cryptos ?? []).map((c) => ({ ...c, owned: 0 }));
+    return s;
+  }
+
+  it('the inherited business is excluded, the founded one is included', () => {
+    const s = heirLife();
+    const withoutInherited: GameState = { ...s, companies: s.companies.filter((c) => c.id !== 'fam_co') };
+    const costs = calculateDivorceCosts(s, 'sp1')!;
+    expect(costs.netWorth).toBe(Math.max(0, prestigeNetWorth(s)));
+    expect(costs.netWorth).toBe(Math.max(0, netWorth(withoutInherited)));
+    expect(costs.netWorth).toBeLessThan(netWorth(s)); // the $520k family company is left out
+
+    const withoutFounded: GameState = { ...s, companies: s.companies.filter((c) => c.id !== 'own_co') };
+    expect(costs.netWorth).toBeGreaterThan(calculateDivorceCosts(withoutFounded, 'sp1')!.netWorth);
+  });
+
+  it('crypto still counts in an heir life', () => {
+    const s = heirLife();
+    const withBtc = heirLife();
+    withBtc.cryptos = (withBtc.cryptos ?? []).map((c, i) => (i === 0 ? { ...c, owned: 200_000 / c.price } : c));
+    const diff = calculateDivorceCosts(withBtc, 'sp1')!.netWorth - calculateDivorceCosts(s, 'sp1')!.netWorth;
+    expect(Math.round(diff)).toBe(200_000);
+  });
+
+  it('a loan still counts against the basis even with the inherited company left out', () => {
+    const s = heirLife();
+    const borrowed = heirLife(100_000 + 50_000);
+    borrowed.loans = [{
+      id: 'biz', name: 'Business', principal: 50_000, remaining: 50_000, rateAPR: 0.1, termWeeks: 260,
+      weeklyPayment: 300, startWeek: 0, autoPay: true, type: 'business', weeksRemaining: 250, interestRate: 0.1,
+    } as Loan];
+    // Borrowing and holding the cash does not move the bill either way.
+    expect(calculateDivorceCosts(borrowed, 'sp1')!.netWorth).toBe(calculateDivorceCosts(s, 'sp1')!.netWorth);
+  });
+
+  it('fileDivorce bills the same basis the preview quotes', () => {
+    const s = heirLife(2_000_000);
+    const quoted = calculateDivorceCosts(s, 'sp1')!;
+    const h = harness(s);
+    expect(fileDivorce(h.get(), h.set, 'sp1', { updateMoney, updateStats }).success).toBe(true);
+    expect(s.stats.money - h.get().stats.money).toBe(quoted.totalCost);
+  });
+
+  it('a first life is billed on plain net worth (nothing can be inherited)', () => {
+    const s = heirLife();
+    s.generationNumber = 1;
+    s.prestige = { ...(s.prestige ?? {}), totalPrestiges: 0 } as GameState['prestige'];
+    s.previousLives = [];
+    expect(calculateDivorceCosts(s, 'sp1')!.netWorth).toBe(Math.max(0, netWorth(s)));
   });
 });
 

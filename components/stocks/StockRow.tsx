@@ -126,15 +126,20 @@ export function Sparkline({
   );
 }
 
-/** Apple-style signed change pill: filled green/red with white text. */
+/**
+ * Apple-style signed change pill: filled green/red with white text.
+ * Renders nothing when there is no change to show (no prior price yet):
+ * a bare "-" pill is noise (VIS2-25), and every caller wants that rule.
+ */
 export function ChangeChip({ changePct, darkMode, size = 'sm' }: { changePct?: number; darkMode: boolean; size?: 'sm' | 'md' }) {
   const theme = getThemeColors(darkMode);
   const has = changePct != null && isFinite(changePct);
+  if (!has) return null;
   const up = (changePct ?? 0) > 0;
   const down = (changePct ?? 0) < 0;
-  const bg = !has ? theme.surfaceElevated : up ? accent.success : down ? accent.danger : theme.surfaceElevated;
-  const fg = has && (up || down) ? uiPalette.white : theme.textMuted;
-  const label = has ? `${up ? '+' : ''}${((changePct as number) * 100).toFixed(2)}%` : '-';
+  const bg = up ? accent.success : down ? accent.danger : theme.surfaceElevated;
+  const fg = up || down ? uiPalette.white : theme.textMuted;
+  const label = `${up ? '+' : ''}${((changePct as number) * 100).toFixed(2)}%`;
   return (
     <View style={[size === 'md' ? styles.changeChipMd : styles.changeChipSm, { backgroundColor: bg }]}>
       <Text style={[size === 'md' ? styles.changeTextMd : styles.changeTextSm, { color: fg }]} numberOfLines={1}>

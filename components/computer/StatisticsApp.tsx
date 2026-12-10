@@ -200,7 +200,8 @@ export default function StatisticsApp({ onBack }: Props) {
 
   const lifeExp = useMemo(() => calculateLifeExpectancy(gameState), [gameState]);
   // The numbers shown are the old-age pivot the death roll actually uses
-  // (72-92), not the raw 37-125 expectancy model behind it.
+  // (LONGEVITY_PIVOT_MIN-LONGEVITY_PIVOT_MAX, 72-96), not the raw 37-125
+  // expectancy model behind it.
   const oldAge = useMemo(() => oldAgeOutlook(gameState), [gameState]);
   const fire = useMemo(() => calculateFIRETracker(gameState), [gameState]);
   const retirement = useMemo(() => calculateRetirementPlanning(gameState, 65), [gameState]);

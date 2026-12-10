@@ -33,6 +33,9 @@ const APP_ICON_ASSETS: Record<string, ImageSourcePropType> = {
   political: require('@/assets/images/AppIcons/politics.webp'),
   statistics: require('@/assets/images/AppIcons/statistics.webp'),
   vehicle: require('@/assets/images/AppIcons/garage.webp'),
+  // Generated, not painted: scripts/generate-luxury-icon.mjs (Lucide Crown on
+  // a gold gradient). Re-run it to rebuild the tile.
+  luxury: require('@/assets/images/AppIcons/luxury.webp'),
 };
 
 /** The custom PNG for an app id, or undefined to fall back to the Lucide glyph. */
@@ -40,22 +43,3 @@ export function getAppIconAsset(id: string): ImageSourcePropType | undefined {
   return APP_ICON_ASSETS[id];
 }
 
-/**
- * Tile colour for apps that have no painted icon yet. The launcher draws the
- * app's Lucide glyph in white on this flat fill, so the tile sits in the grid
- * of full-bleed painted icons instead of reading as a grey placeholder.
- *
- * Luxury is the only app without art (there is no AppIcons/luxury.webp and no
- * suitable existing painting in assets/ or art/ - VIS2-20). Gold says
- * "luxury"; yellow-700 rather than the bright gold token keeps the white glyph
- * at ~4.9:1. Delete the entry once the owner supplies luxury.webp and it is
- * mapped above.
- */
-const APP_ICON_FALLBACK_TINTS: Record<string, string> = {
-  luxury: '#A16207',
-};
-
-/** The flat tile colour for an app with no icon art, or undefined for the neutral chip. */
-export function getAppIconFallbackTint(id: string): string | undefined {
-  return APP_ICON_FALLBACK_TINTS[id];
-}

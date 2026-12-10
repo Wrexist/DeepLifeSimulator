@@ -69,7 +69,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { getAppIconAsset, getAppIconFallbackTint } from '@/components/ui/appIconAssets';
+import { getAppIconAsset } from '@/components/ui/appIconAssets';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import { ClaimableBadge } from '@/components/ClaimableBadge';
@@ -273,9 +273,9 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const renderTile = (app: DecoratedApp) => {
     const IconGlyph = app.icon;
     const iconAsset = getAppIconAsset(app.id);
-    // A catalog tint (a brand colour) wins; otherwise the stopgap tile colour
-    // for apps still waiting on painted art (VIS2-20).
-    const fallbackTint = app.tint ?? getAppIconFallbackTint(app.id);
+    // An app with no icon art draws its glyph on its catalog tint (a brand
+    // colour, e.g. DeepMail's blue), else on the neutral chip.
+    const fallbackTint = app.tint;
     const name = app.nameKey ? t(app.nameKey) || app.name : app.name;
     return (
       <MotionPressable

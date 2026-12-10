@@ -14,7 +14,6 @@ import type {
   QueuedError,
   ErrorHandler,
   UnhandledRejectionEvent,
-  ExceptionManagerData
 } from '@/lib/types/errors';
 import {
   toErrorObject,
@@ -64,6 +63,8 @@ import { isUsageAnalyticsAllowed } from '@/utils/usageAnalyticsConsent';
 import { observeAnalyticsConsentLifecycle } from '@/utils/analyticsConsentLifecycle';
 import { logger } from '@/utils/logger';
 import { safeAsyncStorage } from '@/utils/storageWrapper';
+import { showGlobalToast } from '@/utils/toastBridge';
+import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { AppProviders } from '@/contexts/AppProviders';
 import { markFirstFrameRendered, getBreadcrumbs } from '@/lib/utils/bootBreadcrumbs';
 import { isFeatureEnabled, logFeatureFlags } from '@/lib/config/featureFlags';
@@ -142,18 +143,56 @@ function isLayoutBootComplete(): boolean {
   return layoutBootComplete;
 }
 
+// E3: after boot a global error is only logged, and the owner has no crash
+// reporter, so a FATAL one left both the player and the owner seeing nothing.
+// RootLayout subscribes here and shows one non-blocking toast. Same pattern as
+// `earlyErrorListeners`: module-level, session-only, nothing in the save.
+const postBootFatalListeners = new Set<(error: EarlyError) => void>();
+// At most one toast per JS session: a module boolean, not a timer, so an error
+// loop cannot turn into a toast loop.
+let postBootFatalNotified = false;
+
+/** The toast copy. The save sentence is a claim, so it needs a verified save. */
+function postBootFatalToastText(saveSafe: boolean): string {
+  return saveSafe ? 'Something went wrong. Your last save is safe.' : 'Something went wrong.';
+}
+
+function subscribePostBootFatalError(listener: (error: EarlyError) => void): () => void {
+  postBootFatalListeners.add(listener);
+  return () => {
+    postBootFatalListeners.delete(listener);
+  };
+}
+
+function notifyPostBootFatal(error: EarlyError): void {
+  if (postBootFatalNotified || postBootFatalListeners.size === 0) return;
+  postBootFatalNotified = true;
+  postBootFatalListeners.forEach((listener) => {
+    try {
+      listener(error);
+    } catch {
+      // A bad listener must never break error capture.
+    }
+  });
+}
+
 /**
  * The one door every global capture site goes through. During boot it raises
- * the fatal screen exactly as before; after boot it only logs. `logToConsole`
- * is false for the ExceptionsManager path, whose input already came FROM a
- * console.error - logging it again could feed itself.
+ * the fatal screen exactly as before; after boot it logs, and - only when the
+ * caller is the ErrorUtils global handler (`notifyPlayer`) and the error is
+ * fatal - tells the player once per session (E3). Unhandled rejections never
+ * pass `notifyPlayer`.
  */
-function reportGlobalError(error: EarlyError, source: string, logToConsole = true): void {
+function reportGlobalError(
+  error: EarlyError,
+  source: string,
+  options: { notifyPlayer?: boolean } = {}
+): void {
   if (!layoutBootComplete) {
     setEarlyError(error);
     return;
   }
-  if (!logToConsole || reportingGlobalError) return;
+  if (reportingGlobalError) return;
   reportingGlobalError = true;
   try {
     logger.error(`[RootLayout] ${source} after boot; the game stays running`, {
@@ -165,6 +204,9 @@ function reportGlobalError(error: EarlyError, source: string, logToConsole = tru
     // Logging must never throw out of a global handler.
   } finally {
     reportingGlobalError = false;
+  }
+  if (options.notifyPlayer && error.isFatal) {
+    notifyPostBootFatal(error);
   }
 }
 
@@ -264,23 +306,6 @@ if (typeof global !== 'undefined') {
   };
 }
 
-// PHASE 1.3: Wait for bridge to be ready
-async function waitForBridge(maxWait = 2000): Promise<boolean> {
-  const start = Date.now();
-  while (Date.now() - start < maxWait) {
-    try {
-      const rn = safeRequireReactNative();
-      if (rn?.NativeModules && rn.NativeModules.ExceptionsManager) {
-        return true;
-      }
-    } catch {
-      // Bridge not ready yet
-    }
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
-  return false;
-}
-
 // OPTIMIZATION: Defer iOS version detection - not needed for first render, only for compatibility checks
 setTimeout(() => {
   try {
@@ -340,7 +365,7 @@ try {
           message: message || 'Unknown initialization error',
           stack: stack ? stack.substring(0, 200) : undefined, // Reduced truncation
           isFatal: !!isFatal,
-        } as EarlyError, 'Uncaught JS error');
+        } as EarlyError, 'Uncaught JS error', { notifyPlayer: true });
 
         // Defer ALL heavy operations
         if (__DEV__) {
@@ -371,55 +396,16 @@ if (typeof global !== 'undefined') {
   global.RCTFatal = () => { };
 }
 
-// 3) Defer ExceptionsManager interception - single setup with bridge wait
-// Consolidated: was previously set twice (immediate + async), causing overwrites.
-// Now uses a single async handler that waits for bridge readiness.
-setTimeout(async () => {
-  try {
-    // Wait for bridge to be ready before intercepting
-    await waitForBridge(2000);
-
-    const rn = safeRequireReactNative();
-    const { NativeModules } = rn || {};
-    if (NativeModules?.ExceptionsManager) {
-      NativeModules.ExceptionsManager.reportException = (data: ExceptionManagerData | unknown) => {
-        try {
-          if (data && typeof data === 'object') {
-            const errorData = data as ExceptionManagerData;
-            const message = errorData.message || errorData.originalMessage || 'Unknown error';
-            const stack = errorData.stack || errorData.originalStack;
-            reportGlobalError({
-              message,
-              stack: stack ? stack.substring(0, 500) : undefined,
-              isFatal: false,
-            } as EarlyError, 'ExceptionsManager.reportException', false);
-          }
-        } catch {
-          // ignore
-        }
-      };
-      NativeModules.ExceptionsManager.reportFatalException = (data: ExceptionManagerData | unknown) => {
-        try {
-          if (data && typeof data === 'object') {
-            const errorData = data as ExceptionManagerData;
-            const message = errorData.message || errorData.originalMessage || 'Unknown error';
-            const stack = errorData.stack || errorData.originalStack;
-            reportGlobalError({
-              message,
-              stack: stack ? stack.substring(0, 500) : undefined,
-              isFatal: true,
-            } as EarlyError, 'ExceptionsManager.reportFatalException');
-          }
-        } catch {
-          // ignore
-        }
-      };
-      NativeModules.ExceptionsManager.reportFatal = () => { };
-    }
-  } catch {
-    // ignore - ExceptionsManager interception is non-critical
-  }
-}, 0);
+// 3) There is deliberately NO ExceptionsManager interception here (E9).
+// A block used to overwrite `NativeModules.ExceptionsManager.reportException`
+// and `reportFatalException`. Under the New Architecture (on since RN 0.81),
+// RN reports through the TurboModule captured by `NativeExceptionsManager` at
+// module load, so the assignment patched an object RN never calls. Had it ever
+// taken effect it would have been harmful: before boot every `console.error`
+// (every production `logger.error`) would have raised the fatal "App
+// Initialization Error" screen. Uncaught errors are covered by
+// `setGlobalHandler` above, which replaces the default handler that would have
+// called ExceptionsManager. `__tests__/startup/errorHandling.test.ts` pins it.
 
 // 5) Expose early error getter
 if (typeof global !== 'undefined') {
@@ -934,6 +920,27 @@ export default function RootLayout() {
     }
     return subscribeEarlyInitError((error) => {
       setEarlyInitError(error);
+    });
+  }, []);
+
+  // E3: a fatal error after boot keeps the game mounted (STAB-5) but should not
+  // be silent. One non-blocking toast through the app's toast host; no modal,
+  // no navigation. The save sentence only when a verified save is on disk.
+  useEffect(() => {
+    return subscribePostBootFatalError(() => {
+      void (async () => {
+        let saveSafe = false;
+        try {
+          saveSafe = await isLastSaveOnDisk();
+        } catch {
+          saveSafe = false;
+        }
+        try {
+          showGlobalToast(postBootFatalToastText(saveSafe), 'error', 6000, 'top');
+        } catch {
+          // A toast must never throw out of an error path.
+        }
+      })().catch(() => {});
     });
   }, []);
   const [circuitBreakerStatus, setCircuitBreakerStatus] = useState<any>(null);

@@ -13,6 +13,7 @@ import {
   decodePersistedSaveEnvelope,
   shouldAllowUnsignedLegacySaves,
 } from '@/utils/saveValidation';
+import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { DISCORD_URL } from '@/lib/config/appConfig';
 import { router } from 'expo-router';
 const LinearGradient = Gradient;
@@ -270,15 +271,9 @@ class ErrorBoundary extends Component<Props, State> {
     } catch {
       // best-effort
     }
-    try {
-      const lastSlot = await AsyncStorage.getItem('lastSlot');
-      if (!lastSlot) return false;
-      const savedData = await readSaveSlot(parseInt(lastSlot, 10));
-      return !!savedData;
-    } catch (error) {
-      logger.error('Failed to check the save on disk:', error);
-      return false;
-    }
+    // The read itself is shared with the post-boot error toast (E3), which
+    // must not delete anything, so the sweep above stays here.
+    return isLastSaveOnDisk(AsyncStorage);
   }
 
   private logError = async (error: Error, errorInfo: ErrorInfo, category?: 'save' | 'progression' | 'ui' | 'network' | 'unknown') => {
