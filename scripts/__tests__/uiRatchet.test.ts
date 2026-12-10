@@ -76,9 +76,22 @@ describe('unpausedLoops', () => {
     expect(countUnpausedLoopFiles('Animated.loop(Animated.timing(v, cfg)).start();')).toBe(1);
   });
 
-  it('accepts a gated file', () => {
-    const src = "import { useAmbientActive } from '@/hooks/useAmbientActive';\nAnimated.loop(x);";
+  it('accepts a loop gated in its own effect', () => {
+    const src = [
+      'const ambient = useAmbientActive();',
+      'useEffect(() => { if (!ambient) return; Animated.loop(x).start(); }, [ambient]);',
+    ].join('\n');
     expect(countUnpausedLoopFiles(src)).toBe(0);
+  });
+
+  it('flags a file that imports the hook but leaves a second loop ungated (Codex, #291)', () => {
+    const src = [
+      "import { useAmbientActive } from '@/hooks/useAmbientActive';",
+      'const ambient = useAmbientActive();',
+      'useEffect(() => { if (!ambient) return; Animated.loop(x).start(); }, [ambient]);',
+      'useEffect(() => { Animated.loop(y).start(); }, []);',
+    ].join('\n');
+    expect(countUnpausedLoopFiles(src)).toBe(1);
   });
 
   it('accepts a loop marked ambient-exempt just above it', () => {

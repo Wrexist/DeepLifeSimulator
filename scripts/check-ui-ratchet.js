@@ -24,6 +24,7 @@
  */
 const { readFileSync, readdirSync, statSync } = require('fs');
 const { join, extname } = require('path');
+const { ungatedLoops } = require('./lib/ambientLoops');
 
 const ROOT = join(__dirname, '..');
 
@@ -224,18 +225,14 @@ const METRICS = {
   },
 };
 
-/** See METRICS.unpausedLoops. Returns 1 when the file is an offender, else 0. */
+/**
+ * See METRICS.unpausedLoops. Returns 1 when the file has any loop that is
+ * neither gated in its own enclosing hook nor ambient-exempt, else 0. Per LOOP,
+ * not per file (Codex review, PR #291): a file that gates one loop used to
+ * pass a second, ungated one.
+ */
 function countUnpausedLoopFiles(src) {
-  if (!src.includes('Animated.loop(')) return 0;
-  if (/useAmbientActive|useIsFocused|AppState/.test(src)) return 0;
-  const lines = src.split('\n');
-  const offending = lines.some((text, i) => {
-    const t = text.trim();
-    if (!text.includes('Animated.loop(') || t.startsWith('//') || t.startsWith('*')) return false;
-    const window = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
-    return !/ambient-exempt:\s*\S/.test(window);
-  });
-  return offending ? 1 : 0;
+  return ungatedLoops(src).length > 0 ? 1 : 0;
 }
 
 function walk(dir, out) {

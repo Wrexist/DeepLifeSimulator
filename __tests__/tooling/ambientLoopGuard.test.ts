@@ -15,10 +15,10 @@ import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SCAN_DIRS = ['components', 'app', 'hooks'];
-const LOOP = 'Animated.loop(';
-const EXEMPT = /ambient-exempt:\s*\S/;
-/** How many lines above a loop an exemption comment may sit. */
-const EXEMPT_WINDOW = 3;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { analyzeLoops } = require('../../scripts/lib/ambientLoops') as {
+  analyzeLoops: (src: string) => { line: number; gated: boolean; exempt: boolean }[];
+};
 
 function walk(dir: string, out: string[]): string[] {
   if (!fs.existsSync(dir)) return out;
@@ -31,45 +31,28 @@ function walk(dir: string, out: string[]): string[] {
   return out;
 }
 
-function isCommentLine(line: string): boolean {
-  const t = line.trim();
-  return t.startsWith('//') || t.startsWith('*') || t.startsWith('/*');
-}
+interface LoopSite { file: string; line: number; gated: boolean; exempt: boolean }
 
-interface LoopSite { file: string; line: number; exempt: boolean }
-
-function scan(): { sites: LoopSite[]; gatedFiles: Set<string> } {
-  const sites: LoopSite[] = [];
-  const gatedFiles = new Set<string>();
+function scan(): LoopSite[] {
   const files = SCAN_DIRS.flatMap((d) => walk(path.join(ROOT, d), []));
-  for (const file of files) {
-    const src = fs.readFileSync(file, 'utf8');
-    if (!src.includes(LOOP)) continue;
-    const rel = path.relative(ROOT, file);
-    if (/import\s*\{[^}]*\buseAmbientActive\b[^}]*\}\s*from\s*['"]@\/hooks\/useAmbientActive['"]/.test(src)) {
-      gatedFiles.add(rel);
-    }
-    const lines = src.split('\n');
-    lines.forEach((text, i) => {
-      if (!text.includes(LOOP) || isCommentLine(text)) return;
-      const window = lines.slice(Math.max(0, i - EXEMPT_WINDOW), i + 1).join('\n');
-      sites.push({ file: rel, line: i + 1, exempt: EXEMPT.test(window) });
-    });
-  }
-  return { sites, gatedFiles };
+  return files.flatMap((file) =>
+    analyzeLoops(fs.readFileSync(file, 'utf8')).map((s) => ({ file: path.relative(ROOT, file), ...s }))
+  );
 }
 
 describe('ambient loop guard', () => {
-  const { sites, gatedFiles } = scan();
+  const sites = scan();
 
   it('finds the loops it is meant to police', () => {
     // A scan that silently matches nothing would pass forever.
     expect(sites.length).toBeGreaterThan(10);
   });
 
-  it('every Animated.loop is gated on useAmbientActive or marked ambient-exempt', () => {
+  it('every Animated.loop is gated in its own effect or marked ambient-exempt', () => {
+    // Per LOOP, not per file (Codex review, PR #291): importing the hook for one
+    // loop used to wave every other loop in the same file through.
     const offenders = sites
-      .filter((s) => !gatedFiles.has(s.file) && !s.exempt)
+      .filter((s) => !s.gated && !s.exempt)
       .map((s) => `${s.file}:${s.line}`);
     expect(offenders).toEqual([]);
   });
@@ -77,7 +60,55 @@ describe('ambient loop guard', () => {
   it('exemptions stay rare and deliberate', () => {
     // Raising this needs a reason in the comment AND a look at whether the loop
     // really is load-bearing feedback rather than decoration.
-    const exempt = sites.filter((s) => s.exempt).map((s) => `${s.file}:${s.line}`);
+    const exempt = sites.filter((s) => s.exempt && !s.gated).map((s) => `${s.file}:${s.line}`);
     expect(exempt.length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('per-loop analysis catches what the file-level check missed', () => {
+  const gatedLoop = `
+    const ambient = useAmbientActive();
+    useEffect(() => {
+      if (!ambient) return;
+      const a = Animated.loop(Animated.timing(v, { toValue: 1 }));
+      a.start();
+      return () => a.stop();
+    }, [ambient]);`;
+
+  it('accepts a loop whose effect reads the gate', () => {
+    expect(analyzeLoops(gatedLoop)).toEqual([{ line: 5, gated: true, exempt: false }]);
+  });
+
+  it('flags a second, ungated loop in a file that already gates one', () => {
+    const src = `${gatedLoop}
+    useEffect(() => {
+      const b = Animated.loop(Animated.timing(w, { toValue: 1 }));
+      b.start();
+    }, []);`;
+    const sites = analyzeLoops(src);
+    expect(sites).toHaveLength(2);
+    expect(sites[1]).toMatchObject({ gated: false, exempt: false });
+  });
+
+  it('follows derived names and refs', () => {
+    const src = `
+    const ambient = useAmbientActive();
+    const animate = alive && ambient;
+    const ref = useRef(animate);
+    useEffect(() => {
+      if (!ref.current) return;
+      Animated.loop(Animated.timing(v, { toValue: 1 })).start();
+    }, [pulse]);`;
+    expect(analyzeLoops(src)[0].gated).toBe(true);
+  });
+
+  it('honours an exemption and ignores loops in comments', () => {
+    const src = `
+    // Animated.loop( in a comment is not a loop
+    useEffect(() => {
+      // ambient-exempt: busy spinner while the week resolves
+      Animated.loop(Animated.timing(v, { toValue: 1 })).start();
+    }, []);`;
+    expect(analyzeLoops(src)).toEqual([{ line: 5, gated: false, exempt: true }]);
   });
 });
