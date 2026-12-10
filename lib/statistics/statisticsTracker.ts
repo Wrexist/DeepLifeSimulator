@@ -157,6 +157,39 @@ export function startJobTracking(
 }
 
 /**
+ * `lifetimeStatistics` with an OPEN `careerHistory` entry for `jobId`, for a
+ * hiring site to spread into the same updater that sets `currentJob` (§4.4).
+ *
+ * Every hire has to open one: the weekly tick only credits a paid week to an
+ * entry that is already open, so a job started without one is worked and paid
+ * but never recorded - Statistics reads "Roles 0 / Career $0" and the
+ * obituary and life timeline lose the job. `applyForJob` and an election open
+ * theirs inline; the mail offer letter (`applyCareerOffer`) did not, and it is
+ * the path every delayed application takes.
+ *
+ * Idempotent: an entry already open for the job is left alone. Unlike
+ * `startJobTracking` it does not trim the history, which no hiring site does
+ * (`saveQueue` caps it on write). A save with no statistics passes through
+ * unchanged, the same rule the other hiring sites follow.
+ */
+export function openCareerEntry(
+  stats: LifetimeStatistics | undefined,
+  jobId: string,
+  startWeek: number,
+): LifetimeStatistics | undefined {
+  if (!stats || !jobId) return stats;
+  const history = Array.isArray(stats.careerHistory) ? stats.careerHistory : [];
+  if (history.some((entry) => entry && entry.job === jobId && entry.endWeek === undefined)) {
+    return stats;
+  }
+  const start = Number.isFinite(startWeek) ? startWeek : 0;
+  return {
+    ...stats,
+    careerHistory: [...history, { job: jobId, weeks: 0, earnings: 0, startWeek: start }],
+  };
+}
+
+/**
  * End tracking a job
  */
 export function endJobTracking(

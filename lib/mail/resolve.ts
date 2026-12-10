@@ -21,6 +21,7 @@ import { SENDERS } from './senders';
 import { SHIELD_WEEKS } from './security';
 import { docMoney } from './format';
 import { fnv1a32, lifeSalt } from '@/utils/seededRoll';
+import { openCareerEntry } from '@/lib/statistics/statisticsTracker';
 
 /** The negotiated premium a first offer can win. One step of the raise ladder. */
 export const OFFER_NEGOTIATION_PREMIUM = 1.08;
@@ -124,7 +125,15 @@ export function applyCareerOffer(
   };
 
   return {
-    state: { ...prev, careers: next, currentJob: careerId },
+    state: {
+      ...prev,
+      careers: next,
+      currentJob: careerId,
+      // Open the job's careerHistory entry with the hire, as `applyForJob` does
+      // on an instant acceptance - without it the tick paid every week of this
+      // job and recorded none of them (Statistics "Roles 0 / Career $0").
+      lifetimeStatistics: openCareerEntry(prev.lifetimeStatistics, careerId, prev.weeksLived || 0),
+    },
     outcome: negotiated
       ? 'They agreed. You start on the improved package.'
       : 'Signed. You start immediately.',
