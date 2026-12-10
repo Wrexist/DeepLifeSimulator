@@ -466,6 +466,11 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
       total: categorizedAchievements.length,
       inProgress: categorizedAchievements.filter(a => a.progress > 0 && a.progress < 1).length,
       completed: categorizedAchievements.filter(a => a.progress >= 1).length,
+      // Profile's header counts CLAIMED (VIS2-14), so this screen leads with the
+      // same number and names the done-but-unclaimed ones as ready, instead of
+      // "39 completed" one tap away from "0/159" (Stage 0 evidence).
+      claimed: categorizedAchievements.filter(a => a.claimed).length,
+      readyToClaim: categorizedAchievements.filter(a => a.progress >= 1 && !a.claimed).length,
       byCategory,
     };
   }, [categorizedAchievements]);
@@ -488,7 +493,9 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
         <Text style={styles.eyebrow}>YOUR LIFE, IN MILESTONES</Text>
         <Text accessibilityRole="header" style={styles.title}>Achievements</Text>
         <Text style={styles.statsText}>
-          {stats.completed} of {stats.total} completed · {stats.inProgress} in progress
+          {stats.claimed} of {stats.total} claimed
+          {stats.readyToClaim > 0 ? ` · ${stats.readyToClaim} ready to claim` : ''}
+          {` · ${stats.inProgress} in progress`}
         </Text>
       </View>
 

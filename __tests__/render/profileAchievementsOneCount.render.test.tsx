@@ -54,4 +54,13 @@ describe('Profile achievements - one count, one source', () => {
     unmount();
   });
 
+
+  it('the catalogue it opens leads with the same claimed count, not "completed"', () => {
+    // Profile counts claimed; the modal used to say "39 of 159 completed" one
+    // tap away from "0/159". It now says claimed and names the ready ones.
+    const src = read('components/AchievementsProgress.tsx');
+    expect(src).toMatch(/\{stats\.claimed\} of \{stats\.total\} claimed/);
+    expect(src).toMatch(/claimed: categorizedAchievements\.filter\(a => a\.claimed\)\.length/);
+    expect(src).not.toMatch(/\{stats\.completed\} of \{stats\.total\} completed/);
+  });
 });

@@ -898,7 +898,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 onPress={() => handleBuyMiner(tier.id)}
                 style={[
                   styles.buyBtn,
-                  { backgroundColor: buyDisabled ? theme.surfaceElevated : withAlpha(AMBER, 0.16) },
+                  { backgroundColor: buyDisabled ? theme.surfaceElevated : withAlpha(actionColors.primary, 0.16) },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={
@@ -908,8 +908,9 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 }
                 accessibilityState={{ disabled: buyDisabled }}
               >
-                <Plus size={scale(13)} color={buyDisabled ? theme.textMuted : AMBER} />
-                <Text style={[styles.buyBtnText, { color: buyDisabled ? theme.textMuted : AMBER }]}>
+                {/* Same action as the rig sheet's flat blue Buy: accent-tinted, white label (the accent is too dark for text on a card; a text-safe brand token is Stage 1). */}
+                <Plus size={scale(13)} color={buyDisabled ? theme.textMuted : theme.text} />
+                <Text style={[styles.buyBtnText, { color: buyDisabled ? theme.textMuted : theme.text }]}>
                   {fleetAtCap ? 'Fleet at $100K/wk cap' : `Buy · ${formatMoneyCompact(price)}`}
                 </Text>
               </TouchableOpacity>
