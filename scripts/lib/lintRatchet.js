@@ -182,7 +182,10 @@ const MAX_ERRORS = 0;
 // its own npm package) and the tree measured 701. Lowered per the ratchet rule.
 // 679 on 2026-10-17: the audit pass deleted dead modules and tightened the
 // files it touched; the tree measured 679. Lowered per the ratchet rule.
-const MAX_WARNINGS = 664;
+// 654 on 2026-12-10 (immersive Stage 1, S1C, was 664): measured on the Stage 1
+// tree (tokens, useAmbientActive and the loop sweep, the ratchet extension).
+// Lowered to the measured count per the ratchet rule.
+const MAX_WARNINGS = 654;
 
 /** Where the count should end up. Not enforced — stated, like COVERAGE_GOAL. */
 const WARNING_GOAL = 0;

@@ -52,6 +52,7 @@ export default function Index() {
   useEffect(() => {
     // Three dots that pulse in sequence - a calm "working…" rhythm.
     const pulse = (value: Animated.Value, delay: number) =>
+      // ambient-exempt: boot loader busy indicator (load-bearing feedback) on the crash-proof boot path.
       Animated.loop(
         Animated.sequence([
           Animated.delay(delay),

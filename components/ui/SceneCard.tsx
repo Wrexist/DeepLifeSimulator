@@ -1,9 +1,8 @@
 import LifeLine from './LifeLine';
 import { tier2, tier4 } from '@/lib/config/hierarchy';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Image, StyleSheet, Text, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useTheme } from '@/hooks/useTheme';
 import { responsiveSpacing as layoutSpace, scale, responsiveBorderRadius } from '@/utils/scaling';
 
@@ -43,24 +42,18 @@ type SceneCardProps = { scene: SceneName } & (
 
 export default function SceneCard({ scene, title, subtitle, thumbnail = false }: SceneCardProps) {
   const { theme } = useTheme();
-  const reduced = useReducedMotion();
-  const focused = useIsFocused();
-  const [active, setActive] = useState(AppState.currentState === 'active');
+  const ambient = useAmbientActive();
   const drift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => setActive(state === 'active'));
-    return () => subscription.remove();
-  }, []);
-  useEffect(() => {
     drift.setValue(0);
-    if (reduced || !focused || !active) return;
+    if (!ambient) return;
     const motion = Animated.loop(Animated.sequence([
       Animated.timing(drift, { toValue: 1, duration: 3600, useNativeDriver: true, isInteraction: false }),
       Animated.timing(drift, { toValue: 0, duration: 3600, useNativeDriver: true, isInteraction: false }),
     ]));
     motion.start();
     return () => { motion.stop(); drift.setValue(0); };
-  }, [drift, reduced, focused, active]);
+  }, [drift, ambient]);
   return <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.border }, thumbnail && styles.thumbnail]}>
     {!thumbnail && <View style={styles.line} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><LifeLine color={theme.textSecondary} /></View>}
     {!thumbnail && <View style={styles.copy}>

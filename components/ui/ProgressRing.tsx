@@ -22,6 +22,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 
 
 
@@ -86,6 +87,9 @@ export default function ProgressRing({
 }: ProgressRingProps) {
   const reduced = useReducedMotion();
   const motion = ambient && !reduced; // looping halo/orbit only when both allow
+  // The loops themselves also pause (at rest) off-screen and in background.
+  const ambientActive = useAmbientActive();
+  const looping = motion && ambientActive;
   const haloId = useRef(`halo${_ringId++}`).current;
   const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const color = state === 'done' ? positiveColor : accentColor;
@@ -121,7 +125,7 @@ export default function ProgressRing({
   const halo = useRef(new Animated.Value(0)).current; // pulsing halo
 
   useEffect(() => {
-    if (!motion) return;
+    if (!looping) return;
     const orbit = Animated.loop(
       Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }),
     );
@@ -133,8 +137,8 @@ export default function ProgressRing({
     );
     orbit.start();
     pulse.start();
-    return () => { orbit.stop(); pulse.stop(); };
-  }, [motion, spin, halo]);
+    return () => { orbit.stop(); pulse.stop(); spin.setValue(0); halo.setValue(0); };
+  }, [looping, spin, halo]);
 
   const spinDeg = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const haloScale = halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });

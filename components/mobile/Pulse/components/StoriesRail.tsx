@@ -11,7 +11,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { Radio, Plus } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import { PULSE_COLORS, PULSE_MOTION } from '../styles/pulseTheme';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
@@ -34,20 +34,23 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
   const liveSession = gameState.socialMedia?.liveSession;
   const isLive = !!liveSession?.active;
 
-  // Loop the live ring pulse when broadcasting
-  const reduced = useReducedMotion();
+  // Loop the live ring pulse when broadcasting (ambient: paused at rest under
+  // Reduce Motion, on a blurred screen and in background).
+  const ambient = useAmbientActive();
   useEffect(() => {
-    if (!isLive || reduced) return;
-    Animated.loop(
+    if (!isLive || !ambient) return;
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(ringScale, { toValue: 1.06, duration: PULSE_MOTION.liveRingLoop / 2, useNativeDriver: true }),
         Animated.timing(ringScale, { toValue: 1, duration: PULSE_MOTION.liveRingLoop / 2, useNativeDriver: true }),
       ]),
-    ).start();
+    );
+    loop.start();
     return () => {
-      ringScale.stopAnimation();
+      loop.stop();
+      ringScale.setValue(1);
     };
-  }, [isLive, ringScale, reduced]);
+  }, [isLive, ringScale, ambient]);
 
   // NPCs with relationship score >= 30 - show top 8 by score
   const npcStories = useMemo(() => {

@@ -58,6 +58,7 @@ import {
 } from 'react-native';
 import { X, Crown, Check, Ban, Palette, Gift, ShieldCheck, TrendingUp, ChevronRight } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { scale, fontScale } from '@/utils/scaling';
@@ -134,6 +135,7 @@ const BENEFIT_ART: Record<string, ImageSourcePropType> = {
 
 export default function SubscriptionModal({ visible, onClose }: Props) {
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
 
@@ -234,7 +236,8 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
   const shine = useRef(new Animated.Value(0)).current; // CTA sweep
   useEffect(() => {
     if (!visible) return;
-    if (reducedMotion) {
+    // Static rest under Reduce Motion, a blurred screen or a backgrounded app.
+    if (!ambient) {
       glow.setValue(1);
       shine.setValue(0);
       return;
@@ -258,7 +261,7 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
       glowLoop.stop();
       shineLoop.stop();
     };
-  }, [visible, reducedMotion, glow, shine]);
+  }, [visible, ambient, glow, shine]);
 
   // ── Funnel instrumentation ────────────────────────────────────────────────
   // `once` keeps the per-open events (viewed, intro offer shown) to one each per

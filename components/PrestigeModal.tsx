@@ -13,6 +13,7 @@ import { childParentSources } from '@/lib/avatar/family';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { haptic } from '@/utils/haptics';
 import { beginCelebration, endCelebration } from '@/utils/celebrationGate';
 import { responsiveBorderRadius, responsiveSpacing, responsiveFontSize, fontScale, scale } from '@/utils/scaling';
@@ -44,6 +45,7 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
     heir: boolean;
   } | null>(null);
   const reducedMotion = useReducedMotion();
+  const ambient = useAmbientActive();
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -113,9 +115,20 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
       // skip the two infinite decoration loops entirely.
       if (reducedMotion) {
         glowAnim.setValue(0.5);
-        return;
       }
+    } else {
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.9);
+      glowAnim.setValue(0);
+      shimmerAnim.setValue(0);
+    }
+  }, [visible, fadeAnim, scaleAnim, glowAnim, shimmerAnim, reducedMotion]);
 
+  // The two decoration loops are ambient: apart from the entrance so a refocus
+  // restarts them without replaying it, and stopped (at rest) whenever the
+  // screen blurs, the app backgrounds or Reduce Motion is on.
+  useEffect(() => {
+    if (visible && ambient) {
       // Gentle glow animation (opacity - safe for native driver)
       const glow = Animated.loop(
         Animated.sequence([
@@ -153,15 +166,12 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
       return () => {
         glow.stop();
         shimmer.stop();
+        glowAnim.setValue(0);
+        shimmerAnim.setValue(0);
       };
-    } else {
-      fadeAnim.setValue(0);
-      scaleAnim.setValue(0.9);
-      glowAnim.setValue(0);
-      shimmerAnim.setValue(0);
     }
     return;
-  }, [visible, fadeAnim, scaleAnim, glowAnim, shimmerAnim, reducedMotion]);
+  }, [visible, ambient, glowAnim, shimmerAnim]);
 
   // Hold the review prompt (and anything else that respects the gate) while
   // the celebration owns the screen - same contract as PromotionCelebrationModal.

@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Animated, Easing, StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { Store } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
 
 /** Warm gold, light→deep, so the circle reads as metal rather than as a flat
  *  yellow chip. Identical in both themes: the HUD sits on a dark bar in both. */
@@ -24,7 +24,8 @@ function GoldStoreButton({
   accessibilityLabel = 'Open Shop',
   accessibilityHint = 'Tap to open the shop for gems, upgrades, perks, and Remove Ads',
 }: GoldStoreButtonProps) {
-  const reduceMotion = useReducedMotion();
+  // Off under Reduce Motion, on a blurred screen and in background.
+  const ambient = useAmbientActive();
   const gradientId = `hud-gold-${useId().replace(/:/g, '')}`;
 
   // Opacity-only gleam leaves the vector outline stationary.
@@ -32,7 +33,7 @@ function GoldStoreButton({
 
 
   useEffect(() => {
-    if (reduceMotion) return undefined;
+    if (!ambient) return undefined;
 
     const shineLoop = Animated.loop(
       Animated.sequence([
@@ -55,7 +56,7 @@ function GoldStoreButton({
       shineLoop.stop();
       shine.setValue(0);
     };
-  }, [reduceMotion, shine]);
+  }, [ambient, shine]);
 
   const shineOpacity = shine.interpolate({
     inputRange: [0, 0.5, 1],
@@ -82,7 +83,7 @@ function GoldStoreButton({
           </Defs>
           <Circle cx={22} cy={22} r={21.5} fill={`url(#${gradientId})`} />
         </Svg>
-        {!reduceMotion && (
+        {ambient && (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: -1, opacity: shineOpacity }]}>
             <Svg accessible={false} width="100%" height="100%" viewBox="0 0 44 44">
               <Circle cx={22} cy={22} r={21.5} fill="#FFFFFF" />
