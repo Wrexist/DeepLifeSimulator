@@ -1,0 +1,171 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body style="margin:0;background:transparent">
+<script type="module">
+// "Studio night" bake rig. Proof only: lives outside the repo.
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1200, H = 900;
+const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// ---- Material tuning: lift objects out of mid-grey, make the plinth "designed for dark".
+const REMAP_BY_NAME = { foundation: '#2A3A4F', 'display-plinth': '#2A3A4F', 'street-base': '#2A3A4F' };
+const REMAP_BY_COLOR = { // palette hex (linear-converted by GLTF) -> night value
+  'e8e0d0': '#EADFC9', // chalk walls: warm, slightly lower so the key light carries the form
+  'faf3df': '#F2E6CC', // cream
+  '293d43': '#24333F', // dark
+};
+const GLOW_PARTS = /screen|window-glass|diffuser|status-light|vault-wheel|clasp|control-panel|register-screen/;
+const RIM = new T.Color('#7FB2FF');
+
+function hexOf(c) { return c.clone().convertLinearToSRGB().getHexString(); }
+function tune(mat, name) {
+  const m = mat.clone();
+  const hx = hexOf(m.color);
+  if (REMAP_BY_NAME[name]) m.color.set(REMAP_BY_NAME[name]);
+  else if (REMAP_BY_COLOR[hx]) m.color.set(REMAP_BY_COLOR[hx]);
+  // Slightly glossier satin: reads as crafted, not clay.
+  if (m.metalness < 0.1) { m.roughness = Math.min(m.roughness, 0.6); m.envMapIntensity = 0.55; } else { m.envMapIntensity = 2.8; m.roughness = 0.34; }
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.rimColor = { value: RIM }; sh.uniforms.rimStrength = { value: 0.32 };
+    sh.fragmentShader = 'uniform vec3 rimColor; uniform float rimStrength;\n' + sh.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       vec3 vdir = isOrthographic ? vec3(0.0,0.0,1.0) : normalize(vViewPosition);
+       float fr = pow(1.0 - clamp(dot(normal, vdir), 0.0, 1.0), 4.0);
+       // rim only on surfaces facing away from the key (upper-left): keeps the lit side clean
+       totalEmissiveRadiance += rimColor * fr * rimStrength;`);
+  };
+  return m;
+}
+
+let model, ground, camera, center, radius;
+const scene = new T.Scene();
+// Studio reflection environment: metals need something to reflect or they read as brown plastic.
+scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+const rig = new T.Group(); scene.add(rig);
+
+function camBasis() {
+  const fwd = new T.Vector3(); camera.getWorldDirection(fwd);
+  const right = new T.Vector3().crossVectors(fwd, camera.up).normalize();
+  const up = new T.Vector3().crossVectors(right, fwd).normalize();
+  return { fwd, right, up };
+}
+function shadowCam(light) {
+  light.castShadow = true; light.shadow.mapSize.set(2048, 2048);
+  const r = radius * 2.5;
+  Object.assign(light.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: radius * 8 });
+  light.shadow.camera.updateProjectionMatrix(); light.shadow.normalBias = 0.02; light.shadow.radius = 6;
+  light.target.position.copy(center); light.target.updateMatrixWorld();
+}
+function buildRig() {
+  rig.clear();
+  const { fwd, right, up } = camBasis(); const d = radius * 4;
+  // Soft ambient: cool sky, dusk-violet ground. Low, so the key does the modelling.
+  rig.add(new T.HemisphereLight('#e2e6ff', '#2a2440', 0.75));
+  // KEY: warm, upper-left of frame, a little toward camera.
+  const key = new T.DirectionalLight('#ffe3c2', 3.6);
+  key.position.copy(center).addScaledVector(right, -1.2 * d).addScaledVector(up, 1.5 * d).addScaledVector(fwd, -0.3 * d);
+  shadowCam(key); rig.add(key, key.target);
+  // FILL: cool, camera-right, low and weak.
+  const fill = new T.DirectionalLight('#ebe4f0', 1.1);
+  fill.position.copy(center).addScaledVector(right, 1.0 * d).addScaledVector(up, 0.2 * d).addScaledVector(fwd, -0.6 * d);
+  fill.target.position.copy(center); rig.add(fill, fill.target);
+  // RIM: cool blue from behind/upper-right, separates silhouette from navy.
+  const rim = new T.DirectionalLight('#8fb8ff', 2.6);
+  rim.position.copy(center).addScaledVector(right, 0.7 * d).addScaledVector(up, 0.9 * d).addScaledVector(fwd, 1.2 * d);
+  rim.target.position.copy(center); rig.add(rim, rim.target);
+}
+
+window.load = async (file, view) => {
+  if (model) scene.remove(model); if (ground) scene.remove(ground);
+  const gltf = await new GLTFLoader().loadAsync('/models/' + file);
+  model = gltf.scene;
+  model.traverse(o => { if (o.isMesh) { o.material = tune(o.material, o.name); o.castShadow = o.receiveShadow = true; } });
+  scene.add(model); model.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(model); center = box.getCenter(new T.Vector3());
+  const size = box.getSize(new T.Vector3()); radius = Math.max(size.x, size.y, size.z) * 0.75;
+  const floorY = box.min.y;
+  ground = new T.Mesh(new T.PlaneGeometry(radius * 12, radius * 12), new T.ShadowMaterial({ opacity: 0.45 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = floorY - 0.001; ground.receiveShadow = true; ground.name = '__ground';
+  scene.add(ground);
+  // CAMERA RULES. scene: true isometric-ish orthographic, 30deg down, same azimuth as v1.
+  // hero: 3/4 front, ~20deg down, object turned ~35deg.
+  const dir = view === 'hero' ? new T.Vector3(0.62, 0.42, 1).normalize() : new T.Vector3(6, 4.8, 7).normalize();
+  const fr = view === 'hero' ? 0.95 : 1.0; // framing factor
+  camera = new T.OrthographicCamera(-radius * 4 / 3 * fr, radius * 4 / 3 * fr, radius * fr, -radius * fr, 0.01, radius * 40);
+  camera.position.copy(center).addScaledVector(dir, radius * 10); camera.lookAt(center); camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  buildRig();
+  return { radius, tris: 0 };
+};
+
+function png() { return renderer.domElement.toDataURL('image/png').split(',')[1]; }
+
+window.beauty = () => {
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  rig.visible = true; ground.visible = true; ground.material.opacity = 0.28;
+  renderer.render(scene, camera); return png();
+};
+
+// Ambient occlusion by shadow accumulation: K hemisphere directions, each a
+// shadow-casting directional light on a white Lambert scene. AO = shadowed / unshadowed.
+window.ao = (K = 28) => {
+  const white = new T.MeshLambertMaterial({ color: 0xffffff });
+  const saved = new Map(); model.traverse(o => { if (o.isMesh) { saved.set(o, o.material); o.material = white; } });
+  rig.visible = false; renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  const gsave = ground.material; const gmat = new T.ShadowMaterial({ opacity: 1 }); ground.material = gmat;
+  const L = new T.DirectionalLight(0xffffff, 1); scene.add(L, L.target);
+  const rt = new T.WebGLRenderTarget(W, H); const buf = new Uint8Array(W * H * 4);
+  const accS = new Float32Array(W * H), accU = new Float32Array(W * H), accG = new Float32Array(W * H), cov = new Float32Array(W * H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < K; k++) {
+    // cosine-weighted upper hemisphere, stratified azimuth
+    const u = (k + rnd()) / K, v = rnd();
+    const phi = 2 * Math.PI * u, ct = Math.sqrt(1 - v * 0.92), st = Math.sqrt(1 - ct * ct);
+    const dir = new T.Vector3(Math.cos(phi) * st, ct, Math.sin(phi) * st);
+    L.position.copy(center).addScaledVector(dir, radius * 4); shadowCam(L); L.shadow.radius = 3;
+    for (const shadow of [true, false]) {
+      L.castShadow = shadow; ground.visible = shadow;
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf); renderer.setRenderTarget(null);
+      for (let i = 0, p = 0; i < W * H; i++, p += 4) {
+        if (shadow) { accS[i] += buf[p]; accG[i] += buf[p + 3]; } else { accU[i] += buf[p]; cov[i] = Math.max(cov[i], buf[p + 3]); }
+      }
+    }
+  }
+  scene.remove(L, L.target); ground.material = gsave; ground.visible = true; rig.visible = true;
+  model.traverse(o => { if (o.isMesh) o.material = saved.get(o); });
+  // pack: R = AO ratio on object, A = object coverage; G channel = ground occlusion (alpha of shadow material) where no object
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (H - 1 - y) * W + x, o = (y * W + x) * 4; // flip: readPixels is bottom-up
+    const ratio = accU[i] > 1 ? Math.min(1, accS[i] / accU[i]) : 1;
+    img.data[o] = Math.round(ratio * 255);
+    img.data[o + 1] = Math.round(Math.min(255, accG[i] / K));
+    img.data[o + 2] = 0; img.data[o + 3] = 255;
+    img.data[o + 2] = cov[i];
+  }
+  ctx.putImageData(img, 0, 0); return c.toDataURL('image/png').split(',')[1];
+};
+
+// Per-part mask for runtime tint/glow: glow parts white, everything else black (occluded properly).
+window.mask = () => {
+  const black = new T.MeshBasicMaterial({ color: 0x000000 }), whiteM = new T.MeshBasicMaterial({ color: 0xffffff });
+  const saved = new Map(); let n = 0;
+  model.traverse(o => { if (o.isMesh) { saved.set(o, o.material); const g = GLOW_PARTS.test(o.name); if (g) n++; o.material = g ? whiteM : black; } });
+  ground.visible = false; renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  renderer.render(scene, camera); const out = png();
+  model.traverse(o => { if (o.isMesh) o.material = saved.get(o); }); ground.visible = true;
+  return { png: out, parts: n };
+};
+window.ready = true;
+</script></body></html>
