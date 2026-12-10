@@ -744,8 +744,12 @@ function BankAppInner({ onBack }: BankAppProps) {
             reward paying CASH and had no cooldown at all, so it could be watched
             on repeat (it then paid a share of the balance each time; today it is
             0.2% of net worth, $300 to $25,000). The cooldown is stated on the
-            pill rather than discovered by tapping into a refusal. */}
+            pill rather than discovered by tapping into a refusal.
+            S3 A6: a plain grouped row on the neutral surface, not a full
+            accent fill. It was the brightest object in the bank, outranking
+            Deposit, so the screen's primary was an advert. */}
         <WatchAdRewardButton
+          variant="row"
           label={adBonusReady ? 'Watch ad → cash bonus' : 'Sponsored bonus claimed'}
           sublabel={
             adBonusReady

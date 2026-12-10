@@ -1,19 +1,35 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
+import { Text, TouchableOpacity } from 'react-native';
 import { CashChip, HeaderChip } from '@/components/ui/AppHeader';
-import { financeColors } from '@/lib/config/theme';
+import { financeColors, getThemeColors, withAlpha } from '@/lib/config/theme';
 import { weeklyStatDeltaPresentation, DIRECTION_COLOR } from '@/lib/config/statIdentity';
 
 jest.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({ theme: jest.requireActual<typeof import('@/lib/config/theme')>('@/lib/config/theme').getThemeColors(true) }),
 }));
 
-it('gives cash one identity and preserves the optional action', () => {
+/** jest.setup mocks StyleSheet.flatten as identity, so merge style arrays here. */
+type Style = Record<string, unknown>;
+const flat = (style: unknown): Style => {
+  if (Array.isArray(style)) return style.reduce<Style>((acc, s) => ({ ...acc, ...flat(s) }), {});
+  return style && typeof style === 'object' ? (style as Style) : {};
+};
+
+it('shows cash as a neutral chip with white text and preserves the optional action', () => {
+  // S3 1.2: a balance is a number, not a verdict. No green tint.
+  const theme = getThemeColors(true);
   const onPress = jest.fn();
   let tree!: TestRenderer.ReactTestRenderer;
   act(() => { tree = TestRenderer.create(<CashChip value="$500" onPress={onPress} />); });
   const chip = tree.root.findByType(HeaderChip);
-  expect(chip.props).toMatchObject({ label: 'Cash', value: '$500', tint: financeColors.cash });
+  expect(chip.props).toMatchObject({ label: 'Cash', value: '$500' });
+  expect(chip.props.tint).toBeUndefined();
+  const pill = flat(tree.root.findByType(TouchableOpacity).props.style);
+  expect(pill.backgroundColor).toBe(theme.surfaceElevated);
+  expect(pill.borderColor).toBe(theme.border);
+  expect(pill.backgroundColor).not.toBe(withAlpha(financeColors.cash, 0.14));
+  expect(flat(tree.root.findByType(Text).props.style).color).toBe(theme.text);
   act(() => chip.props.onPress());
   expect(onPress).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());

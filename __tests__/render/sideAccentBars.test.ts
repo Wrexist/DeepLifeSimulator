@@ -95,7 +95,9 @@ describe('the swept card surfaces have no side accent bar', () => {
     // identity tint (`AMBER = accent.amber`); the tainted-BTC notice still
     // carries it on all four sides.
     expect(code(read('components/computer/BitcoinMiningApp.tsx'))).toMatch(/borderColor: AMBER/);
-    expect(code(read('components/stocks/StockRow.tsx'))).toMatch(/borderColor: sectorColor/);
+    // StockRow's sector moved off the border entirely (S3 A5, neutral rows);
+    // the card keeps its full four-sided neutral border.
+    expect(code(read('components/stocks/StockRow.tsx'))).toMatch(/borderColor: theme\.border \}\]\}/);
   });
 
   it('StockRow has no stripe left in EITHER variant', () => {

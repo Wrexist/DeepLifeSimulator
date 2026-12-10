@@ -362,7 +362,9 @@ describe('the simulation does not read the wall clock or an unseeded die', () =>
     // 45 after RACE-2 moved `lib/legacy/dynasty.ts` (`generateHeirloom`) onto a
     // seeded roll. 44 after SOC-5 rewrote `lib/legacy/genetics.ts` onto seeded
     // rolls (births run on the tick) and deleted the callerless `heirGeneration.ts`.
-    const CEILING = 44;
+    // 43 after immersive Stage 0 moved `components/WeddingPopup.tsx`'s backdrop
+    // scatter (drawn in render, so it jumped on every re-render) onto a fixed seed.
+    const CEILING = 43;
     const dirs = ['lib', 'contexts', 'utils', 'components', 'services', 'hooks', 'src'];
     const hits: string[] = [];
     const walk = (dir: string) => {

@@ -345,7 +345,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           items={[
             { label: 'Advancing', value: marketStats.up, tint: tintIf(marketStats.up, accent.success) },
             { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.danger) },
-            { label: 'You own', value: marketStats.owned, tint: tintIf(marketStats.owned, accent.purple) },
+            { label: 'You own', value: marketStats.owned },
           ]}
         />
       )}
@@ -596,7 +596,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
         {openOrders.length === 0 && filled === 0 && closed === 0 ? null : (
           <StatStrip
             items={[
-              { label: 'Open', value: openOrders.length, tint: tintIf(openOrders.length, accent.purple) },
+              { label: 'Open', value: openOrders.length },
               { label: 'Filled', value: filled, tint: tintIf(filled, accent.success) },
               { label: 'Closed', value: closed },
             ]}
@@ -685,7 +685,8 @@ function StocksAppInner({ onBack }: StocksAppProps) {
     const estAnnual = estQuarterly * 4;
     const up = (changePct ?? 0) > 0;
     const down = (changePct ?? 0) < 0;
-    const sparkColor = up ? accent.success : down ? accent.danger : accent.info;
+    // Flat is grey, not brand blue (S3 A5), same rule as the list rows.
+    const sparkColor = up ? accent.success : down ? accent.danger : theme.textMuted;
     const momentum = state === 'strong' ? 'Sector strong' : state === 'weak' ? 'Sector weak' : 'Sector neutral';
     const watched = isWatched(symbol);
 

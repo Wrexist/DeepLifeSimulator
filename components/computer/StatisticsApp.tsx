@@ -306,7 +306,7 @@ export default function StatisticsApp({ onBack }: Props) {
           ) : null}
           <View style={styles.peakRow}>
             <Text style={[styles.peakLabel, { color: theme.textMuted }]}>Peak</Text>
-            <Text style={[styles.peakValue, { color: accent.gold }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
+            <Text style={[styles.peakValue, { color: theme.text }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
             {peakWeekLabel ? <Text style={[styles.peakLabel, { color: theme.textMuted }]}>{peakWeekLabel}</Text> : null}
           </View>
         </View>
@@ -391,9 +391,9 @@ export default function StatisticsApp({ onBack }: Props) {
         <SectionTitle title="Career" right={<ChevronRight size={scale(18)} color={theme.textMuted} />} />
         <StatStrip
           items={[
-            { label: 'Roles', value: careerSummary.totalJobs, tint: accent.info },
-            { label: 'Weeks worked', value: careerSummary.totalWeeks, tint: accent.success },
-            { label: 'Career $', value: formatMoney(careerSummary.totalEarnings), tint: accent.gold },
+            { label: 'Roles', value: careerSummary.totalJobs },
+            { label: 'Weeks worked', value: careerSummary.totalWeeks },
+            { label: 'Career $', value: formatMoney(careerSummary.totalEarnings) },
           ]}
         />
       </TouchableOpacity>
@@ -403,11 +403,11 @@ export default function StatisticsApp({ onBack }: Props) {
         <SectionTitle title="Lifetime money" />
         <StatStrip
           items={[
-            { label: 'Earned', value: formatMoney(Math.round(s.totalMoneyEarned)), tint: accent.success },
-            { label: 'Spent', value: formatMoney(Math.round(s.totalMoneySpent)), tint: accent.danger },
+            { label: 'Earned', value: formatMoney(Math.round(s.totalMoneyEarned)) },
+            { label: 'Spent', value: formatMoney(Math.round(s.totalMoneySpent)) },
             // VIS2-27: "/wk" lives in the label; in the value it truncated
             // ("$3,750/…") in a three-column strip on a small phone.
-            { label: 'Top salary / wk', value: formatMoney(Math.round(s.highestSalary)), tint: accent.info },
+            { label: 'Top salary / wk', value: formatMoney(Math.round(s.highestSalary)) },
           ]}
         />
       </View>
@@ -549,8 +549,8 @@ export default function StatisticsApp({ onBack }: Props) {
           <View style={styles.sectionBody}>
             <StatStrip
               items={[
-                { label: 'Risk starts at', value: `${oldAge.startsAt}y`, tint: accent.info },
-                { label: 'Years until', value: `${oldAge.yearsUntil}y`, tint: accent.success },
+                { label: 'Risk starts at', value: `${oldAge.startsAt}y` },
+                { label: 'Years until', value: `${oldAge.yearsUntil}y` },
                 { label: 'Range', value: `${LONGEVITY_PIVOT_MIN}-${LONGEVITY_PIVOT_MAX}` },
               ]}
             />
@@ -632,7 +632,7 @@ export default function StatisticsApp({ onBack }: Props) {
           <View style={styles.sectionBody}>
             <StatStrip
               items={[
-                { label: 'Required', value: formatMoney(retirement.requiredNetWorth), tint: accent.purple },
+                { label: 'Required', value: formatMoney(retirement.requiredNetWorth) },
                 { label: 'Gap', value: formatMoney(Math.abs(retirement.savingsGap)), tint: retirementOnTrack ? accent.success : accent.warning },
                 { label: 'Status', value: retirementOnTrack ? 'On track' : 'Behind', tint: retirementOnTrack ? accent.success : accent.warning },
               ]}
@@ -732,8 +732,8 @@ export default function StatisticsApp({ onBack }: Props) {
           <SectionTitle title="Longevity breakdown" />
           <StatStrip
             items={[
-              { label: 'Old-age risk from', value: `${oldAge.startsAt}y`, tint: accent.info },
-              { label: 'Years until', value: `${oldAge.yearsUntil}y`, tint: accent.success },
+              { label: 'Old-age risk from', value: `${oldAge.startsAt}y` },
+              { label: 'Years until', value: `${oldAge.yearsUntil}y` },
               { label: 'Range', value: `${LONGEVITY_PIVOT_MIN}-${LONGEVITY_PIVOT_MAX}` },
             ]}
           />
@@ -772,7 +772,7 @@ export default function StatisticsApp({ onBack }: Props) {
                 <Text style={[styles.cardName, { color: theme.text }]}>{r.label}</Text>
                 {r.sub ? <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{r.sub}</Text> : null}
               </View>
-              <Text style={[styles.recordRowValue, { color: r.color }]}>{r.value}</Text>
+              <Text style={[styles.recordRowValue, { color: theme.text }]}>{r.value}</Text>
             </View>
           ))}
         </View>
@@ -788,9 +788,9 @@ export default function StatisticsApp({ onBack }: Props) {
           <SectionTitle title="Career summary" />
           <StatStrip
             items={[
-              { label: 'Roles', value: careerSummary.totalJobs, tint: accent.info },
-              { label: 'Weeks', value: careerSummary.totalWeeks, tint: accent.success },
-              { label: 'Earned', value: formatMoney(careerSummary.totalEarnings), tint: accent.gold },
+              { label: 'Roles', value: careerSummary.totalJobs },
+              { label: 'Weeks', value: careerSummary.totalWeeks },
+              { label: 'Earned', value: formatMoney(careerSummary.totalEarnings) },
             ]}
           />
         </View>
@@ -902,7 +902,7 @@ export default function StatisticsApp({ onBack }: Props) {
               <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{card.lead.label}</Text>
             </View>
           </View>
-          <Text style={[styles.systemBigLead, { color: meta.color }]}>{card.lead.value}</Text>
+          <Text style={[styles.systemBigLead, { color: theme.text }]}>{card.lead.value}</Text>
           {card.warning ? (
             <View style={[styles.warnBanner, { backgroundColor: withAlpha(accent.warning, 0.12), borderColor: withAlpha(accent.warning, 0.3) }]}>
               <AlertTriangle size={scale(14)} color={accent.warning} />
@@ -942,9 +942,9 @@ export default function StatisticsApp({ onBack }: Props) {
           </View>
           <StatStrip
             items={[
-              { label: 'Net worth', value: formatMoney(safeNum(pl.netWorth ?? pl.peakNetWorth)), tint: accent.gold },
-              ...(typeof pl.ageAtDeath === 'number' ? [{ label: 'Age at death', value: pl.ageAtDeath, tint: accent.info }] : []),
-              ...(typeof pl.totalRelationships === 'number' ? [{ label: 'Relationships', value: pl.totalRelationships, tint: accent.danger }] : []),
+              { label: 'Net worth', value: formatMoney(safeNum(pl.netWorth ?? pl.peakNetWorth)) },
+              ...(typeof pl.ageAtDeath === 'number' ? [{ label: 'Age at death', value: pl.ageAtDeath }] : []),
+              ...(typeof pl.totalRelationships === 'number' ? [{ label: 'Relationships', value: pl.totalRelationships }] : []),
             ]}
           />
           {pl.deathReason ? (
@@ -1155,7 +1155,7 @@ function SystemRow({ card, theme, darkMode, onPress }: { card: SystemCard; theme
         </Text>
       </View>
       <View style={styles.systemRight}>
-        <Text style={[styles.systemLeadValue, { color: meta.color }]} numberOfLines={1}>{card.lead.value}</Text>
+        <Text style={[styles.systemLeadValue, { color: theme.text }]} numberOfLines={1}>{card.lead.value}</Text>
       </View>
       <ChevronRight size={scale(16)} color={theme.textMuted} />
     </TouchableOpacity>

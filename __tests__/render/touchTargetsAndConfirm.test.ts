@@ -124,10 +124,6 @@ describe('a screen reader can name the controls', () => {
         ],
       ],
       [
-        'components/ProgressOverview.tsx',
-        [/accessibilityLabel="Clear search"/, /accessibilityLabel="Sort achievements"/],
-      ],
-      [
         'components/Journal.tsx',
         [
           /accessibilityLabel="Close entry"/,

@@ -7,9 +7,37 @@ import { Heart, Sparkles, Crown, PartyPopper, Gem as Rings } from 'lucide-react-
 import { scale, fontScale, responsivePadding } from '@/utils/scaling';
 import { getShadow } from '@/utils/shadow';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { fnv1a32, mulberry32 } from '@/utils/seededRoll';
 const LinearGradient = Gradient;
 
 const { width, height } = Dimensions.get('window');
+
+export interface ScatterSpot {
+  left: number;
+  top: number;
+  rotateDeg: number;
+  opacity: number;
+}
+
+/**
+ * Where the background sparkles and confetti sit. Pure decoration, so it is a
+ * fixed layout drawn once from a constant seed rather than an unseeded draw in
+ * render: the old version re-rolled all 50 positions on every re-render, so the
+ * whole backdrop jumped whenever the popup updated. Same seed, same layout,
+ * every time; nothing here touches game state.
+ */
+export function weddingScatter(count: number, salt: string, w: number, h: number): ScatterSpot[] {
+  const next = mulberry32(fnv1a32(`wedding-popup:${salt}`));
+  return Array.from({ length: count }, () => ({
+    left: next() * w,
+    top: next() * h,
+    rotateDeg: next() * 360,
+    opacity: 0.6 + next() * 0.4,
+  }));
+}
+
+const SPARKLE_SPOTS = weddingScatter(30, 'sparkles', width, height);
+const CONFETTI_SPOTS = weddingScatter(20, 'confetti', width, height);
 
 export default function WeddingPopup() {
   const { gameState, setGameState } = useGame();
@@ -134,17 +162,17 @@ export default function WeddingPopup() {
       <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
         {/* Background sparkles */}
         <Animated.View style={[styles.sparklesContainer, { opacity: sparkleAnim }]}>
-          {[...Array(30)].map((_, i) => (
+          {SPARKLE_SPOTS.map((spot, i) => (
             <Sparkles
               key={i}
               size={scale(10)}
               color="#FFD700"
               style={{
                 position: 'absolute',
-                left: Math.random() * width,
-                top: Math.random() * height,
-                transform: [{ rotate: `${Math.random() * 360}deg` }],
-                opacity: 0.6 + Math.random() * 0.4,
+                left: spot.left,
+                top: spot.top,
+                transform: [{ rotate: `${spot.rotateDeg}deg` }],
+                opacity: spot.opacity,
               }}
             />
           ))}
@@ -152,16 +180,16 @@ export default function WeddingPopup() {
 
         {/* Confetti effect */}
         <Animated.View style={[styles.confettiContainer, { opacity: confettiAnim }]}>
-          {[...Array(20)].map((_, i) => (
+          {CONFETTI_SPOTS.map((spot, i) => (
             <PartyPopper
               key={i}
               size={scale(16)}
               color={['#FF69B4', '#FF1493', '#FFD700', '#9370DB', '#FF6347'][i % 5]}
               style={{
                 position: 'absolute',
-                left: Math.random() * width,
-                top: Math.random() * height,
-                transform: [{ rotate: `${Math.random() * 360}deg` }],
+                left: spot.left,
+                top: spot.top,
+                transform: [{ rotate: `${spot.rotateDeg}deg` }],
               }}
             />
           ))}

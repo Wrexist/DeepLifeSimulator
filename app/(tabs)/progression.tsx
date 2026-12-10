@@ -29,7 +29,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useAchievements } from '@/hooks/useAchievements';
 
-import ProgressOverview from '@/components/ProgressOverview';
+import AchievementsModal from '@/components/AchievementsModal';
 import Journal from '@/components/Journal';
 import YourStoryModal, { type StorySurface } from '@/components/story/YourStoryModal';
 import SmartNotificationCenter from '@/components/SmartNotificationCenter';
@@ -110,6 +110,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
     | 'settings'
     | 'help'
     | 'portrait'
+    | 'achievements'
     | null;
   const [openModal, setOpenModal] = useState<ModalName>(null);
   const closeModal = useCallback(() => setOpenModal(null), []);
@@ -158,10 +159,12 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   // "0/42 · 0% complete" forever (audit GP-3). `deadAchievementSweep.test.ts`
   // pins this read for exactly that reason.
   //
-  // The UI overhaul briefly deleted this card as a duplicate of
-  // `ProgressOverview` below. It is NOT one: that browser derives unlocked
-  // state from `progress.achievements[].unlockedAt`, a different source. This
-  // headline is the screen's only verified-correct count, so it stays.
+  // This card is also the door to the catalogue: it opens AchievementsModal,
+  // the same live 159-entry browser Home's summary card opens. The inline
+  // `ProgressOverview` browser that used to sit under "Browse achievements"
+  // listed the dead 52-entry `gameState.achievements` array (42 non-secret,
+  // nothing ever completed), so the screen said "0/159" up here and "0/42" a
+  // scroll below for the same player. One count, one source (Stage 0, task C).
   const completedAchievements = liveAchievements.filter(a => a.claimed).length;
   const totalAchievements = liveAchievements.length;
   const completionPct = totalAchievements > 0 ? Math.round((completedAchievements / totalAchievements) * 100) : 0;
@@ -251,20 +254,27 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           </MotionPressable>
         )}
 
-        {/* Overall achievement progress. Kept deliberately: see the count
-            derivation above for why this is not a duplicate of the browser. */}
-        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        {/* Overall achievement progress, and the door to the live catalogue
+            (see the count derivation above). */}
+        <MotionPressable
+          accessibilityLabel={`Achievements, ${completedAchievements} of ${totalAchievements} complete. Browse all`}
+          onPress={() => setOpenModal('achievements')}
+          style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
           <View style={styles.progressRow}>
             <Text style={[styles.cardTitle, { color: theme.text }]}>Achievements</Text>
-            <Text style={[styles.progressCount, { color: theme.textSecondary }]}>
-              {completedAchievements}/{totalAchievements}
-            </Text>
+            <View style={styles.progressCountRow}>
+              <Text style={[styles.progressCount, { color: theme.textSecondary }]}>
+                {completedAchievements}/{totalAchievements}
+              </Text>
+              <ChevronRight size={scale(16)} color={theme.textMuted} />
+            </View>
           </View>
           <View style={[styles.progressBar, { backgroundColor: theme.surfaceElevated }]}>
             <View style={[styles.progressFill, { width: `${completionPct}%`, backgroundColor: accent.warning }]} />
           </View>
           <Text style={[styles.progressPct, { color: accent.warning }]}>{completionPct}% complete</Text>
-        </View>
+        </MotionPressable>
 
         {/* Life Stats */}
         <CollapsibleSection
@@ -338,11 +348,6 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
             stands. Derived from previousLives; renders null on a first life. */}
         <FamilyRecordsCard />
 
-        {/* Browsing the catalogue is optional; progress stays visible above. */}
-        <CollapsibleSection id="progression.achievements" title="Browse achievements" defaultCollapsed={!embedded} compact>
-          <ProgressOverview />
-        </CollapsibleSection>
-
         {/* The Journal is no longer inline: it is one of the four surfaces
             behind the "Your Story" tile, so the diary and the three things
             like it are found in one place instead of four. */}
@@ -393,6 +398,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           check), so a closed one left mounted re-rendered on every tap and
           every week (CMP-6) - the same fix home.tsx made for PrestigeModal. */}
       {openModal === 'portrait' && <PortraitSheet onClose={closeModal} />}
+      {openModal === 'achievements' && <AchievementsModal visible onClose={closeModal} />}
       {openModal === 'settings' && <SettingsModal visible onClose={closeModal} />}
       {openModal === 'help' && <HelpModal visible onClose={closeModal} />}
       {openModal === 'notifications' && <SmartNotificationCenter visible onClose={closeModal} />}
@@ -585,6 +591,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  progressCountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(4),
   },
   progressCount: {
     fontSize: fontScale(13),

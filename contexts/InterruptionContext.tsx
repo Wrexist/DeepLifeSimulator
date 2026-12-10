@@ -75,6 +75,18 @@ export const INTERRUPTION_PRIORITY = {
   WEDDING: 90,
   LIFE_MOMENT: 80,
   EVENT_INBOX: 70,
+  /**
+   * The disease sheet (components/SicknessModal.tsx). Player-opened only: the
+   * tick forces `showSicknessModal` false every week, and the one way it goes
+   * true is a tap on the HUD disease badge. It used to sit outside the queue,
+   * so the premium promo (fired 1.8s after a week advance) or the year-end
+   * break could present a second Modal over it if the badge was tapped in
+   * that window. Claimed without spending the week's budget, like the event
+   * inbox: refusing an explicit tap is worse than any pile-up. Below the
+   * event inbox and above the reward beats; 65, not 60, so the retired
+   * GOAL_COMPLETE number stays unused.
+   */
+  SICKNESS: 65,
   // 60 was GOAL_COMPLETE, retired with the linear goal system (its completion
   // predicates were unreachable, so the popup could never present). The gap is
   // left deliberately: renumbering would silently reorder every surface below.

@@ -24,7 +24,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
-import { financeColors, withAlpha } from '@/lib/config/theme';
+import { withAlpha } from '@/lib/config/theme';
 
 
 interface AppHeaderProps {
@@ -120,9 +120,14 @@ export function HeaderChip({
   );
 }
 
-/** Cash has one financial identity; app branding belongs to navigation and actions. */
+/**
+ * Cash is a number, not a verdict: neutral surface, white text (S3 1.2). It
+ * used to tint with `financeColors.cash`, so a green pill sat in the corner of
+ * every app saying "money" in the colour that means "good". Colour is kept for
+ * a signed change, never for a balance.
+ */
 export function CashChip({ value, onPress }: { value: string; onPress?: () => void }) {
-  return <HeaderChip label="Cash" value={value} tint={financeColors.cash} onPress={onPress} />;
+  return <HeaderChip label="Cash" value={value} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({

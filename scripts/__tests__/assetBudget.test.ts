@@ -45,7 +45,7 @@ describe('evaluateAssetBudget', () => {
     // over a problem that does not apply to them.
     //
     // Asserted on `blocksThisPlatform` rather than on `ok`. Since the WebP
-    // conversion the ratchet sits at 45 MB, far under the 200 MB Play limit, so
+    // conversion the ratchet sits at 30 MB, far under the 200 MB Play limit, so
     // any payload big enough to breach the limit ALSO breaches the ratchet and
     // `ok` is false on both platforms. The platform distinction is still real and
     // still worth keeping — it is the backstop if someone ever raises the ratchet
@@ -65,7 +65,7 @@ describe('evaluateAssetBudget', () => {
   });
 
   it('passes a payload that fits everywhere', () => {
-    const v = evaluateAssetBudget(measurement(40), 'android');
+    const v = evaluateAssetBudget(measurement(ASSET_BUDGET_MB - 5), 'android');
     expect(v.ok).toBe(true);
     expect(v.overPlayLimit).toBe(false);
   });

@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/theme';
 /**
  * BitcoinMiningApp - desktop crypto trading + mining dashboard.
  *
@@ -1856,7 +1856,12 @@ function Sparkline({
   );
 }
 
-/** The screen's single loud CTA (Recipe D) - flat solid amber, dark ink. */
+/**
+ * The screen's single loud CTA (Recipe D). The one accent fill with white ink,
+ * the same flat `actionColors.primary` as the Stocks trade CTA (S3 B2): an
+ * amber fill here was a second primary colour beside every other app's blue.
+ * Amber stays Crypto's identity on chips and icons, never on the button.
+ */
 function PrimaryCTA({
   label,
   onPress,
@@ -1878,13 +1883,13 @@ function PrimaryCTA({
       style={[
         styles.cta,
         getPlatformShadows(5, 0.3, 2, 8),
-        { backgroundColor: disabled ? theme.surfaceElevated : AMBER },
+        { backgroundColor: disabled ? theme.surfaceElevated : actionColors.primary },
       ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
     >
-      <Text style={[styles.ctaText, { color: disabled ? theme.textMuted : uiPalette.navy }]}>{label}</Text>
+      <Text style={[styles.ctaText, { color: disabled ? theme.textMuted : uiPalette.white }]}>{label}</Text>
     </TouchableOpacity>
   );
 }

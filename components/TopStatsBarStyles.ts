@@ -171,7 +171,7 @@ export const styles = StyleSheet.create({
  flexDirection: 'row',
  alignItems: 'center',
  gap: responsiveSpacing.sm,
- flexWrap: 'wrap', // Allow wrapping on small devices
+ flexWrap: 'wrap', // Wrap, never clip: neither chip shrinks (Stage 0)
  flexShrink: 1,
  maxWidth: '100%', // Add max width constraint to prevent overflow
  },
@@ -206,6 +206,10 @@ export const styles = StyleSheet.create({
  // slate grey (rgba(30, 41, 59)).
  backgroundColor: colors.dark.surfaceElevated,
  borderColor: 'rgba(255,255,255,0.14)',
+ // Stage 0 (S1 U1): the cash pill never shrinks below its text. The figure is
+ // `formatHudMoney`, at most HUD_MONEY_MAX_CHARS (7) characters, so its
+ // natural width is bounded; squeezing it is what printed "$9....".
+ flexShrink: 0,
  },
  moneyChipQuiet: {
  backgroundColor: 'transparent',
@@ -215,10 +219,15 @@ export const styles = StyleSheet.create({
  marginRight: 6,
  flexShrink: 0, // Icon should never shrink
  },
+ // The cash figure's box (only the cash chip uses it). It takes the text's
+ // natural width; it used to shrink to 0, which is how the chip ellipsized.
  chipTextContainer: {
- flexShrink: 1, // Allow text container to shrink
- minWidth: 0, // Allow flex shrinking
- maxWidth: '100%', // Prevent overflow
+ flexShrink: 0,
+ },
+ // Cash text: never narrowed, tabular so the width does not jitter week to week.
+ cashText: {
+ flexShrink: 0,
+ fontVariant: ['tabular-nums'],
  },
  chipText: {
  color: '#FFFFFF',
@@ -244,18 +253,21 @@ export const styles = StyleSheet.create({
  },
  // Sibling hit areas share one visual pill; neither intercepts the other's tap.
  // The gem group does NOT shrink: squeezed by the 44pt '+' target beside it,
- // a two-digit balance rendered as '2..' (VIS-6). The money chip's button
- // (`moneyChipTarget`) gives way first instead; the count is already compact
- // (K/M/B) in `formatGems`, so it never needs more than a few characters.
+ // a two-digit balance rendered as '2..' (VIS-6). Neither does the cash chip
+ // any more (Stage 0); if the two do not fit side by side the row wraps. Both
+ // figures are compact (`formatGems`, `formatHudMoney`), so on a 375pt phone
+ // they fit on one line.
  gemChipGroup: {
  flexDirection: 'row',
  alignItems: 'center',
  flexShrink: 0,
  minHeight: 44,
  },
+ // Stage 0 (S1 U1): the cash button no longer gives way. It used to shrink
+ // first, and the most-read number in the game paid for it ("$9...."). The
+ // row wraps instead (`leftMoneySection`), so nothing here is ever clipped.
  moneyChipTarget: {
- flexShrink: 1,
- minWidth: 0,
+ flexShrink: 0,
  },
  gemChipBackground: {
  position: 'absolute',

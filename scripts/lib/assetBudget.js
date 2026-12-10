@@ -50,8 +50,14 @@ const PLAY_BASE_AAB_LIMIT_MB = 200;
  *
  * Lower it in the commit that earns it. Never raise it to get a build unstuck —
  * a PNG slipping back in is precisely what this is watching for.
+ *
+ * 45 -> 30 on 2026-12-10 (immersive Stage 0): the 1024px iap / Scenarios /
+ * Perks / Mindsets / onboarding-achievement masters and the unused Vehicles
+ * cutouts were re-encoded to 512, achievement-v2 to 384 (largest display is
+ * 96pt), taking the payload from 33.7 MB to 18.8 MB. 30 keeps the same ~11 MB
+ * of headroom the old ceiling had, which is the room the re-bakes need.
  */
-const ASSET_BUDGET_MB = 45;
+const ASSET_BUDGET_MB = 30;
 
 /**
  * What to do if this check ever fires again. The conversion is repeatable and

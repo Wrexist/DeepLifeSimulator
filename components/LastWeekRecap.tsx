@@ -11,6 +11,8 @@ import { useFeedback } from '@/utils/feedbackSystem';
 import { scale, fontScale } from '@/utils/scaling';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { currentCareerOf, recapPromotionBadge, type RecapPromotionBadge } from '@/lib/careers/promotionState';
+import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
+import { RECAP_CASH_LABEL, RECAP_NET_WORTH_NOTE } from '@/components/homeMoneyLabels';
 
 /**
  * Compact, NON-BLOCKING weekly recap shown on the home dashboard.
@@ -52,6 +54,10 @@ function LastWeekRecap() {
       // ladder too - a Fleet Manager (Lv 6/6) was told "Promotion ready" every
       // week while the Work tab said "Top of the ladder".
       promotionBadge: recapPromotionBadge(s?.weekResult?.careerProgressPercent ?? 0, currentCareerOf(s)),
+      // Stage 0 task B: the headline here is WALLET cash. When net worth is
+      // made of more than wallet cash (savings, holdings, loans), it can move
+      // the opposite way in the same week, and the card says so.
+      netWorthIsNotJustCash: s ? Math.abs(canonicalNetWorth(s) - (s.stats?.money ?? 0)) >= 1 : false,
     }),
     shallowEqual,
   ) as {
@@ -61,6 +67,7 @@ function LastWeekRecap() {
     weeksLived?: number;
     pendingEventCount?: number;
     weekSummaryEnabled?: boolean;
+    netWorthIsNotJustCash?: boolean;
   };
 
   const wr = data?.weekResult;
@@ -140,7 +147,12 @@ function LastWeekRecap() {
       <View style={styles.topRow}>
         <Text style={[styles.label, { color: subColor }]}>YOUR WEEK, LIVED</Text>
         {moneyMoved ? (
-          <View style={styles.netCluster}>
+          <View
+            style={styles.netCluster}
+            accessible
+            accessibilityLabel={`${RECAP_CASH_LABEL}: ${positive ? 'up' : 'down'} ${fmt(net)}`}
+          >
+            <Text style={[styles.netLabel, { color: subColor }]}>{RECAP_CASH_LABEL}</Text>
             {positive ? (
               <TrendingUp size={scale(15)} color={netColor} />
             ) : (
@@ -162,6 +174,9 @@ function LastWeekRecap() {
           {expenses > 0 ? ` ${fmt(expenses)} went to expenses.` : ''}
           {' '}{net === 0 ? 'Your cash held steady.' : `Your cash ${net > 0 ? 'grew' : 'fell'} by ${fmt(net)}.`}
         </Text>
+      )}
+      {moneyMoved && data?.netWorthIsNotJustCash && (
+        <Text style={[styles.scopeNote, { color: subColor }]}>{RECAP_NET_WORTH_NOTE}</Text>
       )}
       <View style={styles.chipRow}>
         {lucky > 0 && (
@@ -295,6 +310,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(5),
+  },
+  netLabel: {
+    fontSize: fontScale(11),
+    fontWeight: '600',
+  },
+  scopeNote: {
+    fontSize: fontScale(11),
+    lineHeight: fontScale(16),
   },
   netValue: {
     fontSize: fontScale(17),

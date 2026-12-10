@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/theme';
 /**
  * PoliticalApp - Remake 5 · Campaign-HQ DNA pass.
  *
@@ -47,7 +47,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
 
-import Gradient from '@/components/ui/Gradient';
 import { getGlassCard, getGlassButton, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
@@ -118,14 +117,9 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 
-const LinearGradient = Gradient;
-
 // One identity colour, from the shared palette: politics reads as INFO.
 // Tints go through withAlpha rather than a private rgba() helper.
 const SKY = accent.info;
-// The deep stop of the ONE gradient in this file - the "Run for ..." primary.
-// (A gradient from a colour to itself is a bug; this one actually travels.)
-const PRIMARY_DEEP = '#1D4ED8';
 
 // Office rank (careerLevel) → the office you run for NEXT. careerLevel is the
 // 1-based rank (0=Citizen … 6=President); index N is the next step up.
@@ -625,17 +619,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           accessibilityRole="button"
           accessibilityLabel={`Run for ${OFFICE_TITLE[nextOfficeKey]}`}
         >
-          <LinearGradient
-            colors={[SKY, PRIMARY_DEEP]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.ctaFill}
-          >
-            <Vote size={scale(16)} color="white" />
+          {/* S3 B8: the area's last gradient CTA, now the flat accent fill
+              every other primary uses (the Stocks trade CTA's shape). */}
+          <View style={[styles.ctaFill, { backgroundColor: actionColors.primary }]}>
+            <Vote size={scale(16)} color={uiPalette.white} />
             <Text style={styles.enactCtaText}>
               Run for {OFFICE_TITLE[nextOfficeKey]} · {formatMoney(CAMPAIGN_COST[nextOfficeKey])}
             </Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       ) : (
         <View style={[getGlassCard(darkMode, 6), styles.electionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
