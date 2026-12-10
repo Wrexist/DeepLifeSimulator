@@ -224,3 +224,10 @@ Collected from the audits. Each has a recommended default so work can start; cha
 - No confetti, streak fires or infinite celebration loops. Moments are 400 to 700 ms and then still.
 
 Next: decide item 1 in §6, then run Stage 0 from `PROMPTS.md`.
+
+### Concept board notes
+- The concept frames use made-up copy: "DeepLife Bank", "Northwind Labs", the heir "Maya, 34", the ribbon "The Long Game", and the $712 payday. None of it comes from the simulation.
+- The fresh-life Home shows the shared room, because there is no bake of the homeless street scene yet (S1 owner decision).
+- In these frames, settings stays as a button in HUD row 2 (S1 owner decision).
+- The glow on the window and laptop is faint against cream walls. Stage 3 should calibrate the glow colour per room.
+- The room bake is still the simple first version. The premium look depends on the ASSETS §3 calibration pass.
