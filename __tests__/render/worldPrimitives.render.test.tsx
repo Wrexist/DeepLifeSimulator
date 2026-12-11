@@ -544,9 +544,13 @@ describe('studio-night sample art', () => {
       });
   });
 
-  it('stays inside the Stage 4 sample budget (~10 files, ~150 KB)', () => {
+  // Stage 4 shipped 7 files (~50 KB); Stage 5 added Home's scene tiers, the
+  // plinth and the lead-card / event objects (42 files, ~450 KB). The cap is a
+  // tripwire for an accidental bulk copy, not a target: raise it only in the
+  // commit that adds registered art, and say why.
+  it('stays inside the shipped studio-night budget (<= 48 files, <= 520 KB)', () => {
     const bytes = required.reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0);
-    expect(required.length).toBeLessThanOrEqual(10);
-    expect(bytes).toBeLessThanOrEqual(150 * 1024);
+    expect(required.length).toBeLessThanOrEqual(48);
+    expect(bytes).toBeLessThanOrEqual(520 * 1024);
   });
 });

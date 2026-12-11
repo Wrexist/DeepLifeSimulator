@@ -1,9 +1,14 @@
 /**
  * LATE-1 UI wiring: executePrestige gates on `prestigeNetWorth` (net worth
- * without the family businesses the life inherited). The home button, the
+ * without the family businesses the life inherited). Home's lead, the
  * modal's confirm, the stats/preview cards and `isPrestigeAvailable` must read
- * the same figure, or the button lights up "PRESTIGE AVAILABLE!" for a
- * prestige the model refuses.
+ * the same figure, or Home offers a prestige the model refuses.
+ *
+ * Stage 5 (immersive): the gradient `PrestigeButton` is gone. Home's lead
+ * card shows the prestige only when `isPrestigeAvailable` says so (the lead
+ * choice in `app/(tabs)/home.tsx`), and the figure it prints is
+ * `prestigeNetWorth` - so the button half of this test now asserts that
+ * figure, not the deleted button's "PRESTIGE AVAILABLE!" label.
  */
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -14,7 +19,10 @@ import { executePrestige } from '@/lib/prestige/prestigeExecution';
 import { getPrestigeThreshold, isPrestigeAvailable } from '@/lib/prestige/prestigeTypes';
 import { netWorth } from '@/lib/progress/achievements';
 import { gameAlert } from '@/utils/gameAlert';
-import PrestigeButton from '@/components/PrestigeButton';
+import HomeLeadCard from '@/components/home/HomeLeadCard';
+import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
+import { formatMoney } from '@/utils/moneyFormatting';
+import { pickHomeLead } from '@/lib/home/rankHomeRows';
 import PrestigeModal from '@/components/PrestigeModal';
 
 let mockState: GameState;
@@ -78,9 +86,16 @@ describe('LATE-1 - every prestige gate agrees with executePrestige on an inherit
     // So does the shared gate.
     expect(isPrestigeAvailable(mockState)).toBe(false);
 
+    // Home never picks the prestige lead here (the decision Home makes, review
+    // S5)...
+    expect(pickHomeLead({ lethalTip: false, prestigeAvailable: isPrestigeAvailable(mockState), hasTip: false })).not.toBe('prestige');
+    // ...and the card, if drawn, prints the model's figure, which is under the
+    // bar, never the raw net worth that clears it.
     let button!: TestRenderer.ReactTestRenderer;
-    act(() => { button = TestRenderer.create(<PrestigeButton onPress={jest.fn()} />); });
-    expect(text(button)).not.toContain('PRESTIGE AVAILABLE!');
+    act(() => { button = TestRenderer.create(<HomeLeadCard lead="prestige" onPrestige={jest.fn()} onShowGoalDetails={jest.fn()} />); });
+    expect(prestigeNetWorth(mockState)).toBeLessThan(getPrestigeThreshold(1));
+    expect(text(button)).toContain(formatMoney(prestigeNetWorth(mockState)));
+    expect(text(button)).not.toContain(formatMoney(netWorth(mockState)));
     act(() => button.unmount());
 
     let modal!: TestRenderer.ReactTestRenderer;
@@ -98,9 +113,11 @@ describe('LATE-1 - every prestige gate agrees with executePrestige on an inherit
     expect(executePrestige(mockState, 'reset')).not.toBe(mockState);
     expect(isPrestigeAvailable(mockState)).toBe(true);
 
+    expect(pickHomeLead({ lethalTip: false, prestigeAvailable: isPrestigeAvailable(mockState), hasTip: false })).toBe('prestige');
     let button!: TestRenderer.ReactTestRenderer;
-    act(() => { button = TestRenderer.create(<PrestigeButton onPress={jest.fn()} />); });
-    expect(text(button)).toContain('PRESTIGE AVAILABLE!');
+    act(() => { button = TestRenderer.create(<HomeLeadCard lead="prestige" onPrestige={jest.fn()} onShowGoalDetails={jest.fn()} />); });
+    expect(text(button)).toContain('Prestige available');
+    expect(text(button)).toContain(formatMoney(prestigeNetWorth(mockState)));
     act(() => button.unmount());
 
     mockExecute.mockResolvedValue('ok');

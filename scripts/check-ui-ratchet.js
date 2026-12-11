@@ -69,7 +69,9 @@ const METRICS = {
     // deleted; locked at the measured count.
     // 102 -> 95 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 95,
+    // 95 -> 93 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 93,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -112,7 +114,9 @@ const METRICS = {
     // ProgressOverview was deleted.
     // 632 -> 627 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 627,
+    // 627 -> 618 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 618,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -129,7 +133,9 @@ const METRICS = {
     // 1183 on 2026-12-10 (S1C). SYSTEM measured 1226 on the Stage 0 base.
     // 1183 -> 1153 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 1153,
+    // 1153 -> 1112 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 1112,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -138,7 +144,9 @@ const METRICS = {
     // 1350 on 2026-12-10 (S1C). SYSTEM: 1353.
     // 1350 -> 1276 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 1276,
+    // 1276 -> 1237 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 1237,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -147,7 +155,9 @@ const METRICS = {
     // 70 on 2026-12-10 (S1C). SYSTEM: 73.
     // 70 -> 68 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 68,
+    // 68 -> 65 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 65,
     goal: 0,
     pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
   },
@@ -175,7 +185,9 @@ const METRICS = {
     // 627 on 2026-12-10 (S1C). SYSTEM: 632.
     // 627 -> 613 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 613,
+    // 613 -> 603 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 603,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -184,7 +196,9 @@ const METRICS = {
     // 72 on 2026-12-10 (S1C). SYSTEM: 74.
     // 72 -> 56 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 56,
+    // 56 -> 55 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 55,
     goal: 0,
     pattern: /shadowColor:/g,
   },
@@ -193,7 +207,9 @@ const METRICS = {
     // 67 on 2026-12-10 (S1C). SYSTEM: 69.
     // 67 -> 53 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 53,
+    // 53 -> 51 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 51,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
@@ -206,14 +222,19 @@ const METRICS = {
     // constants (flakeTiming). That hides the literal from this pattern but
     // removes nothing, so the ceiling stays at 142 (review nit 6, 2026-12-11).
     // It drops when the confetti timing is expressed in duration.* tokens.
-    max: 142,
+    // 142 -> 135 on 2026-12-11 (immersive Stage 5). Measured 134; +1 holds
+    // ConfettiBurst's constants (Stage 4 review nit 6), which hide a literal
+    // without removing it.
+    max: 135,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
   /** fontScale(13.5) and friends: half steps are off the type ladder (hierarchy.ts TYPE_LADDER). */
   halfStepFontScale: {
     // 117 on 2026-12-10 (S1C). SYSTEM: 117.
-    max: 117,
+    // 117 -> 116 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 116,
     goal: 0,
     pattern: /fontScale\(\d+\.5\)/g,
   },
@@ -222,7 +243,9 @@ const METRICS = {
     // 228 on 2026-12-10 (S1C). SYSTEM: 228.
     // 228 -> 218 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 218,
+    // 218 -> 213 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 213,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -259,7 +282,9 @@ const METRICS = {
     // 171 on 2026-12-10 (S1C): 151 x '800' + 20 x '900' (matches S1A's count).
     // 171 -> 169 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 169,
+    // 169 -> 167 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
+    // PrestigeButton and HomeScene deleted).
+    max: 167,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

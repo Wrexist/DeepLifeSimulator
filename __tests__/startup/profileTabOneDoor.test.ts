@@ -30,12 +30,15 @@ describe('TAB-3 - Profile is the one door', () => {
     expect(life).toContain("router.navigate('/(tabs)/progression')");
   });
 
-  it("Home's card opens the Profile tab, ungated, under the same name", () => {
+  // Immersive Stage 5 (S1 H1): Home's Profile link card is removed - it
+  // duplicated the tab-bar button one thumb away. The tab is the one door, so
+  // Home must not grow a second, gated or renamed one.
+  it('Home carries no second door to Profile, gated or renamed', () => {
     const home = read('app/(tabs)/home.tsx');
-    expect(home).toContain("router.push('/(tabs)/progression')");
+    expect(home).not.toContain("router.push('/(tabs)/progression')");
+    expect(home).not.toContain('progressLinkTitle');
     expect(home).not.toContain("'tab:progression'");
     expect(home).not.toMatch(/segment: 'stats'/);
-    expect(home).toContain('<Text style={styles.progressLinkTitle}>Profile</Text>');
   });
 
   it('the tab is still a visible Profile button outside prison', () => {

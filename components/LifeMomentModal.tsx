@@ -1,8 +1,7 @@
-import { uiPalette } from '@/lib/config/theme';
-import React, { useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { uiPalette, withAlpha } from '@/lib/config/theme';
+import React, { useCallback, useEffect } from 'react';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useGameState, useGameActions } from '@/contexts/GameContext';
-import { safeSettings } from '@/utils/safeGameState';
 import {
   resolveLifeMomentChoice,
   dismissLifeMoment,
@@ -10,21 +9,36 @@ import {
   lifeMomentChoiceCost,
   lifeMomentEffectLabel,
 } from '@/lib/events/lifeMomentResolution';
+import { lifeMomentStage, vitalsTouched } from '@/lib/events/eventStage';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { setRingPreview } from '@/utils/ringPreview';
 import { ArrowUp, ArrowDown } from 'lucide-react-native';
-import { statIdentity, DIRECTION_COLOR, withAlpha } from '@/lib/config/statIdentity';
-import { scale, fontScale } from '@/utils/scaling';
-import { tier1Title } from '@/lib/config/hierarchy';
+import { statIdentity, DIRECTION_COLOR } from '@/lib/config/statIdentity';
+import { scale, fontScale, responsiveBorderRadius, responsiveSpacing, verticalScale } from '@/utils/scaling';
+import { kicker, tier1Title } from '@/lib/config/hierarchy';
+import { childParentSources } from '@/lib/avatar/family';
 import Sheet from '@/components/ui/Sheet';
+import MotionPressable from '@/components/ui/MotionPressable';
+import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
+/** The face on the plinth: a little under the card stage's height. */
+const PLINTH_AVATAR_SIZE = Math.round(STAGE_HEIGHT.card * 0.68);
+
+/**
+ * The Life Moment sheet (immersive Stage 5, S1 N6). The same bottom Sheet as
+ * the weekly event: on the stage, the person the moment is about (their face
+ * on the plinth) when it names somebody the life holds, else its category
+ * object; the moment's own noun as the title instead of "Life Moment"; and the
+ * choices as full-width rows carrying their own effect chips, with the same
+ * press-to-preview of the HUD rings.
+ */
 export default function LifeMomentModal() {
   const { gameState, setGameState } = useGameState();
   const { saveGame } = useGameActions();
-  
+
   const moment = gameState.lifeMoments?.pendingMoment;
-  // R2-A: this fires whenever a life moment triggers and would otherwise crash
-  // on a save that's mid-migration.
-  const settings = safeSettings(gameState);
 
   // ONE updater per tap, via the pure `resolveLifeMomentChoice`. This used to
   // apply money, each stat, karma and consequences as separate dispatches with
@@ -35,6 +49,7 @@ export default function LifeMomentModal() {
   // pending moment) - the job the old `resolvedMomentRef` latch did by hand.
   const handleChoice = useCallback(
     (choiceId: string) => {
+      setRingPreview(null);
       const pending = gameState.lifeMoments?.pendingMoment;
       if (!pending) return;
       setGameState(prev => resolveLifeMomentChoice(prev, pending.id, choiceId));
@@ -48,14 +63,19 @@ export default function LifeMomentModal() {
   // and Android back works. Keyed on the moment id, so a dismiss racing a
   // choice in the same batch cannot clear the NEXT moment.
   const handleDismiss = useCallback(() => {
+    setRingPreview(null);
     const pending = gameState.lifeMoments?.pendingMoment;
     if (!pending) return;
     setGameState(prev => dismissLifeMoment(prev, pending.id));
     saveGame();
   }, [gameState, setGameState, saveGame]);
 
+  // The HUD preview never outlives the sheet.
+  useEffect(() => () => setRingPreview(null), []);
+
   if (!moment) return null;
 
+  const stage = lifeMomentStage(moment, gameState);
   const hasChoices = Array.isArray(moment.choices) && moment.choices.length > 0;
   const cash = gameState.stats?.money ?? 0;
   // The choices are the only way out of this modal on iOS (no X, no backdrop
@@ -67,80 +87,107 @@ export default function LifeMomentModal() {
   // "Dismiss" is on screen; while a choice is affordable it does nothing,
   // exactly as on iOS, instead of skipping a costly moment for free.
   const canDismiss = !hasChoices || noneAffordable;
+  const person = stage.person;
 
   return (
     // Sheet owns surface, scrim and motion (Stage 2 S2D). Same ways out as
     // before: no X and no backdrop tap; Android back (and the VoiceOver
-    // escape) dismiss only while `canDismiss`, otherwise they do nothing.
+    // escape and, on a bottom sheet, the swipe) dismiss only while
+    // `canDismiss`, otherwise they do nothing. Dark in both themes: the
+    // stage is dark-designed, like the weekly event's.
     <Sheet
       visible
       onClose={handleDismiss}
-      variant="center"
+      variant="bottom"
       dismissible={canDismiss}
       dismissOnScrim={false}
       hideCloseButton
       scrollable={false}
       flush
-      containerStyle={styles.container}
+      maxHeightFraction={0.86}
+      surface="dark"
       testID="life-moment-sheet"
     >
-      {/* ── One scroll surface for the whole card ────────────────────
+      {/* ── One scroll surface for the whole sheet ───────────────────
           Unlike the celebration popups there is no footer to pin here:
           the CHOICES are the only way out of this modal (it has no close
           X and no backdrop tap), so every one of them has to stay
           reachable. Both halves of the column are variable - `situation`
           is free-form prose and `choices` is an unbounded list where each
           option can carry its own row of effect chips - so a wordy moment
-          with four options runs past the card and takes the last choices
-          off the bottom of the screen with it. Everything scrolls.
+          with four options would run past the sheet and take the last
+          choices off the bottom of the screen with it. Everything scrolls.
 
-          `flexShrink: 1` against the card's `maxHeight` bound, not
-          `flex: 1` - see the note in `WeddingPopup`/`ApplyCardModal`. */}
+          `flexShrink: 1` against the sheet's `maxHeightFraction` bound,
+          not `flex: 1` - see the note in `WeddingPopup`/`ApplyCardModal`. */}
       <ScrollView
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
         bounces={false}
       >
-        <Text style={[styles.title, settings.darkMode && styles.titleDark]}>
-          Life Moment
+        {person ? (
+          <HeroStage source={studioNightArt.plinth.base} size="card" testID="life-moment-stage">
+            {/* The person the moment is about, on the plinth: the same
+                face the Contacts and Family screens draw (a child's is
+                inherited from both parents). Decorative - the title names
+                them. */}
+            <View
+              style={styles.plinthSlot}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="life-moment-avatar"
+            >
+              <CharacterAvatar
+                seed={person.id}
+                sex={person.gender || (person.role === 'child' ? 'male' : 'female')}
+                age={person.age || 25}
+                size={PLINTH_AVATAR_SIZE}
+                parents={person.role === 'child' ? childParentSources(gameState) : undefined}
+              />
+            </View>
+          </HeroStage>
+        ) : (
+          <HeroStage source={studioNightArt[stage.art].base} size="card" testID="life-moment-stage" />
+        )}
+
+        {stage.titled ? <Text style={styles.kicker}>Life moment</Text> : null}
+        <Text style={styles.title} testID="life-moment-title">
+          {stage.title}
         </Text>
-        <Text style={[styles.situation, settings.darkMode && styles.situationDark]}>
+        <Text style={styles.situation}>
           {moment.situation}
         </Text>
-      
+
         <View style={styles.choicesContainer}>
           {canDismiss && (
-            <TouchableOpacity
-              style={[
-                styles.choiceButton,
-                settings.darkMode && styles.choiceButtonDark
-              ]}
+            <MotionPressable
+              style={styles.choiceButton}
               onPress={handleDismiss}
-              activeOpacity={0.8}
               accessibilityRole="button"
             >
-              <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
+              <Text style={styles.choiceText}>
                 {hasChoices ? 'Not now' : 'Dismiss'}
               </Text>
-            </TouchableOpacity>
+            </MotionPressable>
           )}
           {hasChoices && moment.choices.map((choice) => {
             // Disabled with what it takes, exactly when the resolver would refuse it.
             const affordable = canAffordLifeMomentChoice(choice, cash);
             return (
-            <TouchableOpacity
+            <MotionPressable
               key={choice.id}
-              style={[
-                styles.choiceButton,
-                settings.darkMode && styles.choiceButtonDark,
-                !affordable && styles.choiceButtonDisabled,
-              ]}
+              style={styles.choiceButton}
               onPress={() => handleChoice(choice.id)}
+              // Reigns-style preview: the HUD rings this choice touches
+              // light while it is held, and go dark on release.
+              onPressIn={() => setRingPreview(vitalsTouched(choice))}
+              onPressOut={() => setRingPreview(null)}
               disabled={!affordable}
-              activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityState={{ disabled: !affordable }}
+              testID={`life-moment-choice-${choice.id}`}
               // The arrows are the ONLY carrier of direction and an SVG is
               // not read, so the label says it in words.
               accessibilityLabel={[
@@ -151,11 +198,11 @@ export default function LifeMomentModal() {
                 ),
               ].filter(Boolean).join('. ')}
             >
-              <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
+              <Text style={styles.choiceText}>
                 {choice.text}
               </Text>
               {!affordable && (
-                <Text style={[styles.needText, settings.darkMode && styles.choiceTextDark]}>
+                <Text style={styles.needText}>
                   Need {formatMoney(lifeMomentChoiceCost(choice))}
                 </Text>
               )}
@@ -183,19 +230,13 @@ export default function LifeMomentModal() {
                         style={[
                           styles.effectChip,
                           {
-                            backgroundColor: withAlpha(color, settings.darkMode ? 0.18 : 0.12),
-                            borderColor: withAlpha(color, settings.darkMode ? 0.45 : 0.35),
+                            backgroundColor: withAlpha(color, 0.18),
+                            borderColor: withAlpha(color, 0.45),
                           },
                         ]}
                       >
                         <Icon size={scale(14)} color={color} />
-                        <Text
-                          style={[
-                            styles.effectText,
-                            settings.darkMode && styles.effectTextDark,
-                          ]}
-                          numberOfLines={1}
-                        >
+                        <Text style={styles.effectText} numberOfLines={1}>
                           {lifeMomentEffectLabel(effect, gameState.stats?.happiness ?? 0)}
                         </Text>
                         {up ? (
@@ -208,7 +249,7 @@ export default function LifeMomentModal() {
                   })}
                 </View>
               )}
-            </TouchableOpacity>
+            </MotionPressable>
             );
           })}
         </View>
@@ -218,71 +259,67 @@ export default function LifeMomentModal() {
 }
 
 const styles = StyleSheet.create({
-  // Layout only: the Sheet owns fill, border, radius and shadow.
-  container: {
-    padding: 24,
-    maxWidth: 400,
-    // The bound the scroll area shrinks within: the whole safe area the Sheet
-    // centres in. Without it `flexShrink` has nothing to shrink against.
-    maxHeight: '100%',
-  },
-  title: {
-    ...tier1Title,
-    color: uiPalette.surface,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  titleDark: {
-    color: uiPalette.paper,
-  },
-  situation: {
-    fontSize: fontScale(16),
-    color: uiPalette.slate,
-    textAlign: 'center',
-    marginBottom: 24,
-    lineHeight: fontScale(24),
-  },
-  situationDark: {
-    color: uiPalette.secondary,
-  },
   scrollArea: {
     flexShrink: 1,
   },
   scrollContent: {
-    // The card's own padding still frames the content; the scroller only
-    // needs to stop the last choice sitting flush against the card edge.
-    paddingBottom: 4,
+    paddingHorizontal: responsiveSpacing.lg,
+    paddingTop: verticalScale(8),
+    paddingBottom: responsiveSpacing.lg,
+  },
+  // The avatar stands on the plinth's top face: centred, its feet a little
+  // above the bottom of the art box.
+  plinthSlot: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: STAGE_HEIGHT.card * 0.2,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  kicker: {
+    ...kicker,
+    color: uiPalette.muted,
+    marginTop: verticalScale(4),
+    marginBottom: verticalScale(4),
+  },
+  title: {
+    ...tier1Title,
+    color: uiPalette.paper,
+    marginBottom: verticalScale(8),
+    textAlign: 'left',
+  },
+  situation: {
+    fontSize: fontScale(16),
+    color: uiPalette.secondary,
+    textAlign: 'left',
+    marginBottom: verticalScale(18),
+    lineHeight: fontScale(23),
   },
   choicesContainer: {
-    gap: 12,
+    gap: verticalScale(10),
   },
+  // A full-width, left-aligned row with a full border (Hard Rule #7).
   choiceButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  choiceButtonDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  choiceButtonDisabled: {
-    opacity: 0.5,
+    backgroundColor: withAlpha(uiPalette.muted, 0.12),
+    borderRadius: responsiveBorderRadius.lg,
+    paddingVertical: verticalScale(14),
+    paddingHorizontal: responsiveSpacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: withAlpha(uiPalette.muted, 0.25),
   },
   needText: {
     fontSize: fontScale(13),
     fontWeight: '600',
-    color: uiPalette.slate,
+    color: uiPalette.secondary,
+    textAlign: 'left',
   },
   choiceText: {
     fontSize: fontScale(16),
-    color: uiPalette.surface,
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  choiceTextDark: {
-    color: uiPalette.paper,
+    color: uiPalette.lightSurface,
+    fontWeight: '600',
+    textAlign: 'left',
   },
   effectsContainer: {
     flexDirection: 'row',
@@ -304,10 +341,6 @@ const styles = StyleSheet.create({
   effectText: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    color: uiPalette.navy,
-  },
-  effectTextDark: {
     color: uiPalette.lightSurface,
   },
 });
-

@@ -1,7 +1,10 @@
-import { financeColors, uiPalette } from '@/lib/config/theme';
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, TouchableOpacity } from 'react-native';
-import { TrendingUp, TrendingDown, Sparkles, Flame, Briefcase, Mail, ChevronRight } from 'lucide-react-native';
+import { colors, financeColors, uiPalette } from '@/lib/config/theme';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Animated, Pressable, TouchableOpacity } from 'react-native';
+import { TrendingUp, TrendingDown, Sparkles, Flame, Briefcase, Mail, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react-native';
+import DepthCard from '@/components/ui/DepthCard';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
+import { kicker, tier3 } from '@/lib/config/hierarchy';
 import { useRouter } from 'expo-router';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { driftDrainLabels, projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
@@ -13,6 +16,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { currentCareerOf, recapPromotionBadge, type RecapPromotionBadge } from '@/lib/careers/promotionState';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { RECAP_CASH_LABEL, RECAP_NET_WORTH_NOTE } from '@/components/homeMoneyLabels';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 /**
  * Compact, NON-BLOCKING weekly recap shown on the home dashboard.
@@ -26,7 +30,44 @@ import { RECAP_CASH_LABEL, RECAP_NET_WORTH_NOTE } from '@/components/homeMoneyLa
 /** A vital drifting this much or more per week is worth a line of its own. */
 const DRIFT_WORTH_NAMING = 3;
 
-function LastWeekRecap() {
+export type LastWeekRecapVariant = 'full' | 'compact';
+
+/**
+ * The compact variant's one line: "+$30 · -5 happiness · -3 health". Money
+ * when the wallet moved, then each vital drifting enough to be named on the
+ * full card (the same `DRIFT_WORTH_NAMING` bar), so the line never names a
+ * number the card under its chevron would not.
+ */
+export function recapSummaryLine(input: {
+  moneyMoved: boolean;
+  net: number;
+  happinessDrift: number;
+  healthDrift: number;
+}): string {
+  // Two different facts, labelled as such (Stage 5 review S2): the money is
+  // what LAST week did to cash; the vitals are the forward drift the full card
+  // calls "Each week". Money goes through formatMoney like every other figure.
+  const parts: string[] = [];
+  if (input.moneyMoved) {
+    parts.push(`${input.net >= 0 ? '+' : '-'}${formatMoney(Math.abs(input.net))} cash`);
+  }
+  const drift: string[] = [];
+  if (input.happinessDrift <= -DRIFT_WORTH_NAMING) drift.push(`${input.happinessDrift} happiness`);
+  if (input.healthDrift <= -DRIFT_WORTH_NAMING) drift.push(`${input.healthDrift} health`);
+  if (drift.length > 0) parts.push(`each week ${drift.join(', ')}`);
+  return parts.length > 0 ? parts.join(' · ') : 'A quiet week for your wallet';
+}
+
+interface LastWeekRecapProps {
+  /**
+   * `full` (default): the card. `compact`: Home's zone-3 row - one line and a
+   * chevron that expands to the full card underneath (S1 §2, Home target).
+   */
+  variant?: LastWeekRecapVariant;
+}
+
+function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
+  const [expanded, setExpanded] = useState(false);
   const { isDark } = useTheme();
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -125,6 +166,8 @@ function LastWeekRecap() {
   if (!moneyMoved && careerProgress === 0 && pendingEvents === 0 && !wr.cliffhangerTeaser) return null;
 
   const positive = net >= 0;
+
+  const renderFull = () => {
   // VIS-7: one card, two semantic colours. Money is the standard money green
   // used everywhere else (it was teal here); chips are neutral text, and only
   // a signed number carries green or red.
@@ -274,9 +317,53 @@ function LastWeekRecap() {
       )}
     </Animated.View>
   );
+  };
+
+  if (variant === 'compact') {
+    const line = recapSummaryLine({
+      moneyMoved,
+      net,
+      happinessDrift: drift.happiness,
+      healthDrift: drift.health,
+    });
+    return (
+      <View>
+        <DepthCard padding="none" testID="last-week-recap-compact">
+          <Pressable
+            onPress={() => setExpanded((v) => !v)}
+            style={styles.compactRow}
+            accessibilityRole="button"
+            accessibilityLabel={`Your week: ${line}`}
+            accessibilityHint={expanded ? 'Hides the full week' : 'Shows the full week'}
+            accessibilityState={{ expanded }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.compactKicker}>Your week</Text>
+              <Text style={styles.compactLine} numberOfLines={2}>{line}</Text>
+            </View>
+            {expanded
+              ? <ChevronUp size={scale(16)} color={colors.dark.textMuted} />
+              : <ChevronDown size={scale(16)} color={colors.dark.textMuted} />}
+          </Pressable>
+        </DepthCard>
+        {expanded ? renderFull() : null}
+      </View>
+    );
+  }
+  return renderFull();
 }
 
 const styles = StyleSheet.create({
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(10),
+    minHeight: MIN_TARGET,
+    paddingVertical: scale(10),
+    paddingHorizontal: scale(14),
+  },
+  compactKicker: { ...kicker, color: colors.dark.textMuted },
+  compactLine: { ...tier3, color: colors.dark.text, fontVariant: ['tabular-nums'] },
   card: {
     marginVertical: scale(6),
     paddingVertical: scale(14),

@@ -41,7 +41,6 @@ import {
  Gem,
  Plus,
  Settings,
- ArrowRightCircle,
  Coffee,
  Apple,
  Dumbbell,
@@ -56,7 +55,12 @@ import { usePerformanceMonitor } from '@/utils/performanceOptimization';
 import { getProgressAccessibilityProps, ACCESSIBILITY_HINTS } from '@/utils/accessibility';
 import { formatHudMoney, formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
-import { accentSplit, actionColors, colors, duration, easing, withAlpha } from '@/lib/config/theme';
+import { accentSplit, actionColors, colors, duration, easing, nextWeek as nextWeekMotion, radius, withAlpha } from '@/lib/config/theme';
+import NumberHero from '@/components/ui/NumberHero';
+import { useRingPreview } from '@/utils/ringPreview';
+import { emitWeekPulse } from '@/utils/weekPulse';
+import { weekReaction } from '@/lib/home/weekReaction';
+import { cue } from '@/utils/cue';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
 // longer sit permanently mounted with visible={false} (which kept their trees
 // built on every TopStatsBar render).
@@ -115,6 +119,9 @@ function TopStatsBarComponent() {
  // Needed by the quick-action week gate below.
  const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
  const userProfile = useGameSelector((s) => s?.userProfile);
+ // Press-to-preview (S1 N5): while the player presses in on an event choice,
+ // the rings that choice touches light up (`glow.active`, no loop).
+ const previewVitals = useRingPreview();
  const diseases = useGameSelector((s) => s?.diseases) || [];
  const hasDiseases = diseases.length > 0;
  const hasCriticalDisease = diseases.some(d => d.severity === 'critical');
@@ -318,11 +325,11 @@ function TopStatsBarComponent() {
  const to = (v: number) => Math.max(0, Math.min(100, v ?? 0));
 
  // Vitals EASE from the value they show to the new one over `duration.reveal`
- // with the standard (ease-out) curve, so a week landing reads as a change
- // rather than a jump cut (SYSTEM 3.6/3.8; they used to snap in 0 ms). Reduce
- // Motion jumps to the final value. JS-driven on purpose: an SVG stroke offset
- // cannot use the native driver, and the HUD vitals are one of the two
- // JS-driven animations SYSTEM 5.4 allows.
+ // on `easing.emphasized` (SYSTEM 3.8 step 2, `nextWeek.vitals`), so a week
+ // landing reads as a change rather than a jump cut (they used to snap in
+ // 0 ms). Reduce Motion jumps to the final value. JS-driven on purpose: an SVG
+ // stroke offset cannot use the native driver, and the HUD vitals are one of
+ // the two JS-driven animations SYSTEM 5.4 allows.
  const statKeys = ['health', 'happiness', 'energy'] as const;
  const statAnimations = statKeys.map((key) => {
  const target = to(stats[key]);
@@ -334,7 +341,7 @@ function TopStatsBarComponent() {
  return Animated.timing(animatedStats[key], {
  toValue: target,
  duration: duration.reveal,
- easing: easing.standard,
+ easing: easing[nextWeekMotion.vitals.easing],
  useNativeDriver: false,
  });
  }).filter((a): a is Animated.CompositeAnimation => a !== null);
@@ -508,15 +515,7 @@ function TopStatsBarComponent() {
  accessibilityHint="Tap to see your cash, savings and investments"
  style={styles.moneyChipTarget}
  >
- <View style={styles.chipTextContainer}>
- <AnimatedMoney
- value={stats?.money ?? 0}
- style={styles.cashText}
- prefix=""
- formatValue={formatHudMoney}
- duration={duration.base}
- />
- </View>
+ <HudCash value={stats?.money ?? 0} weeksLived={weeksLived} reducedMotion={reducedMotion} />
  </TouchableOpacity>
 
  {/* Gems: one quiet outline holding the balance and the '+'. */}
@@ -631,6 +630,7 @@ function TopStatsBarComponent() {
  strokeWidth={HUD_RING_STROKE}
  color={ringColor}
  trackColor={RING_TRACK}
+ previewed={previewVitals.includes(key)}
  >
  <Icon size={HUD_RING_GLYPH} color={ringColor} />
  </HudVitalRing>
@@ -776,6 +776,80 @@ function TopStatsBarComponent() {
  );
 }
 
+/**
+ * True when a cash change is big enough to COUNT (SYSTEM 3.8 step 3): at least
+ * `nextWeek.cash.countUpShare` (1%) of the cash it moved from. From zero or
+ * below, any whole-dollar move counts. Exported for tests.
+ */
+export function cashChangeCounts(from: number, to: number): boolean {
+ const change = Math.abs(to - from);
+ if (!Number.isFinite(change) || change < 1) return false;
+ if (!(from > 0)) return true;
+ return change / from >= nextWeekMotion.cash.countUpShare;
+}
+
+/**
+ * HUD cash. Routine changes keep `AnimatedMoney`'s instant value + pop: money
+ * reads true the moment an action applies it. A WEEK landing that moved cash
+ * by 1% or more counts from the old figure to the new one over
+ * `duration.celebrate` with `NumberHero` (the sanctioned JS-driven text count,
+ * SYSTEM 5.4), laid over the real figure, which stays mounted underneath to
+ * hold the width and the chip's layout. Reduce Motion: no count, the value
+ * jumps. Only a week counts: a purchase or a sale must never show a wrong
+ * number for 700 ms (the reason `AnimatedMoney` stopped counting).
+ */
+function HudCash({ value, weeksLived, reducedMotion }: { value: number; weeksLived: number; reducedMotion: boolean }) {
+ const [track, setTrack] = useState({ value, week: weeksLived, from: value, seq: 0, counting: false });
+ // Derived during render (the "previous prop" pattern) so the big change never
+ // reaches `AnimatedMoney` with its pop still armed.
+ if (track.value !== value || track.week !== weeksLived) {
+ const counts = !reducedMotion && track.value !== value && weeksLived === track.week + 1 && cashChangeCounts(track.value, value);
+ setTrack({
+ value,
+ week: weeksLived,
+ from: track.value,
+ seq: counts ? track.seq + 1 : track.seq,
+ counting: counts,
+ });
+ }
+ const counting = track.counting && !reducedMotion;
+ useEffect(() => {
+ if (!counting) return undefined;
+ const done = setTimeout(() => setTrack((t) => (t.seq === track.seq ? { ...t, counting: false } : t)), nextWeekMotion.cash.duration);
+ return () => clearTimeout(done);
+ }, [counting, track.seq]);
+
+ return (
+ <View style={styles.chipTextContainer}>
+ <View style={counting ? HUD_CASH_HIDDEN : null}>
+ <AnimatedMoney
+ value={value}
+ style={styles.cashText}
+ prefix=""
+ formatValue={formatHudMoney}
+ emphasizeChange={!counting}
+ />
+ </View>
+ {counting && (
+ <View testID="hud-cash-count" pointerEvents="none" style={HUD_CASH_COUNT} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+ <NumberHero
+ key={track.seq}
+ value={value}
+ from={track.from}
+ countUp
+ countDuration={nextWeekMotion.cash.duration}
+ size="medium"
+ format={formatHudMoney}
+ />
+ </View>
+ )}
+ </View>
+ );
+}
+
+const HUD_CASH_HIDDEN = { opacity: 0 };
+const HUD_CASH_COUNT = { position: 'absolute' as const, top: 0, left: 0 };
+
 /** The months as the game stores them (`date.month`, e.g. 'February'). */
 export const HUD_MONTHS_LONG = [
  'January', 'February', 'March', 'April', 'May', 'June',
@@ -823,6 +897,15 @@ export function describeHudDate(date?: { week?: number; year?: number; month?: s
  * re-renders only this button. The tap handler is unchanged from the old
  * right column (claim before paint, release on completion, ads only after a
  * committed week and never over a decision).
+ *
+ * The reaction (SYSTEM 3.8, S1 "Next Week target"): while the tick runs, a
+ * 2 pt progress sweep traces the button's own border (it replaced a looping
+ * spinner: one native-driven pass, no loop). After a COMMITTED week the button
+ * picks the ONE thing the world reacts to (`weekReaction`, committed state
+ * only) and emits it as a week pulse for the Home stage, then fires
+ * `cue('weekAdvance')` once when the numbers land (`duration.reveal` after the
+ * commit). Nothing here blocks input: the land is a timer, and a new tap
+ * cancels a land still pending and simply starts the next week.
  */
 const NextWeekButton = React.memo(function NextWeekButton() {
  // Hooks must be called unconditionally - if provider isn't ready, the error will be caught by ErrorBoundary
@@ -833,43 +916,50 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  const { showError } = useError();
  const { buttonPress, haptic } = useFeedback();
  const reduced = useReducedMotion();
+ const reducedRef = useRef(reduced);
+ reducedRef.current = reduced;
 
  const [isAdvancingWeek, setIsAdvancingWeek] = useState(false);
- const spinValue = useRef(new Animated.Value(0)).current;
+ const sweep = useRef(new Animated.Value(0)).current;
  const advancingRef = useRef(false);
  const frameRef = useRef<number | null>(null);
+ const landRef = useRef<ReturnType<typeof setTimeout> | null>(null);
  const mountedRef = useRef(true);
  useEffect(() => {
  mountedRef.current = true;
  return () => {
  mountedRef.current = false;
  if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+ if (landRef.current !== null) clearTimeout(landRef.current);
  };
  }, []);
 
- // Spinner animation for loading state.
- // R2-I: capture the loop handle and stop it on cleanup, so toggling
- // `isAdvancingWeek` never stacks native-driver loops.
+ // The progress sweep: ONE pass around the border over `duration.celebrate`
+ // while the tick runs, then it holds (a full outline reads "still working"
+ // on a slow tick). No loop, so nothing here needs an ambient gate. Reduce
+ // Motion: the outline appears whole at once (the end state).
  useEffect(() => {
- if (!isAdvancingWeek || reduced) {
- spinValue.setValue(0);
- return;
+ sweep.stopAnimation();
+ if (!isAdvancingWeek) {
+ sweep.setValue(0);
+ return undefined;
  }
- spinValue.setValue(0);
- // ambient-exempt: busy spinner while the week advances (load-bearing feedback).
- const spinLoop = Animated.loop(
- Animated.timing(spinValue, {
+ if (reduced) {
+ sweep.setValue(1);
+ return undefined;
+ }
+ sweep.setValue(0);
+ const pass = Animated.timing(sweep, {
  toValue: 1,
- duration: 1000, // one turn of the busy spinner; no motion token fits a loop period
- easing: Easing.linear,
+ duration: duration.celebrate,
+ easing: easing.standard,
  useNativeDriver: true,
- })
- );
- spinLoop.start();
+ });
+ pass.start();
  return () => {
- spinLoop.stop();
+ pass.stop();
  };
- }, [isAdvancingWeek, reduced, spinValue]);
+ }, [isAdvancingWeek, reduced, sweep]);
 
  return (
  <View style={styles.nextWeekContainer}>
@@ -879,7 +969,17 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // Claim synchronously: two taps can arrive before React renders disabled.
  if (advancingRef.current) return;
  advancingRef.current = true;
- const weeksBefore = getGameState().weeksLived;
+ // A land still pending from the last week is cancelled: the player has
+ // moved on, and the new week brings its own (HIG "let people cancel").
+ if (landRef.current !== null) {
+ clearTimeout(landRef.current);
+ landRef.current = null;
+ }
+ // The committed state before the tick, for the week's reaction.
+ const before = getGameState();
+ const weeksBefore = before.weeksLived;
+ // `cue('press')` carries no haptic and no sound, so it cannot stand in
+ // for these two; they stay as they were.
  buttonPress();
  haptic('medium');
  setIsAdvancingWeek(true);
@@ -895,6 +995,7 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // Canonical nextWeek also resolves on a rejected/no-op tick. Only a real
  // committed week may open an annual ad, and never over a pending decision.
  if (committed.weeksLived === weeksBefore + 1) {
+ announceWeekLanded(before, committed, reducedRef.current, landRef);
  const blocked = committed.showDeathPopup === true || committed.showWeddingPopup === true ||
    (committed.jailWeeks ?? 0) > 0 || !!committed.lifeMoments?.pendingMoment ||
    modalEventCount(committed) > 0;
@@ -932,25 +1033,9 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  >
  {/* LABELED: the game's primary action and highest-frequency tap. The
      fill is the brand primary (VIS-6), the one fill on the bar. While a
-     tick runs the label gives way to a spinner in the same box (the
-     button keeps its min width, so row 1 does not shift). */}
+     tick runs the fill steps back and the sweep traces the border; the
+     label stays, so the button keeps its width and row 1 does not shift. */}
  <View style={[styles.nextWeekButton, { backgroundColor: isAdvancingWeek ? colors.dark.surfaceInteractive : actionColors.primary }]}>
- {isAdvancingWeek ? (
- <Animated.View
- style={{
- transform: [
- {
- rotate: spinValue.interpolate({
- inputRange: [0, 1],
- outputRange: ['0deg', '360deg'],
- }),
- },
- ],
- }}
- >
- <ArrowRightCircle size={scale(16)} color="#FFFFFF"/>
- </Animated.View>
- ) : (
  <Text
  maxFontSizeMultiplier={textCaps.chrome}
  numberOfLines={1}
@@ -960,13 +1045,85 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  >
  Next week
  </Text>
- )}
+ {isAdvancingWeek && <NextWeekSweep progress={sweep} />}
  </View>
  </TouchableOpacity>
  </AnimatedView>
  </View>
  );
 });
+
+/**
+ * After a committed week: emit the ONE reaction for the Home stage now, and
+ * fire the land cue (`light` haptic) once the numbers have landed. The `week`
+ * SOUND is not played here: `GameAudioBridge` already plays it for every
+ * committed week, so the cue is asked for its haptic only (`soundEnabled:
+ * false`) rather than playing the sound twice. Keyed on the week, so the cue's
+ * de-dupe can never fire it twice for one week. Reduce Motion: the numbers
+ * jump, so the land is immediate (haptic unchanged). Exported for tests.
+ */
+export function announceWeekLanded(
+ before: GameState,
+ committed: GameState,
+ reducedMotion: boolean,
+ landRef: { current: ReturnType<typeof setTimeout> | null },
+): void {
+ try {
+ emitWeekPulse(weekReaction(before, committed));
+ } catch (error) {
+ // Decoration: a reaction must never break the week flow.
+ logger.debug('week reaction unavailable', { error });
+ }
+ const land = () => {
+ landRef.current = null;
+ // Sound off here on purpose: GameAudioBridge plays `week` at this same
+ // land moment and is its one player (no double play).
+ cue('weekAdvance', { soundEnabled: false, key: `week:${committed.lineageId}:${committed.weeksLived}` });
+ };
+ if (reducedMotion) {
+ land();
+ return;
+ }
+ landRef.current = setTimeout(land, duration.reveal);
+}
+
+/**
+ * The 2 pt progress sweep along the Next week button's own border (SYSTEM 3.8
+ * step 1). Four edge segments driven by ONE native value: top (0-25%), right,
+ * bottom, left, each growing from the corner where the last one ended, so the
+ * outline is traced clockwise and ends as a full four-sided ring (a progress
+ * outline, never a one-sided stripe; Hard Rule #7). The rounded container
+ * clips the segment ends to the button's corner radius.
+ */
+function NextWeekSweep({ progress }: { progress: Animated.Value }) {
+ const segment = (from: number, to: number) =>
+ progress.interpolate({ inputRange: [from, to], outputRange: [0, 1], extrapolate: 'clamp' });
+ const w = nextWeekMotion.press.sweepWidth;
+ return (
+ <View testID="next-week-sweep" pointerEvents="none" style={SWEEP_STYLES.frame}>
+ <Animated.View style={[SWEEP_STYLES.edge, { top: 0, left: 0, right: 0, height: w, transformOrigin: 'left', transform: [{ scaleX: segment(0, 0.25) }] }]} />
+ <Animated.View style={[SWEEP_STYLES.edge, { top: 0, right: 0, bottom: 0, width: w, transformOrigin: 'top', transform: [{ scaleY: segment(0.25, 0.5) }] }]} />
+ <Animated.View style={[SWEEP_STYLES.edge, { bottom: 0, left: 0, right: 0, height: w, transformOrigin: 'right', transform: [{ scaleX: segment(0.5, 0.75) }] }]} />
+ <Animated.View style={[SWEEP_STYLES.edge, { top: 0, left: 0, bottom: 0, width: w, transformOrigin: 'bottom', transform: [{ scaleY: segment(0.75, 1) }] }]} />
+ </View>
+ );
+}
+
+const SWEEP_STYLES = {
+ frame: {
+ position: 'absolute' as const,
+ top: 0,
+ left: 0,
+ right: 0,
+ bottom: 0,
+ borderRadius: radius.control,
+ overflow: 'hidden' as const,
+ },
+ edge: {
+ position: 'absolute' as const,
+ backgroundColor: accentSplit.brand,
+ },
+};
 
 
 // Export memoized TopStatsBar - no props, so it will re-render on gameState changes

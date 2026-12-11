@@ -277,7 +277,9 @@ const CASES: Case[] = [
   },
   {
     name: 'LifeMomentModal',
-    surface: 'theme',
+    // Stage 5 (S1 N6): the same dark sheet as the weekly event, for its
+    // dark-designed stage.
+    surface: 'dark',
     open: (d) =>
       mount(<LifeMomentModal />, d, {
         stats: { money: 10_000 },

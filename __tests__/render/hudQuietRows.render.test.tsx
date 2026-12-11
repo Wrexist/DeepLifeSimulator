@@ -305,7 +305,7 @@ describe('the vital rings ease over duration.reveal', () => {
   const ringValue = (view: ReturnType<typeof renderWithProviders>, key: string): MockValue =>
     view.renderer.root.findByProps({ testID: `hud-ring-${key}` }).props.progress as MockValue;
 
-  it('animates from the previous value to the new one with the reveal token and the standard curve', () => {
+  it('animates from the previous value to the new one with the reveal token and the emphasized curve (SYSTEM 3.8)', () => {
     const view = renderWithProviders(<Probe />);
     act(() => setState((prev) => ({ ...prev, stats: { ...prev.stats, health: 80 } })));
     const progress = ringValue(view, 'health');
@@ -318,7 +318,7 @@ describe('the vital rings ease over duration.reveal', () => {
       .find(([value, config]) => value === (progress as unknown) && config.toValue === 40);
     expect(call).toBeDefined();
     expect(call![1].duration).toBe(duration.reveal);
-    expect(call![1].easing).toBe(easing.standard);
+    expect(call![1].easing).toBe(easing.emphasized);
     // From where the ring was: the in-flight value is stopped (it keeps its
     // current position) and never set straight to the target.
     expect(progress.stopAnimation).toHaveBeenCalled();

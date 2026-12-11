@@ -42,7 +42,7 @@ const read = (rel: string) => {
  * without the bound, `flexShrink: 1` is a no-op and the card grows off-screen
  * exactly as it did before. So the bound is asserted as a control on every one.
  */
-const POPUPS: ReadonlyArray<{ file: string; bound: RegExp; label: string }> = [
+const POPUPS: readonly { file: string; bound: RegExp; label: string }[] = [
   {
     file: 'components/WeddingPopup.tsx',
     bound: /maxHeight: height \* 0\.85/,
@@ -55,7 +55,9 @@ const POPUPS: ReadonlyArray<{ file: string; bound: RegExp; label: string }> = [
   },
   {
     file: 'components/LifeMomentModal.tsx',
-    bound: /maxHeight: '100%'/,
+    // A bottom Sheet since Stage 5 (S1 N6): the Sheet's own max height is
+    // the bound (a `maxHeight: '100%'` containerStyle would override it).
+    bound: /maxHeightFraction=\{0\.\d+\}/,
     label: 'LifeMomentModal',
   },
 ];

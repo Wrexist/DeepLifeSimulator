@@ -277,7 +277,9 @@ describe('Home, week 8 of the walkthrough: three problems, one lead, one routed 
     expect(j).toContain('Happiness is low');
     expect(j).not.toContain('Promotion ready. Collect');
     // The goal ladder keeps its one routed row even with a chapter in flight.
-    expect(j).toContain('What matters now');
+    // Stage 5: with the tip in the lead, that row is Home's "Next goal" row
+    // (lib/home/rankHomeRows), where GoalsCard's "What matters now" sat.
+    expect(j).toContain('Next goal');
     expect(j).toMatch(/Do something you enjoy|Get your health back up|Earn your next promotion/);
     unmount();
   });

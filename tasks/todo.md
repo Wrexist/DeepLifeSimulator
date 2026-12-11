@@ -1,3 +1,16 @@
+# Immersive Stage 5: Home and the Next Week moment - 11 December 2026
+
+Owner: "Merga börja med steg 5". Branch `claude/immersive-stage-5`. Spec: `tasks/immersive/audit/S1.md` (H1-H4, N1-N6, top 5 #1/#2/#5), `audit/SYSTEM.md` 3.8.
+
+- [x] Contracts: `utils/weekPulse.ts`, `utils/ringPreview.ts`; 35 studio-night files registered in `components/stage/studioNightArt.ts` (~410 KB).
+- [x] S5A Home stage: `resolveHomeScene` per tier + glow regions, `HomeStage` (scene, plinth avatar, net worth `NumberHero`, week pulse).
+- [x] S5B Home layout: lead as the one e2 card over the stage, `rankHomeRows`, one "More", remove identity strip / Profile card / section bands / prestige loops.
+- [x] S5C Next Week: `weekReaction`, sweep instead of spinner, rings animate 400 ms, cash count, land cue, toast quiet on Home, ring preview glow.
+- [x] S5D Event + life-moment sheets: category stage, inline effects per choice, press-to-preview rings.
+- [x] Full suite (in-band, no --forceExit), both type-checks, gates, independent review.
+- [x] Before/after shots 375x667 + 393x852, report, PR.
+- [ ] Owner: press feedback, homeless first screen, Life Moment titles in data, payday loudness - see `tasks/immersive/stage-5-report.md`.
+
 # Swarm audit + fixes - 9 December 2026
 
 Owner: "audit everything, fix everything, bug test after". Branch `claude/swarm-audit-2026-12-09`. [Report](swarm-audit-2026-12-09.md).

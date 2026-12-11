@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { colors, financeColors } from '@/lib/config/theme';
+import { useReduceTransparency } from '@/hooks/useReduceTransparency';
+import { colors, duration, easing, elevation, financeColors, glass, glassOpaque, nextWeek, radius } from '@/lib/config/theme';
+import { isHomeStageVisible } from '@/utils/weekPulse';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { announceTransient } from '@/utils/accessibility';
@@ -26,6 +28,7 @@ export default function WeekChangeToast() {
   const [change, setChange] = useState<{ money: number; health: number; happiness: number; energy: number } | null>(null);
   const fade = useRef(new Animated.Value(0)).current;
   const reduced = useReducedMotion();
+  const reduceTransparency = useReduceTransparency();
   const insets = useSafeAreaInsets();
   useEffect(() => {
     const before = previous.current;
@@ -41,21 +44,41 @@ export default function WeekChangeToast() {
     if (advanced && cashIn > 0) cue('moneyIn', { amount: cashIn, netWorth: before.netWorth, recurring: true, key: `week:${current.life}:${current.week}` });
     if (!current.enabled) { setChange(null); return; }
     if (!advanced) return;
-    setChange({ money: current.money - before.money, health: current.health - before.health, happiness: current.happiness - before.happiness, energy: current.energy - before.energy });
+    // On Home the stage and the recap row already say it (S1 Next Week
+    // target), so the summary stays quiet there. The cue above has already
+    // fired: it is feedback, the toast is only a summary.
+    const next = { money: current.money - before.money, health: current.health - before.health, happiness: current.happiness - before.happiness, energy: current.energy - before.energy };
+    // Hidden is not silent: the stage and recap row say it visually, but a
+    // VoiceOver/TalkBack user on Home still hears the week land (Stage 5
+    // review S1). The visible toast below speaks for itself off Home.
+    if (isHomeStageVisible()) {
+      setChange(null);
+      // Both platforms: Android normally hears the toast's live region, and
+      // there is no toast here.
+      try { AccessibilityInfo.announceForAccessibility?.(weekChangeLabel(next)); } catch { /* best effort */ }
+      return;
+    }
+    setChange(next);
   }, [current]);
   useEffect(() => {
     if (!change) return;
     // iOS ignores accessibilityLiveRegion, so speak the summary there.
     announceTransient(weekChangeLabel(change));
     fade.setValue(reduced ? 1 : 0);
-    const enter = Animated.timing(fade, { toValue: 1, duration: reduced ? 0 : 180, useNativeDriver: true });
+    // SYSTEM 3.8 step 4: enters over `duration.fast` on `easing.standard`.
+    const enter = Animated.timing(fade, {
+      toValue: 1,
+      duration: reduced ? duration.instant : nextWeek.toast.duration,
+      easing: easing[nextWeek.toast.easing],
+      useNativeDriver: true,
+    });
     enter.start();
     const timeout = setTimeout(() => setChange(null), 2600);
     return () => { clearTimeout(timeout); enter.stop(); };
   }, [change, fade, reduced]);
   if (!change) return null;
   const money = `${change.money >= 0 ? '+' : '-'}${formatMoney(Math.abs(change.money))}`;
-  return <Animated.View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + scale(76), opacity: fade, transform: [{ translateY: reduced ? 0 : fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
+  return <Animated.View pointerEvents="none" style={[styles.toast, { backgroundColor: reduceTransparency ? glassOpaque.toast : glass.toast, bottom: insets.bottom + scale(76), opacity: fade, transform: [{ translateY: reduced ? 0 : fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
     accessibilityLiveRegion="polite" accessible accessibilityLabel={weekChangeLabel(change)}>
     <View style={styles.row}><Text style={styles.title}>Week advanced</Text><Text style={[styles.money, { color: change.money >= 0 ? financeColors.cash : financeColors.debt }]}>{money} cash</Text></View>
     <View style={styles.row}>{(['health', 'happiness', 'energy'] as const).map(key => {
@@ -66,7 +89,7 @@ export default function WeekChangeToast() {
   </Animated.View>;
 }
 const styles = StyleSheet.create({
-  toast: { position: 'absolute', left: scale(16), right: scale(16), maxWidth: 560, alignSelf: 'center', borderRadius: scale(16), backgroundColor: colors.dark.surfaceElevated, borderWidth: 1, borderColor: colors.dark.borderStrong, padding: scale(12), gap: scale(8), zIndex: Z_INDEX.CONTENT },
+  toast: { position: 'absolute', left: scale(16), right: scale(16), maxWidth: 560, alignSelf: 'center', borderRadius: radius.sheet, backgroundColor: glass.toast, borderWidth: 1, borderColor: elevation.e3.border ?? colors.dark.borderStrong, padding: scale(12), gap: scale(8), zIndex: Z_INDEX.CONTENT },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: scale(8) },
   title: { color: colors.dark.text, fontSize: fontScale(14), fontWeight: '600' },
   money: { fontSize: fontScale(14), fontWeight: '600', fontVariant: ['tabular-nums'] },
