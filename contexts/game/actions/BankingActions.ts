@@ -376,6 +376,14 @@ export const applyForCard = (
   setGameState((prev) => {
     const state = ensureBanking(prev);
     if (!state.banking) return prev;
+    // Same-batch double submit (§4.4): the second updater sees the first card
+    // and the score gate still passes, so it issued a second card (and a second
+    // inquiry). Card ids carry a random suffix; the identity is tier + the
+    // week it was opened.
+    if (state.banking.creditCards.some((c) => c?.tier === tier && c.openedWeek === state.weeksLived)) {
+      log.info(`Card application rejected: a ${tier} card was already opened this week`);
+      return prev;
+    }
     const result = applyForCreditCard(state.banking, tier, baseAPR, state.weeksLived);
     if (!result.ok) {
       log.info(`Card application rejected: ${result.reason}`);
@@ -519,6 +527,24 @@ export const addBill = (
   setGameState((prev) => {
     const state = ensureBanking(prev);
     if (!state.banking) return prev;
+    // Same-batch double submit (§4.4): an identical rule would pay the same bill
+    // twice every cycle, so a second copy is never a real intent. Rule ids carry
+    // a random suffix; the identity is the rule's own fields.
+    const duplicate = state.banking.billPayRules.some(
+      (r) =>
+        r?.label === rule.label &&
+        r.category === rule.category &&
+        r.amount === rule.amount &&
+        r.fromAccountId === rule.fromAccountId &&
+        r.cadence === rule.cadence &&
+        r.nextDueWeek === rule.nextDueWeek &&
+        r.source === rule.source &&
+        r.sourceRefId === rule.sourceRefId
+    );
+    if (duplicate) {
+      log.info(`Bill rejected: "${rule.label}" is already set up`);
+      return prev;
+    }
     const result = addBillPayRule(state.banking, {
       label: rule.label,
       category: rule.category,

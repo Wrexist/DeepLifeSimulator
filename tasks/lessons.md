@@ -1,5 +1,14 @@
 # Lessons Learned
 
+## 2026-12-11 — A create action with a random id has nothing to re-check
+
+`acceptLoan`, `applyForCard`, `addBill`, `addCryptoDCA` and `submitMixerTransaction`
+each ran inside one updater, so §4.4 looked satisfied, but they had no gate a
+second same-batch call would fail: the id carries a random suffix, so the second
+updater appended a second loan / card / bill / plan / mix run. Rule: a create
+action must reject when `prev` already holds the same request (its own fields +
+`weeksLived`), and the test calls the action twice through the chained stub.
+
 ## 2026-09-10 — Separate consent and verify operator identity
 
 ATT approval is not a usage-analytics opt-in or regional ad permission. Missing

@@ -213,6 +213,26 @@ export function getLoanQuote(
 }
 
 /**
+ * True when `state` already holds a loan originated THIS game week from the
+ * identical request (name, type, principal, term). That is what a same-batch
+ * double tap on Accept leaves behind; a player who really wants a second loan
+ * the same week picks a different amount or term.
+ */
+export function isDuplicateLoanRequest(
+  state: Pick<GameState, 'loans' | 'weeksLived'>,
+  spec: { name: string; type: Loan['type']; principal: number; termWeeks: number },
+): boolean {
+  return (state.loans ?? []).some(
+    (l) =>
+      l?.startWeek === state.weeksLived &&
+      l.type === spec.type &&
+      l.name === spec.name &&
+      l.principal === spec.principal &&
+      l.termWeeks === spec.termWeeks,
+  );
+}
+
+/**
  * Apply for and accept a loan. Adds the principal to the chosen deposit account
  * (typically checking), and creates a Loan with weeklyPayment + autoPay enabled.
  */
@@ -245,6 +265,16 @@ export const acceptLoan = (
     // getLoanQuote applies the same test, so the sheet says so up front.
     if (activeLoanCount(state) >= MAX_ACTIVE_LOANS) {
       log.info(`Loan rejected: already at the ${MAX_ACTIVE_LOANS}-loan limit`);
+      return prev;
+    }
+
+    // Same-batch double submit (§4.4): two taps before the first commit run
+    // this updater twice, the second against the first's result, and the cap
+    // and DTI above usually still pass - two loans, the principal twice. The
+    // loan id carries a random suffix, so the identity is the request itself
+    // in this game week.
+    if (isDuplicateLoanRequest(state, spec)) {
+      log.info('Loan rejected: this exact loan was already taken this week');
       return prev;
     }
 
