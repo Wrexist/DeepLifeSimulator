@@ -6161,3 +6161,8 @@ Pattern: a regression test pinned to a component, not to the screen, goes quietl
 Rule: when a redesign replaces the surface that carries a safety or money message, move the assertion to what the screen renders now (here, a `HomeLeadCard` test expecting "$45/wk"), and grep the old component's tests for messages the new surface must keep.
 
 Also from Stage 5: a module-level flag (`setHomeStageVisible`) got two writers from two parallel agents (the screen and the stage), which race on blur. Give a shared flag one owner and say so where it is written.
+
+## 2026-12-11 — A visual rule learned in one stage must be in the next stage's brief (Stage 6)
+
+What went wrong: Stage 5's screenshots taught "a lit part keeps its own light colour; the scene/identity hue is the pool or ring" after a gold-tinted gem read as a yellow pebble. Stage 6's agents were given the rule only for scene light parts, and one of them lit the prestige gem's whole mask gold again, plus a card-wide gold `glow.active` that turned the navy card olive. Only the screenshots caught it; every test passed.
+Rule: when a screenshot review produces a rule, add it to the shared agent rules file for every later stage in the same words, and look at the screenshots before opening the PR, not after.

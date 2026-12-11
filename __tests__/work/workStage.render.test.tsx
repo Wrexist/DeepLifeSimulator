@@ -1,0 +1,245 @@
+/**
+ * The Work tab as a place (Stage 6, S2 §1 W1-W4 + "Work target").
+ *
+ *   - the stage shows the held job and its pay, lights ON while employed and
+ *     OFF without a job;
+ *   - one primary button on the whole screen;
+ *   - the employed "Quit your current job to apply" is said once, not per row;
+ *   - odd jobs fold away above $50k net worth;
+ *   - crime is a place (the Underworld stage) and money is never coloured.
+ */
+import React, { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { act, type ReactTestInstance } from 'react-test-renderer';
+import { renderWithProviders } from '@/__tests__/render/helpers/renderWithProviders';
+import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
+import { useSetGameState } from '@/contexts/game/useGameSelector';
+import type { GameState } from '@/contexts/game/types';
+import { paidWeeklyCareerSalary } from '@/lib/careers/weeklySalary';
+import { colors } from '@/lib/config/theme';
+import { __resetSectionCollapseForTests } from '@/utils/sectionCollapse';
+import Button from '@/components/ui/Button';
+import HeroStage from '@/components/stage/HeroStage';
+import JobCard from '@/components/work/JobCard';
+import TransportCard, { rentPlansWorthShowing } from '@/components/work/TransportCard';
+import Work from '@/app/(tabs)/work';
+
+function Seed({ state }: { state: GameState }) {
+  const setGameState = useSetGameState();
+  useEffect(() => {
+    setGameState(() => state);
+  }, [setGameState, state]);
+  return null;
+}
+
+function mount(state: GameState) {
+  const r = renderWithProviders(
+    <>
+      <Seed state={state} />
+      <Work />
+    </>,
+  );
+  act(() => {});
+  const root = r.renderer.root;
+  return {
+    root,
+    json: () => JSON.stringify(r.renderer.toJSON()),
+    unmount: r.unmount,
+  };
+}
+
+const press = (node: ReactTestInstance) => act(() => { node.props.onPress(); });
+const byTestID = (root: ReactTestInstance, id: string) =>
+  root.findAll((n) => n.props.testID === id)[0];
+/** Visible copy only (Text children), not accessibility props. */
+const textCount = (root: ReactTestInstance, needle: string) =>
+  root.findAll((n) => (n.type as unknown) === 'Text' && [].concat(n.props.children).join('') === needle).length;
+const tab = (root: ReactTestInstance, index: number) =>
+  press(root.findAll((n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function')[index]);
+const openSection = (root: ReactTestInstance, title: RegExp) =>
+  press(root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && title.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function')[0]);
+
+function employedState(): GameState {
+  const base = createTestGameState();
+  const job = base.careers.find((c) => c.id === 'software')!;
+  return createTestGameState({
+    currentJob: job.id,
+    careers: base.careers.map((c) =>
+      c.id === job.id ? { ...c, accepted: true, applied: false, level: 2, progress: 42 } : { ...c, applied: false, accepted: false },
+    ),
+  });
+}
+
+function unemployedState(overrides: Partial<GameState> = {}): GameState {
+  const base = createTestGameState();
+  return createTestGameState({
+    currentJob: undefined,
+    careers: base.careers.map((c) => ({ ...c, applied: false, accepted: false })),
+    ...overrides,
+  });
+}
+
+beforeEach(() => __resetSectionCollapseForTests());
+
+describe('Work stage - the workplace', () => {
+  it('employed: the stage shows the job, its weekly pay, and the working lights are ON', () => {
+    const state = employedState();
+    const { root, json, unmount } = mount(state);
+    const out = json();
+    const job = state.careers.find((c) => c.id === 'software')!;
+    expect(out).toContain('Current Job');
+    expect(out).toContain(job.levels[2].name);
+    expect(out).toContain('/week');
+    const pay = byTestID(root, 'work-stage-pay');
+    expect(pay.props.value).toBe(paidWeeklyCareerSalary(state).total);
+    expect(pay.props.size).toBe('large');
+    const stage = root.findAllByType(HeroStage).find((n) => n.props.testID === 'work-stage')!;
+    expect(stage.props.masks.length).toBeGreaterThan(0);
+    expect(stage.props.masks.every((p: { active: boolean }) => p.active)).toBe(true);
+    // The software job is drawn in the AI office, whose screen lights in blue.
+    expect(stage.props.masks.map((p: { part: string }) => p.part)).toContain('screen');
+    unmount();
+  });
+
+  it('unemployed: the recommended first job, lights OFF, "No job yet" and $0/week', () => {
+    const { root, json, unmount } = mount(unemployedState());
+    const out = json();
+    expect(out).toContain('No job yet');
+    expect(out).not.toContain('Current Job');
+    expect(byTestID(root, 'work-stage-pay').props.value).toBe(0);
+    const stage = root.findAllByType(HeroStage).find((n) => n.props.testID === 'work-stage')!;
+    expect(stage.props.masks.every((p: { active: boolean }) => !p.active)).toBe(true);
+    unmount();
+  });
+
+  it('the tier-1 card: a 64 pt ring, "% toward <next rung>", and Manage as a secondary action', () => {
+    const state = employedState();
+    const { root, json, unmount } = mount(state);
+    const next = state.careers.find((c) => c.id === 'software')!.levels[3].name;
+    expect(json()).toContain(`42% toward ${next}`);
+    expect(byTestID(root, 'work-lead-card')).toBeTruthy();
+    // Secondary (review S3): Manage holds Quit, and on Street / Crime the lead
+    // job row is the screen's one primary. Promote stays primary when ready.
+    expect(byTestID(root, 'work-manage').props.emphasis).toBe('secondary');
+    unmount();
+  });
+});
+
+describe('Work list - one primary, shrinks with the life', () => {
+  it('unemployed: exactly one primary button, the lead row', () => {
+    const { root, unmount } = mount(unemployedState());
+    openSection(root, /^Switch careers/);
+    const primaries = root.findAllByType(Button).filter((b) => (b.props.emphasis ?? 'primary') === 'primary');
+    expect(primaries).toHaveLength(1);
+    unmount();
+  });
+
+  it('employed: no primary competes (Manage is secondary, every Apply is gated); no "Quit your current job" wall', () => {
+    const { root, unmount } = mount(employedState());
+    openSection(root, /^Switch careers/);
+    // Said once as the list's note; each disabled Apply keeps it as its a11y hint.
+    expect(textCount(root, 'Quit your current job to apply.')).toBe(1);
+    expect(byTestID(root, 'work-block-note')).toBeTruthy();
+    const primaries = root.findAllByType(Button).filter((b) => (b.props.emphasis ?? 'primary') === 'primary');
+    expect(primaries.map((b) => b.props.testID)).toEqual([]);
+    // Every row's Apply is still gated.
+    const applies = root.findAllByType(JobCard).map((c) => c.findByType(Button));
+    expect(applies.length).toBeGreaterThan(0);
+    for (const b of applies) expect(b.props.disabled).toBe(true);
+    unmount();
+  });
+
+  it('"Your next step" holds at most three rows; the rest is one disclosure with its count', () => {
+    const { root, json, unmount } = mount(unemployedState());
+    const out = json();
+    expect(out).toContain('Your next step');
+    const m = /Switch careers \((\d+)\)/.exec(out);
+    expect(m).not.toBeNull();
+    // Collapsed: only the next-step rows are mounted.
+    expect(root.findAllByType(JobCard).length).toBeLessThanOrEqual(3);
+    openSection(root, /^Switch careers/);
+    expect(root.findAllByType(JobCard).length).toBeLessThanOrEqual(3 + Number(m![1]));
+    expect(root.findAllByType(JobCard).length).toBeGreaterThan(3);
+    unmount();
+  });
+});
+
+describe('Street Hustle', () => {
+  it('odd jobs stay on the board for a broke life', () => {
+    const { root, json, unmount } = mount(unemployedState());
+    tab(root, 1);
+    const out = json();
+    expect(out).toContain('Beg for Money');
+    expect(out).not.toContain('Odd jobs');
+    expect(byTestID(root, 'street-week-pips')).toBeTruthy();
+    unmount();
+  });
+
+  it('odd jobs fold into one disclosure above $50k net worth', () => {
+    const base = createTestGameState();
+    const { root, json, unmount } = mount(unemployedState({ stats: { ...base.stats, money: 200_000 } }));
+    tab(root, 1);
+    const out = json();
+    expect(out).toContain('Odd jobs');
+    expect(out).not.toContain('Beg for Money');
+    openSection(root, /^Odd jobs/);
+    expect(json()).toContain('Beg for Money');
+    unmount();
+  });
+
+  it('a car owner is not offered a scooter pass', () => {
+    const base = createTestGameState();
+    const bikeOwner = createTestGameState({
+      items: base.items.map((i) => (i.id === 'bike' ? { ...i, owned: true } : i)),
+    });
+    const ids = rentPlansWorthShowing(bikeOwner).map((p) => p.id);
+    expect(ids).not.toContain('scooter_rental_basic');
+    expect(rentPlansWorthShowing(createTestGameState()).length).toBeGreaterThan(0);
+    const carOwner = createTestGameState({
+      vehicles: [{ id: 'car1', type: 'car', owned: true } as unknown as NonNullable<GameState['vehicles']>[number]],
+    });
+    expect(rentPlansWorthShowing(carOwner)).toEqual([]);
+    const r = renderWithProviders(<TransportCard gameState={carOwner} onRent={() => undefined} onEndRental={() => undefined} />);
+    expect(r.json).not.toContain('Rent');
+    r.unmount();
+  });
+});
+
+describe('Crime - the Underworld', () => {
+  it('has a stage header, three skill rings in a row, and white payouts', () => {
+    const { root, json, unmount } = mount(unemployedState());
+    tab(root, 2);
+    const out = json();
+    expect(out).toContain('Underworld');
+    const stage = root.findAllByType(HeroStage).find((n) => n.props.testID === 'work-underworld')!;
+    expect(stage).toBeTruthy();
+    expect(stage.props.masks.every((p: { active: boolean }) => !p.active)).toBe(true);
+    expect(root.findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('crime-skill-') && typeof n.type !== 'string').length).toBeGreaterThanOrEqual(3);
+    const rows = root.findAllByType(JobCard);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(out).toMatch(/\d+% risk/);
+    unmount();
+  });
+});
+
+describe('money is never coloured', () => {
+  function payColours(root: ReactTestInstance): string[] {
+    return root.findAllByType(JobCard).map((card) => {
+      const reward = card.props.reward as string;
+      const text = card.findAll((n) => (n.type as unknown) === 'Text' && n.props.children === reward)[0];
+      return StyleSheet.flatten(text.props.style).color as string;
+    });
+  }
+
+  it('career, street and crime pay all render in the text colour', () => {
+    const { root, unmount } = mount(unemployedState());
+    const colours = payColours(root);
+    tab(root, 1);
+    colours.push(...payColours(root));
+    tab(root, 2);
+    colours.push(...payColours(root));
+    expect(colours.length).toBeGreaterThan(3);
+    for (const c of colours) expect(c).toBe(colors.dark.text);
+    unmount();
+  });
+});

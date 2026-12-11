@@ -1,0 +1,112 @@
+/**
+ * ProfileChapterCard - Profile's tier-1 card when no prestige is waiting
+ * (immersive Stage 6, S2 P1: "otherwise the next chapter goal").
+ *
+ * Reads the existing chapter helpers (`getActiveChapter`, `getChapterProgress`,
+ * `getUpcomingChapter`) and names the next open goal, with the chapter's
+ * done / total as the card's one number. Display only: claiming a chapter
+ * stays where it is (Home's chapter surfaces), so this card has no button.
+ * Renders nothing once every chapter is written.
+ */
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
+import type { GameState } from '@/contexts/game/types';
+import {
+  LIFE_CHAPTERS,
+  getActiveChapter,
+  getChapterProgress,
+  getUpcomingChapter,
+} from '@/lib/progress/lifeChapters';
+import { colors } from '@/lib/config/theme';
+import { kicker, rhythm, tier2, tier4 } from '@/lib/config/hierarchy';
+import { countOf } from '@/utils/grammar';
+import DepthCard from '@/components/ui/DepthCard';
+import NumberHero from '@/components/ui/NumberHero';
+
+interface ChapterView {
+  kind: 'active' | 'upcoming' | 'none';
+  number: number;
+  chapterTitle: string;
+  goalTitle: string;
+  goalLine: string;
+  done: number;
+  total: number;
+  weeksUntil: number;
+}
+
+export function selectChapter(s: GameState): ChapterView {
+  const empty: ChapterView = { kind: 'none', number: 0, chapterTitle: '', goalTitle: '', goalLine: '', done: 0, total: 0, weeksUntil: 0 };
+  try {
+    const active = getActiveChapter(s);
+    if (active) {
+      const progress = getChapterProgress(active, s);
+      const open = active.goals.find((g) => !progress.goals.find((p) => p.id === g.id)?.complete);
+      return {
+        kind: 'active',
+        number: LIFE_CHAPTERS.indexOf(active) + 1,
+        chapterTitle: active.title,
+        goalTitle: open?.title ?? 'Every goal done',
+        goalLine: open?.description ?? 'Collect the chapter on Home.',
+        done: progress.completedGoals,
+        total: progress.totalGoals,
+        weeksUntil: 0,
+      };
+    }
+    const upcoming = getUpcomingChapter(s);
+    if (upcoming) {
+      return {
+        ...empty,
+        kind: 'upcoming',
+        number: upcoming.number,
+        chapterTitle: upcoming.chapter.title,
+        goalTitle: upcoming.chapter.title,
+        goalLine: upcoming.chapter.subtitle,
+        total: upcoming.chapter.goals.length,
+        weeksUntil: upcoming.weeksUntil,
+      };
+    }
+  } catch {
+    // A goal check reaching into a partial save must not blank the Profile tab.
+  }
+  return empty;
+}
+
+export default function ProfileChapterCard() {
+  const view = useGameSelector(selectChapter, shallowEqual);
+  if (view.kind === 'none') return null;
+  const kickerText =
+    view.kind === 'active'
+      ? `Chapter ${view.number} · ${view.chapterTitle}`
+      : `Chapter ${view.number} opens in ${countOf(view.weeksUntil, 'week')}`;
+  return (
+    <DepthCard level="e2" style={styles.card} testID="profile-chapter-card">
+      <View style={styles.text}>
+        <Text style={styles.kicker}>{kickerText}</Text>
+        <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
+          {view.goalTitle}
+        </Text>
+        <Text style={styles.line} numberOfLines={3}>
+          {view.goalLine}
+        </Text>
+      </View>
+      {view.kind === 'active' ? (
+        <NumberHero
+          size="medium"
+          label="Goals done"
+          value={view.done}
+          format={(n) => `${Math.round(n)} / ${view.total}`}
+          accessibilityLabel={`${view.done} of ${view.total} goals done`}
+        />
+      ) : null}
+    </DepthCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: rhythm.tight },
+  text: { gap: rhythm.micro },
+  kicker: { ...kicker, color: colors.dark.textMuted },
+  title: { ...tier2, color: colors.dark.text },
+  line: { ...tier4, color: colors.dark.textSecondary },
+});

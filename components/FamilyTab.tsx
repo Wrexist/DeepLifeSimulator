@@ -1,6 +1,6 @@
 import { familyPlanningBlock } from '@/lib/dating/familyPlanning';
 import { isFeatureUnlocked, unlockRequirement } from '@/lib/progress/featureUnlocks';
-import { uiPalette , colors, accent, actionColors } from '@/lib/config/theme';
+import { uiPalette , colors, accent } from '@/lib/config/theme';
 /**
  * Family Tab - spouse / partner, children, pregnancy and the parenting loop.
  *
@@ -63,7 +63,7 @@ import {
 import type { LucideIcon } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { householdPartnerIncome } from '@/contexts/game/actions/weekly/applyIncome';
-import { scale, fontScale } from '@/utils/scaling';
+import { scale, fontScale, getTabBarSafePadding } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { childParentSources } from '@/lib/avatar/family';
@@ -73,7 +73,13 @@ import { proposeMarriage, cancelEngagement } from '@/contexts/game/actions/Datin
 import { updateMoney as rawUpdateMoney, applyMoneyDelta } from '@/contexts/game/actions/MoneyActions';
 import { updateStats as rawUpdateStats } from '@/contexts/game/actions/StatsActions';
 
-import { getLifeStage, WEDDING_REMAINDER_RATE } from '@/lib/config/gameConstants';
+import { getLifeStage, WEDDING_REMAINDER_RATE, WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+import { familyLampOn, pickFamilyAction, type FamilyActionId } from '@/lib/family/familyPortrait';
+import FamilyStage from '@/components/family/FamilyStage';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
+import NumberHero from '@/components/ui/NumberHero';
+import { kicker, tier3 } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import {
@@ -150,61 +156,51 @@ function formatParentingEffects(action: ParentingAction): string {
  .join(' · ');
 }
 
-function bondColor(score: number): string {
- if (score >= 80) return accent.success;
- if (score >= 60) return accent.warning;
- if (score >= 40) return accent.danger;
- return c.textMuted;
+/** A family action as the lead card draws it; the gate is the existing one. */
+interface FamilyActionView {
+ id: FamilyActionId;
+ label: string;
+ hint: string;
+ icon: LucideIcon;
+ onPress: () => void;
+ lockedReason: string | null;
 }
 
 interface FamilyTabProps {
  onClose?: () => void;
+ /**
+  * Rendered inline as the Life tab's third segment. The Life tab shell owns the
+  * close affordance, the screen header and the top safe-area inset, so embedded
+  * mode drops all three and keeps the same content.
+  */
+ embedded?: boolean;
 }
 
 /**
- * One always-visible action row.
+ * One always-visible secondary action row.
  *
  * The old card RENDERED NOTHING for an action the player had not unlocked yet
  * (`canMoveIn`, `canTryForBaby` were plain `&&` guards) and drew "Propose" at
  * half opacity with no explanation. Neither shape tells the player what to do
- * next. Every action is now drawn, and a locked one states its own requirement
- * - the pattern the parenting list further down this file already used.
+ * next. Every action is still drawn, and a locked one states its own
+ * requirement (textSecondary + a lock, never red). The ONE available action
+ * the family card leads with is a primary `Button`; these rows are the rest,
+ * all plain (the full-width blue row is gone, Stage 6 L3).
  */
 function ActionRow({
  icon: Icon,
  label,
  hint,
- tone,
  onPress,
  lockedReason,
 }: {
  icon: LucideIcon;
  label: string;
  hint?: string;
- tone: 'primary' | 'secondary';
  onPress?: () => void;
  lockedReason?: string | null;
 }) {
  const locked = Boolean(lockedReason);
- const body = (
- <View style={styles.actionRowBody}>
- <View style={[styles.actionRowIcon, tone === 'primary' && styles.actionRowIconPrimary]}>
- {locked ? <Lock size={scale(16)} color={c.textMuted} /> : <Icon size={scale(18)} color={tone === 'primary' ? uiPalette.white : accent.info} />}
- </View>
- <View style={styles.actionRowText}>
- <Text style={[styles.actionRowLabel, tone === 'primary' && !locked && styles.actionRowLabelPrimary]}>
- {label}
- </Text>
- {!!(lockedReason || hint) && (
- <Text style={[styles.actionRowHint, locked && styles.actionRowHintLocked]} numberOfLines={2}>
- {lockedReason || hint}
- </Text>
- )}
- </View>
- {!locked && <ChevronRight size={scale(18)} color={tone === 'primary' ? 'rgba(255,255,255,0.85)' : c.textMuted} />}
- </View>
- );
-
  return (
  <TouchableOpacity
  style={[styles.actionRow, locked && styles.actionRowLocked]}
@@ -216,16 +212,25 @@ function ActionRow({
  accessibilityHint={lockedReason || hint}
  accessibilityState={{ disabled: locked }}
  >
- {tone === 'primary' && !locked ? (
- <View style={styles.actionRowFill}>{body}</View>
- ) : (
- <View style={styles.actionRowPlain}>{body}</View>
+ <View style={styles.actionRowBody}>
+ <View style={styles.actionRowIcon}>
+ {locked ? <Lock size={scale(16)} color={c.textSecondary} /> : <Icon size={scale(18)} color={c.textSecondary} />}
+ </View>
+ <View style={styles.actionRowText}>
+ <Text style={styles.actionRowLabel}>{label}</Text>
+ {!!(lockedReason || hint) && (
+ <Text style={styles.actionRowHint} numberOfLines={2}>
+ {lockedReason || hint}
+ </Text>
  )}
+ </View>
+ {!locked && <ChevronRight size={scale(18)} color={c.textMuted} />}
+ </View>
  </TouchableOpacity>
  );
 }
 
-function FamilyTab({ onClose }: FamilyTabProps) {
+function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const {
  gameState,
  setGameState,
@@ -316,6 +321,24 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  () => householdPartnerIncome(gameState.relationships),
  [gameState.relationships],
  );
+ /**
+  * The same contribution over a year: the tick pays `familyIncome` once a
+  * week, so a year of it is that figure times the weeks in a year. Shown
+  * ANNUAL only (Stage 6 L3): the screen used to say "$7/wk" in the headline
+  * beside "$1,500/yr" on the card, two units for one household.
+  */
+ const familyIncomeAnnual = familyIncome * WEEKS_PER_YEAR;
+
+ // The player as the stage draws them: the same source / seed / sex / age the
+ // Home stage passes, so it is the same face.
+ const stagePlayer = useMemo(() => {
+ const profile = gameState.userProfile;
+ const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.name || '';
+ return { name, profile, sex: profile?.sex || profile?.gender, age: gameState.date?.age ?? 0 };
+ }, [gameState.userProfile, gameState.date?.age]);
+
+ // The lamp: lit when anybody in the life is close (Home's rule).
+ const lampOn = useMemo(() => familyLampOn(gameState), [gameState]);
 
  const babyTarget = spouseRelationship ?? partner ?? null;
  const isPregnant = babyTarget?.isPregnant ?? false;
@@ -521,131 +544,106 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  </View>
  );
 
- // Shared header for the spouse/partner card: avatar, name, status, bond bar.
- const renderRelationshipHeader = (
- person: Relationship,
- kind: 'spouse' | 'partner',
- statusLine: string,
- ) => {
- const score = person.relationshipScore;
- return (
- <View style={styles.cardHeader}>
- <View style={styles.avatarContainer}>
- <View style={styles.avatar}>
- <CharacterAvatar
- seed={person.id}
- sex={person.gender || 'female'}
- age={person.age || 25}
- size={scale(56)}
- />
- </View>
- {kind === 'spouse' && (
- <View style={styles.statusBadge}>
- <Ring size={scale(11)} color={accent.gold} />
- </View>
- )}
- </View>
- <View style={styles.cardInfo}>
- <View style={styles.nameRow}>
- <Text style={styles.cardName} numberOfLines={1}>{person.name}</Text>
- <Heart size={scale(15)} color={bondColor(score)} fill={score >= 60 ? bondColor(score) : 'transparent'} />
- </View>
- <Text style={styles.cardSubtitle} numberOfLines={1}>{statusLine}</Text>
- <View style={styles.progressBar}>
- <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, score))}%`, backgroundColor: bondColor(score) }]} />
- </View>
- <Text style={styles.progressText}>
- <Text style={{ color: bondColor(score), fontWeight: '700' }}>{score}% bond</Text>
- {person.income ? ` · $${person.income.toLocaleString('en-US')}/yr` : ''}
- </Text>
- </View>
- </View>
- );
- };
-
- const renderSpouseCard = () => {
- if (!spouse) return null;
+/**
+  * The family actions, each with the lock reason its EXISTING gate produces
+  * (the score constants above, mirrored from the action modules, and
+  * `babyLockReason`). The tier-1 card leads with the first available one by
+  * `FAMILY_ACTION_PRIORITY`; every other one stays reachable as a plain row
+  * beneath it, so no handler lost its button.
+  */
+ const familyActions = useMemo((): FamilyActionView[] => {
+ if (spouse) {
  const target = spouseRelationship ?? spouse;
-
- return (
- <View style={styles.card}>
- {renderRelationshipHeader(target, 'spouse', `Your spouse · ${target.personality}`)}
-
- {isPregnant && renderPregnancy(target)}
-
- {!isPregnant && (
- <ActionRow
- icon={Baby}
- label="Try for a baby"
- hint="Start or grow your family"
- tone="primary"
- onPress={handleHaveChild}
- lockedReason={babyLockReason(target, true)}
- />
- )}
- </View>
- );
- };
-
- const renderPartnerCard = () => {
- if (!partner || spouse) return null;
-
+ if (isPregnant) return [];
+ return [{
+ id: 'try_for_baby',
+ label: 'Try for a baby',
+ hint: 'Start or grow your family',
+ icon: Baby,
+ onPress: handleHaveChild,
+ lockedReason: babyLockReason(target, true),
+ }];
+ }
+ if (!partner) return [];
  const isEngaged = partner.engagementWeek != null;
  const hasWeddingPlan = Boolean(partner.weddingPlanned);
+ const committed = Boolean(partner.livingTogether) || isEngaged;
+ const score = partner.relationshipScore;
+ const out: FamilyActionView[] = [];
+ if (!partner.livingTogether) {
+ out.push({
+ id: 'move_in',
+ label: 'Move in together',
+ hint: 'Share a home - and the rent',
+ icon: Home,
+ onPress: handleMoveIn,
+ lockedReason: score < SCORE_TO_MOVE_IN ? `Needs ${SCORE_TO_MOVE_IN}% bond - you're at ${score}%` : null,
+ });
+ }
+ if (!isEngaged) {
+ out.push({
+ id: 'propose',
+ label: 'Propose',
+ hint: 'Pick a ring and pop the question',
+ icon: Ring,
+ onPress: handlePropose,
+ lockedReason: score < SCORE_TO_PROPOSE ? `Needs ${SCORE_TO_PROPOSE}% bond - you're at ${score}%` : null,
+ });
+ }
+ if (isEngaged && !hasWeddingPlan) {
+ out.push({
+ id: 'plan_wedding',
+ label: 'Plan the wedding',
+ hint: 'Pick a venue, a date and a budget',
+ icon: Heart,
+ onPress: () => setShowWeddingModal(true),
+ lockedReason: null,
+ });
+ }
+ if (!partner.isPregnant) {
+ out.push({
+ id: 'try_for_baby',
+ label: 'Try for a baby',
+ hint: 'Start your family',
+ icon: Baby,
+ onPress: handleHaveChild,
+ lockedReason: babyLockReason(partner, committed),
+ });
+ }
+ return out;
+ }, [spouse, spouseRelationship, isPregnant, partner, handleHaveChild, handleMoveIn, handlePropose, babyLockReason]);
+
+ const leadAction = useMemo(() => pickFamilyAction(familyActions), [familyActions]);
+
+ /**
+  * The ONE tier-1 card: the family action available now as the primary
+  * button, with the states that belong to "now" (a pregnancy, a booked
+  * wedding) and the remaining actions as plain rows.
+  */
+ const renderLeadCard = () => {
+ const target = spouse ? (spouseRelationship ?? spouse) : partner;
+ if (!target) return null;
+ const isEngaged = !spouse && partner?.engagementWeek != null;
+ const hasWeddingPlan = !spouse && Boolean(partner?.weddingPlanned);
  // The 75% the venue collects on the day - the same figure
  // `applyScheduledWedding` charges, read from the one constant so the promise
  // and the charge cannot drift.
- const weddingBalanceDue = Math.floor((partner.weddingPlanned?.budget || 0) * WEDDING_REMAINDER_RATE);
- const committed = Boolean(partner.livingTogether) || isEngaged;
- const score = partner.relationshipScore;
-
- const status = [
- isEngaged ? 'Your fiancé(e)' : 'Your partner',
- partner.personality,
- partner.livingTogether ? 'Living together' : null,
- ].filter(Boolean).join(' · ');
+ const weddingBalanceDue = Math.floor((partner?.weddingPlanned?.budget || 0) * WEDDING_REMAINDER_RATE);
+ const lead = leadAction?.available
+ ? familyActions.find(a => a.id === leadAction.option.id) ?? null
+ : null;
+ const rest = familyActions.filter(a => a !== lead);
 
  return (
- <View style={styles.card}>
- {renderRelationshipHeader(partner, 'partner', status)}
+ <DepthCard level="e2" padding="md" style={styles.leadCard} testID="family-lead-card">
+ <Text style={styles.leadKicker}>{spouse ? 'Your marriage' : isEngaged ? 'Your engagement' : 'Your relationship'}</Text>
+ <Text style={styles.leadTitle} numberOfLines={1}>{target.name}</Text>
 
- {partner.isPregnant && renderPregnancy(partner)}
-
- {!partner.livingTogether && (
- <ActionRow
- icon={Home}
- label="Move in together"
- hint="Share a home - and the rent"
- tone="secondary"
- onPress={handleMoveIn}
- lockedReason={score < SCORE_TO_MOVE_IN ? `Needs ${SCORE_TO_MOVE_IN}% bond - you're at ${score}%` : null}
- />
- )}
-
- {!isEngaged && (
- <ActionRow
- icon={Ring}
- label="Propose"
- hint="Pick a ring and pop the question"
- tone="primary"
- onPress={handlePropose}
- lockedReason={score < SCORE_TO_PROPOSE ? `Needs ${SCORE_TO_PROPOSE}% bond - you're at ${score}%` : null}
- />
- )}
-
- {isEngaged && !hasWeddingPlan && (
- <ActionRow
- icon={Heart}
- label="Plan the wedding"
- hint="Pick a venue, a date and a budget"
- tone="primary"
- onPress={() => setShowWeddingModal(true)}
- />
- )}
+ {target.isPregnant && renderPregnancy(target)}
 
  {isEngaged && hasWeddingPlan && (
  <View style={styles.scheduledBanner}>
- <Heart size={scale(16)} color={accent.success} />
+ <Heart size={scale(16)} color={c.textSecondary} />
  {/* PLAYER REPORT (BBQ, 2026-08-31): "The wedding is planned but never
      occurs. Forever engaged." The balance is what decides that. Planning
      pays a 25% deposit; the venue takes the other 75% on the day, and if
@@ -665,27 +663,74 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  </View>
  )}
 
+ {lead && (
+ <Button
+ label={lead.label}
+ onPress={lead.onPress}
+ emphasis="primary"
+ size="lg"
+ fullWidth
+ icon={<lead.icon size={scale(18)} color={c.text} />}
+ accessibilityHint={lead.hint}
+ style={styles.leadButton}
+ testID="family-primary-action"
+ />
+ )}
+
+ {(rest.length > 0 || isEngaged) && (
+ <View style={styles.leadRest}>
+ {rest.map(a => (
+ <ActionRow
+ key={a.id}
+ icon={a.icon}
+ label={a.label}
+ hint={a.hint}
+ onPress={a.onPress}
+ lockedReason={a.lockedReason}
+ />
+ ))}
  {isEngaged && (
  <ActionRow
  icon={HeartCrack}
  label="Call off the engagement"
  hint="Stay together, but cancel the wedding"
- tone="secondary"
  onPress={handleCancelEngagement}
  />
  )}
-
- {!partner.isPregnant && (
- <ActionRow
- icon={Baby}
- label="Try for a baby"
- hint="Start your family"
- tone="secondary"
- onPress={handleHaveChild}
- lockedReason={babyLockReason(partner, committed)}
- />
- )}
  </View>
+ )}
+ </DepthCard>
+ );
+ };
+
+ /** The partner or spouse as one plain e1 row: name and one line. */
+ const renderPartnerRow = () => {
+ const person = spouse ? (spouseRelationship ?? spouse) : partner;
+ if (!person) return null;
+ const kind = spouse
+ ? 'Spouse'
+ : partner?.engagementWeek != null ? 'Fiancé(e)' : 'Partner';
+ const line = [
+ kind,
+ person.personality,
+ !spouse && partner?.livingTogether ? 'Living together' : null,
+ `${Math.round(person.relationshipScore)}% bond`,
+ ].filter(Boolean).join(' · ');
+ return (
+ <DepthCard level="e1" padding="compact" inList style={styles.personRow} testID="family-partner-row">
+ <View style={styles.personRowBody}>
+ <CharacterAvatar
+ seed={person.id}
+ sex={person.gender || 'female'}
+ age={person.age || 25}
+ size={scale(36)}
+ />
+ <View style={styles.personRowText}>
+ <Text style={styles.personName} numberOfLines={1}>{person.name}</Text>
+ <Text style={styles.personLine} numberOfLines={1}>{line}</Text>
+ </View>
+ </View>
+ </DepthCard>
  );
  };
 
@@ -754,67 +799,57 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  saveGame();
  }, [gameState.family?.children, gameState.weeksLived, gameState.stats.money, gameState.stats.energy, setGameState, saveGame]);
 
+ const openChild = useCallback((childId: string) => {
+ setSelectedChild(childId);
+ setShowChildModal(true);
+ }, []);
+
+ /** A child as one plain e1 row: name and one line. Opens the child sheet. */
  const renderChildCard = (child: ChildInfo) => {
  const childAge = Math.floor(child.age);
  const isAdult = childAge >= 18;
  const mood = child.happiness ?? child.familyHappiness ?? 50;
+ // Mood + bond on the row itself: the two numbers that decide whether this
+ // child needs attention this week, without opening the sheet.
+ const line = [
+ `Age ${childAge}`,
+ isAdult ? 'Adult' : childAge >= 13 ? 'Teen' : 'Child',
+ `mood ${Math.round(mood)}%`,
+ `bond ${Math.round(child.relationshipScore)}%`,
+ ].join(' · ');
 
  return (
- <TouchableOpacity
+ <DepthCard
  key={child.id}
- style={styles.childCard}
- onPress={() => {
- setSelectedChild(child.id);
- setShowChildModal(true);
- }}
- activeOpacity={0.8}
- accessibilityRole="button"
+ level="e1"
+ padding="compact"
+ inList
+ style={styles.personRow}
+ onPress={() => openChild(child.id)}
  accessibilityLabel={`${child.name}, age ${childAge}`}
+ testID={`family-child-row-${child.id}`}
  >
- <View style={styles.childAvatarContainer}>
- <View style={styles.childAvatar}>
+ <View style={styles.personRowBody}>
  <CharacterAvatar
  seed={child.id}
  sex={child.gender || 'male'}
  age={childAge}
- size={scale(46)}
+ size={scale(36)}
  parents={parentSources}
  />
+ <View style={styles.personRowText}>
+ <View style={styles.nameRow}>
+ <Text style={styles.personName} numberOfLines={1}>{child.name}</Text>
+ {isAdult && <Star size={scale(12)} color={accent.gold} fill={accent.gold} />}
  </View>
- {isAdult && (
- <View style={styles.adultBadge}>
- <Star size={scale(11)} color={accent.gold} fill={accent.gold} />
+ <Text style={styles.personLine} numberOfLines={1}>{line}</Text>
  </View>
- )}
+ <ChevronRight size={scale(18)} color={c.textMuted} />
  </View>
- <View style={styles.childInfo}>
- <Text style={styles.childName} numberOfLines={1}>{child.name}</Text>
- <Text style={styles.childAge}>
- Age {childAge} · {isAdult ? 'Adult' : childAge >= 13 ? 'Teen' : 'Child'}
- </Text>
- {/* Mood + bond on the row itself: the two numbers that decide whether
-     this child needs attention this week, without opening the sheet. */}
- <View style={styles.childChipRow}>
- <View style={styles.childChip}>
- <Smile size={scale(11)} color={accent.warning} />
- <Text style={styles.childChipText}>{Math.round(mood)}%</Text>
- </View>
- <View style={styles.childChip}>
- <Heart size={scale(11)} color={bondColor(child.relationshipScore)} />
- <Text style={styles.childChipText}>{Math.round(child.relationshipScore)}%</Text>
- </View>
- {!!child.educationLevel && child.educationLevel !== 'none' && (
- <View style={styles.childChip}>
- <GraduationCap size={scale(11)} color={accent.info} />
- <Text style={styles.childChipText}>{child.educationLevel}</Text>
- </View>
- )}
- </View>
- </View>
- <ChevronRight size={scale(20)} color={c.textMuted} />
- </TouchableOpacity>
+ </DepthCard>
  );
  };
+
 
  // Age-appropriate parenting actions + nurture readout. Renders only while the
  // child is a minor (getActionsForAge returns [] once grown).
@@ -1018,14 +1053,55 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  );
  };
 
+ const stagePartner = (spouse ? (spouseRelationship ?? spouse) : partner) ?? null;
+ const bondScore = stagePartner ? Math.round(stagePartner.relationshipScore) : null;
+ const steps = [
+ { key: 'move', label: `Move in · ${SCORE_TO_MOVE_IN}% bond` },
+ { key: 'propose', label: `Propose · ${SCORE_TO_PROPOSE}% + a ring` },
+ { key: 'baby', label: `Baby · ${SCORE_TO_TRY_FOR_BABY}% + living together` },
+ ];
+
+ // The caption: ONE number (household mood) and one quiet row, above the
+ // stage, never over the figures. Income is ANNUAL here, like every income
+ // label in the game (Relationship.income is an annual salary, CLAUDE.md 4.8).
+ const caption = (
+ <View testID="family-caption">
+ {householdMood != null ? (
+ <NumberHero
+ size="large"
+ label="HOUSEHOLD MOOD"
+ value={householdMood}
+ format={(n) => `${Math.round(n)}%`}
+ testID="family-mood"
+ />
+ ) : (
+ <Text style={styles.captionAlone}>Just you, for now</Text>
+ )}
+ <Text style={styles.captionRow} testID="family-caption-row">
+ {bondScore != null && (
+ <>
+ <Text style={styles.captionNumber}>{bondScore}%</Text>
+ {' bond · '}
+ </>
+ )}
+ <Text style={styles.captionNumber}>{children.length}</Text>
+ {children.length === 1 ? ' child · ' : ' children · '}
+ <Text style={styles.captionNumber}>{formatMoney(familyIncomeAnnual)}</Text>
+ /yr household income
+ </Text>
+ </View>
+ );
+
  return (
- <View style={styles.container}>
+ <View style={[styles.container, embedded && styles.containerEmbedded]}>
  {/*
    * SAFE AREA - the fix for "it's too far up, can't press close".
-   * This screen is hosted in a full-screen Modal, which sits OUTSIDE the tab
+   * Hosted in a full-screen Modal, this screen sits OUTSIDE the tab
    * navigator's safe-area padding, so the inset has to be applied here or the
-   * header is drawn under the status bar / Dynamic Island.
+   * header is drawn under the status bar / Dynamic Island. Embedded as the
+   * Life tab's segment, the shell owns the header, the close and the inset.
    */}
+ {!embedded && (
  <View style={[styles.header, { paddingTop: insets.top + scale(8) }]}>
  <View style={styles.headerIcon}>
  <Users size={scale(20)} color={accent.info} />
@@ -1047,58 +1123,50 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  </TouchableOpacity>
  )}
  </View>
+ )}
 
  <ScrollView
  style={styles.content}
- contentContainerStyle={[styles.contentInner, { paddingBottom: insets.bottom + scale(32) }]}
+ contentContainerStyle={[
+ styles.contentInner,
+ // Embedded under the floating tab bar: clear it like Health and Market do
+ // (Stage 6 review S1), or the last row sits behind the bar.
+ embedded ? { paddingBottom: getTabBarSafePadding(insets.bottom) } : { paddingBottom: insets.bottom + scale(32) },
+ ]}
  showsVerticalScrollIndicator={false}
  >
- {/* Household summary */}
- <View style={styles.statsCard}>
- <View style={styles.statsItem}>
- <Heart size={scale(18)} color={householdMood == null ? c.textMuted : bondColor(householdMood)} />
- {/* An em dash in muted text, not a bare "-" in large type (VIS-26). */}
- <Text style={[styles.statsValue, householdMood == null && { color: c.textMuted }]}>{householdMood == null ? '-' : `${householdMood}%`}</Text>
- <Text style={styles.statsLabel}>Household Mood</Text>
- </View>
- <View style={styles.statsDivider} />
- <View style={styles.statsItem}>
- <Users size={scale(18)} color={accent.info} />
- <Text style={styles.statsValue}>{children.length}</Text>
- <Text style={styles.statsLabel}>Children</Text>
- </View>
- <View style={styles.statsDivider} />
- <View style={styles.statsItem}>
- <DollarSign size={scale(18)} color={accent.success} />
- <Text style={styles.statsValue}>${familyIncome.toLocaleString('en-US')}</Text>
- <Text style={styles.statsLabel}>Partner Income/wk</Text>
- </View>
- </View>
+ <FamilyStage
+ player={stagePlayer}
+ partner={stagePartner}
+ kids={children}
+ parentSources={parentSources}
+ lampOn={lampOn}
+ showSilhouette={!stagePartner}
+ onPressChild={openChild}
+ header={caption}
+ />
 
- {/* Spouse Section */}
- {spouse && (
+ {stagePartner && renderLeadCard()}
+
+ {/* The people: one plain row each. */}
+ {(stagePartner || children.length > 0) && (
  <View style={styles.section}>
- <Text style={styles.sectionTitle}>Spouse</Text>
- {renderSpouseCard()}
+ {renderPartnerRow()}
+ {children.map(renderChildCard)}
+ {stagePartner && children.length === 0 && (
+ <Text style={styles.emptyChildrenText}>
+ No children yet. Any child you raise here can inherit everything when this
+ life ends.
+ </Text>
+ )}
  </View>
  )}
 
- {/* Partner Section */}
- {partner && !spouse && (
- <View style={styles.section}>
- <Text style={styles.sectionTitle}>Partner</Text>
- {renderPartnerCard()}
- </View>
- )}
-
- {/* No Relationship State - an actionable dead end instead of a sentence
-     telling the player where to go. */}
- {!partner && !spouse && (
- <View style={styles.emptyState}>
- <View style={styles.emptyStateIcon}>
- <Heart size={scale(32)} color={accent.danger} />
- </View>
- <Text style={styles.emptyStateTitle}>No partner yet</Text>
+ {/* No relationship: the player alone on the plinth beside a dashed
+     silhouette (above), one action, and the path as a 3-step line. */}
+ {!stagePartner && (
+ <DepthCard level="e2" padding="md" style={styles.leadCard} testID="family-empty">
+ <Text style={styles.leadKicker}>No partner yet</Text>
  <Text style={styles.emptyStateText}>
  {!ownsDevice
  ? 'Buy a smartphone from the Market to unlock the dating app - that is where every relationship starts.'
@@ -1107,51 +1175,31 @@ function FamilyTab({ onClose }: FamilyTabProps) {
  : `The dating app unlocks later (${datingLockReason || 'keep playing'}).${contactsUnlocked ? ' Until then, meet people through Contacts.' : ''}`}
  </Text>
  {ownsDevice && findPartnerApp && (
- <TouchableOpacity
- style={styles.emptyStateCta}
+ <Button
+ label={findPartnerLabel}
  onPress={handleFindPartner}
- activeOpacity={0.85}
- accessibilityRole="button"
- accessibilityLabel={findPartnerLabel}
- >
- <View style={styles.emptyStateCtaFill}>
- <Search size={scale(17)} color={uiPalette.white} />
- <Text style={styles.emptyStateCtaText}>{findPartnerLabel}</Text>
- </View>
- </TouchableOpacity>
+ emphasis="primary"
+ size="lg"
+ fullWidth
+ icon={<Search size={scale(17)} color={c.text} />}
+ style={styles.leadButton}
+ testID="family-find-partner"
+ />
  )}
- <View style={styles.pathList}>
- {[
- `Build the bond to ${SCORE_TO_MOVE_IN}% to move in together`,
- `${SCORE_TO_PROPOSE}% and a ring to propose`,
- `${SCORE_TO_TRY_FOR_BABY}% and living together to start a family`,
- ].map(step => (
- <View key={step} style={styles.pathRow}>
- <View style={styles.pathDot} />
- <Text style={styles.pathText}>{step}</Text>
+ <View style={styles.pathLine} testID="family-path">
+ {steps.map((step, i) => (
+ <View key={step.key} style={styles.pathStep}>
+ <View style={styles.pathStepHead}>
+ <View style={styles.pathDot}>
+ <Text style={styles.pathDotText}>{i + 1}</Text>
+ </View>
+ {i < steps.length - 1 && <View style={styles.pathConnector} />}
+ </View>
+ <Text style={styles.pathText}>{step.label}</Text>
  </View>
  ))}
  </View>
- </View>
- )}
-
- {/* Children Section */}
- {children.length > 0 && (
- <View style={styles.section}>
- <Text style={styles.sectionTitle}>Children ({children.length})</Text>
- {children.map(renderChildCard)}
- </View>
- )}
-
- {/* Empty Children State */}
- {(spouse || partner) && children.length === 0 && (
- <View style={styles.emptyChildrenState}>
- <Baby size={scale(28)} color={c.textMuted} />
- <Text style={styles.emptyChildrenText}>
- No children yet. Any child you raise here can inherit everything when this
- life ends.
- </Text>
- </View>
+ </DepthCard>
  )}
  </ScrollView>
 
@@ -1184,6 +1232,10 @@ const styles = StyleSheet.create({
  container: {
  flex: 1,
  backgroundColor: c.background,
+ },
+ // Embedded in the Life tab: the shell paints the canvas.
+ containerEmbedded: {
+ backgroundColor: 'transparent',
  },
  // ── Header ────────────────────────────────────────────────────────────
  header: {
@@ -1242,339 +1294,164 @@ const styles = StyleSheet.create({
  textTransform: 'uppercase',
  marginBottom: scale(10),
  },
- // ── Household summary ─────────────────────────────────────────────────
- statsCard: {
- flexDirection: 'row',
- alignItems: 'stretch',
- backgroundColor: c.surface,
- borderRadius: scale(16),
- borderWidth: 1,
- borderColor: c.border,
- paddingVertical: scale(14),
+ // ── Caption (above the stage) ─────────────────────────────────────────
+ captionAlone: {
+ ...tier3,
+ color: c.textSecondary,
+ },
+ captionRow: {
+ ...tier3,
+ color: c.textSecondary,
+ marginTop: scale(4),
+ },
+ captionNumber: {
+ color: c.text,
+ fontVariant: ['tabular-nums'],
+ },
+ // ── Tier-1 family card ────────────────────────────────────────────────
+ leadCard: {
+ marginTop: scale(12),
  marginBottom: scale(20),
  },
- statsItem: {
- flex: 1,
- alignItems: 'center',
- paddingHorizontal: scale(4),
+ leadKicker: {
+ ...kicker,
+ color: c.textMuted,
  },
- statsDivider: {
- width: StyleSheet.hairlineWidth,
- backgroundColor: c.border,
- marginVertical: scale(4),
- },
- statsValue: {
+ leadTitle: {
  fontSize: fontScale(18),
- fontWeight: '700',
+ fontWeight: '600',
  color: c.text,
+ marginTop: scale(2),
+ },
+ leadButton: {
+ marginTop: scale(14),
+ },
+ leadRest: {
  marginTop: scale(6),
  },
- statsLabel: {
- fontSize: fontScale(10),
- color: c.textMuted,
- marginTop: scale(2),
- textAlign: 'center',
+ // ── People rows (e1, one line each) ───────────────────────────────────
+ personRow: {
+ marginBottom: scale(8),
  },
- // ── Relationship card ─────────────────────────────────────────────────
- card: {
- backgroundColor: c.surface,
- borderRadius: scale(16),
- borderWidth: 1,
- borderColor: c.border,
- padding: scale(14),
- },
- cardHeader: {
+ personRowBody: {
  flexDirection: 'row',
  alignItems: 'center',
- marginBottom: scale(14),
+ gap: scale(10),
  },
- avatarContainer: {
- position: 'relative',
- },
- avatar: {
- alignItems: 'center',
- justifyContent: 'center',
- overflow: 'hidden',
- width: scale(60),
- height: scale(60),
- borderRadius: scale(30),
- borderWidth: 2,
- borderColor: c.borderStrong,
- },
- statusBadge: {
- position: 'absolute',
- bottom: -scale(2),
- right: -scale(2),
- backgroundColor: c.surfaceElevated,
- borderRadius: scale(10),
- padding: scale(4),
- },
- cardInfo: {
+ personRowText: {
  flex: 1,
- marginLeft: scale(12),
+ },
+ personName: {
+ fontSize: fontScale(15),
+ fontWeight: '600',
+ color: c.text,
+ flexShrink: 1,
+ },
+ personLine: {
+ ...tier3,
+ color: c.textSecondary,
+ marginTop: scale(1),
  },
  nameRow: {
  flexDirection: 'row',
  alignItems: 'center',
  gap: scale(6),
  },
- cardName: {
- fontSize: fontScale(18),
- fontWeight: '700',
- color: c.text,
- flexShrink: 1,
- },
- cardSubtitle: {
- fontSize: fontScale(12),
- color: c.textMuted,
- marginTop: scale(2),
- },
- progressBar: {
- height: scale(6),
- backgroundColor: 'rgba(255,255,255,0.08)',
- borderRadius: scale(3),
- overflow: 'hidden',
- marginTop: scale(8),
- },
- progressFill: {
- height: '100%',
- borderRadius: scale(3),
- },
- progressText: {
- fontSize: fontScale(11),
- color: c.textSecondary,
- marginTop: scale(5),
- },
- // ── Action rows ───────────────────────────────────────────────────────
+ // ── Action rows (the rest of the family actions; all plain) ───────────
  actionRow: {
- borderRadius: scale(12),
- overflow: 'hidden',
- marginTop: scale(8),
+ marginTop: scale(4),
+ paddingVertical: scale(10),
+ minHeight: scale(44),
+ justifyContent: 'center',
  },
  actionRowLocked: {
- opacity: 0.75,
- },
- // VIS-8: primary rows are the ONE accent, flat - not the pink/violet
- // satellite gradients blueprint §13 retires.
- actionRowFill: {
- paddingVertical: scale(11),
- paddingHorizontal: scale(12),
- backgroundColor: actionColors.primary,
- },
- actionRowPlain: {
- paddingVertical: scale(11),
- paddingHorizontal: scale(12),
- backgroundColor: c.surfaceElevated,
- borderRadius: scale(12),
- borderWidth: 1,
- borderColor: c.border,
+ opacity: 0.85,
  },
  actionRowBody: {
  flexDirection: 'row',
  alignItems: 'center',
  },
  actionRowIcon: {
- width: scale(32),
- height: scale(32),
- borderRadius: scale(10),
+ width: scale(28),
  alignItems: 'center',
- justifyContent: 'center',
- backgroundColor: 'rgba(59, 130, 246, 0.14)',
  marginRight: scale(10),
- },
- actionRowIconPrimary: {
- backgroundColor: 'rgba(255,255,255,0.18)',
  },
  actionRowText: {
  flex: 1,
  },
  actionRowLabel: {
  fontSize: fontScale(14),
- fontWeight: '700',
+ fontWeight: '600',
  color: c.text,
  },
- actionRowLabelPrimary: {
- color: uiPalette.white,
- },
  actionRowHint: {
- fontSize: fontScale(11),
+ fontSize: fontScale(12),
  color: c.textSecondary,
  marginTop: scale(2),
- },
- actionRowHintLocked: {
- color: accent.warning,
  },
  scheduledBanner: {
  flexDirection: 'row',
  alignItems: 'center',
  gap: scale(8),
- marginTop: scale(8),
- paddingVertical: scale(11),
- paddingHorizontal: scale(12),
- borderRadius: scale(12),
- backgroundColor: 'rgba(16, 185, 129, 0.12)',
- borderWidth: 1,
- borderColor: 'rgba(16, 185, 129, 0.35)',
+ marginTop: scale(12),
  },
  scheduledBannerText: {
  flex: 1,
- fontSize: fontScale(12),
- fontWeight: '600',
- color: accent.success,
- },
- // ── Children ──────────────────────────────────────────────────────────
- childCard: {
- flexDirection: 'row',
- alignItems: 'center',
- backgroundColor: c.surface,
- borderRadius: scale(14),
- borderWidth: 1,
- borderColor: c.border,
- padding: scale(12),
- marginBottom: scale(8),
- },
- childAvatarContainer: {
- position: 'relative',
- },
- childAvatar: {
- alignItems: 'center',
- justifyContent: 'center',
- overflow: 'hidden',
- width: scale(46),
- height: scale(46),
- borderRadius: scale(23),
- },
- adultBadge: {
- position: 'absolute',
- bottom: -scale(2),
- right: -scale(2),
- backgroundColor: c.surfaceElevated,
- borderRadius: scale(8),
- padding: scale(2),
- },
- childInfo: {
- flex: 1,
- marginLeft: scale(12),
- },
- childName: {
- fontSize: fontScale(15),
- fontWeight: '700',
- color: c.text,
- },
- childAge: {
- fontSize: fontScale(12),
- color: c.textMuted,
- marginTop: scale(1),
- },
- childChipRow: {
- flexDirection: 'row',
- flexWrap: 'wrap',
- gap: scale(6),
- marginTop: scale(6),
- },
- childChip: {
- flexDirection: 'row',
- alignItems: 'center',
- gap: scale(3),
- backgroundColor: 'rgba(255,255,255,0.06)',
- borderRadius: scale(8),
- paddingHorizontal: scale(7),
- paddingVertical: scale(3),
- },
- childChipText: {
- fontSize: fontScale(10),
- fontWeight: '600',
+ fontSize: fontScale(13),
  color: c.textSecondary,
  },
  // ── Empty states ──────────────────────────────────────────────────────
- emptyState: {
- alignItems: 'center',
- paddingVertical: scale(28),
- paddingHorizontal: scale(20),
- backgroundColor: c.surface,
- borderRadius: scale(16),
- borderWidth: 1,
- borderColor: c.border,
- marginBottom: scale(20),
- },
- emptyStateIcon: {
- width: scale(64),
- height: scale(64),
- borderRadius: scale(32),
- alignItems: 'center',
- justifyContent: 'center',
- backgroundColor: 'rgba(239, 68, 68, 0.12)',
- },
- emptyStateTitle: {
- fontSize: fontScale(18),
- fontWeight: '700',
- color: c.text,
- marginTop: scale(14),
- },
  emptyStateText: {
  fontSize: fontScale(13),
  color: c.textSecondary,
  marginTop: scale(6),
- textAlign: 'center',
  lineHeight: fontScale(19),
  },
- emptyStateCta: {
- alignSelf: 'stretch',
- borderRadius: scale(12),
- overflow: 'hidden',
+ // The path to a family as ONE 3-step progress line (was a bullet list).
+ pathLine: {
+ flexDirection: 'row',
  marginTop: scale(16),
  },
- emptyStateCtaFill: {
- backgroundColor: actionColors.primary,
+ pathStep: {
+ flex: 1,
+ },
+ pathStepHead: {
  flexDirection: 'row',
  alignItems: 'center',
- justifyContent: 'center',
- gap: scale(8),
- paddingVertical: scale(13),
- },
- emptyStateCtaText: {
- color: uiPalette.white,
- fontSize: fontScale(14),
- fontWeight: '700',
- },
- pathList: {
- alignSelf: 'stretch',
- marginTop: scale(16),
- gap: scale(8),
- },
- pathRow: {
- flexDirection: 'row',
- alignItems: 'center',
- gap: scale(8),
  },
  pathDot: {
- width: scale(5),
- height: scale(5),
- borderRadius: scale(3),
- backgroundColor: c.textMuted,
+ width: scale(20),
+ height: scale(20),
+ borderRadius: scale(10),
+ borderWidth: 1,
+ borderColor: c.borderStrong,
+ alignItems: 'center',
+ justifyContent: 'center',
+ },
+ pathDotText: {
+ fontSize: fontScale(11),
+ fontWeight: '600',
+ color: c.textSecondary,
+ },
+ // A structural connector between two step dots (a divider, not a stripe).
+ pathConnector: {
+ flex: 1,
+ height: StyleSheet.hairlineWidth,
+ backgroundColor: c.borderStrong,
+ marginHorizontal: scale(4),
  },
  pathText: {
- flex: 1,
- fontSize: fontScale(12),
- color: c.textMuted,
- },
- emptyChildrenState: {
- alignItems: 'center',
- paddingVertical: scale(22),
- paddingHorizontal: scale(20),
- backgroundColor: c.surface,
- borderRadius: scale(14),
- borderWidth: 1,
- borderColor: c.border,
- marginBottom: scale(20),
+ fontSize: fontScale(11),
+ color: c.textSecondary,
+ marginTop: scale(6),
+ paddingRight: scale(6),
  },
  emptyChildrenText: {
- fontSize: fontScale(12),
+ ...tier3,
  color: c.textMuted,
- marginTop: scale(8),
- textAlign: 'center',
- lineHeight: fontScale(18),
+ marginTop: scale(4),
  },
+
  // ── Child sheet ───────────────────────────────────────────────────────
  modalOverlay: {
  flex: 1,

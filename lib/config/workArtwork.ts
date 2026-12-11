@@ -1,30 +1,72 @@
-import type { SceneName } from '@/components/ui/SceneCard';
+/**
+ * Which studio-night workplace a job is drawn in (immersive Stage 6, S2 §1
+ * "Work target"). Returns a key of `studioNightArt`: the Work stage, the job
+ * rows and the street / crime rows all read the art through this one table.
+ *
+ * `lib/` may not import values from `components/`, so the art table is
+ * referenced by TYPE only here; `__tests__/work/workArtwork.test.ts` pins
+ * every key below against the real `studioNightArt`.
+ */
+import type { studioNightArt } from '@/components/stage/studioNightArt';
 
-/** Stable action IDs, not translated labels. Unmapped actions get no unrelated art. */
-const streetScenes: Record<string, SceneName> = {
-  steal_from_cars: 'work-lost-items',
-  hack_public_wifi: 'work-network',
-  drug_dealing: 'work-retail',
-  steal_cars_basic: 'work-vehicle',
-  car_theft: 'work-vehicle',
-  wash_cars: 'work-cleaning',
-  sell_water: 'work-retail',
-  food_delivery: 'work-delivery',
-  dog_walking: 'work-pet-care',
-  lawn_mowing: 'work-garden',
-  tutoring: 'work-study',
-  recycling: 'work-recycling',
+export type WorkArtKey = keyof typeof studioNightArt;
+
+/** Stable street-job ids, not translated labels. Unmapped jobs get no unrelated art. */
+export const STREET_JOB_ART: Readonly<Record<string, WorkArtKey>> = {
+  steal_from_cars: 'workLostItems',
+  hack_public_wifi: 'workNetwork',
+  drug_dealing: 'workRetail',
+  steal_cars_basic: 'workVehicle',
+  car_theft: 'workVehicle',
+  wash_cars: 'workCleaning',
+  sell_water: 'workRetail',
+  delivery: 'workDelivery',
+  food_delivery: 'workDelivery',
+  dog_walking: 'workPetCare',
+  lawn_mowing: 'workGarden',
+  tutoring: 'workStudy',
+  recycling: 'workRecycling',
 };
 
-export function workArtwork(id: string | undefined, title: string, career: boolean): SceneName | undefined {
-  if (!career) return id ? streetScenes[id] : undefined;
-  if (/food|cook|chef|restaurant/i.test(title)) return 'work-food-modern';
-  if (/doctor|nurse|medical/i.test(title)) return 'clinic';
-  if (/janitor|clean/i.test(title)) return 'work-cleaning';
-  if (/retail|cashier|sales associate/i.test(title)) return 'work-retail';
-  if (/teach|professor|tutor/i.test(title)) return 'work-study-modern';
-  if (/driver|mechanic/i.test(title)) return 'work-vehicle';
-  if (/developer|engineer|programmer|technician/i.test(title)) return 'work-network';
-  if (/office|accountant|accounting|manager|analyst|assistant/i.test(title)) return 'work-office-modern';
-  return undefined;
+/**
+ * Careers by id + current title, first match wins. Order matters: "Teaching
+ * Assistant" is a teacher before it is an assistant, "Engineering Manager" an
+ * engineer before a manager, a bank's "VP of Retail Banking" a banker
+ * before a shop worker, and a fast-food "Assistant Manager" still works
+ * in a restaurant (the id is part of the haystack).
+ */
+const CAREER_ART: readonly (readonly [RegExp, WorkArtKey])[] = [
+  [/food|cook|chef|restaurant/i, 'businessRestaurant'],
+  [/doctor|nurse|medical|surgeon|veterinar|\bvet\b|therapist/i, 'destinationClinic'],
+  [/janitor|clean/i, 'workCleaning'],
+  [/bank|financ|accountant|accounting|analyst/i, 'businessBank'],
+  [/retail|cashier|sales/i, 'workRetail'],
+  [/teach|professor|tutor|research|scientist/i, 'destinationUniversity'],
+  [/driver|mechanic|truck/i, 'workVehicle'],
+  [/developer|engineer|programmer|technician|software/i, 'businessAi'],
+  [/artist|musician|design|writer|reporter|journalist|creative|celebrity|influencer/i, 'destinationStudio'],
+  [/trainer|athlete|fitness/i, 'destinationGym'],
+  [/farm/i, 'workGarden'],
+  [/office|manager|assistant/i, 'businessRealestate'],
+];
+
+/** Every career has a place: an office is the default workplace. */
+export const DEFAULT_CAREER_ART: WorkArtKey = 'businessRealestate';
+
+export function workArtwork(id: string | undefined, title: string, career: boolean): WorkArtKey | undefined {
+  if (!career) return id ? STREET_JOB_ART[id] : undefined;
+  const haystack = `${id ?? ''} ${title}`;
+  for (const [pattern, key] of CAREER_ART) {
+    if (pattern.test(haystack)) return key;
+  }
+  return DEFAULT_CAREER_ART;
+}
+
+/** Every key this module can return, for the registration test. */
+export function allWorkArtKeys(): WorkArtKey[] {
+  return Array.from(new Set<WorkArtKey>([
+    ...Object.values(STREET_JOB_ART),
+    ...CAREER_ART.map(([, key]) => key),
+    DEFAULT_CAREER_ART,
+  ]));
 }

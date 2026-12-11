@@ -10,6 +10,8 @@ import {
   ownedSceneByPrice,
   resolveHomeScene,
   type HomeSceneId,
+  rentalSceneId,
+  ownedSceneId,
 } from '@/lib/home/homeScene';
 import { RENTAL_TIERS, computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { RESIDENTIAL_CATALOG, COMMERCIAL_CATALOG } from '@/lib/realEstate/catalog';
@@ -231,5 +233,14 @@ describe('identity line', () => {
     const state = employed(createTestGameState());
     state.careers[0] = { ...state.careers[0], level: 999 };
     expect(homeIdentityLine(state)).toContain('Unemployed');
+  });
+});
+
+describe('Stage 6 shared scene lookups (Market reuses Home scenes)', () => {
+  it('rentalSceneId / ownedSceneId agree with resolveHomeScene', () => {
+    expect(rentalSceneId('rented-apartment')).toBe('home');
+    expect(rentalSceneId('no-such-tier')).toBe('room');
+    expect(ownedSceneId('penthouse')).toBe('housePenthouse');
+    expect(ownedSceneId('unknown-id', 50_000)).toBe(ownedSceneByPrice(50_000));
   });
 });

@@ -1,12 +1,11 @@
-import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { saveBeforeLeaving } from '@/utils/saveBeforeLeaving';
 import { Volume2, VolumeX , X, Vibrate,
   VibrateOff,
-  Save, HelpCircle, Calendar, Settings, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff, Bug, Trash2 } from 'lucide-react-native';
+  Save, HelpCircle, Calendar, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff, Bug, Trash2, Flag, ChevronLeft, BarChart3 } from 'lucide-react-native';
 import { actionColors, uiPalette, colors, withAlpha } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, Switch, Linking, Animated, Platform, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, ScrollView, Linking, Animated, Platform, StyleSheet } from 'react-native';
 import AlertHost from '@/components/ui/AlertHost';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +32,7 @@ import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { useGemStore, type GemStoreTab } from '@/contexts/GemStoreContext';
 import { logger } from '@/utils/logger';
 import { styles } from '@/components/SettingsModalStyles';
+import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { DISCORD_URL, PRIVACY_POLICY_URL, SUPPORT_EMAIL } from '@/lib/config/appConfig';
 import { reportAdMailUrl } from '@/lib/ads/reportAd';
 import { buildPrivacyRequest, privacyRequestMailUrl } from '@/utils/privacyRequest';
@@ -74,51 +74,39 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-// On-theme action row for the Settings list: the game's dark surface, a
-// NEUTRAL icon chip and a left-aligned label. The chips used to be tinted per
-// row (blue, green, purple, amber, indigo) - five satellite accents on a plain
-// list, which blueprint §13 retires (VIS-8). The icon shape already tells the
-// rows apart. `badge` is an optional small trailing chip (e.g. Discord's
-// "NEW · $5,000") - the row itself never gets a fill.
+/**
+ * One Settings row (immersive Stage 6, S2 S-1): an iOS grouped-list row, the
+ * neutral icon chip and the label; `secondary` is the one-line text under it
+ * (Discord's "Welcome bonus · $5,000" used to be a trailing pill). `id` names
+ * the row for the settings row inventory test.
+ */
 function SettingsActionButton({
-  icon: Icon,
+  id,
+  icon,
   label,
-  badge,
+  secondary,
   onPress,
   disabled = false,
   accessibilityLabel,
 }: {
+  id: string;
   icon: React.ComponentType<{ size?: number; color?: string }>;
   label: string;
-  badge?: string;
+  secondary?: string;
   onPress: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
   return (
-    <TouchableOpacity
-      style={[styles.actionButtonContainer, disabled ? styles.actionButtonDisabled : undefined]}
+    <GroupedRow
+      testID={`settings-row-${id}`}
+      icon={icon}
+      label={label}
+      secondary={secondary}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.85}
-      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
-    >
-      <View
-        style={styles.glassActionButton}
-      >
-        <View style={[styles.glassActionIconChip, localStyles.neutralIconChip]}>
-          <Icon size={scale(18)} color={colors.dark.textSecondary} />
-        </View>
-        <Text style={styles.glassActionLabel}>{label}</Text>
-        {badge ? (
-          <View style={localStyles.badge}>
-            <Text style={localStyles.badgeText} maxFontSizeMultiplier={1.3}>{badge}</Text>
-          </View>
-        ) : null}
-      </View>
-    </TouchableOpacity>
+    />
   );
 }
 
@@ -179,7 +167,10 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
     }
   };
 
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'settings' | 'lifeGoals'>('settings');
+  // Settings is one grouped list; Life Goals (the perks catalogue) is a row
+  // that pushes its panel in place, iOS-style. It used to be the second tab
+  // of a segmented control. Profile has a Life Goals row too.
+  const [page, setPage] = useState<'settings' | 'lifeGoals'>('settings');
   const [showBugReport, setShowBugReport] = useState(false);
   const [showLegacyOverview, setShowLegacyOverview] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -308,6 +299,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       id: 'soundEnabled',
       title: 'Sound Effects',
       description: 'Soft feedback for weeks, rewards and important actions. Respects silent mode.',
+      subtitle: 'Soft feedback. Respects silent mode.',
       icon: settings.soundEnabled ? Volume2 : VolumeX,
       type: 'toggle' as const,
       value: settings.soundEnabled !== false,
@@ -316,6 +308,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       id: 'hapticFeedback',
       title: t('settings.hapticFeedback'),
       description: t('settings.hapticFeedbackDescription'),
+      subtitle: t('settings.hapticFeedbackDescription'),
       icon: settings.hapticFeedback ? Vibrate : VibrateOff,
       type: 'toggle' as const,
       value: settings.hapticFeedback,
@@ -324,6 +317,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       id: 'autoSave',
       title: 'Save Indicator',
       description: 'Show the small auto-save indicator while playing (saving itself is always on)',
+      subtitle: 'Saving itself is always on.',
       icon: Save,
       type: 'toggle' as const,
       value: settings.autoSave,
@@ -332,6 +326,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       id: 'weeklySummaryEnabled',
       title: 'Week Summary',
       description: 'Show the weekly recap after each week. Turn off to skip it.',
+      subtitle: 'The recap after each week.',
       icon: Calendar,
       type: 'toggle' as const,
       value: settings.weeklySummaryEnabled,
@@ -342,6 +337,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       // States the exemption plainly: a player who turns this off and still
       // sees a "not enough money" toast should have been told it would stay.
       description: 'Show the small banners that confirm what you just did. Warnings and errors always show.',
+      subtitle: 'Warnings and errors always show.',
       icon: settings.notificationsEnabled ? Bell : BellOff,
       type: 'toggle' as const,
       value: settings.notificationsEnabled,
@@ -576,6 +572,235 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
 
   // Removed upcoming features tab
 
+  const devRow = DEV_TOOLS_ENABLED ? (
+    <SettingsActionButton
+      id="devTools"
+      icon={Code}
+      label="Game Dev Tools"
+      onPress={() => setShowDevTools(true)}
+      accessibilityLabel="Open Game Dev Tools"
+    />
+  ) : null;
+
+  // iOS Settings DNA (S2 S-1): grouped inset lists, quiet chrome, every row
+  // keeps the handler it had. Restart Game is the last row, alone, a red WORD
+  // with no panel; its confirm dialog does the warning.
+  const settingsList = (
+    <View style={styles.groups}>
+      <GroupedSection title="Preferences" testID="settings-group-preferences">
+        {settingItems.map(item => (
+          <GroupedRow
+            key={item.id}
+            testID={`settings-row-${item.id}`}
+            icon={item.icon}
+            iconTestID={`setting-toggle-chip-${item.id}`}
+            label={item.title}
+            secondary={item.subtitle}
+            toggle={{ value: !!item.value, onValueChange: (value) => handleToggle(item.id, value) }}
+            accessibilityLabel={item.title}
+            accessibilityHint={`${item.description} Currently ${item.value ? 'enabled' : 'disabled'}.`}
+          />
+        ))}
+      </GroupedSection>
+
+      <GroupedSection title="Game" testID="settings-group-game">
+        {/* What's New - player-facing update log. Opens a sheet NESTED
+            inside this Settings Modal (the DevToolsModal nesting). */}
+        <SettingsActionButton
+          id="whatsNew"
+          icon={Megaphone}
+          label="What's New"
+          onPress={openWhatsNew}
+          accessibilityLabel="See what's new in the latest update"
+        />
+        <SettingsActionButton
+          id="switchSlot"
+          icon={Save}
+          label={switchingSlot ? 'Saving progress...' : t('settings.switchSaveSlot')}
+          disabled={switchingSlot}
+          onPress={switchSaveSlot}
+        />
+        <SettingsActionButton
+          id="legacy"
+          icon={Users}
+          label="Legacy & Lineage"
+          onPress={() => setShowLegacyOverview(true)}
+        />
+        <SettingsActionButton
+          id="lifeGoals"
+          icon={Flag}
+          label="Life Goals"
+          onPress={() => setPage('lifeGoals')}
+          accessibilityLabel="Open Life Goals"
+        />
+      </GroupedSection>
+
+      {/* Cloud backup - renders nothing unless the `cloudSave` flag is on
+          (preview-first rollout). Its own card, beside the Game group. */}
+      <CloudBackupRow />
+
+      <GroupedSection title="Purchases" testID="settings-group-purchases">
+        {/* Gem Shop & Offers - dismiss Settings first, then open the store
+            (stacked-modal safety). */}
+        <SettingsActionButton
+          id="gemShop"
+          icon={Gem}
+          label="Gem Shop & Offers"
+          onPress={() => openStoreAfterClose('store')}
+          accessibilityLabel="Open the Gem Shop and offers"
+        />
+        {/* Remove Ads - hidden once the player already owns an ad-free
+            entitlement; it opens the same store. */}
+        {!adsRemoved && (
+          <SettingsActionButton
+            id="removeAds"
+            icon={Sparkles}
+            label="Remove Ads"
+            onPress={() => openStoreAfterClose('store')}
+            accessibilityLabel="Remove ads"
+          />
+        )}
+        <SettingsActionButton
+          id="restore"
+          icon={RefreshCw}
+          label={isRestoringPurchases ? 'Restoring...' : 'Restore Purchases'}
+          onPress={handleRestorePurchases}
+          disabled={isRestoringPurchases}
+        />
+        {/* Redeem an App Store offer code. Opens APPLE's redemption sheet -
+            the sanctioned path (guideline 3.1.1); the app never unlocks
+            content from a code itself. */}
+        <SettingsActionButton
+          id="redeem"
+          icon={Gift}
+          label="Redeem Code"
+          onPress={handleRedeemOfferCode}
+          accessibilityLabel={Platform.OS === 'ios' ? 'Redeem an App Store code' : 'Redeem a Google Play code'}
+        />
+      </GroupedSection>
+
+      <GroupedSection title="Community & support" testID="settings-group-support">
+        <SettingsActionButton
+          id="help"
+          icon={HelpCircle}
+          label="Help & FAQ"
+          onPress={() => setShowHelp(true)}
+          accessibilityLabel="Open help and frequently asked questions"
+        />
+        <SettingsActionButton
+          id="bug"
+          icon={Bug}
+          label={t('settings.reportBug')}
+          onPress={() => setShowBugReport(true)}
+        />
+        {/* Discord - the unclaimed reward is the row's secondary text. */}
+        <SettingsActionButton
+          id="discord"
+          icon={MessageCircle}
+          label="Join Our Discord"
+          secondary={discordRewardClaimed ? undefined : `Welcome bonus · ${formatMoney(discordReward)}`}
+          onPress={() => { void handleJoinDiscord(); }}
+          accessibilityLabel={discordRewardClaimed ? 'Join Our Discord' : `Join Our Discord, reward ${formatMoney(discordReward)}`}
+        />
+      </GroupedSection>
+
+      <GroupedSection title="Privacy" testID="settings-group-privacy">
+        {(isFeatureEnabled('firebaseAnalytics') || isFeatureEnabled('telemetry')) && (
+          <GroupedRow
+            testID="settings-row-usageAnalytics"
+            icon={BarChart3}
+            label="Usage analytics (optional)"
+            // The disclosure stays VISIBLE, word for word as before (Stage 6
+            // review S2): what is shared, with whom, and that it is optional.
+            secondary="Help improve DeepLife by sharing gameplay interactions and device identifiers with our analytics providers, including Google Firebase. Off by default; turn off anytime. This does not grant advertising permission."
+            secondaryLines={0}
+            toggle={{ value: usageAnalytics, disabled: changingAnalytics, onValueChange: (v) => { void handleUsageAnalytics(v); } }}
+            accessibilityLabel="Share optional usage analytics"
+            accessibilityHint="Shares app interactions and device identifiers for app improvement. Does not grant advertising permission."
+          />
+        )}
+        <SettingsActionButton
+          id="privacyPolicy"
+          icon={Shield}
+          label="Privacy Policy"
+          onPress={() => {
+            Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
+              gameAlert('Error', `Could not open privacy policy. Please visit ${PRIVACY_POLICY_URL} in your browser.`);
+            });
+          }}
+        />
+        {Platform.OS !== 'web' && isFeatureEnabled('adMob') && (
+          <SettingsActionButton
+            id="adPrivacy"
+            icon={Shield}
+            label={isOpeningAdPrivacy ? 'Opening privacy choices...' : 'Ad Privacy Choices'}
+            onPress={handleAdPrivacy}
+            disabled={isOpeningAdPrivacy}
+          />
+        )}
+        {/* App Review 2.5.18: an app that shows ads must let the player
+            report one. Opens an editable draft; nothing is sent. */}
+        {Platform.OS !== 'web' && isFeatureEnabled('adMob') && (
+          <SettingsActionButton
+            id="reportAd"
+            icon={MessageCircle}
+            label="Report an Ad"
+            onPress={() => {
+              Linking.openURL(reportAdMailUrl(Platform.OS)).catch(() => {
+                gameAlert('Email unavailable', `Email ${SUPPORT_EMAIL} and describe the ad: what it showed, where it appeared and roughly when.`);
+              });
+            }}
+          />
+        )}
+        <SettingsActionButton
+          id="dataDeletion"
+          icon={Trash2}
+          label={preparingPrivacy ? 'Preparing request...' : 'Request Personal Data Deletion'}
+          disabled={preparingPrivacy}
+          onPress={() => { void preparePrivacyRequest(); }}
+        />
+      </GroupedSection>
+
+      {privacyRequest !== null && (
+        <View style={styles.privacyRequest} testID="settings-privacy-request">
+          <Text style={[styles.settingDescription, styles.settingDescriptionDark]}>
+            Review these details before opening your email app. Nothing is sent automatically. You can select and copy this text if email is unavailable. Keep identifiers private.
+          </Text>
+          <Text selectable style={[styles.settingDescription, styles.settingDescriptionDark]}>{privacyRequest}</Text>
+          <GroupedSection>
+            <SettingsActionButton
+              id="openEmailDraft"
+              icon={MessageCircle}
+              label="Open Email Draft"
+              onPress={() => {
+                Linking.openURL(privacyRequestMailUrl(privacyRequest)).catch(() => {
+                  gameAlert('Email unavailable', `Copy the request text and email ${SUPPORT_EMAIL}. No request has been sent.`);
+                });
+              }}
+            />
+            <SettingsActionButton
+              id="hidePrivacyRequest"
+              icon={X}
+              label="Hide Request Details"
+              onPress={() => setPrivacyRequest(null)}
+            />
+          </GroupedSection>
+        </View>
+      )}
+
+      {/* Developer - dev/QA builds only; gated so the simulator graph is
+          stripped from production. */}
+      {devRow ? (
+        <GroupedSection title="Developer" testID="settings-group-developer">
+          {devRow}
+        </GroupedSection>
+      ) : null}
+
+      {/* Restart Game - last, alone in its group. */}
+      <DangerZone onModalClose={onClose} />
+    </View>
+  );
+
   return (
     <Modal
       visible={visible}
@@ -585,16 +810,28 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       onDismiss={flushPendingStore}
     >
       <View style={[styles.overlay, styles.overlayDark, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <View style={[styles.blurOverlay, { backgroundColor: 'rgba(0, 0, 0, 0.7)' }]}>
+        <View style={styles.sheetFrame}>
           <View style={styles.modal}>
-          {/* Enhanced Header with Glass */}
+          {/* Header: the page title and one close (a back chevron on the Life
+              Goals page). Quiet chrome: no icon disc, no fill. */}
           <View style={styles.glassHeader}>
             <View style={styles.headerContent}>
               <View style={styles.titleContainer}>
-                <View style={styles.glassTitleIcon}>
-                        <Settings size={24} color={uiPalette.white} />
-                </View>
-                <Text style={[styles.title,  styles.titleDark]}>{t('settings.title')}</Text>
+                {page === 'lifeGoals' ? (
+                  <TouchableOpacity
+                    onPress={() => setPage('settings')}
+                    style={styles.backButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to Settings"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    testID="settings-back"
+                  >
+                    <ChevronLeft size={scale(22)} color={colors.dark.textSecondary} />
+                  </TouchableOpacity>
+                ) : null}
+                <Text style={[styles.title, styles.titleDark]} accessibilityRole="header">
+                  {page === 'lifeGoals' ? 'Life Goals' : t('settings.title')}
+                </Text>
               </View>
               <TouchableOpacity onPress={onClose} style={styles.glassCloseButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <X size={20} color={uiPalette.white} />
@@ -602,243 +839,13 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
             </View>
           </View>
 
-          <ScrollView style={styles.content} pointerEvents={switchingSlot ? 'none' : 'auto'} showsVerticalScrollIndicator={true}>
-            <SegmentedControl
-              // 'General', not 'Settings': the modal's own title already says Settings (VIS-19).
-              segments={[{ key: 'settings', label: 'General' }, { key: 'lifeGoals', label: 'Life Goals' }]}
-              value={activeSettingsTab}
-              onChange={setActiveSettingsTab}
-              style={styles.tabContainer}
-            />
-
-            {activeSettingsTab === 'settings' ? (
-              <>
-                {/* Toggle rows share SettingsActionButton's surface and
-                    NEUTRAL icon chip (VIS2-8). They used to be grey gradient
-                    cards with a green gradient chip, one satellite accent per
-                    row; green now lives on the Switch track only, where it
-                    means "on". */}
-                {settingItems.map(item => (
-                  <View key={item.id} style={styles.actionButtonContainer}>
-                    <View style={styles.glassActionButton}>
-                      <View
-                        testID={`setting-toggle-chip-${item.id}`}
-                        style={[styles.glassActionIconChip, localStyles.neutralIconChip]}
-                      >
-                        <item.icon size={scale(18)} color={colors.dark.textSecondary} />
-                      </View>
-                      <View style={styles.settingTextContainer}>
-                        <Text style={[styles.settingTitle, styles.settingTitleDark]}>
-                          {item.title}
-                        </Text>
-                        <Text style={[styles.settingDescription, styles.settingDescriptionDark]}>
-                          {item.description}
-                        </Text>
-                      </View>
-                      <Switch
-                        value={item.value}
-                        onValueChange={(value) => handleToggle(item.id, value)}
-                        trackColor={{ false: uiPalette.lightSecondary, true: colors.palette.success }}
-                        thumbColor={item.value ? uiPalette.white : uiPalette.lightSurface}
-                        ios_backgroundColor={uiPalette.lightSecondary}
-                        accessibilityLabel={item.title}
-                        accessibilityHint={`Toggle ${item.title.toLowerCase()}. Currently ${item.value ? 'enabled' : 'disabled'}`}
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: item.value }}
-                      />
-                    </View>
-                  </View>
-                ))}
-
-                {/* Game Dev Tools - dev/QA only; gated so the simulator graph is stripped from production. */}
-                {DEV_TOOLS_ENABLED && (
-                  <SettingsActionButton
-                    icon={Code}
-                    label="Game Dev Tools"
-                    onPress={() => setShowDevTools(true)}
-                    accessibilityLabel="Open Game Dev Tools"
-                  />
-                )}
-
-                {/* What's New - player-facing update log. Opens a sheet NESTED
-                    inside this Settings Modal (the DevToolsModal nesting). */}
-                <SettingsActionButton
-                  icon={Megaphone}
-                  label="What's New"
-                  onPress={openWhatsNew}
-                  accessibilityLabel="See what's new in the latest update"
-                />
-
-                <SettingsActionButton
-                  icon={HelpCircle}
-                  label="Help & FAQ"
-                  onPress={() => setShowHelp(true)}
-                  accessibilityLabel="Open help and frequently asked questions"
-                />
-
-                {/* Support, not danger (VIS-19): it used to sit inside the red
-                    Danger Zone as a peer of Restart Game. */}
-                <SettingsActionButton
-                  icon={Bug}
-                  label={t('settings.reportBug')}
-                  onPress={() => setShowBugReport(true)}
-                />
-
-                {/* Enhanced Action Buttons */}
-                <SettingsActionButton
-                  icon={Users}
-                  label="Legacy & Lineage"
-                  onPress={() => setShowLegacyOverview(true)}
-                />
-
-                <SettingsActionButton
-                  icon={Save}
-                  label={switchingSlot ? 'Saving progress...' : t('settings.switchSaveSlot')}
-                  disabled={switchingSlot}
-                  onPress={switchSaveSlot}
-                />
-
-                {/* Discord - a plain list row like its neighbours (VIS-8). It
-                    was a violet gradient card with a pulsing halo; the reward
-                    now rides in a small trailing chip until it is claimed. */}
-                <SettingsActionButton
-                  icon={MessageCircle}
-                  label="Join Our Discord"
-                  badge={discordRewardClaimed ? undefined : `NEW · ${formatMoney(discordReward)}`}
-                  onPress={() => { void handleJoinDiscord(); }}
-                  accessibilityLabel={discordRewardClaimed ? 'Join Our Discord' : `Join Our Discord, reward ${formatMoney(discordReward)}`}
-                />
-
-                {/* Gem Shop & Offers - a first-class entry into the IAP store.
-                    Dismiss Settings first, then open the store from onDismiss
-                    (stacked-modal safety). */}
-                <SettingsActionButton
-                  icon={Gem}
-                  label="Gem Shop & Offers"
-                  onPress={() => openStoreAfterClose('store')}
-                  accessibilityLabel="Open the Gem Shop and offers"
-                />
-
-                {/* Redeem an App Store offer code. Opens APPLE's redemption
-                    sheet - the sanctioned path (guideline 3.1.1); the app never
-                    unlocks content from a code itself. */}
-                <SettingsActionButton
-                  icon={Gift}
-                  label="Redeem Code"
-                  onPress={handleRedeemOfferCode}
-                  accessibilityLabel={Platform.OS === 'ios' ? 'Redeem an App Store code' : 'Redeem a Google Play code'}
-                />
-
-                {/* Remove Ads - the genre is majority ad-monetized, so this
-                    deserves a first-class path. Hidden once the player already
-                    owns an ad-free entitlement. */}
-                {!adsRemoved && (
-                  <SettingsActionButton
-                    icon={Sparkles}
-                    label="Remove Ads"
-                    onPress={() => openStoreAfterClose('store')}
-                    accessibilityLabel="Remove ads"
-                  />
-                )}
-
-                {/* Restore Purchases */}
-                <SettingsActionButton
-                  icon={RefreshCw}
-                  label={isRestoringPurchases ? 'Restoring...' : 'Restore Purchases'}
-                  onPress={handleRestorePurchases}
-                  disabled={isRestoringPurchases}
-                />
-
-                {/* Privacy Policy & Terms */}
-                {(isFeatureEnabled('firebaseAnalytics') || isFeatureEnabled('telemetry')) && (
-                  <View style={[styles.settingItem, styles.settingItemGradient]}>
-                    <View style={styles.settingInfo}>
-                      <Text style={[styles.settingTitle, styles.settingTitleDark]}>Usage analytics (optional)</Text>
-                      <Text style={[styles.settingDescription, styles.settingDescriptionDark]}>
-                        Help improve DeepLife by sharing gameplay interactions and device identifiers with our analytics providers, including Google Firebase. Off by default; turn off anytime. This does not grant advertising permission.
-                      </Text>
-                    </View>
-                    <Switch
-                      value={usageAnalytics}
-                      disabled={changingAnalytics}
-                      onValueChange={handleUsageAnalytics}
-                      hitSlop={{ top: scale(8), bottom: scale(8), left: scale(8), right: scale(8) }}
-                      accessibilityLabel="Share optional usage analytics"
-                      accessibilityHint="Shares app interactions and device identifiers for app improvement. Does not grant advertising permission."
-                      accessibilityState={{ checked: usageAnalytics, disabled: changingAnalytics }}
-                    />
-                  </View>
-                )}
-                {Platform.OS !== 'web' && isFeatureEnabled('adMob') && (
-                  <SettingsActionButton
-                    icon={Shield}
-                    label={isOpeningAdPrivacy ? 'Opening privacy choices...' : 'Ad Privacy Choices'}
-                    onPress={handleAdPrivacy}
-                    disabled={isOpeningAdPrivacy}
-                  />
-                )}
-                {/* App Review 2.5.18: an app that shows ads must let the player
-                    report one. Opens an editable draft; nothing is sent. */}
-                {Platform.OS !== 'web' && isFeatureEnabled('adMob') && (
-                  <SettingsActionButton
-                    icon={MessageCircle}
-                    label="Report an Ad"
-                    onPress={() => {
-                      Linking.openURL(reportAdMailUrl(Platform.OS)).catch(() => {
-                        gameAlert('Email unavailable', `Email ${SUPPORT_EMAIL} and describe the ad: what it showed, where it appeared and roughly when.`);
-                      });
-                    }}
-                  />
-                )}
-                <SettingsActionButton
-                  icon={Shield}
-                  label="Privacy Policy"
-                  onPress={() => {
-                    Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
-                      gameAlert('Error', `Could not open privacy policy. Please visit ${PRIVACY_POLICY_URL} in your browser.`);
-                    });
-                  }}
-                />
-
-                {/* Cloud backup - renders nothing unless the `cloudSave` flag
-                    is on (preview-first rollout). */}
-                <CloudBackupRow />
-
-                <SettingsActionButton
-                  icon={Trash2}
-                  label={preparingPrivacy ? 'Preparing request...' : 'Request Personal Data Deletion'}
-                  disabled={preparingPrivacy}
-                  onPress={() => { void preparePrivacyRequest(); }}
-                />
-                {privacyRequest !== null && (
-                  <View>
-                    <Text style={[styles.settingDescription, styles.settingDescriptionDark]}>
-                      Review these details before opening your email app. Nothing is sent automatically. You can select and copy this text if email is unavailable. Keep identifiers private.
-                    </Text>
-                    <Text selectable style={[styles.settingDescription, styles.settingDescriptionDark]}>{privacyRequest}</Text>
-                    <SettingsActionButton
-                      icon={MessageCircle}
-                      label="Open Email Draft"
-                      onPress={() => {
-                        Linking.openURL(privacyRequestMailUrl(privacyRequest)).catch(() => {
-                          gameAlert('Email unavailable', `Copy the request text and email ${SUPPORT_EMAIL}. No request has been sent.`);
-                        });
-                      }}
-                    />
-                    <SettingsActionButton
-                      icon={X}
-                      label="Hide Request Details"
-                      onPress={() => setPrivacyRequest(null)}
-                    />
-                  </View>
-                )}
-
-                {/* Danger Zone - Restart Game only */}
-                <DangerZone onModalClose={onClose} />
-              </>
-            ) : activeSettingsTab === 'lifeGoals' ? (
-              <LifeGoalsPanel />
-            ) : null}
+          <ScrollView
+            style={styles.content}
+            contentContainerStyle={styles.contentInner}
+            pointerEvents={switchingSlot ? 'none' : 'auto'}
+            showsVerticalScrollIndicator={true}
+          >
+            {page === 'lifeGoals' ? <LifeGoalsPanel /> : settingsList}
           </ScrollView>
           </View>
         </View>

@@ -1,3 +1,15 @@
+# Immersive Stage 6: the tabs - 11 December 2026
+
+Owner: "Kör steg 6, men gör de mer rich och depth make it smart and clean". Branch `claude/immersive-stage-6`. Spec: `tasks/immersive/audit/S2.md` §1-§4, §10 #3 #4.
+
+- [x] Art: 24 studio-night entries registered (workplaces, clinic, wide plinth, possessions), budget test raised with reason; `rentalSceneId` / `ownedSceneId` exported for Market.
+- [x] S6A Work: workplace stage + pay hero, "Your next step" + "Switch careers", 88 pt rows, Hustle pips, Underworld crime header.
+- [x] S6B Life shell + Health: Family as third segment, clinic stage with monitor, vitals open, 64 pt grouped activity rows.
+- [x] S6C Family: portrait stage on the wide plinth, household mood hero, one family action.
+- [x] S6D Market: possessions shelf lit when owned, food list with satiety pips, housing ladder with Home's scenes, AcquireSheet on move.
+- [x] S6E Profile hall + achievements silhouettes + Settings grouped list.
+- [x] Full suite, gates, independent review, before/after shots, report, PR.
+
 # Immersive Stage 5: Home and the Next Week moment - 11 December 2026
 
 Owner: "Merga börja med steg 5". Branch `claude/immersive-stage-5`. Spec: `tasks/immersive/audit/S1.md` (H1-H4, N1-N6, top 5 #1/#2/#5), `audit/SYSTEM.md` 3.8.

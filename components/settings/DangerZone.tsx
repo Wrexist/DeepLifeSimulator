@@ -1,6 +1,11 @@
 import { uiPalette } from '@/lib/config/theme';
 /**
- * DangerZone - the Restart Game button and its confirmation modal.
+ * DangerZone - the Restart Game row and its confirmation modal.
+ *
+ * Stage 6 (S2 S-1): Apple's destructive pattern - the last row of Settings,
+ * alone in its group, the label a red WORD (`accent.dangerText`) with no fill,
+ * no panel and no gradient. The confirmation dialog below does the warning,
+ * and it is unchanged.
  * Extracted from SettingsModal to reduce its size. Report a Bug used to live
  * here too, styled as a peer of the destructive action; it is support, not
  * danger, so it moved to the Settings list beside Help & FAQ (VIS-19).
@@ -9,8 +14,8 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useState } from 'react';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
-import { Shield, RotateCcw, X } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
+import { X } from 'lucide-react-native';
+import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useGame } from '@/contexts/GameContext';
@@ -24,7 +29,6 @@ import { responsivePadding, responsiveFontSize, responsiveBorderRadius, responsi
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
-const LinearGradient = Gradient;
 
 interface Props {
   onModalClose: () => void;
@@ -134,45 +138,15 @@ export default function DangerZone({ onModalClose }: Props) {
 
   return (
     <>
-      <View style={styles.section}>
-        <View style={[styles.sectionBlur, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
-          <LinearGradient
-            colors={['rgba(127, 29, 29, 0.3)', 'rgba(95, 21, 21, 0.3)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.sectionGradient}
-          >
-            <View style={styles.header}>
-              <LinearGradient
-                colors={['#EF4444', '#DC2626']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.dangerIconContainer}
-              >
-                <Shield size={20} color={uiPalette.white} />
-              </LinearGradient>
-              <Text style={styles.dangerTitle}>{t('settings.dangerZone')}</Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.buttonContainer}
-              onPress={() => setShowRestartConfirm(true)}
-              accessibilityLabel={t('settings.restartGame')}
-              accessibilityRole="button"
-            >
-              <LinearGradient
-                colors={['#EF4444', '#DC2626']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.button}
-              >
-                <RotateCcw size={18} color={uiPalette.white} style={styles.buttonIcon} />
-                <Text style={styles.buttonText}>{t('settings.restartGame')}</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </LinearGradient>
-        </View>
-      </View>
+      <GroupedSection testID="settings-group-restart">
+        <GroupedRow
+          testID="settings-row-restart"
+          label={t('settings.restartGame')}
+          danger
+          onPress={() => setShowRestartConfirm(true)}
+          accessibilityLabel={t('settings.restartGame')}
+        />
+      </GroupedSection>
 
       {/* Restart Confirmation Modal */}
       <Modal
@@ -225,58 +199,6 @@ export default function DangerZone({ onModalClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: {
-    marginBottom: responsiveSpacing.lg,
-    borderRadius: responsiveBorderRadius.lg,
-    overflow: 'hidden',
-  },
-  sectionBlur: {
-    borderRadius: responsiveBorderRadius.lg,
-    overflow: 'hidden',
-  },
-  sectionGradient: {
-    padding: responsivePadding.large,
-    borderRadius: responsiveBorderRadius.lg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: responsiveSpacing.lg,
-    gap: responsiveSpacing.md,
-  },
-  dangerIconContainer: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dangerTitle: {
-    fontSize: fontScale(18),
-    fontWeight: '700',
-    color: '#FCA5A5',
-  },
-  buttonContainer: {
-    marginBottom: responsiveSpacing.sm,
-    borderRadius: responsiveBorderRadius.lg,
-    overflow: 'hidden',
-  },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: responsiveSpacing.md,
-    paddingHorizontal: responsiveSpacing.lg,
-    borderRadius: responsiveBorderRadius.lg,
-  },
-  buttonIcon: {
-    marginRight: responsiveSpacing.sm,
-  },
-  buttonText: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '600',
-    color: uiPalette.white,
-  },
   overlay: {
     flex: 1,
     justifyContent: 'center',

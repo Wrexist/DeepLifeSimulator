@@ -66,8 +66,18 @@ describe('state-driven hierarchy - Health', () => {
       ],
     }));
     before(json, 'Treat this first', 'Your Vitals');
-    before(json, `"${doctorName}"`, 'Your Vitals');
-    expect(count(json, `"${doctorName}"`)).toBe(1);
+    // Stage 6 (S2 L1): the ONE best treatment is the lead card's primary
+    // button, above the vitals, and it leaves the list - no cure renders twice.
+    before(json, 'health-issues-treatment', 'Your Vitals');
+    for (const id of ['doctor', 'hospital', 'experimental']) {
+      const name = (initialGameState.healthActivities ?? []).find((a) => a.id === id)?.name ?? id;
+      expect(count(json, `"${name}"`)).toBeLessThanOrEqual(1);
+    }
+    expect(json).toContain(doctorName);
+    // Reachable, not just named (review nit): the doctor is either the lead
+    // treatment button or its own row in the list - never neither.
+    const doctorIsLead = /"testID":"health-issues-treatment"[^}]*"accessibilityLabel":"Doctor Visit/.test(json);
+    expect(doctorIsLead || json.includes('"testID":"health-row-doctor"')).toBe(true);
     unmount();
   });
 
@@ -145,13 +155,16 @@ describe('state-driven hierarchy - Work', () => {
     unmount();
   });
 
-  it('unemployed: no hero, the board leads', () => {
+  it('unemployed: no Current Job, the next step leads', () => {
     const { json, unmount } = renderSeeded(<Work />, (s) => ({ ...s, currentJob: undefined }));
     expect(json).not.toContain('Current Job');
     // No 'Careers' heading either - the segment control already says it; the
     // board's fold is the first thing under the segments.
     expect(json).not.toContain('"Careers"');
-    expect(json).toContain('Standard Careers');
+    // Stage 6 (S2 §1): the list leads with "Your next step"; everything else
+    // is one "Switch careers (N)" disclosure.
+    expect(json).toContain('Your next step');
+    expect(json).toMatch(/Switch careers \(\d+\)/);
     unmount();
   });
 });

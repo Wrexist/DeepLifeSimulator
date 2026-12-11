@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, scale } from '@/utils/scaling';
-import { uiPalette , accent } from '@/lib/config/theme';
+import { uiPalette, accent, colors } from '@/lib/config/theme';
 /**
  * Health issues - every active problem and how to fix it, in one card ON the
  * Health screen.
@@ -14,10 +14,13 @@ import { uiPalette , accent } from '@/lib/config/theme';
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AlertTriangle } from 'lucide-react-native';
+import { AlertTriangle, Lock } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
+import { diseaseWeeksLine } from '@/lib/health/healthPresentation';
 
-import { tier1Title, vitalState } from '@/lib/config/hierarchy';
+import { tier1Title, tier4, vitalState } from '@/lib/config/hierarchy';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { cheapestRoomLine, weeksToRecover } from '@/lib/goals/vitalAlerts';
 
@@ -27,15 +30,31 @@ interface HealthIssue {
   title: string;
   fix: string;
   level: 'critical' | 'warning' | 'info';
+  /** "3 weeks left untreated" / "Clears in about 2 weeks". */
+  weeks?: string | null;
+}
+
+/** The ONE treatment the lead card offers (S2 L1). The handler is the activity's own. */
+export interface LeadTreatment {
+  /** The activity's name ("Hospital Stay"). */
+  name: string;
+  /** "$2,000" / "Free". */
+  priceLabel: string;
+  onPress: () => void;
+  /** Out of reach (money / energy): the button is disabled and the reason shown. */
+  disabled?: boolean;
+  lockReason?: string;
 }
 
 /**
  * `lead`: the card is the Health screen's dominant element (the player is
- * sick or critical), so it takes the tier-1 title and a firmer danger rim -
- * scale AND colour, so the promotion reads as decided. In its normal place
- * under the vitals it stays tier 2.
+ * sick or critical). Stage 6 (S2 L1): it is then the screen's tier-1
+ * `DepthCard e2 state="danger"` above everything, naming each illness with the
+ * weeks left, and carrying the best treatment as the screen's one primary
+ * Button (the activity's own handler, passed in by the screen). In its normal
+ * place under the stage it stays tier 2.
  */
-export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
+export default function HealthIssuesCard({ lead = false, treatment }: { lead?: boolean; treatment?: LeadTreatment | null }) {
   const diseases = useGameSelector((s) => s.diseases);
   const stats = useGameSelector((s) => s.stats, shallowEqual);
   const restUsed = useGameSelector((s) => s.settings?.quickActionWeeks?.rest === s.weeksLived);
@@ -67,7 +86,7 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
           : (d.treatmentRequired || hasDeathCountdown)
             ? 'A doctor may cure it; a hospital cures non-critical, curable illnesses.'
             : 'This can pass naturally, or you can seek treatment below.';
-      issues.push({ id: `disease-${d.id}-${i}`, title: `${d.name} · ${sevLabel}`, fix, level });
+      issues.push({ id: `disease-${d.id}-${i}`, title: `${d.name} · ${sevLabel}`, fix, level, weeks: diseaseWeeksLine(d) });
     });
 
     // Bands from the one vital-state ladder (lib/config/hierarchy.ts). The
@@ -128,28 +147,65 @@ export default function HealthIssuesCard({ lead = false }: { lead?: boolean }) {
 
   if (healthIssues.length === 0) return null;
 
+  const rows = healthIssues.map(issue => {
+    // State colours only (danger / warning) - never a stat's identity hue,
+    // which used to make a low-happiness row amber for two reasons at once.
+    const color = issue.level === 'critical' ? accent.danger : accent.warning;
+    return (
+      <View key={issue.id} style={styles.row}>
+        <View style={[styles.dot, { backgroundColor: color }]} />
+        <View style={styles.rowText}>
+          <Text style={styles.issueTitle}>{issue.title}</Text>
+          {issue.weeks ? (
+            <Text style={styles.issueWeeks} testID={`health-issue-weeks-${issue.id}`}>{issue.weeks}</Text>
+          ) : null}
+          <Text style={styles.issueFix}>{issue.fix}</Text>
+        </View>
+      </View>
+    );
+  });
+
+  if (lead) {
+    return (
+      <DepthCard level="e2" state="danger" testID="health-issues-lead" style={styles.leadCard}>
+        <View style={styles.header}>
+          <AlertTriangle size={scale(22)} color={accent.danger} />
+          <Text style={[styles.title, styles.titleLead]} maxFontSizeMultiplier={1.3}>
+            {`Treat this first (${healthIssues.length})`}
+          </Text>
+        </View>
+        {rows}
+        {treatment ? (
+          <View style={styles.treatment}>
+            <Button
+              testID="health-issues-treatment"
+              label={`${treatment.name} · ${treatment.priceLabel}`}
+              onPress={treatment.onPress}
+              disabled={treatment.disabled}
+              fullWidth
+              accessibilityLabel={`${treatment.name}, ${treatment.priceLabel}`}
+            />
+            {treatment.disabled && treatment.lockReason ? (
+              <View style={styles.lockRow}>
+                <Lock size={scale(12)} color={colors.dark.textSecondary} accessible={false} />
+                <Text style={styles.lockText}>{treatment.lockReason}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </DepthCard>
+    );
+  }
+
   return (
-    <View style={[styles.card, lead && styles.cardLead]}>
+    <View style={styles.card}>
       <View style={styles.header}>
-        <AlertTriangle size={scale(lead ? 22 : 18)} color="#EF4444" />
-        <Text style={[styles.title, lead && styles.titleLead]} maxFontSizeMultiplier={1.3}>
-          {lead ? `Treat this first (${healthIssues.length})` : `Health Issues (${healthIssues.length})`}
+        <AlertTriangle size={scale(18)} color={accent.danger} />
+        <Text style={styles.title} maxFontSizeMultiplier={1.3}>
+          {`Health Issues (${healthIssues.length})`}
         </Text>
       </View>
-      {healthIssues.map(issue => {
-        // State colours only (danger / warning) - never a stat's identity hue,
-        // which used to make a low-happiness row amber for two reasons at once.
-        const color = issue.level === 'critical' ? accent.danger : accent.warning;
-        return (
-          <View key={issue.id} style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: color }]} />
-            <View style={styles.rowText}>
-              <Text style={styles.issueTitle}>{issue.title}</Text>
-              <Text style={styles.issueFix}>{issue.fix}</Text>
-            </View>
-          </View>
-        );
-      })}
+      {rows}
     </View>
   );
 }
@@ -178,8 +234,26 @@ const styles = StyleSheet.create({
   titleLead: {
     ...tier1Title,
   },
-  cardLead: {
-    borderColor: 'rgba(239, 68, 68, 0.6)',
+  leadCard: {
+    marginBottom: layoutSpace.compact,
+  },
+  treatment: {
+    gap: layoutSpace.xs,
+    marginTop: layoutSpace.xs,
+  },
+  lockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: layoutSpace.xs,
+  },
+  lockText: {
+    ...tier4,
+    color: colors.dark.textSecondary,
+  },
+  issueWeeks: {
+    ...tier4,
+    color: colors.dark.text,
+    marginTop: layoutSpace.xs,
   },
   row: {
     flexDirection: 'row',

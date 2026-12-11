@@ -20,6 +20,9 @@ const poor = (s: GameState): GameState => ({ ...s, stats: { ...s.stats, money: 0
 it('keeps owned-device guidance and explains the cash shortfall', () => {
   const mutate = (s: GameState): GameState => ({ ...poor(s), items: s.items.map(i => ({ ...i, owned: i.id === 'smartphone' })) });
   const view = renderWithProviders(<Seed mutate={mutate}><MarketScreenContent embedded /></Seed>);
+  // Stage 6: the unlock line lives in the item's sheet, opened from its tile.
+  const tile = view.renderer.root.findAll(n => n.props.testID === 'market-item-smartphone' && typeof n.props.onPress === 'function')[0];
+  act(() => tile.props.onPress());
   const json = JSON.stringify(view.renderer.toJSON());
   expect(json).toContain('Unlocks Mobile Apps');
   expect(json).toContain('more needed');
@@ -31,6 +34,9 @@ it.each(['gym_membership', 'passport'])('confirms selling access equipment %s an
   const mutate = (s: GameState): GameState => ({ ...poor(s), items: s.items.map(i => ({ ...i, owned: i.id === id })) });
   const view = renderWithProviders(<Seed mutate={mutate}><MarketScreenContent embedded /></Seed>);
   const item = getState().items.find(i => i.id === id)!;
+  // Stage 6: Sell lives in the item's sheet, opened from its shelf tile.
+  const tile = view.renderer.root.findAll(n => n.props.testID === `market-item-${id}` && typeof n.props.onPress === 'function')[0];
+  act(() => tile.props.onPress());
   const button = () => view.renderer.root.findAll(n => n.props.accessibilityLabel === `Sell ${item.name}` && typeof n.props.onPress === 'function')[0];
   act(() => button().props.onPress());
   let dialog = view.renderer.root.findByType(ConfirmDialog);

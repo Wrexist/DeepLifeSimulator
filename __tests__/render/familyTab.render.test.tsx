@@ -43,10 +43,12 @@ describe('the Family header clears the status bar', () => {
     expect(FAMILY_TAB).toMatch(/paddingBottom:\s*insets\.bottom/);
   });
 
-  it('the host modal claims the full window on Android too', () => {
-    // Without `statusBarTranslucent` Android insets the modal itself and the
-    // inset above would apply a second time.
-    expect(LIFE_SCREEN).toMatch(/presentationStyle="fullScreen"[\s\S]{0,80}statusBarTranslucent/);
+  it('the Life tab hosts Family inline as a segment, not in a full-screen modal', () => {
+    // Stage 6 (S2 L0): Family is the Life tab's third segment and renders
+    // embedded (the shell owns the header and the top inset), so there is no
+    // modal left to double-pad on Android.
+    expect(LIFE_SCREEN).not.toMatch(/presentationStyle="fullScreen"/);
+    expect(LIFE_SCREEN).toMatch(/<FamilyTab embedded \/>/);
   });
 });
 
@@ -62,9 +64,11 @@ describe('render - FamilyTab', () => {
 
     expect(json).toContain('No partner yet');
     // The requirement ladder — the old empty state named none of these, so the
-    // only way to learn them was to fail an action.
-    expect(json).toContain('60% to move in together');
-    expect(json).toContain('70% and living together to start a family');
+    // only way to learn them was to fail an action. Stage 6 draws it as one
+    // 3-step progress line instead of three bullets.
+    expect(json).toContain('Move in · 60% bond');
+    expect(json).toContain('Propose · 60% + a ring');
+    expect(json).toContain('Baby · 70% + living together');
     unmount();
   });
 
@@ -97,8 +101,11 @@ describe('render - FamilyTab', () => {
     // no writer anywhere in the repo. It is a mood readout, and it says so now.
     const { json, unmount } = renderWithProviders(<FamilyTab onClose={() => {}} />);
 
-    expect(json).toContain('Household Mood');
+    // A partnerless, childless life has no household to measure (the mood
+    // hero, "HOUSEHOLD MOOD", is asserted with a family in
+    // __tests__/family/familyPortrait.render.test.tsx).
     expect(json).not.toContain('Family Happiness');
+    expect(json).toContain('Just you, for now');
     unmount();
   });
 });

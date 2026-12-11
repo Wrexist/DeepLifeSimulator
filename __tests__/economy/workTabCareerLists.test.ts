@@ -58,7 +58,11 @@ describe('the advanced id set is derived, not transcribed', () => {
     // The specific literal that caused this. Its absence is the fix; a
     // re-transcribed list under any name would drift the same way.
     expect(workTabSource).not.toMatch(/\['politician',\s*'celebrity',\s*'athlete'\]/);
-    expect(workTabSource).toMatch(/isAdvancedCareer/);
+    // Stage 6: the list is planned by `nextStepCareers`, which owns the split.
+    const planSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'work', 'nextStep.ts'), 'utf8');
+    expect(workTabSource).toMatch(/nextStepCareers\(gameState\)/);
+    expect(planSource).not.toMatch(/\['politician',\s*'celebrity',\s*'athlete'\]/);
+    expect(planSource).toMatch(/isAdvancedCareer\(career\.id\)/);
   });
 
   it('grows on its own when a career is added to the catalog', () => {
@@ -127,6 +131,7 @@ describe('the Current Job hero quotes the paycheck', () => {
     // withheld it in the same breath.
     expect(workTabSource).toMatch(/const currentJobSalary = paidWeeklyCareerSalary\(gameState\)\.total;/);
     expect(workTabSource).not.toMatch(/const currentJobSalary = currentJobLevel\?\.salary/);
-    expect(workTabSource).toMatch(/\{formatMoney\(currentJobSalary\)\}\/wk/);
+    // Stage 6: the paid figure is the workplace stage's NumberHero.
+    expect(workTabSource).toMatch(/weeklyPay=\{currentJobSalary\}/);
   });
 });

@@ -1,83 +1,66 @@
-import { uiPalette } from '@/lib/config/theme';
-import { achievementArtwork } from '@/lib/config/achievementArtwork';
 /**
- * AchievementsProgress Component
- * 
- * Enhanced achievements display with category filters, rarity indicators,
- * and secret achievement hints
+ * AchievementsProgress - the trophy cabinet (immersive Stage 6, S2 P2).
+ *
+ * A 3-column grid of ~104 pt tiles (`TrophyTile`, DepthCard e1). An EARNED
+ * achievement shows its illustration in full colour over a quiet glow in its
+ * rarity hue; a LOCKED one shows the SAME image as a silhouette (RN Image
+ * `tintColor`), so the art is the reward again instead of being given away.
+ * A secret nobody has started reads "???". Tap -> `TrophySheet`: the art as a
+ * hero, the description, the progress as a number ("62 / 100"), the reward and
+ * the claim button, wired to the same `claimProgressAchievement` handler.
+ *
+ * Unchanged on purpose: the claimed / ready / in-progress counts, the sort
+ * (completed first, the early-game beginner bias, then the chosen order), the
+ * category routing and the secret filter. Filters are one neutral chip style;
+ * the word carries the meaning.
  */
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { View,
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  View,
   Text,
   StyleSheet,
-  Image,
   TouchableOpacity,
   ScrollView,
-  FlatList } from 'react-native';
+  FlatList,
+  useWindowDimensions,
+} from 'react-native';
 import type { ListRenderItem } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useGameActions } from '@/contexts/GameContext';
-import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
-import {
-  Trophy,
-  Gem,
-  Sparkles,
-  Filter,
-  Star,
-  Lock,
-  Eye,
-  EyeOff,
-  Briefcase,
-  Heart,
-  DollarSign,
-  Plane,
-  Users,
-  Crown,
-  Medal,
-  Activity,
-  Skull,
-} from 'lucide-react-native';
+import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { Trophy, Filter, Eye, EyeOff } from 'lucide-react-native';
 import { useAchievements } from '@/hooks/useAchievements';
 import type { GroupedAchievement } from '@/hooks/useAchievements';
-import type { GameState } from '@/contexts/game/types';
-import usePressableScale from '@/hooks/usePressableScale';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
-import {
-  responsiveSpacing,
-  responsiveBorderRadius,
-  scale,
-  fontScale,
-} from '@/utils/scaling';
-const LinearGradient = Gradient;
+import { accent, colors, elevation, radius } from '@/lib/config/theme';
+import { kicker, rhythm, tier1Title, tier3, tier4 } from '@/lib/config/hierarchy';
+import { achievementRarity, type AchievementRarity } from '@/lib/profile/profileHall';
+import { responsiveSpacing, scale } from '@/utils/scaling';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
+import { TrophySheet, TrophyTile, type TrophyAchievement } from '@/components/profile/AchievementTrophy';
 
 type AchievementCategory = 'all' | 'career' | 'wealth' | 'social' | 'travel' | 'family' | 'health' | 'crime' | 'special';
-type RarityType = 'common' | 'rare' | 'epic' | 'legendary';
 
 interface CategoryInfo {
   id: AchievementCategory;
   label: string;
-  icon: any;
-  color: string;
 }
 
+/** One neutral chip per category: the word carries the meaning, not a hue. */
 const CATEGORIES: CategoryInfo[] = [
-  { id: 'all', label: 'All', icon: Trophy, color: '#6366F1' },
-  { id: 'career', label: 'Career', icon: Briefcase, color: '#3B82F6' },
-  { id: 'wealth', label: 'Wealth', icon: DollarSign, color: '#10B981' },
-  { id: 'social', label: 'Social', icon: Users, color: '#EC4899' },
-  { id: 'travel', label: 'Travel', icon: Plane, color: '#8B5CF6' },
-  { id: 'family', label: 'Family', icon: Heart, color: '#F59E0B' },
-  { id: 'health', label: 'Health', icon: Activity, color: '#14B8A6' },
-  { id: 'crime', label: 'Crime', icon: Skull, color: '#F97316' },
-  { id: 'special', label: 'Special', icon: Star, color: '#EF4444' },
+  { id: 'all', label: 'All' },
+  { id: 'career', label: 'Career' },
+  { id: 'wealth', label: 'Wealth' },
+  { id: 'social', label: 'Social' },
+  { id: 'travel', label: 'Travel' },
+  { id: 'family', label: 'Family' },
+  { id: 'health', label: 'Health' },
+  { id: 'crime', label: 'Crime' },
+  { id: 'special', label: 'Special' },
 ];
 
-const RARITY_CONFIG: Record<RarityType, { label: string; color: string; bgColor: string }> = {
-  common: { label: 'Common', color: uiPalette.lightMuted, bgColor: 'rgba(107, 114, 128, 0.15)' },
-  rare: { label: 'Rare', color: '#3B82F6', bgColor: 'rgba(59, 130, 246, 0.15)' },
-  epic: { label: 'Epic', color: '#8B5CF6', bgColor: 'rgba(139, 92, 246, 0.15)' },
-  legendary: { label: 'Legendary', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)' },
-};
+const CATEGORY_LABEL: Record<AchievementCategory, string> = Object.fromEntries(
+  CATEGORIES.map((c) => [c.id, c.id === 'all' ? 'Milestone' : c.label]),
+) as Record<AchievementCategory, string>;
 
 // Helper to determine achievement category from title/description and group
 function getCategoryFromAchievement(title: string, description: string, group?: string): AchievementCategory {
@@ -124,225 +107,18 @@ function getCategoryFromAchievement(title: string, description: string, group?: 
   return 'all';
 }
 
-// Helper to determine rarity from achievement
-function getRarityFromAchievement(goldReward: number, stackIndex: number, stackSize: number): RarityType {
-  if (goldReward >= 500 || stackIndex >= 4) return 'legendary';
-  if (goldReward >= 200 || stackIndex >= 3) return 'epic';
-  if (goldReward >= 100 || stackIndex >= 2) return 'rare';
-  return 'common';
-}
-
-interface ClaimRewardButtonProps {
-  onPress: () => void;
-  disabled?: boolean;
-}
-
-// Extracted so the shared press hook can live here: this button renders inside
-// the achievements .map() below, where calling usePressableScale() inline would
-// break the Rules of Hooks. Mirrors the repo's canonical press recipe (see
-// TopStatsBar's RightSide) - wrap the TouchableOpacity in the hook's
-// AnimatedView + animatedStyle and forward onPressIn/onPressOut.
-function ClaimRewardButton({ onPress, disabled }: ClaimRewardButtonProps) {
-  const { AnimatedView, animatedStyle, onPressIn, onPressOut } = usePressableScale({ scale: 0.96 });
-  return (
-    <AnimatedView style={animatedStyle}>
-      <TouchableOpacity
-        onPress={onPress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !!disabled }}
-        style={styles.claimButton}
-      >
-        <Sparkles size={16} color={uiPalette.navy} style={styles.claimIcon} />
-        <Text style={styles.claimText}>Claim reward</Text>
-      </TouchableOpacity>
-    </AnimatedView>
-  );
-}
-
-type AchievementUnlock = NonNullable<GameState['achievementUnlocks']>[string];
-
-type DisplayAchievement = GroupedAchievement & {
+type DisplayAchievement = GroupedAchievement & TrophyAchievement & {
   category: AchievementCategory;
-  rarity: RarityType;
+  rarity: AchievementRarity;
   isSecret: boolean;
 };
 
-const getRarityIcon = (rarity: RarityType) => {
-  switch (rarity) {
-    case 'legendary':
-      return Crown;
-    case 'epic':
-      return Star;
-    case 'rare':
-      return Medal;
-    default:
-      return Trophy;
-  }
-};
-
-interface AchievementCardProps {
-  a: DisplayAchievement;
-  darkMode: boolean;
-  unlock: AchievementUnlock | undefined;
-  onClaim: ((id: string, gold: number) => void) | undefined;
-}
-
-// PERF-1: one card, memoized on what it actually shows. `useAchievements`
-// rebuilds every achievement object on each state commit (it subscribes to the
-// whole state, by design), so an identity compare would never skip; this
-// compares the displayed fields, and a claim re-renders only the claimed card.
-function AchievementCardImpl({ a, darkMode, unlock, onClaim }: AchievementCardProps) {
-  // Calculate display progress (capped at 1.0 for visual bar)
-  const displayProgress = Math.min(1, a.progress);
-  // Use raw progress for claim detection (allows > 1.0)
-  // Add small epsilon (0.0001) to handle floating point precision issues
-  const canClaim = a.progress >= 0.9999 && !a.claimed;
-  const categoryInfo = CATEGORIES.find(category => category.id === a.category) ?? CATEGORIES[0];
-  const rarityConfig = RARITY_CONFIG[a.rarity];
-  const individualArt = achievementArtwork[a.id];
-  const artwork = individualArt || a.icon;
-  const RarityIcon = getRarityIcon(a.rarity);
-
-  // Determine if achievement is completed (claimed or progress >= 1)
-  const isCompleted = a.claimed || a.progress >= 1;
-
-  return (
-    <View
-      style={[
-        styles.card,
-        darkMode && styles.cardDark,
-        isCompleted && styles.cardCompleted
-      ]}
-    >
-      <View style={styles.cardHeader}>
-        {artwork ? (
-          <Image
-            source={artwork}
-            style={[styles.achievementIcon, !!individualArt && styles.individualArtwork]}
-            resizeMode="contain"
-            accessible={false}
-          />
-        ) : (
-          <View style={styles.categoryIconContainer}>
-            <Trophy size={scale(24)} color={rarityConfig.color} />
-          </View>
-        )}
-        <View style={styles.cardTitleContainer}>
-          <Text style={styles.cardEyebrow}>{canClaim ? 'Ready to claim' : categoryInfo.label === 'All' ? 'Milestone' : categoryInfo.label}</Text>
-          <Text style={[styles.cardTitle, darkMode && styles.cardTitleDark]}>
-            {a.isSecret && a.progress === 0 ? '???' : a.title}
-          </Text>
-          {a.isSecret && (
-            <View style={styles.secretBadge}>
-              <Lock size={scale(10)} color={uiPalette.muted} />
-              <Text style={styles.secretBadgeText}>Secret</Text>
-            </View>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.metadata}>
-        <View style={styles.rarityBadge}>
-          <RarityIcon size={scale(12)} color={rarityConfig.color} />
-          <Text style={styles.rarityText}>{rarityConfig.label}</Text>
-        </View>
-        {a.stackSize > 1 && <Text style={styles.stackText}>{`Tier ${a.stackIndex + 1} of ${a.stackSize}`}</Text>}
-        {a.goldReward > 0 && (
-          <View style={styles.reward}>
-            <Gem size={scale(14)} color="#A5B4FC" />
-            <Text style={styles.rewardText}>{a.goldReward} gems</Text>
-          </View>
-        )}
-      </View>
-
-      <Text style={[styles.cardDesc, darkMode && styles.cardDescDark]}>
-        {a.isSecret && a.progress === 0 ? 'Complete hidden requirements to unlock this secret achievement!' : a.description}
-      </Text>
-
-      {a.nextTitle && (
-        <Text style={[styles.nextText, darkMode && styles.cardDescDark]}>
-          Next: {a.nextTitle}
-        </Text>
-      )}
-
-      {a.claimed ? (
-        <View style={styles.progressContainer}>
-          <View style={styles.claimedBadge}>
-            <Sparkles size={14} color="#10B981" />
-            <Text style={styles.claimedText}>Claimed</Text>
-          </View>
-          {/* Narrative context: when was this achievement unlocked? */}
-          {unlock && (
-            <Text style={[styles.narrativeText, darkMode && styles.narrativeTextDark]}>
-              Unlocked at age {unlock.age} ({unlock.year})
-              {unlock.money > 0
-                ? ` with $${unlock.money.toLocaleString('en-US')}`
-                : ''}
-            </Text>
-          )}
-        </View>
-      ) : canClaim ? (
-        <ClaimRewardButton
-          onPress={() => {
-            try {
-              if (onClaim) {
-                onClaim(a.id, a.goldReward);
-              }
-            } catch {
-              // Achievement claim failed silently
-            }
-          }}
-        />
-      ) : (
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar} accessibilityRole="progressbar" accessibilityLabel={`${a.title} progress`} accessibilityValue={{ min: 0, max: 100, now: Math.round(displayProgress * 100) }}>
-            <View style={[styles.progressFill, { width: `${displayProgress * 100}%` }]}>
-              <LinearGradient
-                colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-            </View>
-          </View>
-          <Text style={[styles.progressPercent, darkMode && styles.progressPercentDark]}>
-            {Math.min(100, Math.round(a.progress * 100))}%
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function sameCard(prev: AchievementCardProps, next: AchievementCardProps): boolean {
-  const p = prev.a;
-  const n = next.a;
-  return (
-    prev.darkMode === next.darkMode &&
-    prev.unlock === next.unlock &&
-    prev.onClaim === next.onClaim &&
-    p.id === n.id &&
-    p.progress === n.progress &&
-    p.claimed === n.claimed &&
-    p.title === n.title &&
-    p.description === n.description &&
-    p.nextTitle === n.nextTitle &&
-    p.stackIndex === n.stackIndex &&
-    p.stackSize === n.stackSize &&
-    p.goldReward === n.goldReward &&
-    p.icon === n.icon &&
-    p.category === n.category &&
-    p.rarity === n.rarity &&
-    p.isSecret === n.isSecret
-  );
-}
-
-export const AchievementCard = memo(AchievementCardImpl, sameCard);
-
 const keyOfAchievement = (a: DisplayAchievement) => a.id;
+
+/** The grid: three tiles a row inside the 680 pt reading column. */
+const COLUMNS = 3;
+const MAX_WIDTH = 680;
+const GRID_GAP = responsiveSpacing.sm;
 
 interface AchievementsProgressProps {
   /** Extra bottom padding inside the scrolling list (safe-area inset etc.). */
@@ -352,27 +128,32 @@ interface AchievementsProgressProps {
 export default function AchievementsProgress({ contentPaddingBottom = 0 }: AchievementsProgressProps = {}) {
   const { claimProgressAchievement } = useGameActions();
   // R-perf: subscribe only to the slices this card reads (was the whole monolith
-  // via useGame(), which re-rendered it on every tick). darkMode/achievementUnlocks/
+  // via useGame(), which re-rendered it on every tick). achievementUnlocks /
   // weeksLived change rarely, so it now stays put during routine stat decay ticks.
-  const settings = useGameSelector((s) => s?.settings, shallowEqual);
   const weeksLived = useGameSelector((s) => s?.weeksLived);
   const lifeStartWeek = useGameSelector((s) => s?.lifeStartWeek);
   const achievementUnlocks = useGameSelector((s) => s?.achievementUnlocks);
-  const darkMode = settings?.darkMode;
   const { achievements } = useAchievements();
   const [sort, setSort] = useState<'progress' | 'title' | 'rarity'>('progress');
   const [selectedCategory, setSelectedCategory] = useState<AchievementCategory>('all');
   const [showSecret, setShowSecret] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  // The tile whose sheet is open (by id, so a filter change cannot swap it).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const { width: screenWidth } = useWindowDimensions();
 
   // Add category and rarity to achievements
   const categorizedAchievements = useMemo((): DisplayAchievement[] => {
-    return achievements.map(a => ({
+    return achievements.map(a => {
+      const category = getCategoryFromAchievement(a.title, a.description || '', a.group);
+      return {
       ...a,
-      category: getCategoryFromAchievement(a.title, a.description || '', a.group),
-      rarity: getRarityFromAchievement(a.goldReward, a.stackIndex, a.stackSize),
+      category,
+      categoryLabel: CATEGORY_LABEL[category],
+      rarity: achievementRarity(a.goldReward, a.stackIndex),
       isSecret: a.title.toLowerCase().includes('secret') || a.group === 'secret' || ('hidden' in a && (a as { hidden?: boolean }).hidden === true),
-    }));
+      };
+    });
   }, [achievements]);
 
   // Filter achievements
@@ -475,16 +256,20 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
     };
   }, [categorizedAchievements]);
 
+  const gridWidth = Math.min(screenWidth, MAX_WIDTH) - responsiveSpacing.md * 2;
+  const tileWidth = Math.floor((gridWidth - GRID_GAP * (COLUMNS - 1)) / COLUMNS);
+
+  const openTile = useCallback((id: string) => setOpenId(id), []);
+  const closeTile = useCallback(() => setOpenId(null), []);
+  const opened = openId ? categorizedAchievements.find((a) => a.id === openId) ?? null : null;
+
   const renderItem = useCallback<ListRenderItem<DisplayAchievement>>(
     ({ item }) => (
-      <AchievementCard
-        a={item}
-        darkMode={!!darkMode}
-        unlock={achievementUnlocks?.[item.id]}
-        onClaim={claimProgressAchievement}
-      />
+      <View style={{ width: tileWidth }}>
+        <TrophyTile a={item} onOpen={openTile} />
+      </View>
     ),
-    [darkMode, achievementUnlocks, claimProgressAchievement]
+    [tileWidth, openTile]
   );
 
   const listHeader = (
@@ -506,16 +291,10 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
           accessibilityState={{ expanded: showFilters }}
           aria-expanded={showFilters}
           onPress={() => setShowFilters(!showFilters)}
-          style={[styles.filterToggle, showFilters && styles.filterToggleActive]}
+          style={[styles.chip, showFilters && styles.chipOn]}
         >
-          <Filter size={scale(16)} color={showFilters ? uiPalette.white : (darkMode ? uiPalette.muted : uiPalette.lightMuted)} />
-          <Text style={[
-            styles.filterToggleText,
-            darkMode && styles.controlTextDark,
-            showFilters && styles.filterToggleTextActive,
-          ]}>
-            Filters
-          </Text>
+          <Filter size={scale(14)} color={showFilters ? colors.dark.text : colors.dark.textSecondary} />
+          <Text style={[styles.chipText, showFilters && styles.chipTextOn]}>Filters</Text>
         </TouchableOpacity>
 
         <View style={styles.sortControls} accessibilityRole="radiogroup" accessibilityLabel="Sort achievements">
@@ -527,13 +306,9 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
               accessibilityState={{ checked: sort === s }}
               aria-checked={sort === s}
               onPress={() => setSort(s)}
-              style={[styles.sortButton, sort === s && styles.sortButtonActive]}
+              style={[styles.sortButton, sort === s && styles.chipOn]}
             >
-              <Text style={[
-                styles.sortButtonText,
-                darkMode && styles.controlTextDark,
-                sort === s && styles.sortButtonTextActive,
-              ]}>
+              <Text style={[styles.chipText, sort === s && styles.chipTextOn]}>
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </Text>
             </TouchableOpacity>
@@ -546,7 +321,6 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
         <View style={styles.filtersContainer}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
             {CATEGORIES.map(category => {
-              const CategoryIcon = category.icon;
               const isActive = selectedCategory === category.id;
               const categoryStats = stats.byCategory[category.id];
               const count = category.id === 'all' ? stats.total : (categoryStats?.total || 0);
@@ -557,19 +331,11 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
                   accessibilityRole="button"
                   accessibilityState={{ selected: isActive }}
                   aria-pressed={isActive}
-                  style={[
-                    styles.categoryChip,
-                    isActive && styles.categoryChipActive,
-                    !isActive && darkMode && styles.categoryChipDark,
-                  ]}
+                  style={[styles.chip, isActive && styles.chipOn]}
                   onPress={() => setSelectedCategory(category.id)}
+                  testID={`achievement-filter-${category.id}`}
                 >
-                  <CategoryIcon size={scale(14)} color={isActive ? uiPalette.white : category.color} />
-                  <Text style={[
-                    styles.categoryChipText,
-                    isActive && styles.categoryChipTextActive,
-                    !isActive && darkMode && styles.categoryChipTextDark,
-                  ]}>
+                  <Text style={[styles.chipText, isActive && styles.chipTextOn]}>
                     {category.label} ({count})
                   </Text>
                 </TouchableOpacity>
@@ -582,19 +348,15 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
             accessibilityRole="switch"
             accessibilityState={{ checked: showSecret }}
             aria-checked={showSecret}
-            style={[styles.secretToggle, darkMode && styles.secretToggleDark]}
+            style={styles.secretToggle}
             onPress={() => setShowSecret(!showSecret)}
           >
             {showSecret ? (
-              <Eye size={scale(14)} color="#F59E0B" />
+              <Eye size={scale(14)} color={colors.dark.text} />
             ) : (
-              <EyeOff size={scale(14)} color={darkMode ? uiPalette.lightMuted : uiPalette.muted} />
+              <EyeOff size={scale(14)} color={colors.dark.textSecondary} />
             )}
-            <Text style={[
-              styles.secretToggleText,
-              showSecret && styles.secretToggleTextActive,
-              darkMode && styles.secretToggleTextDark,
-            ]}>
+            <Text style={[styles.chipText, showSecret && styles.chipTextOn]}>
               {showSecret ? 'Hide Secrets' : 'Show Secret Hints'}
             </Text>
           </TouchableOpacity>
@@ -608,97 +370,79 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
   // plain .map() inside the sheet's ScrollView, which mounted all ~159 cards -
   // and decoded every 512px artwork - the moment the sheet opened.
   return (
-    <FlatList
-      data={sortedAchievements}
-      keyExtractor={keyOfAchievement}
-      renderItem={renderItem}
-      extraData={darkMode}
-      ListHeaderComponent={listHeader}
-      ListEmptyComponent={
-        <View style={styles.emptyState}>
-          <Trophy size={scale(40)} color={darkMode ? uiPalette.lightSecondary : uiPalette.secondary} />
-          <Text style={[styles.empty, darkMode && styles.cardDescDark]}>
-            No achievements found in this category.
-          </Text>
-        </View>
-      }
-      initialNumToRender={6}
-      maxToRenderPerBatch={6}
-      windowSize={5}
-      removeClippedSubviews
-      showsVerticalScrollIndicator={false}
-      style={styles.list}
-      contentContainerStyle={[styles.container, darkMode && styles.containerDark, { paddingBottom: contentPaddingBottom }]}
-    />
+    <>
+      <FlatList
+        data={sortedAchievements}
+        keyExtractor={keyOfAchievement}
+        renderItem={renderItem}
+        numColumns={COLUMNS}
+        key={`grid-${COLUMNS}`}
+        columnWrapperStyle={styles.gridRow}
+        extraData={tileWidth}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Trophy size={scale(40)} color={colors.dark.textMuted} />
+            <Text style={styles.empty}>
+              No achievements found in this category.
+            </Text>
+          </View>
+        }
+        initialNumToRender={12}
+        maxToRenderPerBatch={9}
+        windowSize={5}
+        removeClippedSubviews
+        showsVerticalScrollIndicator={false}
+        style={styles.list}
+        contentContainerStyle={[styles.container, { paddingBottom: contentPaddingBottom }]}
+      />
+      <TrophySheet
+        a={opened}
+        unlock={opened ? achievementUnlocks?.[opened.id] : undefined}
+        onClose={closeTile}
+        onClaim={claimProgressAchievement}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  container: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: responsiveSpacing.md },
-  containerDark: {},
-  header: { paddingTop: scale(12), paddingBottom: scale(24), gap: scale(8) },
-  eyebrow: { color: '#9BB8B5', fontSize: fontScale(10), fontWeight: '600', letterSpacing: 1.6 },
-  title: { fontSize: fontScale(30), fontWeight: '600', letterSpacing: -0.8, color: uiPalette.paper },
-  statsText: { fontSize: fontScale(13), color: uiPalette.muted, lineHeight: fontScale(20) },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: responsiveSpacing.md },
-  filterToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: uiPalette.surface, paddingHorizontal: 12, borderRadius: 12 },
-  filterToggleActive: { backgroundColor: '#294E50' },
-  filterToggleText: { fontSize: fontScale(13), color: uiPalette.muted, fontWeight: '500' },
-  filterToggleTextActive: { color: uiPalette.paper },
-  sortControls: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  sortButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: scale(10), borderRadius: 12 },
-  sortButtonActive: { backgroundColor: '#294E50' },
-  sortButtonText: { fontSize: fontScale(12), color: uiPalette.muted },
-  sortButtonTextActive: { color: uiPalette.paper, fontWeight: '600' },
-  controlTextDark: { color: uiPalette.muted },
-  filtersContainer: { marginBottom: responsiveSpacing.md },
-  categoriesScroll: { paddingVertical: 4 },
-  categoryChip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: uiPalette.surface, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, marginRight: 8, gap: 6 },
-  categoryChipDark: { backgroundColor: uiPalette.surface },
-  categoryChipActive: { backgroundColor: '#294E50' },
-  categoryChipText: { fontSize: fontScale(12), fontWeight: '500', color: uiPalette.secondary },
-  categoryChipTextActive: { color: uiPalette.paper },
-  categoryChipTextDark: { color: uiPalette.secondary },
-  secretToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  secretToggleDark: {},
-  secretToggleText: { fontSize: fontScale(12), color: uiPalette.muted },
-  secretToggleTextActive: { color: '#FBBF24' },
-  secretToggleTextDark: { color: uiPalette.muted },
-  emptyState: { alignItems: 'center', paddingVertical: 40, gap: 12 },
-  empty: { textAlign: 'center', color: uiPalette.muted },
-  card: { marginBottom: responsiveSpacing.md, padding: responsiveSpacing.md, borderRadius: responsiveBorderRadius.lg, backgroundColor: uiPalette.surface, borderWidth: 1, borderColor: uiPalette.raised },
-  cardDark: {},
-  cardCompleted: { borderColor: '#365A5C' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: scale(14), gap: scale(12) },
-  categoryIconContainer: { width: scale(64), height: scale(64), alignItems: 'center', justifyContent: 'center' },
-  achievementIcon: { width: scale(64), height: scale(64) },
-  individualArtwork: { width: scale(96), height: scale(96) },
-  cardTitleContainer: { flex: 1, minWidth: 0, gap: scale(5) },
-  cardEyebrow: { fontSize: fontScale(11), fontWeight: '600', color: '#A7C9C1' },
-  cardTitle: { fontSize: fontScale(20), fontWeight: '600', color: uiPalette.paper, letterSpacing: -0.3 },
-  cardTitleDark: { color: uiPalette.paper },
-  metadata: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, marginBottom: scale(14), paddingBottom: scale(12), borderBottomWidth: 1, borderBottomColor: uiPalette.raised },
-  rarityBadge: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  rarityText: { fontSize: fontScale(11), color: uiPalette.secondary, fontWeight: '500' },
-  stackText: { color: uiPalette.muted, fontSize: fontScale(11) },
-  reward: { flexDirection: 'row', alignItems: 'center', gap: 5, marginLeft: 'auto' },
-  rewardText: { color: '#C7D2FE', fontWeight: '600', fontSize: fontScale(12) },
-  secretBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  secretBadgeText: { fontSize: fontScale(10), color: uiPalette.muted },
-  cardDesc: { fontSize: fontScale(14), color: uiPalette.secondary, marginBottom: scale(10), lineHeight: fontScale(21) },
-  cardDescDark: { color: uiPalette.secondary },
-  nextText: { fontSize: fontScale(12), color: uiPalette.muted, marginBottom: scale(14) },
-  progressContainer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  progressBar: { flex: 1, height: 6, backgroundColor: uiPalette.raised, borderRadius: 3, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 3, overflow: 'hidden' },
-  progressPercent: { fontSize: fontScale(12), fontWeight: '600', color: uiPalette.muted, minWidth: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  progressPercentDark: { color: uiPalette.muted },
-  claimedBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
-  claimedText: { fontWeight: '600', color: '#8ED5B9', fontSize: fontScale(13) },
-  narrativeText: { flexShrink: 1, fontSize: fontScale(12), color: uiPalette.muted },
-  narrativeTextDark: { color: uiPalette.muted },
-  claimButton: { minHeight: 48, paddingVertical: 12, paddingHorizontal: responsiveSpacing.md, borderRadius: responsiveBorderRadius.md, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', backgroundColor: uiPalette.paper, marginTop: 4 },
-  claimIcon: { marginRight: 8 },
-  claimText: { fontWeight: '600', color: uiPalette.navy, fontSize: fontScale(14) },
+  container: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: responsiveSpacing.md },
+  header: { paddingTop: scale(12), paddingBottom: responsiveSpacing.lg, gap: rhythm.tight },
+  eyebrow: { ...kicker, color: colors.dark.textMuted },
+  title: { ...tier1Title, color: colors.dark.text },
+  statsText: { ...tier3, color: colors.dark.textSecondary },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: rhythm.tight, marginBottom: responsiveSpacing.md },
+  sortControls: { flexDirection: 'row', flexWrap: 'wrap', gap: scale(4) },
+  // One neutral chip style for every control: e1 at rest, the brand tint when on.
+  chip: {
+    minHeight: MIN_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(6),
+    paddingHorizontal: responsiveSpacing.compact,
+    borderRadius: radius.control,
+    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: elevation.e1.fill,
+    borderColor: elevation.e1.border ?? colors.dark.border,
+    marginRight: scale(6),
+  },
+  sortButton: {
+    minHeight: MIN_TARGET,
+    justifyContent: 'center',
+    paddingHorizontal: scale(10),
+    borderRadius: radius.control,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+  },
+  chipOn: { backgroundColor: accent.tint, borderColor: accent.tintBorder },
+  chipText: { ...tier4, color: colors.dark.textSecondary },
+  chipTextOn: { color: colors.dark.text },
+  filtersContainer: { marginBottom: responsiveSpacing.md, gap: rhythm.tight },
+  categoriesScroll: { paddingVertical: scale(4) },
+  secretToggle: { minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: scale(6) },
+  gridRow: { gap: GRID_GAP, marginBottom: GRID_GAP },
+  emptyState: { alignItems: 'center', paddingVertical: responsiveSpacing.xl, gap: rhythm.tight },
+  empty: { ...tier3, textAlign: 'center', color: colors.dark.textSecondary },
 });

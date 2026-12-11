@@ -390,7 +390,7 @@ describe('C-1b - health progress is applied, and the screens quote the real cost
     // The three places that used to read `activity.energyCost` raw.
     expect(src).toMatch(/const energyCost = energyCostOf\(activity\)/);
     expect(src).toMatch(/delta: -energyCostOf\(activity\)/);
-    expect(src).toMatch(/Need \$\{activityEnergy\} energy/);
+    expect(src).toMatch(/Needs? \$\{activityEnergy\} energy/);
   });
 
   it('the hobbies modal quotes what practising will actually charge', () => {

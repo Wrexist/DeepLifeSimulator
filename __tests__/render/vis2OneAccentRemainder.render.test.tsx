@@ -14,11 +14,12 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import LockedAppSheet from '@/components/launcher/LockedAppSheet';
 import JobCard from '@/components/work/JobCard';
+import Button from '@/components/ui/Button';
 import StockRow from '@/components/stocks/StockRow';
 import StocksApp from '@/components/mobile/StocksApp';
 import { ProgressionScreenContent } from '@/app/(tabs)/progression';
 import { healthListPrice } from '@/app/(tabs)/health';
-import { accent, actionColors, colors } from '@/lib/config/theme';
+import { accent, actionColors } from '@/lib/config/theme';
 
 jest.mock('@/hooks/useReducedMotion', () => ({
   __esModule: true,
@@ -60,19 +61,18 @@ describe('VIS2-7 remainder: one primary fill', () => {
   });
 
   it('JobCard carries no per-family button gradient or glow', () => {
+    // Stage 6 (S2 §1 job row): the per-family colour table is gone entirely -
+    // the pay is white for every family and the button is the shared Button.
     const src = read('components/work/JobCard.tsx');
-    const block = /const ACCENTS[^=]*= \{([\s\S]*?)\n\};/.exec(src);
-    expect(block).not.toBeNull();
-    expect((block as RegExpExecArray)[1]).not.toMatch(/button:|glow:/);
-    expect(src).not.toMatch(/buttonAccent/);
+    expect(src).not.toMatch(/const ACCENTS/);
+    expect(src).not.toMatch(/buttonAccent|GradientButton/);
 
     const { renderer, unmount } = renderWithProviders(
       <JobCard jobId="pickpocket" title="Pickpocket" description="d" reward="$50" metadata={[]} buttonText="Execute" onPress={() => undefined} accent="crime" />
     );
-    const fills = renderer.root
-      .findAll((n: Node) => n.props.testID === 'gradient-button-fill')
-      .map((n: Node) => flattenStyle(n.props.style).backgroundColor);
-    expect(fills[0]).toBe(actionColors.primary);
+    const buttons = renderer.root.findAllByType(Button);
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].props.emphasis).toBe('primary');
     unmount();
   });
 });
@@ -143,16 +143,22 @@ describe('VIS2-33 nits', () => {
 });
 
 describe('one accent: Profile stat tiles and the Discord reward card', () => {
-  it('every Profile stat tile has a neutral chip and the one accent icon', () => {
+  // Stage 6 (S2 P1): the four chipped stat tiles became ONE StatStrip of the
+  // three numbers that matter. One accent still holds: no value is tinted.
+  it('the Profile stat strip is three plain numbers, none tinted', () => {
     const { renderer, unmount } = renderWithProviders(<ProgressionScreenContent embedded />);
-    const chips = renderer.root.findAll((n: Node) => n.props.testID === 'profile-stat-icon-chip' && typeof n.type === 'string');
-    expect(chips.length).toBe(4);
-    const bgs = new Set(chips.map((c: Node) => flattenStyle(c.props.style).backgroundColor));
-    expect(bgs).toEqual(new Set([colors.dark.surfaceInset]));
-    const iconColors = new Set(
-      chips.map((c: Node) => (c.findAll((n: Node) => typeof n.props.color === 'string')[0]?.props.color as string))
-    );
-    expect(iconColors).toEqual(new Set([accent.info]));
+    const strip = renderer.root.findAll((n: Node) => n.props.testID === 'profile-stat-strip' && typeof n.type === 'string')[0];
+    expect(strip).toBeDefined();
+    const texts = strip
+      .findAll((n: Node) => (n.type as unknown) === 'Text')
+      .map((n: Node) => [n.props.children].flat().join(''));
+    expect(texts).toEqual(expect.arrayContaining(['Weeks lived', 'Relationships', 'Peak net worth']));
+    const tinted = strip
+      .findAll((n: Node) => (n.type as unknown) === 'Text')
+      .map((n: Node) => flattenStyle(n.props.style).color)
+      .filter((c) => c === accent.info || c === accent.success || c === accent.warning);
+    expect(tinted).toEqual([]);
+    expect(renderer.root.findAll((n: Node) => n.props.testID === 'profile-stat-icon-chip')).toHaveLength(0);
     unmount();
   });
 

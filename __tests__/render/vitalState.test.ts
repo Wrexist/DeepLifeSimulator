@@ -62,7 +62,10 @@ describe('vitalState - the one ladder', () => {
   });
 
   it('the Health screen and its cards wear the HUD identity colours', () => {
-    expect(read('app/(tabs)/health.tsx')).toMatch(/STAT_IDENTITY\.health\.color/);
+    // Stage 6: the Health segment's vitals and effect lines are drawn by
+    // ClinicStage and HealthActivityRow, keyed by stat into the one table.
+    expect(read('components/health/ClinicStage.tsx')).toMatch(/STAT_IDENTITY\[/);
+    expect(read('components/health/HealthActivityRow.tsx')).toMatch(/STAT_IDENTITY\[/);
     expect(read('components/health/HealthCard.tsx')).toMatch(/STAT_IDENTITY\.health/);
     expect(read('components/SicknessModal.tsx')).toMatch(/STAT_IDENTITY\.energy/);
     expect(read('components/computer/StatisticsApp.tsx')).not.toMatch(/label: 'Mood'/);

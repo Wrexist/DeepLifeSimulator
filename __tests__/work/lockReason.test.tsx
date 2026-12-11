@@ -28,6 +28,12 @@ function mount(state: GameState) {
     </>,
   );
   act(() => {});
+  // Stage 6: careers that are not a next step live in the "Switch careers"
+  // disclosure, collapsed by default. Open it; the reason chain is the same.
+  const fold = renderer.root.findAll(
+    (n) => typeof n.props.accessibilityLabel === 'string' && /^Switch careers/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function',
+  )[0];
+  if (fold) act(() => { fold.props.onPress(); });
   return { json: () => JSON.stringify(renderer.toJSON()), unmount };
 }
 

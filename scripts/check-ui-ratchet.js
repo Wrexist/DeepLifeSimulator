@@ -71,7 +71,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 95 -> 93 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 93,
+    // 93 -> 87 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 87,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -116,7 +117,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 627 -> 618 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 618,
+    // 618 -> 589 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 589,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -135,7 +137,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 1153 -> 1112 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 1112,
+    // 1112 -> 1068 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 1068,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -146,7 +149,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 1276 -> 1237 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 1237,
+    // 1237 -> 1132 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 1132,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -157,7 +161,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 68 -> 65 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 65,
+    // 65 -> 61 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 61,
     goal: 0,
     pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
   },
@@ -176,7 +181,8 @@ const METRICS = {
     // AmountInputModal, ApplyCardModal, LoanQuoteModal, OpenAccountModal;
     // education EnrollModal; politics EnactPolicyModal; darkweb LaunderModal,
     // StartJobModal; crypto DCAModal.
-    max: 55,
+    // 55 -> 54 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 54,
     goal: 3, // Sheet, AlertHost, one system dialog
     pattern: /<Modal\b/g,
   },
@@ -187,7 +193,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 613 -> 603 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 603,
+    // 603 -> 590 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 590,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -198,7 +205,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 56 -> 55 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 55,
+    // 55 -> 53 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 53,
     goal: 0,
     pattern: /shadowColor:/g,
   },
@@ -209,7 +217,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 53 -> 51 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 51,
+    // 51 -> 49 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 49,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
@@ -234,7 +243,8 @@ const METRICS = {
     // 117 on 2026-12-10 (S1C). SYSTEM: 117.
     // 117 -> 116 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 116,
+    // 116 -> 109 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 109,
     goal: 0,
     pattern: /fontScale\(\d+\.5\)/g,
   },
@@ -245,7 +255,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 218 -> 213 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 213,
+    // 213 -> 202 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 202,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -284,7 +295,8 @@ const METRICS = {
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 169 -> 167 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
-    max: 167,
+    // 167 -> 161 on 2026-12-11 (immersive Stage 6: the tabs).
+    max: 161,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

@@ -1,6 +1,6 @@
-import { accent } from '@/lib/config/theme';
+import { accent, colors } from '@/lib/config/theme';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
@@ -9,15 +9,16 @@ import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { listRentalOptions, rentHome, endRental, moveOutWarning, switchTierWarning } from '@/contexts/game/actions/RentalActions';
 import { gameAlert } from '@/utils/gameAlert';
 import { getInflatedPrice } from '@/lib/economy/inflation';
-import { satietyHint, scaledFoodRestore } from '@/lib/economy/foodSatiety';
+import { scaledFoodRestore } from '@/lib/economy/foodSatiety';
 import { getFoodPurchasePrice, getItemPurchasePrice } from '@/lib/economy/itemPricing';
 import { PASSPORT_ITEM_ID } from '@/lib/travel/passport';
-import { ShoppingBag, Apple, TrendingUp, Home, Check } from 'lucide-react-native';
+import { ShoppingBag, Apple, Home, Lock } from 'lucide-react-native';
 import { getItemBadges, getUnlockDescription } from '@/utils/marketBadges';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToast } from '@/contexts/ToastContext';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import LoadingButton from '@/components/ui/LoadingButton';
+import MotionPressable from '@/components/ui/MotionPressable';
+import DepthCard from '@/components/ui/DepthCard';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { getTabBarSafePadding, scale } from '@/utils/scaling';
 import { ITEM_SELL_RATE } from '@/lib/config/gameConstants';
@@ -25,6 +26,24 @@ import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { cue } from '@/utils/cue';
 import { netWorth } from '@/lib/progress/achievements';
+
+import { styles } from '@/components/market/marketScreenStyles';
+import EffectLine from '@/components/market/EffectLine';
+import PossessionTile from '@/components/market/PossessionTile';
+import PossessionSheet, { type PossessionSheetItem } from '@/components/market/PossessionSheet';
+import HousingCard, { sceneWindowMasks, WINDOW_HUE } from '@/components/market/HousingCard';
+import SatietyPips from '@/components/market/SatietyPips';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { rentalSceneId } from '@/lib/home/homeScene';
+import { inflationLine, isHomeStepUp, weeklyRentLabel } from '@/lib/market/possessions';
+import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import { mindsetEffects } from '@/lib/mindset/effects';
+import type { GameState } from '@/contexts/game/types';
+
+type ItemRow = GameState['items'][number];
+type FoodRow = GameState['foods'][number];
 
 /**
  * VIS2-28: the compact formatter hid the cost of a small buy on a big balance
@@ -36,12 +55,6 @@ function formatExactDollars(amount: number): string {
   const whole = Math.floor(Math.abs(amount)).toLocaleString('en-US');
   return amount < 0 ? `-$${whole}` : `$${whole}`;
 }
-
-import { styles } from '@/components/market/marketScreenStyles';
-import StatEffectChips from '@/components/market/StatEffectChips';
-import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
-import ErrorBoundary from '@/components/ErrorBoundary';
-import { mindsetEffects } from '@/lib/mindset/effects';
 
 function MarketScreen() {
   return (
@@ -122,7 +135,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       // shown its own "Purchase Failed" toast; a success toast on top of it
       // told the player both things at once.
       if (buyItem(itemId) !== false) showSuccess(`Purchased ${itemName}!`);
-    } catch (error) {
+    } catch {
       showError("Purchase failed");
     } finally {
       setLoading(itemId, false);
@@ -146,7 +159,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         // SYSTEM §3.7 `moneyIn` (a sale): sound at >= 1% of net worth.
         cue('moneyIn', { amount: sellPrice, netWorth: netWorthBefore, initiated: 'player', key: `sell:item:${itemId}` });
       }
-    } catch (error) {
+    } catch {
       showError("Sale failed");
     } finally {
       setLoading(itemId, false);
@@ -193,129 +206,105 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
     [sortedItems]
   );
 
-  // Memoized render functions with proper dependencies
-  const renderItem = useCallback(({ item }: { item: typeof gameState.items[0] }) => {
-    const inflatedPrice = getItemPurchasePrice(item.price, gameState.economy?.priceIndex ?? 1, gameState.prestige?.unlockedBonuses, marketMindsetMult);
+  // The possessions shelf (immersive Stage 6, S2 L2). Tapping a tile opens
+  // the item's sheet; Buy and Sell live there and run the handlers below,
+  // which are the Buy / Sell button handlers this shelf replaced, unchanged.
+  // The id is kept after closing so the sheet paints its item through the exit.
+  const [sheetItemId, setSheetItemId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const openItem = useCallback((id: string) => { setSheetItemId(id); setSheetOpen(true); }, []);
+  const closeItem = useCallback(() => setSheetOpen(false), []);
 
-    // At most ONE badge now - 'Recommended', plain text. The 5-type emoji
-    // taxonomy (Best Value / You Can Afford! / Popular / …) is deleted
-    // (audit finding #3): four of five said nothing the card didn't.
+  const onBuyItem = (item: ItemRow) => {
+    const itemPrice = getItemPurchasePrice(item.price, gameState.economy?.priceIndex ?? 1, gameState.prestige?.unlockedBonuses, marketMindsetMult);
+
+    // Check if can afford before doing anything
+    if (gameState.stats.money < itemPrice) {
+      showInfo("Not enough money for this yet");
+      return;
+    }
+
+    // Show confirmation for expensive items (>$1000)
+    if (itemPrice > 1000) {
+      setShowPurchaseConfirm({ itemId: item.id, itemName: item.name, price: itemPrice });
+    } else {
+      handlePurchase(item.id, item.name);
+    }
+  };
+
+  const onSellItem = (item: ItemRow) => {
+    const sellPrice = parseFloat((getInflatedPrice(item.price, gameState.economy?.priceIndex ?? 1) * ITEM_SELL_RATE).toFixed(2));
+    const importantItems = ['computer', 'smartphone', 'suit', 'gym_membership', 'passport'];
+
+    // Show confirmation for important items or expensive items (>$500)
+    if (importantItems.includes(item.id) || sellPrice > 500) {
+      setShowSellConfirm({ itemId: item.id, itemName: item.name, price: sellPrice });
+    } else {
+      handleSell(item.id, item.name);
+    }
+  };
+
+  const ownsSmartphone = gameState.items.some(i => i.id === 'smartphone' && i.owned);
+  const ownsComputer = gameState.items.some(i => i.id === 'computer' && i.owned);
+  const hasGymMembership = gameState.items.some(i => i.id === 'gym_membership' && i.owned);
+
+  /** What a tile and its sheet show for an item: the same prices the handlers charge. */
+  const itemView = (item: ItemRow) => {
+    const inflatedPrice = getItemPurchasePrice(item.price, gameState.economy?.priceIndex ?? 1, gameState.prestige?.unlockedBonuses, marketMindsetMult);
+    // At most ONE badge - 'Recommended', plain text (audit finding #3).
     const badges = getItemBadges(
       { id: item.id, name: item.name, price: item.price, owned: item.owned, description: item.description },
-      {
-        money: gameState.stats.money,
-        ownsSmartphone: gameState.items.some(i => i.id === 'smartphone' && i.owned),
-        ownsComputer: gameState.items.some(i => i.id === 'computer' && i.owned),
-        hasGymMembership: gameState.items.some(i => i.id === 'gym_membership' && i.owned),
-      }
+      { money: gameState.stats.money, ownsSmartphone, ownsComputer, hasGymMembership }
     );
+    const affordable = canAffordItem(item.price);
+    return {
+      inflatedPrice,
+      badge: badges[0]?.label ?? null,
+      affordable,
+      // Raw interpolation printed "$20000" beside rows whose own confirm
+      // dialog already said "$20K" - one convention, `formatMoney`.
+      priceLabel: formatMoney(inflatedPrice),
+      sellLabel: formatMoney(getInflatedPrice(item.price, gameState.economy?.priceIndex ?? 1) * ITEM_SELL_RATE),
+      shortfallLabel: !item.owned && !affordable
+        ? `${formatMoney(Math.max(0, inflatedPrice - gameState.stats.money))} more needed`
+        : null,
+    };
+  };
 
-    // Get unlock description for feature items
-    const unlockDesc = getUnlockDescription(item.id);
-
+  const renderItem = ({ item }: { item: ItemRow }) => {
+    const view = itemView(item);
     return (
-      <View key={item.id} style={[
-        styles.itemCard,
-        settings.darkMode && styles.itemCardDark,
-        badges.length > 0 && styles.recommendedCard,
-      ]}>
-        <View style={styles.itemInfo}>
-          {/* Badge Row */}
-          {badges.length > 0 && !item.owned && (
-            <View style={styles.badgesRow}>
-              {badges.map((badge) => (
-                <View key={badge.type} style={styles.itemBadge}>
-                  <View style={[styles.badgeDot, { backgroundColor: badge.color }]} />
-                  <Text style={[styles.badgeLabel, { color: badge.color }]}>
-                    {badge.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <Text style={[styles.itemName, settings.darkMode && styles.itemNameDark]}>{item.name}</Text>
-
-          {/* Show unlock description for feature items */}
-          {unlockDesc && (
-            <Text style={[styles.unlockDescription, settings.darkMode && styles.unlockDescriptionDark]}>
-              {unlockDesc}
-            </Text>
-          )}
-
-          {item.description && !unlockDesc && (
-            <Text style={[styles.itemDescription, settings.darkMode && styles.itemDescriptionDark]}>
-              {item.description}
-            </Text>
-          )}
-          {/* Raw interpolation printed "$20000" beside rows whose own confirm
-              dialog already said "$20K" - this file imports `formatMoney` and
-              uses it for rents and the purchase dialog. One convention. */}
-          <Text style={styles.itemPrice}>{item.owned ? 'Owned' : formatMoney(inflatedPrice)}</Text>
-          {!item.owned && !canAffordItem(item.price) && (
-            <Text style={[styles.itemDescription, settings.darkMode && styles.itemDescriptionDark]}>
-              {formatMoney(Math.max(0, inflatedPrice - gameState.stats.money))} more needed
-            </Text>
-          )}
-        </View>
-
-        {item.owned ? (
-          <LoadingButton
-            onPress={() => {
-              const sellPrice = parseFloat((getInflatedPrice(item.price, gameState.economy?.priceIndex ?? 1) * ITEM_SELL_RATE).toFixed(2));
-              const importantItems = ['computer', 'smartphone', 'suit', 'gym_membership', 'passport'];
-
-              // Show confirmation for important items or expensive items (>$500)
-              if (importantItems.includes(item.id) || sellPrice > 500) {
-                setShowSellConfirm({ itemId: item.id, itemName: item.name, price: sellPrice });
-              } else {
-                handleSell(item.id, item.name);
-              }
-            }}
-            accessibilityLabel={`Sell ${item.name}`}
-            title={`Sell (${formatMoney(getInflatedPrice(item.price, gameState.economy?.priceIndex ?? 1) * ITEM_SELL_RATE)})`}
-            loading={loadingStates[item.id] || false}
-            variant="secondary"
-            size="small"
-            style={styles.sellButton}
-            loadingText="Selling..."
-          />
-        ) : (
-          <LoadingButton
-            onPress={() => {
-              const itemPrice = getItemPurchasePrice(item.price, gameState.economy?.priceIndex ?? 1, gameState.prestige?.unlockedBonuses, marketMindsetMult);
-
-              // Check if can afford before doing anything
-              if (gameState.stats.money < itemPrice) {
-                showInfo("Not enough money for this yet");
-                return;
-              }
-
-              // Show confirmation for expensive items (>$1000)
-              if (itemPrice > 1000) {
-                setShowPurchaseConfirm({ itemId: item.id, itemName: item.name, price: itemPrice });
-              } else {
-                handlePurchase(item.id, item.name);
-              }
-            }}
-            title={t('market.buy')}
-            accessibilityLabel={`Buy ${item.name} for ${formatMoney(inflatedPrice)}`}
-            loading={loadingStates[item.id] || false}
-            disabled={!canAffordItem(item.price)}
-            // The recommended item is the one saturated Buy on the list; the
-            // rest are tonal. Success green on every row said every purchase
-            // was the good one.
-            variant={badges.length > 0 ? 'primary' : 'secondary'}
-            size="small"
-            style={styles.buyButton}
-            loadingText="Buying..."
-          />
-        )}
+      <View key={item.id} style={styles.shelfCell}>
+        <PossessionTile
+          itemId={item.id}
+          name={item.name}
+          owned={item.owned}
+          priceLabel={view.priceLabel}
+          shortfallLabel={view.shortfallLabel}
+          badge={view.badge}
+          onPress={() => openItem(item.id)}
+        />
       </View>
     );
-  }, [settings.darkMode, gameState.economy?.priceIndex, gameState.prestige?.unlockedBonuses, gameState.items, loadingStates, canAffordItem, handleSell, handlePurchase, showError, showSuccess, showInfo, setShowSellConfirm, setShowPurchaseConfirm, marketMindsetMult]);
+  };
 
-  const renderFood = useCallback(({ item: food }: { item: typeof gameState.foods[0] }, isLead = false) => {
+  const sheetSource = sheetItemId ? sortedItems.find(i => i.id === sheetItemId) ?? null : null;
+  const sheetItem: PossessionSheetItem | null = (() => {
+    if (!sheetSource) return null;
+    const view = itemView(sheetSource);
+    return {
+      id: sheetSource.id,
+      name: sheetSource.name,
+      owned: sheetSource.owned,
+      description: getUnlockDescription(sheetSource.id) ?? sheetSource.description ?? null,
+      priceLabel: view.priceLabel,
+      sellLabel: view.sellLabel,
+      shortfallLabel: view.shortfallLabel,
+      canAfford: view.affordable,
+    };
+  })();
+
+  const renderFood = useCallback(({ item: food }: { item: FoodRow }, index: number, isLead = false) => {
     // Calculate happiness restore based on food quality (healthRestore / 2, rounded, minimum 1)
     const happinessRestore = Math.max(1, Math.round(food.healthRestore / 2));
 
@@ -340,37 +329,14 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       happiness: scaledFoodRestore(happinessRestore, eaten),
     };
 
+    const price = formatMoney(getFoodPurchasePrice(food.price, gameState.economy?.priceIndex ?? 1, marketMindsetMult));
+    const affordable = canAfford(food.price);
+
     return (
-      <View key={food.id} style={[styles.itemCard, settings.darkMode && styles.itemCardDark]}>
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemName, settings.darkMode && styles.itemNameDark]}>{food.name}</Text>
-          {/**
-            * F5. This printed the RAW price while the button beside it was
-            * disabled off `canAfford`, which inflates - so affordable food
-            * showed an unusable button. Every item row on this screen already
-            * displays the inflated price; food is now consistent with them and
-            * with what `buyFood` charges.
-            */}
-          <Text style={styles.itemPrice}>
-            {formatMoney(getFoodPurchasePrice(food.price, gameState.economy?.priceIndex ?? 1, marketMindsetMult))}
-          </Text>
-
-          {/* One chip per stat, in the HUD's own colors - see
-              components/market/StatEffectChips.tsx. The three identical blue
-              lines this replaces gave the player no way to tell at a glance
-              which bar a card feeds. */}
-          <StatEffectChips
-            caption={t('market.restores')}
-            darkMode={settings.darkMode}
-            effects={[
-              { key: 'health', value: preview.health },
-              { key: 'energy', value: preview.energy },
-              { key: 'happiness', value: preview.happiness },
-            ]}
-          />
-        </View>
-
-        <LoadingButton
+      <React.Fragment key={food.id}>
+        {index > 0 ? <View style={styles.rowDivider} /> : null}
+        <MotionPressable
+          testID={`market-food-${food.id}`}
           onPress={() => {
             if (canAfford(food.price)) {
               // The toast reports what the purchase ACTUALLY applied - the
@@ -379,9 +345,12 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
               // the advertised-vs-actual bug all over again.
               const result = buyFood(food.id);
               if (result.success && result.applied) {
+                // `buyFood` fires no cue of its own; the tap's confirmation
+                // lands here, after the commit, never on a refusal.
+                cue('confirm', { key: `buy:food:${food.id}` });
                 // One short line. The full-strength toast lists the restores;
                 // once satiety kicks in, the STATE is the news (the standing
-                // section hint carries the detail), so the toast leads with it
+                // header carries the detail), so the toast leads with it
                 // instead of overflowing into a truncated "until next..." tail
                 // (screenshot report, 2026-08-24).
                 showSuccess(
@@ -394,22 +363,45 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
               showInfo("Not enough money for this yet");
             }
           }}
-          title={t('market.buy')}
-          accessibilityLabel={`Buy ${food.name}`}
-          disabled={!canAfford(food.price)}
-          // When food leads (energy critical) the first meal is the primary.
-          variant={isLead ? 'primary' : 'secondary'}
-          size="small"
-          style={styles.buyButton}
-        />
-      </View>
+          disabled={!affordable}
+          accessibilityRole="button"
+          accessibilityLabel={`Buy ${food.name}, ${price}`}
+          accessibilityState={{ disabled: !affordable }}
+          // When food leads (energy critical) the first meal says so.
+          accessibilityHint={isLead ? 'Energy is critical: eat this first' : undefined}
+          style={styles.foodRow}
+        >
+          <View style={styles.foodText}>
+            <Text style={styles.foodName} numberOfLines={1}>{food.name}</Text>
+            {/* What THIS meal pays now, as icon + number pairs: satiety-scaled
+                through the same helper the charge uses. */}
+            <EffectLine
+              testID={`market-food-${food.id}-effects`}
+              effects={[
+                { key: 'health', value: preview.health },
+                { key: 'energy', value: preview.energy },
+                { key: 'happiness', value: preview.happiness },
+              ]}
+            />
+          </View>
+          {/**
+            * F5. The price shown is the inflated one `canAfford` gates on and
+            * `buyFood` charges. Money is white; a meal you cannot afford is a
+            * gate (lock + secondary text), never red.
+            */}
+          <View style={styles.foodPrice}>
+            {!affordable ? <Lock size={scale(12)} color={colors.dark.textSecondary} /> : null}
+            <Text style={[styles.price, !affordable && styles.priceLocked]}>{price}</Text>
+          </View>
+        </MotionPressable>
+      </React.Fragment>
     );
     // `weeklyFoodPurchases` drives the satiety-scaled chips above and
     // `priceIndex` the inflated price beside them - both were read in the body
     // and neither was declared, so the card kept rendering last week's numbers
     // after a meal (and last month's price after an inflation tick) until some
     // other dependency happened to change.
-  }, [settings.darkMode, buyFood, canAfford, showSuccess, showError, t,
+  }, [buyFood, canAfford, showSuccess, showInfo,
       gameState.weeklyFoodPurchases, gameState.economy?.priceIndex, marketMindsetMult]);
 
   // Pure and cheap over ~5 tiers; called once per render, used by both the
@@ -417,11 +409,20 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
   const rentalOptions = listRentalOptions(gameState);
   const currentRental = rentalOptions.find((option) => option.current);
 
+  // The "new home" moment (S2 L2 / M10): moving in, or up a tier, opens the
+  // AcquireSheet on the home's own Home-stage scene instead of a toast. The
+  // move itself is the unchanged `rentHome`; the sheet opens only after it
+  // reported success. A step DOWN keeps the plain toast.
+  // The last new home stays in state after Done so the sheet paints it through its exit.
+  const [newHome, setNewHome] = useState<{ tierId: string; name: string; before: number; after: number; stats: { label: string; value: string }[] } | null>(null);
+  const [newHomeOpen, setNewHomeOpen] = useState(false);
+
   const foodFirst = (gameState.stats?.energy ?? 100) <= CRITICAL_VITAL;
+  const inflation = inflationLine(gameState.economy?.priceIndex);
 
   const itemsSection = (
     <>
-    {/* ITEMS */}
+    {/* ITEMS - the possessions shelf: two columns of objects, lit when owned. */}
     <CollapsibleSection
       id="market.items"
       title={t('market.items')}
@@ -430,10 +431,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       tint={accent.muted}
       summary={`${ownedCount}/${sortedItems.length} owned`}
     >
-      <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark]}>
-        {t('market.purchaseItems')}
-      </Text>
-      {sortedItems.map((item) => renderItem({ item }))}
+      <View style={styles.shelf} testID="market-shelf">
+        {sortedItems.map((item) => renderItem({ item }))}
+      </View>
     </CollapsibleSection>
 
     </>
@@ -441,7 +441,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
 
   const foodSection = (
     <>
-    {/* FOOD */}
+    {/* FOOD - one compact list under the week's satiety pips. */}
     <CollapsibleSection
       id="market.food"
       title={t('market.food')}
@@ -452,19 +452,18 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       {foodFirst && (
         <Text style={styles.leadNote}>Energy is critical - eat before anything else.</Text>
       )}
-      {/* Satiety state (v48) - shown BEFORE buying, so a reduced
-          restore is never a surprise on the receipt. Absent at full
-          strength, which is the normal state. */}
-      {!!satietyHint(gameState.weeklyFoodPurchases) && (
-        <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark, { fontStyle: 'italic' }]}>
-          {satietyHint(gameState.weeklyFoodPurchases)}
-        </Text>
-      )}
-      {sortedFoods.map((food, i) => renderFood({ item: food }, foodFirst && i === 0))}
+      {/* Satiety state (v48) - shown BEFORE buying, so a reduced restore is
+          never a surprise on the receipt. */}
+      <SatietyPips eaten={gameState.weeklyFoodPurchases} />
+      <DepthCard level="e1" padding="none" testID="market-food-list">
+        {sortedFoods.map((food, i) => renderFood({ item: food }, i, foodFirst && i === 0))}
+      </DepthCard>
     </CollapsibleSection>
 
     </>
   );
+
+  const newHomeScene = newHome ? rentalSceneId(newHome.tierId) : null;
 
   return (
     <View style={[styles.container, settings.darkMode && styles.containerDark]}>
@@ -484,17 +483,12 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
               Renders nothing in normal times. */}
           <EconomyEventBanner context="generic" />
 
-          {/* Inflation indicator - surfaces the otherwise-invisible price index.
-              At the top of the list because it moves EVERY price below it,
-              food and housing included, not just the items. */}
-          {(gameState.economy?.priceIndex ?? 1) > 1.001 && (
-            <View style={styles.inflationChip}>
-              <TrendingUp size={scale(12)} color={accent.amber} />
-              <Text style={styles.inflationChipText}>
-                Prices +{Math.round(((gameState.economy?.priceIndex ?? 1) - 1) * 100)}% from inflation
-              </Text>
-            </View>
-          )}
+          {/* Inflation - it moves EVERY price below it, so it sits at the top,
+              but only once it is news (|index - 1| >= 1%), and as a neutral
+              line: at 0% the old orange chip was noise in a warning colour. */}
+          {inflation ? (
+            <Text style={styles.inflationLine} testID="market-inflation">{inflation}</Text>
+          ) : null}
 
           {/* FOOD LEADS WHEN ENERGY IS CRITICAL. Three sections of identical
               weight in a fixed order told a player running on empty to look
@@ -511,7 +505,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
               existed at all - even though a tenancy grants weekly health,
               happiness and energy and carries an eviction failure state.
               Market is always reachable, needs no device and has no tier gate,
-              which is what a week-1 survival need requires. */}
+              which is what a week-1 survival need requires.
+              Stage 6: the ladder is Zillow-style cards drawn with the SAME
+              scene the Home stage shows for each tenancy. */}
           <CollapsibleSection
             id="market.housing"
             title="Housing"
@@ -519,16 +515,28 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
             tint={accent.muted}
             summary={currentRental ? currentRental.tier.name : 'Not renting'}
           >
-            <Text style={[styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark]}>
+            <Text style={styles.sectionDescription}>
               A roof gives you weekly health, happiness and energy. Rent is charged every week.
             </Text>
             {rentalOptions.map((option) => {
               const t2 = option.tier;
               const disabled = !option.current && !option.allowed;
               return (
-                <TouchableOpacity
+                <HousingCard
                   key={t2.id}
-                  activeOpacity={disabled ? 1 : 0.85}
+                  tierId={t2.id}
+                  name={t2.name}
+                  rentLabel={weeklyRentLabel(formatMoney(t2.weeklyRent))}
+                  current={option.current}
+                  locked={disabled}
+                  lockReason={option.reason}
+                  // A tenancy's whole point is the weekly stat grant.
+                  effects={[
+                    { key: 'health', value: t2.health },
+                    { key: 'energy', value: t2.energy },
+                    { key: 'happiness', value: t2.happiness },
+                  ]}
+                  accessibilityLabel={`${t2.name}, ${formatMoney(t2.weeklyRent)} per week${option.current ? ', your home' : disabled && option.reason ? `, ${option.reason}` : ''}`}
                   onPress={() => {
                     // APP-3: moving out and swapping homes used to happen on
                     // one tap of the card. Both now say what changes first.
@@ -550,9 +558,31 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                       return;
                     }
                     const doRent = () => {
+                      const cashBefore = gameState.stats.money;
                       const r = rentHome(setGameState, gameState, t2.id);
-                      if (r.success) showSuccess(r.message);
-                      else showError(r.message);
+                      if (!r.success) { showError(r.message); return; }
+                      // Success is reported by `rentHome`'s result (the C-10
+                      // pure resolver), so the sheet can never open on a
+                      // refused move. The toast is the screen's, not the
+                      // action's: the sheet REPLACES it for a step in or up
+                      // (its accent line carries the same rent fact), so the
+                      // player is not told twice.
+                      if (isHomeStepUp(currentRental?.tier.weeklyRent, t2.weeklyRent)) {
+                        setNewHome({
+                          tierId: t2.id,
+                          name: t2.name,
+                          before: cashBefore,
+                          after: cashBefore - t2.weeklyRent,
+                          stats: [
+                            { label: 'Health', value: `${t2.health >= 0 ? '+' : ''}${t2.health}/wk` },
+                            { label: 'Energy', value: `${t2.energy >= 0 ? '+' : ''}${t2.energy}/wk` },
+                            { label: 'Happiness', value: `${t2.happiness >= 0 ? '+' : ''}${t2.happiness}/wk` },
+                          ],
+                        });
+                        setNewHomeOpen(true);
+                      } else {
+                        showSuccess(r.message);
+                      }
                     };
                     const switchWarning = switchTierWarning(gameState, t2.id);
                     if (!switchWarning) { doRent(); return; }
@@ -561,55 +591,24 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                       { text: 'Move', onPress: doRent },
                     ]);
                   }}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled, selected: option.current }}
-                  accessibilityLabel={`${t2.name}, ${formatMoney(t2.weeklyRent)} per week`}
-                  style={[
-                    styles.housingCard,
-                    {
-                      // Full border on all four sides - Hard Rule #7.
-                      borderWidth: 1,
-                      borderColor: option.current
-                        ? accent.success
-                        : settings.darkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-                      opacity: disabled ? 0.55 : 1,
-                      marginBottom: scale(10),
-                    },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10) }}>
-                    {option.current ? <Check size={scale(18)} color={accent.success} /> : <Home size={scale(18)} color={accent.info} />}
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.housingCardTitle}>{t2.name}</Text>
-                      <Text style={styles.housingCardSubtitle}>
-                        {option.current
-                          ? 'Your home - tap to move out'
-                          : disabled
-                            ? option.reason || 'Not available yet'
-                            : `${formatMoney(t2.weeklyRent)} / week`}
-                      </Text>
-                      {/* A tenancy's whole point is the weekly stat grant, and
-                          the card never showed it - the same chips the food
-                          cards use say it in one line. */}
-                      <StatEffectChips
-                        caption="Per week"
-                        darkMode={settings.darkMode}
-                        effects={[
-                          { key: 'health', value: t2.health },
-                          { key: 'energy', value: t2.energy },
-                          { key: 'happiness', value: t2.happiness },
-                        ]}
-                      />
-                    </View>
-                  </View>
-                </TouchableOpacity>
+                />
               );
             })}
           </CollapsibleSection>
         </View>
       </ScrollView>
 
-      {/* Sell Confirmation Dialog */}
+      {/* The item's own page: the object, what it does, Buy or Sell. */}
+      <PossessionSheet
+        visible={sheetOpen}
+        item={sheetItem}
+        onClose={closeItem}
+        loading={!!(sheetSource && loadingStates[sheetSource.id])}
+        onBuy={() => { if (sheetSource) onBuyItem(sheetSource); }}
+        onSell={() => { if (sheetSource) onSellItem(sheetSource); }}
+      >
+      {/* Sell Confirmation Dialog - nested in the item sheet, which is the
+          only place a sale starts, so it presents from that Modal. */}
       {showSellConfirm && (
         <ConfirmDialog
           visible={true}
@@ -660,9 +659,27 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
           type="default"
         />
       )}
+      </PossessionSheet>
+
+      {/* New home: the Home stage's own scene, its window lighting up. */}
+      {newHome && newHomeScene ? (
+        <AcquireSheet
+          visible={newHomeOpen}
+          onDone={() => setNewHomeOpen(false)}
+          asset={studioNightArt[newHomeScene].base}
+          masks={sceneWindowMasks(newHomeScene, true)}
+          assetLabel={newHome.name}
+          hue={WINDOW_HUE}
+          kicker="NEW HOME"
+          title={newHome.name}
+          accentLine="First week's rent paid. Keys are yours."
+          cash={{ before: newHome.before, after: newHome.after }}
+          stats={newHome.stats}
+          testID="market-new-home"
+        />
+      ) : null}
     </View>
   );
 }
-
 
 export default React.memo(MarketScreen);
