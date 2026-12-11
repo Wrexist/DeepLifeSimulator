@@ -23,6 +23,8 @@ import { getTabBarSafePadding, scale } from '@/utils/scaling';
 import { ITEM_SELL_RATE } from '@/lib/config/gameConstants';
 import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { cue } from '@/utils/cue';
+import { netWorth } from '@/lib/progress/achievements';
 
 /**
  * VIS2-28: the compact formatter hid the cost of a small buy on a big balance
@@ -138,7 +140,12 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         gameState.economy?.priceIndex ?? 1
       ) * ITEM_SELL_RATE).toFixed(2));
 
-      if (sellItem(itemId) !== false) showInfo(`Sold ${itemName} for ${formatMoney(sellPrice)}`);
+      const netWorthBefore = netWorth(gameState);
+      if (sellItem(itemId) !== false) {
+        showInfo(`Sold ${itemName} for ${formatMoney(sellPrice)}`);
+        // SYSTEM §3.7 `moneyIn` (a sale): sound at >= 1% of net worth.
+        cue('moneyIn', { amount: sellPrice, netWorth: netWorthBefore, initiated: 'player', key: `sell:item:${itemId}` });
+      }
     } catch (error) {
       showError("Sale failed");
     } finally {

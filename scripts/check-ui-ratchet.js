@@ -202,6 +202,10 @@ const METRICS = {
     // 153 on 2026-12-10 (S1C). SYSTEM: 154.
     // 153 -> 142 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    // Stage 4 (S4D) moved ConfettiBurst's default fall into named ms
+    // constants (flakeTiming). That hides the literal from this pattern but
+    // removes nothing, so the ceiling stays at 142 (review nit 6, 2026-12-11).
+    // It drops when the confetti timing is expressed in duration.* tokens.
     max: 142,
     goal: 20,
     pattern: /duration:\s*\d/g,

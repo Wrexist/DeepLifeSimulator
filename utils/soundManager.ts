@@ -55,7 +55,9 @@ export class SoundManager {
     if (!this.enabled || this.busy.has(id)) return;
     // Tiny rate limit avoids stacked clicks / overlapping reward fanfare.
     const now = Date.now();
-    if (now - (this.lastPlayed.get(id) ?? -Infinity) < 120) return;
+    // A negative gap is a rewound device clock, not a repeat: let it play.
+    const sinceLast = now - (this.lastPlayed.get(id) ?? -Infinity);
+    if (sinceLast >= 0 && sinceLast < 120) return;
     const epoch = this.epoch;
     this.busy.add(id);
     try {

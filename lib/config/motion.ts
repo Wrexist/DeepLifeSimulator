@@ -160,7 +160,9 @@ export const cues: Record<CueEvent, CueSpec> = {
     duration: 'celebrate',
     haptic: 'success',
     sound: 'money',
-    note: 'only at >= MONEY_IN_SOUND_SHARE of net worth; below it, no sound, delta chip only',
+    note:
+      'only at >= MONEY_IN_SOUND_SHARE of net worth; below it, no sound, delta chip only. ' +
+      'Recurring income: sound only at >= RECURRING_MONEY_SOUND_SHARE',
   },
   moneyOut: {
     motion: 'count-down',
@@ -213,12 +215,26 @@ export const cues: Record<CueEvent, CueSpec> = {
 
 /** `moneyIn` plays the `money` sound at or above this share of net worth. */
 export const MONEY_IN_SOUND_SHARE = 0.01;
+/**
+ * RECURRING `moneyIn` (payday, dividends: `cue('moneyIn', { recurring: true })`)
+ * plays its SOUND only at or above this share of net worth. The haptic keeps
+ * the `MONEY_IN_SOUND_SHARE` rule, so a routine payday is felt, not heard
+ * (owner decision, Stage 4; confirm after a playtest).
+ */
+export const RECURRING_MONEY_SOUND_SHARE = 0.05;
 /** `moneyOut` is "large" (count-down + haptic) at or above this share of cash. */
 export const MONEY_OUT_LARGE_SHARE = 0.05;
 /** The `refuse` shake: distance in pt, repetitions, total ms. */
 export const REFUSE_SHAKE = { distance: 6, repeats: 2, totalMs: 240 } as const;
 /** The `press` scale target. */
 export const PRESS_SCALE = 0.97;
+
+/**
+ * The moment "motes" (audit/S2.md M-kit): the one-shot particle burst on a
+ * once-a-life celebration. The whole burst, stagger included, is over by
+ * `durationMs`; no loop. Passed to `ConfettiBurst` as its `duration`.
+ */
+export const MOTES = { count: 12, durationMs: 900 } as const;
 
 // ---------------------------------------------------------------------------
 // §3.8 Next Week, specified

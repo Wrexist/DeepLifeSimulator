@@ -20,7 +20,8 @@ import {
   PRESS_SCALE,
   REFUSE_SHAKE,
 } from '@/lib/config/theme';
-import type { CueEvent } from '@/lib/config/motion';
+import { MOTES, RECURRING_MONEY_SOUND_SHARE, type CueEvent } from '@/lib/config/motion';
+import { RECURRING_MONEY_SOUND_SHARE as CUE_RECURRING_SHARE } from '@/utils/cue';
 
 describe('durations, easings, springs (SYSTEM §3.6)', () => {
   it('pins the duration scale', () => {
@@ -125,6 +126,16 @@ describe('feedback cue map (SYSTEM §3.7)', () => {
     expect(MONEY_OUT_LARGE_SHARE).toBe(0.05);
     expect(PRESS_SCALE).toBe(0.97);
     expect(REFUSE_SHAKE).toEqual({ distance: 6, repeats: 2, totalMs: 240 });
+  });
+
+  it('the recurring-money threshold lives here, beside the others; utils/cue re-exports the same value', () => {
+    expect(RECURRING_MONEY_SOUND_SHARE).toBe(0.05);
+    expect(CUE_RECURRING_SHARE).toBe(RECURRING_MONEY_SOUND_SHARE);
+    expect(cues.moneyIn.note).toContain('RECURRING_MONEY_SOUND_SHARE');
+  });
+
+  it('pins the moment motes (S2 M-kit: 12 particles, 900 ms)', () => {
+    expect(MOTES).toEqual({ count: 12, durationMs: 900 });
   });
 
   it('every haptic and sound named exists in utils/haptics.ts and utils/soundManager.ts', () => {

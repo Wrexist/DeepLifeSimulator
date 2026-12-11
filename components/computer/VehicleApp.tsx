@@ -77,6 +77,8 @@ import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
+import { netWorth } from '@/lib/progress/achievements';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -270,9 +272,14 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           text: 'Sell',
           style: 'destructive',
           onPress: () => {
+            const netWorthBefore = netWorth(gameState);
             const result = sellVehicle(gameState, setGameState, v.id, { updateMoney, updateStats });
             if (!result.success) gameAlert('Sell', result.message);
             else {
+              // SYSTEM §3.7 `moneyIn` (a sale): the cash the player actually
+              // receives after any loan payoff, sound at >= 1% of net worth.
+              const received = q ? q.cashReceived : calculateVehicleSellPrice(v);
+              if (received > 0) cue('moneyIn', { amount: received, netWorth: netWorthBefore, initiated: 'player', key: `sell:vehicle:${v.id}` });
               if (financed) gameAlert('Sold', result.message);
               if (detailVehicleId === v.id) setDetailVehicleId(null);
             }

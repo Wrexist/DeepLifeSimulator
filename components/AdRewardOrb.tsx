@@ -40,6 +40,7 @@ import { Z_INDEX } from '@/utils/zIndexConstants';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 import type { GameState } from '@/contexts/game/types';
 import { noFillOnCooldown, stampNoFillGrant } from '@/lib/ads/noFillCourtesy';
 import { AD_FREE_PERK_LABEL, rewardOrbUnlocked } from '@/lib/ads/orbGates';
@@ -481,9 +482,21 @@ function AdRewardOrb() {
         haptic.error();
         return;
       }
+      // Net worth BEFORE the grant: the base of the `moneyIn` threshold.
+      const before = getGameState();
+      let netWorthBefore = 0;
+      try { netWorthBefore = calculateNetWorth(before); } catch { netWorthBefore = 0; }
       // Stamp + credit in ONE updater, re-checking the gate against `prev`
       // (§4.4), so two taps in one React batch cannot pay twice.
       setGameState(prev => applyAdCashGrant(prev, reward));
+      setClaimBlocked(false);
+      setGranted(true);
+      // Presentation only, outside the updater (SYSTEM §3.7): the money cue
+      // carries the success haptic (always: the player tapped) and plays the
+      // money sound at >= 1% of net worth. One cash orb a game week, so the
+      // week keys the de-dupe.
+      cue('moneyIn', { amount: reward, netWorth: netWorthBefore, initiated: 'player', key: `orb:${before.weeksLived}` });
+      return;
     } else {
       // Same outer guard / inner `return prev` pair as cash (MON-4).
       if (vitalityGrantClaimed(getGameState())) {

@@ -39,6 +39,7 @@ const CLAIMANT_FILES = [
   'components/PremiumPassPromo.tsx',
   'components/YearEndBreak.tsx',
   'components/SicknessModal.tsx',
+  'components/stage/MilestoneSheet.tsx',
 ];
 
 /**
@@ -52,6 +53,15 @@ const CLAIMANT_FILES = [
  */
 const DELIBERATELY_UNCLAIMED = new Set(['DEATH', 'WEDDING']);
 
+/**
+ * Slots declared AHEAD of their first claimant, each with the task that owns
+ * the claim. This is a waiting room, not an exemption: the test below fails
+ * the moment the first claim lands and the name is still listed here.
+ * `LIFE_MILESTONE` left it in Stage 4 S4B: `components/stage/MilestoneSheet.tsx`
+ * claims it.
+ */
+const AWAITING_FIRST_CLAIMANT = new Set<string>([]);
+
 const claimedSource = CLAIMANT_FILES.map((f) =>
   readFileSync(join(ROOT, f), 'utf8'),
 ).join('\n');
@@ -64,13 +74,32 @@ describe('interruption priorities all have claimants', () => {
     expect(claims.length).toBeGreaterThanOrEqual(6);
   });
 
+  it('claims the life milestone slot from MilestoneSheet, with its slot options', () => {
+    const sheet = readFileSync(join(ROOT, 'components', 'stage', 'MilestoneSheet.tsx'), 'utf8');
+    expect(sheet).toContain('INTERRUPTION_PRIORITY.LIFE_MILESTONE');
+    expect(sheet).toContain('LIFE_MILESTONE_SLOT');
+  });
+
   it('has no priority that nothing claims', () => {
     const unclaimed = Object.keys(INTERRUPTION_PRIORITY).filter(
       (name) =>
         !DELIBERATELY_UNCLAIMED.has(name) &&
+        !AWAITING_FIRST_CLAIMANT.has(name) &&
         !claimedSource.includes(`INTERRUPTION_PRIORITY.${name}`),
     );
     expect(unclaimed).toEqual([]);
+  });
+
+  it('empties the waiting room as soon as a slot gets its first claimant', () => {
+    // The MilestoneSheet task adds its claiming file to CLAIMANT_FILES; from
+    // then on the name must leave this set and face the sweep above.
+    const claimedSomewhere = (name: string) =>
+      claimedSource.includes(`INTERRUPTION_PRIORITY.${name}`);
+    const stale = [...AWAITING_FIRST_CLAIMANT].filter(claimedSomewhere);
+    expect(stale).toEqual([]);
+    for (const name of AWAITING_FIRST_CLAIMANT) {
+      expect(Object.keys(INTERRUPTION_PRIORITY)).toContain(name);
+    }
   });
 
   it('claims the life moment and the event inbox specifically', () => {

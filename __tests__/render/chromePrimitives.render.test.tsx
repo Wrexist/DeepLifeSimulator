@@ -402,6 +402,12 @@ describe('NumberHero', () => {
     expect(block(r).props.accessibilityLabel).toBe('$2,000');
   });
 
+  it('countDuration reaches the count animation (moments pass duration.celebrate)', () => {
+    render(<NumberHero value={2000} from={1500} countUp countDuration={duration.celebrate} />);
+    const call = timingMock.mock.calls.find((c) => c[1]?.toValue === 2000);
+    expect(call?.[1]).toMatchObject({ duration: duration.celebrate });
+  });
+
   it('countUp on a value change counts from the previous value', () => {
     const r = render(<NumberHero value={1000} countUp />);
     expect(timingMock).not.toHaveBeenCalled();
