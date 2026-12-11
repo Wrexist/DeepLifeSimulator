@@ -60,7 +60,8 @@ describe('the advanced id set is derived, not transcribed', () => {
     expect(workTabSource).not.toMatch(/\['politician',\s*'celebrity',\s*'athlete'\]/);
     // Stage 6: the list is planned by `nextStepCareers`, which owns the split.
     const planSource = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'work', 'nextStep.ts'), 'utf8');
-    expect(workTabSource).toMatch(/nextStepCareers\(gameState\)/);
+    // The screen may pass its precomputed net worth as a second argument.
+    expect(workTabSource).toMatch(/nextStepCareers\(gameState[,)]/);
     expect(planSource).not.toMatch(/\['politician',\s*'celebrity',\s*'athlete'\]/);
     expect(planSource).toMatch(/isAdvancedCareer\(career\.id\)/);
   });

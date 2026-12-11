@@ -6166,3 +6166,12 @@ Also from Stage 5: a module-level flag (`setHomeStageVisible`) got two writers f
 
 What went wrong: Stage 5's screenshots taught "a lit part keeps its own light colour; the scene/identity hue is the pool or ring" after a gold-tinted gem read as a yellow pebble. Stage 6's agents were given the rule only for scene light parts, and one of them lit the prestige gem's whole mask gold again, plus a card-wide gold `glow.active` that turned the navy card olive. Only the screenshots caught it; every test passed.
 Rule: when a screenshot review produces a rule, add it to the shared agent rules file for every later stage in the same words, and look at the screenshots before opening the PR, not after.
+
+## 2026-12-11: Review fixes after the full run need their own full run
+
+- What went wrong: Stage 6's full suite passed, then the review fixes changed `work.tsx` to call
+  `nextStepCareers(gameState, lifeNetWorth)`. A source-grep test in `__tests__/economy/` pinned the
+  exact call `nextStepCareers(gameState)`, and the targeted re-run after the fixes did not include
+  `__tests__/economy`, so CI caught it instead.
+- Rule: a fix that edits a screen's source after the full run is a new change. Re-run every suite
+  that reads that file's text (`grep -rl "<file name>" __tests__`), not only the folders the fix touched.
