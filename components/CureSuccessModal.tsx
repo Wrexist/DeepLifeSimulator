@@ -65,6 +65,8 @@ export default function CureSuccessModal() {
       flush
       maxHeightFraction={0.82}
       containerStyle={styles.card}
+      // Dark in both themes: the card's text is hard-coded light-on-dark.
+      surface="dark"
       testID="cure-success-sheet"
     >
       {/* Soft green glow from the top edge. */}

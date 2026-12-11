@@ -27,6 +27,9 @@ export default function AchievementsModal({ visible, onClose }: AchievementsModa
       hideCloseButton
       scrollable={false}
       flush
+      // Dark in both themes: AchievementsProgress draws its header and cards
+      // in hard-coded light-on-dark colours (it sat on navy before Stage 2).
+      surface="dark"
       testID="achievements-sheet"
     >
       <View style={styles.container}>

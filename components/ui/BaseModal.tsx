@@ -77,6 +77,9 @@ export default function BaseModal({
       containerStyle={containerStyle}
       scrollable={scrollable}
       maxHeightFraction={maxHeightFraction}
+      // BaseModal always followed the theme (theme.surface + theme.text), and
+      // every consumer's content reads the theme too.
+      surface="theme"
       testID={testID}
     >
       {children}

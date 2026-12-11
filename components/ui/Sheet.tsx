@@ -13,6 +13,14 @@
  *            rounded corners (iOS drops a shadow on a view with
  *            `overflow: hidden`). Light mode is the flat `elevationLight.e3`
  *            unit: no shadow, no highlight, `colors.light.overlay` scrim.
+ *            `surface="dark"` keeps the dark panel (fill, border, shadow,
+ *            highlight, scrim and header/X colours) in BOTH themes, for a
+ *            surface whose content is hard-coded light-on-dark: in light mode
+ *            the near-white `elevationLight.e3` fill would put that white text
+ *            on white (Codex on #292: a must-answer event unreadable). The
+ *            default, `theme`, is for content that follows the theme itself.
+ *            Pick by the CONTENT's colours, not by taste; `__tests__/render/
+ *            sheetSurfaceContrast.render.test.tsx` checks every migrated one.
  *            Why not the translucent `glass.sheet` SYSTEM §4.2 names: the
  *            rule at the token is "translucent glass only over a real blur",
  *            and this build draws none (expo-blur was pulled for the iOS 26
@@ -137,6 +145,13 @@ import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import AlertHost from '@/components/ui/AlertHost';
 
 export type SheetVariant = 'bottom' | 'center' | 'fullscreen';
+/**
+ * Which panel the content is drawn for. `theme`: dark in dark mode, the flat
+ * light `elevationLight.e3` panel in light mode, for content that reads the
+ * theme. `dark`: the dark panel in both themes, for content whose colours are
+ * hard-coded light-on-dark.
+ */
+export type SheetSurface = 'theme' | 'dark';
 
 export interface SheetProps {
   visible: boolean;
@@ -169,6 +184,11 @@ export interface SheetProps {
   flush?: boolean;
   /** RN Modal `onShow`: fires once the host has finished presenting. */
   onShow?: () => void;
+  /**
+   * Default `theme`. Pass `dark` when the content's text and icons are
+   * hard-coded light-on-dark (they would vanish on the light panel).
+   */
+  surface?: SheetSurface;
   testID?: string;
   children: React.ReactNode;
 }
@@ -221,6 +241,7 @@ export default function Sheet({
   dismissOnScrim,
   flush = false,
   onShow,
+  surface: surfaceMode = 'theme',
   testID,
   children,
 }: SheetProps) {
@@ -228,7 +249,9 @@ export default function Sheet({
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const store = useContext(GameStoreContext ?? NO_STORE);
-  const isDark = useSheetDarkMode(store);
+  const themeDark = useSheetDarkMode(store);
+  // The PANEL's darkness: the theme's, or always dark for light-on-dark content.
+  const isDark = surfaceMode === 'dark' || themeDark;
   const theme = getThemeColors(isDark);
 
   const [mounted, setMounted] = useState(visible);

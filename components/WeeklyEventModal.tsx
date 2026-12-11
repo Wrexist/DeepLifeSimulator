@@ -327,6 +327,9 @@ export default function WeeklyEventModal() {
  containerStyle={styles.card}
  // Opaque (VIS-9): a translucent body let the HUD and Home cards ghost
  // through the choices. Every Sheet is opaque now, so no prop is needed.
+ // Dark in both themes: the card's text is hard-coded light-on-dark
+ // (paper / slate-200 rgba), so the light panel would make it unreadable.
+ surface="dark"
  testID="weekly-event-sheet"
  >
  {/* Soft accent glow bleeding down from the top edge - the "light through
