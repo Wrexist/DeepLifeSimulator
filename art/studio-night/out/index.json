@@ -1,0 +1,94 @@
+{
+  "rig": "studio-night@1",
+  "assets": {
+    "briefcase": {
+      "model": "briefcase",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "clasp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "briefcase.webp": {
+          "bytes": 18670,
+          "sha256": "090db0857d377bcfb41384a65ff4d9cdcbf411d8fd74db8ede1c24c2de69d440"
+        },
+        "briefcase.mask.clasp.webp": {
+          "bytes": 786,
+          "sha256": "9981af61fa7c0e5eeae9cad229f5b69414b7d46454c193786e7d0a5296033eec"
+        },
+        "briefcase.mask.webp": {
+          "bytes": 786,
+          "sha256": "9981af61fa7c0e5eeae9cad229f5b69414b7d46454c193786e7d0a5296033eec"
+        }
+      }
+    },
+    "business-bank": {
+      "model": "business-bank",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "vault"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-bank.webp": {
+          "bytes": 24768,
+          "sha256": "424a752ec302af0e0445de639287b7ea280a7ef588314534c06c76b6715f92d4"
+        },
+        "business-bank.mask.window.webp": {
+          "bytes": 1346,
+          "sha256": "f460aff91f441f83b5fabd29e57cc852cc6645c49c3e2a5579bd5ab18c110a0f"
+        },
+        "business-bank.mask.screen.webp": {
+          "bytes": 1106,
+          "sha256": "bb42e5bd3a033aa5ddbf3644ab6483dc9dba89befbc852f2295f3d9c3b351555"
+        },
+        "business-bank.mask.vault.webp": {
+          "bytes": 1304,
+          "sha256": "bd40b126aa577da3225aea7e30a09d4b680ce802c1941a987913faf556a32f7d"
+        },
+        "business-bank.mask.webp": {
+          "bytes": 1936,
+          "sha256": "e302213646617241c412ee3ec745c8a81181d415cc1c01491d55649ecfe71595"
+        }
+      }
+    },
+    "room": {
+      "model": "room",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "room.webp": {
+          "bytes": 27474,
+          "sha256": "6c33f3bdd36ce4ea18add310f86ad4e0d29f175db4436e8b1fa3465a79981929"
+        },
+        "room.mask.window.webp": {
+          "bytes": 1406,
+          "sha256": "fa3c4b63396cb665ced734079037329e5e25dd2355646c86d422231e5750927d"
+        },
+        "room.mask.screen.webp": {
+          "bytes": 1100,
+          "sha256": "ddc11e67e17661851bd72ffbd492c9cd1a5bae1ce613a4e9e496bf57e06fc693"
+        },
+        "room.mask.lamp.webp": {
+          "bytes": 1034,
+          "sha256": "a4dbff7898a73d74785f75dc210d332184f110146206c3d8103f32145d99283c"
+        },
+        "room.mask.webp": {
+          "bytes": 1502,
+          "sha256": "08d21c233c6701e91748e65e956e2c24b0f7d4f10ba917de0095273e1cbb2899"
+        }
+      }
+    }
+  }
+}

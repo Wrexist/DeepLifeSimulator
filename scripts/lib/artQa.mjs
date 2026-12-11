@@ -1,0 +1,139 @@
+/**
+ * Art QA for the studio-night bake (tasks/immersive/audit/ASSETS.md §4.3-4.6).
+ *
+ * Pure checks over decoded RGBA images ({ width, height, data }), so they can
+ * be unit-tested on tiny in-memory fixtures and the CLI (scripts/art-qa.mjs)
+ * only has to decode files. The size classes live HERE, not in the bake, so
+ * the gate and the producer cannot drift: art/studio-night/bake.mjs imports
+ * them from this file.
+ *
+ * Saturation is measured the way the asset audit measured the families it
+ * graded (mean HSV saturation over pixels with alpha > 200), so "<= 0.55" here
+ * means the same thing as the 0.72-0.87 the cartoon families scored there.
+ */
+
+/** Runtime sizes are @3x pixels (ASSETS.md §4.6). Budgets are per file. */
+export const SIZE_CLASSES = {
+  // 240x180 pt cards at 3x.
+  scene: { width: 720, height: 540, quality: 85, alphaQuality: 95, maxBytes: 28 * 1024, maskMaxBytes: 2 * 1024 },
+  // ~170 pt square heroes at 3x.
+  hero: { width: 512, height: 512, quality: 85, alphaQuality: 95, maxBytes: 30 * 1024, maskMaxBytes: 2 * 1024 },
+  // 128 pt collectibles at 3x.
+  collectible: { width: 384, height: 384, quality: 80, alphaQuality: 95, maxBytes: 40 * 1024, maskMaxBytes: 2 * 1024 },
+};
+
+export const LIMITS = {
+  maxMeanSaturation: 0.55,
+  // Transparent-background policy: enough clear pixels that it is not a
+  // rectangle, enough solid ones that it is not empty.
+  minClearFraction: 0.10,
+  minSolidFraction: 0.03,
+  // Corners must be clear: a baked slab fills them first.
+  maxCornerAlpha: 8,
+  // A mask pixel (alpha >= 128) must sit on image alpha >= 128; antialiased
+  // edges may disagree on at most this fraction of the lit mask pixels.
+  maxMaskOutside: 0.01,
+};
+
+function alphaAt(img, i) { return img.data[i * 4 + 3]; }
+
+export function checkSize(img, cls) {
+  const c = SIZE_CLASSES[cls];
+  if (!c) return { pass: false, value: `unknown class "${cls}"`, limit: Object.keys(SIZE_CLASSES).join('|') };
+  return { pass: img.width === c.width && img.height === c.height, value: `${img.width}x${img.height}`, limit: `${c.width}x${c.height}` };
+}
+
+export function alphaCoverage(img) {
+  const n = img.width * img.height;
+  let clear = 0, solid = 0;
+  for (let i = 0; i < n; i++) { const a = alphaAt(img, i); if (a < 10) clear++; if (a > 240) solid++; }
+  const w = img.width, h = img.height;
+  const corners = [0, w - 1, (h - 1) * w, h * w - 1].map((i) => alphaAt(img, i));
+  return { clear: clear / n, solid: solid / n, cornerMax: Math.max(...corners) };
+}
+
+export function checkAlpha(img) {
+  const c = alphaCoverage(img);
+  const pass = c.clear >= LIMITS.minClearFraction && c.solid >= LIMITS.minSolidFraction && c.cornerMax <= LIMITS.maxCornerAlpha;
+  return {
+    pass,
+    value: `clear ${c.clear.toFixed(2)} solid ${c.solid.toFixed(2)} corner ${c.cornerMax}`,
+    limit: `clear>=${LIMITS.minClearFraction} solid>=${LIMITS.minSolidFraction} corner<=${LIMITS.maxCornerAlpha}`,
+  };
+}
+
+export function meanSaturation(img) {
+  let sum = 0, count = 0;
+  const d = img.data;
+  for (let p = 0; p < d.length; p += 4) {
+    if (d[p + 3] <= 200) continue;
+    const mx = Math.max(d[p], d[p + 1], d[p + 2]), mn = Math.min(d[p], d[p + 1], d[p + 2]);
+    sum += mx === 0 ? 0 : (mx - mn) / mx;
+    count++;
+  }
+  return count ? sum / count : 0;
+}
+
+export function checkSaturation(img) {
+  const s = meanSaturation(img);
+  return { pass: s <= LIMITS.maxMeanSaturation, value: s.toFixed(3), limit: `<=${LIMITS.maxMeanSaturation}` };
+}
+
+export function maskRegistration(mask, img) {
+  if (mask.width !== img.width || mask.height !== img.height) return { lit: 0, outside: 0, sizeMismatch: true };
+  const n = img.width * img.height;
+  let lit = 0, outside = 0;
+  for (let i = 0; i < n; i++) {
+    if (alphaAt(mask, i) < 128) continue;
+    lit++;
+    if (alphaAt(img, i) < 128) outside++;
+  }
+  return { lit, outside, sizeMismatch: false };
+}
+
+export function checkMask(mask, img) {
+  const r = maskRegistration(mask, img);
+  if (r.sizeMismatch) return { pass: false, value: `${mask.width}x${mask.height}`, limit: `${img.width}x${img.height}` };
+  const frac = r.lit ? r.outside / r.lit : 0;
+  return { pass: r.lit > 0 && frac <= LIMITS.maxMaskOutside, value: `lit ${r.lit} outside ${(frac * 100).toFixed(2)}%`, limit: `lit>0 outside<=${LIMITS.maxMaskOutside * 100}%` };
+}
+
+export function checkBytes(bytes, max) {
+  return { pass: bytes <= max, value: `${(bytes / 1024).toFixed(1)} KB`, limit: `<=${(max / 1024).toFixed(0)} KB` };
+}
+
+/**
+ * One asset: { id, cls, image: {file, img, bytes}, masks: [{file, img, bytes}] }.
+ * Returns table rows { file, check, value, limit, pass }.
+ */
+export function evaluateAsset(asset) {
+  const rows = [];
+  const add = (file, check, r) => rows.push({ file, check, ...r });
+  const c = SIZE_CLASSES[asset.cls];
+  const { file, img, bytes } = asset.image;
+  add(file, 'size', checkSize(img, asset.cls));
+  add(file, 'alpha', checkAlpha(img));
+  add(file, 'saturation', checkSaturation(img));
+  if (c) add(file, 'bytes', checkBytes(bytes, c.maxBytes));
+  for (const m of asset.masks) {
+    add(m.file, 'registration', checkMask(m.img, img));
+    if (c) add(m.file, 'bytes', checkBytes(m.bytes, c.maskMaxBytes));
+  }
+  return rows;
+}
+
+/** Files an asset must have: the image, the union mask and one per part. */
+export function expectedFiles(entry) {
+  const parts = entry.parts || [];
+  const files = [`${entry.id}.webp`];
+  if (parts.length) files.push(`${entry.id}.mask.webp`, ...parts.map((p) => `${entry.id}.mask.${p}.webp`));
+  return files;
+}
+
+export function formatTable(rows) {
+  const head = ['', 'file', 'check', 'value', 'limit'];
+  const body = rows.map((r) => [r.pass ? 'ok' : 'FAIL', r.file, r.check, String(r.value), String(r.limit)]);
+  const widths = head.map((_, i) => Math.max(head[i].length, ...body.map((b) => b[i].length)));
+  const line = (cells) => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+  return [line(head), line(widths.map((w) => '-'.repeat(w))), ...body.map(line)].join('\n');
+}
