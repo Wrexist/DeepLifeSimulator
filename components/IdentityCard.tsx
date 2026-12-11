@@ -1,13 +1,14 @@
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
 import { accent, colors, uiPalette } from '@/lib/config/theme';
-import React, { useMemo, useState, useEffect, lazy, Suspense } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect, lazy, Suspense } from 'react';
 import { View,
   Text,
   Image,
+  Pressable,
   TouchableOpacity,
   ScrollView } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
-import { ChevronRight, DollarSign, Star, Heart, TrendingUp, Crown, Brain, History, X, Flame, Home, Building2, Smartphone, FlaskConical, Sparkles, Gamepad2, CreditCard, Zap, Car, Utensils, Scale } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, DollarSign, Star, Heart, TrendingUp, Crown, Brain, History, X, Flame, Home, Building2, Smartphone, FlaskConical, Sparkles, Gamepad2, CreditCard, Zap, Car, Utensils, Scale } from 'lucide-react-native';
 import { getKarmaColor, getKarmaLabel, getKarmaTier, karmaEffectLines } from '@/lib/karma/karmaSystem';
 import { MINDSET_TRAITS } from '@/lib/mindset/config';
 import { traitPanelEntries } from '@/lib/mindset/characterTraits';
@@ -41,6 +42,7 @@ import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip } from '@/lib/mindset/effects';
 import { NET_WORTH_SCOPE, PROJECTED_CASH_LABEL } from '@/components/homeMoneyLabels';
+import { duration } from '@/lib/config/motion';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so their
 // code + element tree isn't built on every home-tab render.
 const YouthPillModal = lazy(() => import('./YouthPillModal'));
@@ -58,7 +60,16 @@ interface InfoModalProps {
   t: (key: string) => string;
 }
 
+/**
+ * True inside the `sheets` variant's Details sheet: the info panels (Cash
+ * Flow, Perks, Traits, ...) render IN that sheet, swapping its body, instead
+ * of presenting a second Modal over it (the iOS stacked-modal hazard
+ * SettingsModal's store bridge documents).
+ */
+const EmbeddedPanelContext = createContext(false);
+
 function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModalProps) {
+  const embedded = useContext(EmbeddedPanelContext);
   if (!visible) return null;
   
   // Get appropriate icon based on title
@@ -76,6 +87,33 @@ function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModal
                     title.includes('Trait') ? '#EF4444' :
                     title.includes('Modifier') ? '#3B82F6' : '#10B981';
   
+  if (embedded) {
+    // Inside the Details sheet: the sheet's own X closes everything, the back
+    // chevron returns to the Details list.
+    return (
+      <View testID="identity-info-panel">
+        <View style={styles.modalHeaderNew}>
+          <Pressable
+            onPress={onClose}
+            style={styles.modalCloseButton}
+            hitSlop={hitSlopToMinTarget(scale(40))}
+            accessibilityRole="button"
+            accessibilityLabel="Back to details"
+          >
+            <ChevronLeft size={scale(24)} color={darkMode ? colors.dark.text : colors.light.text} />
+          </Pressable>
+          <View style={styles.modalHeaderContent}>
+            <Icon size={scale(24)} color={iconColor} />
+            <Text style={[styles.modalTitleNew, darkMode && styles.modalTitleNewDark]} numberOfLines={1} ellipsizeMode="tail">
+              {title}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.modalContentContainer}>{children}</View>
+      </View>
+    );
+  }
+
   return (
     // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
     // close; a tap outside never did.
@@ -132,9 +170,32 @@ interface IdentityCardProps {
    * second copy of that modal's graph.
    */
   onOpenPrestigeShop?: () => void;
+  /**
+   * `strip` (default): the identity strip with its inline Details section.
+   * `sheets`: no strip at all - only the sheets, opened by the caller. Home
+   * (immersive Stage 5) shows the life as a stage and opens Details from the
+   * avatar and the Net Worth breakdown from the number, so it mounts the card
+   * in this mode and keeps every sheet behind them.
+   */
+  variant?: 'strip' | 'sheets';
+  /** `sheets` only: the Details sheet is open. */
+  detailsOpen?: boolean;
+  onCloseDetails?: () => void;
+  /** `sheets` only: the Net Worth breakdown is open. */
+  netWorthOpen?: boolean;
+  onCloseNetWorth?: () => void;
 }
 
-function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps) {
+function IdentityCard({
+  onOpenPrestigeShop,
+  compact = false,
+  variant = 'strip',
+  detailsOpen = false,
+  onCloseDetails,
+  netWorthOpen = false,
+  onCloseNetWorth,
+}: IdentityCardProps) {
+  const sheetsOnly = variant === 'sheets';
   // Sprint 2 perf: subscribe only to the slices this card reads (directly,
   // through the destructure below, in the cash-flow modal JSX, and via the
   // economy helpers) instead of the whole gameState. One shallow-equal
@@ -432,6 +493,48 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
   }, []);
   const [showNetWorth, setShowNetWorth] = useState(false);
 
+  // The `sheets` variant's plumbing. Closing Details also closes whichever
+  // info panel it was showing, so it reopens on the list.
+  const closeAllPanels = useCallback(() => {
+    setShowCash(false);
+    setShowPerks(false);
+    setShowTraits(false);
+    setShowModifiers(false);
+    setShowMindset(false);
+    setShowKarma(false);
+  }, []);
+  const closeDetails = useCallback(() => {
+    closeAllPanels();
+    onCloseDetails?.();
+  }, [closeAllPanels, onCloseDetails]);
+  // The Youth Pill and Legacy Timeline are full Modals of their own. From the
+  // Details SHEET they open only after it has left (its exit is
+  // `duration.fast`, the Modal unmounts when it lands): presenting a Modal
+  // while another is still presented or dismissing is the iOS stacked-modal
+  // hazard. In the strip they open at once, as before.
+  const handoffTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (handoffTimer.current) clearTimeout(handoffTimer.current);
+  }, []);
+  const openAfterDetails = useCallback((open: () => void) => {
+    if (!sheetsOnly) {
+      open();
+      return;
+    }
+    closeDetails();
+    if (handoffTimer.current) clearTimeout(handoffTimer.current);
+    handoffTimer.current = setTimeout(() => {
+      handoffTimer.current = null;
+      open();
+    }, duration.reveal);
+  }, [sheetsOnly, closeDetails]);
+  const netWorthVisible = sheetsOnly ? netWorthOpen : showNetWorth;
+  const closeNetWorth = useCallback(() => {
+    if (sheetsOnly) onCloseNetWorth?.();
+    else setShowNetWorth(false);
+  }, [sheetsOnly, onCloseNetWorth]);
+  const anyPanelOpen = showCash || showPerks || showTraits || showModifiers || showMindset || showKarma;
+
   const activePerks = useMemo(() => allPerks.filter(p => perks?.[p.id as keyof typeof perks]), [perks]);
   
   /**
@@ -536,135 +639,8 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
   const cashFlowLabel = `${cashFlow >= 0 ? '+' : '-'}${formatMoney(Math.abs(cashFlow))}`;
   const cashFlowColor = cashFlow > 0 ? '#34D399' : cashFlow < 0 ? '#F87171' : uiPalette.muted;
 
-  return (
-    <View style={styles.cardContainer}>
-      {/* A strip, not a hero. This card used to open the feed with a centred
-          80pt avatar, a 2xl name and five equal tiles - a permanent dominant
-          element that never changed with the player's situation, so the one
-          thing on Home that SHOULD lead (the goal, the promotion, the crisis)
-          sat a full screen down. Identity is orientation: tier 2, left
-          aligned, one line of facts, and the one number that moves (net
-          worth, with this week's cash flow under it). Everything that is
-          reference lives behind Details, closed by default. */}
-      <View style={[styles.card, styles.strip, compact && styles.compactStrip]}>
-        {/* VIS-21: no LifeLine backdrop here. The strip is text from edge to
-            edge (the net-worth row is full width), so there is no column the
-            line art could sit in without running behind the numbers. */}
-        {!compact && <View style={styles.recordHeader}>
-          <Text style={styles.recordLabel}>DEEP LIFE</Text>
-          <Text style={styles.recordLabel}>Week {weeksInThisLife(gameState) + 1}</Text>
-        </View>}
-        <View style={styles.stripAvatar}>
-          {/* The ring lives on a wrapper: the avatar is an SVG, so a border on
-              the element itself would not follow the circular clip. */}
-          <View
-            style={[styles.avatar, compact && styles.compactAvatar, equippedFrame ? { borderColor: equippedFrame.color } : null]}
-          >
-            <CharacterAvatar
-              source={userProfile}
-              seed={name}
-              sex={sex}
-              age={date?.age ?? 0}
-              size={scale(compact ? 48 : 64)}
-              circular={false}
-              alive
-            />
-          </View>
-          <View
-            style={[styles.avatarGlow, compact && styles.compactAvatarGlow, equippedTheme ? { backgroundColor: `${equippedTheme.color}33` } : null]}
-          />
-          {gameState?.prestige?.prestigeLevel !== undefined && (gameState?.prestige?.prestigeLevel ?? 0) > 0 && (
-            /* The badge used to be a TouchableOpacity whose onPress was an empty
-               body with a comment admitting it did nothing - it dimmed on press
-               and read as a button while going nowhere. It now opens the
-               Prestige Shop through `onOpenPrestigeShop`, and degrades to a
-               plain View when no handler is supplied. */
-            onOpenPrestigeShop ? (
-              <TouchableOpacity
-                style={styles.prestigeBadge}
-                onPress={onOpenPrestigeShop}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={`Prestige level ${gameState?.prestige?.prestigeLevel ?? 0}`}
-                accessibilityHint="Opens the Prestige Shop"
-              >
-                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
-                  <Crown size={14} color={uiPalette.white} />
-                  <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
-                </View>
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.prestigeBadge}>
-                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
-                  <Crown size={14} color={uiPalette.white} />
-                  <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
-                </View>
-              </View>
-            )
-          )}
-        </View>
-        <View style={[styles.stripText, compact && styles.compactText]}>
-          {/* Player-typed name - clamp to one line so a long one cannot push
-              the facts under it out of the strip. */}
-          <Text style={[styles.name, styles.nameDark]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-            {name}
-          </Text>
-          <Text style={styles.stripMeta} numberOfLines={2}>
-            Age {Math.floor(date?.age ?? 18)} · {job} · {relationshipStatus}
-          </Text>
-          {/* Login-streak badge - surfaces the daily-reward streak outside the
-              popup so loss aversion can do its job. */}
-          {(gameState?.loginStreak ?? 0) >= 2 && (
-            <View style={styles.streakBadge}>
-              <Flame size={fontScale(12)} color="#FB923C" />
-              <Text style={styles.streakBadgeText}>
-                {gameState.loginStreak} {t('game.dayStreak')}
-              </Text>
-            </View>
-          )}
-        </View>
-        <TouchableOpacity
-          style={styles.stripWorth}
-          onPress={() => setShowNetWorth(true)}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('game.netWorth')} ${formatMoney(netWorth)}, ${NET_WORTH_SCOPE}. ${PROJECTED_CASH_LABEL} ${cashFlowLabel}`}
-          accessibilityHint="Opens the net worth breakdown"
-        >
-          {/* Stage 0 task B: two different quantities share this row, and
-              they used to read as one. The big number is NET WORTH (cash,
-              savings and every holding at today's price, minus loans), which
-              moves with market prices. The signed number is the PROJECTED
-              CASH change for next week (`projectedIncome - expenses`, after
-              tax), which knows nothing about prices. "+$9,313/wk forecast"
-              sat directly under "Net Worth" while net worth fell, so each
-              figure now names what it measures. */}
-          <Text style={styles.stripWorthValue} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-            {formatMoney(netWorth)}
-          </Text>
-          <Text style={styles.stripWorthLabel} numberOfLines={1}>
-            {t('game.netWorth')} ({NET_WORTH_SCOPE})
-          </Text>
-          <Text style={[styles.stripWorthLabel, styles.stripFlow]} numberOfLines={1}>
-            {PROJECTED_CASH_LABEL}{' '}
-            <Text style={{ color: cashFlowColor }}>{cashFlowLabel}</Text>
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Reference, not news: the five identity facts and the breakdown
-          rows. Closed on first view - a player who knows their own age and
-          sex should not scroll past them to reach the goal card - and the
-          Home keeps the life week in the summary. The starting scenario is
-          explicitly labelled inside, separate from the player's current job. */}
-      <CollapsibleSection
-        id="identity.facts"
-        title="Details"
-        compact
-        defaultCollapsed
-        summary={compact ? `Week ${weeksInThisLife(gameState) + 1}` : `Starting scenario: ${scenario?.title || t('common.unknown')}`}
-        style={compact ? styles.compactDetails : undefined}
-      >
+  const detailsBody = (
+      <>
         <Text style={[styles.stripMeta, styles.scenarioNote]}>
           Starting scenario: {scenario?.title || t('common.unknown')}
         </Text>
@@ -679,7 +655,7 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
             {youthPills > 0 && (
               <TouchableOpacity accessibilityRole="button"
                 style={styles.youthPillButton}
-                onPress={() => setShowYouthPillModal(true)}
+                onPress={() => openAfterDetails(() => setShowYouthPillModal(true))}
                 accessibilityLabel="Use Youth Pill"
               >
                 <Image
@@ -778,7 +754,7 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
           <ChevronRight size={20} color={uiPalette.muted} />
         </TouchableOpacity>
         {hasRememberedLives(gameState.previousLives, archivedLifeCount) && (
-          <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowLegacyTimeline(true)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => openAfterDetails(() => setShowLegacyTimeline(true))}>
             <View style={styles.listItemContent}>
               <History size={20} color="#8B5CF6" />
               <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -800,31 +776,11 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
           <ChevronRight size={20} color={uiPalette.muted} />
         </TouchableOpacity>
       </View>
-      </CollapsibleSection>
+      </>
+  );
 
-      {/* Health issues moved to the Health screen (components/health/
-          HealthIssuesCard) - "how healthy am I?" was answered on four surfaces
-          and the list with treatment guidance belongs where the treatments
-          are. The HUD's ring + disease badge stay the at-a-glance answer. */}
-
-      {showLegacyTimeline && (
-        <Suspense fallback={null}>
-          <LegacyTimeline
-            visible={showLegacyTimeline}
-            onClose={() => setShowLegacyTimeline(false)}
-          />
-        </Suspense>
-      )}
-
-      {showNetWorth && (
-        <Suspense fallback={null}>
-          <NetWorthBreakdownModal
-            visible={showNetWorth}
-            onClose={() => setShowNetWorth(false)}
-          />
-        </Suspense>
-      )}
-
+  const infoPanels = (
+    <>
       <InfoModal
         visible={showCash}
         title={t('game.weeklyCashFlow')}
@@ -1693,6 +1649,232 @@ function IdentityCard({ onOpenPrestigeShop, compact = false }: IdentityCardProps
           </View>
         )}
       </InfoModal>
+
+    </>
+  );
+
+  const prestigeLevel = gameState?.prestige?.prestigeLevel ?? 0;
+
+  return (
+    <View style={sheetsOnly ? undefined : styles.cardContainer}>
+      {sheetsOnly && (
+        <Sheet
+          visible={detailsOpen}
+          // Android back inside an info panel steps back to the list, like the
+          // visible back chevron, instead of closing the whole sheet (review N5).
+          onClose={anyPanelOpen ? closeAllPanels : closeDetails}
+          title="Details"
+          testID="identity-details-sheet"
+          hero={
+            <View
+              style={[styles.avatar, equippedFrame ? { borderColor: equippedFrame.color } : null]}
+            >
+              <CharacterAvatar
+                source={userProfile}
+                seed={name}
+                sex={sex}
+                age={date?.age ?? 0}
+                size={scale(72)}
+                circular={false}
+                alive
+              />
+            </View>
+          }
+        >
+          <EmbeddedPanelContext.Provider value>
+            {anyPanelOpen ? infoPanels : (
+              <>
+                <Text style={[styles.name, styles.nameDark]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                  {name}
+                </Text>
+                <Text style={styles.stripMeta} numberOfLines={2}>
+                  Age {Math.floor(date?.age ?? 18)} · {job} · {relationshipStatus}
+                </Text>
+                {(gameState?.loginStreak ?? 0) >= 2 && (
+                  <View style={styles.streakBadge}>
+                    <Flame size={fontScale(12)} color={accent.amber} />
+                    <Text style={styles.streakBadgeText}>
+                      {gameState.loginStreak} {t('game.dayStreak')}
+                    </Text>
+                  </View>
+                )}
+                {prestigeLevel > 0 && onOpenPrestigeShop && (
+                  <Pressable
+                    style={styles.listItem}
+                    onPress={() => openAfterDetails(onOpenPrestigeShop)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Prestige level ${prestigeLevel}`}
+                    accessibilityHint="Opens the Prestige Shop"
+                  >
+                    <View style={styles.listItemContent}>
+                      <Crown size={20} color={accent.warning} />
+                      <Text style={[styles.listLabel, styles.listLabelDark]}>Prestige {prestigeLevel} · Shop</Text>
+                    </View>
+                    <ChevronRight size={20} color={uiPalette.muted} />
+                  </Pressable>
+                )}
+                {detailsBody}
+              </>
+            )}
+          </EmbeddedPanelContext.Provider>
+        </Sheet>
+      )}
+      {!sheetsOnly && (<>
+      {/* A strip, not a hero. This card used to open the feed with a centred
+          80pt avatar, a 2xl name and five equal tiles - a permanent dominant
+          element that never changed with the player's situation, so the one
+          thing on Home that SHOULD lead (the goal, the promotion, the crisis)
+          sat a full screen down. Identity is orientation: tier 2, left
+          aligned, one line of facts, and the one number that moves (net
+          worth, with this week's cash flow under it). Everything that is
+          reference lives behind Details, closed by default. */}
+      <View style={[styles.card, styles.strip, compact && styles.compactStrip]}>
+        {/* VIS-21: no LifeLine backdrop here. The strip is text from edge to
+            edge (the net-worth row is full width), so there is no column the
+            line art could sit in without running behind the numbers. */}
+        {!compact && <View style={styles.recordHeader}>
+          <Text style={styles.recordLabel}>DEEP LIFE</Text>
+          <Text style={styles.recordLabel}>Week {weeksInThisLife(gameState) + 1}</Text>
+        </View>}
+        <View style={styles.stripAvatar}>
+          {/* The ring lives on a wrapper: the avatar is an SVG, so a border on
+              the element itself would not follow the circular clip. */}
+          <View
+            style={[styles.avatar, compact && styles.compactAvatar, equippedFrame ? { borderColor: equippedFrame.color } : null]}
+          >
+            <CharacterAvatar
+              source={userProfile}
+              seed={name}
+              sex={sex}
+              age={date?.age ?? 0}
+              size={scale(compact ? 48 : 64)}
+              circular={false}
+              alive
+            />
+          </View>
+          <View
+            style={[styles.avatarGlow, compact && styles.compactAvatarGlow, equippedTheme ? { backgroundColor: `${equippedTheme.color}33` } : null]}
+          />
+          {gameState?.prestige?.prestigeLevel !== undefined && (gameState?.prestige?.prestigeLevel ?? 0) > 0 && (
+            /* The badge used to be a TouchableOpacity whose onPress was an empty
+               body with a comment admitting it did nothing - it dimmed on press
+               and read as a button while going nowhere. It now opens the
+               Prestige Shop through `onOpenPrestigeShop`, and degrades to a
+               plain View when no handler is supplied. */
+            onOpenPrestigeShop ? (
+              <TouchableOpacity
+                style={styles.prestigeBadge}
+                onPress={onOpenPrestigeShop}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`Prestige level ${gameState?.prestige?.prestigeLevel ?? 0}`}
+                accessibilityHint="Opens the Prestige Shop"
+              >
+                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
+                  <Crown size={14} color={uiPalette.white} />
+                  <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.prestigeBadge}>
+                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
+                  <Crown size={14} color={uiPalette.white} />
+                  <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
+                </View>
+              </View>
+            )
+          )}
+        </View>
+        <View style={[styles.stripText, compact && styles.compactText]}>
+          {/* Player-typed name - clamp to one line so a long one cannot push
+              the facts under it out of the strip. */}
+          <Text style={[styles.name, styles.nameDark]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+            {name}
+          </Text>
+          <Text style={styles.stripMeta} numberOfLines={2}>
+            Age {Math.floor(date?.age ?? 18)} · {job} · {relationshipStatus}
+          </Text>
+          {/* Login-streak badge - surfaces the daily-reward streak outside the
+              popup so loss aversion can do its job. */}
+          {(gameState?.loginStreak ?? 0) >= 2 && (
+            <View style={styles.streakBadge}>
+              <Flame size={fontScale(12)} color="#FB923C" />
+              <Text style={styles.streakBadgeText}>
+                {gameState.loginStreak} {t('game.dayStreak')}
+              </Text>
+            </View>
+          )}
+        </View>
+        <TouchableOpacity
+          style={styles.stripWorth}
+          onPress={() => setShowNetWorth(true)}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('game.netWorth')} ${formatMoney(netWorth)}, ${NET_WORTH_SCOPE}. ${PROJECTED_CASH_LABEL} ${cashFlowLabel}`}
+          accessibilityHint="Opens the net worth breakdown"
+        >
+          {/* Stage 0 task B: two different quantities share this row, and
+              they used to read as one. The big number is NET WORTH (cash,
+              savings and every holding at today's price, minus loans), which
+              moves with market prices. The signed number is the PROJECTED
+              CASH change for next week (`projectedIncome - expenses`, after
+              tax), which knows nothing about prices. "+$9,313/wk forecast"
+              sat directly under "Net Worth" while net worth fell, so each
+              figure now names what it measures. */}
+          <Text style={styles.stripWorthValue} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {formatMoney(netWorth)}
+          </Text>
+          <Text style={styles.stripWorthLabel} numberOfLines={1}>
+            {t('game.netWorth')} ({NET_WORTH_SCOPE})
+          </Text>
+          <Text style={[styles.stripWorthLabel, styles.stripFlow]} numberOfLines={1}>
+            {PROJECTED_CASH_LABEL}{' '}
+            <Text style={{ color: cashFlowColor }}>{cashFlowLabel}</Text>
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Reference, not news: the five identity facts and the breakdown
+          rows. Closed on first view - a player who knows their own age and
+          sex should not scroll past them to reach the goal card - and the
+          Home keeps the life week in the summary. The starting scenario is
+          explicitly labelled inside, separate from the player's current job. */}
+      <CollapsibleSection
+        id="identity.facts"
+        title="Details"
+        compact
+        defaultCollapsed
+        summary={compact ? `Week ${weeksInThisLife(gameState) + 1}` : `Starting scenario: ${scenario?.title || t('common.unknown')}`}
+        style={compact ? styles.compactDetails : undefined}
+      >
+        {detailsBody}
+      </CollapsibleSection>
+      </>)}
+
+      {/* Health issues moved to the Health screen (components/health/
+          HealthIssuesCard) - "how healthy am I?" was answered on four surfaces
+          and the list with treatment guidance belongs where the treatments
+          are. The HUD's ring + disease badge stay the at-a-glance answer. */}
+
+      {showLegacyTimeline && (
+        <Suspense fallback={null}>
+          <LegacyTimeline
+            visible={showLegacyTimeline}
+            onClose={() => setShowLegacyTimeline(false)}
+          />
+        </Suspense>
+      )}
+
+      {netWorthVisible && (
+        <Suspense fallback={null}>
+          <NetWorthBreakdownModal
+            visible={netWorthVisible}
+            onClose={closeNetWorth}
+          />
+        </Suspense>
+      )}
+
+      {!sheetsOnly && infoPanels}
 
       {/* Youth Pill Modal */}
       {showYouthPillModal && (

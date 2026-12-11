@@ -6153,3 +6153,11 @@ readout agrees - check the tick before trusting "still pays".
 - **What happened:** the Stage 4 Primitive Gallery is gated on `__DEV__ || EXPO_PUBLIC_ENABLE_DEVTOOLS`, and its first render test passed while rendering `null`, asserting nothing.
 - **Pattern:** `jest.setup.js` sets `__DEV__ = false`, so any component, menu row or branch gated on a dev build silently disappears in tests.
 - **Rule:** a test of dev-only UI must flip the gate explicitly (set `global.__DEV__ = true` or the env flag in the test, restore it after), AND keep one test with the gate off that asserts the UI is absent, so the production path is covered too.
+
+## 2026-12-11 — A guard test must render what the screen renders (Stage 5)
+
+What went wrong: Home's lead card replaced `ContextualTip`'s lethal banner, and printed only the countdown, dropping the "$45 room" sentence that is the PLAY-1 fix for the week-15 Quick Play death. The guard test (`lethalVitalWarning.test.tsx`) still passed, because it rendered `<ContextualTip>` directly, and Home no longer showed that component in that state.
+Pattern: a regression test pinned to a component, not to the screen, goes quietly blind when a redesign swaps the component out.
+Rule: when a redesign replaces the surface that carries a safety or money message, move the assertion to what the screen renders now (here, a `HomeLeadCard` test expecting "$45/wk"), and grep the old component's tests for messages the new surface must keep.
+
+Also from Stage 5: a module-level flag (`setHomeStageVisible`) got two writers from two parallel agents (the screen and the stage), which race on blur. Give a shared flag one owner and say so where it is written.

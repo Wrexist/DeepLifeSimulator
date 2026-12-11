@@ -217,14 +217,14 @@ describe('VIS2-25 empty collections show no all-zero stat card', () => {
   });
 });
 
-describe('VIS2-30 weekly event choice labels sit beside their radio', () => {
+describe('VIS2-30 weekly event choice labels are left-aligned in their row (the radio is gone, Stage 5)', () => {
   it('label is left-aligned and fills the row', () => {
     const src = read('components/WeeklyEventModal.tsx');
-    const block = /\n choiceText: \{([^}]*)\}/.exec(src);
+    const block = /\n\s*choiceText: \{([^}]*)\}/.exec(src);
     expect(block).not.toBeNull();
     expect((block as RegExpExecArray)[1]).toMatch(/textAlign: 'left'/);
     expect((block as RegExpExecArray)[1]).toMatch(/\bflex: 1\b/);
-    const row = /\n choiceContent: \{([^}]*)\}/.exec(src);
+    const row = /\n\s*choiceContent: \{([^}]*)\}/.exec(src);
     expect((row as RegExpExecArray)[1]).not.toMatch(/justifyContent: 'center'/);
   });
 });

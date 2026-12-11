@@ -1,15 +1,16 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsivePadding, scale, responsiveBorderRadius, getTabBarSafePadding } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { responsiveSpacing as layoutSpace, responsivePadding, scale, getTabBarSafePadding } from '@/utils/scaling';
+import { colors, uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { track } from '@/lib/analytics';
 import { awardLegacyPassXp } from '@/contexts/game/actions/LegacyPassActions';
 import { canClaimDailyGemsFor } from '@/contexts/game/actions/SubscriptionActions';
 import { LEGACY_PASS_XP } from '@/lib/legacyPass/legacyPass';
-import { ChevronRight, Trophy, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native';
 import { logger } from '@/utils/logger';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { requestOpenEventInbox } from '@/utils/weekPulse';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
 import { useGameActions } from '@/contexts/GameContext';
 import { useGameSelector, useSetGameState, shallowEqual } from '@/contexts/game/useGameSelector';
@@ -19,15 +20,12 @@ import BannerAd from '@/components/BannerAd';
 import AchievementsModal from '@/components/AchievementsModal';
 import IdentityCard from '@/components/IdentityCard';
 import LastWeekRecap from '@/components/LastWeekRecap';
-import PrestigeButton from '@/components/PrestigeButton';
 import { isPrestigeAvailable } from '@/lib/prestige/prestigeTypes';
 import PrestigeStatsCard from '@/components/PrestigeStatsCard';
-import PrestigePreviewCard from '@/components/PrestigePreviewCard';
 import PrestigeModal from '@/components/PrestigeModal';
 import PrestigeShopModal from '@/components/PrestigeShopModal';
 import PrestigeInfoModal from '@/components/PrestigeInfoModal';
 
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import LifeChapterCard from '@/components/LifeChapterCard';
 import AmbitionCard from '@/components/AmbitionCard';
 import WeeklyChallengeCard from '@/components/WeeklyChallengeCard';
@@ -37,14 +35,23 @@ import NextGoalsCard from '@/components/NextGoalsCard';
 import WeekAheadCard from '@/components/WeekAheadCard';
 import AmbitionPickerCard from '@/components/AmbitionPickerCard';
 import ElderCard from '@/components/ElderCard';
-import GoalsCard from '@/components/GoalsCard';
+import FirstSessionCoach from '@/components/FirstSessionCoach';
+import { buildGoalRows } from '@/components/GoalsCard';
+import HomeStage from '@/components/home/HomeStage';
+import HomeLeadCard, { CoachGoalList, coachGoalRows } from '@/components/home/HomeLeadCard';
+import DepthCard from '@/components/ui/DepthCard';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import { ContextualTip, LETHAL_TIPS, useContextualTip, type ContextualTipType } from '@/components/ContextualTip';
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
-import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
+import { computeHousingWellbeing, EVICTION_AFTER_WEEKS } from '@/lib/realEstate/rentals';
+import { modalEventCount } from '@/lib/events/routing';
+import { pickHomeLead, rankHomeRows, type HomeLead, type HomeRowId } from '@/lib/home/rankHomeRows';
+import { RETIREMENT_AGE } from '@/lib/retirement/constants';
 import DiscoveryIndicator from '@/components/depth/DiscoveryIndicator';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import FadeInUp from '@/components/anim/FadeInUp';
 import { useTheme } from '@/hooks/useTheme';
+import { useLiveOps } from '@/hooks/useLiveOps';
+import { formatMoney } from '@/utils/moneyFormatting';
 import {
   readDiscordClaim,
   beginDiscordClaim,
@@ -61,10 +68,9 @@ import { DISCORD_URL } from '@/lib/config/appConfig';
 import { discordJoinRewardMoney, DAILY_LOGIN_REWARDS, LOGIN_STREAK_GRACE_HOURS } from '@/lib/config/gameConstants';
 import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { applyWelcomeBackBonus, welcomeBackClaimed, refreshSessionClock } from '@/utils/welcomeBackBonus';
-import { weeksInThisLife } from '@/lib/progress/lifeChapters';
+import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
-import SectionGroup from '@/components/ui/SectionGroup';
-import { rhythm } from '@/lib/config/hierarchy';
+import { kicker, rhythm, tier3, tier4 } from '@/lib/config/hierarchy';
 
 // Lazy load heavy modals and popups
 const DailyRewardPopup = lazy(() => import('@/components/DailyRewardPopup'));
@@ -149,12 +155,24 @@ function HomeScreenContent() {
   const [showAchievements, setShowAchievements] = useState(false);
   const [showPrestigeShop, setShowPrestigeShop] = useState(false);
   const [showPrestigeInfo, setShowPrestigeInfo] = useState(false);
-  // Collapses the secondary tail of the home feed so it doesn't grow unbounded.
+  // ONE disclosure on the feed ("More"): achievements, discoveries, the
+  // chapter checklist, live events, the weekly challenge and the per-system
+  // goal cards. It replaced "Show details" + "Show more" + two section bands:
+  // three ways to fold one screen (S1 H1).
   const [showMore, setShowMore] = useState(false);
-  // The "working toward" band's disclosure. Defaults closed: the audit found
-  // five near-identical checklist cards stacked here, so the summary GoalsCard
-  // is the default and the per-system detail cards are opt-in.
-  const [showGoalDetails, setShowGoalDetails] = useState(false);
+  // The stage's two doors: the avatar opens Details (H3), the number opens
+  // the Net Worth breakdown. Both sheets live in IdentityCard's `sheets` mode.
+  const [showDetails, setShowDetails] = useState(false);
+  const [showNetWorth, setShowNetWorth] = useState(false);
+  // The feed's scroll, native-driven, for the stage's parallax.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY],
+  );
+
+  // The stage's on-screen flag (utils/weekPulse) has ONE owner: HomeStage,
+  // which sets it from its own focus/ambient state. Two writers raced on blur.
 
   // Root-level blocking modals (death/wedding) own the screen - every
   // celebration/reward popup below defers to them.
@@ -217,13 +235,7 @@ function HomeScreenContent() {
   // tier 2 or lower and sits under `rhythm.major` of whitespace.
   // A vital at 0 is the exception: that tip is a countdown to the end of the
   // life, so it leads even over a prestige the player could take (PLAY-1).
-  const lead: 'prestige' | 'tip' | 'goals' = lethalTip
-    ? 'tip'
-    : prestigeAvailable
-      ? 'prestige'
-      : activeTip
-        ? 'tip'
-        : 'goals';
+  const lead: HomeLead = pickHomeLead({ lethalTip, prestigeAvailable, hasTip: !!activeTip });
 
   // Every "how far into the game is this player" gate on this screen measures
   // weeks in THIS LIFE, never the raw `weeksLived`, which is seeded from the
@@ -658,63 +670,14 @@ function HomeScreenContent() {
     await recordInviteOffer(gameState.weeksLived, offerRecordRef.current);
   };
 
-  // The goal card and its disclosure travel together: the "Show details"
-  // toggle belongs under the card it expands, whether the card is the lead
-  // (below the identity strip) or, when something more urgent took the
-  // slot, back in its band.
-  const goalsBlock = (
-    <>
-      <GoalsCard onShowDetails={() => setShowGoalDetails(true)} />
-      {/* No FadeInUp inside the disclosure: these mount on a toggle, and
-          re-animating seven cards on every open is exactly the motion the
-          summary card exists to avoid. */}
-      {showGoalDetails && (
-        <>
-          <NextGoalsCard />
-          <WeekAheadCard />
-
-          {/* Life Chapter - the chunked-goal spine (was built but had no UI). */}
-          <LifeChapterCard />
-
-          {/* Life Ambition - the lifelong goal chosen at character creation.
-              Renders only when an ambition was picked (freeform lives skip it). */}
-          <AmbitionCard />
-          {/* The challenge-scenario run chosen at onboarding - win conditions
-              were previously invisible between onboarding and first prestige.
-              Renders null for non-challenge lives and prestiged dynasties. */}
-          <ScenarioChallengeCard />
-          {/* Live events sit ABOVE the weekly challenge: they are the only
-              surface here with a real-world deadline, and the challenge rotates
-              on game weeks so it waits for the player either way. The card
-              renders nothing at all when there is nothing active, so a quiet
-              week costs no space. */}
-          <LiveEventsCard />
-          <WeeklyChallengeCard />
-        </>
-      )}
-
-      <TouchableOpacity
-        onPress={() => setShowGoalDetails(v => !v)}
-        activeOpacity={0.8}
-        style={styles.showMoreBtn}
-        accessibilityRole="button"
-        accessibilityLabel={showGoalDetails ? 'Hide goal details' : 'Show goal details'}
-        accessibilityState={{ expanded: showGoalDetails }}
-      >
-        <Text style={styles.showMoreText}>
-          {showGoalDetails ? 'Hide details' : 'Show details'}
-        </Text>
-        {showGoalDetails
-          ? <ChevronUp size={scale(15)} color={uiPalette.muted} />
-          : <ChevronDown size={scale(15)} color={uiPalette.muted} />}
-      </TouchableOpacity>
-
-    </>
-  );
+  const nowRows = useGameSelector((s) => rankHomeRows(s, { lead }).join(','));
+  const rows = (nowRows ? nowRows.split(',') : []) as HomeRowId[];
+  const openMore = useCallback(() => setShowMore(true), []);
+  const prestigeLevel = gameState.prestige?.prestigeLevel ?? 0;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScrollView
+      <Animated.ScrollView
         style={styles.scrollContainer}
         contentContainerStyle={{
           paddingBottom: getTabBarSafePadding(insets.bottom),
@@ -724,135 +687,85 @@ function HomeScreenContent() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled={true}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       >
-        {/* No hero strip: the HUD's date box directly above this screen already
-            shows month, week and age - one fact, one surface. */}
+        {/* ZONE 1, the stage: the life as a lit place (world, no card). The
+            identity strip card is gone; its two doors are the avatar
+            (Details) and the number (Net Worth). The HUD's date box above
+            still carries month, week and age. */}
+        <HomeStage
+          scrollY={scrollY}
+          onOpenDetails={() => setShowDetails(true)}
+          onOpenNetWorth={() => setShowNetWorth(true)}
+        />
 
-        {/* GoalsCard owns first-session guidance and the goal hierarchy together. */}
-
-        {/* No crown upsell here any more: the HUD's store button and the gem
-            chip's + are the store entries. Four concurrent paywall
-            affordances on one screen was the audit's monetization finding. */}
-
-        <FadeInUp delay={0}>
-          {/* The prestige badge on the card opens the shop this screen already
-              mounts below, instead of its previous empty onPress. */}
-          <IdentityCard compact onOpenPrestigeShop={() => setShowPrestigeShop(true)} />
-        </FadeInUp>
-
-        {/* THE LEAD SLOT - see `lead` above. One element, chosen by state,
-            with the feed's widest gap under it so the eye lands here first and
-            reads everything below as "the rest". */}
+        {/* ZONE 2, THE LEAD - see `lead` above. The one e2 card, riding up
+            over the stage; everything below is "the rest". */}
         <View style={styles.leadSlot}>
-          {lead === 'prestige' && (
-            <PrestigeButton onPress={() => setShowPrestigeModal(true)} />
-          )}
-          {lead === 'tip' && activeTip && (
+          <HomeLeadCard
+            lead={lead}
+            tip={activeTip as ContextualTipType | null}
+            tipDetail={tipDetail}
+            onDismissTip={activeTip ? () => dismissTip(activeTip) : undefined}
+            onPrestige={() => setShowPrestigeModal(true)}
+            onShowGoalDetails={openMore}
+          />
+        </View>
+
+        {/* ZONE 3, "Now": compact rows ranked by urgency (lib/home/
+            rankHomeRows). A ranked list needs no section bands. */}
+        <View style={styles.now}>
+          {/* A tip that did not win the lead slot (prestige did) still shows:
+              it is the only surface that names the fix for a failing vital. */}
+          {lead !== 'tip' && activeTip && (
             <ContextualTip
               type={activeTip as ContextualTipType}
               detail={tipDetail}
               onDismiss={() => dismissTip(activeTip)}
             />
           )}
-          {lead === 'goals' && <FadeInUp delay={20}>{goalsBlock}</FadeInUp>}
+          {rows.map((id) => (
+            <HomeNowRow key={id} id={id} onOpenMore={openMore} />
+          ))}
         </View>
 
-
-
-        {/* Non-blocking weekly recap - restores the sense of progress that the
-            (removed) weekly event pop-ups used to provide, without interrupting. */}
-        <SectionGroup label="This week" collapsibleId="home.thisWeek">
-        <FadeInUp delay={30}>
-          <LastWeekRecap />
-        </FadeInUp>
-
-        {/* A tip that did not win the lead slot (prestige did) still shows -
-            it is the only surface that names the fix for a failing vital. The
-            'no_job' tip and the find-a-job CTA that used to sit here are gone:
-            FirstSessionCoach above owns that message. */}
-        {lead !== 'tip' && activeTip && (
-          <ContextualTip
-            type={activeTip as ContextualTipType}
-            detail={tipDetail}
-            onDismiss={() => dismissTip(activeTip)}
-          />
-        )}
-
-        {/* Prestige Stats Card - Show if player has prestiged */}
-        {gameState.prestige && gameState.prestige.prestigeLevel > 0 && (
-          <PrestigeStatsCard
-            onPress={() => setShowPrestigeModal(true)}
-            onShopPress={() => setShowPrestigeShop(true)}
-            onInfoPress={() => setShowPrestigeInfo(true)}
-          />
-        )}
-
-        {/* Prestige Preview Card - held back until the player is actually
-            established (week 20+ AND some net worth), so early game isn't
-            upsold a system it can't use yet. */}
-        {(!gameState.prestige || gameState.prestige.prestigeLevel === 0) &&
-          weeksThisLife > 20 &&
-          (((gameState.stats?.money ?? 0) + (gameState.bankSavings ?? 0)) > 25000) && (
-          <PrestigePreviewCard onPress={() => setShowPrestigeModal(true)} />
-        )}
-
-        </SectionGroup>
-
-        {/* What next / what is coming. Life Chapters and the Ambition are the
-            same for everyone at the same point, while GoalsCard reads the
-            player's own situation - so it leads the feed (above) unless
-            something more urgent took the slot, in which case it opens this
-            band instead. Both render null when they have nothing to say, so a
-            quiet early week is not padded with cards. */}
-        <SectionGroup label="What you're working toward" collapsibleId="home.goals">
-        {lead !== 'goals' && <FadeInUp delay={45}>{goalsBlock}</FadeInUp>}
-
-        {/* Outside the disclosure on purpose: the picker PROMPTS a choice not
-            yet made (hiding it would hide the ambition system from anyone who
-            never opens the details), and Elder is a life-stage surface, not
-            another checklist. */}
-        <FadeInUp delay={55}>
-          <AmbitionPickerCard />
-        </FadeInUp>
-
-        {/* Retirement / Elder chapter - retire, pension, elder activities, legacy.
-            Before retirement opens it says when it will, rather than nothing. */}
-        <FadeInUp delay={57}>
-          <ElderCard />
-        </FadeInUp>
-        </SectionGroup>
-
-        {/* NAV: a shortcut to the Profile tab (prestige, Legacy Pass, life
-            story, skill tree, lifetime stats). TAB-3 (owner decision
-            2026-10-22): Profile is the one canonical door and the one name;
-            it is a tab-bar button and is not tier-gated, so this card is not
-            either. It used to route to a gated Life -> Stats segment while
-            the tab bar opened the same screen in week 1. */}
-        <FadeInUp delay={110}>
-          <TouchableOpacity
-            onPress={() => router.push('/(tabs)/progression')}
-            activeOpacity={0.85}
-            style={styles.progressLinkCard}
-            accessibilityRole="button"
-            accessibilityLabel="Profile"
-          >
-            <View style={styles.progressLinkIcon}>
-              <Trophy size={scale(20)} color="#F59E0B" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.progressLinkTitle}>Profile</Text>
-              <Text style={styles.progressLinkSub}>
-                Prestige, Legacy Pass, life story & lifetime stats
-              </Text>
-            </View>
-            <ChevronRight size={scale(18)} color={uiPalette.muted} />
-          </TouchableOpacity>
-        </FadeInUp>
-
-        {/* Secondary detail modules collapse behind "Show more" so the feed
-            doesn't grow unbounded on an established save. */}
+        {/* The one disclosure. Mounted only while open: these are the cards
+            the audit found stacked five deep, and none of them is urgent. */}
+        <Pressable
+          onPress={() => setShowMore((v) => !v)}
+          style={styles.moreBtn}
+          accessibilityRole="button"
+          accessibilityLabel={showMore ? 'Show less' : 'More: goals, achievements and discoveries'}
+          accessibilityState={{ expanded: showMore }}
+          testID="home-more-toggle"
+        >
+          <Text style={styles.moreText}>{showMore ? 'Less' : 'More'}</Text>
+          {showMore
+            ? <ChevronUp size={scale(15)} color={colors.dark.textMuted} />
+            : <ChevronDown size={scale(15)} color={colors.dark.textMuted} />}
+        </Pressable>
         {showMore && (
-          <>
+          <View style={styles.more} testID="home-more">
+            <NextGoalsCard />
+            <WeekAheadCard />
+            {/* Life Chapter - the chunked-goal spine. */}
+            <LifeChapterCard />
+            {/* The chosen ambition; null for freeform lives. */}
+            <AmbitionCard />
+            {/* Challenge-scenario win conditions; null otherwise. */}
+            <ScenarioChallengeCard />
+            {/* Live events above the weekly challenge: the only real-world
+                deadline here. Both render nothing when idle. */}
+            <LiveEventsCard />
+            <WeeklyChallengeCard />
+            {prestigeLevel > 0 && (
+              <PrestigeStatsCard
+                onPress={() => setShowPrestigeModal(true)}
+                onShopPress={() => setShowPrestigeShop(true)}
+                onInfoPress={() => setShowPrestigeInfo(true)}
+              />
+            )}
             {weeksThisLife > 5 && (
               <DiscoveryIndicator
                 gameState={gameState}
@@ -860,32 +773,27 @@ function HomeScreenContent() {
                 darkMode={isDark}
               />
             )}
-            <FadeInUp delay={0}>
-              <AchievementsSummaryCard onViewAll={() => setShowAchievements(true)} />
-            </FadeInUp>
-          </>
+            <AchievementsSummaryCard onViewAll={() => setShowAchievements(true)} />
+          </View>
         )}
-
-        <TouchableOpacity
-          onPress={() => setShowMore(v => !v)}
-          activeOpacity={0.8}
-          style={styles.showMoreBtn}
-          accessibilityRole="button"
-          accessibilityLabel={showMore ? 'Show less: discoveries and achievements' : 'Show more: discoveries and achievements'}
-          accessibilityState={{ expanded: showMore }}
-        >
-          <Text style={styles.showMoreText}>{showMore ? 'Show less' : 'Show more'}</Text>
-          {showMore
-            ? <ChevronUp size={scale(15)} color={uiPalette.muted} />
-            : <ChevronDown size={scale(15)} color={uiPalette.muted} />}
-        </TouchableOpacity>
 
         {/* Banner ad at the end of the scroll content - non-obscuring (scrolls
             with content, never overlaps the tab bar). Self-gating: BannerAd
             renders nothing unless the AdMob SDK is configured and the player
             hasn't bought Remove Ads / Lifetime Premium. */}
         <BannerAd style={{ marginTop: layoutSpace.compact }} />
-      </ScrollView>
+      </Animated.ScrollView>
+
+      {/* The stage's sheets: Details (avatar) and the Net Worth breakdown
+          (number). IdentityCard keeps owning both, without its strip. */}
+      <IdentityCard
+        variant="sheets"
+        detailsOpen={showDetails}
+        onCloseDetails={() => setShowDetails(false)}
+        netWorthOpen={showNetWorth}
+        onCloseNetWorth={() => setShowNetWorth(false)}
+        onOpenPrestigeShop={() => setShowPrestigeShop(true)}
+      />
 
       {/* NOISE: light popup coordination. The root layout owns blocking modals
           (death/wedding) - no celebration/reward popup may present on top of
@@ -979,59 +887,220 @@ function HomeScreenContent() {
   );
 }
 
+/** Kicker + one line: the body of every "Now" row. */
+function RowText({ label, line }: { label: string; line: string }) {
+  return (
+    <View style={styles.rowText}>
+      <Text style={styles.rowKicker}>{label}</Text>
+      <Text style={styles.rowLine} numberOfLines={2}>{line}</Text>
+    </View>
+  );
+}
+
+/**
+ * A compact e1 row whose chevron discloses a full card underneath. Used for
+ * the systems whose card owns real actions (the ambition picker, ElderCard's
+ * Retire): the row ranks them, the card is unchanged.
+ */
+function DisclosureRow({ label, line, testID, children }: {
+  label: string;
+  line: string;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <DepthCard padding="none" testID={testID}>
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          style={styles.row}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}. ${line}`}
+          accessibilityState={{ expanded: open }}
+        >
+          <RowText label={label} line={line} />
+          {open
+            ? <ChevronUp size={scale(16)} color={colors.dark.textMuted} />
+            : <ChevronDown size={scale(16)} color={colors.dark.textMuted} />}
+        </Pressable>
+      </DepthCard>
+      {open ? children : null}
+    </View>
+  );
+}
+
+/** Row 1: money the week could not pay, or rent behind. */
+function ArrearsRow() {
+  const router = useRouter();
+  const overdue = useGameSelector((s) => Math.max(0, s?.overdueBalance ?? 0));
+  const missedWeeks = useGameSelector((s) => Math.max(0, s?.rental?.missedWeeks ?? 0));
+  const parts: string[] = [];
+  if (overdue > 0) parts.push(`${formatMoney(overdue)} unpaid, taken from next week's income first`);
+  if (missedWeeks > 0) parts.push(`rent ${missedWeeks} of ${EVICTION_AFTER_WEEKS} weeks behind`);
+  const line = parts.join(' · ');
+  return (
+    <DepthCard
+      state="warning"
+      onPress={() => router.push('/(tabs)/work')}
+      accessibilityLabel={`Overdue: ${line}. Opens Work.`}
+      padding="none"
+      testID="home-row-arrears"
+    >
+      <View style={styles.row}>
+        <RowText label="Overdue" line={line.charAt(0).toUpperCase() + line.slice(1)} />
+        <ChevronRight size={scale(16)} color={colors.dark.textMuted} />
+      </View>
+    </DepthCard>
+  );
+}
+
+/**
+ * Row 2: decisions waiting. The same count the inbox pill shows
+ * (`modalEventCount`). On Home this row replaces the floating pill (S1 N4):
+ * tapping it asks the tab layout, which owns the inbox and its interruption
+ * slot, to open it (`requestOpenEventInbox`).
+ */
+function DecisionsRow() {
+  const count = useGameSelector((s) => modalEventCount(s));
+  const line = count === 1 ? 'A decision is waiting' : `${count} decisions waiting`;
+  return (
+    <DepthCard
+      padding="none"
+      testID="home-row-decisions"
+      onPress={() => { requestOpenEventInbox(); }}
+      accessibilityLabel={`${line}. Opens them.`}
+    >
+      <View style={styles.row}>
+        <RowText label="Decisions" line={line} />
+        <ChevronRight size={scale(16)} color={colors.dark.textMuted} />
+      </View>
+    </DepthCard>
+  );
+}
+
+/** Row 4: the top goal, when the lead card is something else. */
+function NextGoalRow({ onOpenMore }: { onOpenMore: () => void }) {
+  const router = useRouter();
+  const state = useGameSelector((s) => s) as GameState;
+  const { events } = useLiveOps();
+  const goalRows = useMemo(() => buildGoalRows(state, events), [state, events]);
+  const top = goalRows[0];
+  const pressFor = (row: { route?: string }) => {
+    const route = row.route;
+    return route
+      ? () => router.push((route.includes('segment=') ? `${route}&ts=${Date.now()}` : route) as never)
+      : onOpenMore;
+  };
+  return (
+    <FirstSessionCoach embedded>
+      {(coach) => {
+        // The first-session coach outranks the ladder wherever goals show,
+        // with GoalsCard's "Your goals" list under it, as before.
+        if (coach) {
+          return (
+            <DepthCard padding="compact" testID="home-row-goal">
+              {coach}
+              <CoachGoalList rows={coachGoalRows(goalRows)} pressFor={pressFor} />
+            </DepthCard>
+          );
+        }
+        if (!top) return null;
+        const go = pressFor(top);
+        return (
+          <DepthCard
+            padding="none"
+            onPress={go}
+            accessibilityLabel={`Next goal: ${top.title}. ${top.fraction ?? ''}`}
+            testID="home-row-goal"
+          >
+            <View style={styles.row}>
+              <RowText label="Next goal" line={top.fraction ? `${top.title} · ${top.fraction}` : top.title} />
+              <ChevronRight size={scale(16)} color={colors.dark.textMuted} />
+            </View>
+          </DepthCard>
+        );
+      }}
+    </FirstSessionCoach>
+  );
+}
+
+/** Row 6: retirement, from 45 (rankHomeRows gates it). */
+function ElderRow() {
+  const age = useGameSelector((s) => Math.floor(getAge(s)));
+  const retired = useGameSelector((s) => s?.isRetired === true);
+  const years = Math.max(1, RETIREMENT_AGE - age);
+  const line = retired
+    ? 'Retired: pension, elder activities and legacy'
+    : age >= RETIREMENT_AGE
+      ? 'Open now: retire, pension and elder activities'
+      : `Opens at ${RETIREMENT_AGE}, in ${years} year${years === 1 ? '' : 's'}; earlier with enough net worth`;
+  return (
+    <DisclosureRow label="Retirement" line={line} testID="home-row-elder">
+      <ElderCard />
+    </DisclosureRow>
+  );
+}
+
+function HomeNowRow({ id, onOpenMore }: { id: HomeRowId; onOpenMore: () => void }) {
+  switch (id) {
+    case 'arrears':
+      return <ArrearsRow />;
+    case 'decisions':
+      return <DecisionsRow />;
+    case 'recap':
+      return <LastWeekRecap variant="compact" />;
+    case 'nextGoal':
+      return <NextGoalRow onOpenMore={onOpenMore} />;
+    case 'ambition':
+      return (
+        <DisclosureRow label="Ambition" line="Choose what this life is for" testID="home-row-ambition">
+          <AmbitionPickerCard />
+        </DisclosureRow>
+      );
+    case 'elder':
+      return <ElderRow />;
+    default:
+      return null;
+  }
+}
+
 const styles = StyleSheet.create({
-  /** The lead slot's bottom gap plus SectionGroup's own top margin (sm) add
-   *  up to `rhythm.major` - the feed's one wide gap, under the one element
-   *  that leads. */
+  /** The lead card carries its own 24 pt overlap up into the stage; the
+   *  gap under it is the feed's one wide gap (`rhythm.section`). */
   leadSlot: {
-    marginTop: rhythm.tight,
     marginBottom: rhythm.section,
   },
-  progressLinkCard: {
+  now: {
+    gap: rhythm.tight,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: layoutSpace.compact,
-    marginBottom: layoutSpace.compact,
-    padding: layoutSpace.compact,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(30, 41, 59, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    ...getPlatformShadows(6, 0.25, 4, 14),
+    minHeight: MIN_TARGET,
+    paddingVertical: layoutSpace.sm,
+    paddingHorizontal: layoutSpace.md,
   },
-  progressLinkIcon: {
-    width: scale(38),
-    height: scale(38),
-    borderRadius: layoutRadius['2xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-  },
-  progressLinkTitle: {
-    fontSize: fontScale(15),
-    fontWeight: '700',
-    color: uiPalette.paper,
-  },
-  progressLinkSub: {
-    fontSize: fontScale(11.5),
-    color: uiPalette.muted,
-    marginTop: layoutSpace.xs,
-  },
-  showMoreBtn: {
+  rowText: { flex: 1 },
+  rowKicker: { ...kicker, color: colors.dark.textMuted },
+  rowLine: { ...tier3, color: colors.dark.text },
+  moreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: layoutSpace.xs,
     alignSelf: 'center',
-    marginTop: layoutSpace.xs,
-    marginBottom: layoutSpace.sm,
-    paddingVertical: layoutSpace.sm,
+    minHeight: MIN_TARGET,
+    marginTop: layoutSpace.sm,
     paddingHorizontal: layoutSpace.md,
   },
-  showMoreText: {
-    fontSize: fontScale(13),
-    fontWeight: '700',
-    color: uiPalette.muted,
+  moreText: {
+    ...tier4,
+    color: colors.dark.textMuted,
+  },
+  more: {
+    gap: rhythm.tight,
   },
   container: {
     flex: 1,

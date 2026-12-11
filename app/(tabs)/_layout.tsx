@@ -1,4 +1,5 @@
 import WeekChangeToast from '@/components/feedback/WeekChangeToast';
+import { subscribeEventInboxRequests, useHomeStageVisible } from '@/utils/weekPulse';
 import {
   responsiveSpacing as layoutSpace,
   scale,
@@ -296,6 +297,10 @@ export default function TabLayout() {
   // Non-blocking weekly-event inbox: events queue but never auto-pop. The
   // player opens them from a pill; the modal walks the queue on demand.
   const [eventInboxOpen, setEventInboxOpen] = useState(false);
+  // Home's "Decisions" row opens the same inbox (utils/weekPulse). On Home the
+  // row replaces the floating pill, so the pill hides while the stage shows.
+  useEffect(() => subscribeEventInboxRequests(() => setEventInboxOpen(true)), []);
+  const homeStageVisible = useHomeStageVisible();
   useEffect(() => {
     if (pendingEventCount === 0 && eventInboxOpen) setEventInboxOpen(false);
   }, [pendingEventCount, eventInboxOpen]);
@@ -337,7 +342,7 @@ export default function TabLayout() {
   const higherModalUp = !!(
     showDeathPopup || showWeddingPopup || showLifeMoment || eventInboxOpen
   );
-  const showEventPill = pendingEventCount > 0 && !higherModalUp && !isInPrison;
+  const showEventPill = pendingEventCount > 0 && !higherModalUp && !isInPrison && !homeStageVisible;
 
   // Force navigation to work tab when entering prison
   useEffect(() => {

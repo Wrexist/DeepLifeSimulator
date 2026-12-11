@@ -213,7 +213,11 @@ describe('quiet state - identity, direction, progress, no invented urgency', () 
     expect(json).not.toContain('Health is low');
     expect(json).not.toContain('Running low on cash');
     expect(json).toContain('Your goals');
-    expect(json).toContain('Net Worth');
+    // Stage 5: the identity strip ("Net Worth") is gone; net worth is the
+    // stage's caption now, the door to its breakdown.
+    expect(json).toContain('home-stage-networth');
+    // ...and the player can read it (review N8: a testID alone is not text).
+    expect(json).toContain('NET WORTH');
     unmount();
   });
 

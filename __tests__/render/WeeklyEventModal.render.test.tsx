@@ -7,8 +7,9 @@ import WeeklyEventModal, { EVENT_RESOLVE_STALL_MS } from '@/components/WeeklyEve
  * Render smoke test for the redesigned (Liquid Glass) weekly "Heads Up" event
  * modal. The component is context-driven (no props), so the two game hooks are
  * mocked to inject a single pending event with choices. Proves the rebuilt card
- * mounts + commits without throwing and surfaces the title, description, the
- * "Choice Effects" preview, and both choice buttons.
+ * mounts + commits without throwing and surfaces the kicker, description and
+ * both choice rows, each carrying its own effect chips (Stage 5 deleted the
+ * separate "Choice Effects" preview block).
  *
  * Guards the class of bug (undefined component, bad import, broken StyleSheet)
  * that historically only surfaced in TestFlight.
@@ -53,7 +54,8 @@ describe('render - WeeklyEventModal (Liquid Glass)', () => {
     // Warning-type events (the default) render under the friendly "Heads Up" title.
     expect(json).toContain('Heads Up');
     expect(json).toContain('Your friend needs advice about a big life decision.');
-    expect(json).toContain('Choice Effects');
+    expect(json).not.toContain('Choice Effects');
+    expect(json).toContain('Happiness +5');
     expect(json).toContain('Support them');
     expect(json).toContain('Be honest');
     act(() => {
@@ -63,7 +65,7 @@ describe('render - WeeklyEventModal (Liquid Glass)', () => {
 
   it('previews the consequential effects, not just money and stats (2026-08-24)', () => {
     // relationship, karma and the four `special` effects were invisible in the
-    // Choice Effects panel — a choice that FIRES the player previewed as a
+    // old Choice Effects panel — a choice that FIRES the player previewed as a
     // bare stat change.
     mockGameState = {
       weeksLived: 20,
@@ -183,7 +185,10 @@ describe('render - WeeklyEventModal (Liquid Glass)', () => {
       });
       // resolveEvent is a mock, so the event stays pending - a failed resolve.
       const choice = renderer!.root.findAll(
-        (n) => n.props.accessibilityLabel === 'Support them' && typeof n.props.onPress === 'function',
+        (n) =>
+          typeof n.props.accessibilityLabel === 'string' &&
+          n.props.accessibilityLabel.startsWith('Support them') &&
+          typeof n.props.onPress === 'function',
       )[0];
       act(() => {
         choice.props.onPress();
