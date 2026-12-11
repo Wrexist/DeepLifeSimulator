@@ -343,9 +343,22 @@ export const addCryptoDCA = (
   setGameState((prev) => {
     const state = ensureMarket(prev);
     if (!state.cryptoMarket) return prev;
+    const nextExecutionWeek = state.weeksLived + (rule.cadence === 'weekly' ? 1 : 4);
+    // Same-batch double submit (§4.4): an identical plan created the same week
+    // buys twice every cycle, so a second copy is never a real intent. Rule ids
+    // are random; the identity is the plan's own fields.
+    const duplicate = (state.cryptoMarket.dcaRules ?? []).some(
+      (r) =>
+        r?.cryptoId === rule.cryptoId &&
+        r.amount === rule.amount &&
+        r.fromAccountId === rule.fromAccountId &&
+        r.cadence === rule.cadence &&
+        r.nextExecutionWeek === nextExecutionWeek
+    );
+    if (duplicate) return prev;
     const result = addDCARule(state.cryptoMarket, {
       ...rule,
-      nextExecutionWeek: state.weeksLived + (rule.cadence === 'weekly' ? 1 : 4),
+      nextExecutionWeek,
       enabled: true,
     });
     return { ...state, cryptoMarket: result.market };

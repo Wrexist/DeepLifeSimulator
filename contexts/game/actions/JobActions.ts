@@ -1448,4 +1448,67 @@ export const requestRaise = (
   };
 };
 
+/**
+ * Quit the current job: the career goes back to not-applied with its progress
+ * zeroed, and the open `careerHistory` entry is closed at this week.
+ *
+ * Pure, and safe to run twice in one React batch (§4.4): the second pass finds
+ * no `currentJob` in `prev` and returns `prev` unchanged. The context's outer
+ * gate reads a getter snapshot, which a same-batch second tap does not see.
+ */
+export function resolveQuitJob(prev: GameState): GameState {
+  if (!prev.currentJob) return prev;
+  // Reset the career's accepted/applied status so they can reapply later.
+  //
+  // What a re-hire comes back to (owner call, 2026-10-17): the SAME level,
+  // with promotion progress zeroed here and tenure restarted by the hire
+  // (`startedWeeksLived` is re-stamped, so tenure-gated rungs must be
+  // earned again). What it does NOT get back is the newcomer's 2.5x/1.5x
+  // early-career boost: `applyCareerProgress` counts that from the first
+  // `careerHistory` entry for the job, which the block below closes rather
+  // than deletes. Dropping a level as well would stack a third cost on a
+  // player who already lost their progress and tenure; keeping the boost
+  // made quitting a free reset of the most generous multiplier in the
+  // chain. Warnings, the raise premium and the raise cooldown are kept.
+  const updatedCareers = (prev.careers || []).map(c => {
+    if (c.id === prev.currentJob) {
+      return { ...c, accepted: false, applied: false, progress: 0 };
+    }
+    return c;
+  });
 
+  // Close the open careerHistory entry for this job: set endWeek
+  // on the most recent matching entry. The Statistics screen
+  // shows the closed-out timeline.
+  const quitWeek = prev.weeksLived || 0;
+  const updatedLifetimeStatistics = prev.lifetimeStatistics
+    ? (() => {
+        const history = prev.lifetimeStatistics.careerHistory || [];
+        // Find the LAST open entry for this career id.
+        const lastOpenIdx = (() => {
+          for (let i = history.length - 1; i >= 0; i--) {
+            if (history[i].job === prev.currentJob && history[i].endWeek === undefined) {
+              return i;
+            }
+          }
+          return -1;
+        })();
+        if (lastOpenIdx === -1) return prev.lifetimeStatistics;
+        const updated = [...history];
+        const entry = updated[lastOpenIdx];
+        updated[lastOpenIdx] = {
+          ...entry,
+          endWeek: quitWeek,
+          weeks: Math.max(0, quitWeek - entry.startWeek),
+        };
+        return { ...prev.lifetimeStatistics, careerHistory: updated };
+      })()
+    : prev.lifetimeStatistics;
+
+  return {
+    ...prev,
+    currentJob: undefined,
+    careers: updatedCareers,
+    lifetimeStatistics: updatedLifetimeStatistics,
+  };
+}

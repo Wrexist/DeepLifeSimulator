@@ -332,6 +332,22 @@ export const submitMixerTransaction = (
     if (prev.showDeathPopup) return prev; // E-2: no transactions once the player is dead.
     const state = ensureDarkWeb(prev);
     if (!state.darkWeb) return prev;
+    // Same-batch double submit (§4.4): the second updater still finds enough
+    // dirty BTC whenever the amount is under half the wallet, so one submit
+    // sent twice the coins into the mixer. Mix ids carry a random suffix; the
+    // identity is tier + amount + start week of a still-pending run.
+    if (
+      (state.darkWeb.laundering ?? []).some(
+        (tx) =>
+          tx?.status === 'pending' &&
+          tx.tier === tier &&
+          tx.dirtyAmountBtc === amountBtc &&
+          tx.startedWeek === state.weeksLived
+      )
+    ) {
+      log.info('Mixer rejected: this exact run was already submitted this week');
+      return prev;
+    }
     const frontCount = countLaunderingFronts(state);
     const r = submitToMixer(state.darkWeb, tier, amountBtc, state.weeksLived, frontCount);
     if (!r.ok) {
