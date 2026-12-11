@@ -13,7 +13,9 @@
  *            NEUTRAL (muted, no sign) at 0. The sign character is the
  *            non-colour signal (SYSTEM §5.5 rule 2).
  *   countUp  counts from `from` (default: the previously rendered value) to
- *            `value` over `duration.reveal` on `easing.emphasized`.
+ *            `value` over `countDuration` (default `duration.reveal`) on
+ *            `easing.emphasized`. Moments pass `duration.celebrate` (S2's
+ *            700 ms count); the HUD and stage numbers keep the default.
  *
  * The count-up is the one JS-driven animation the system allows (SYSTEM §5.4):
  * one `Animated.Value`, a listener that sets text at most every 32 ms (30 fps).
@@ -55,6 +57,11 @@ export interface NumberHeroProps {
   countUp?: boolean;
   /** Start of the count. Default: the previously rendered value. */
   from?: number;
+  /**
+   * Length of the count in ms. Default `duration.reveal`. Pass a `duration`
+   * token (moments use `duration.celebrate`), never a literal.
+   */
+  countDuration?: number;
   /** Semantic colour for the number only. Default `text`. */
   tint?: string;
   /** Overrides the generated label (still the final value, never a count). */
@@ -89,6 +96,7 @@ export default function NumberHero({
   delta,
   countUp = false,
   from,
+  countDuration = duration.reveal,
   tint,
   accessibilityLabel,
   style,
@@ -124,7 +132,7 @@ export default function NumberHero({
     });
     Animated.timing(animated, {
       toValue: safeValue,
-      duration: duration.reveal,
+      duration: countDuration,
       easing: easing.emphasized,
       // The sanctioned JS-driven animation (SYSTEM §5.4: "only NumberHero text
       // and the HUD vitals"): text is not a native-animatable prop. Written

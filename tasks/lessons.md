@@ -6147,3 +6147,9 @@ readout agrees - check the tick before trusting "still pays".
   (`(?:guardTick\('\w+', \(\) => )?`) and prefer a behavioural test on the real tick. When a
   balance change makes a guarded branch unreachable (slippage cap -> no sale below zero), rewrite
   the test to pin the property, not delete it.
+
+## 2026-12-11 — `__DEV__` is false under jest, so dev-gated UI renders nothing in tests
+
+- **What happened:** the Stage 4 Primitive Gallery is gated on `__DEV__ || EXPO_PUBLIC_ENABLE_DEVTOOLS`, and its first render test passed while rendering `null`, asserting nothing.
+- **Pattern:** `jest.setup.js` sets `__DEV__ = false`, so any component, menu row or branch gated on a dev build silently disappears in tests.
+- **Rule:** a test of dev-only UI must flip the gate explicitly (set `global.__DEV__ = true` or the env flag in the test, restore it after), AND keep one test with the gate off that asserts the UI is absent, so the production path is covered too.

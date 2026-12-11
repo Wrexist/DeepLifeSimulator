@@ -8,6 +8,8 @@ import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { announceTransient } from '@/utils/accessibility';
 import { Z_INDEX } from '@/utils/zIndexConstants';
+import { cue } from '@/utils/cue';
+import { netWorth } from '@/lib/progress/achievements';
 import { fontScale, scale } from '@/utils/scaling';
 
 function weekChangeLabel(change: { money: number; health: number; happiness: number; energy: number }): string {
@@ -19,7 +21,7 @@ function weekChangeLabel(change: { money: number; health: number; happiness: num
 export default function WeekChangeToast() {
   const current = useGameSelector(s => ({ week: s.weeksLived, life: `${s.lineageId}:${s.generationNumber}`,
     money: s.stats.money, health: s.stats.health, happiness: s.stats.happiness, energy: s.stats.energy,
-    enabled: s.settings.notificationsEnabled !== false, dead: s.showDeathPopup }), shallowEqual);
+    enabled: s.settings.notificationsEnabled !== false, dead: s.showDeathPopup, netWorth: netWorth(s) }), shallowEqual);
   const previous = useRef(current);
   const [change, setChange] = useState<{ money: number; health: number; happiness: number; energy: number } | null>(null);
   const fade = useRef(new Animated.Value(0)).current;
@@ -28,8 +30,17 @@ export default function WeekChangeToast() {
   useEffect(() => {
     const before = previous.current;
     previous.current = current;
-    if (current.life !== before.life || !current.enabled || current.dead) { setChange(null); return; }
-    if (current.week !== before.week + 1) return;
+    if (current.life !== before.life || current.dead) { setChange(null); return; }
+    const advanced = current.week === before.week + 1;
+    // Payday (SYSTEM §3.7 `moneyIn`): observed on COMMITTED state, never in the
+    // tick. Fires regardless of the toast switch - sound and haptics have their
+    // own settings. `recurring` holds the money SOUND to a week that moved the
+    // needle (RECURRING_MONEY_SOUND_SHARE of last week's net worth); the haptic
+    // keeps the table's 1%. Keyed on the week so a re-render cannot repeat it.
+    const cashIn = current.money - before.money;
+    if (advanced && cashIn > 0) cue('moneyIn', { amount: cashIn, netWorth: before.netWorth, recurring: true, key: `week:${current.life}:${current.week}` });
+    if (!current.enabled) { setChange(null); return; }
+    if (!advanced) return;
     setChange({ money: current.money - before.money, health: current.health - before.health, happiness: current.happiness - before.happiness, energy: current.energy - before.energy });
   }, [current]);
   useEffect(() => {

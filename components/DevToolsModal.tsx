@@ -53,9 +53,11 @@ import {
   Rocket,
   Wrench,
   Trophy,
+  Layers,
 } from 'lucide-react-native';
 import { responsiveFontSize } from '@/utils/scaling';
 import LogViewer from '@/components/dev/LogViewer';
+import PrimitiveGallery from '@/components/dev/PrimitiveGallery';
 import AIDebugMenu from '@/components/debug/AIDebugMenu';
 import TestRunner from '@/components/TestRunner';
 import { updateMoney, MONEY_CEILING } from '@/contexts/game/actions/MoneyActions';
@@ -134,6 +136,7 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
   const [showLogViewer, setShowLogViewer] = useState(false);
   const [showAIDebug, setShowAIDebug] = useState(false);
   const [showTestRunner, setShowTestRunner] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
 
   // Simulation state
   const [simResults, setSimResults] = useState<Record<string, SimResult>>({});
@@ -658,6 +661,8 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
         { label: 'View Logs', icon: FileText, tone: 'neutral', onPress: () => setShowLogViewer(true) },
         { label: 'AI Debug Suite', icon: Bug, tone: 'neutral', onPress: () => setShowAIDebug(true) },
         { label: 'Comprehensive Tests', icon: ClipboardCheck, tone: 'neutral', onPress: () => setShowTestRunner(true) },
+        // Stage 4 storybook: every design primitive in every state, for screenshots.
+        { label: 'Primitive Gallery', icon: Layers, tone: 'neutral', onPress: () => setShowGallery(true) },
       ],
     },
   ];
@@ -923,6 +928,7 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
       {/* Nested dev tools (kept, dev-gated by this modal's own gate) */}
       <LogViewer visible={showLogViewer} onClose={() => setShowLogViewer(false)} />
       <AIDebugMenu visible={showAIDebug} onClose={() => setShowAIDebug(false)} />
+      <PrimitiveGallery visible={showGallery} onClose={() => setShowGallery(false)} />
       <Modal visible={showTestRunner} transparent animationType="slide" onRequestClose={() => setShowTestRunner(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' }}>
           <TestRunner onClose={() => setShowTestRunner(false)} />

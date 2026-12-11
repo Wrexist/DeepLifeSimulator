@@ -30,6 +30,10 @@
  *            Bring `glass.sheet` back only together with a real BlurView
  *            behind the panel (and keep the opaque fill under Reduce
  *            Transparency).
+ *   level    `e3` (default) for every sheet. `e4` is the celebration panel
+ *            (SYSTEM §3.1: "e4 only inside MilestoneSheet"): the e4 fill,
+ *            border, highlight and deeper shadow, still opaque. Light mode is
+ *            `elevationLight.e4`. Nothing else about the sheet changes.
  *   scrim    `scrim.modal` (dark). Tap closes when `dismissible`.
  *   motion   enter: translateY 24 -> 0 + opacity over `duration.base` on
  *            `easing.standard`; exit: `duration.fast` on `easing.exit`, and
@@ -152,6 +156,8 @@ export type SheetVariant = 'bottom' | 'center' | 'fullscreen';
  * hard-coded light-on-dark.
  */
 export type SheetSurface = 'theme' | 'dark';
+/** The panel's elevation: `e3` for every sheet, `e4` for celebration sheets only. */
+export type SheetLevel = 'e3' | 'e4';
 
 export interface SheetProps {
   visible: boolean;
@@ -189,6 +195,8 @@ export interface SheetProps {
    * hard-coded light-on-dark (they would vanish on the light panel).
    */
   surface?: SheetSurface;
+  /** Default `e3`. `e4` only for the celebration frame (`MilestoneSheet`, `AcquireSheet`). */
+  level?: SheetLevel;
   testID?: string;
   children: React.ReactNode;
 }
@@ -242,6 +250,7 @@ export default function Sheet({
   flush = false,
   onShow,
   surface: surfaceMode = 'theme',
+  level = 'e3',
   testID,
   children,
 }: SheetProps) {
@@ -409,20 +418,22 @@ export default function Sheet({
   };
   // Dark is the designed theme: the opaque glass fill (no blur is drawn, so
   // translucent glass would read through; see the header), the e3 border and
-  // the e3 shadow. Light is the flat legacy ladder, no shadow.
+  // the e3 shadow. Light is the flat legacy ladder, no shadow. `e4` (the
+  // celebration panel) swaps in its own opaque fill, border and deeper shadow.
+  const tier = elevation[level];
   const surface: ViewStyle = isDark
     ? {
-        backgroundColor: glassOpaque.sheet,
-        borderColor: e3.border ?? undefined,
-        ...elevationStyle('e3'),
+        backgroundColor: level === 'e3' ? glassOpaque.sheet : tier.fill,
+        borderColor: tier.border ?? undefined,
+        ...elevationStyle(level),
       }
     : {
-        backgroundColor: elevationLight.e3.fill,
-        borderColor: elevationLight.e3.border ?? undefined,
+        backgroundColor: elevationLight[level].fill,
+        borderColor: elevationLight[level].border ?? undefined,
       };
-  // Native draws e3's inset top highlight as a hairline (web has it in the
-  // boxShadow); light has none, and a fullscreen panel has no top edge to lift.
-  const drawsHighlight = isDark && Platform.OS !== 'web' && !isFullscreen && e3.highlight !== null;
+  // Native draws the level's inset top highlight as a hairline (web has it in
+  // the boxShadow); light has none, and a fullscreen panel has no top edge to lift.
+  const drawsHighlight = isDark && Platform.OS !== 'web' && !isFullscreen && tier.highlight !== null;
   // The inner clip follows the panel's corners so content never paints past them.
   const cornerClip: ViewStyle = isFullscreen
     ? {}
@@ -545,7 +556,10 @@ export default function Sheet({
                 accessible={false}
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                style={styles.highlight}
+                style={[
+                  styles.highlight,
+                  { height: tier.highlight?.y ?? highlight.rimWidth, backgroundColor: tier.highlight?.color ?? highlight.rim },
+                ]}
               />
             ) : null}
           </Animated.View>

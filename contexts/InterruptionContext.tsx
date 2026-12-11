@@ -73,6 +73,27 @@ export const INTERRUPTION_PRIORITY = {
   /** Run ended. Gates its own dismissal; nothing may cover it. */
   DEATH: 100,
   WEDDING: 90,
+  /**
+   * The celebration sheet for a milestone the tick already recorded (SYSTEM
+   * §4.1 `MilestoneSheet`, S2 "Interrupt budget for moments"): a birth, a
+   * legendary achievement, the first $100k / $1M of net worth. 85 is the gap
+   * between WEDDING and LIFE_MOMENT, so nothing is renumbered.
+   *
+   * Why above LIFE_MOMENT: a milestone reports a change to the life that has
+   * ALREADY happened this week, and a life moment drawn the same week may be
+   * about it (the new baby, the new money). Reading the decision before the
+   * news it follows from is the wrong order. Why below WEDDING: the wedding is
+   * the same class of sheet, but the player set it in motion and is waiting
+   * for it.
+   *
+   * Budget: it COUNTS toward `MAX_INTERRUPTIONS_PER_WEEK` (use
+   * `LIFE_MILESTONE_SLOT`). It is tick-driven, not a tap, so it is exactly the
+   * pile-up the budget exists for. Over budget it is deferred, never lost: its
+   * `wants` flag must be derived from game state (the child, the achievement
+   * id), so it keeps claiming and presents on a later week. Not preemptible:
+   * it presents a Modal.
+   */
+  LIFE_MILESTONE: 85,
   LIFE_MOMENT: 80,
   EVENT_INBOX: 70,
   /**
@@ -321,6 +342,16 @@ export interface InterruptionSlotOptions {
    */
   preemptible?: boolean;
 }
+
+/**
+ * The slot options every `LIFE_MILESTONE` claimant passes: budgeted (tick
+ * driven, see the priority's note) and not preemptible (it is a Modal).
+ * Declared once so the first claimant cannot pick the other answer by default.
+ */
+export const LIFE_MILESTONE_SLOT: Readonly<Required<InterruptionSlotOptions>> = {
+  countsTowardBudget: true,
+  preemptible: false,
+};
 
 /**
  * Claim the interruption slot at `priority` while `wants` is true.

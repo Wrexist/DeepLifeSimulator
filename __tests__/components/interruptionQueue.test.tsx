@@ -18,9 +18,11 @@ import {
   INTERRUPTION_PRIORITY,
   MAX_INTERRUPTIONS_PER_WEEK,
   HANDOFF_SETTLE_MS,
+  LIFE_MILESTONE_SLOT,
   type InterruptionSlotOptions,
 } from '@/contexts/InterruptionContext';
 import { GameStoreContext, type GameStore } from '@/contexts/game/useGameSelector';
+import { createTestGameState } from '../helpers/createTestGameState';
 
 function Surface({
   id,
@@ -390,5 +392,82 @@ describe('InterruptionContext', () => {
     // 60 was GOAL_COMPLETE; the gap is kept so no surface below reorders.
     expect(Object.values(P)).not.toContain(60);
     expect(new Set(Object.values(P)).size).toBe(Object.values(P).length);
+  });
+  describe('LIFE_MILESTONE (the MilestoneSheet slot)', () => {
+    const P = INTERRUPTION_PRIORITY;
+
+    it('sits in the gap between the wedding and the life moment', () => {
+      expect(P.LIFE_MILESTONE).toBeLessThan(P.WEDDING);
+      expect(P.LIFE_MILESTONE).toBeGreaterThan(P.LIFE_MOMENT);
+      // No renumbering: every pre-existing slot kept its number.
+      expect([P.DEATH, P.WEDDING, P.LIFE_MOMENT, P.EVENT_INBOX, P.SICKNESS]).toEqual([100, 90, 80, 70, 65]);
+      expect([P.WELCOME_BACK, P.DAILY_REWARD, P.COMMUNITY_REWARD, P.PROMO, P.AD_BREAK, P.AD_ORB]).toEqual([55, 50, 42, 20, 15, 10]);
+    });
+
+    it('is budgeted and not preemptible', () => {
+      expect(LIFE_MILESTONE_SLOT).toEqual({ countsTowardBudget: true, preemptible: false });
+    });
+
+    it('presents before a life moment drawn the same week', () => {
+      const { tree } = mount(
+        <InterruptionProvider>
+          <Surface id="moment" priority={P.LIFE_MOMENT} wants />
+          <Surface id="milestone" priority={P.LIFE_MILESTONE} wants options={LIFE_MILESTONE_SLOT} />
+        </InterruptionProvider>
+      );
+      expect(shown(tree(), 'milestone')).toBe(true);
+      expect(shown(tree(), 'moment')).toBe(false);
+    });
+
+    it('waits for an open wedding and is never covered by a reward or a promo', () => {
+      const harness = (weddingWants: boolean) => (
+        <InterruptionProvider>
+          <Surface id="wedding" priority={P.WEDDING} wants={weddingWants} />
+          <Surface id="milestone" priority={P.LIFE_MILESTONE} wants options={LIFE_MILESTONE_SLOT} />
+          <Surface id="daily" priority={P.DAILY_REWARD} wants />
+          <Surface id="promo" priority={P.PROMO} wants />
+        </InterruptionProvider>
+      );
+      const { tree, update } = mount(harness(true));
+      expect(shown(tree(), 'wedding')).toBe(true);
+      update(harness(false));
+      expect(shown(tree(), 'milestone')).toBe(true);
+      expect(shown(tree(), 'daily')).toBe(false);
+      expect(shown(tree(), 'promo')).toBe(false);
+    });
+
+    it('spends the week budget, and is deferred (not lost) once it is spent', () => {
+      let snapshot = createTestGameState({ weeksLived: 100 });
+      const listeners = new Set<() => void>();
+      const store: GameStore = {
+        subscribe: (fn) => {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+        getSnapshot: () => snapshot,
+        getSlotSnapshot: () => 1,
+        setGameState: () => {},
+      };
+      const harness = (aWants: boolean, bWants: boolean) => (
+        <GameStoreContext.Provider value={store}>
+          <InterruptionProvider>
+            <Surface id="a" priority={P.WELCOME_BACK} wants={aWants} />
+            <Surface id="b" priority={P.DAILY_REWARD} wants={bWants} />
+            <Surface id="milestone" priority={P.LIFE_MILESTONE} wants={!aWants && !bWants} options={LIFE_MILESTONE_SLOT} />
+          </InterruptionProvider>
+        </GameStoreContext.Provider>
+      );
+      const { tree, update } = mount(harness(true, true));
+      update(harness(false, true));
+      update(harness(false, false)); // two grants spent this week
+      expect(shown(tree(), 'milestone')).toBe(false);
+
+      act(() => {
+        snapshot = createTestGameState({ weeksLived: 101 });
+        listeners.forEach((fn) => fn());
+      });
+      update(harness(false, false));
+      expect(shown(tree(), 'milestone')).toBe(true); // next week, still claiming
+    });
   });
 });
