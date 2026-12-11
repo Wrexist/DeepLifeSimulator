@@ -47,6 +47,7 @@
     "aso": "node scripts/check-aso.mjs --emit",
     "bake": "node art/studio-night/bake.mjs",
     "bake:install": "npm ci --prefix art/studio-night --no-audit --no-fund",
+    "bake:contact": "node art/studio-night/contact.mjs",
     "art:qa": "node scripts/art-qa.mjs",
     "asc:status": "node scripts/asc-release.mjs --status",
     "asc:release": "node scripts/asc-release.mjs",

@@ -83,6 +83,13 @@ export const GLOW_PARTS = {
   vault: ['vault-wheel', 'vault-spoke'],
   led: ['status-light'],
   clasp: ['clasp'],
+  // Stage 3 hero objects: named emit-<kind>-... in models.mjs, so the lists
+  // stay empty and the prefix does the matching.
+  chip: [], // card chip (Bank wallet deck)
+  edge: [], // card edge highlight
+  gem: [], // the whole gem (premium currency)
+  seal: [], // diploma wax seal
+  candle: [], // candle flame (room/home sill, memorial)
 };
 
 export function glowKindOf(name) {

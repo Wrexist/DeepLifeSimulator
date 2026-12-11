@@ -51,6 +51,15 @@ const decode = async (b64) => {
 };
 const encode = (data, w, h, c, opts) => sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width: w, height: h, channels: 4 } })
   .resize(c.width, c.height, { kernel: 'lanczos3' }).webp(opts).toBuffer();
+// Masks: the resize premultiplies alpha, so fully clear pixels come back with
+// black RGB and the encoder would pay for the shape twice (RGB and alpha).
+// Re-whiten after the resize so the file really is "white RGB, alpha = mask".
+const encodeMask = async (data, w, h, c) => {
+  const { data: px, info } = await sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width: w, height: h, channels: 4 } })
+    .resize(c.width, c.height, { kernel: 'lanczos3' }).raw().toBuffer({ resolveWithObject: true });
+  for (let p = 0; p < px.length; p += 4) px[p] = px[p + 1] = px[p + 2] = 255;
+  return sharp(px, { raw: { width: info.width, height: info.height, channels: 4 } }).webp(MASK_WEBP).toBuffer();
+};
 // Masks: RGB is constant white, so only alpha costs bytes. Lossy alpha at 30
 // keeps a three-part scene union under the 2 KB mask budget (lossless measured
 // 2.9 KB for business-bank) and the runtime blurs the edge anyway.
@@ -101,9 +110,9 @@ try {
       const m = await decode(maskB64[kind]);
       const { data } = maskToAlpha(m.data, W, H);
       maskData.push(data);
-      put(`${job.id}.mask.${kind}.webp`, await encode(data, W, H, c, MASK_WEBP));
+      put(`${job.id}.mask.${kind}.webp`, await encodeMask(data, W, H, c));
     }
-    if (maskData.length) put(`${job.id}.mask.webp`, await encode(unionMasks(maskData), W, H, c, MASK_WEBP));
+    if (maskData.length) put(`${job.id}.mask.webp`, await encodeMask(unionMasks(maskData), W, H, c));
     const t4 = Date.now();
     index.assets[job.id] = { model: job.model, view: job.view, class: job.class, parts, rig: RIG_VERSION, files };
     timings[job.id] = { beautyMs: t1 - t0, aoMs: t2 - t1, masksMs: t3 - t2, compositeMs: t4 - t3, totalMs: t4 - t0, triangles: info.triangles };

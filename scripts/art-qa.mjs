@@ -44,7 +44,9 @@ for (const a of manifest.assets) {
 }
 
 const files = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => fs.statSync(path.join(outDir, f)).isFile()) : [];
-const explained = new Set(['index.json']);
+// index.json is the bake's ledger; CONTACT*.jpg are the review sheets
+// art/studio-night/contact.mjs writes (never shipped, never required).
+const explained = new Set(['index.json', 'CONTACT.jpg', 'CONTACT-masks.jpg']);
 const decode = async (file) => {
   const full = path.join(outDir, file);
   const { data, info } = await sharp(full).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
