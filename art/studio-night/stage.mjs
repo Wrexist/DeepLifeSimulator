@@ -5,9 +5,9 @@
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { catalog as v1Catalog, heroCatalog } from '../game-assets-v1/source/models.mjs';
+import { RIG, CAMERAS, glowKindOf } from './rig.mjs';
 
 const catalog = { ...v1Catalog, ...heroCatalog };
-import { RIG, CAMERAS, glowKindOf } from './rig.mjs';
 
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
