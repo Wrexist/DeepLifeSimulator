@@ -58,7 +58,14 @@ const pending = [];
 for (const entry of manifest.assets) {
   const expected = expectedFiles(entry);
   expected.forEach((f) => explained.add(f));
-  if (!files.includes(expected[0])) { pending.push(entry.id); continue; }
+  // A declared asset with no image fails, so a deleted file or a missing out/
+  // cannot pass the gate (Codex review, PR #294). An asset that is genuinely
+  // not baked yet says so in the manifest with "pending": true.
+  if (!files.includes(expected[0])) {
+    if (entry.pending === true) { pending.push(entry.id); continue; }
+    fail(expected[0], 'exists', 'missing', 'baked (or "pending": true in manifest.json)');
+    continue;
+  }
   const present = expected.slice(1).filter((f) => files.includes(f));
   for (const f of expected.slice(1)) if (!files.includes(f)) fail(f, 'exists', 'missing', 'baked with its image');
   rows.push(...evaluateAsset({ id: entry.id, cls: entry.class, image: await decode(expected[0]), masks: await Promise.all(present.map(decode)) }));

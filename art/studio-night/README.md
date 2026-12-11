@@ -7,7 +7,7 @@ Every Three.js render in the immersive program goes through this folder
 | File | Role |
 |---|---|
 | `rig.mjs` | The rig: every light, tone mapping, AO, contact shadow, material lift, camera rule and glow-part list. Plain data. Change numbers here and record why in `CALIBRATION.md` |
-| `manifest.json` | One entry per asset: `id`, `model` (catalog id in models.mjs), `view` (camera rule), `class` (size class), `parts` (glow kinds that get masks), optional `camera` override |
+| `manifest.json` | One entry per asset: `id`, `model` (catalog id in models.mjs), `view` (camera rule), `class` (size class), `parts` (glow kinds that get masks), optional `camera` override, optional `pending: true` for an asset declared before it is baked |
 | `stage.html`, `stage.mjs` | Browser half: builds the model, lights it, returns beauty, AO and mask passes |
 | `composite.mjs` | Node half: AO, contact shadow, grade, mask conversion |
 | `bake.mjs` | The driver behind `npm run bake` |
@@ -70,7 +70,7 @@ the runtime blurs the edge anyway. Lossless measured 2.9 KB for the `business-ba
 `npm run art:qa` checks every file in `out/` against the manifest: pixel size, alpha coverage
 (at least 10% clear, 3% solid, clear corners), mean HSV saturation of opaque pixels <= 0.55 (the
 measure the asset audit used), each mask non-empty and inside the image's alpha (<= 1% of lit mask
-pixels outside), and bytes. A manifest entry not baked yet is listed, not failed; a file no entry
+pixels outside), and bytes. A manifest entry with no image FAILS unless it carries `"pending": true` (then it is listed, not failed); a file no entry
 explains fails. `--all` prints passing rows too. The checks are unit-tested in
 `__tests__/tooling/artQa.test.ts`; CI runs the gate in `.github/workflows/art-qa.yml`.
 
