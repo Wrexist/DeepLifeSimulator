@@ -1,14 +1,33 @@
-import { responsiveSpacing as layoutSpace , fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
-import { uiPalette , colors } from '@/lib/config/theme';
+/**
+ * JobCard - one job as an 88 pt row (immersive Stage 6, S2 §1 "Job row").
+ *
+ *   [56 pt workplace] title                       $1,400
+ *                     one line                    [Apply]
+ *
+ * It replaces the 190 pt card (description, three chips, "+N more", a
+ * full-width button). The row shows the three things a choice needs: WHERE
+ * (the studio-night workplace from `workArtwork`, a 56 pt `HeroStage` thumb,
+ * or the icon in a quiet well where a job has no place yet), the ONE line
+ * that decides it (the gate when gated, with a lock in `textSecondary`, never
+ * red; otherwise the ceiling or the odds) and the pay, white like every
+ * number of money (never green/blue/red by type). Tapping the row opens the
+ * rest: the description, the weekly costs and every other detail the card
+ * used to show, so nothing is deleted, only deferred.
+ *
+ * The button reaches the same handler as before. `emphasis` is `secondary`
+ * for every row except the board's single lead (`primary`).
+ */
 import React, { useState } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Lock } from 'lucide-react-native';
-import SceneCard from '@/components/ui/SceneCard';
-import { workArtwork } from '@/lib/config/workArtwork';
-
-import GradientButton from '@/components/ui/GradientButton';
-import { hitSlopToMinTarget } from '@/utils/touchTargets';
-
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Briefcase, ChevronDown, ChevronUp, Lock } from 'lucide-react-native';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
+import HeroStage from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { workArtwork, type WorkArtKey } from '@/lib/config/workArtwork';
+import { accent, colors } from '@/lib/config/theme';
+import { tier2, tier3, tier4, textCaps } from '@/lib/config/hierarchy';
+import { fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
 
 export type JobCardAccent = 'street' | 'career' | 'crime';
 
@@ -18,48 +37,72 @@ export interface JobCardMetadata {
   tone?: 'default' | 'warn' | 'bad';
 }
 
+/** How the row's one line reads: a gate (lock, muted), plain meta, or an amber risk. */
+export type JobCardLineTone = 'gate' | 'default' | 'warn';
+
 interface JobCardProps {
   jobId?: string;
   title: string;
   description: string;
+  /** The pay, already formatted ("$1,400/wk", "$63"). Always white. */
   reward: string;
+  /** Everything else (costs, energy, rank...): shown when the row is opened. */
   metadata: JobCardMetadata[];
   buttonText: string;
   onPress?: () => void;
+  /** Which art table the row reads (career vs street). No colour any more. */
   accent: JobCardAccent;
   locked?: boolean;
   lockReason?: string;
+  /** The row's one line. Default: the lock reason when locked, else the description. */
+  line?: string;
+  /** Default: `gate` when the line is the lock reason, else `default`. */
+  lineTone?: JobCardLineTone;
   feedback?: string;
   feedbackOpacity?: Animated.Value;
   footer?: React.ReactNode;
-  /** One saturated button per board: the lead card is 'primary', the rest tonal. */
+  /** One saturated button per board: the lead row is 'primary', the rest secondary. */
   emphasis?: 'primary' | 'secondary';
+  testID?: string;
 }
 
-/**
- * The 2026-09-01 UI audit counted up to 9 chips per card (~70-110 numbers per
- * scroll of the Work tab). Three is the cap; the rest sit behind a per-card
- * "+N more" toggle so nothing is deleted, just deferred. Callers order the
- * array by decision relevance (failing requirements first).
- */
-const MAX_VISIBLE_CHIPS = 3;
-
-/**
- * Category colour lives on the reward line only. The button is always the
- * shared primary/tonal CTA (VIS2-7): the per-family button gradients and glows
- * that used to sit here made green, blue and red "primary" buttons on one board.
- */
-const ACCENTS: Record<JobCardAccent, { reward: string }> = {
-  street: { reward: uiPalette.blue },
-  career: { reward: '#34D399' },
-  crime: { reward: '#F87171' },
-};
+export const THUMB_SIZE = scale(56);
 
 const META_TONE: Record<NonNullable<JobCardMetadata['tone']>, string> = {
-  default: 'rgba(226, 232, 240, 0.78)',
-  warn: 'rgba(251, 191, 36, 0.92)',
-  bad: 'rgba(248, 113, 113, 0.92)',
+  default: colors.dark.textSecondary,
+  warn: accent.warning,
+  // A weekly cost is a fact about the job, not a danger: named, not red.
+  bad: colors.dark.textSecondary,
 };
+
+const LINE_TONE: Record<JobCardLineTone, string> = {
+  gate: colors.dark.textSecondary,
+  default: colors.dark.textSecondary,
+  warn: accent.warning,
+};
+
+/** The workplace thumb, or the icon in a quiet well where a job has no place yet. */
+export function JobThumb({ artKey, testID }: { artKey?: WorkArtKey; testID?: string }) {
+  if (!artKey) {
+    return (
+      <View style={styles.well} testID={testID ? `${testID}-well` : undefined}>
+        <Briefcase size={scale(20)} color={colors.dark.textMuted} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.thumb}>
+      <HeroStage
+        testID={testID ? `${testID}-art` : undefined}
+        source={studioNightArt[artKey].base}
+        size="thumb"
+        glow="none"
+        scrimEdges={false}
+        idle="none"
+      />
+    </View>
+  );
+}
 
 export default function JobCard({
   jobId,
@@ -69,53 +112,91 @@ export default function JobCard({
   metadata,
   buttonText,
   onPress,
-  accent,
+  accent: family,
   locked = false,
   lockReason,
+  line,
+  lineTone,
   feedback,
   feedbackOpacity,
   footer,
   emphasis = 'primary',
+  testID,
 }: JobCardProps) {
-  const palette = ACCENTS[accent];
-  const descLine = locked && lockReason ? lockReason : description;
-  const scene = workArtwork(jobId, title, accent === 'career');
-  const showArt = !!scene && !locked;
-
   const [expanded, setExpanded] = useState(false);
-  const hiddenCount = metadata.length - MAX_VISIBLE_CHIPS;
-  const visibleMetadata = expanded || hiddenCount <= 0 ? metadata : metadata.slice(0, MAX_VISIBLE_CHIPS);
+  const artKey = workArtwork(jobId, title, family === 'career');
+  const rowLine = line ?? (locked && lockReason ? lockReason : description);
+  const tone: JobCardLineTone = lineTone ?? (line === undefined && locked && lockReason ? 'gate' : 'default');
+  const hasDetails = !!description || metadata.length > 0 || !!footer || (locked && !!lockReason && rowLine !== lockReason);
+  const disabled = locked || !onPress;
 
   return (
-    <View style={styles.card}>
-
-      <View style={styles.body}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title} numberOfLines={2}>
-            {title}
+    <DepthCard level="e1" inList padding="compact" style={styles.card} testID={testID}>
+      <View style={styles.row}>
+        <JobThumb artKey={artKey} testID={testID} />
+        <Pressable
+          style={styles.middle}
+          onPress={hasDetails ? () => setExpanded((v) => !v) : undefined}
+          disabled={!hasDetails}
+          accessibilityRole={hasDetails ? 'button' : 'text'}
+          accessibilityLabel={`${title}, ${reward}. ${rowLine}`}
+          accessibilityHint={hasDetails ? (expanded ? 'Hides the details' : 'Shows the details') : undefined}
+          accessibilityState={hasDetails ? { expanded } : undefined}
+          testID={testID ? `${testID}-toggle` : undefined}
+        >
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={textCaps.body}>
+              {title}
+            </Text>
+            {hasDetails ? (
+              expanded
+                ? <ChevronUp size={scale(14)} color={colors.dark.textMuted} />
+                : <ChevronDown size={scale(14)} color={colors.dark.textMuted} />
+            ) : null}
+          </View>
+          {rowLine ? (
+            <View style={styles.lineRow}>
+              {tone === 'gate' ? <Lock size={scale(12)} color={LINE_TONE.gate} /> : null}
+              <Text
+                style={[styles.line, { color: LINE_TONE[tone] }]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={textCaps.body}
+              >
+                {rowLine}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <View style={styles.trailing}>
+          <Text style={styles.pay} numberOfLines={1} maxFontSizeMultiplier={textCaps.number}>
+            {reward}
           </Text>
-          <View style={styles.rewardWrap}>
-            {locked ? <Lock size={scale(13)} color="rgba(226, 232, 240, 0.55)" style={styles.lockIcon} /> : null}
-            <Text style={[styles.reward, { color: locked ? 'rgba(226, 232, 240, 0.45)' : palette.reward }]} numberOfLines={1}>
-              {reward}
-            </Text>
-          </View>
+          <Button
+            label={buttonText}
+            onPress={onPress ?? (() => undefined)}
+            disabled={disabled}
+            emphasis={emphasis}
+            accessibilityLabel={`${buttonText}: ${title}`}
+            accessibilityHint={disabled && lockReason ? lockReason : undefined}
+            testID={testID ? `${testID}-action` : undefined}
+          />
         </View>
+      </View>
 
-        {descLine || showArt ? (
-          <View style={styles.descriptionRow}>
-            <Text style={[styles.description, styles.descriptionText]} numberOfLines={3}>
-              {descLine}
-            </Text>
-            {showArt && scene && <SceneCard scene={scene} thumbnail />}
-          </View>
-        ) : null}
-
-        {metadata.length > 0 ? (
-          <>
-            <View style={styles.divider} />
+      {expanded ? (
+        <View style={styles.details} testID={testID ? `${testID}-details` : undefined}>
+          {locked && lockReason && rowLine !== lockReason ? (
+            <View style={styles.lineRow}>
+              <Lock size={scale(12)} color={LINE_TONE.gate} />
+              <Text style={[styles.line, { color: LINE_TONE.gate }]}>{lockReason}</Text>
+            </View>
+          ) : null}
+          {description && rowLine !== description ? (
+            <Text style={styles.description}>{description}</Text>
+          ) : null}
+          {metadata.length > 0 ? (
             <View style={styles.metaRow}>
-              {visibleMetadata.map((item, idx) => (
+              {metadata.map((item, idx) => (
                 <View key={idx} style={styles.metaCell}>
                   <View style={styles.metaIcon}>{item.icon}</View>
                   <Text style={[styles.metaText, { color: META_TONE[item.tone ?? 'default'] }]} numberOfLines={1}>
@@ -123,104 +204,96 @@ export default function JobCard({
                   </Text>
                 </View>
               ))}
-              {hiddenCount > 0 ? (
-                <TouchableOpacity
-                  onPress={() => setExpanded((v) => !v)}
-                  hitSlop={hitSlopToMinTarget(scale(20))}
-                  accessibilityRole="button"
-                  accessibilityLabel={expanded ? 'Show fewer details' : `Show ${hiddenCount} more details`}
-                >
-                  <Text style={styles.moreToggle}>{expanded ? 'Less' : `+${hiddenCount} more`}</Text>
-                </TouchableOpacity>
-              ) : null}
             </View>
-          </>
-        ) : null}
+          ) : null}
+          {footer ? <View>{footer}</View> : null}
+        </View>
+      ) : null}
 
-        <GradientButton
-          label={buttonText}
-          onPress={onPress}
-          disabled={locked || !onPress}
-          style={styles.buttonSpacing}
-          emphasis={emphasis}
-        />
-
-        {feedback ? (
-          <Animated.View style={[styles.feedback, feedbackOpacity ? { opacity: feedbackOpacity } : undefined]}>
-            <Text style={styles.feedbackText}>{feedback}</Text>
-          </Animated.View>
-        ) : null}
-
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </View>
-    </View>
+      {feedback ? (
+        <Animated.View style={[styles.feedback, feedbackOpacity ? { opacity: feedbackOpacity } : undefined]}>
+          <Text style={styles.feedbackText}>{feedback}</Text>
+        </Animated.View>
+      ) : null}
+    </DepthCard>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    marginBottom: layoutSpace.compact,
-    borderRadius: responsiveBorderRadius.xl,
-    overflow: 'hidden',
-    backgroundColor: colors.dark.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    marginBottom: responsiveSpacing.sm,
   },
-  body: {
-    padding: responsiveSpacing.md,
-    gap: layoutSpace.sm,
-  },
-  headerRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: layoutSpace.compact,
+    gap: responsiveSpacing.compact,
+    minHeight: THUMB_SIZE,
+  },
+  thumb: {
+    width: THUMB_SIZE,
+    height: THUMB_SIZE,
+  },
+  well: {
+    width: THUMB_SIZE,
+    height: THUMB_SIZE,
+    borderRadius: responsiveBorderRadius.lg,
+    backgroundColor: colors.dark.surfaceInset,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  middle: {
+    flex: 1,
+    gap: responsiveSpacing.xs,
+    justifyContent: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsiveSpacing.xs,
   },
   title: {
-    flex: 1,
-    fontSize: fontScale(17),
-    lineHeight: fontScale(22),
-    fontWeight: '700',
-    color: uiPalette.paper,
-    letterSpacing: -0.2,
+    ...tier2,
+    flexShrink: 1,
+    color: colors.dark.text,
   },
-  rewardWrap: {
+  lineRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: layoutSpace.xs,
+    gap: responsiveSpacing.xs,
   },
-  lockIcon: {
-    marginTop: layoutSpace.xs,
+  line: {
+    ...tier4,
+    flexShrink: 1,
   },
-  reward: {
-    fontSize: fontScale(16),
-    fontWeight: '700',
-    letterSpacing: -0.2,
+  trailing: {
+    alignItems: 'flex-end',
+    gap: responsiveSpacing.xs,
+  },
+  // Money is white everywhere; `tabular-nums` so a column of rows aligns.
+  pay: {
+    ...tier2,
+    color: colors.dark.text,
     fontVariant: ['tabular-nums'],
   },
-  description: {
-    fontSize: fontScale(13),
-    lineHeight: fontScale(18),
-    color: 'rgba(226, 232, 240, 0.68)',
+  details: {
+    marginTop: responsiveSpacing.sm,
+    gap: responsiveSpacing.sm,
   },
-  descriptionRow: { flexDirection: 'row', alignItems: 'center', gap: layoutSpace.sm },
-  descriptionText: { flex: 1 },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    marginVertical: layoutSpace.xs,
+  description: {
+    ...tier3,
+    color: colors.dark.textSecondary,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: layoutSpace.compact,
-    rowGap: layoutSpace.xs,
+    gap: responsiveSpacing.compact,
+    rowGap: responsiveSpacing.xs,
   },
   metaCell: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: layoutSpace.xs,
+    gap: responsiveSpacing.xs,
   },
   metaIcon: {
     width: scale(14),
@@ -230,31 +303,20 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: fontScale(12),
-    fontWeight: '600',
+    lineHeight: fontScale(16),
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
-  },
-  moreToggle: {
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    color: 'rgba(148, 197, 255, 0.9)',
-  },
-  buttonSpacing: {
-    marginTop: layoutSpace.xs,
   },
   feedback: {
     alignSelf: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
-    paddingHorizontal: layoutSpace.compact,
-    paddingVertical: layoutSpace.xs,
+    backgroundColor: colors.dark.surfaceInset,
+    paddingHorizontal: responsiveSpacing.compact,
+    paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
-    marginTop: layoutSpace.xs,
+    marginTop: responsiveSpacing.sm,
   },
   feedbackText: {
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    color: uiPalette.paper,
-  },
-  footer: {
-    marginTop: layoutSpace.xs,
+    ...tier4,
+    color: colors.dark.text,
   },
 });

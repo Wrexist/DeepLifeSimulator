@@ -187,7 +187,9 @@ const MAX_ERRORS = 0;
 // Lowered to the measured count per the ratchet rule.
 // 654 -> 642 on 2026-12-11 (immersive Stage 2: unused imports removed in the
 // Modal->Sheet migration and the HUD/primitive rewrites).
-const MAX_WARNINGS = 642;
+// 642 -> 628 on 2026-12-11 (immersive Stage 6: the tab rewrites dropped unused
+// imports and legacy styles). Lowered to the measured count per the rule.
+const MAX_WARNINGS = 628;
 
 /** Where the count should end up. Not enforced — stated, like COVERAGE_GOAL. */
 const WARNING_GOAL = 0;

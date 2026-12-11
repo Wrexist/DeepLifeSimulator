@@ -83,6 +83,20 @@ export function ownedSceneByPrice(price: number | undefined): HomeSceneId {
   return 'houseStudio';
 }
 
+/**
+ * The scene a housing tier shows, so Market's housing ladder draws exactly the
+ * home the player will see on the Home stage (Stage 6, S2 L2: "one asset set,
+ * two screens"). Rentals by tier id, owned homes by catalogue id with the
+ * same price fallback resolveHomeScene uses.
+ */
+export function rentalSceneId(tierId: string): HomeSceneId {
+  return RENTAL_SCENE[tierId] ?? 'room';
+}
+
+export function ownedSceneId(propertyId: string, price?: number): HomeSceneId {
+  return OWNED_SCENE[propertyId] ?? ownedSceneByPrice(price);
+}
+
 /** The three lights, each one a system: home is fine, work or study, a close bond. */
 export interface HomeLights {
   window: boolean;

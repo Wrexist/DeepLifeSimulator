@@ -1,13 +1,26 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+/**
+ * CrimeSkillCard - one crime skill as a compact ring (immersive Stage 6,
+ * S2 §1 W4 "Crime").
+ *
+ * The three skills sit in ONE row (the caller lays them out with `flex: 1`
+ * each): a 52 pt `ProgressRing` of XP toward the next level with the skill's
+ * icon inside it, the name, and "Lv N". The skill's identity hue lives on the
+ * icon only - the ring, the text and the card stay the shared quiet chrome,
+ * so three skills no longer read as three differently coloured products.
+ * Unspent talent points are a small dot + count beside the level. Tapping
+ * opens the talent tree, exactly as the old full-width card did.
+ */
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
+import { StyleSheet, Text, View } from 'react-native';
 import { Crown } from 'lucide-react-native';
-import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
+import DepthCard from '@/components/ui/DepthCard';
+import ProgressRing from '@/components/ui/ProgressRing';
+import { accent, colors } from '@/lib/config/theme';
+import { tier4, textCaps } from '@/lib/config/hierarchy';
+import { fontScale, responsiveSpacing, scale } from '@/utils/scaling';
 
-// expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
-const LinearGradient = Gradient;
+/** Ring diameter (pre-scale; ProgressRing scales it). */
+export const SKILL_RING_SIZE = 52;
 
 interface CrimeSkillCardProps {
   /** Lucide icon component, e.g. `Eye`, `Brain`, `Target`. */
@@ -24,9 +37,10 @@ interface CrimeSkillCardProps {
   /** Number of unlocked talents. */
   unlockedCount: number;
   totalCount: number;
-  /** Two hex values used for the XP fill gradient. */
-  accent: [string, string];
+  /** The skill's identity hue: the icon only. */
+  hue: string;
   onPress: () => void;
+  testID?: string;
 }
 
 export default function CrimeSkillCard({
@@ -39,181 +53,71 @@ export default function CrimeSkillCard({
   pointsAvailable,
   unlockedCount,
   totalCount,
-  accent,
+  hue,
   onPress,
+  testID,
 }: CrimeSkillCardProps) {
   const percent = xpThreshold > 0 ? Math.min(100, Math.round((xp / xpThreshold) * 100)) : 0;
   const isMaxed = level >= 5;
 
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={`${name}, level ${level}`}
-      accessibilityHint="Open talent tree"
-      activeOpacity={0.85}
+    <DepthCard
+      level="e1"
+      padding="compact"
       onPress={onPress}
       style={styles.card}
+      testID={testID}
+      accessibilityLabel={`${name}, ${treeName}, level ${level}, ${xp} of ${xpThreshold} XP, ${unlockedCount} of ${totalCount} talents unlocked${pointsAvailable > 0 ? `, ${pointsAvailable} points to spend` : ''}`}
+      accessibilityHint="Open talent tree"
     >
-      <BlurViewFallback intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
-
       <View style={styles.body}>
-        <View style={styles.topRow}>
-          <View style={[styles.iconWrap, { borderColor: accent[1] + '55' }]}>
-            <Icon size={scale(22)} color={accent[1]} />
-            {isMaxed ? (
-              <View style={styles.crownBadge}>
-                <Crown size={scale(11)} color="#FBBF24" />
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.titleColumn}>
-            <Text style={styles.name} numberOfLines={1}>{name}</Text>
-            <Text style={styles.treeName} numberOfLines={1}>{treeName}</Text>
-          </View>
-
-          <View style={styles.headerMeta}>
-            <Text style={styles.levelText}>Lv {level}</Text>
-            {pointsAvailable > 0 ? (
-              <View style={[styles.pointsPill, { borderColor: accent[1] + '55' }]}>
-                <View style={[styles.pointsDot, { backgroundColor: accent[1] }]} />
-                <Text style={[styles.pointsText, { color: accent[1] }]}>{pointsAvailable}</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={styles.progressBg}>
-          <LinearGradient
-            colors={[accent[0], accent[1]]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[styles.progressFill, { width: `${percent}%` }]}
-          />
-        </View>
-
-        <View style={styles.footerRow}>
-          <Text style={styles.xpText}>
-            {isMaxed && percent >= 100 ? 'Max level reached' : `${xp} / ${xpThreshold} XP`}
-          </Text>
-          <Text style={styles.unlockedText}>{unlockedCount} / {totalCount} unlocked</Text>
+        <ProgressRing
+          value={isMaxed ? 100 : percent}
+          size={SKILL_RING_SIZE}
+          strokeWidth={4}
+          state={isMaxed ? 'done' : 'active'}
+          accentColor={accent.brand}
+          showPill={false}
+          ambient={false}
+        >
+          <Icon size={scale(18)} color={hue} />
+          {isMaxed ? (
+            <View style={styles.crown}>
+              <Crown size={scale(10)} color={colors.dark.textSecondary} />
+            </View>
+          ) : null}
+        </ProgressRing>
+        <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={textCaps.body}>{name}</Text>
+        <View style={styles.levelRow}>
+          <Text style={styles.level} maxFontSizeMultiplier={textCaps.number}>Lv {level}</Text>
+          {pointsAvailable > 0 ? (
+            <>
+              <View style={styles.pointsDot} />
+              <Text style={styles.level} maxFontSizeMultiplier={textCaps.number}>{pointsAvailable}</Text>
+            </>
+          ) : null}
         </View>
       </View>
-    </TouchableOpacity>
+    </DepthCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginBottom: layoutSpace.sm,
-    borderRadius: responsiveBorderRadius.md,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  body: {
-    padding: responsiveSpacing.md,
-    gap: layoutSpace.sm,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.compact,
-  },
-  iconWrap: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: layoutRadius.lg,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  crownBadge: {
-    position: 'absolute',
-    top: -scale(4),
-    right: -scale(4),
-    width: scale(18),
-    height: scale(18),
-    borderRadius: layoutRadius.md,
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(251, 191, 36, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleColumn: {
-    flex: 1,
-  },
+  card: { flex: 1 },
+  body: { alignItems: 'center', gap: responsiveSpacing.xs },
+  crown: { position: 'absolute', top: -scale(14), alignSelf: 'center' },
   name: {
-    fontSize: fontScale(16),
-    fontWeight: '700',
-    color: uiPalette.paper,
-    letterSpacing: -0.2,
-  },
-  treeName: {
-    fontSize: fontScale(12),
-    fontWeight: '500',
-    color: 'rgba(226, 232, 240, 0.62)',
-    marginTop: 1,
-  },
-  headerMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.sm,
-  },
-  levelText: {
     fontSize: fontScale(13),
-    fontWeight: '700',
-    color: 'rgba(226, 232, 240, 0.85)',
-    fontVariant: ['tabular-nums'],
+    lineHeight: fontScale(18),
+    fontWeight: '600',
+    color: colors.dark.text,
   },
-  pointsPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-    paddingHorizontal: layoutSpace.sm,
-    paddingVertical: layoutSpace.xs,
-    borderRadius: scale(999),
-    borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-  },
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
+  level: { ...tier4, color: colors.dark.textSecondary, fontVariant: ['tabular-nums'] },
   pointsDot: {
     width: scale(6),
     height: scale(6),
-    borderRadius: layoutRadius.sm,
-  },
-  pointsText: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  progressBg: {
-    height: scale(6),
-    borderRadius: layoutRadius.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: layoutRadius.sm,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  xpText: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    color: 'rgba(226, 232, 240, 0.62)',
-    fontVariant: ['tabular-nums'],
-  },
-  unlockedText: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    color: 'rgba(226, 232, 240, 0.62)',
-    fontVariant: ['tabular-nums'],
+    borderRadius: scale(3),
+    backgroundColor: accent.brand,
   },
 });

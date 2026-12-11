@@ -1,28 +1,20 @@
-import { uiPalette , accent } from '@/lib/config/theme';
 /**
  * Styles for the Market screen (app/(tabs)/market.tsx).
  *
- * Extracted verbatim and kept outside app/ so expo-router does not treat it as
- * a route. Static module-level StyleSheet.
+ * Kept outside app/ so expo-router does not treat it as a route. Static
+ * module-level StyleSheet.
  *
- * House style: dark-glass surfaces (matches Health + the item cards), full
- * hairline borders (no side accent stripes — DEV.md Hard Rule 7), no textShadow,
- * no decorative gradients. Sizing via scale/fontScale.
- *
- * The tab-bar, filter-bar, empty-state and gym styles are gone with the
- * features that used them (UI overhaul, Phase 5): the screen is now one
- * scrolling list under CollapsibleSection headers, and the gym card lives on
- * Health (components/health/GymCard.tsx, which carries its own styles).
+ * Immersive Stage 6 (S2 L2): the item cards, the green prices, the orange
+ * inflation chip and the blue rent subtitles are gone with the surfaces that
+ * used them. The shelf tiles, food rows and housing cards carry depth through
+ * `DepthCard` (components/market/*), so this file holds only the screen's
+ * layout and its few lines of text. Money is white; gates are textSecondary.
  */
 import { StyleSheet } from 'react-native';
-import { fontScale, scale, responsiveBorderRadius, responsiveSpacing } from '@/utils/scaling';
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
-
-
-const GLASS_BG = 'rgba(15, 23, 42, 0.55)';
-const GLASS_BORDER = 'rgba(255, 255, 255, 0.08)';
-const TEXT = uiPalette.paper;
-const TEXT_SECONDARY = 'rgba(226, 232, 240, 0.65)';
+import { accent, colors, uiPalette } from '@/lib/config/theme';
+import { numberStyles, tier2, tier3 } from '@/lib/config/hierarchy';
+import { responsiveSpacing } from '@/utils/scaling';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 
 export const styles = StyleSheet.create({
   container: {
@@ -46,149 +38,67 @@ export const styles = StyleSheet.create({
   contentDark: {},
   /** The one line that names why a section leads (energy critical -> food). */
   leadNote: {
-    fontSize: fontScale(13),
-    lineHeight: fontScale(18),
+    ...tier3,
     fontWeight: '600',
-    color: '#FBBF24',
-    marginBottom: scale(6),
+    color: accent.warning,
+    marginBottom: responsiveSpacing.sm,
   },
   sectionDescription: {
-    fontSize: fontScale(13),
-    color: TEXT_SECONDARY,
+    ...tier3,
+    color: colors.dark.textSecondary,
     marginBottom: responsiveSpacing.sm,
-    lineHeight: fontScale(19),
   },
-  sectionDescriptionDark: {
-    color: TEXT_SECONDARY,
-  },
-  // Inflation chip
-  inflationChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: scale(6),
-    paddingHorizontal: scale(10),
-    paddingVertical: scale(5),
-    borderRadius: responsiveBorderRadius.full,
-    backgroundColor: 'rgba(249, 115, 22, 0.12)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(249, 115, 22, 0.35)',
+  /** Inflation, once it is news: a neutral tier-3 line, not a warning chip. */
+  inflationLine: {
+    ...tier3,
+    color: colors.dark.textSecondary,
+    fontVariant: ['tabular-nums'],
     marginBottom: responsiveSpacing.md,
   },
-  inflationChipText: {
-    fontSize: fontScale(11.5),
-    fontWeight: '600',
-    color: accent.amber,
-    fontVariant: ['tabular-nums'],
-  },
-  itemCard: {
-    backgroundColor: GLASS_BG,
-    padding: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.md,
-    marginBottom: responsiveSpacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: scale(12),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_BORDER,
-    ...getPlatformShadows(6, 0.25, 4, 14),
-  },
-  itemCardDark: {
-    backgroundColor: GLASS_BG,
-  },
-  itemInfo: {
-    flex: 1,
-  },
-  itemName: {
-    fontSize: fontScale(16),
-    fontWeight: '700',
-    color: TEXT,
-    letterSpacing: -0.2,
-    marginBottom: scale(4),
-  },
-  itemNameDark: {
-    color: TEXT,
-  },
-  itemDescription: {
-    fontSize: fontScale(12),
-    color: TEXT_SECONDARY,
-    marginBottom: scale(4),
-    lineHeight: fontScale(17),
-  },
-  itemDescriptionDark: {
-    color: TEXT_SECONDARY,
-  },
-  itemPrice: {
-    fontSize: fontScale(16),
-    fontWeight: '700',
-    color: '#34D399',
-    letterSpacing: -0.2,
-    marginBottom: scale(2),
-    fontVariant: ['tabular-nums'],
-  },
-  // (The food cards' `bonusInfo` / `bonusTitle` / `bonusText` stack is gone —
-  // per-stat effects now render through components/market/StatEffectChips.tsx,
-  // which carries its own styles and the HUD's per-stat colors.)
-  buyButton: {},
-  sellButton: {},
-  // Housing rows — single dark-glass card, no gradients. (These carried the
-  // gym card too until it moved to Health.)
-  housingCard: {
-    backgroundColor: GLASS_BG,
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_BORDER,
-    padding: responsiveSpacing.md,
-    marginBottom: responsiveSpacing.md,
-    gap: responsiveSpacing.md,
-  },
-  housingCardTitle: {
-    // Tier 2: a rental row must not outrank the section header above it.
-    fontSize: fontScale(16),
-    fontWeight: '600',
-    color: TEXT,
-    letterSpacing: -0.3,
-    marginBottom: scale(2),
-  },
-  housingCardSubtitle: {
-    fontSize: fontScale(13),
-    fontWeight: '600',
-    color: '#93C5FD',
-  },
-  recommendedCard: {
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  badgesRow: {
+  // ---- The possessions shelf: two columns of DepthCard tiles.
+  shelf: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: scale(10),
-    marginBottom: scale(6),
+    marginHorizontal: -responsiveSpacing.xs,
   },
-  itemBadge: {
+  shelfCell: {
+    width: '50%',
+    paddingHorizontal: responsiveSpacing.xs,
+    paddingBottom: responsiveSpacing.sm,
+  },
+  // ---- Food: one compact list inside one e1 group.
+  foodRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(5),
-    backgroundColor: 'transparent',
+    gap: responsiveSpacing.compact,
+    paddingHorizontal: responsiveSpacing.md,
+    paddingVertical: responsiveSpacing.compact,
+    minHeight: MIN_TARGET,
   },
-  badgeDot: {
-    width: scale(5),
-    height: scale(5),
-    borderRadius: scale(3),
+  /** Hairline between rows: a structural divider (Hard Rule #7 exception), drawn as its own View. */
+  rowDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.dark.border,
+    marginHorizontal: responsiveSpacing.md,
   },
-  badgeLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+  foodText: {
+    flex: 1,
+    gap: responsiveSpacing.xs,
   },
-  unlockDescription: {
-    fontSize: fontScale(12),
-    color: TEXT_SECONDARY,
-    fontWeight: '500',
-    marginBottom: scale(4),
+  foodName: {
+    ...tier2,
+    color: colors.dark.text,
   },
-  unlockDescriptionDark: {
-    color: TEXT_SECONDARY,
+  foodPrice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsiveSpacing.xs,
+  },
+  price: {
+    ...numberStyles.medium,
+    color: colors.dark.text,
+  },
+  priceLocked: {
+    color: colors.dark.textSecondary,
   },
 });

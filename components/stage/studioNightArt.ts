@@ -151,6 +151,146 @@ export const studioNightArt = {
     base: require('@/assets/images/studio-night/grad-cap.webp'),
     masks: {},
   } as StudioNightAsset<never>,
+  // ---- Stage 6: workplaces (Work stage + job rows), the clinic (Health), the
+  // wide plinth (Family portrait), possessions (Market shelf). Scenes 720x540,
+  // objects 512x512. A lit screen/lamp = on shift / owned / in use.
+  businessAi: {
+    base: require('@/assets/images/studio-night/business-ai.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/business-ai.mask.lamp.webp'),
+      led: require('@/assets/images/studio-night/business-ai.mask.led.webp'),
+      screen: require('@/assets/images/studio-night/business-ai.mask.screen.webp'),
+      window: require('@/assets/images/studio-night/business-ai.mask.window.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'led' | 'screen' | 'window'>,
+  businessBank: {
+    base: require('@/assets/images/studio-night/business-bank.webp'),
+    masks: {
+      screen: require('@/assets/images/studio-night/business-bank.mask.screen.webp'),
+      vault: require('@/assets/images/studio-night/business-bank.mask.vault.webp'),
+      window: require('@/assets/images/studio-night/business-bank.mask.window.webp'),
+    },
+  } as StudioNightAsset<'screen' | 'vault' | 'window'>,
+  businessRealestate: {
+    base: require('@/assets/images/studio-night/business-realestate.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/business-realestate.mask.lamp.webp'),
+      screen: require('@/assets/images/studio-night/business-realestate.mask.screen.webp'),
+      window: require('@/assets/images/studio-night/business-realestate.mask.window.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  businessRestaurant: {
+    base: require('@/assets/images/studio-night/business-restaurant.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/business-restaurant.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
+  destinationClinic: {
+    base: require('@/assets/images/studio-night/destination-clinic.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/destination-clinic.mask.lamp.webp'),
+      screen: require('@/assets/images/studio-night/destination-clinic.mask.screen.webp'),
+      window: require('@/assets/images/studio-night/destination-clinic.mask.window.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  destinationGym: {
+    base: require('@/assets/images/studio-night/destination-gym.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/destination-gym.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
+  destinationStudio: {
+    base: require('@/assets/images/studio-night/destination-studio.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/destination-studio.mask.lamp.webp'),
+      screen: require('@/assets/images/studio-night/destination-studio.mask.screen.webp'),
+      window: require('@/assets/images/studio-night/destination-studio.mask.window.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  destinationUniversity: {
+    base: require('@/assets/images/studio-night/destination-university.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/destination-university.mask.lamp.webp'),
+      screen: require('@/assets/images/studio-night/destination-university.mask.screen.webp'),
+      window: require('@/assets/images/studio-night/destination-university.mask.window.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  workCleaning: {
+    base: require('@/assets/images/studio-night/work-cleaning.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workRetail: {
+    base: require('@/assets/images/studio-night/work-retail.webp'),
+    masks: {
+      screen: require('@/assets/images/studio-night/work-retail.mask.screen.webp'),
+    },
+  } as StudioNightAsset<'screen'>,
+  workVehicle: {
+    base: require('@/assets/images/studio-night/work-vehicle.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workDelivery: {
+    base: require('@/assets/images/studio-night/work-delivery.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workGarden: {
+    base: require('@/assets/images/studio-night/work-garden.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workPetCare: {
+    base: require('@/assets/images/studio-night/work-pet-care.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workNetwork: {
+    base: require('@/assets/images/studio-night/work-network.webp'),
+    masks: {
+      screen: require('@/assets/images/studio-night/work-network.mask.screen.webp'),
+    },
+  } as StudioNightAsset<'screen'>,
+  workStudy: {
+    base: require('@/assets/images/studio-night/work-study.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workRecycling: {
+    base: require('@/assets/images/studio-night/work-recycling.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  workLostItems: {
+    base: require('@/assets/images/studio-night/work-lost-items.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  plinthWide: {
+    base: require('@/assets/images/studio-night/plinth-wide.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  bed: {
+    base: require('@/assets/images/studio-night/bed.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  desk: {
+    base: require('@/assets/images/studio-night/desk.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/desk.mask.lamp.webp'),
+      screen: require('@/assets/images/studio-night/desk.mask.screen.webp'),
+    },
+  } as StudioNightAsset<'lamp' | 'screen'>,
+  bookStack: {
+    base: require('@/assets/images/studio-night/book-stack.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  card: {
+    base: require('@/assets/images/studio-night/card.webp'),
+    masks: {
+      chip: require('@/assets/images/studio-night/card.mask.chip.webp'),
+      edge: require('@/assets/images/studio-night/card.mask.edge.webp'),
+    },
+  } as StudioNightAsset<'chip' | 'edge'>,
+  lamp: {
+    base: require('@/assets/images/studio-night/lamp.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/lamp.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'lamp'>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

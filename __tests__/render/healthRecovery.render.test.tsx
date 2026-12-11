@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import { act } from 'react-test-renderer';
 import { HealthScreenContent } from '@/app/(tabs)/health';
 import HealthCard from '@/components/health/HealthCard';
+import HealthActivityRow from '@/components/health/HealthActivityRow';
+import HealthIssuesCard from '@/components/health/HealthIssuesCard';
 import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { renderWithProviders } from './helpers/renderWithProviders';
@@ -16,21 +18,27 @@ function Seed({ mutate }: { mutate: (state: GameState) => GameState }) {
 const poor = (s: GameState): GameState => ({ ...s, diseases: [],
   stats: { ...s.stats, money: 0, health: 10, happiness: 10, energy: 10 },
 });
+const rowNamed = (view: ReturnType<typeof renderWithProviders>, name: string) =>
+  view.renderer.root.findAllByType(HealthActivityRow).find(r => r.props.name === name);
 
-it('puts usable free recovery ahead of paid treatment and charges no money', () => {
+it('critical health: the free recovery is the lead treatment, and it charges no money', () => {
   const view = renderWithProviders(<Seed mutate={poor} />);
-  const cards = view.renderer.root.findAllByType(HealthCard);
-  expect(cards.slice(0, 2).map(c => c.props.title)).toEqual(['Walk in Park', 'Meditation Session']);
-  expect(cards.filter(c => c.props.title === 'Walk in Park')).toHaveLength(1);
+  const lead = view.renderer.root.findByType(HealthIssuesCard).props.treatment;
+  expect(lead.name).toBe('Walk in Park');
+  expect(lead.disabled).toBe(false);
+  // The free group leads the list, and the walk is not listed twice.
+  const rows = view.renderer.root.findAllByType(HealthActivityRow);
+  expect(rows[0].props.name).toBe('Meditation Session');
+  expect(rowNamed(view, 'Walk in Park')).toBeUndefined();
   const before = getState().stats;
-  act(() => cards[0].props.onPress());
+  act(() => lead.onPress());
   expect(getState().stats.money).toBe(0);
   expect(getState().stats.health).toBeGreaterThan(before.health);
   expect(getState().stats.energy).toBeLessThan(before.energy);
-  const doctor = view.renderer.root.findAllByType(HealthCard).find(c => c.props.title === 'Doctor Visit')!;
+  const doctor = rowNamed(view, 'Doctor Visit')!;
   expect(doctor.props.locked).toBe(true);
   const refused = getState().stats;
-  act(() => doctor.props.onPress());
+  act(() => doctor.props.onDo());
   expect(getState().stats).toEqual(refused);
   view.unmount();
 });
@@ -42,8 +50,11 @@ it('explains the free energy route and its consumed weekly slot without offering
   const view = renderWithProviders(<Seed mutate={seed} />);
   const json = JSON.stringify(view.renderer.toJSON());
   expect(json).toContain('Rest is used for this week');
-  expect(json).not.toContain('Free recovery');
-  expect(view.renderer.root.findAllByType(HealthCard).find(c => c.props.title === 'Meditation Session')!.props.locked).toBe(true);
+  const lead = view.renderer.root.findByType(HealthIssuesCard).props.treatment;
+  // Nothing free is doable at 0 energy: the offer is shown out of reach, with its reason.
+  expect(lead.disabled).toBe(true);
+  expect(lead.lockReason).toMatch(/^Needs \d+ energy$/);
+  expect(rowNamed(view, 'Meditation Session')!.props.locked).toBe(true);
   view.unmount();
 });
 
@@ -54,9 +65,13 @@ it('names experimental treatment for critical illness without promising a hospit
   const view = renderWithProviders(<Seed mutate={seed} />);
   const json = JSON.stringify(view.renderer.toJSON());
   expect(json).toContain('Experimental Treatment is required');
-  const hospital = view.renderer.root.findAllByType(HealthCard).find(c => c.props.title === 'Hospital Stay')!;
-  expect(hospital.props.description).toContain('critical illnesses need experimental treatment');
-  expect(hospital.props.description).not.toContain('Cures all');
+  expect(view.renderer.root.findByType(HealthIssuesCard).props.treatment.name).toBe('Experimental Treatment');
+  // The hospital's description (now in its info sheet) keeps its honest limit.
+  const hospital = rowNamed(view, 'Hospital Stay')!;
+  act(() => hospital.props.onInfo());
+  const info = JSON.stringify(view.renderer.toJSON());
+  expect(info).toContain('critical illnesses need experimental treatment');
+  expect(info).not.toContain('Cures all');
   view.unmount();
 });
 

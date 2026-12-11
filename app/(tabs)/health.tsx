@@ -1,6 +1,5 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, responsiveBorderRadius, scale, getTabBarSafePadding } from '@/utils/scaling';
-import SceneCard from '@/components/ui/SceneCard';
-import { uiPalette, accent } from '@/lib/config/theme';
+import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, scale, getTabBarSafePadding } from '@/utils/scaling';
+import { uiPalette, accent, colors } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,10 +13,11 @@ import { useTranslation } from '@/hooks/useTranslation';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import EmptyState from '@/components/ui/EmptyState';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
+import DepthCard from '@/components/ui/DepthCard';
+import Sheet from '@/components/ui/Sheet';
 import HealthIssuesCard from '@/components/health/HealthIssuesCard';
-import ProgressRing from '@/components/ui/ProgressRing';
-
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
+import HealthActivityRow, { EffectLine } from '@/components/health/HealthActivityRow';
+import ClinicStage from '@/components/health/ClinicStage';
 import { initialGameState } from '@/contexts/game/initialState';
 import HealthCard, { HealthDelta } from '@/components/health/HealthCard';
 import GymCard from '@/components/health/GymCard';
@@ -25,9 +25,17 @@ import { policyAdjustedActivityPrice } from '@/lib/politics/healthcarePerks';
 import { getCommitmentModifiers } from '@/lib/commitments/commitmentSystem';
 import { fitnessGainAfterSkills } from '@/lib/skillTrees/lifeSkillEffects';
 import { useTimerManager } from '@/hooks/useTimerManager';
-import { CRITICAL_VITAL, rhythm, vitalState } from '@/lib/config/hierarchy';
-import { STAT_IDENTITY } from '@/lib/config/statIdentity';
+import { CRITICAL_VITAL, kicker, rhythm, tier3 } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { cue } from '@/utils/cue';
+import { scaledHappinessGain } from '@/lib/economy/happinessGain';
+import { getDiseaseTemplate } from '@/lib/diseases/diseaseDefinitions';
+import {
+  ACTIVITY_GROUP_LABEL,
+  bestTreatmentId,
+  groupActivities,
+  isConfirmWorthy,
+} from '@/lib/health/healthPresentation';
 
 /**
  * VIS2-33: one list showed "$2,000" beside "$12K" because formatMoney
@@ -38,35 +46,6 @@ export function healthListPrice(amount: number): string {
   if (!Number.isFinite(amount) || Math.abs(amount) >= 1_000_000) return formatMoney(amount);
   const sign = amount < 0 ? '-' : '';
   return `${sign}$${Math.round(Math.abs(amount)).toLocaleString('en-US')}`;
-}
-import { scaledHappinessGain } from '@/lib/economy/happinessGain';
-import { getDiseaseTemplate } from '@/lib/diseases/diseaseDefinitions';
-
-type Vital = { key: HealthDelta['stat']; label: string; value: number; color: string };
-
-/**
- * Compact vitals retain the HUD's stat icons and the current values. Expanded
- * rings remain available, and the player's disclosure preference is preserved.
- */
-function VitalsSummary({ vitals }: { vitals: Vital[] }) {
-  return (
-    <View style={styles.vitalsSummary}>
-      {vitals.map((v) => {
-        const Icon = STAT_IDENTITY[v.key].Icon;
-        return (
-          <View key={v.key} style={styles.vitalsSummaryCell}>
-            <Icon size={scale(12)} color={v.color} accessible={false} />
-            <Text
-              style={[styles.vitalsSummaryValue, { color: vitalState(v.value).color ?? uiPalette.line }]}
-              accessibilityLabel={`${v.label} ${Math.round(v.value)}, ${vitalState(v.value).word}`}
-            >
-              {Math.round(v.value)}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
 }
 
 function HealthScreen() {
@@ -232,80 +211,75 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
 
   const activeDietPlan = (gameState.dietPlans ?? []).find(plan => plan.active);
 
-  // At-a-glance vitals - the health screen never showed the player's own stats.
-  const stats = gameState.stats ?? { health: 0, energy: 0, happiness: 0, fitness: 0 };
-  // Identity from the one source the HUD teaches (red heart, blue bolt,
-  // amber face, purple dumbbell). These were four local literals that
-  // painted health GREEN on the screen that treats it - the contradiction
-  // Program 4 logged and Program 5 closes.
-  const vitals: (Vital & { Icon: typeof STAT_IDENTITY.health.Icon })[] = [
-    { key: 'health', label: t('game.health'), value: stats.health ?? 0, color: STAT_IDENTITY.health.color, Icon: STAT_IDENTITY.health.Icon },
-    // Same order as the HUD rings (health, happiness, energy) so a number is
-    // read in the same place on both surfaces (VIS-20).
-    { key: 'happiness', label: t('game.happiness'), value: stats.happiness ?? 0, color: STAT_IDENTITY.happiness.color, Icon: STAT_IDENTITY.happiness.Icon },
-    { key: 'energy', label: t('game.energy'), value: stats.energy ?? 0, color: STAT_IDENTITY.energy.color, Icon: STAT_IDENTITY.energy.Icon },
-    { key: 'fitness', label: t('game.fitness'), value: stats.fitness ?? 0, color: STAT_IDENTITY.fitness.color, Icon: STAT_IDENTITY.fitness.Icon },
-  ];
-
   // TREATMENT LEADS WHEN THE PLAYER IS SICK. With a disease active, or health
-  // in the critical band, the three cures used to sit 5th, 7th and 8th in a
-  // list of fourteen identical cards - below "Walk in Park" - and the issues
-  // card carried the lightest heading on the screen. The situation picks the
-  // dominant element: the issues card and the cures come first, above the
-  // vitals, and leave the activities list so nothing renders twice. A healthy
-  // player sees the list exactly as before.
+  // in the critical band, the issues card is the screen's tier-1 card above
+  // everything (Stage 6, S2 L1: DepthCard e2 danger) and carries the ONE best
+  // treatment as its primary button. That treatment leaves the list below so
+  // nothing renders twice. A healthy player sees the stage and the list.
   const CURE_IDS = new Set(['doctor', 'hospital', 'experimental']);
   const hasActiveDisease = (gameState.diseases ?? []).some(d => !!d?.name);
   const treatmentLeads = hasActiveDisease || (gameState.stats?.health ?? 100) <= CRITICAL_VITAL;
-  // Recovery must remain reachable when treatment is out of budget. Promote
-  // existing free activities, using the same policy/energy gates as their cards.
-  const freeRecovery = treatmentLeads && (gameState.stats?.health ?? 100) <= CRITICAL_VITAL
-    ? mergedHealthActivities.filter(a => priceOf(a) === 0 && (a.healthGain ?? 0) > 0 && canPerformActivity(a))
+  // Recovery must remain reachable when treatment is out of budget: with
+  // health critical, the free activities that raise health are the treatment.
+  const freeRecoveryIds = treatmentLeads && (gameState.stats?.health ?? 100) <= CRITICAL_VITAL
+    ? mergedHealthActivities.filter(a => priceOf(a) === 0 && (a.healthGain ?? 0) > 0).map(a => a.id)
     : [];
-  const recoveryIds = new Set(freeRecovery.map(a => a.id));
+  const activityById = (id: string) => mergedHealthActivities.find(a => a.id === id);
+  const leadTreatmentId = treatmentLeads
+    ? bestTreatmentId(
+        gameState.diseases,
+        (id) => { const a = activityById(id); return !!a && canPerformActivity(a); },
+        freeRecoveryIds,
+      )
+    : null;
+  const leadActivity = leadTreatmentId ? activityById(leadTreatmentId) : undefined;
+  // When the lead treatment cannot be done (out of budget or energy), the free
+  // activities that raise health are what the player CAN do: they stay up in
+  // the tier-1 block, never only behind the remembered-collapsed list (Stage 6
+  // review S4; the old screen always surfaced them at the top).
+  const leadBlocked = treatmentLeads && (!leadActivity || !canPerformActivity(leadActivity));
+  const freeFallback = leadBlocked
+    ? mergedHealthActivities.filter(a => a.id !== leadActivity?.id && priceOf(a) === 0 && (a.healthGain ?? 0) > 0)
+    : [];
+  const freeFallbackIds = new Set(freeFallback.map(a => a.id));
   const listedActivities = mergedHealthActivities.filter(
-    a => a.id !== 'vacation' && !recoveryIds.has(a.id) && !(treatmentLeads && CURE_IDS.has(a.id))
+    a => a.id !== 'vacation' && a.id !== leadActivity?.id && !freeFallbackIds.has(a.id)
   );
   const visibleActivityCount = listedActivities.length;
+  const activityGroups = groupActivities(listedActivities, priceOf);
+  const cash = gameState.stats?.money ?? 0;
 
-  const renderActivityCard = (activity: HealthActivity, emphasis: 'primary' | 'secondary' = 'secondary') => {
-    const deltas = buildActivityDeltas(activity);
+  const lockReasonOf = (activity: HealthActivity): string | undefined => {
     const activityPrice = priceOf(activity);
-    const locked = !canPerformActivity(activity);
     const activityEnergy = energyCostOf(activity);
-    const lockReason = !canAfford(activityPrice)
-      ? `Need ${healthListPrice(activityPrice)}`
-      : activityEnergy > 0 && (gameState.stats?.energy ?? 0) < activityEnergy
-        ? `Need ${activityEnergy} energy`
-        : undefined;
-    const isCureActivity = CURE_IDS.has(activity.id);
-    const description = isCureActivity
+    if (!canAfford(activityPrice)) return `Needs ${healthListPrice(activityPrice)}`;
+    if (activityEnergy > 0 && (gameState.stats?.energy ?? 0) < activityEnergy) return `Needs ${activityEnergy} energy`;
+    return undefined;
+  };
+
+  const descriptionOf = (activity: HealthActivity): string => (
+    CURE_IDS.has(activity.id)
       ? activity.id === 'doctor'
         ? '50% chance each week to cure each curable, non-critical illness (repeat visits in the same week get the same result). Also manages chronic conditions.'
         : activity.id === 'hospital'
           ? 'Cures curable, non-critical illnesses. Also manages chronic conditions; critical illnesses need experimental treatment.'
           : 'Cures curable critical illnesses. Does not cure chronic conditions.'
-      : activity.description;
+      : activity.description
+  );
 
-    return (
-      <HealthCard
-        compact
-        key={activity.id}
-        accent="vitality"
-        title={activity.name}
-        description={description}
-        priceLabel={activityPrice > 0 ? healthListPrice(activityPrice) : 'Free'}
-        deltas={deltas}
-        buttonText={locked ? 'Locked' : t('health.do')}
-        onPress={() => handleHealthActivityPress(activity)}
-        locked={locked}
-        lockReason={lockReason}
-        feedback={healthFeedback[activity.id]}
-        emphasis={emphasis}
-      />
-    );
+  /**
+   * Doing an activity: the same handler as always, plus the `confirm` cue
+   * (SYSTEM 3.7). `viaPrimary` is the lead card's primary Button, which
+   * already fires `confirm` itself - the cue is not fired twice.
+   */
+  const doActivity = (activity: HealthActivity, viaPrimary = false) => {
+    if (!viaPrimary && canPerformActivity(activity)) cue('confirm', { key: `health:${activity.id}` });
+    handleHealthActivityPress(activity);
   };
 
+  // The description sheet (long-press or the info icon on a row).
+  const [infoId, setInfoId] = useState<string | null>(null);
+  const infoActivity = infoId ? activityById(infoId) : undefined;
   // Vaccinations the player bought + immunities they earned by recovering.
   // Named from the same catalogues the prevention logic keys off, so a rename
   // shows up as a missing label rather than a silently wrong claim.
@@ -325,6 +299,29 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
   }, [gameState.vaccinations, gameState.diseaseImmunities, gameState.healthActivities]);
   const sectionDescStyle = [styles.sectionDescription, settings.darkMode && styles.sectionDescriptionDark];
 
+  const renderRow = (activity: HealthActivity) => {
+    const activityPrice = priceOf(activity);
+    const lockReason = lockReasonOf(activity);
+    const locked = !canPerformActivity(activity);
+    return (
+      <HealthActivityRow
+        key={activity.id}
+        testID={`health-row-${activity.id}`}
+        name={activity.name}
+        deltas={buildActivityDeltas(activity)}
+        priceLabel={activityPrice > 0 ? healthListPrice(activityPrice) : 'Free'}
+        locked={locked}
+        lockReason={lockReason}
+        onDo={() => doActivity(activity)}
+        onInfo={() => setInfoId(activity.id)}
+        confirm={isConfirmWorthy(activityPrice, cash)}
+        feedback={healthFeedback[activity.id]}
+      />
+    );
+  };
+
+  const leadPrice = leadActivity ? priceOf(leadActivity) : 0;
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -332,84 +329,43 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
         contentContainerStyle={[styles.contentInner, { paddingBottom: getTabBarSafePadding(insets.bottom) }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Tier 1 when sick: the danger card above everything, with the one
+            best treatment as the screen's primary button (same handler). */}
         {treatmentLeads && (
           <View style={styles.leadBlock}>
-            {freeRecovery.length > 0 && (
-              <View>
-                <Text style={styles.protectionTitle}>Free recovery</Text>
-                <Text style={sectionDescStyle}>Improve your vitals now. These activities do not replace disease treatment.</Text>
-                {freeRecovery.map((a, i) => renderActivityCard(a, i === 0 ? 'primary' : 'secondary'))}
+            <HealthIssuesCard
+              lead
+              treatment={leadActivity ? {
+                name: leadActivity.name,
+                priceLabel: leadPrice > 0 ? healthListPrice(leadPrice) : 'Free',
+                onPress: () => doActivity(leadActivity, true),
+                disabled: !canPerformActivity(leadActivity),
+                lockReason: lockReasonOf(leadActivity),
+              } : null}
+            />
+            {leadActivity && healthFeedback[leadActivity.id] ? (
+              <Text style={styles.leadFeedback}>{healthFeedback[leadActivity.id]}</Text>
+            ) : null}
+            {freeFallback.length > 0 ? (
+              <View testID="health-free-recovery">
+                <Text style={sectionDescStyle}>Free now</Text>
+                {freeFallback.map(renderRow)}
               </View>
-            )}
-            <HealthIssuesCard lead />
-            {/* Treatments remain available alongside free stat recovery. */}
-            {mergedHealthActivities.filter(a => CURE_IDS.has(a.id)).map((a, i) => renderActivityCard(a, i === 0 && freeRecovery.length === 0 ? 'primary' : 'secondary'))}
+            ) : null}
           </View>
         )}
 
-        {/* Vitals overview - current health/energy/happiness/fitness at a glance.
-            Collapsible, and the numbers ride along in the header when it is
-            closed, so folding it away never costs the player the reading. */}
-        <View style={styles.vitalsCard}>
-          <CollapsibleSection
-            id="health.vitals"
-            title="Your Vitals"
-            defaultCollapsed
-            style={styles.vitalsSection}
-            summary={<VitalsSummary vitals={vitals} />}
-          >
-          {/* Rings, not bars - the same language the HUD uses for the same
-              three stats, so a player reads one vocabulary in both places
-              instead of learning a second one on this screen. Fitness is the
-              fourth ring here because this is the screen that changes it. */}
-          <View style={styles.vitalsRingRow}>
-            {vitals.map(v => {
-              const pct = Math.max(0, Math.min(100, v.value));
-              return (
-                <View key={v.key} style={styles.vitalRingCell}>
-                  <ProgressRing
-                    value={pct}
-                    size={scale(46)}
-                    strokeWidth={scale(4)}
-                    ambient={false}
-                    showPill={false}
-                    accentColor={v.color}
-                    trackColor="rgba(148, 163, 184, 0.18)"
-                    label={`${v.label} level`}
-                  >
-                    <v.Icon size={scale(16)} color={v.color} />
-                  </ProgressRing>
-                  {/* The number carries the STATE (red when critical, amber when
-                      low); the ring keeps the stat's identity - the HUD's rule. */}
-                  <Text
-                    style={[styles.vitalRingValue, vitalState(v.value).color ? { color: vitalState(v.value).color } : null]}
-                    numberOfLines={1}
-                  >
-                    {Math.round(v.value)}
-                  </Text>
-                  <Text style={styles.vitalRingLabel} numberOfLines={1}>
-                    {v.label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          </CollapsibleSection>
-        </View>
+        {/* The place: the clinic, its heart monitor lit by health, the
+            vitals open in the caption above it (S2 L1). */}
+        <ClinicStage />
 
-        {/* Every active health problem and how to fix it - moved here from the
-            Home identity card (the audit found health answered on four
-            surfaces). Supersedes the old diseases-only card: it lists diseases
-            AND critical/low vitals, each with its fix. Self-nulls when clear. */}
+        {/* Every active health problem and how to fix it. Self-nulls when clear. */}
         {!treatmentLeads && <HealthIssuesCard />}
 
-        {/* Activities */}
+        {/* Activities: 64 pt rows grouped Free · Paid · Medical. */}
         <View style={styles.section}>
           <CollapsibleSection
             id="health.activities"
-            // VIS-13: the same full-size header and neutral tint as every
-            // other Life section (and Market beside it) - the compact
-            // uppercase red variant made the two segments read as two apps.
             title={t('health.healthActivities')}
             icon={<Activity size={scale(15)} color={accent.muted} />}
             tint={accent.muted}
@@ -430,15 +386,25 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
             </View>
           )}
 
-          {listedActivities.map((a) => renderActivityCard(a))}
+          {activityGroups.map(({ group, items }) => (
+            <View key={group} style={styles.group} testID={`health-group-${group}`}>
+              <Text style={styles.groupLabel}>{ACTIVITY_GROUP_LABEL[group]}</Text>
+              <DepthCard padding="compact" style={styles.groupCard}>
+                {items.map((a, i) => (
+                  <View key={a.id} style={i > 0 ? styles.rowDivider : null}>
+                    {renderRow(a)}
+                  </View>
+                ))}
+              </DepthCard>
+            </View>
+          ))}
           </CollapsibleSection>
         </View>
 
-        {/* Gym - moved here from the Market (UI overhaul, Phase 5): a workout
-            is an activity like the ones above, not shopping. The membership
-            ITEM is still bought in the Market's Items section. */}
+        {/* Gym - a workout is an activity like the ones above, not shopping.
+            The membership ITEM is still bought in the Market's Items section.
+            The clinic stage above is this segment's one picture. */}
         <View style={styles.section}>
-          <SceneCard scene="health-modern" title="At the gym" subtitle="Build fitness with a membership and a workout." />
           <GymCard />
         </View>
 
@@ -497,6 +463,28 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
           </CollapsibleSection>
         </View>
       </ScrollView>
+
+      {/* The description, moved off the row (S2 L1): long-press or the info icon. */}
+      <Sheet
+        visible={!!infoActivity}
+        onClose={() => setInfoId(null)}
+        title={infoActivity?.name}
+        surface="dark"
+        testID="health-activity-info"
+      >
+        {infoActivity ? (
+          <View style={styles.infoBody}>
+            <Text style={styles.infoText}>{descriptionOf(infoActivity)}</Text>
+            <EffectLine deltas={buildActivityDeltas(infoActivity)} />
+            <Text style={styles.infoPrice}>
+              {priceOf(infoActivity) > 0 ? healthListPrice(priceOf(infoActivity)) : 'Free'}
+            </Text>
+            {lockReasonOf(infoActivity) ? (
+              <Text style={styles.infoLock}>{lockReasonOf(infoActivity)}</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </Sheet>
     </View>
   );
 }
@@ -513,57 +501,6 @@ const styles = StyleSheet.create({
   leadBlock: {
     marginBottom: rhythm.major,
   },
-  // Vitals overview
-  vitalsSection: {
-    marginBottom: 0,
-  },
-  vitalsCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: layoutSpace.sm,
-    gap: layoutSpace.xs,
-    ...getPlatformShadows(6, 0.25, 4, 14),
-  },
-  vitalsRingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: responsiveSpacing.xs,
-    paddingBottom: layoutSpace.xs,
-  },
-  vitalRingCell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-  },
-  vitalRingValue: {
-    fontSize: fontScale(14),
-    fontWeight: '800',
-    color: uiPalette.paper,
-    marginTop: layoutSpace.xs,
-  },
-  vitalRingLabel: {
-    fontSize: fontScale(10.5),
-    fontWeight: '600',
-    color: uiPalette.muted,
-    letterSpacing: 0.3,
-  },
-  // Each value gets a fixed-width column with a real gap: sharing the width
-  // with `flex: 1` ran the numbers together ('97 100 100 9', VIS-20).
-  vitalsSummary: {
-    flexDirection: 'row',
-    gap: layoutSpace.md,
-  },
-  vitalsSummaryCell: {
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-    minWidth: scale(28),
-  },
-  vitalsSummaryValue: {
-    fontSize: fontScale(13),
-    fontWeight: '800',
-  },
   contentInner: {
     padding: responsiveSpacing.md,
     paddingTop: layoutSpace.sm,
@@ -572,6 +509,42 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: layoutSpace.sm,
+  },
+  group: {
+    gap: layoutSpace.xs,
+    marginBottom: layoutSpace.sm,
+  },
+  groupLabel: {
+    ...kicker,
+    color: colors.dark.textSecondary,
+  },
+  groupCard: {
+    paddingVertical: 0,
+  },
+  // A row divider: structural, not a side stripe (Hard Rule #7 exception).
+  rowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.dark.border,
+  },
+  leadFeedback: {
+    ...tier3,
+    color: colors.dark.textSecondary,
+  },
+  infoBody: {
+    gap: layoutSpace.sm,
+  },
+  infoText: {
+    ...tier3,
+    color: colors.dark.text,
+  },
+  infoPrice: {
+    ...tier3,
+    color: colors.dark.text,
+    fontVariant: ['tabular-nums'],
+  },
+  infoLock: {
+    ...tier3,
+    color: colors.dark.textSecondary,
   },
   protectionCard: {
     borderWidth: 1,

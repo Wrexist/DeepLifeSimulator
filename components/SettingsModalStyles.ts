@@ -1,4 +1,4 @@
-import { colors, uiPalette } from '@/lib/config/theme';
+import { colors, elevation, uiPalette } from '@/lib/config/theme';
 /**
  * Styles for SettingsModal.
  *
@@ -33,26 +33,21 @@ export const styles = StyleSheet.create({
     padding: responsivePadding.large,
   },
   overlayDark: {
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: elevation.e0.fill,
     backdropFilter: 'none',
   },
-  modal: {
-    backgroundColor: uiPalette.surface,
-    borderRadius: responsiveBorderRadius.xl,
-    maxWidth: 450,
+  // Stage 6 (S2 S-1): Settings is a full-height grouped list on the canvas,
+  // not a centred card. One column, at most 560 pt wide on a tablet.
+  sheetFrame: {
+    flex: 1,
     width: '100%',
-    maxHeight: '90%',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.25)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 12,
-      },
-    }),
-    elevation: 10,
-    borderWidth: 0,
+    alignItems: 'center',
+  },
+  modal: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 560,
+    backgroundColor: elevation.e0.fill,
     overflow: 'hidden',
   },
   header: {
@@ -62,7 +57,7 @@ export const styles = StyleSheet.create({
     borderBottomColor: 'rgba(0,0,0,0.06)',
     backgroundColor: '#FAFBFC',
   },
-  glassHeader: { backgroundColor: uiPalette.surface, padding: responsiveSpacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.dark.border },
+  glassHeader: { backgroundColor: elevation.e0.fill, paddingHorizontal: responsiveSpacing.md, paddingVertical: responsiveSpacing.sm },
   glassOverlay: {
     position: 'absolute',
     top: 0,
@@ -73,7 +68,8 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
   },
   glassTitleIcon: { width: scale(24), height: scale(24), alignItems: 'center', justifyContent: 'center', marginRight: responsiveSpacing.compact },
-  glassCloseButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: uiPalette.raised, alignItems: 'center', justifyContent: 'center' },
+  glassCloseButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: elevation.e1.fill, alignItems: 'center', justifyContent: 'center' },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -responsiveSpacing.sm },
   headerContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -95,10 +91,15 @@ export const styles = StyleSheet.create({
     borderRadius: scale(20),
     overflow: 'hidden',
   },
-  content: {
-    padding: responsivePadding.large,
-    paddingTop: responsivePadding.medium,
+  content: { flex: 1 },
+  contentInner: {
+    paddingHorizontal: responsiveSpacing.md,
+    paddingTop: responsiveSpacing.sm,
+    paddingBottom: responsiveSpacing.xl,
   },
+  /** Space between grouped sections (iOS: a clear gap, no rules). */
+  groups: { gap: responsiveSpacing.lg },
+  privacyRequest: { gap: responsiveSpacing.sm },
   settingItem: {
     marginBottom: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,

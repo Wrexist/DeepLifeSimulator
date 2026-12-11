@@ -174,6 +174,9 @@ module.exports = [
       "lib/timeMachine/**/*.{ts,tsx}", "lib/travel/**/*.{ts,tsx}",
       "lib/types/**/*.{ts,tsx}", "lib/utils/**/*.{ts,tsx}", "lib/validation/**/*.{ts,tsx}",
       "lib/vehicles/**/*.{ts,tsx}",
+      // Born clean in immersive Stage 6 (2026-12-11): lock it in from day one.
+      "lib/family/**/*.{ts,tsx}", "lib/health/**/*.{ts,tsx}", "lib/market/**/*.{ts,tsx}",
+      "lib/work/**/*.{ts,tsx}", "lib/profile/**/*.{ts,tsx}",
     ],
     rules: {
       'no-restricted-syntax': ['error',

@@ -1,28 +1,24 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, scale, responsiveSpacing, responsiveBorderRadius, getTabBarSafePadding } from '@/utils/scaling';
-import { countOf } from '@/utils/grammar';
-import CharacterAvatar from '@/components/avatar/CharacterAvatar';
-import { getCosmetic } from '@/lib/cosmetics/cosmetics';
+import { responsiveSpacing, getTabBarSafePadding, scale } from '@/utils/scaling';
+import { formatHudMoney } from '@/utils/moneyFormatting';
 import PortraitSheet from '@/components/avatar/PortraitSheet';
 import SettingsModal from '@/components/SettingsModal';
 import HelpModal from '@/components/HelpModal';
 import MotionPressable from '@/components/ui/MotionPressable';
-import { Settings, CircleHelp,
+import {
+  Settings,
+  CircleHelp,
   Trophy,
   Target,
-  Star,
-  TrendingUp,
-  Crown,
-  Zap,
   Bell,
   BookOpen,
   Brain,
   Palette,
-  ChevronRight,
   Sparkles,
-  CalendarDays,
+  Crown,
+  Flag,
 } from 'lucide-react-native';
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +35,7 @@ import { prestigeHeroDestination } from '@/lib/progress/prestigeHero';
 import PrestigeHistoryModal from '@/components/PrestigeHistoryModal';
 import PrestigeShopModal from '@/components/PrestigeShopModal';
 import PrestigeModal from '@/components/PrestigeModal';
+import PrestigePreviewCard from '@/components/PrestigePreviewCard';
 import ActivityCommitmentModal from '@/components/ActivityCommitmentModal';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import LifeStoryModal from '@/components/LifeStoryModal';
@@ -48,6 +45,7 @@ import SkillTreeModal from '@/components/SkillTreeModal';
 import HobbiesModal from '@/components/HobbiesModal';
 import LegacyPassModal from '@/components/LegacyPassModal';
 import SubscriptionModal from '@/components/SubscriptionModal';
+import LifeGoalsPanel from '@/components/settings/LifeGoalsPanel';
 import { ClaimableBadge } from '@/components/ClaimableBadge';
 import { getClaimableContracts } from '@/lib/legacy/contracts';
 import {
@@ -58,10 +56,17 @@ import {
   MAX_TIER,
 } from '@/lib/legacyPass/legacyPass';
 import { getThemeColors, accent } from '@/lib/config/theme';
-
-import { rhythm, tier1Value, tier3, tier4 } from '@/lib/config/hierarchy';
+import { rhythm, tier2, tier4 } from '@/lib/config/hierarchy';
+import { achievementRarity, recentEarnedAchievements } from '@/lib/profile/profileHall';
 import ScreenHeader from '@/components/ui/ScreenHeader';
-import CollapsibleSection from '@/components/ui/CollapsibleSection';
+import StatStrip from '@/components/ui/StatStrip';
+import Sheet from '@/components/ui/Sheet';
+import ProgressRing from '@/components/ui/ProgressRing';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
+import ProfileHall from '@/components/profile/ProfileHall';
+import ProfileChapterCard from '@/components/profile/ProfileChapterCard';
+import TrophyShelf from '@/components/profile/TrophyShelf';
+import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 
 function ProgressionScreen() {
   return (
@@ -111,6 +116,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
     | 'help'
     | 'portrait'
     | 'achievements'
+    | 'lifeGoals'
     | null;
   const [openModal, setOpenModal] = useState<ModalName>(null);
   const closeModal = useCallback(() => setOpenModal(null), []);
@@ -167,21 +173,32 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   // scroll below for the same player. One count, one source (Stage 0, task C).
   const completedAchievements = liveAchievements.filter(a => a.claimed).length;
   const totalAchievements = liveAchievements.length;
-  const completionPct = totalAchievements > 0 ? Math.round((completedAchievements / totalAchievements) * 100) : 0;
 
-  const profile = gameState.userProfile;
-  const playerName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.name || 'Player';
-  const profileFrame = gameState.equippedCosmetics?.frame ? getCosmetic(gameState.equippedCosmetics.frame) : undefined;
-  const profileTheme = gameState.equippedCosmetics?.theme ? getCosmetic(gameState.equippedCosmetics.theme) : undefined;
+  // The trophy shelf: the five most recently CLAIMED (the count's definition),
+  // ordered by the existing claim stamp (`achievementUnlocks`), then the claim
+  // list's order. Presentation only.
+  const achievementUnlocks = gameState.achievementUnlocks;
+  const claimedOrder = gameState.claimedProgressAchievements;
+  const shelf = useMemo(
+    () =>
+      recentEarnedAchievements(liveAchievements, achievementUnlocks, claimedOrder, 5).map((a) => ({
+        id: a.id,
+        title: a.title,
+        icon: a.icon,
+        rarity: achievementRarity(a.goldReward, a.stackIndex),
+      })),
+    [liveAchievements, achievementUnlocks, claimedOrder],
+  );
 
-  // Prestige + Legacy Pass hero data.
+  // Prestige + Legacy Pass data.
   const prestige = gameState.prestige;
   const prestigeLevel = prestige?.prestigeLevel ?? 0;
   const prestigePoints = prestige?.prestigePoints ?? 0;
-  // Derived - the stored flag is never set true in normal play (UX-1).
+  // Derived - the stored flag is never set true in normal play (UX-1). The
+  // same gate Home's lead card uses.
   const prestigeAvailable = isPrestigeAvailable(gameState);
 
-  // Where the Prestige hero card goes, and the line that says so - one pure
+  // Where the Prestige row goes, and the line that says so - one pure
   // resolver so the tap and the label can never disagree (ONB2-2).
   const prestigeDestination = prestigeHeroDestination({
     prestigeAvailable,
@@ -195,28 +212,49 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   const legacyInto = xpIntoCurrentTier(legacyXp);
   const legacyTierPct = legacyTier >= MAX_TIER ? 100 : Math.round((legacyInto / XP_PER_TIER) * 100);
 
-  // Compact launcher entries. NINE tiles once lived here - including two
-  // paywalls sitting between a diary and a hobby list, and four separate
-  // launchers (Life Story / Timeline / Journal / Share) for the one question
-  // "what happened in my life?". The paywalls moved to where their systems
-  // live (the Legacy Pass hero card above; the store button in the HUD), the
-  // four became one "Your Story" hub, and what is left is a short list of
-  // tools that are actually tools. 2026-09-01 UI audit §2 item 6.
-  //
-  // Notifications stays despite reading like a duplicate of the tabs-layer
-  // ticker: this screen is `SmartNotificationCenter`'s ONLY mount, so removing
-  // the tile would orphan the feature rather than de-duplicate it.
-  //
-  // No per-row colour (VIS2-9): each tile used to bring its own tint (green,
-  // purple, violet, amber, blue) - the satellite-accent pattern VIS-8 retired
-  // in Settings. Every chip is the same neutral; the icon shape tells them apart.
-  const tools: { key: string; label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void; badge?: number }[] = [
+  // The life's numbers, three of them (S2 P1): the rest live behind their own
+  // screens. Peak net worth is the lifetime statistics record.
+  const peakNetWorth = gameState.lifetimeStatistics?.peakNetWorth ?? 0;
+  const stats = [
+    { label: 'Weeks lived', value: String(weeksInThisLife(gameState)) },
+    { label: 'Relationships', value: String((gameState.relationships || []).length) },
+    { label: 'Peak net worth', value: formatHudMoney(Number.isFinite(peakNetWorth) ? peakNetWorth : 0) },
+  ];
+
+  // The tools, as ONE grouped list (S2 P1). Same handlers as the old launcher
+  // tiles. No per-row colour (VIS2-9): one neutral chip, the icon shape tells
+  // them apart. Notifications stays: this screen is SmartNotificationCenter's
+  // ONLY mount. Life Goals (the perks catalogue) moved here from the Settings
+  // tab bar; Settings keeps a row to it too, so it is never unreachable.
+  const tools: { key: string; label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void }[] = [
     { key: 'skills', label: 'Life Skills', icon: Brain, onPress: () => setOpenModal('skillTree') },
     { key: 'hobbies', label: 'Hobbies', icon: Palette, onPress: () => setOpenModal('hobbies') },
     { key: 'story', label: 'Your Story', icon: BookOpen, onPress: () => setOpenModal('story') },
     { key: 'commit', label: 'Commitments', icon: Target, onPress: () => setOpenModal('commitments') },
     { key: 'notif', label: 'Notifications', icon: Bell, onPress: () => setOpenModal('notifications') },
+    { key: 'goals', label: 'Life Goals', icon: Flag, onPress: () => setOpenModal('lifeGoals') },
   ];
+
+  const headerIcons = (
+    <View style={styles.headerIcons}>
+      <MotionPressable
+        accessibilityLabel="Help & support"
+        onPress={() => setOpenModal('help')}
+        style={styles.headerIcon}
+        testID="profile-header-help"
+      >
+        <CircleHelp size={scale(20)} color={theme.textSecondary} />
+      </MotionPressable>
+      <MotionPressable
+        accessibilityLabel="Settings"
+        onPress={() => setOpenModal('settings')}
+        style={styles.headerIcon}
+        testID="profile-header-settings"
+      >
+        <Settings size={scale(20)} color={theme.textSecondary} />
+      </MotionPressable>
+    </View>
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: embedded ? 'transparent' : theme.background }]}>
@@ -225,171 +263,103 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
         contentContainerStyle={[styles.contentInner, { paddingBottom: getTabBarSafePadding(insets.bottom) }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header - hidden when embedded in the Life tab, which supplies its own
-            title + segmented control above this content. */}
+        {/* Header - hidden when embedded, where the host supplies its own.
+            Settings and Help are its right-slot icons (they were a chip pair
+            at the bottom of the page). */}
         {!embedded && (
           <ScreenHeader
             title="Profile"
-            // VIS-8: muted, like Life - no per-tab header colour.
             icon={<Trophy size={scale(18)} color={accent.muted} />}
+            right={headerIcons}
             style={styles.embeddedHeaderReset}
           />
         )}
 
-        {!embedded && (
-          <MotionPressable
-            accessibilityLabel={`Your look, ${playerName}`}
-            onPress={() => setOpenModal('portrait')}
-            style={[styles.profileIdentity, { backgroundColor: profileTheme ? `${profileTheme.color}33` : theme.surface, borderColor: theme.border }]}
-          >
-            <View>
-              <CharacterAvatar source={profile} seed={playerName} sex={profile?.sex || profile?.gender || 'male'} age={gameState.date?.age ?? 18} size={scale(48)} alive />
-              {profileFrame && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.profileFrame, { borderColor: profileFrame.color }]} />}
-            </View>
-            <View style={styles.profileIdentityText}>
-              <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>{playerName}</Text>
-              <Text style={[styles.heroMeta, { color: theme.textSecondary }]}>Generation {gameState.generationNumber ?? 1} · Your look</Text>
-            </View>
-            <ChevronRight size={scale(16)} color={theme.textMuted} />
-          </MotionPressable>
+        {/* The hall: the character on the plinth in their own home. */}
+        {!embedded && <ProfileHall onOpenPortrait={() => setOpenModal('portrait')} />}
+
+        {/* The ONE tier-1 card: the prestige decision when it is waiting
+            (the card that lived on Home, opening PrestigeModal as it always
+            did), otherwise the next chapter goal. */}
+        {prestigeAvailable ? (
+          <PrestigePreviewCard onPress={() => setOpenModal('prestige')} />
+        ) : (
+          <ProfileChapterCard />
         )}
 
-        {/* Overall achievement progress, and the door to the live catalogue
-            (see the count derivation above). */}
-        <MotionPressable
-          accessibilityLabel={`Achievements, ${completedAchievements} of ${totalAchievements} complete. Browse all`}
-          onPress={() => setOpenModal('achievements')}
-          style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <View style={styles.progressRow}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Achievements</Text>
-            <View style={styles.progressCountRow}>
-              <Text style={[styles.progressCount, { color: theme.textSecondary }]}>
-                {completedAchievements}/{totalAchievements}
-              </Text>
-              <ChevronRight size={scale(16)} color={theme.textMuted} />
-            </View>
-          </View>
-          <View style={[styles.progressBar, { backgroundColor: theme.surfaceElevated }]}>
-            <View style={[styles.progressFill, { width: `${completionPct}%`, backgroundColor: accent.warning }]} />
-          </View>
-          <Text style={[styles.progressPct, { color: accent.warning }]}>{completionPct}% complete</Text>
-        </MotionPressable>
+        {/* The trophy shelf, and the door to the live catalogue (the same
+            claimed / live count as before, audit GP-3). */}
+        <TrophyShelf
+          trophies={shelf}
+          claimed={completedAchievements}
+          total={totalAchievements}
+          onBrowse={() => setOpenModal('achievements')}
+        />
 
-        {/* Life Stats */}
-        <CollapsibleSection
-          id="progression.lifeStats"
-          defaultCollapsed={!embedded}
-          title="Life Stats"
-          compact
-          summary={`Age ${Math.floor(gameState.date?.age ?? 18)} · ${countOf(weeksInThisLife(gameState), 'week')}`}
-        >
-        <View style={styles.statsGrid}>
-          <StatCard theme={theme} icon={TrendingUp} value={String(Math.floor(gameState.date?.age ?? 18))} label="Age" />
-          <StatCard theme={theme} icon={CalendarDays} value={String(weeksInThisLife(gameState))} label="Weeks Lived" />
-          <StatCard theme={theme} icon={Star} value={String((gameState.relationships || []).length)} label="Relationships" />
-          <StatCard theme={theme} icon={Zap} value={String((gameState.items || []).filter(i => i.owned).length)} label="Items Owned" />
+        <View style={styles.strip} testID="profile-stat-strip">
+          <StatStrip items={stats} />
         </View>
-        </CollapsibleSection>
 
-        {/* Legacy follows this life's progress. Keep the existing contextual
-            destination and claimable badges; the pass is its supporting row. */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          // ONE destination, and the meta line under the value NAMES it.
-          // This tap used to fan out to four different modals depending on
-          // invisible state while the card said only "N points" - the same
-          // gesture doing four undiscoverable things (2026-09-01 UI audit).
-          // The order is unchanged, because it was right: the card whose meta
-          // reads "Ready to prestige" must be the card that starts one, and a
-          // badge must lead to the thing it counts.
-          onPress={() => setOpenModal(prestigeDestination.modal)}
-          style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Prestige level ${prestigeLevel}. ${prestigeDestination.meta}`}
-        >
-          <View style={styles.heroCardHead}>
-            <Sparkles size={scale(14)} color={accent.purple} />
-            <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Prestige</Text>
-            <ClaimableBadge count={contractsClaimable} />
-          </View>
-          <Text style={[styles.heroValue, { color: theme.text }]} maxFontSizeMultiplier={1.3}>
-            Lv {prestigeLevel}
-          </Text>
-          <Text style={[styles.heroMeta, { color: prestigeAvailable ? accent.success : theme.textMuted }]}>
-            {prestigeDestination.meta}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setOpenModal('legacyPass')}
-          style={[styles.supportRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Legacy Pass tier ${legacyTier} of ${MAX_TIER}, ${legacyTierPct} percent to the next tier`}
-        >
-          <Crown size={scale(14)} color={accent.gold} />
-          <Text style={[styles.supportLabel, { color: theme.textSecondary }]}>Legacy Pass</Text>
-          <ClaimableBadge count={legacyClaimable} />
-          <View style={[styles.supportBar, { backgroundColor: theme.surfaceElevated }]}>
-            <View style={[styles.heroBarFill, { width: `${legacyTierPct}%`, backgroundColor: accent.gold }]} />
-          </View>
-          <Text style={[styles.supportValue, { color: theme.text }]}>
-            Tier {legacyTier}<Text style={{ color: theme.textMuted }}>/{MAX_TIER}</Text>
-          </Text>
-        </TouchableOpacity>
-
-        {/* No PrestigeStatsCard here. Prestige was rendered up to three times
-            on this one screen (hero card, full card, contract badges); the
-            full card already lives on Home, and the hero card above links to
-            the history and the shop where the detail is. 2026-09-01 UI audit. */}
+        {/* Prestige and the Legacy Pass as two rows. Prestige keeps its one
+            contextual destination (the meta line names it); no red badge -
+            the meta says "N contracts ready" in words. */}
+        <GroupedSection title="Legacy" testID="profile-legacy-group">
+          <GroupedRow
+            key="prestige"
+            testID="profile-row-prestige"
+            icon={Sparkles}
+            iconTestID="tool-chip-prestige"
+            label={`Prestige · Lv ${prestigeLevel}`}
+            secondary={prestigeDestination.meta}
+            onPress={() => setOpenModal(prestigeDestination.modal)}
+            accessibilityLabel={`Prestige level ${prestigeLevel}. ${prestigeDestination.meta}`}
+          />
+          <GroupedRow
+            key="legacyPass"
+            testID="profile-row-legacy-pass"
+            icon={Crown}
+            iconTestID="tool-chip-legacy-pass"
+            label="Legacy Pass"
+            onPress={() => setOpenModal('legacyPass')}
+            accessibilityLabel={`Legacy Pass tier ${legacyTier} of ${MAX_TIER}, ${legacyTierPct} percent to the next tier`}
+            trailing={
+              <View style={styles.tierTrail}>
+                <ClaimableBadge count={legacyClaimable} />
+                <ProgressRing
+                  value={legacyTierPct}
+                  size={scale(26)}
+                  strokeWidth={scale(3)}
+                  showPill={false}
+                  ambient={false}
+                  accentColor={accent.gold}
+                  trackColor={theme.surfaceInset}
+                  label={`Legacy Pass tier progress ${legacyTierPct} percent`}
+                />
+                <Text style={[styles.tierText, { color: theme.text }]} testID="profile-legacy-tier">
+                  Tier {legacyTier} / {MAX_TIER}
+                </Text>
+              </View>
+            }
+          />
+        </GroupedSection>
 
         {/* Family records - the dynasty's personal bests and where this life
             stands. Derived from previousLives; renders null on a first life. */}
         <FamilyRecordsCard />
 
-        {/* The Journal is no longer inline: it is one of the four surfaces
-            behind the "Your Story" tile, so the diary and the three things
-            like it are found in one place instead of four. */}
-
-        {/* Tools & More - compact launcher tiles */}
-        <View style={styles.toolsSection}>
-          <CollapsibleSection
-            id="progression.tools"
-            title="Tools & More"
-            compact
-            summary={`${tools.length} tools`}
-          >
-          <View style={styles.toolsGrid}>
-            {tools.map(tool => {
-              const ToolIcon = tool.icon;
-              return (
-                <TouchableOpacity
-                  key={tool.key}
-                  activeOpacity={0.8}
-                  onPress={tool.onPress}
-                  style={[styles.toolTile, { backgroundColor: theme.surface, borderColor: theme.border }]}
-                >
-                  <View testID={`tool-chip-${tool.key}`} style={[styles.toolIcon, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
-                    <ToolIcon size={scale(16)} color={theme.textSecondary} />
-                    <ClaimableBadge count={tool.badge ?? 0} />
-                  </View>
-                  <Text style={[styles.toolLabel, { color: theme.text }]} numberOfLines={1}>{tool.label}</Text>
-                  <ChevronRight size={scale(14)} color={theme.textMuted} />
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          </CollapsibleSection>
-        </View>
-        {!embedded && (
-          <View style={styles.profileActions}>
-            {([{ label: 'Settings', icon: Settings, modal: 'settings' }, { label: 'Help & support', icon: CircleHelp, modal: 'help' }] as const).map(action => <MotionPressable key={action.modal} accessibilityLabel={action.label} onPress={() => setOpenModal(action.modal)} style={[styles.profileAction, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <action.icon color={accent.info} size={20} />
-              <Text style={{ color: theme.text, fontSize: fontScale(12) }}>{action.label}</Text>
-            </MotionPressable>)}
-          </View>
-        )}
+        {/* One grouped list for the tools (same handlers). */}
+        <GroupedSection title="Your life" testID="profile-tools-group">
+          {tools.map((tool) => (
+            <GroupedRow
+              key={tool.key}
+              testID={`profile-row-${tool.key}`}
+              icon={tool.icon}
+              iconTestID={`tool-chip-${tool.key}`}
+              label={tool.label}
+              onPress={tool.onPress}
+            />
+          ))}
+        </GroupedSection>
       </ScrollView>
 
       {/* Modals - one at a time, mounted only while open. Several of these
@@ -400,6 +370,11 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
       {openModal === 'portrait' && <PortraitSheet onClose={closeModal} />}
       {openModal === 'achievements' && <AchievementsModal visible onClose={closeModal} />}
       {openModal === 'settings' && <SettingsModal visible onClose={closeModal} />}
+      {openModal === 'lifeGoals' && (
+        <Sheet visible onClose={closeModal} title="Life Goals" surface="dark" testID="profile-life-goals">
+          <LifeGoalsPanel />
+        </Sheet>
+      )}
       {openModal === 'help' && <HelpModal visible onClose={closeModal} />}
       {openModal === 'notifications' && <SmartNotificationCenter visible onClose={closeModal} />}
       {openModal === 'commitments' && <ActivityCommitmentModal visible onClose={closeModal} />}
@@ -470,190 +445,30 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   );
 }
 
-/**
- * A neutral tile with ONE accent. The four tiles used to bring four tints
- * (blue, green, purple, gold) for four plain counts; the icon shape already
- * tells them apart, so the chip is neutral and every icon uses the brand
- * accent.
- */
-const PROFILE_STAT_ICON_COLOR = accent.info;
-
-function StatCard({
-  theme,
-  icon: Icon,
-  value,
-  label,
-}: {
-  theme: ReturnType<typeof getThemeColors>;
-  icon: React.ComponentType<{ size?: number; color?: string }>;
-  value: string;
-  label: string;
-}) {
-  return (
-    <View style={[styles.statCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View testID="profile-stat-icon-chip" style={[styles.statIcon, { backgroundColor: theme.surfaceInset }]}>
-        <Icon size={scale(16)} color={PROFILE_STAT_ICON_COLOR} />
-      </View>
-      <Text style={[styles.statValue, { color: theme.text }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  profileIdentity: { flexDirection: 'row', alignItems: 'center', gap: layoutSpace.compact, padding: layoutSpace.compact, borderRadius: layoutRadius.lg, borderWidth: StyleSheet.hairlineWidth },
-  profileIdentityText: { flex: 1, gap: layoutSpace.xs },
-  profileFrame: { borderRadius: layoutRadius.full, borderWidth: 2 },
-  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: layoutSpace.sm, marginVertical: layoutSpace.compact },
-  profileAction: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: layoutSpace.sm, padding: layoutSpace.compact, borderRadius: layoutRadius.lg, borderWidth: 1 },
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  content: { flex: 1 },
   contentInner: {
     padding: responsiveSpacing.md,
-    gap: layoutSpace.compact,
+    gap: rhythm.section,
   },
   embeddedHeaderReset: {
     paddingHorizontal: 0,
     paddingTop: 0,
   },
-  // Hero
-  heroCard: {
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: responsiveSpacing.md,
-    gap: layoutSpace.xs,
-  },
-  heroCardHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-  },
-  heroLabel: {
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    flex: 1,
-  },
-  heroValue: {
-    ...tier1Value,
-  },
-  /** Legacy Pass as a supporting row under the lead: tier 3 label, tier 4 value. */
-  supportRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.sm,
-    marginTop: rhythm.tight,
-    paddingVertical: layoutSpace.sm,
-    paddingHorizontal: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: scale(44),
-  },
-  supportLabel: {
-    ...tier3,
-    fontWeight: '500',
-  },
-  supportBar: {
-    flex: 1,
-    height: scale(4),
-    borderRadius: layoutRadius.sm,
-    overflow: 'hidden',
-    marginHorizontal: layoutSpace.xs,
-  },
-  supportValue: {
-    ...tier4,
-    fontVariant: ['tabular-nums'],
-  },
-  heroMeta: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-  },
-  heroBarFill: {
-    height: '100%',
-    borderRadius: layoutRadius.sm,
-  },
-  // Generic card
-  card: {
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: responsiveSpacing.md,
-    gap: layoutSpace.sm,
-  },
-  cardTitle: {
-    fontSize: fontScale(16),
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  progressCountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(4),
-  },
-  progressCount: {
-    fontSize: fontScale(13),
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  progressBar: {
-    height: scale(8),
-    borderRadius: layoutRadius.sm,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: layoutRadius.sm,
-  },
-  progressPct: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-  },
-  // Stats
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: layoutSpace.compact,
-  },
-  statCard: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: responsiveSpacing.md,
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-  },
-  statIcon: {
-    width: scale(34),
-    height: scale(34),
-    borderRadius: layoutRadius.md,
+  headerIcons: { flexDirection: 'row', alignItems: 'center' },
+  headerIcon: {
+    minWidth: MIN_TARGET,
+    minHeight: MIN_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statValue: {
-    fontSize: fontScale(22),
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  statLabel: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  // Tools
-  journalSheet: {
-    flex: 1,
-  },
-  journalBody: {
-    flex: 1,
-  },
+  strip: { paddingVertical: rhythm.micro },
+  tierTrail: { flexDirection: 'row', alignItems: 'center', gap: rhythm.tight },
+  tierText: { ...tier4, fontVariant: ['tabular-nums'] },
+  // Journal sheet
+  journalSheet: { flex: 1 },
+  journalBody: { flex: 1 },
   journalSheetHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -661,37 +476,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.md,
     paddingVertical: responsiveSpacing.sm,
   },
-  journalSheetClose: {
-    fontSize: fontScale(15),
-    fontWeight: '600',
-  },
-  toolsSection: {
-    gap: layoutSpace.sm,
-  },
-  toolsGrid: {
-    gap: layoutSpace.sm,
-  },
-  toolTile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.compact,
-    borderRadius: responsiveBorderRadius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: layoutSpace.compact,
-    paddingHorizontal: responsiveSpacing.md,
-  },
-  toolIcon: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: layoutRadius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toolLabel: {
-    flex: 1,
-    fontSize: fontScale(14),
-    fontWeight: '600',
-  },});
+  journalSheetClose: { ...tier2 },
+});
 
 export default React.memo(ProgressionScreen);

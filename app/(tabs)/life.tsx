@@ -1,7 +1,7 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsivePadding, scale, touchTargets } from '@/utils/scaling';
-import { uiPalette, accent, colors } from '@/lib/config/theme';
+import { responsiveSpacing as layoutSpace, responsivePadding, scale } from '@/utils/scaling';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, Heart, ShoppingCart, Users } from 'lucide-react-native';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -12,23 +12,26 @@ import ScreenHeader from '@/components/ui/ScreenHeader';
 import { HealthScreenContent } from './health';
 import { MarketScreenContent } from './market';
 import FamilyTab from '@/components/FamilyTab';
-import AlertHost from '@/components/ui/AlertHost';
 
 /**
- * Life - the merged personal tab.
+ * Life - the merged personal tab: Health · Market · Family, three peers.
  *
- * Folds the two always-on tabs the player touches least often (Health and
- * Market) into one, behind a Health / Market segmented sub-menu. Defaults to Health, so a player's vitals stay a single tap away -
- * Health simply isn't its own bottom-bar icon any more.
+ * Health and Market were folded into one tab behind a segmented sub-menu;
+ * Health is the default, so a player's vitals stay a single tap away.
  *
- * Family opens from a HEADER ACTION, not a segment. It used to sit in the
- * segmented control as a fourth pill that opened a modal and left the
- * selection unchanged - an affordance lie the UI overhaul audit called out
- * (navigation problem #3: "a fake segment"). The full-screen FamilyTab -
- * spouse/partner, children, heir, pregnancy - is still the only surface that
- * manages children & the heir. `haveChild` has no other reachable caller, so
- * without this the whole children/heir subsystem was unreachable in shipped
- * builds.
+ * Family is the third segment (immersive Stage 6, S2 L0: "Family becomes a
+ * real place"). History, because it explains the shape: Family once sat in
+ * this control as a pill that OPENED A MODAL and left the selection unchanged
+ * - an affordance lie the UI overhaul audit called out (navigation problem
+ * #3: "a fake segment"). It moved to a header chip that opened a full-screen
+ * modal. The lie was the modal, not the segment: this segment renders
+ * `FamilyTab embedded` INLINE, becomes selected, keeps its scroll, and is
+ * mounted, hidden and frozen exactly like its two peers. So a tap on it does
+ * what every segment does, and there is no launcher pretending to be a tab.
+ * FamilyTab is still the only surface that manages children and the heir
+ * (`haveChild` has no other reachable caller), and it is now one tap away
+ * instead of behind a chip. Inline, the root AlertHost presents its dialogs,
+ * so the nested host the modal needed is gone with it.
  *
  * A segment mounts on its first visit and then stays mounted but hidden and
  * FROZEN (matching the layout's freezeOnBlur philosophy): it keeps its scroll
@@ -37,11 +40,16 @@ import AlertHost from '@/components/ui/AlertHost';
  * There is no Stats segment any more (TAB-3, owner decision 2026-10-22).
  * Achievements, prestige and legacy live on the Profile tab, the one door and
  * the one name for that screen; a gated copy here, beside an ungated tab-bar
- * button, read as a broken lock. Health and Market are never gated: health
- * decays from week 1 and food lives in Market, so locking either could strand
- * a player.
+ * button, read as a broken lock. No segment here is gated: health decays from
+ * week 1, food lives in Market, and the family is a life's core.
  */
-type LifeSegment = 'health' | 'shop';
+type LifeSegment = 'health' | 'shop' | 'family';
+
+const SEGMENT_KEYS: readonly LifeSegment[] = ['health', 'shop', 'family'];
+
+function isLifeSegment(key: string): key is LifeSegment {
+  return (SEGMENT_KEYS as readonly string[]).includes(key);
+}
 
 
 function LifeScreen() {
@@ -50,7 +58,6 @@ function LifeScreen() {
   const [visitedSegments, setVisitedSegments] = useState<Set<LifeSegment>>(
     () => new Set<LifeSegment>(['health'])
   );
-  const [showFamily, setShowFamily] = useState(false);
   const router = useRouter();
 
   // Deep-link support: `/(tabs)/life?segment=shop` lands on a specific segment,
@@ -69,7 +76,7 @@ function LifeScreen() {
     const key = `${target}|${params.ts ?? ''}`;
     if (consumedDeepLinkRef.current === key) return;
     consumedDeepLinkRef.current = key;
-    if (target === 'health' || target === 'shop') {
+    if (isLifeSegment(target)) {
       setSegment(target);
       setVisitedSegments((prev) => (prev.has(target) ? prev : new Set(prev).add(target)));
     } else if (target === 'stats') {
@@ -91,22 +98,6 @@ function LifeScreen() {
           // VIS-8: muted, not pink. The pink satellite accent is retired
           // (blueprint §13); the header icon is decoration, not a signal.
           icon={<Activity size={scale(18)} color={accent.muted} />}
-          right={
-            // Family is a LAUNCHER, so it lives with the header actions rather
-            // than inside the segmented control, where a pill that opens a
-            // modal without becoming selected reads as a broken tab (audit,
-            // navigation problem #3).
-            <Pressable
-              onPress={() => setShowFamily(true)}
-              style={({ pressed }) => [styles.familyAction, pressed && styles.familyActionPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Family"
-              accessibilityHint="Opens your family - partner, children and heir"
-            >
-              <Users size={scale(14)} color={colors.dark.textSecondary} />
-              <Text style={styles.familyActionLabel}>Family</Text>
-            </Pressable>
-          }
         />
         <View style={styles.controlWrap}>
           <SegmentedControl<LifeSegment>
@@ -120,6 +111,7 @@ function LifeScreen() {
             segments={[
               { key: 'health', label: 'Health', icon: Heart },
               { key: 'shop', label: 'Market', icon: ShoppingCart },
+              { key: 'family', label: 'Family', icon: Users },
             ]}
           />
         </View>
@@ -134,7 +126,7 @@ function LifeScreen() {
             invisible ones on every tap. Freeze keeps their
             state and skips their renders until they are shown again. */}
         <View style={styles.body}>
-          {(['health', 'shop'] as const)
+          {SEGMENT_KEYS
             .filter((key) => visitedSegments.has(key))
             .map((key) => (
               <View
@@ -149,34 +141,15 @@ function LifeScreen() {
                 <Freeze freeze={segment !== key}>
                   {key === 'health' ? (
                     <HealthScreenContent embedded />
-                  ) : (
+                  ) : key === 'shop' ? (
                     <MarketScreenContent embedded />
+                  ) : (
+                    <FamilyTab embedded />
                   )}
                 </Freeze>
               </View>
             ))}
         </View>
-        {/*
-          `statusBarTranslucent` so Android matches iOS's fullScreen
-          presentation: the modal owns the full window and FamilyTab pads its
-          own header by `insets.top`. Without it Android would inset the modal
-          AND FamilyTab would inset again, double-padding the header.
-        */}
-        <Modal
-          visible={showFamily}
-          animationType="slide"
-          presentationStyle="fullScreen"
-          statusBarTranslucent
-          onRequestClose={() => setShowFamily(false)}
-        >
-          <FamilyTab onClose={() => setShowFamily(false)} />
-          {/* iOS presents an RN Modal from the view controller nearest its mount
-              point, so the ROOT AlertHost's dialog cannot present while this Modal
-              covers the screen - the tap that raised it looks dead. This nested
-              host registers on top of the gameAlert stack while this Modal is up.
-              See __tests__/tooling/nestedAlertHosts.test.ts. */}
-          <AlertHost />
-        </Modal>
       </View>
     </ErrorBoundary>
   );
@@ -203,30 +176,6 @@ const styles = StyleSheet.create({
   },
   segmentHidden: {
     display: 'none',
-  },
-  // Header launcher chip - a quiet secondary control: neutral surface and a
-  // full hairline border on all four sides (Hard Rule #7). It used the pink
-  // satellite accent, which §13 retires; the one accent is for primary actions.
-  familyAction: {
-    minHeight: touchTargets.minimum,
-    minWidth: touchTargets.minimum,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-    paddingHorizontal: layoutSpace.compact,
-    paddingVertical: layoutSpace.sm,
-    borderRadius: layoutRadius.md,
-    backgroundColor: colors.dark.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.dark.borderStrong,
-  },
-  familyActionPressed: {
-    opacity: 0.72,
-  },
-  familyActionLabel: {
-    fontSize: fontScale(12.5),
-    fontWeight: '600',
-    color: colors.dark.text,
   },
 });
 
