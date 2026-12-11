@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
 /**
  * RealEstateApp - desktop real-estate screen. "Zillow DNA" pass, on the shared
  * primitives (AppHeader, SegmentedControl, StatStrip, Chip, SectionTitle,
@@ -23,7 +23,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
  * (BuyPropertyModal) and the full management surface (ManagePropertyModal - rent
  * modes, maintenance, laundering front, sell) are unchanged; every action that used
  * to exist is still reachable, now with a visible button. Slate Glass tokens
- * (emerald identity, Recipe A/B/C, glass elevation helpers) remain the language.
+ * (glass elevation helpers) remain the language; the hero is an AppStage (Stage 7).
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
@@ -64,6 +64,12 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { sceneWindowMasks } from '@/components/market/HousingCard';
+import { appStageHue } from '@/lib/config/appIdentity';
+import { ownedSceneId } from '@/lib/home/homeScene';
+import { useTheme } from '@/hooks/useTheme';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import BuyPropertyModal from '@/components/realEstate/BuyPropertyModal';
@@ -91,13 +97,12 @@ import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 
-// Real Estate identity accent - emerald, the shared `accent.success` token
-// (it was a private `#10B981` literal plus an `IDENTITY_RGB` string used to
-// build `rgba(...)` templates by hand; `withAlpha` is the one tint helper).
-// Used ONLY as translucent tints on large surfaces (hero wash/blob, Recipe C
-// icon bubbles, value chip) and as a solid on small CTAs/badges/active-tab
-// state. Gains/losses stay accent.success / accent.danger AS DATA.
-const IDENTITY = accent.success;
+// Real Estate identity (S3 §1.1, Stage 7): the teal hue from APP_IDENTITY
+// lives ONLY in the AppStage pool and the active segment icon. It used to be
+// `accent.success`, so "Buy this home" and every amenity chip were green - a
+// price read as a success state. Actions now use the one global accent;
+// gains/losses stay accent.success / dangerText AS DATA.
+const HUE = appStageHue('realestate');
 
 // ─── Real property photos ───────────────────────────────────────────────────
 // require() needs static string literals (Metro), so every asset is spelled out.
@@ -421,7 +426,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
   const OwnedBadges = ({ p }: { p: RealEstate }) => (
     <View style={styles.badgeRow}>
       {p.currentResidence && (
-        <Chip label="Residence" tone="info" icon={<KeyRound size={scale(11)} color={accent.info} />} />
+        <Chip label="Residence" icon={<KeyRound size={scale(11)} color={theme.textSecondary} />} />
       )}
       {p.status === 'rented' && p.rentMode && (
         <Chip label={RENT_MODE_LABEL[p.rentMode]} tone="success" icon={<Users size={scale(11)} color={accent.success} />} />
@@ -458,7 +463,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         : p.status === 'rented' && p.rentMode
         ? { label: RENT_MODE_LABEL[p.rentMode], tone: 'success' }
         : p.currentResidence
-        ? { label: 'Your home', tone: 'info' }
+        ? { label: 'Your home', tone: 'neutral' }
         : { label: 'Idle', tone: 'neutral' };
 
     return (
@@ -481,7 +486,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             </View>
             <Text style={[styles.rowValue, { color: theme.text }]} numberOfLines={1}>{formatMoney(value)}</Text>
             {weeklyIncomeRow > 0 ? (
-              <Text style={[styles.rowIncome, { color: IDENTITY }]}>{formatMoney(weeklyIncomeRow)}/wk rent</Text>
+              <Text style={[styles.rowIncome, { color: theme.textSecondary }]}>{formatMoney(weeklyIncomeRow)}/wk rent</Text>
             ) : null}
             <View style={styles.badgeRow}>
               <Chip label={status.label} tone={status.tone} />
@@ -507,7 +512,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             <View style={styles.photoWrap}>
               <Image source={propertyImage(p)} style={styles.photo} resizeMode="cover" />
               <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTL]}>
-                <Tag size={scale(11)} color={IDENTITY} />
+                <Tag size={scale(11)} color={uiPalette.white} />
                 <Text style={[styles.photoPillText, { color: uiPalette.white }]}>For sale</Text>
               </View>
               <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTR]}>
@@ -549,7 +554,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               accessibilityRole="button"
               accessibilityLabel={`Buy ${p.name}`}
             >
-              <Tag size={scale(14)} color={IDENTITY} />
+              <Tag size={scale(14)} color={accent.brandText} />
               <Text style={styles.tintedBtnText}>Buy this home</Text>
             </TouchableOpacity>
           </View>
@@ -577,6 +582,15 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
     // precedent): its row opens the same detail page either way, and a second
     // door to the same room is the duplication Program 3 removed.
     const listProperties = leadProperty ? ownedProperties.filter((p) => p.id !== leadProperty.id) : ownedProperties;
+    // The stage object: the most valuable holding, drawn from the same scene
+    // table the Home stage uses (lib/home/homeScene.ts), so a mansion is the
+    // mansion on both screens. Lit = occupied (your home, or a paying tenant).
+    const stageProperty = ownedProperties.reduce<RealEstate | null>(
+      (best, p) => (!best || (p.currentValue ?? p.price) > (best.currentValue ?? best.price) ? p : best),
+      null,
+    );
+    const stageScene = stageProperty ? ownedSceneId(stageProperty.id, stageProperty.price) : null;
+    const stageLit = !!stageProperty && (stageProperty.currentResidence === true || (stageProperty.status === 'rented' && !!stageProperty.tenant));
     return (
       <View>
         {leadProperty && (
@@ -593,7 +607,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               {/* Semantic colour only: danger for decay (a cost), warning for
                   vacancy (a missed gain) - the tones the row's own chip uses. */}
               <Text
-                style={[styles.leadTitle, { color: leadNeedsWork ? accent.danger : accent.warning }]}
+                style={[styles.leadTitle, { color: leadNeedsWork ? accent.dangerText : accent.warning }]}
                 numberOfLines={2}
                 maxFontSizeMultiplier={1.3}
               >
@@ -614,54 +628,43 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
       <View style={{ gap: responsiveSpacing.lg }}>
         <EconomyEventBanner context="generic" />
 
-        {/* Recipe B hero - equity dashboard (one per screen). */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
-        >
-          <View style={styles.heroInner}>
-            <View pointerEvents="none" style={styles.heroBlob} />
-            {darkMode && <View pointerEvents="none" style={styles.heroHairline} />}
+        {/* The stage (S3 B3, Stage 7 wave A): the most valuable property,
+            windows lit while somebody lives in it (you or a tenant), equity
+            as the caption number above the art. Number-only with nothing
+            owned. Replaces the Recipe B wash + corner disc. */}
+        <View style={{ gap: responsiveSpacing.sm }}>
+          <AppStage
+            testID="realestate-stage"
+            hue={HUE}
+            source={stageScene ? studioNightArt[stageScene].base : undefined}
+            masks={stageScene ? sceneWindowMasks(stageScene, stageLit) : undefined}
+            accessibilityLabel={stageProperty ? `${stageProperty.name}, windows ${stageLit ? 'lit' : 'dark'}` : undefined}
+            number={{ value: totalEquity, label: 'Portfolio equity', testID: 'realestate-stage-equity' }}
+          />
+          <Text style={[styles.heroSub, { color: theme.textMuted }]}>
+            {ownedProperties.length} {ownedProperties.length === 1 ? 'property' : 'properties'} · Value{' '}
+            {formatMoney(totalValue)}
+          </Text>
 
-            <View style={styles.heroRow}>
-              <View style={[getGlassIconContainer(darkMode, 44), styles.heroBubble]}>
-                <Building size={scale(22)} color={IDENTITY} />
+          {ownedProperties.length > 0 && (
+            <>
+              {/* Stacked value = equity + mortgage bar. */}
+              <View style={styles.equityBar}>
+                <View style={{ flex: Math.max(0.001, equityFrac), backgroundColor: accent.brand }} />
+                <View style={{ flex: Math.max(0.001, 1 - equityFrac), backgroundColor: darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)' }} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.heroLabel, { color: theme.textMuted }]}>Portfolio equity</Text>
-                <Text style={[styles.heroValue, { color: theme.text }]} numberOfLines={1}>
-                  {formatMoney(totalEquity)}
-                </Text>
-                <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-                  {ownedProperties.length} {ownedProperties.length === 1 ? 'property' : 'properties'} · Value{' '}
-                  {formatMoney(totalValue)}
-                </Text>
+              <View style={styles.equityLegend}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: accent.brand }]} />
+                  <Text style={[styles.legendText, { color: theme.textSecondary }]}>Equity {formatMoney(totalEquity)}</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: darkMode ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)' }]} />
+                  <Text style={[styles.legendText, { color: theme.textSecondary }]}>Mortgage {formatMoney(totalMortgages)}</Text>
+                </View>
               </View>
-            </View>
-
-            {ownedProperties.length > 0 && (
-              <>
-                {/* Stacked value = equity + mortgage bar. */}
-                <View style={styles.equityBar}>
-                  <View style={{ flex: Math.max(0.001, equityFrac), backgroundColor: IDENTITY }} />
-                  <View style={{ flex: Math.max(0.001, 1 - equityFrac), backgroundColor: darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)' }} />
-                </View>
-                <View style={styles.equityLegend}>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: IDENTITY }]} />
-                    <Text style={[styles.legendText, { color: theme.textSecondary }]}>Equity {formatMoney(totalEquity)}</Text>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: darkMode ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)' }]} />
-                    <Text style={[styles.legendText, { color: theme.textSecondary }]}>Mortgage {formatMoney(totalMortgages)}</Text>
-                  </View>
-                </View>
-              </>
-            )}
-          </View>
+            </>
+          )}
         </View>
 
         {/* Three numbers a landlord decides on. Rented/vacant is the sub-line
@@ -676,7 +679,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         {ownedProperties.length > 0 ? (
         <StatStrip
           items={[
-            { label: 'Weekly rent', value: formatMoney(weeklyRentEstimate), tint: weeklyRentEstimate !== 0 ? IDENTITY : undefined },
+            { label: 'Weekly rent', value: formatMoney(weeklyRentEstimate) },
             {
               label: 'Owned',
               value: ownedProperties.length,
@@ -698,7 +701,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             <SectionTitle title={leadProperty ? 'Other properties' : 'Your properties'} />
             {ownedProperties.length === 0 ? (
               <EmptyState
-                icon={<Building size={scale(22)} color={IDENTITY} />}
+                icon={<Building size={scale(22)} color={theme.textSecondary} />}
                 observation="You don't own any property yet."
                 nudge="Buying is the only way to earn rent instead of paying it."
                 ctaLabel="Browse listings"
@@ -794,11 +797,11 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             {options.map(({ tier, current, allowed, reason }) => (
               <View
                 key={tier.id}
-                style={[getGlassCard(darkMode, 6), styles.rentCard, { backgroundColor: theme.surface, borderColor: current ? IDENTITY : theme.border }]}
+                style={[getGlassCard(darkMode, 6), styles.rentCard, { backgroundColor: theme.surface, borderColor: current ? accent.tintBorder : theme.border }]}
               >
                 <View style={styles.rentCardHead}>
                   <Text style={[styles.rentName, { color: theme.text }]}>{tier.name}</Text>
-                  <Text style={[styles.rentPrice, { color: IDENTITY }]}>{formatMoney(tier.weeklyRent)}/wk</Text>
+                  <Text style={[styles.rentPrice, { color: theme.text }]}>{formatMoney(tier.weeklyRent)}/wk</Text>
                 </View>
                 <Text style={[styles.emptyText, { color: theme.textMuted }]}>{tier.description}</Text>
                 <View style={styles.rentStats}>
@@ -807,7 +810,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                   <Text style={[styles.rentStat, { color: theme.textSecondary }]}>+{tier.energy} energy</Text>
                 </View>
                 {current ? (
-                  <Text style={[styles.rentStat, { color: IDENTITY }]}>You live here</Text>
+                  <Text style={[styles.rentStat, { color: theme.textSecondary }]}>You live here</Text>
                 ) : (
                   <>
                     <TouchableOpacity
@@ -824,7 +827,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                       accessibilityState={{ disabled: !allowed }}
                       accessibilityHint={!allowed && reason ? reason : undefined}
                     >
-                      <KeyRound size={scale(14)} color={IDENTITY} />
+                      <KeyRound size={scale(14)} color={accent.brandText} />
                       <Text style={styles.tintedBtnText}>Move in</Text>
                     </TouchableOpacity>
                     {!allowed && reason ? (
@@ -855,7 +858,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
       </View>
       {browseList.length === 0 ? (
         <EmptyState
-          icon={<Building size={scale(22)} color={IDENTITY} />}
+          icon={<Building size={scale(22)} color={theme.textSecondary} />}
           observation="You own every listing."
           nudge="New listings drop as the neighborhoods cycle. Until then, improve and rent out what you already hold."
           ctaLabel="Manage portfolio"
@@ -872,7 +875,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
       <SectionTitle title="Recent activity" />
       {activity.length === 0 ? (
         <EmptyState
-          icon={<Activity size={scale(22)} color={IDENTITY} />}
+          icon={<Activity size={scale(22)} color={theme.textSecondary} />}
           observation="Nothing has happened to your properties yet."
           nudge="Cycle shifts, tenants moving in and out, and maintenance alerts all land here."
         />
@@ -882,8 +885,8 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             key={`re-act-${idx}`}
             style={[getGlassCard(darkMode, 6), styles.activityRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <View style={[getGlassIconContainer(darkMode, 34), styles.activityBubble]}>
-              <Activity size={scale(15)} color={IDENTITY} />
+            <View style={getGlassIconContainer(darkMode, 34)}>
+              <Activity size={scale(15)} color={theme.textSecondary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.activityText, { color: theme.textSecondary }]} numberOfLines={3}>
@@ -928,7 +931,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
           <View style={styles.detailHeroInner}>
             <Image source={propertyImage(p)} style={styles.detailPhoto} resizeMode="cover" />
             <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTL]}>
-              {p.owned ? <KeyRound size={scale(11)} color={IDENTITY} /> : <Tag size={scale(11)} color={IDENTITY} />}
+              {p.owned ? <KeyRound size={scale(11)} color={uiPalette.white} /> : <Tag size={scale(11)} color={uiPalette.white} />}
               <Text style={[styles.photoPillText, { color: uiPalette.white }]}>{p.owned ? 'Owned' : 'For sale'}</Text>
             </View>
             <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTR]}>
@@ -1033,7 +1036,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         {p.owned && p.tenant && (
           <View style={[getGlassCard(darkMode, 6), styles.detailBlock, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.detailBlockHeader}>
-              <Users size={scale(15)} color={IDENTITY} />
+              <Users size={scale(15)} color={theme.textSecondary} />
               <Text style={[styles.detailBlockTitle, { color: theme.text }]}>Current tenant</Text>
             </View>
             <Text style={[styles.tenantName, { color: theme.text }]}>{p.tenant.name}</Text>
@@ -1056,7 +1059,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         {/* Amenities / what you get. */}
         <View style={[getGlassCard(darkMode, 6), styles.detailBlock, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.detailBlockHeader}>
-            <Sparkles size={scale(15)} color={IDENTITY} />
+            <Sparkles size={scale(15)} color={theme.textSecondary} />
             <Text style={[styles.detailBlockTitle, { color: theme.text }]}>Highlights</Text>
           </View>
           <View style={styles.amenityGrid}>
@@ -1094,7 +1097,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
           segments={TABS.map((t) => ({ key: t.id, label: t.label, icon: t.icon }))}
           value={activeTab}
           onChange={(id) => { setActiveTab(id); setRoute({ kind: 'list' }); }}
-          activeColor={IDENTITY}
+          activeColor={HUE}
           style={styles.tabs}
         />
       )}
@@ -1269,8 +1272,10 @@ function ValueTrend({ from, to, width, height }: { from: number; to: number; wid
   );
 }
 
+// A neutral data chip: an amenity is a fact, not a state (S3 §1.5).
 function AmenityChip({ icon: Icon, label }: { icon: React.ComponentType<{ size: number; color: string }>; label: string }) {
-  return <Chip label={label} tint={IDENTITY} icon={<Icon size={scale(12)} color={IDENTITY} />} />;
+  const { theme } = useTheme();
+  return <Chip label={label} icon={<Icon size={scale(12)} color={theme.textSecondary} />} />;
 }
 
 export default function RealEstateApp(props: RealEstateAppProps) {
@@ -1291,45 +1296,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Recipe B hero.
+  // Lead card shell.
   heroCard: {
     borderWidth: 1,
     borderRadius: responsiveBorderRadius['2xl'],
   },
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.md,
-  },
-  heroBlob: {
-    position: 'absolute',
-    top: -scale(48),
-    right: -scale(36),
-    width: scale(150),
-    height: scale(150),
-    borderRadius: scale(75),
-    backgroundColor: withAlpha(IDENTITY, 0.1),
-  },
-  heroHairline: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-  },
-  heroBubble: {
-    backgroundColor: withAlpha(IDENTITY, 0.15),
-    borderWidth: 1,
-    borderColor: withAlpha(IDENTITY, 0.3),
-  },
-  heroLabel: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
 
   // Portfolio lead - the one property to act on, above the equity hero.
   // `rhythm.major` below it is the hierarchy change: everything after is
@@ -1345,8 +1316,7 @@ const styles = StyleSheet.create({
   leadKicker: { ...kicker },
   leadTitle: { ...tier1Title },
   leadSub: { fontSize: responsiveFontSize.sm },
-  heroValue: { fontSize: responsiveFontSize['3xl'], fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
-  heroSub: { fontSize: responsiveFontSize.xs, marginTop: 4, fontVariant: ['tabular-nums'] },
+  heroSub: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'] },
   equityBar: {
     flexDirection: 'row',
     height: scale(10),
@@ -1384,11 +1354,11 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.minimum,
     paddingHorizontal: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.full,
-    backgroundColor: withAlpha(IDENTITY, 0.14),
+    backgroundColor: accent.tint,
     borderWidth: 1,
-    borderColor: withAlpha(IDENTITY, 0.3),
+    borderColor: accent.tintBorder,
   },
-  tintedBtnText: { color: IDENTITY, fontWeight: '600', fontSize: responsiveFontSize.sm },
+  tintedBtnText: { color: accent.brandText, fontWeight: '600', fontSize: responsiveFontSize.sm },
 
   // Browse listing card.
   browseHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
@@ -1492,11 +1462,6 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
-  },
-  activityBubble: {
-    backgroundColor: withAlpha(IDENTITY, 0.15),
-    borderWidth: 1,
-    borderColor: withAlpha(IDENTITY, 0.3),
   },
   activityText: { fontSize: responsiveFontSize.sm },
   activityMeta: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs, marginTop: 4 },

@@ -1,5 +1,5 @@
 import CatalogArt from '@/components/ui/CatalogArt';
-import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
+import { uiPalette , getThemeColors, accent, actionColors, withAlpha, colors } from '@/lib/config/theme';
 /**
  * LuxuryApp - desktop "Luxury & Collectibles" screen (premium redesign).
  *
@@ -32,7 +32,6 @@ import {
 import {
   Crown,
   Gem,
-  Trophy,
   Tag,
   Wallet,
   Award,
@@ -56,7 +55,7 @@ import {
   getAppScreenBottomPadding,
 } from '@/utils/scaling';
 
-import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { logger } from '@/utils/logger';
 import { useToast } from '@/contexts/ToastContext';
@@ -68,6 +67,8 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import {
   LUXURY_CATALOG,
@@ -108,10 +109,13 @@ import {
 } from '@/contexts/game/actions/LuxuryActions';
 import { luxuryTierVisual } from '@/components/computer/luxury/luxuryArt';
 
-// One identity accent for this app - the shared semantic blue, tinted through
-// `withAlpha`. Emerald = benefit/complete, amber = the cautionary (lossy but
-// reversible) resale flow; both come from the shared accent scale too.
-const IDENTITY = accent.info;
+// Identity (S3 §1.1, Stage 7): the champagne hue from APP_IDENTITY lives ONLY
+// in the AppStage pool and the active segment icon. It was `accent.info` blue,
+// on chips, bars and icons. Actions use the one global accent: the sheet's Buy
+// is the one primary, a card's Buy is secondary. Emerald = owned / complete
+// (a real state); the amber resale tint is gone (a sale is a neutral action,
+// its confirm dialog carries the caution).
+const HUE = appStageHue('luxury');
 
 /**
  * Tier label over the artwork. The tier tint is low-alpha, so on its own the
@@ -150,8 +154,8 @@ function ArtworkBanner({ item }: { item: LuxuryItem }) {
 function ItemStatChips({ item }: { item: LuxuryItem }) {
   return (
     <View style={styles.chipRow}>
-      <Chip icon={<Wallet size={scale(12)} color={AMBER} />} label={`${formatMoney(item.weeklyUpkeep)}/wk`} tint={AMBER} />
-      <Chip icon={<Award size={scale(12)} color={IDENTITY} />} label={`+${item.prestige} prestige`} tint={IDENTITY} />
+      <Chip icon={<Wallet size={scale(12)} color={colors.dark.textSecondary} />} label={`${formatMoney(item.weeklyUpkeep)}/wk`} />
+      <Chip icon={<Award size={scale(12)} color={colors.dark.textSecondary} />} label={`+${item.prestige} prestige`} />
     </View>
   );
 }
@@ -241,12 +245,12 @@ function LuxuryCard({
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => onSell(item)}
-                  style={styles.sellBtn}
+                  style={[styles.sellBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Sell ${item.name} for ${formatMoney(resale)}`}
                 >
-                  <Tag size={scale(14)} color={AMBER} />
-                  <Text style={styles.sellBtnText}>Sell {formatMoney(resale)}</Text>
+                  <Tag size={scale(14)} color={theme.textSecondary} />
+                  <Text style={[styles.sellBtnText, { color: theme.text }]}>Sell {formatMoney(resale)}</Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
@@ -254,7 +258,11 @@ function LuxuryCard({
                   onPress={() => onBuy(item)}
                   style={[
                     styles.buyBtn,
-                    affordable ? { backgroundColor: actionColors.primary } : { backgroundColor: theme.surfaceElevated },
+                    // Secondary: several cards share a viewport, so none of them
+                    // may be THE primary (one per viewport; the sheet's Buy is).
+                    affordable
+                      ? { backgroundColor: accent.tint, borderColor: accent.tintBorder, borderWidth: 1 }
+                      : { backgroundColor: theme.surfaceElevated },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={
@@ -263,8 +271,8 @@ function LuxuryCard({
                       : `${item.name} costs ${formatMoney(item.price)}, more than your cash`
                   }
                 >
-                  <ShoppingBag size={scale(14)} color={affordable ? uiPalette.white : theme.textMuted} />
-                  <Text style={[styles.buyBtnText, { color: affordable ? uiPalette.white : theme.textMuted }]}>
+                  <ShoppingBag size={scale(14)} color={affordable ? accent.brandText : theme.textMuted} />
+                  <Text style={[styles.buyBtnText, { color: affordable ? accent.brandText : theme.textMuted }]}>
                     Buy {formatMoney(item.price)}
                   </Text>
                 </TouchableOpacity>
@@ -456,48 +464,32 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
 
   // ── Stateless render helpers (called as functions - no remount churn) ───────
 
-  // "Luxury Life" progress module - real progress computed from state/selectors.
+  // "Luxury Life" progress - real progress computed from state/selectors. The
+  // Browse tab's stage (Stage 7 wave A): number-only (wave B brings the
+  // cabinet), the collectible count as the caption, the trophy-value route as
+  // the muted line, one neutral bar. Replaces the Recipe B trophy disc.
   const renderLuxuryLife = () => {
     const itemFrac = clampUnit(owned.length / LUXURY_LIFE_MIN_ITEMS);
     const valueFrac = clampUnit(stickerValue / LUXURY_LIFE_VALUE_THRESHOLD);
     const frac = lifeComplete ? 1 : Math.max(itemFrac, valueFrac);
-    const barColor = lifeComplete ? EMERALD : IDENTITY;
     return (
-      <View
-        style={[
-          getGlassCard(darkMode, 10),
-          styles.hero,
-          { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-        ]}
-      >
-        <View style={styles.heroInner}>
-          <View style={styles.heroRow}>
-            <View
-              style={[
-                getGlassIconContainer(darkMode, 44),
-                {
-                  backgroundColor: withAlpha(barColor, 0.15),
-                  borderColor: withAlpha(barColor, 0.3),
-                },
-              ]}
-            >
-              {lifeComplete ? <BadgeCheck size={scale(22)} color={EMERALD} /> : <Trophy size={scale(22)} color={IDENTITY} />}
-            </View>
-            <View style={styles.heroText}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>LUXURY LIFE</Text>
-              <Text style={[styles.heroValue, { color: theme.text }]} numberOfLines={1}>
-                {lifeComplete ? 'Achieved' : `${owned.length} / ${LUXURY_LIFE_MIN_ITEMS} collectibles`}
-              </Text>
-              {lifeComplete ? null : (
-                <Text style={[styles.heroSub, { color: theme.textMuted }]} numberOfLines={1}>
-                  or {formatMoney(stickerValue)} / {formatMoney(LUXURY_LIFE_VALUE_THRESHOLD)} in trophies
-                </Text>
-              )}
-            </View>
-          </View>
-
-          <ProgressBar value={frac} color={barColor} label={`Luxury Life ${Math.round(frac * 100)} percent`} />
-        </View>
+      <View style={styles.stageBlock}>
+        <AppStage
+          testID="luxury-stage"
+          hue={HUE}
+          number={{
+            value: owned.length,
+            label: 'Luxury Life',
+            format: (n) => (lifeComplete ? 'Achieved' : `${n} / ${LUXURY_LIFE_MIN_ITEMS} collectibles`),
+            testID: 'luxury-stage-count',
+          }}
+        />
+        {lifeComplete ? null : (
+          <Text style={[styles.heroSub, { color: theme.textMuted }]} numberOfLines={1}>
+            or {formatMoney(stickerValue)} / {formatMoney(LUXURY_LIFE_VALUE_THRESHOLD)} in trophies
+          </Text>
+        )}
+        <ProgressBar value={frac} color={lifeComplete ? EMERALD : accent.brand} label={`Luxury Life ${Math.round(frac * 100)} percent`} />
       </View>
     );
   };
@@ -526,7 +518,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         <StatStrip
           items={[
             { label: 'Collection value', value: formatMoney(collectionValue) },
-            { label: 'Upkeep/wk', value: formatMoney(weeklyUpkeep), tint: AMBER },
+            { label: 'Upkeep/wk', value: formatMoney(weeklyUpkeep) },
             { label: 'Owned', value: `${owned.length}/${LUXURY_LIFE_MIN_ITEMS}`, sub: `+${totalPrestige} prestige` },
           ]}
         />
@@ -557,7 +549,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                 </View>
                 <ProgressBar
                   value={p.total > 0 ? clampUnit(p.owned / p.total) : 0}
-                  color={p.complete ? EMERALD : IDENTITY}
+                  color={p.complete ? EMERALD : accent.brand}
                   label={`${p.collection.name} ${p.owned} of ${p.total}`}
                 />
               </View>
@@ -582,12 +574,12 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={() => requestFromSheet('sell', item)}
-        style={[styles.sheetCta, { backgroundColor: withAlpha(AMBER, 0.14), borderColor: withAlpha(AMBER, 0.4) }]}
+        style={[styles.sheetCta, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
         accessibilityRole="button"
         accessibilityLabel={`Sell ${item.name} for ${formatMoney(resale)}`}
       >
-        <Tag size={scale(16)} color={AMBER} />
-        <Text style={[styles.sheetCtaText, { color: AMBER }]}>Sell {formatMoney(resale)}</Text>
+        <Tag size={scale(16)} color={accent.brandText} />
+        <Text style={[styles.sheetCtaText, { color: accent.brandText }]}>Sell {formatMoney(resale)}</Text>
       </TouchableOpacity>
     ) : (
       <TouchableOpacity
@@ -694,7 +686,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                         <Text
                           style={[
                             styles.verbCta,
-                            { color: availability.available ? EMERALD : theme.textMuted },
+                            { color: availability.available ? accent.brandText : theme.textMuted },
                           ]}
                         >
                           {formatMoney(quote.cost)}
@@ -744,7 +736,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                             : `${formatMoney(premium)}/wk against an average ${formatMoney(expectedLoss)}/wk of risk.`}
                         </Text>
                       </View>
-                      <Text style={[styles.verbCta, { color: insured ? AMBER : EMERALD }]}>
+                      <Text style={[styles.verbCta, { color: accent.brandText }]}>
                         {insured ? 'Stop' : formatMoney(premium)}
                       </Text>
                     </TouchableOpacity>
@@ -767,7 +759,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                             : 'Already in perfect condition.'}
                         </Text>
                       </View>
-                      <Text style={[styles.verbCta, { color: restoreCost > 0 ? EMERALD : theme.textMuted }]}>
+                      <Text style={[styles.verbCta, { color: restoreCost > 0 ? accent.brandText : theme.textMuted }]}>
                         {restoreCost > 0 ? formatMoney(restoreCost) : '-'}
                       </Text>
                     </TouchableOpacity>
@@ -798,7 +790,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                         <Text
                           style={[
                             styles.verbCta,
-                            { color: availability.available ? EMERALD : theme.textMuted },
+                            { color: availability.available ? accent.brandText : theme.textMuted },
                           ]}
                         >
                           {verb.cost > 0 ? formatMoney(verb.cost) : 'Go'}
@@ -832,7 +824,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         }))}
         value={tab}
         onChange={setTab}
-        activeColor={IDENTITY}
+        activeColor={HUE}
         style={styles.tabs}
       />
 
@@ -867,7 +859,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
               ))
             ) : (
               <EmptyState
-                icon={<Crown size={scale(26)} color={IDENTITY} />}
+                icon={<Crown size={scale(26)} color={theme.textSecondary} />}
                 observation="You own every item in the catalog."
                 nudge="Your Collection tab is where you manage or resell them."
                 ctaLabel="Open collection"
@@ -897,7 +889,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
           </>
         ) : (
           <EmptyState
-            icon={<Gem size={scale(26)} color={IDENTITY} />}
+            icon={<Gem size={scale(26)} color={theme.textSecondary} />}
             observation="No trophies yet."
             nudge="A collectible pays happiness and prestige every week you own it."
             ctaLabel="Browse catalog"
@@ -955,19 +947,9 @@ const styles = StyleSheet.create({
   // Tabs.
   scroll: { flex: 1 },
 
-  // Recipe B hero (progress module + collection summary).
-  hero: { borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.md,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  heroText: { flex: 1 },
-  heroEyebrow: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8 },
-  heroValue: { fontSize: responsiveFontSize['2xl'], fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
-  heroSub: { fontSize: responsiveFontSize.xs, marginTop: 4, fontVariant: ['tabular-nums'] },
+  // The Browse tab's stage block (AppStage + muted line + bar).
+  stageBlock: { gap: responsiveSpacing.sm },
+  heroSub: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'], paddingHorizontal: responsiveSpacing.md },
   setRow: { gap: responsiveSpacing.xs },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
   setEmoji: { fontSize: responsiveFontSize.xl },
@@ -1048,11 +1030,9 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: touchTargets.minimum,
     borderRadius: responsiveBorderRadius.full,
-    backgroundColor: withAlpha(AMBER, 0.14),
     borderWidth: 1,
-    borderColor: withAlpha(AMBER, 0.4),
   },
-  sellBtnText: { color: AMBER, fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  sellBtnText: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
 
   // Empty states.
 

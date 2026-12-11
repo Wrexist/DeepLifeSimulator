@@ -1,6 +1,5 @@
 import { gameAlert } from '@/utils/gameAlert';
 import { formatStudyDuration } from '@/utils/educationFormatting';
-import SceneCard from '@/components/ui/SceneCard';
 import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 /**
  * EducationApp - mobile education screen.
@@ -79,12 +78,17 @@ import { meritRate } from '@/lib/education/scholarships';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { appStageHue } from '@/lib/config/appIdentity';
 
-// Education's identity colour. It was a private cyan pair (`#06B6D4` /
-// `#0891B2`) that existed nowhere else in the app; it is one of the shared
-// accents now, so "informational blue" means the same thing on this screen as
-// it does on every other one.
-const EDU = accent.info;
+// Education's identity (S3 §1.1, Stage 7): the sage hue from APP_IDENTITY
+// lives ONLY in the AppStage pool and the active segment icon. It used to be
+// `accent.info`, which put blue on every Enroll / Study button, price chip and
+// ring, and blue text on cards fails AA. Actions now use the one global
+// accent (tint / tintBorder / brandText, `fill` for the one primary); chips
+// are neutral data.
+const HUE = appStageHue('education');
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -134,22 +138,13 @@ const SUBJECT_ICON: Record<string, IconType> = {
   medical_school: Stethoscope,
   phd: FlaskConical,
 };
-/** info = general & public service, success = business & law, purple = science. */
-const SUBJECT_TINT: Record<string, string> = {
-  high_school: accent.info,
-  police_academy: accent.info,
-  legal_studies: accent.success,
-  law_school: accent.success,
-  entrepreneurship: accent.success,
-  business_degree: accent.success,
-  mba: accent.success,
-  computer_science: accent.purple,
-  masters_degree: accent.purple,
-  medical_school: accent.purple,
-  phd: accent.purple,
-};
+// The family tint (info / success / purple) is gone (Stage 7 wave A): it put
+// `accent.success` green on every business and law row, a "good" colour that
+// meant "law". The glyph is what makes a row recognisable; it is drawn in the
+// one neutral icon colour now. Wave B's course covers carry the subject.
+const SUBJECT_TINT = accent.muted;
 function subjectFor(id: string): { Icon: IconType; tint: string } {
-  return { Icon: SUBJECT_ICON[id] ?? GraduationCap, tint: SUBJECT_TINT[id] ?? EDU };
+  return { Icon: SUBJECT_ICON[id] ?? GraduationCap, tint: SUBJECT_TINT };
 }
 
 const BAND_COLOR: Record<GpaBand, string> = {
@@ -349,9 +344,24 @@ function EducationAppInner({ onBack }: EducationAppProps) {
   // --- Tab bodies --------------------------------------------------------
   const renderAvailable = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
-      <SceneCard scene="work-study-modern" title="Back to class" subtitle="Compare tuition, study time and entry requirements." />
-      {/* This tab's mandatory colourful element (the event banner) is its colour
-          moment, so it carries NO Recipe B hero. */}
+      {/* The stage (Stage 7 wave A): the grad cap on the sage pool, the
+          catalogue size as the caption above the art, the old SceneCard's
+          subtitle as the muted line. Wave B rebuilds the course cards. */}
+      <View style={{ gap: responsiveSpacing.xs }}>
+        <AppStage
+          testID="education-stage"
+          hue={HUE}
+          source={studioNightArt.gradCap.base}
+          accessibilityLabel="A graduation cap"
+          number={{
+            value: availableForCatalog.length,
+            label: 'Back to class',
+            format: (n) => `${n} program${n === 1 ? '' : 's'} open`,
+            testID: 'education-stage-number',
+          }}
+        />
+        <Text style={[styles.stageLine, { color: theme.textMuted }]}>Compare tuition, study time and entry requirements.</Text>
+      </View>
       <EconomyEventBanner context="generic" />
       {availableForCatalog.length === 0 ? (
         <View style={{ gap: responsiveSpacing.sm }}>
@@ -364,7 +374,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
           if (items.length === 0) return null;
           return (
             <View key={tier} style={{ gap: responsiveSpacing.sm }}>
-              <SectionTitle title={TIER_LABEL[tier]} right={<Chip label={String(items.length)} tint={EDU} />} />
+              <SectionTitle title={TIER_LABEL[tier]} right={<Chip label={String(items.length)} />} />
               {items.map((entry) => (
                 <CatalogRow
                   key={entry.id}
@@ -392,23 +402,30 @@ function EducationAppInner({ onBack }: EducationAppProps) {
         // on the HUD already, and the letter grade, the band and the hiring
         // multiplier are all restatements of the GPA - so they ride as its
         // sub-line and one chip rather than as three more tiles.
-        <Card style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <IconBubble color={EDU}>
-              <GraduationCap size={scale(22)} color={EDU} />
-            </IconBubble>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroLabel, { color: theme.textMuted }]}>Academic standing</Text>
-              <Text style={[styles.heroValue, { color: bestGradeColor }]}>
-                {bestGpa.toFixed(2)} · {gpaLetter(bestGpa)}
-              </Text>
-            </View>
+        <View style={{ gap: responsiveSpacing.sm }}>
+          {/* The stage (Stage 7 wave A): the grad cap, the GPA as the one
+              number (white: a GPA is a level, not a change). Replaces the
+              icon-bubble standing row. */}
+          <AppStage
+            testID="education-stage"
+            hue={HUE}
+            source={studioNightArt.gradCap.base}
+            accessibilityLabel="A graduation cap"
+            number={{
+              value: bestGpa,
+              label: 'Academic standing',
+              format: (n) => `${n.toFixed(2)} · ${gpaLetter(n)}`,
+              testID: 'education-stage-number',
+            }}
+          />
+          <View style={styles.chipRow}>
             <Chip
               label={gpaBandLabel(gpaBand(bestGpa))}
               icon={<Award size={scale(11)} color={bestGradeColor} />}
               tint={bestGradeColor}
             />
           </View>
+          <Card style={styles.heroCard}>
           <StatStrip
             items={[
               {
@@ -417,11 +434,12 @@ function EducationAppInner({ onBack }: EducationAppProps) {
                 tint: bestGradeColor,
                 sub: `×${hiringMult.toFixed(2)} on job offers`,
               },
-              { label: 'Enrolled', value: enrolled.length, tint: EDU },
-              { label: 'Loans / wk', value: formatMoney(weeklyLoanPayment), tint: accent.info },
+              { label: 'Enrolled', value: enrolled.length },
+              { label: 'Loans / wk', value: formatMoney(weeklyLoanPayment) },
             ]}
           />
-        </Card>
+          </Card>
+        </View>
       )}
 
       <View style={{ gap: responsiveSpacing.md }}>
@@ -449,19 +467,24 @@ function EducationAppInner({ onBack }: EducationAppProps) {
   const renderCompleted = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
       {completed.length > 0 && (
-        <Card style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <IconBubble color={EDU}>
-              <Trophy size={scale(22)} color={EDU} />
-            </IconBubble>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroLabel, { color: theme.textMuted }]}>Transcript</Text>
-              <Text style={[styles.heroValue, { color: theme.text }]}>{completed.length}</Text>
-              <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-                {completed.length === 1 ? 'credential earned' : 'credentials earned'}
-              </Text>
-            </View>
-          </View>
+        <View style={{ gap: responsiveSpacing.sm }}>
+          {/* The stage (Stage 7 wave A): the diploma, its wax seal lit (the
+              seal keeps the global accent's light; the sage is the pool),
+              credentials earned as the one number. Wave B brings the wall. */}
+          <AppStage
+            testID="education-stage"
+            hue={HUE}
+            source={studioNightArt.diploma.base}
+            masks={[{ part: 'seal', source: studioNightArt.diploma.masks.seal, active: true, hue: accent.brand }]}
+            accessibilityLabel="A diploma with its seal lit"
+            number={{
+              value: completed.length,
+              label: 'Transcript',
+              format: (n) => `${n} ${n === 1 ? 'credential' : 'credentials'}`,
+              testID: 'education-stage-number',
+            }}
+          />
+          <Card style={styles.heroCard}>
           <StatStrip
             items={[
               // No graded programme yet reads "-", not a red "0.00" beside a
@@ -472,12 +495,12 @@ function EducationAppInner({ onBack }: EducationAppProps) {
               {
                 label: 'Honors',
                 value: honorsCount,
-                tint: accent.success,
                 sub: `${totalExamsPassed} exams passed`,
               },
             ]}
           />
-        </Card>
+          </Card>
+        </View>
       )}
 
       <View style={{ gap: responsiveSpacing.sm }}>
@@ -534,7 +557,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
         <>
           <SegmentedControl
             style={styles.tabs}
-            activeColor={EDU}
+            activeColor={HUE}
             value={activeTab}
             onChange={setActiveTab}
             segments={TABS.map((t) => ({ key: t.id, label: t.label, icon: t.icon }))}
@@ -605,13 +628,13 @@ function EducationAppInner({ onBack }: EducationAppProps) {
                     styles.actionBtn,
                     {
                       flex: 1,
-                      backgroundColor: withAlpha(EDU, 0.16),
+                      backgroundColor: accent.tint,
                       borderWidth: 1,
-                      borderColor: withAlpha(EDU, 0.35),
+                      borderColor: accent.tintBorder,
                     },
                   ]}
                 >
-                  <Text style={[styles.actionBtnText, { color: EDU }]}>{choice.label}</Text>
+                  <Text style={[styles.actionBtnText, { color: accent.brandText }]}>{choice.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -638,7 +661,9 @@ function StudyGroupButton({ ed, theme, canAfford, onPress }: {
   const active = !!ed.studyGroupActive;
   // Inactive + unaffordable is the only disabled case (leaving is always allowed).
   const disabled = !active && !canAfford;
-  const tint = active ? accent.success : EDU;
+  // Joined = a real state (success); joining = the global accent's secondary.
+  const tint = active ? accent.success : accent.brand;
+  const ink = active ? accent.success : accent.brandText;
   const label = active
     ? 'Leave study group'
     : `Join study group · ${formatMoney(STUDY_GROUP_JOIN_COST)}`;
@@ -656,8 +681,8 @@ function StudyGroupButton({ ed, theme, canAfford, onPress }: {
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
     >
-      <Users size={scale(14)} color={disabled ? theme.textMuted : tint} />
-      <Text style={[styles.actionBtnText, { color: disabled ? theme.textMuted : tint }]} numberOfLines={1}>
+      <Users size={scale(14)} color={disabled ? theme.textMuted : ink} />
+      <Text style={[styles.actionBtnText, { color: disabled ? theme.textMuted : ink }]} numberOfLines={1}>
         {disabled ? `Study group · need ${formatMoney(STUDY_GROUP_JOIN_COST)}` : label}
       </Text>
     </TouchableOpacity>
@@ -707,7 +732,7 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
             size={72}
             strokeWidth={6}
             state="active"
-            accentColor={EDU}
+            accentColor={accent.brand}
             trackColor={darkMode ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.30)'}
             surfaceColor={theme.surface}
             borderColor={theme.border}
@@ -725,7 +750,7 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
                 because that changes what the Study button will do. */}
             <View style={styles.chipRow}>
               <Chip label={`${grade.letter} ${grade.gpa.toFixed(2)}`} tint={grade.color} />
-              <Chip icon={<Clock size={scale(11)} color={EDU} />} label={`${formatStudyDuration(weeksLeft)} left`} tint={EDU} />
+              <Chip icon={<Clock size={scale(11)} color={theme.textMuted} />} label={`${formatStudyDuration(weeksLeft)} left`} />
               {ed.paused ? (
                 <Chip icon={<Pause size={scale(11)} color={accent.warning} />} label="Paused" tint={accent.warning} />
               ) : (
@@ -747,14 +772,14 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
             styles.actionBtn,
             study.disabled
               ? { backgroundColor: theme.surfaceElevated }
-              : { backgroundColor: withAlpha(EDU, 0.16), borderWidth: 1, borderColor: withAlpha(EDU, 0.30) },
+              : { backgroundColor: accent.tint, borderWidth: 1, borderColor: accent.tintBorder },
           ]}
           accessibilityRole="button"
           accessibilityLabel={study.label}
           accessibilityState={{ disabled: study.disabled }}
         >
-          <Zap size={scale(14)} color={study.disabled ? theme.textMuted : EDU} />
-          <Text style={[styles.actionBtnText, { color: study.disabled ? theme.textMuted : EDU }]} numberOfLines={1}>
+          <Zap size={scale(14)} color={study.disabled ? theme.textMuted : accent.brandText} />
+          <Text style={[styles.actionBtnText, { color: study.disabled ? theme.textMuted : accent.brandText }]} numberOfLines={1}>
             {study.label}
           </Text>
         </TouchableOpacity>
@@ -796,9 +821,9 @@ function CatalogRow({ entry, theme, darkMode, canAfford, requirement, requiremen
           <Text style={[styles.catalogDesc, { color: theme.textMuted }]} numberOfLines={2}>{entry.description}</Text>
           <View style={styles.chipRow}>
             <Chip
-              icon={<Banknote size={scale(11)} color={entry.cost === 0 ? accent.success : EDU} />}
+              icon={<Banknote size={scale(11)} color={entry.cost === 0 ? accent.success : theme.textMuted} />}
               label={entry.cost === 0 ? 'Free' : formatMoney(entry.cost)}
-              tint={entry.cost === 0 ? accent.success : EDU}
+              tint={entry.cost === 0 ? accent.success : undefined}
             />
             <Chip icon={<Clock size={scale(11)} color={theme.textMuted} />} label={formatStudyDuration(entry.duration)} />
             {requirement ? (
@@ -812,11 +837,11 @@ function CatalogRow({ entry, theme, darkMode, canAfford, requirement, requiremen
         <View
           style={[
             styles.enrollBtn,
-            { backgroundColor: withAlpha(EDU, 0.16), borderColor: withAlpha(EDU, 0.32) },
+            { backgroundColor: accent.tint, borderColor: accent.tintBorder },
           ]}
         >
-          <Plus size={scale(13)} color={EDU} />
-          <Text style={[styles.enrollBtnText, { color: EDU }]}>{!requirementMet ? 'Details' : canAfford ? 'Enroll' : 'Options'}</Text>
+          <Plus size={scale(13)} color={accent.brandText} />
+          <Text style={[styles.enrollBtnText, { color: accent.brandText }]}>{!requirementMet ? 'Details' : canAfford ? 'Enroll' : 'Options'}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -908,7 +933,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
             size={104}
             strokeWidth={8}
             state={ed.completed ? 'done' : 'active'}
-            accentColor={EDU}
+            accentColor={accent.brand}
             positiveColor={grade.color}
             trackColor={darkMode ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.30)'}
             surfaceColor={theme.surface}
@@ -934,7 +959,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
               </View>
             ) : (
               <View style={styles.chipRow}>
-                <Chip icon={<Clock size={scale(11)} color={EDU} />} label={`${formatStudyDuration(weeksLeft)} left`} tint={EDU} />
+                <Chip icon={<Clock size={scale(11)} color={theme.textMuted} />} label={`${formatStudyDuration(weeksLeft)} left`} />
                 <Chip icon={<CalendarDays size={scale(11)} color={theme.textMuted} />} label={`Sem ${ed.semesterNumber ?? 1}`} />
               </View>
             )}
@@ -945,7 +970,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
       {/* Stat grid - surfaces record fields the list rows can't fit. */}
       <View style={styles.detailGrid}>
         <DetailCard theme={theme} darkMode={darkMode}>
-          <StatTile align="left" tint={EDU} label="Progress" value={`${Math.round(pct * 100)}%`} sub={`${formatStudyDuration(weeksLeft)} left of ${formatStudyDuration(ed.duration)}`} />
+          <StatTile align="left" label="Progress" value={`${Math.round(pct * 100)}%`} sub={`${formatStudyDuration(weeksLeft)} left of ${formatStudyDuration(ed.duration)}`} />
         </DetailCard>
         <DetailCard theme={theme} darkMode={darkMode}>
           <StatTile align="left" tint={grade.color} label="GPA" value={grade.noRecord ? '-' : grade.gpa.toFixed(2)} sub={grade.noRecord ? 'no grade on file' : `${grade.letter} · ${grade.label}`} />
@@ -953,18 +978,17 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
         <DetailCard theme={theme} darkMode={darkMode}>
           <StatTile
             align="left"
-            tint={accent.info}
             label="Exams"
             value={exams > 0 ? `${passed} of ${exams}` : 'None yet'}
             sub={passRate != null ? `${passRate}% pass rate` : 'no exams taken'}
           />
         </DetailCard>
         <DetailCard theme={theme} darkMode={darkMode}>
-          <StatTile align="left" tint={accent.purple} label="Semester" value={String(ed.semesterNumber ?? 1)} sub={ed.studyGroupActive ? 'study group active' : 'solo study'} />
+          <StatTile align="left" label="Semester" value={String(ed.semesterNumber ?? 1)} sub={ed.studyGroupActive ? 'study group active' : 'solo study'} />
         </DetailCard>
         {!ed.completed && (
           <DetailCard theme={theme} darkMode={darkMode}>
-            <StatTile align="left" tint={accent.warning} label="Study budget" value={`${study.sessionsThisWeek}/3`} sub="sessions this week" />
+            <StatTile align="left" label="Study budget" value={`${study.sessionsThisWeek}/3`} sub="sessions this week" />
           </DetailCard>
         )}
         <DetailCard theme={theme} darkMode={darkMode}>
@@ -975,7 +999,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
       {/* Enrolled classes - richest previously-hidden data. */}
       {classes.length > 0 && (
         <View style={{ gap: responsiveSpacing.sm }}>
-          <SectionTitle title="Classes" right={<Chip label={String(classes.length)} tint={EDU} />} />
+          <SectionTitle title="Classes" right={<Chip label={String(classes.length)} />} />
           <View
             style={[
               getGlassCard(darkMode, 6),
@@ -985,7 +1009,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
             <View style={styles.classList}>
               {classes.map((c, i) => (
                 <View key={c.id} style={[styles.classRow, i > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}>
-                  <View style={[styles.classDot, { backgroundColor: c.completed ? accent.success : withAlpha(EDU, 0.5) }]} />
+                  <View style={[styles.classDot, { backgroundColor: c.completed ? accent.success : theme.textMuted }]} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.className, { color: theme.text }]} numberOfLines={1}>{c.name}</Text>
                     <Text style={[styles.classMeta, { color: theme.textMuted }]} numberOfLines={1}>
@@ -1016,8 +1040,8 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
           >
             <View style={styles.loanInner}>
               <View style={styles.loanTopRow}>
-                <IconBubble color={accent.info}>
-                  <Banknote size={scale(18)} color={accent.info} />
+                <IconBubble color={theme.textSecondary}>
+                  <Banknote size={scale(18)} color={theme.textSecondary} />
                 </IconBubble>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.loanBalance, { color: theme.text }]}>{formatMoney(loan.remaining)}</Text>
@@ -1027,9 +1051,9 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
               </View>
               <StatStrip
                 items={[
-                  { label: 'Weekly', value: formatMoney(loan.weeklyPayment), tint: accent.info },
-                  { label: 'APR', value: `${(loan.rateAPR * 100).toFixed(1)}%`, tint: accent.warning },
-                  { label: 'Weeks left', value: loan.weeksRemaining, tint: EDU },
+                  { label: 'Weekly', value: formatMoney(loan.weeklyPayment) },
+                  { label: 'APR', value: `${(loan.rateAPR * 100).toFixed(1)}%` },
+                  { label: 'Weeks left', value: loan.weeksRemaining },
                 ]}
               />
             </View>
@@ -1065,7 +1089,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
             accessibilityState={{ disabled: study.disabled }}
             style={[
               styles.primaryCtaWrap,
-              { backgroundColor: study.disabled ? theme.surfaceElevated : EDU },
+              { backgroundColor: study.disabled ? theme.surfaceElevated : accent.fill },
               !study.disabled && getPlatformShadows(5, 0.3, 2, 8),
             ]}
           >
@@ -1120,7 +1144,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
               accessibilityRole="button"
               accessibilityLabel="Withdraw from program"
             >
-              <Text style={[styles.actionBtnText, { color: accent.danger }]}>Withdraw</Text>
+              <Text style={[styles.actionBtnText, { color: accent.dangerText }]}>Withdraw</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1170,19 +1194,13 @@ const styles = StyleSheet.create({
   // The shared Card, minus its own outer margins: this screen's ScrollView
   // already pads the content.
   heroCard: { marginHorizontal: 0, marginBottom: 0 },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-  },
   heroLabel: {
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  heroValue: { fontSize: responsiveFontSize['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
-  heroSub: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'] },
+  stageLine: { fontSize: responsiveFontSize.xs, paddingHorizontal: responsiveSpacing.md },
 
   // Subject bubble box; IconBubble owns the tint recipe.
   bubble44: { width: scale(44), height: scale(44) },

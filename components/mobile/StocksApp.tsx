@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
+import { getThemeColors, accent } from '@/lib/config/theme';
 /**
  * StocksApp - mobile stock trading, Apple Stocks DNA.
  *
@@ -35,7 +35,7 @@ import {
   getAppScreenBottomPadding,
 } from '@/utils/scaling';
 
-import { getGlassCard, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import StockRow, { Sparkline, ChangeChip, SECTOR_COLOR, SECTOR_LABEL } from '@/components/stocks/StockRow';
 import StockTradeModal from '@/components/stocks/StockTradeModal';
@@ -59,6 +59,9 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
+import Button from '@/components/ui/Button';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 
 
 type Theme = ReturnType<typeof getThemeColors>;
@@ -69,6 +72,15 @@ interface StocksAppProps {
 
 type Tab = 'market' | 'portfolio' | 'orders';
 type SortMode = 'symbol' | 'movers' | 'price';
+
+/** Stocks is monochrome by DNA: no identity hue, so the pool is the one accent. */
+const STOCKS_HUE = appStageHue('stocks');
+
+const SORT_SEGMENTS: { key: SortMode; label: string }[] = [
+  { key: 'symbol', label: 'A–Z' },
+  { key: 'movers', label: 'Movers' },
+  { key: 'price', label: 'Price' },
+];
 
 interface OrderRecord {
   id: string;
@@ -154,6 +166,21 @@ export function portfolioWeekChangeFor(
     if (oldShares > 0 && typeof prev === 'number' && isFinite(prev)) change += oldShares * (h.currentPrice - prev);
     return sum + change;
   }, 0);
+}
+
+/**
+ * VIS2-25 / S3 A5: a zero is neutral. A count is coloured only when it is
+ * non-zero AND a direction: advancing green, declining red. "You own" is a
+ * count of positions, not a direction, so it is never tinted.
+ */
+const tintIf = (n: number, tint: string) => (n !== 0 ? tint : undefined);
+
+export function marketStripItems(marketStats: { up: number; down: number; owned: number }) {
+  return [
+    { label: 'Advancing', value: marketStats.up, tint: tintIf(marketStats.up, accent.success) },
+    { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.dangerText) },
+    { label: 'You own', value: marketStats.owned },
+  ];
 }
 
 function StocksAppInner({ onBack }: StocksAppProps) {
@@ -332,22 +359,41 @@ function StocksAppInner({ onBack }: StocksAppProps) {
    * says good/bad about nothing, and a strip that is ALL zeros only repeats
    * the empty state under it, so those strips are not mounted at all.
    */
-  const tintIf = (n: number, tint: string) => (n !== 0 ? tint : undefined);
   const marketStripEmpty = marketStats.up === 0 && marketStats.down === 0 && marketStats.owned === 0;
   const portfolioStripEmpty = costBasis === 0 && unrealized === 0 && realizedGains === 0 && totalDividends === 0;
 
+  /**
+   * The hero of the Market and Portfolio tabs (S3 A5): the portfolio value as
+   * a number-only `AppStage` over a quiet pool, its week move as the signed
+   * delta. Numbers are the heroes here; no art, no Recipe B wash or disc.
+   * A move under a dollar reads as a neutral "$0" (formatMoney floors, so a
+   * -$0.30 week would print "-$0", PLAY-5).
+   */
+  const renderStage = (children?: React.ReactNode) => (
+    <AppStage
+      testID="stocks-stage"
+      hue={STOCKS_HUE}
+      number={{
+        value: portfolioValue,
+        label: 'Portfolio value',
+        delta:
+          portfolioValue > 0
+            ? { value: Math.abs(portfolioWeekChange) < 1 ? 0 : portfolioWeekChange, caption: 'this week' }
+            : undefined,
+      }}
+    >
+      {children}
+    </AppStage>
+  );
+
   const renderMarket = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
+      {renderStage()}
+
       <EconomyEventBanner context="generic" />
 
       {marketStripEmpty ? null : (
-        <StatStrip
-          items={[
-            { label: 'Advancing', value: marketStats.up, tint: tintIf(marketStats.up, accent.success) },
-            { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.danger) },
-            { label: 'You own', value: marketStats.owned },
-          ]}
-        />
+        <StatStrip items={marketStripItems(marketStats)} />
       )}
 
       <CollapsibleSection
@@ -377,36 +423,21 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           {sectorFilter && (
             <TouchableOpacity
               onPress={() => setSectorFilter(null)}
-              style={styles.clearChip}
+              style={[styles.clearChip, { backgroundColor: theme.surfaceElevated }]}
               accessibilityRole="button"
               accessibilityLabel="Clear sector filter"
             >
-              <X size={scale(12)} color={accent.purple} />
-              <Text style={[styles.clearChipText, { color: accent.purple }]}>Clear</Text>
+              <X size={scale(12)} color={theme.textSecondary} />
+              <Text style={[styles.clearChipText, { color: theme.textSecondary }]}>Clear</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        <View style={styles.sortRow}>
-          {(['symbol', 'movers', 'price'] as SortMode[]).map((m) => {
-            const active = sortMode === m;
-            return (
-              <TouchableOpacity
-                key={m}
-                onPress={() => setSortMode(m)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.sortChip, active ? { backgroundColor: 'rgba(168,85,247,0.16)' } : { backgroundColor: theme.surfaceElevated }]}
-              >
-                <Text style={[styles.sortChipText, { color: active ? accent.purple : theme.textMuted }]}>
-                  {m === 'symbol' ? 'A–Z' : m === 'movers' ? 'Movers' : 'Price'}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        {/* Neutral, like every other in-screen segment (VIS-20): the A-Z
+            chip was purple. */}
+        <SegmentedControl segments={SORT_SEGMENTS} value={sortMode} onChange={setSortMode} compact />
 
-        <Text style={[styles.sortChipText, { color: theme.textMuted }]}>Illustrative trends · quotes update weekly</Text>
+        <Text style={[styles.caption, { color: theme.textMuted }]}>Illustrative trends · quotes update weekly</Text>
 
         {visibleMarket.length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>
@@ -443,49 +474,32 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 
   const renderPortfolio = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
-      {/* Recipe B hero - the ONE focal gradient surface of this tab (purple identity) */}
-      <HeroCard theme={theme} darkMode={darkMode}>
-        <View style={styles.heroTopRow}>
-          <View
-            style={[
-              getGlassIconContainer(darkMode, 44),
-              { backgroundColor: 'rgba(168,85,247,0.15)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.30)' },
-            ]}
-          >
-            <Briefcase size={scale(22)} color={accent.purple} />
+      {renderStage(
+        portfolioValue > 0 ? (
+          <View style={styles.stageExtras}>
+            <View style={styles.heroChips}>
+              {/* E14 L3: the pill only when there is a week-on-week change. */}
+              <ChangeChip changePct={portfolioWeekPct} darkMode={darkMode} size="md" />
+              <Text
+                style={[
+                  styles.heroUnrealized,
+                  { color: unrealized > 0 ? accent.success : unrealized < 0 ? accent.dangerText : theme.textMuted },
+                ]}
+                numberOfLines={1}
+              >
+                {formatSignedMoney(unrealized)}
+                {costBasis > 0 ? ` · ${formatSignedPct(unrealized / costBasis)}` : ''} unrealized
+              </Text>
+            </View>
+            <Sparkline
+              changePct={portfolioWeekPct}
+              color={portfolioWeekChange > 0 ? accent.success : portfolioWeekChange < 0 ? accent.danger : theme.textMuted}
+              width={responsiveWidth(64)}
+              height={scale(40)}
+            />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.heroLabel, { color: theme.textMuted }]}>Portfolio value</Text>
-            <Text style={[styles.heroValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {formatMoney(portfolioValue)}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.heroChips}>
-          <View style={styles.heroChipGroup}>
-            {/* E14 L3: the pill only when there is a week-on-week change; the
-                dollar caption beside it stays. */}
-            <ChangeChip changePct={portfolioWeekPct} darkMode={darkMode} size="md" />
-            <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
-              {formatSignedMoney(portfolioWeekChange)} this week
-            </Text>
-          </View>
-          <Text style={[styles.heroUnrealized, { color: unrealized >= 0 ? accent.success : accent.danger }]} numberOfLines={1}>
-            {formatSignedMoney(unrealized)}
-            {costBasis > 0 ? ` · ${formatSignedPct(unrealized / costBasis)}` : ''} unrealized
-          </Text>
-        </View>
-
-        {portfolioValue > 0 && (
-          <Sparkline
-            changePct={portfolioWeekPct}
-            color={portfolioWeekChange >= 0 ? accent.success : accent.danger}
-            width={responsiveWidth(64)}
-            height={scale(40)}
-          />
-        )}
-      </HeroCard>
+        ) : null,
+      )}
 
       {allocation.length > 0 && (
         <View style={{ gap: responsiveSpacing.sm }}>
@@ -518,9 +532,9 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           {
             label: 'Unrealized',
             value: formatSignedMoney(unrealized),
-            tint: unrealized > 0 ? accent.success : unrealized < 0 ? accent.danger : undefined,
+            tint: unrealized > 0 ? accent.success : unrealized < 0 ? accent.dangerText : undefined,
           },
-          { label: 'Realized', value: formatMoney(realizedGains), tint: realizedGains < 0 ? accent.danger : undefined },
+          { label: 'Realized', value: formatMoney(realizedGains), tint: realizedGains < 0 ? accent.dangerText : undefined },
           { label: 'Dividends', value: formatMoney(totalDividends), sub: `${formatMoney(dividendsThisYear)} this year` },
         ]}
       />
@@ -597,7 +611,8 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           <StatStrip
             items={[
               { label: 'Open', value: openOrders.length },
-              { label: 'Filled', value: filled, tint: tintIf(filled, accent.success) },
+              // A count of fills is not a direction: neutral (S3 A5).
+              { label: 'Filled', value: filled },
               { label: 'Closed', value: closed },
             ]}
           />
@@ -698,7 +713,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
         ? [{
             label: 'Week change',
             value: `${changePct >= 0 ? '+' : ''}${(changePct * 100).toFixed(2)}%`,
-            color: changePct > 0 ? accent.success : changePct < 0 ? accent.danger : theme.textMuted,
+            color: changePct > 0 ? accent.success : changePct < 0 ? accent.dangerText : theme.textMuted,
           }]
         : []),
       { label: 'Dividend yield', value: dividendYield > 0 ? `${(dividendYield * 100).toFixed(2)}%` : 'None' },
@@ -714,7 +729,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
       {
         label: 'Unrealized P/L',
         value: `${formatSignedMoney(positionPnl)}${positionPnlPct != null ? ` · ${formatSignedPct(positionPnlPct)}` : ''}`,
-        color: positionPnl >= 0 ? accent.success : accent.danger,
+        color: positionPnl > 0 ? accent.success : positionPnl < 0 ? accent.dangerText : theme.textMuted,
       },
       ...(estQuarterly > 0 ? [{ label: 'Est. quarterly dividend', value: formatMoney(estQuarterly) }] : []),
     ];
@@ -732,27 +747,33 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom), gap: responsiveSpacing.lg }}
         >
-          <HeroCard theme={theme} darkMode={darkMode}>
-            <Text style={[styles.heroLabel, { color: theme.textMuted }]}>
-              {SECTOR_LABEL[sector]} · {momentum}
-              {weeks != null && state !== 'neutral' ? ` · ${weeks}w left` : ''}
-            </Text>
-            <Text style={[styles.detailPrice, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {formatPrice(price)}
-            </Text>
-            {/* E14 L3: no prior price means no change to show, so neither the
-                pill nor a bare "this week" caption (StockRow's VIS2-25 rule). */}
-            {changePct != null && isFinite(changePct) ? (
-              <View style={styles.heroChipGroup} testID="stock-detail-change">
-                <ChangeChip changePct={changePct} darkMode={darkMode} size="md" />
-                <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
-                  this week{prevClose != null ? ` · prev ${formatPrice(prevClose)}` : ''}
-                </Text>
-              </View>
-            ) : null}
-            <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={responsiveWidth(64)} height={scale(56)} strokeWidth={2.5} />
-            <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>Illustrative trend · not price history</Text>
-          </HeroCard>
+          {/* Number-only stage (S3 A5): the quote is the hero, the sector
+              line its kicker; the pill and the trend sit under it. No
+              Recipe B wash or disc. */}
+          <AppStage
+            testID="stock-detail-stage"
+            hue={STOCKS_HUE}
+            number={{
+              value: price,
+              format: formatPrice,
+              label: `${SECTOR_LABEL[sector]} · ${momentum}${weeks != null && state !== 'neutral' ? ` · ${weeks}w left` : ''}`,
+            }}
+          >
+            <View style={styles.stageExtras}>
+              {/* E14 L3: no prior price means no change to show, so neither the
+                  pill nor a bare "this week" caption (StockRow's VIS2-25 rule). */}
+              {changePct != null && isFinite(changePct) ? (
+                <View style={styles.heroChipGroup} testID="stock-detail-change">
+                  <ChangeChip changePct={changePct} darkMode={darkMode} size="md" />
+                  <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>
+                    this week{prevClose != null ? ` · prev ${formatPrice(prevClose)}` : ''}
+                  </Text>
+                </View>
+              ) : null}
+              <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={responsiveWidth(64)} height={scale(56)} strokeWidth={2.5} />
+              <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>Illustrative trend · not price history</Text>
+            </View>
+          </AppStage>
 
           {owned && (
             <View style={{ gap: responsiveSpacing.sm }}>
@@ -770,34 +791,26 @@ function StocksAppInner({ onBack }: StocksAppProps) {
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => toggleWatch(symbol)}
-              style={[
-                styles.watchPill,
-                {
-                  borderColor: watched ? 'rgba(245,158,11,0.55)' : theme.border,
-                  backgroundColor: watched ? 'rgba(245,158,11,0.14)' : theme.surface,
-                },
-              ]}
+              style={[styles.watchPill, { borderColor: theme.border, backgroundColor: theme.surface }]}
               accessibilityRole="button"
               accessibilityState={{ selected: watched }}
               accessibilityLabel={watched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
             >
               <Star size={scale(16)} color={watched ? accent.warning : theme.textMuted} fill={watched ? accent.warning : 'transparent'} />
-              <Text style={[styles.watchPillText, { color: watched ? accent.warning : theme.textSecondary }]}>
+              <Text style={[styles.watchPillText, { color: theme.textSecondary }]}>
                 {watched ? 'Watching' : 'Watch'}
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => setTradeTarget({ symbol, price })}
-              style={[styles.tradeCta, styles.tradeCtaFlex, getPlatformShadows(5, 0.3, 2, 8)]}
-              accessibilityRole="button"
+            {/* The one primary of the screen: the global accent fill. */}
+            <Button
+              testID="stock-detail-trade"
+              label={owned ? `Trade ${symbol} · ${shares.toFixed(2)} sh` : `Trade ${symbol}`}
               accessibilityLabel={`Trade ${symbol}`}
-            >
-              <View style={[styles.tradeCtaFill, { backgroundColor: actionColors.primary }]}>
-                <Text style={styles.tradeCtaText}>{owned ? `Trade ${symbol} · ${shares.toFixed(2)} sh` : `Trade ${symbol}`}</Text>
-              </View>
-            </TouchableOpacity>
+              onPress={() => setTradeTarget({ symbol, price })}
+              emphasis="primary"
+              style={styles.tradeCtaFlex}
+            />
           </View>
         </ScrollView>
       </View>
@@ -816,7 +829,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
             segments={TABS.map((t) => ({ key: t.id, label: t.label, icon: t.icon }))}
             value={activeTab}
             onChange={setActiveTab}
-            activeColor={accent.purple}
+            activeColor={STOCKS_HUE}
             style={styles.tabs}
           />
 
@@ -849,29 +862,6 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 }
 
 // --- Small presentational helpers -----------------------------------------
-
-/** Recipe B hero shell - purple identity wash + glow blob + dark-only hairline. */
-function HeroCard({ theme, darkMode, children }: { theme: Theme; darkMode: boolean; children: React.ReactNode }) {
-  return (
-    <View
-      style={[
-        getGlassCard(darkMode, 12),
-        {
-          backgroundColor: theme.surface,
-          borderColor: darkMode ? theme.glassBorder : theme.border,
-          borderWidth: 1,
-          borderRadius: responsiveBorderRadius['2xl'],
-        },
-      ]}
-    >
-      <View style={styles.heroInner}>
-        <View pointerEvents="none" style={styles.heroBlob} />
-        {darkMode && <View pointerEvents="none" style={styles.heroHairline} />}
-        <View style={{ gap: responsiveSpacing.sm }}>{children}</View>
-      </View>
-    </View>
-  );
-}
 
 /** One grouped card wrapping hairline-separated rows (list-group pattern). */
 function GroupCard({ theme, darkMode, children }: { theme: Theme; darkMode: boolean; children: React.ReactNode }) {
@@ -918,7 +908,7 @@ function SectorTile({
   active: boolean;
   onPress: () => void;
 }) {
-  const stateColor = data.state === 'strong' ? accent.success : data.state === 'weak' ? accent.danger : theme.textMuted;
+  const stateColor = data.state === 'strong' ? accent.success : data.state === 'weak' ? accent.dangerText : theme.textMuted;
   const glyph = data.state === 'strong' ? '↑' : data.state === 'weak' ? '↓' : '•';
   const word = data.state === 'strong' ? 'Strong' : data.state === 'weak' ? 'Weak' : 'Neutral';
   return (
@@ -933,7 +923,9 @@ function SectorTile({
       style={[
         getGlassCard(darkMode, 6),
         styles.sectorTile,
-        { backgroundColor: theme.surface, borderColor: active ? 'rgba(168,85,247,0.5)' : theme.border, borderWidth: active ? 1.5 : 1 },
+        // Selected = a neutral raised tile with a stronger neutral border; no
+        // purple (S3 A5: Stocks is monochrome).
+        { backgroundColor: active ? theme.surfaceElevated : theme.surface, borderColor: active ? theme.textSecondary : theme.border, borderWidth: active ? 1.5 : 1 },
       ]}
     >
       <View style={styles.sectorTileHead}>
@@ -956,7 +948,6 @@ function SectorTile({
 function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: OrderRecord; isLast: boolean; onCancel?: () => void }) {
   const o = order;
   const sideColor = o.side === 'buy' ? accent.success : accent.danger;
-  const statusColor = o.status === 'filled' ? accent.success : o.status === 'open' ? accent.purple : theme.textMuted;
   return (
     // Hard Rule #7: this row carried the buy/sell side as a scale(3) bar down
     // its left edge - a side accent bar, banned by name even though it is a
@@ -981,8 +972,8 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
               <Text style={[styles.typeChipText, { color: theme.textSecondary }]}>{o.type}</Text>
             </View>
             {!onCancel && (
-              <View style={[styles.statusChip, { backgroundColor: `${statusColor}22` }]}>
-                <Text style={[styles.statusChipText, { color: statusColor }]}>{o.status}</Text>
+              <View style={[styles.statusChip, { backgroundColor: theme.surfaceElevated }]}>
+                <Text style={[styles.statusChipText, { color: theme.textSecondary }]}>{o.status}</Text>
               </View>
             )}
           </View>
@@ -996,13 +987,13 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
         {onCancel && (
           <TouchableOpacity
             onPress={onCancel}
-            style={[styles.cancelBtn, { borderColor: `${accent.danger}59` }]}
+            style={[styles.cancelBtn, { borderColor: theme.border }]}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`Cancel ${o.side} order for ${o.symbol}`}
           >
-            <X size={scale(13)} color={accent.danger} />
-            <Text style={[styles.cancelBtnText, { color: accent.danger }]}>Cancel</Text>
+            <X size={scale(13)} color={accent.dangerText} />
+            <Text style={[styles.cancelBtnText, { color: accent.dangerText }]}>Cancel</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -1035,12 +1026,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.sm,
     minHeight: Math.max(44, touchTargets.minimum),
     borderRadius: responsiveBorderRadius.full,
-    backgroundColor: 'rgba(168,85,247,0.14)',
   },
   clearChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
-  sortRow: { flexDirection: 'row', gap: responsiveSpacing.xs },
-  sortChip: { flex: 1, minHeight: Math.max(44, touchTargets.minimum), alignItems: 'center', justifyContent: 'center', borderRadius: responsiveBorderRadius.lg },
-  sortChipText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
+  caption: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
 
   // Sector board
   sectorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.sm },
@@ -1050,26 +1038,8 @@ const styles = StyleSheet.create({
   sectorTileState: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   sectorTileMeta: { fontSize: responsiveFontSize.xs },
 
-  // Hero (Recipe B)
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-  },
-  heroBlob: {
-    position: 'absolute',
-    top: -scale(48),
-    right: -scale(36),
-    width: scale(150),
-    height: scale(150),
-    borderRadius: scale(75),
-    backgroundColor: 'rgba(168,85,247,0.10)',
-  },
-  heroHairline: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
-  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  heroLabel: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
-  heroValue: { fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
-  detailPrice: { fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
+  // Stage extras (under the AppStage number)
+  stageExtras: { gap: responsiveSpacing.sm, paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
   heroChips: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: responsiveSpacing.xs },
   heroChipGroup: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs, flexShrink: 1 },
   heroChipLabel: { fontSize: responsiveFontSize.xs, flexShrink: 1 },
@@ -1130,7 +1100,6 @@ const styles = StyleSheet.create({
 
   // Trade CTA (detail) + watch pill row
   ctaRow: { flexDirection: 'row', alignItems: 'stretch', gap: responsiveSpacing.sm },
-  tradeCta: { borderRadius: responsiveBorderRadius.full },
   tradeCtaFlex: { flex: 1 },
   watchPill: {
     flexDirection: 'row',
@@ -1143,12 +1112,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   watchPillText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  tradeCtaFill: {
-    borderRadius: responsiveBorderRadius.full,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: responsiveSpacing.md,
-    paddingHorizontal: responsiveSpacing.lg,
-  },
-  tradeCtaText: { color: uiPalette.white, fontSize: responsiveFontSize.md, fontWeight: '600' },});
+});

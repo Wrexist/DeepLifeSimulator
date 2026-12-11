@@ -140,7 +140,12 @@ export default function AppStage({
           style={{
             position: 'absolute',
             left: (width - poolSize) / 2,
-            top: height * glowTokens.ambientQuiet(hue).centerY - poolSize / 2,
+            top: (height - poolSize) / 2,
+            // A number-only stage is far shorter than the pool is wide, so a
+            // round pool was cut by the box into a lit band with hard top and
+            // bottom edges (Stage 7 screenshots). Squash it into an ellipse
+            // that fades out inside the box instead.
+            transform: [{ scaleY: Math.min(1, height / poolSize) }],
           }}
         />
       </View>

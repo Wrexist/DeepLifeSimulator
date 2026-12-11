@@ -1,18 +1,28 @@
-import { uiPalette , getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/theme';
 /**
  * BitcoinMiningApp - desktop crypto trading + mining dashboard.
  *
- * Mining-dashboard DNA (Slate Glass tokens intact):
- *   - Trade: market regime banner + per-coin sparkline rows + a coin DETAIL page
- *     (big SVG price-history line, spread, cost basis) that opens the place-order
- *     modal (market / limit / stop), open-order book, fill history.
- *   - Mine: a rig console hero with a HASHRATE gauge ring (react-native-svg
- *     ProgressRing, fill = fleet health), a mining-target picker, and rig
- *     HARDWARE cards with status-LED dots + durability bars that open a rig
- *     DETAIL page (per-model hashrate/repair-cost/durability + buy).
- *   - Portfolio: a WALLET hero (portfolio value + BTC balance + BTC price
- *     sparkline), tainted-BTC + halving notices, realized/basis stat grid,
- *     holdings rows (→ coin detail), DCA schedules.
+ * Coinbase DNA (immersive Stage 7, S3 §B2):
+ *   - Trade: one muted regime line under the market header + Coinbase coin
+ *     rows (32 pt baked coin glyph, name, price, sparkline, signed pill) on a
+ *     grouped card, then a coin DETAIL page (`AppStage` with the coin over the
+ *     gold pool, price as the caption, price-history line, spread, cost basis)
+ *     whose one primary opens the place-order modal (market / limit / stop),
+ *     open-order book, fill history.
+ *   - Mine: the rig stage (`AppStage`, the baked server rack whose LED strip is
+ *     lit while rigs run; caption = weekly mining output), a mining-target
+ *     picker, and rig cards with durability bars that open a rig DETAIL page
+ *     (the rack again, per-model hashrate/repair-cost/durability + buy). A rig
+ *     bought for at least `MONEY_OUT_LARGE_SHARE` of cash opens the
+ *     `AcquireSheet` with the rack's LEDs lighting.
+ *   - Portfolio: a number-only `AppStage` (portfolio value + unrealized delta),
+ *     tainted-BTC + halving notices, realized/basis stat grid, holdings rows
+ *     (→ coin detail), DCA schedules.
+ *
+ * Colour: Crypto is a SYSTEM app, so its gold identity hue
+ * (`appStageHue('bitcoin')`) lives only in the stage pools and the active
+ * segment icon. Actions use the one global accent; semantic colour only means
+ * good / bad / warning.
  *
  * Price evolution + order matching + DCA execution happen in lib/crypto/weeklyTick.ts
  * (called from GameActionsContext.nextWeek). This file is just the view layer
@@ -25,19 +35,14 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, LayoutChangeEvent
 import Svg, { Polyline, Path } from 'react-native-svg';
 import {
   TrendingUp,
-  TrendingDown,
   Hammer,
   Briefcase,
   Plus,
-  Minus,
-  Cpu,
-  Bitcoin,
   Zap,
   Activity,
   AlertTriangle,
   Wrench,
   ChevronRight,
-  Wallet,
   Rocket,
   Coins,
   Gauge,
@@ -48,7 +53,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { Crypto, CryptoOrderSide, CryptoOrderType } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, getAppScreenBottomPadding, touchTargets } from '@/utils/scaling';
 
-import { getGlassCard, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import Chip from '@/components/ui/Chip';
 import KeyValueRow from '@/components/ui/KeyValueRow';
@@ -56,7 +61,14 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import SectionTitle from '@/components/ui/SectionTitle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
-import ProgressRing from '@/components/ui/ProgressRing';
+import Button from '@/components/ui/Button';
+import DepthCard from '@/components/ui/DepthCard';
+import AppStage from '@/components/stage/AppStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { appStageHue } from '@/lib/config/appIdentity';
+import { MONEY_OUT_LARGE_SHARE } from '@/lib/config/motion';
+import { useToast } from '@/contexts/ToastContext';
 import { initialGameState } from '@/contexts/game/initialState';
 import { MINER_PRICES } from '@/lib/economy/constants';
 import { MINER_REPAIR_COSTS } from '@/contexts/game/actions/weekly/applyMiningWarehouse';
@@ -82,7 +94,7 @@ import { getInflatedPrice } from '@/lib/economy/inflation';
 import { sellMiner, sellAllMiners, resolveBuyMiner } from '@/contexts/game/company';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
-import CoinRow from '@/components/crypto/CoinRow';
+import CoinRow, { historyDirection } from '@/components/crypto/CoinRow';
 import RegimeBanner from '@/components/crypto/RegimeBanner';
 import OrderRow from '@/components/crypto/OrderRow';
 import DCARuleRow from '@/components/crypto/DCARuleRow';
@@ -104,14 +116,31 @@ import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 
 /**
- * The app's ONE identity tint, from the shared palette.
+ * Crypto's identity hue (APP_IDENTITY gold). A SYSTEM app's hue goes in two
+ * places only: the stage pools and the active segment icon (S3 §1.1).
  *
- * This used to be a private seven-value object of hand-typed rgba literals -
- * one accent expressed at seven opacities that nothing else in the app could
- * match. `withAlpha(AMBER, x)` says the same thing once, against the same hex
- * every other converted app tints from.
+ * It replaces `accent.amber`, which used to tint chips, buttons, icons and a
+ * card wash as "the app's colour": an orange borrowed from the warning family.
  */
-const AMBER = accent.amber;
+const HUE = appStageHue('bitcoin');
+/** Warning means warning: the tainted-BTC notice and an under-funded auto-repair. */
+const WARNING = accent.warning;
+/** Selection on the picker chips is the one global accent, not the app's hue. */
+const SELECT_TINT = accent.brandText;
+/** Rig LEDs keep their own light colour; the gold belongs to the pool. */
+const LED_LIGHT = accent.brand;
+
+/** The rig stage's LED strip: lit while at least one rig runs. */
+export function rigLedMasks(running: boolean) {
+  return [{ part: 'led', source: studioNightArt.serverRack.masks.led, active: running, hue: LED_LIGHT }] as const;
+}
+
+/** S3 §1.3: a buy worth this share of cash or more gets the AcquireSheet. */
+export function rigBuyGetsSheet(price: number, cashBefore: number): boolean {
+  if (!isFinite(price) || price <= 0) return false;
+  if (!isFinite(cashBefore) || cashBefore <= 0) return true;
+  return price >= cashBefore * MONEY_OUT_LARGE_SHARE;
+}
 
 interface BitcoinMiningAppProps {
   onBack: () => void;
@@ -175,12 +204,20 @@ function formatHashrate(th: number): string {
   return `${Math.round(th)} TH/s`;
 }
 
-// Durability -> rig status band (drives the LED colour + label). The red band
-// starts where output starts to fall (`MINER_FULL_YIELD_DURABILITY`).
-function healthBand(h: number): { color: string; label: string } {
-  if (h >= 70) return { color: accent.success, label: 'Online' };
-  if (h >= MINER_FULL_YIELD_DURABILITY) return { color: accent.warning, label: 'Degrading' };
-  return { color: accent.danger, label: 'Needs repair' };
+// Durability -> rig status band (bar colour, text colour, label). The red band
+// starts where output starts to fall (`MINER_FULL_YIELD_DURABILITY`). `color`
+// is for graphics (the durability bar); `text` is AA on a card, so the red
+// band's words use `dangerText`, never `accent.danger`.
+function healthBand(h: number): { color: string; text: string; label: string } {
+  if (h >= 70) return { color: accent.success, text: accent.success, label: 'Online' };
+  if (h >= MINER_FULL_YIELD_DURABILITY) return { color: accent.warning, text: accent.warning, label: 'Degrading' };
+  return { color: accent.danger, text: accent.dangerText, label: 'Needs repair' };
+}
+
+/** A signed number's colour: green up, `dangerText` down (AA on a card), muted at 0. */
+function signedTint(n: number): string | undefined {
+  if (!isFinite(n) || n === 0) return undefined;
+  return n > 0 ? accent.success : accent.dangerText;
 }
 
 function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
@@ -198,18 +235,21 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     Object.values(gameState.warehouse?.miners ?? {}).some((n) => (n || 0) > 0) ? 'mine' : 'trade'
   );
   const [subView, setSubView] = useState<SubView>(null);
-  const [selectedCoinId, setSelectedCoinId] = useState<string>('btc');
   const [orderCoin, setOrderCoin] = useState<Crypto | null>(null);
   const [showDCA, setShowDCA] = useState(false);
   // Upgrades tab local selection state (which rig tier to upgrade; staking picker).
   const [upgradeTierId, setUpgradeTierId] = useState<string>('basic');
   const [stakeCoinId, setStakeCoinId] = useState<string>('btc');
   const [stakeLockWeeks, setStakeLockWeeks] = useState<number>(1);
+  // The rig AcquireSheet (S3 §1.3). The last rig stays in state after Done so
+  // the sheet paints it through its exit (the market.tsx new-home pattern).
+  const [acquiredRig, setAcquiredRig] = useState<{ label: string; before: number; after: number; owned: number; weekly: number } | null>(null);
+  const [acquiredRigOpen, setAcquiredRigOpen] = useState(false);
+  const { showSuccess } = useToast();
 
   const cash = gameState.stats?.money ?? 0;
   // Old/migrated saves can lack the cryptos array - guard every read.
   const cryptos = gameState.cryptos ?? [];
-  const selectedCoinMarket = market.coinMarkets[selectedCoinId];
   // Inflation index - the enhanced-mining actions charge getInflatedPrice(cost),
   // so the Upgrades tab reads the same index to show/gate against the real price.
   const priceIndex =
@@ -355,7 +395,6 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
   };
 
   const openCoin = (coinId: string) => {
-    setSelectedCoinId(coinId);
     setSubView({ kind: 'coin', coinId });
   };
 
@@ -385,7 +424,8 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     }
     queueSave();
     setOrderCoin(null);
-    gameAlert(input.type === 'market' ? 'Order filled' : 'Order placed', outcome.message);
+    // A fill is a small confirmation, not a decision: a toast, not a modal.
+    showSuccess(`${input.type === 'market' ? 'Order filled' : 'Order placed'}. ${outcome.message}`);
   };
 
   const handleBuyMiner = (tierId: string) => {
@@ -415,8 +455,26 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     // the first rig, and joins the tier's durability as a count-weighted
     // average (APP2-4).
     const label = MINER_TIERS.find((t) => t.id === tierId)?.label ?? 'rig';
+    // Presentation only: the same pure resolver, run on this render's state,
+    // says whether the buy goes through and what cash it leaves. It decides
+    // nothing - the updater below re-checks against `prev` as before - it only
+    // picks the moment shown afterwards (AcquireSheet for a big buy, S3 §1.3).
+    // Known limit (review N1): the preview reads render-time state, so a
+    // same-batch double tap previews twice from the same state. The updater
+    // still buys once; the sheet only shows the same (true) single purchase.
+    const preview = resolveBuyMiner(gameState, tierId, label, price);
     setGameState((prev) => resolveBuyMiner(prev, tierId, label, price).state);
     queueSave();
+    if (preview.success && rigBuyGetsSheet(price, cash)) {
+      setAcquiredRig({
+        label,
+        before: cash,
+        after: preview.state.stats.money,
+        owned: preview.state.warehouse?.miners?.[tierId] ?? 0,
+        weekly: perUnitYield(tierId),
+      });
+      setAcquiredRigOpen(true);
+    }
   };
 
   // PLAYER REPORT (BBQ, 2026-08-21): "Crypto: unable to remove/sell purchased
@@ -630,33 +688,39 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     queueSave();
   };
 
+  // One grouped card of Coinbase rows (normal card surface, hairline dividers).
+  const renderCoinList = (coins: Crypto[], testID: string) => (
+    <DepthCard level="e1" padding="none" testID={testID}>
+      {coins.map((coin, i) => (
+        <CoinRow
+          key={coin.id}
+          coin={coin}
+          market={market.coinMarkets[coin.id]}
+          darkMode={darkMode}
+          showHoldings
+          divider={i < coins.length - 1}
+          onPress={() => openCoin(coin.id)}
+        />
+      ))}
+    </DepthCard>
+  );
+
   // --- Render: TRADE -------------------------------------------------------
   const renderTrade = () => {
     const heldCount = cryptos.filter((c) => c.owned > 0).length;
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* Trade's mandated color moment is the EconomyEventBanner + RegimeBanner,
-            so this tab intentionally carries NO Recipe B hero (one focal accent). */}
+        {/* Trade is a list, not a stage: Coinbase opens on its rows. */}
         <EconomyEventBanner context="crypto" />
-        {selectedCoinMarket && (
-          <RegimeBanner regime={selectedCoinMarket.regime} darkMode={darkMode} />
-        )}
 
         <View style={{ gap: responsiveSpacing.sm }}>
           <SectionTitle
             title="Markets"
             right={<Text style={[styles.subText, { color: theme.textMuted }]}>{cryptos.length} coins · {heldCount} held</Text>}
           />
-          {cryptos.map((coin) => (
-            <CoinRow
-              key={coin.id}
-              coin={coin}
-              market={market.coinMarkets[coin.id]}
-              darkMode={darkMode}
-              showHoldings
-              onPress={() => openCoin(coin.id)}
-            />
-          ))}
+          {/* Regimes are per coin: each row names its own (CoinRow), and the
+              coin page carries the full line. No single "Market:" line here. */}
+          {renderCoinList(cryptos, 'crypto-markets')}
         </View>
 
         <View style={{ gap: responsiveSpacing.sm }}>
@@ -700,65 +764,42 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
   // --- Render: MINE --------------------------------------------------------
   const renderMine = () => (
     <View style={{ gap: responsiveSpacing.lg }}>
-      {/* Recipe B hero - the RIG CONSOLE: a hashrate gauge ring (fill = fleet
-          health) beside the weekly-yield readout (ONE focal amber surface). */}
-      <HeroCard darkMode={darkMode} theme={theme}>
-        <View style={styles.heroContent}>
-          <ProgressRing
-            value={fleetHealth}
-            size={94}
-            strokeWidth={8}
-            accentColor={AMBER}
-            trackColor={darkMode ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.20)'}
-            surfaceColor={theme.surface}
-            borderColor={theme.border}
-            inkColor={theme.text}
-            showPill={false}
-            ambient={false}
-            label={`Fleet health ${Math.round(fleetHealth)} percent, hashrate ${formatHashrate(totalHashrate)}`}
-          >
-            <View style={styles.ringCenter}>
-              <Zap size={scale(15)} color={AMBER} />
-              <Text
-                style={[styles.ringHash, { color: theme.text }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.6}
-              >
-                {formatHashrate(totalHashrate)}
-              </Text>
-              <Text style={[styles.ringUnit, { color: theme.textMuted }]}>HASHRATE</Text>
-            </View>
-          </ProgressRing>
-
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>MINING YIELD</Text>
-            <Text style={[styles.heroValue, { color: theme.text }]}>
-              {formatMoneyCompact(mineEstimate.usdPerWeek)}
-              <Text style={[styles.heroValueUnit, { color: theme.textMuted }]}>/wk</Text>
-            </Text>
-            <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-              {totalMiners} rig{totalMiners === 1 ? '' : 's'} online · mining {mineTargetId.toUpperCase()}
-              {vsBtcPct != null ? ` · ${vsBtcPct}% of BTC` : ''}
-            </Text>
-            <View style={styles.pillRow}>
-              <Chip
-                label={`Difficulty ${difficultyMultiplier.toFixed(1)}×`}
-                icon={<Activity size={scale(11)} color={theme.textMuted} />}
-              />
-              <Chip
-                label={`Power ${formatMoneyCompact(mineEstimate.electricityUsd)}/wk`}
-                icon={<Zap size={scale(11)} color={theme.textMuted} />}
-              />
-              {miningKeptPct < 100 && <Chip label={`Wealth cap: ${miningKeptPct}% kept`} />}
-              <Chip
-                label={totalMiners > 0 ? `${fleetBand.label} ${Math.round(fleetHealth)}%` : 'No rigs'}
-                tint={totalMiners > 0 ? fleetBand.color : undefined}
-              />
-            </View>
-          </View>
+      {/* The rig stage: the baked server rack, its LED strip lit while rigs
+          run (in its own light colour; the gold is the pool). The caption is
+          the fleet's weekly output, above the art, never over it. */}
+      <AppStage
+        source={studioNightArt.serverRack.base}
+        masks={rigLedMasks(totalMiners > 0)}
+        hue={HUE}
+        number={{
+          value: mineEstimate.usdPerWeek,
+          format: (n) => `${formatMoneyCompact(n)}/wk`,
+          label: 'MINING YIELD',
+        }}
+        accessibilityLabel={totalMiners > 0 ? `Server rack, ${totalMiners} rig${totalMiners === 1 ? '' : 's'} running` : 'Server rack, no rigs running'}
+        testID="crypto-rig-stage"
+      />
+      <View style={{ gap: responsiveSpacing.xs }}>
+        <Text style={[styles.mineCaption, { color: theme.textMuted }]}>
+          {totalMiners} rig{totalMiners === 1 ? '' : 's'} online · {formatHashrate(totalHashrate)} · mining {mineTargetId.toUpperCase()}
+          {vsBtcPct != null ? ` · ${vsBtcPct}% of BTC` : ''}
+        </Text>
+        <View style={styles.pillRow}>
+          <Chip
+            label={`Difficulty ${difficultyMultiplier.toFixed(1)}×`}
+            icon={<Activity size={scale(11)} color={theme.textMuted} />}
+          />
+          <Chip
+            label={`Power ${formatMoneyCompact(mineEstimate.electricityUsd)}/wk`}
+            icon={<Zap size={scale(11)} color={theme.textMuted} />}
+          />
+          {miningKeptPct < 100 && <Chip label={`Wealth cap: ${miningKeptPct}% kept`} />}
+          <Chip
+            label={totalMiners > 0 ? `${fleetBand.label} ${Math.round(fleetHealth)}%` : 'No rigs'}
+            tint={totalMiners > 0 ? fleetBand.text : undefined}
+          />
         </View>
-      </HeroCard>
+      </View>
 
       {/* Mining target picker - keeps the existing selectedCrypto radio, now with
           a live readout of the coin miners are minting. */}
@@ -773,7 +814,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
             <Chip
               key={c.id}
               label={c.symbol}
-              tint={AMBER}
+              tint={SELECT_TINT}
               size="md"
               selected={mineTargetId === c.id}
               onPress={() => handleSelectMineTarget(c.id)}
@@ -792,8 +833,8 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           right={
             <Chip
               label={autoRepairEnabled ? 'On' : 'Off'}
-              icon={<Wrench size={scale(12)} color={autoRepairEnabled ? AMBER : theme.textMuted} />}
-              tint={AMBER}
+              icon={<Wrench size={scale(12)} color={autoRepairEnabled ? SELECT_TINT : theme.textMuted} />}
+              tint={SELECT_TINT}
               selected={autoRepairEnabled}
               size="md"
               onPress={handleToggleAutoRepair}
@@ -823,7 +864,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           So state, every week, exactly what will happen next tick.
         */}
         {autoRepairEnabled && (
-          <Text style={[styles.mineCaption, { color: autoRepairStatus.ok ? theme.textMuted : AMBER }]}>
+          <Text style={[styles.mineCaption, { color: autoRepairStatus.ok ? theme.textMuted : WARNING }]}>
             {autoRepairStatus.message}
           </Text>
         )}
@@ -833,7 +874,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               <Chip
                 key={c.id}
                 label={c.symbol}
-                tint={AMBER}
+                tint={SELECT_TINT}
                 size="md"
                 selected={autoRepairCryptoId === c.id}
                 onPress={() => handleSelectAutoRepairCrypto(c.id)}
@@ -859,7 +900,6 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           const tierMarginal = marginalYield(tier.id);
           const dur = owned > 0 ? (minerDurability[tier.id] ?? 100) : 0;
           const band = healthBand(dur);
-          const ledColor = owned > 0 ? band.color : theme.textMuted;
           return (
             <TouchableOpacity
               key={tier.id}
@@ -881,13 +921,13 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   {/* The two spec pills (hashrate, per-unit yield) moved to the
                       rig detail page this row already opens - the list row is
                       the fleet's status, not its datasheet. */}
-                  <Text style={[styles.rigStatus, { color: ledColor }]}>
+                  <Text style={[styles.rigStatus, { color: owned > 0 ? band.text : theme.textMuted }]}>
                     {owned > 0
                       ? `${band.label} · ${Math.round(dur)}% health · ${formatMoneyCompact(tierMarginal)}/wk each`
                       : `Not deployed · ${formatHashrate(tier.hashrate)}`}
                   </Text>
                 </View>
-                <Chip label={`×${owned}`} tint={AMBER} selected={owned > 0} accessibilityLabel={`${owned} owned`} />
+                <Chip label={`×${owned}`} tint={SELECT_TINT} selected={owned > 0} accessibilityLabel={`${owned} owned`} />
                 <ChevronRight size={scale(16)} color={theme.textMuted} />
               </View>
 
@@ -981,7 +1021,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Chip
                     key={t.id}
                     label={t.label}
-                    tint={AMBER}
+                    tint={SELECT_TINT}
                     size="md"
                     selected={effectiveTierId === t.id}
                     onPress={() => setUpgradeTierId(t.id)}
@@ -1001,18 +1041,18 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                         <Text style={[styles.minerName, { color: theme.text }]}>{def.name}</Text>
                         <Text style={[styles.rigStatus, { color: theme.textMuted }]}>{def.description}</Text>
                       </View>
-                      <Chip label={`Lv ${level}/${def.maxLevel}`} tint={AMBER} selected={level > 0} />
+                      <Chip label={`Lv ${level}/${def.maxLevel}`} tint={SELECT_TINT} selected={level > 0} />
                     </View>
                     <TouchableOpacity
                       disabled={disabled}
                       onPress={() => handleBuyMinerUpgrade(def.id, effectiveTierId)}
-                      style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : withAlpha(AMBER, 0.16) }]}
+                      style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
                       accessibilityRole="button"
                       accessibilityLabel={maxed ? `${def.name} at maximum level` : `Buy ${def.name} for ${formatMoneyCompact(cost)}`}
                       accessibilityState={{ disabled }}
                     >
-                      <Plus size={scale(13)} color={disabled ? theme.textMuted : AMBER} />
-                      <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : AMBER }]}>
+                      <Plus size={scale(13)} color={disabled ? theme.textMuted : accent.brandText} />
+                      <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                         {maxed ? 'Maxed out' : cash < cost ? `Need ${formatMoneyCompact(cost)}` : `Upgrade · ${formatMoneyCompact(cost)}`}
                       </Text>
                     </TouchableOpacity>
@@ -1031,7 +1071,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               activePoolId ? (
                 <Chip
                   label="Leave pool"
-                  tint={AMBER}
+                  tint={SELECT_TINT}
                   size="md"
                   onPress={handleLeavePool}
                   accessibilityLabel="Leave the active mining pool"
@@ -1064,12 +1104,12 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 <TouchableOpacity
                   disabled={disabled}
                   onPress={() => handleJoinPool(pool.id)}
-                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : withAlpha(AMBER, 0.16) }]}
+                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
                   accessibilityRole="button"
                   accessibilityLabel={isActive ? `${pool.name} is your active pool` : `Join ${pool.name}`}
                   accessibilityState={{ disabled }}
                 >
-                  <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : AMBER }]}>
+                  <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                     {isActive ? 'Active pool' : matches ? 'Join pool' : `Mine ${pool.cryptoId.toUpperCase()} to join`}
                   </Text>
                 </TouchableOpacity>
@@ -1086,8 +1126,8 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               stakingPositions.length > 0 ? (
                 <Chip
                   label="Claim rewards"
-                  icon={<Coins size={scale(12)} color={AMBER} />}
-                  tint={AMBER}
+                  icon={<Coins size={scale(12)} color={SELECT_TINT} />}
+                  tint={SELECT_TINT}
                   size="md"
                   onPress={handleClaimStaking}
                   accessibilityLabel="Claim matured staking rewards"
@@ -1120,7 +1160,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Chip
                     key={c.id}
                     label={c.symbol}
-                    tint={AMBER}
+                    tint={SELECT_TINT}
                     size="md"
                     selected={effectiveStakeCoinId === c.id}
                     onPress={() => setStakeCoinId(c.id)}
@@ -1134,7 +1174,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Chip
                     key={wk}
                     label={`${wk}w · ${(STAKING_RATES[wk] * 100).toFixed(2)}%`}
-                    tint={AMBER}
+                    tint={SELECT_TINT}
                     size="md"
                     selected={stakeLockWeeks === wk}
                     onPress={() => setStakeLockWeeks(wk)}
@@ -1151,12 +1191,12 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                     key={f}
                     disabled={stakeOwned <= 0}
                     onPress={() => handleStake(f, effectiveStakeCoinId)}
-                    style={[styles.buyBtn, { flex: 1, backgroundColor: stakeOwned <= 0 ? theme.surfaceElevated : withAlpha(AMBER, 0.16) }]}
+                    style={[styles.buyBtn, { flex: 1, backgroundColor: stakeOwned <= 0 ? theme.surfaceElevated : accent.tint }]}
                     accessibilityRole="button"
                     accessibilityLabel={`Stake ${f === 1 ? 'the maximum' : `${f * 100} percent`} of ${stakeCoin?.symbol ?? 'holdings'}`}
                     accessibilityState={{ disabled: stakeOwned <= 0 }}
                   >
-                    <Text style={[styles.buyBtnText, { color: stakeOwned <= 0 ? theme.textMuted : AMBER }]}>{f === 1 ? 'Max' : `${f * 100}%`}</Text>
+                    <Text style={[styles.buyBtnText, { color: stakeOwned <= 0 ? theme.textMuted : accent.brandText }]}>{f === 1 ? 'Max' : `${f * 100}%`}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -1176,22 +1216,22 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
             return (
               <View key={et} style={[getGlassCard(darkMode, 6), styles.rigCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <View style={styles.rigHeader}>
-                  <Zap size={scale(15)} color={installed ? accent.success : AMBER} />
+                  <Zap size={scale(15)} color={installed ? accent.success : theme.textMuted} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.minerName, { color: theme.text }]}>{energy.name}</Text>
                     <Text style={[styles.rigStatus, { color: theme.textMuted }]}>−{Math.round(energy.efficiency * 100)}% power cost</Text>
                   </View>
-                  {installed ? <Chip label="Installed" tint={AMBER} selected /> : null}
+                  {installed ? <Chip label="Installed" tint={SELECT_TINT} selected /> : null}
                 </View>
                 <TouchableOpacity
                   disabled={disabled}
                   onPress={() => handleUpgradeEnergy(et)}
-                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : withAlpha(AMBER, 0.16) }]}
+                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
                   accessibilityRole="button"
                   accessibilityLabel={installed ? `${energy.name} already installed` : `Install ${energy.name} for ${formatMoneyCompact(cost)}`}
                   accessibilityState={{ disabled }}
                 >
-                  <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : AMBER }]}>
+                  <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                     {installed ? 'Installed' : cash < cost ? `Need ${formatMoneyCompact(cost)}` : `Install · ${formatMoneyCompact(cost)}`}
                   </Text>
                 </TouchableOpacity>
@@ -1206,23 +1246,23 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           <Text style={[styles.mineCaption, { color: theme.textMuted }]}>Each level adds +2% mining yield across the whole fleet.</Text>
           <View style={[getGlassCard(darkMode, 6), styles.rigCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.rigHeader}>
-              <Gauge size={scale(15)} color={AMBER} />
+              <Gauge size={scale(15)} color={theme.textMuted} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.minerName, { color: theme.text }]}>Automation</Text>
                 <Text style={[styles.rigStatus, { color: theme.textMuted }]}>+{automationLevel * 2}% fleet yield</Text>
               </View>
-              <Chip label={`${automationLevel}/5`} tint={AMBER} selected />
+              <Chip label={`${automationLevel}/5`} tint={SELECT_TINT} selected />
             </View>
             <TouchableOpacity
               disabled={automationDisabled}
               onPress={handleUpgradeAutomation}
-              style={[styles.buyBtn, { backgroundColor: automationDisabled ? theme.surfaceElevated : withAlpha(AMBER, 0.16) }]}
+              style={[styles.buyBtn, { backgroundColor: automationDisabled ? theme.surfaceElevated : accent.tint }]}
               accessibilityRole="button"
               accessibilityLabel={automationMaxed ? 'Automation at maximum level' : `Upgrade automation for ${formatMoneyCompact(automationCost)}`}
               accessibilityState={{ disabled: automationDisabled }}
             >
-              <Plus size={scale(13)} color={automationDisabled ? theme.textMuted : AMBER} />
-              <Text style={[styles.buyBtnText, { color: automationDisabled ? theme.textMuted : AMBER }]}>
+              <Plus size={scale(13)} color={automationDisabled ? theme.textMuted : accent.brandText} />
+              <Text style={[styles.buyBtnText, { color: automationDisabled ? theme.textMuted : accent.brandText }]}>
                 {automationMaxed ? 'Maxed out' : cash < automationCost ? `Need ${formatMoneyCompact(automationCost)}` : `Upgrade · ${formatMoneyCompact(automationCost)}`}
               </Text>
             </TouchableOpacity>
@@ -1251,65 +1291,23 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
 
     // Dirty-BTC indicator: dirty BTC sits in the dark-web wallet; exchanges refuse it.
     const dirtyBtc = gameState.darkWeb?.dirtyBtc ?? 0;
-    const btcCoin = cryptos.find((c) => c.id === 'btc');
-    const btcMarket = market.coinMarkets['btc'];
-    const btcOwned = btcCoin?.owned ?? 0;
-    const btcPrice = btcCoin?.price ?? 0;
-    const btcChange = btcCoin?.changePercent ?? 0;
+    const btcPrice = cryptos.find((c) => c.id === 'btc')?.price ?? 0;
     const dirtyBtcUSD = dirtyBtc * btcPrice;
-    const btcUp = btcChange >= 0;
 
     return (
     <View style={{ gap: responsiveSpacing.lg }}>
-      {/* Recipe B hero - WALLET: portfolio value headline + BTC balance + a
-          BTC price sparkline (ONE focal amber surface). */}
-      <HeroCard darkMode={darkMode} theme={theme}>
-        <View style={styles.heroContent}>
-          <View
-            style={[
-              getGlassIconContainer(darkMode, 44),
-              { backgroundColor: withAlpha(AMBER, 0.15), borderWidth: 1, borderColor: withAlpha(AMBER, 0.3) },
-            ]}
-          >
-            <Wallet size={scale(22)} color={AMBER} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>PORTFOLIO VALUE</Text>
-            <Text style={[styles.heroValue, { color: theme.text }]}>{formatMoneyCompact(portfolioTotalValue)}</Text>
-            <Text style={[styles.heroSub, { color: portfolioUnrealizedPL >= 0 ? accent.success : accent.danger }]}>
-              {portfolioUnrealizedPL >= 0 ? '+' : ''}
-              {formatMoneyCompact(portfolioUnrealizedPL)} unrealized
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.walletDivider, { backgroundColor: theme.border }]} />
-
-        <View style={styles.btcRow}>
-          <Bitcoin size={scale(15)} color={AMBER} />
-          <Text style={[styles.btcLabel, { color: theme.text }]}>
-            {formatCoin(btcOwned)} <Text style={{ color: theme.textMuted }}>BTC</Text>
-          </Text>
-          <Text style={[styles.btcValue, { color: theme.textMuted }]}>· {formatMoneyCompact(btcOwned * btcPrice)}</Text>
-          <View style={{ flex: 1 }} />
-          <Text style={[styles.btcPrice, { color: theme.text }]}>{formatPrice(btcPrice)}</Text>
-          <Chip
-            label={`${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%`}
-            tone={btcChange >= 0 ? 'success' : 'danger'}
-            icon={
-              btcChange >= 0
-                ? <TrendingUp size={scale(11)} color={accent.success} />
-                : <TrendingDown size={scale(11)} color={accent.danger} />
-            }
-          />
-        </View>
-        <Sparkline
-          history={btcMarket?.priceHistory ?? []}
-          height={scale(40)}
-          color={btcUp ? accent.success : accent.danger}
-          fillColor={btcUp ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}
-        />
-      </HeroCard>
+      {/* Wallet: the portfolio value as the number, no object (S3 §B2). The
+          BTC balance it used to repeat is the BTC row under Holdings. */}
+      <AppStage
+        hue={HUE}
+        number={{
+          value: portfolioTotalValue,
+          format: formatMoneyCompact,
+          label: 'PORTFOLIO VALUE',
+          delta: { value: portfolioUnrealizedPL, caption: 'unrealized' },
+        }}
+        testID="crypto-portfolio-stage"
+      />
 
       {dirtyBtc > 0 && (
         // Hard Rule #7: the caution accent was a scale(4) amber bar down the
@@ -1317,11 +1315,11 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
         // argued it was fine because it was thin - the rule bans the shape, not
         // the thickness. Amber moves onto the full border, and the warning
         // headline inside is already amber.
-        <View style={[getGlassCard(darkMode, 6), styles.noticeCard, { backgroundColor: theme.surface, borderColor: AMBER }]}>
+        <View style={[getGlassCard(darkMode, 6), styles.noticeCard, { backgroundColor: theme.surface, borderColor: WARNING }]}>
           <View style={styles.noticeBody}>
             <View style={styles.noticeTitleRow}>
-              <AlertTriangle size={scale(14)} color={AMBER} />
-              <Text style={[styles.dirtyTitle, { color: AMBER }]}>
+              <AlertTriangle size={scale(14)} color={WARNING} />
+              <Text style={[styles.dirtyTitle, { color: WARNING }]}>
                 {dirtyBtc.toFixed(4)} ₿ tainted ({formatMoneyCompact(dirtyBtcUSD)})
               </Text>
             </View>
@@ -1352,12 +1350,12 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           {
             label: 'Realized YTD',
             value: formatMoneyCompact(market.realizedGainsThisYear),
-            tint: market.realizedGainsThisYear < 0 ? accent.danger : undefined,
+            tint: market.realizedGainsThisYear < 0 ? accent.dangerText : undefined,
           },
           {
             label: 'Lifetime realized',
             value: formatMoneyCompact(market.totalRealizedGains),
-            tint: market.totalRealizedGains < 0 ? accent.danger : undefined,
+            tint: market.totalRealizedGains < 0 ? accent.dangerText : undefined,
           },
         ]}
       />
@@ -1367,18 +1365,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
         {cryptos.filter((c) => c.owned > 0).length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>You don&apos;t hold any crypto yet.</EmptyText>
         ) : (
-          cryptos
-            .filter((c) => c.owned > 0)
-            .map((coin) => (
-              <CoinRow
-                key={coin.id}
-                coin={coin}
-                market={market.coinMarkets[coin.id]}
-                darkMode={darkMode}
-                showHoldings
-                onPress={() => openCoin(coin.id)}
-              />
-            ))
+          renderCoinList(cryptos.filter((c) => c.owned > 0), 'crypto-holdings')
         )}
       </View>
 
@@ -1388,8 +1375,8 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           right={
             <Chip
               label="Schedule"
-              icon={<Plus size={scale(12)} color={AMBER} />}
-              tint={AMBER}
+              icon={<Plus size={scale(12)} color={SELECT_TINT} />}
+              tint={SELECT_TINT}
               size="md"
               onPress={() => setShowDCA(true)}
               accessibilityLabel="Schedule a new DCA crypto purchase"
@@ -1432,7 +1419,6 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     const canAfford = cash >= price;
     const dur = owned > 0 ? (minerDurability[tier.id] ?? 100) : 0;
     const band = healthBand(dur);
-    const ledColor = owned > 0 ? band.color : theme.textMuted;
     // Fleet + per-unit yields now reflect the SELECTED mining coin (honest -
     // difficulty × halving × coin price × electricity), not the old BTC-at-1.0 static.
     const fleetYield = fleetYieldForTier(tier.id, owned);
@@ -1445,42 +1431,28 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* Recipe B hero - the rig console for THIS model (durability ring). */}
-        <HeroCard darkMode={darkMode} theme={theme}>
-          <View style={styles.heroContent}>
-            <ProgressRing
-              value={owned > 0 ? dur : 0}
-              size={92}
-              strokeWidth={8}
-              accentColor={owned > 0 ? band.color : theme.textMuted}
-              trackColor={darkMode ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.20)'}
-              surfaceColor={theme.surface}
-              borderColor={theme.border}
-              inkColor={theme.text}
-              ambient={false}
-              label={`${tier.label} durability ${Math.round(dur)} percent`}
-            >
-              <View style={styles.ringCenter}>
-                <Cpu size={scale(18)} color={owned > 0 ? band.color : theme.textMuted} />
-                <Text style={[styles.ringHash, { color: theme.text }]}>×{owned}</Text>
-              </View>
-            </ProgressRing>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>Mining rig</Text>
-              <Text style={[styles.heroValue, { color: theme.text }]}>{formatHashrate(tier.hashrate)}</Text>
-              <Text style={[styles.heroSub, { color: ledColor }]}>
-                {owned > 0 ? `${band.label} · ${Math.round(dur)}% health` : 'Not deployed'}
-              </Text>
-              <View style={styles.pillRow}>
-                <Chip
-                  label={`${formatMoneyCompact(unitYield)}/wk per unit`}
-                  icon={<Zap size={scale(11)} color={theme.textMuted} />}
-                  accessibilityLabel={`${formatMoneyCompact(unitYield)} per week in ${mineTargetId.toUpperCase()} per unit`}
-                />
-              </View>
-            </View>
+        {/* This model on the rack: its LEDs lit while units of it run; the
+            caption is the model's hashrate, above the art. */}
+        <AppStage
+          source={studioNightArt.serverRack.base}
+          masks={rigLedMasks(owned > 0)}
+          hue={HUE}
+          number={{ value: tier.hashrate, format: formatHashrate, label: 'MINING RIG' }}
+          accessibilityLabel={owned > 0 ? `${tier.label}, ${owned} running` : `${tier.label}, not deployed`}
+          testID="crypto-rig-detail-stage"
+        />
+        <View style={{ gap: responsiveSpacing.xs }}>
+          <Text style={[styles.mineCaption, { color: owned > 0 ? band.text : theme.textMuted }]}>
+            {owned > 0 ? `${band.label} · ${Math.round(dur)}% health` : 'Not deployed'}
+          </Text>
+          <View style={styles.pillRow}>
+            <Chip
+              label={`${formatMoneyCompact(unitYield)}/wk per unit`}
+              icon={<Zap size={scale(11)} color={theme.textMuted} />}
+              accessibilityLabel={`${formatMoneyCompact(unitYield)} per week in ${mineTargetId.toUpperCase()} per unit`}
+            />
           </View>
-        </HeroCard>
+        </View>
 
         {/* Four cards became three: unit price is the Buy button's own label. */}
         <StatStrip
@@ -1498,12 +1470,12 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               <>
                 <View style={styles.conditionRow}>
                   <Text style={[styles.conditionLabel, { color: theme.textMuted }]}>Durability</Text>
-                  <Text style={[styles.conditionValue, { color: band.color }]}>{Math.round(dur)}%</Text>
+                  <Text style={[styles.conditionValue, { color: band.text }]}>{Math.round(dur)}%</Text>
                 </View>
                 <ProgressBar value={dur / 100} color={band.color} label="Durability" />
                 <View style={styles.conditionRow}>
                   <Text style={[styles.conditionLabel, { color: theme.textMuted }]}>Output</Text>
-                  <Text style={[styles.conditionValue, { color: band.color }]}>
+                  <Text style={[styles.conditionValue, { color: band.text }]}>
                     {Math.round(minerDurabilityYieldFactor(dur) * 100)}%
                   </Text>
                 </View>
@@ -1522,14 +1494,14 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   onPress={() => handleRepairRig(tier.id)}
                   style={[
                     styles.buyBtn,
-                    { backgroundColor: canRepair ? withAlpha(AMBER, 0.16) : theme.surfaceElevated, marginTop: responsiveSpacing.xs },
+                    { backgroundColor: canRepair ? accent.tint : theme.surfaceElevated, marginTop: responsiveSpacing.xs },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Repair ${tier.label} for ${formatMoneyCompact(repairNow)}`}
                   accessibilityState={{ disabled: !canRepair }}
                 >
-                  <Wrench size={scale(13)} color={canRepair ? AMBER : theme.textMuted} />
-                  <Text style={[styles.buyBtnText, { color: canRepair ? AMBER : theme.textMuted }]}>
+                  <Wrench size={scale(13)} color={canRepair ? accent.brandText : theme.textMuted} />
+                  <Text style={[styles.buyBtnText, { color: canRepair ? accent.brandText : theme.textMuted }]}>
                     {dur >= 100
                       ? 'Fully repaired'
                       : cash < repairNow
@@ -1547,9 +1519,12 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           </View>
         </View>
 
-        <PrimaryCTA
-          theme={theme}
+        <Button
+          emphasis="primary"
+          size="lg"
+          fullWidth
           disabled={!canAfford || fleetAtCap}
+          testID="crypto-rig-buy"
           label={
             fleetAtCap
               ? 'Fleet at $100K/wk cap'
@@ -1570,33 +1545,25 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
             on eight cards; it belongs on the page you open to manage one model.
             Same handler, same 50%-of-catalogue quote, same confirm. */}
         {owned > 0 ? (
-          <TouchableOpacity
+          <Button
+            emphasis="destructive"
+            fullWidth
             onPress={() => handleSellMiner(tier.id, tier.label)}
-            style={[styles.buyBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: accent.danger }]}
-            accessibilityRole="button"
+            label={`Sell · ${formatMoneyCompact(Math.floor(price * 0.5))}`}
             accessibilityLabel={`Sell one ${tier.label} for ${formatMoneyCompact(Math.floor(price * 0.5))}`}
-          >
-            <Minus size={scale(13)} color={accent.danger} />
-            <Text style={[styles.buyBtnText, { color: accent.danger }]}>
-              Sell · {formatMoneyCompact(Math.floor(price * 0.5))}
-            </Text>
-          </TouchableOpacity>
+          />
         ) : null}
 
         {/* Sell all - only worth a second button once one-at-a-time is tedious,
             so it appears from the second unit up. */}
         {owned > 1 ? (
-          <TouchableOpacity
+          <Button
+            emphasis="destructive"
+            fullWidth
             onPress={() => handleSellAllMiners(tier.id, tier.label)}
-            style={[styles.buyBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: accent.danger }]}
-            accessibilityRole="button"
+            label={`Sell all ${owned} · ${formatMoneyCompact(Math.floor(price * 0.5) * owned)}`}
             accessibilityLabel={`Sell all ${owned} ${tier.label} rigs for ${formatMoneyCompact(Math.floor(price * 0.5) * owned)}`}
-          >
-            <Minus size={scale(13)} color={accent.danger} />
-            <Text style={[styles.buyBtnText, { color: accent.danger }]}>
-              Sell all {owned} · {formatMoneyCompact(Math.floor(price * 0.5) * owned)}
-            </Text>
-          </TouchableOpacity>
+          />
         ) : null}
       </View>
     );
@@ -1613,44 +1580,33 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     const cm = market.coinMarkets[coinId];
     const cb = market.costBasis?.[coinId];
     const change = coin.changePercent ?? 0;
-    const up = change >= 0;
     const ownedUsd = coin.owned * coin.price;
     const avgCost = cb && cb.totalShares > 0 ? cb.totalCost / cb.totalShares : 0;
     const unrealized = cb ? ownedUsd - cb.totalCost : 0;
     const history = cm?.priceHistory ?? [];
+    const chartDir = historyDirection(history);
+    const chartColor = chartDir === 'up' ? accent.success : chartDir === 'down' ? accent.danger : theme.textMuted;
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* Recipe B hero - the MARKET panel: price + full history line. */}
-        <HeroCard darkMode={darkMode} theme={theme}>
-          <View style={styles.coinHeroTop}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>
-                {coin.symbol} · {coin.name}
-              </Text>
-              <Text style={[styles.heroValue, { color: theme.text }]}>{formatPrice(coin.price)}</Text>
-            </View>
-            <Chip
-              label={`${change >= 0 ? '+' : ''}${change.toFixed(2)}%`}
-              tone={change >= 0 ? 'success' : 'danger'}
-              icon={
-                change >= 0
-                  ? <TrendingUp size={scale(11)} color={accent.success} />
-                  : <TrendingDown size={scale(11)} color={accent.danger} />
-              }
-            />
-          </View>
-          <Sparkline
-            history={history}
-            height={scale(116)}
-            color={up ? accent.success : accent.danger}
-            fillColor={up ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)'}
-          />
-        </HeroCard>
+        {/* The coin on its stage over the gold pool; the price is the
+            caption number, above the art (never text over art). */}
+        <AppStage
+          source={studioNightArt.coin.base}
+          hue={HUE}
+          number={{ value: coin.price, format: formatPrice, label: `${coin.symbol} · ${coin.name}` }}
+          accessibilityLabel={`${coin.name} coin`}
+          testID="crypto-coin-stage"
+        />
 
         {cm && (
-          <RegimeBanner regime={cm.regime} darkMode={darkMode} />
+          <RegimeBanner regime={cm.regime} symbol={coin.symbol} darkMode={darkMode} />
         )}
+
+        {/* Price history: green up, red down, muted when flat. */}
+        <DepthCard level="e1" padding="compact" testID="crypto-coin-chart">
+          <Sparkline history={history} height={scale(116)} color={chartColor} fillColor={withAlpha(chartColor, 0.12)} />
+        </DepthCard>
 
         {/* The three numbers a position is judged on. The other three (spread,
             position value, average cost) are reference figures, so they read as
@@ -1659,14 +1615,14 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           items={[
             {
               label: 'Weekly change',
-              value: `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`,
-              tint: change < 0 ? accent.danger : accent.success,
+              value: `${change > 0 ? '+' : ''}${change.toFixed(2)}%`,
+              tint: signedTint(change),
             },
             { label: `Holdings (${coin.symbol})`, value: formatCoin(coin.owned) },
             {
               label: 'Unrealized P/L',
               value: cb ? `${unrealized >= 0 ? '+' : ''}${formatMoneyCompact(unrealized)}` : '-',
-              tint: cb ? (unrealized < 0 ? accent.danger : accent.success) : undefined,
+              tint: cb ? signedTint(unrealized) : undefined,
             },
           ]}
         />
@@ -1681,11 +1637,15 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           ))}
         </View>
 
-        <PrimaryCTA
-          theme={theme}
+        {/* The one primary on this page: the global accent, not the app's gold. */}
+        <Button
+          emphasis="primary"
+          size="lg"
+          fullWidth
           label={`Place Order · ${coin.symbol}`}
           accessibilityLabel={`Place an order for ${coin.name}`}
           onPress={() => setOrderCoin(coin)}
+          testID="crypto-place-order"
         />
       </View>
     );
@@ -1714,7 +1674,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           segments={TABS.map((t) => ({ key: t.id, label: t.label, icon: t.icon }))}
           value={activeTab}
           onChange={setActiveTab}
-          activeColor={AMBER}
+          activeColor={HUE}
           style={styles.tabBar}
         />
       )}
@@ -1760,6 +1720,27 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           setShowDCA(false);
         }}
       />
+
+      {/* A big rig buy: the rack's LED strip lights as it becomes yours. */}
+      {acquiredRig ? (
+        <AcquireSheet
+          visible={acquiredRigOpen}
+          onDone={() => setAcquiredRigOpen(false)}
+          asset={studioNightArt.serverRack.base}
+          masks={rigLedMasks(true)}
+          assetLabel={`${acquiredRig.label} server rack`}
+          hue={HUE}
+          kicker="NEW RIG"
+          title={acquiredRig.label}
+          accentLine="Racked and mining from next week."
+          cash={{ before: acquiredRig.before, after: acquiredRig.after }}
+          stats={[
+            { label: 'Owned', value: `×${acquiredRig.owned}` },
+            { label: 'Per rig', value: `${formatMoneyCompact(acquiredRig.weekly)}/wk` },
+          ]}
+          testID="crypto-rig-acquire"
+        />
+      ) : null}
     </View>
   );
 }
@@ -1767,33 +1748,6 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
 // ---------------------------------------------------------------------------
 // Presentational building blocks (composed locally; Slate Glass recipes).
 // ---------------------------------------------------------------------------
-
-/** Recipe B shell - outer carries shadow/radius/fill/border (no clip); inner
- *  clips the amber tint wash + glow blob + dark-only lit hairline. */
-function HeroCard({ darkMode, theme, children }: { darkMode: boolean; theme: ReturnType<typeof getThemeColors>; children: React.ReactNode }) {
-  return (
-    <View
-      style={[
-        getGlassCard(darkMode, 12),
-        {
-          backgroundColor: theme.surface,
-          borderColor: darkMode ? theme.glassBorder : theme.border,
-          borderWidth: 1,
-          borderRadius: responsiveBorderRadius['2xl'],
-        },
-      ]}
-    >
-      <View style={styles.heroInner}>
-        {/* Was a LinearGradient from a 14% amber to a 3% amber - a wash whose
-            two stops read as one flat tint on device. It is that flat tint. */}
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(AMBER, 0.08) }]} />
-        <View pointerEvents="none" style={styles.heroBlob} />
-        {darkMode && <View pointerEvents="none" style={styles.heroHairline} />}
-        {children}
-      </View>
-    </View>
-  );
-}
 
 /** SVG price sparkline. Uses REAL history only; a single point renders a flat
  *  baseline (never fabricates a history array). Width is measured on layout. */
@@ -1857,44 +1811,6 @@ function Sparkline({
   );
 }
 
-/**
- * The screen's single loud CTA (Recipe D). The one accent fill with white ink,
- * the same flat `actionColors.primary` as the Stocks trade CTA (S3 B2): an
- * amber fill here was a second primary colour beside every other app's blue.
- * Amber stays Crypto's identity on chips and icons, never on the button.
- */
-function PrimaryCTA({
-  label,
-  onPress,
-  disabled,
-  accessibilityLabel,
-  theme,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  accessibilityLabel: string;
-  theme: ReturnType<typeof getThemeColors>;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.85}
-      style={[
-        styles.cta,
-        getPlatformShadows(5, 0.3, 2, 8),
-        { backgroundColor: disabled ? theme.surfaceElevated : actionColors.primary },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled }}
-    >
-      <Text style={[styles.ctaText, { color: disabled ? theme.textMuted : uiPalette.white }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 export default function BitcoinMiningApp(props: BitcoinMiningAppProps) {
   return (
     <ErrorBoundary>
@@ -1930,48 +1846,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.6,
   },
-  // Recipe B hero anatomy: outer View carries shadow + radius + solid fill +
-  // border (no clip); heroInner clips the tint wash / glow blob to the radius.
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-  },
-  heroBlob: {
-    position: 'absolute',
-    top: -scale(48),
-    right: -scale(36),
-    width: scale(150),
-    height: scale(150),
-    borderRadius: scale(75),
-    backgroundColor: withAlpha(AMBER, 0.1),
-  },
-  heroHairline: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  heroContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-  },
-  heroEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  heroValue: { fontSize: responsiveFontSize['3xl'], fontWeight: '600', fontVariant: ['tabular-nums'] },
-  heroValueUnit: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  heroSub: { fontSize: responsiveFontSize.xs, marginTop: 2, fontVariant: ['tabular-nums'] },
-  // Gauge-ring center content (hashrate / owned count).
-  ringCenter: { alignItems: 'center', justifyContent: 'center', maxWidth: scale(74), paddingHorizontal: scale(2) },
-  ringHash: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: 2 },
-  ringUnit: { fontSize: scale(7), fontWeight: '600', letterSpacing: 0.6, marginTop: 1 },
   pillRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2016,14 +1890,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: responsiveSpacing.xs,
   },
-  // Wallet hero BTC row + sparkline.
-  walletDivider: { height: 1, marginVertical: responsiveSpacing.md, opacity: 0.6 },
-  btcRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6), marginBottom: responsiveSpacing.sm },
-  btcLabel: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  btcValue: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'] },
-  btcPrice: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  // Coin detail hero header.
-  coinHeroTop: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: responsiveSpacing.md },
   // Rig detail condition card.
   conditionCard: {
     borderRadius: responsiveBorderRadius.xl,
@@ -2035,15 +1901,6 @@ const styles = StyleSheet.create({
   conditionInline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   conditionLabel: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   conditionValue: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  // Loud primary CTA (one per detail screen).
-  cta: {
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: responsiveBorderRadius.full,
-    paddingHorizontal: responsiveSpacing.lg,
-  },
-  ctaText: { fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Notice cards (tainted BTC / halving) - Recipe A. Outer carries shadow +
   // radius + fill + border; noticeInner clips the caution stripe to the radius.
   noticeCard: {

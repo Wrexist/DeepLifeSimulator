@@ -467,6 +467,22 @@ describe('AppStage', () => {
     expect(r.root.findByType(NumberHero).props.size).toBe('large');
   });
 
+  it('a short number-only stage squashes its pool to fit, so no hard-edged band shows', () => {
+    const r = render(<AppStage hue={HUE} number={{ value: 1200 }} testID="a" />);
+    const root = r.root.findAll((n) => n.props.testID === 'a' && typeof n.props.onLayout === 'function')[0];
+    act(() => {
+      root.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 110 } } });
+    });
+    const pool = r.root.findByType(Glow);
+    const style = pool.props.style as { top: number; transform: { scaleY: number }[] };
+    const size = pool.props.size as number;
+    expect(size).toBeGreaterThan(110);
+    // Centred, and scaled so its rim (where the radial gradient reaches 0)
+    // lands exactly on the box's top and bottom edges.
+    expect(style.top + size / 2).toBeCloseTo(55);
+    expect(style.transform[0].scaleY * size).toBeCloseTo(110);
+  });
+
   it('collapses on scroll (fade + half-speed slide); Reduce Motion keeps only the fade', () => {
     const scrollY = new Animated.Value(0);
     const r = render(<AppStage number={{ value: 1 }} scrollY={scrollY} testID="a" />);

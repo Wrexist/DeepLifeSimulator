@@ -136,7 +136,9 @@ describe('S3 B9 / B1 - Statistics and Bank Pro numbers are white', () => {
   it('Bank Pro statement values are white; only a late fee above zero is red', () => {
     const src = code('components/computer/AdvancedBankApp.tsx');
     expect(src).not.toMatch(/valueColor: accent\./);
-    expect(src).toMatch(/'Late fees paid', banking\.totalLateFeesPaid, 'out', accent\.warning, colors\.palette\.dangerLight\)/);
+    // Stage 7A: the glyph tint argument went (one muted glyph per row), and the
+    // problem colour is the dangerText token (same #F87171 as dangerLight).
+    expect(src).toMatch(/'Late fees paid', banking\.totalLateFeesPaid, 'out', accent\.dangerText\)/);
     expect(src).toMatch(/valueColor: !v\.isZero && problemColor \? problemColor : theme\.text/);
     for (const label of ['On deposit', 'Blended APY', 'Weekly avg', 'Type']) {
       expect(src).not.toMatch(new RegExp(`label: '${label}', value: [^}]*tint:`));
@@ -147,9 +149,11 @@ describe('S3 B9 / B1 - Statistics and Bank Pro numbers are white', () => {
 describe('S3 B2 / B8 - flat accent CTAs', () => {
   it('Crypto Place Order is the accent fill with white ink, not amber', () => {
     const src = code('components/computer/BitcoinMiningApp.tsx');
-    expect(src).toMatch(/backgroundColor: disabled \? theme\.surfaceElevated : actionColors\.primary/);
-    expect(src).toMatch(/color: disabled \? theme\.textMuted : uiPalette\.white/);
-    expect(src).not.toMatch(/disabled \? theme\.surfaceElevated : AMBER \}/);
+    // Stage 7 wave A: the local PrimaryCTA is gone; Place Order is the shared
+    // `Button` primary (accent fill, white ink). No amber fill anywhere.
+    expect(src).toMatch(/<Button\s+emphasis="primary"[\s\S]{0,120}label=\{`Place Order · \$\{coin\.symbol\}`\}/);
+    expect(src).not.toMatch(/PrimaryCTA/);
+    expect(src).not.toMatch(/AMBER/);
   });
 
   it('Politics "Run for" is a flat View, no gradient left in the file', () => {

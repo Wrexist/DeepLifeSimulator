@@ -17,16 +17,8 @@ import NetWorthBreakdownModal from '@/components/NetWorthBreakdownModal';
 /** Shows recorded valuations, never synthesized day-to-day market movement. */
 export default function FinanceOverview() {
   const value = useGameSelector(netWorth);
-  const history = useGameSelector(s => s.lifetimeStatistics?.netWorthHistory);
   const { theme } = useTheme();
   const [details, setDetails] = useState(false);
-  const samples = useMemo(() => (history ?? []).filter(p => Number.isFinite(p.value) && Number.isFinite(p.week)).slice(-20), [history]);
-  const points = useMemo(() => {
-    const values = samples.map(p => p.value);
-    const min = Math.min(...values), range = Math.max(1, Math.max(...values) - min);
-    const start = samples[0]?.week ?? 0, duration = Math.max(1, (samples[samples.length - 1]?.week ?? 0) - start);
-    return samples.map(p => `${8 + (p.week - start) / duration * 304},${68 - (p.value - min) / range * 56}`).join(' ');
-  }, [samples]);
   return <>
     <Card style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
       <View style={styles.headline}>
@@ -38,15 +30,33 @@ export default function FinanceOverview() {
           <Text style={[styles.label, { color: theme.text }]}>Assets & debts</Text><ArrowUpRight size={18} color={theme.text} />
         </MotionPressable>
       </View>
-      {samples.length >= 2 && <CollapsibleSection id="finance.wealthHistory" title="Wealth history" defaultCollapsed style={{ marginBottom: 0 }}>
+      <WealthHistory />
+    </Card>
+    {details && <NetWorthBreakdownModal visible onClose={() => setDetails(false)} />}
+  </>;
+}
+/**
+ * The net-worth "Wealth history" fold on its own, so the phone Bank (whose
+ * net worth is now a row under the Wallet deck) keeps the chart without the
+ * headline card. Renders nothing until two samples exist.
+ */
+export function WealthHistory() {
+  const history = useGameSelector(s => s.lifetimeStatistics?.netWorthHistory);
+  const { theme } = useTheme();
+  const samples = useMemo(() => (history ?? []).filter(p => Number.isFinite(p.value) && Number.isFinite(p.week)).slice(-20), [history]);
+  const points = useMemo(() => {
+    const values = samples.map(p => p.value);
+    const min = Math.min(...values), range = Math.max(1, Math.max(...values) - min);
+    const start = samples[0]?.week ?? 0, duration = Math.max(1, (samples[samples.length - 1]?.week ?? 0) - start);
+    return samples.map(p => `${8 + (p.week - start) / duration * 304},${68 - (p.value - min) / range * 56}`).join(' ');
+  }, [samples]);
+  if (samples.length < 2) return null;
+  return (<CollapsibleSection id="finance.wealthHistory" title="Wealth history" defaultCollapsed style={{ marginBottom: 0 }}>
         <View accessible accessibilityLabel={`Recorded net worth from week ${samples[0].week} to week ${samples[samples.length - 1].week}: ${formatMoney(samples[0].value)} to ${formatMoney(samples[samples.length - 1].value)}`}>
           <Svg viewBox="0 0 320 80" width="100%" height={80} accessibilityElementsHidden><Polyline points={points} fill="none" stroke={financeColors.cash} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" /></Svg>
           <Text style={[styles.caption, { color: theme.textSecondary }]}>Recorded every 10 weeks · latest sample week {samples[samples.length - 1].week}</Text>
         </View>
-      </CollapsibleSection>}
-    </Card>
-    {details && <NetWorthBreakdownModal visible onClose={() => setDetails(false)} />}
-  </>;
+      </CollapsibleSection>);
 }
 const styles = StyleSheet.create({
   headline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },

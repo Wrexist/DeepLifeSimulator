@@ -1,6 +1,7 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import FinanceOverview from '@/components/finance/FinanceOverview';
-import { uiPalette , getThemeColors, accent, withAlpha, colors } from '@/lib/config/theme';
+import { getThemeColors, accent, elevation, radius } from '@/lib/config/theme';
+import { appStageHue } from '@/lib/config/appIdentity';
 /**
  * AdvancedBankApp - "Bank Pro" desktop banking screen.
  *
@@ -15,13 +16,7 @@ import { uiPalette , getThemeColors, accent, withAlpha, colors } from '@/lib/con
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { displayedDepositAPR, depositAPRNote } from '@/lib/banking/displayRates';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import {
   Wallet,
@@ -43,9 +38,9 @@ import { useGame } from '@/contexts/GameContext';
 import { BankAccount, BudgetCategory, CreditCardTier, Loan, SavingsGoalCategory } from '@/contexts/game/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
+import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, getAppScreenBottomPadding } from '@/utils/scaling';
 
-import { getGlassCard, getGlassButton, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { initialGameState } from '@/contexts/game/initialState';
 import {
   MIRRORED_ACCOUNT_IDS,
@@ -56,7 +51,7 @@ import {
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import CreditScoreGauge from '@/components/banking/CreditScoreGauge';
-import AccountRow, { accountPalette, accountTypeLabel, accountTypeShortLabel } from '@/components/banking/AccountRow';
+import AccountRow, { accountTypeLabel, accountTypeShortLabel } from '@/components/banking/AccountRow';
 import LoanRow from '@/components/banking/LoanRow';
 import CreditCardRow from '@/components/banking/CreditCardRow';
 import BillPayRow from '@/components/banking/BillPayRow';
@@ -97,6 +92,9 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { signedMoney } from '@/utils/signedAmount';
 import { gameAlert } from '@/utils/gameAlert';
 import AppHeader, { HeaderChip } from '@/components/ui/AppHeader';
+import Button from '@/components/ui/Button';
+import AppStage from '@/components/stage/AppStage';
+import WalletDeck, { walletCardsFor, type WalletCardModel } from '@/components/bank/WalletDeck';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
@@ -192,6 +190,8 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   const [budgetTargetCategory, setBudgetTargetCategory] = useState<BudgetCategory | null>(null);
   const [transferFromId, setTransferFromId] = useState<string | null>(null);
   const [transferToId, setTransferToId] = useState<string | null>(null);
+  // The Wallet deck's front card (presentation state only).
+  const [frontKey, setFrontKey] = useState<string | null>(null);
 
   // --- Derived values -------------------------------------------------------
   const cash = gameState.stats?.money ?? 0;
@@ -199,6 +199,11 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   const totalCardDebt = banking.creditCards.reduce((s, c) => s + c.balance, 0);
   const loans = gameState.loans ?? [];
   const totalLoanDebt = loans.reduce((s, l) => s + l.remaining, 0);
+  /** The deck: every account, card and owing loan the save holds (S3 B1, shared with the phone Bank). */
+  const deckCards = useMemo(
+    () => walletCardsFor(banking.accounts, banking.creditCards, gameState.loans ?? []),
+    [banking.accounts, banking.creditCards, gameState.loans],
+  );
 
   // Weekly income approximation for the loan quote DTI gate + statement activity.
   const weeklyIncome = useMemo(() => {
@@ -278,6 +283,16 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
     );
   }, [refinance]);
 
+  /** The front card was tapped: an account opens its statement; a card its payment sheet; a loan its actions. */
+  const openDeckCard = useCallback((card: WalletCardModel) => {
+    if (card.source === 'account') setSubView({ kind: 'account', id: card.id });
+    else if (card.source === 'card') { if (card.amount > 0) setPayCardId(card.id); }
+    else {
+      const loan = (gameState.loans ?? []).find((l) => l.id === card.id);
+      if (loan) openLoanActions(loan);
+    }
+  }, [gameState.loans, openLoanActions]);
+
   const confirmCloseAccount = useCallback(
     (acct: BankAccount) => {
       if (acct.balance < 0) {
@@ -348,7 +363,6 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
     <HeaderChip
       label="Credit score"
       value={String(banking.creditScore?.score ?? 0)}
-      tint={accent.info}
       onPress={() => setSubView({ kind: 'credit' })}
     />
   );
@@ -376,32 +390,32 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   // ─────────────────────────── Statement (overview) ──────────────────────────
   const renderStatement = () => {
     // VIS2-26: zero has no direction, so it prints "$0" with no sign.
-    // S3 B1: the statement is white; the SIGN is the signal. The glyph keeps
-    // its category tint. The one exception is a late fee above zero, which is
-    // a problem the player should see, so it reads in the AA-safe red.
+    // S3 B1: the statement is white; the SIGN is the signal. Glyphs are one
+    // muted tone (no green / amber identity). The one exception is a late fee
+    // above zero, which is a problem the player should see, so it reads in
+    // the AA-safe red.
     const signedActivityRow = (
       icon: React.ComponentType<{ size: number; color: string }>,
       label: string,
       amount: number,
       direction: 'in' | 'out',
-      tint: string,
       problemColor?: string,
     ) => {
       const v = signedMoney(amount, direction);
-      return { icon, tintHex: tint, label, value: v.text, valueColor: !v.isZero && problemColor ? problemColor : theme.text };
+      return { icon, label, value: v.text, valueColor: !v.isZero && problemColor ? problemColor : theme.text };
     };
-    const activityRows: { icon: React.ComponentType<{ size: number; color: string }>; tintHex: string; label: string; value: string; valueColor: string }[] = [
-      { icon: Coins, tintHex: accent.success, label: 'Weekly income', value: `${formatMoney(weeklyIncome)}/wk`, valueColor: theme.text },
-      signedActivityRow(TrendingUp, 'Interest earned', banking.totalInterestEarned, 'in', accent.success),
-      signedActivityRow(TrendingDown, 'Interest paid', banking.totalInterestPaid, 'out', accent.danger),
-      signedActivityRow(Receipt, 'Late fees paid', banking.totalLateFeesPaid, 'out', accent.warning, colors.palette.dangerLight),
+    const activityRows: { icon: React.ComponentType<{ size: number; color: string }>; label: string; value: string; valueColor: string }[] = [
+      { icon: Coins, label: 'Weekly income', value: `${formatMoney(weeklyIncome)}/wk`, valueColor: theme.text },
+      signedActivityRow(TrendingUp, 'Interest earned', banking.totalInterestEarned, 'in'),
+      signedActivityRow(TrendingDown, 'Interest paid', banking.totalInterestPaid, 'out'),
+      signedActivityRow(Receipt, 'Late fees paid', banking.totalLateFeesPaid, 'out', accent.dangerText),
     ];
     // Live at last: `taxDueThisYear` now has a writer (the week loop's tax
     // ledger), so this row is no longer permanently hidden behind its `> 0`
     // gate. Relabelled to what the number actually is - tax already PAID, not
     // a bill waiting to be settled.
     if (banking.taxDueThisYear > 0) {
-      activityRows.push({ icon: Percent, tintHex: accent.warning, label: 'Tax paid this year', value: `-${formatMoney(banking.taxDueThisYear)}`, valueColor: theme.text });
+      activityRows.push({ icon: Percent, label: 'Tax paid this year', value: `-${formatMoney(banking.taxDueThisYear)}`, valueColor: theme.text });
     }
     // The Tax tab is the fifth of five - the one furthest from the thumb and
     // the easiest to never notice. The statement row that summarises it links
@@ -412,16 +426,16 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
       <View style={{ gap: responsiveSpacing.md }}>
         <EconomyEventBanner context="banking" />
 
-        {/* Accounts ledger - slim statement rows (NOT the phone's card deck), each
-            taps through to a full account statement page. */}
+        {/* Accounts ledger - slim statement rows, each taps through to a full
+            account statement page. The deck above is the same accounts as
+            objects; this is the statement. */}
         <SectionTitle
           title="Accounts"
           subtitle={`${banking.accounts.length} open · ${formatMoney(totalBank)} on deposit`}
-          right={<Chip label="Open" tone="info" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
+          right={<Chip label="Open" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
         />
         <StatementSection theme={theme} darkMode={darkMode} columns={['ACCOUNT', 'BALANCE']}>
           {banking.accounts.map((acct, i) => {
-            const pal = accountPalette(acct.type);
             const locked = acct.lockUntilWeek != null && gameState.weeksLived < acct.lockUntilWeek;
             const acctAPR = displayedDepositAPR(acct.baseAPR, banking.rateEnvironment);
             const sub = `${accountTypeLabel(acct.type)}${acct.baseAPR > 0 ? ` · ${(acctAPR * 100).toFixed(2)}% APR` : ''}${locked ? ' · Locked' : ''}`;
@@ -429,10 +443,8 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               <LedgerRow
                 key={acct.id}
                 theme={theme}
-                darkMode={darkMode}
                 divider={i > 0}
                 icon={accountGlyph(acct.type)}
-                tintHex={pal.hex}
                 label={acct.name}
                 sub={sub}
                 value={formatMoney(acct.balance)}
@@ -442,17 +454,16 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               />
             );
           })}
+          <LedgerRow
+            theme={theme}
+            divider
+            icon={Wallet}
+            label="Manage accounts & goals"
+            chevron
+            onPress={() => setActiveTab('accounts')}
+            accessibilityLabel="Manage accounts"
+          />
         </StatementSection>
-        <TouchableOpacity
-          onPress={() => setActiveTab('accounts')}
-          accessibilityRole="button"
-          accessibilityLabel="Manage accounts"
-          style={[styles.manageChip, { borderColor: withAlpha(accent.info, 0.3), backgroundColor: withAlpha(accent.info, 0.1) }]}
-        >
-          <Wallet size={scale(13)} color={accent.info} />
-          <Text style={[styles.manageChipText, { color: accent.info }]}>Manage accounts &amp; goals</Text>
-          <ChevronRight size={scale(14)} color={accent.info} />
-        </TouchableOpacity>
 
         {/* Activity summary - lifetime interest / fees / income the app never surfaced. */}
         <SectionTitle title="Income & activity" />
@@ -461,44 +472,42 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
             <LedgerRow
               key={r.label}
               theme={theme}
-              darkMode={darkMode}
               divider={i > 0}
               icon={r.icon}
-              tintHex={r.tintHex}
               label={r.label}
               value={r.value}
               valueColor={r.valueColor}
             />
           ))}
+          {/* S3 B1: the tax drill-down is a plain row in the statement, not
+              an amber tonal button. */}
+          {hasTaxToShow && (
+            <LedgerRow
+              theme={theme}
+              divider
+              icon={Percent}
+              label="See where your tax goes"
+              chevron
+              onPress={() => setActiveTab('tax')}
+              accessibilityLabel="View tax breakdown"
+            />
+          )}
         </StatementSection>
-        {hasTaxToShow && (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => setActiveTab('tax')}
-            accessibilityRole="button"
-            accessibilityLabel="View tax breakdown"
-            style={[styles.reportCta, { backgroundColor: withAlpha(accent.warning, 0.14), borderColor: withAlpha(accent.warning, 0.3) }]}
-          >
-            <Percent size={scale(14)} color={accent.warning} />
-            <Text style={[styles.reportCtaText, { color: accent.warning }]}>See where your tax goes</Text>
-            <ChevronRight size={scale(15)} color={accent.warning} />
-          </TouchableOpacity>
-        )}
 
-        {/* Credit standing - gauge stays; full report is one tap away. */}
+        {/* Credit standing - gauge stays (its band word is the one coloured
+            word); the full report is a plain row under it. */}
         <SectionTitle title="Credit standing" />
         <CreditScoreGauge score={banking.creditScore.score} band={banking.creditScore.band} darkMode={darkMode} compact />
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setSubView({ kind: 'credit' })}
-          accessibilityRole="button"
-          accessibilityLabel="View full credit report"
-          style={[styles.reportCta, { backgroundColor: withAlpha(accent.info, 0.14), borderColor: withAlpha(accent.info, 0.3) }]}
-        >
-          <FileText size={scale(14)} color={accent.info} />
-          <Text style={[styles.reportCtaText, { color: accent.info }]}>View full credit report</Text>
-          <ChevronRight size={scale(15)} color={accent.info} />
-        </TouchableOpacity>
+        <StatementSection theme={theme} darkMode={darkMode}>
+          <LedgerRow
+            theme={theme}
+            icon={FileText}
+            label="View full credit report"
+            chevron
+            onPress={() => setSubView({ kind: 'credit' })}
+            accessibilityLabel="View full credit report"
+          />
+        </StatementSection>
 
         {/* Active loans as slim statement rows (tap → prepay / refinance). */}
         {loans.length > 0 && (
@@ -506,17 +515,15 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
             <SectionTitle
               title="Active loans"
               subtitle={`${loans.length} · ${formatMoney(totalLoanDebt)} owed`}
-              right={<Chip label="Apply" tone="info" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" />}
+              right={<Chip label="Apply" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" />}
             />
             <StatementSection theme={theme} darkMode={darkMode} columns={['LOAN', 'REMAINING']}>
               {loans.map((loan, i) => (
                 <LedgerRow
                   key={loan.id}
                   theme={theme}
-                  darkMode={darkMode}
                   divider={i > 0}
                   icon={Landmark}
-                  tintHex={accent.info}
                   label={loan.name || `${loanTypeLabel(loan.type)} loan`}
                   sub={`${loanTypeLabel(loan.type)} · ${(loan.rateAPR * 100).toFixed(2)}% APR · ${formatMoney(loan.weeklyPayment)}/wk · ${loan.weeksRemaining}w left`}
                   value={formatMoney(loan.remaining)}
@@ -549,7 +556,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
         <SectionTitle
           title="Your Accounts"
-          right={<Chip label="Open" tone="info" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
+          right={<Chip label="Open" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
         />
         {banking.accounts.map((acct) => (
           <AccountRow
@@ -566,21 +573,20 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         {/* Account transfer - exposes the built-and-tested transferBetweenOwnAccounts.
             Only self-opened (non-mirrored) accounts can move money; ≥2 required. */}
         {transferableAccounts.length >= 2 && (
-          <TouchableOpacity
-            style={[styles.transferBtn, { borderColor: theme.border, backgroundColor: theme.surface }]}
-            activeOpacity={0.7}
+          <Button
+            label="Transfer between accounts"
+            emphasis="secondary"
+            icon={<ArrowLeftRight size={scale(16)} color={accent.brandText} />}
             onPress={startTransfer}
             accessibilityLabel="Transfer money between your accounts"
-          >
-            <ArrowLeftRight size={scale(16)} color={accent.info} />
-            <Text style={[styles.transferBtnText, { color: theme.text }]}>Transfer between accounts</Text>
-          </TouchableOpacity>
+            fullWidth
+          />
         )}
 
         <SectionTitle
           title="Savings Goals"
           subtitle={banking.savingsGoals.length > 0 ? `${formatMoney(goalsSaved)} of ${formatMoney(goalsTarget)} saved` : undefined}
-          right={<Chip label="New" tone="info" onPress={pickSavingsGoal} accessibilityLabel="Create a savings goal" />}
+          right={<Chip label="New" onPress={pickSavingsGoal} accessibilityLabel="Create a savings goal" />}
         />
         {banking.savingsGoals.length === 0 ? (
           <EmptyCard theme={theme} darkMode={darkMode}>
@@ -615,13 +621,13 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
             {
               label: 'Total debt',
               value: formatMoney(totalCardDebt + totalLoanDebt),
-              tint: totalCardDebt + totalLoanDebt > 0 ? accent.danger : undefined,
+              tint: totalCardDebt + totalLoanDebt > 0 ? accent.dangerText : undefined,
             },
             { label: 'Loan pmts', value: `${formatMoney(weeklyLoanPmt)}/wk` },
             {
               label: 'Card usage',
               value: `${Math.round(cardUtil * 100)}%`,
-              tint: cardUtil > 0.7 ? accent.danger : undefined,
+              tint: cardUtil > 0.7 ? accent.dangerText : undefined,
             },
           ]}
         />
@@ -629,7 +635,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         <SectionTitle
           title="Loans"
           subtitle={loans.length > 0 ? `${loans.length} active` : undefined}
-          right={<Chip label="Apply" tone="info" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" />}
+          right={<Chip label="Apply" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" />}
         />
         {loans.length === 0 ? (
           <EmptyCard theme={theme} darkMode={darkMode}>No active loans.</EmptyCard>
@@ -649,7 +655,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               ? `${banking.creditCards.length} active${totalPendingRewards > 0 ? ` · ${formatMoney(totalPendingRewards)} rewards` : ''}`
               : undefined
           }
-          right={<Chip label="Apply" tone="info" onPress={() => setShowApplyCard(true)} accessibilityLabel="Apply for a credit card" />}
+          right={<Chip label="Apply" onPress={() => setShowApplyCard(true)} accessibilityLabel="Apply for a credit card" />}
         />
         {banking.creditCards.length === 0 ? (
           <EmptyCard theme={theme} darkMode={darkMode}>
@@ -668,17 +674,17 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                     always a net loss. It returns when purchases can be paid by
                     card (a card payment rail). */}
                 <View style={styles.detailSecondaryRow}>
-                  <TouchableOpacity
+                  <Button
+                    label="Pay"
+                    emphasis="secondary"
                     onPress={() => setPayCardId(c.id)}
                     disabled={!hasBalance}
-                    accessibilityRole="button"
                     accessibilityLabel={`Pay down ${c.name}`}
-                    accessibilityState={{ disabled: !hasBalance }}
-                    style={[getGlassButton(darkMode), styles.secondaryBtn, !hasBalance && styles.disabled]}
-                  >
-                    <Text style={[styles.secondaryText, { color: theme.text }]}>Pay</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                    style={styles.flex1}
+                  />
+                  <Button
+                    label="Redeem"
+                    emphasis="secondary"
                     onPress={() => {
                       if (pending <= 0) return;
                       // redeemCardRewards caps a single redemption at $10,000.
@@ -688,13 +694,9 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                       gameAlert('Rewards redeemed', `${formatMoney(redeemed)} in cashback added to your cash.`);
                     }}
                     disabled={pending <= 0}
-                    accessibilityRole="button"
                     accessibilityLabel={pending > 0 ? `Redeem ${formatMoney(pending)} in rewards from ${c.name}` : 'No rewards to redeem'}
-                    accessibilityState={{ disabled: pending <= 0 }}
-                    style={[getGlassButton(darkMode), styles.secondaryBtn, pending <= 0 && styles.disabled]}
-                  >
-                    <Text style={[styles.secondaryText, { color: pending > 0 ? accent.success : theme.text }]}>Redeem</Text>
-                  </TouchableOpacity>
+                    style={styles.flex1}
+                  />
                 </View>
               </View>
             );
@@ -747,7 +749,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                       styles.bar,
                       {
                         height: `${barMax > 0 ? Math.max(4, (w.total / barMax) * 100) : 4}%`,
-                        backgroundColor: i === weekTotals.length - 1 ? accent.info : theme.surfaceElevated,
+                        backgroundColor: i === weekTotals.length - 1 ? accent.brand : theme.surfaceElevated,
                       },
                     ]}
                   />
@@ -771,7 +773,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         <SectionTitle
           title="Auto-Pay Rules"
           subtitle={enabledBills.length > 0 ? `${enabledBills.length} on · ${formatMoney(weeklyBills)}/wk · next ${nextDueText}` : undefined}
-          right={<Chip label="Add" tone="info" onPress={() => setShowAddBill(true)} accessibilityLabel="Add an auto-pay rule" />}
+          right={<Chip label="Add" onPress={() => setShowAddBill(true)} accessibilityLabel="Add an auto-pay rule" />}
         />
         {banking.billPayRules.length === 0 ? (
           <EmptyCard theme={theme} darkMode={darkMode}>
@@ -824,7 +826,6 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
   // ─────────────────────────── Account statement page ────────────────────────
   const renderAccountDetail = (account: BankAccount) => {
-    const pal = accountPalette(account.type);
     // Only `checking-default` is read-only now. `savings-default` deposits and
     // withdraws through `bankSavings` - see LEGACY_SAVINGS_ACCOUNT_ID.
     const isMirrored =
@@ -844,38 +845,30 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom), gap: responsiveSpacing.md }}
         >
-          {/* Hero balance (per-type flat tint via a plain View - gradient budget
-              is reserved for the Deposit CTA below). */}
-          <View
-            style={[
-              getGlassCard(darkMode, 12),
-              { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
-            ]}
+          {/* The account's number on the Bank's stage (S3 B1): a number-only
+              AppStage replaces the per-type identity wash ("Recipe B"). */}
+          <AppStage
+            hue={appStageHue('bank')}
+            number={{ value: account.balance, label: accountTypeLabel(account.type), format: formatMoneyExact, countUp: true }}
+            testID="bank-pro-account-stage"
           >
-            <View style={styles.detailHeroInner}>
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(pal.hex, darkMode ? 0.14 : 0.1) }]} />
-              <Text style={[styles.mastheadEyebrow, { color: theme.textMuted }]}>{accountTypeLabel(account.type).toUpperCase()}</Text>
-              <Text style={[styles.detailBalance, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-                {formatMoneyExact(account.balance)}
-              </Text>
-              <View style={styles.detailChipRow}>
-                {account.baseAPR > 0 && (
-                  <Chip
-                    label={`${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}% APR`}
-                    tint={pal.hex}
-                    icon={<TrendingUp size={scale(11)} color={pal.hex} />}
-                  />
-                )}
+            <View style={styles.detailChipRow}>
+              {account.baseAPR > 0 && (
                 <Chip
-                  label={isLocked ? `Locked · ${formatLifeWeek(account.lockUntilWeek, gameState.lifeStartWeek)}` : 'Active'}
-                  tone={isLocked ? 'warning' : 'success'}
-                  icon={<Lock size={scale(10)} color={isLocked ? accent.warning : accent.success} />}
+                  label={`${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}% APR`}
+                  icon={<TrendingUp size={scale(11)} color={theme.textMuted} />}
                 />
-              </View>
+              )}
+              <Chip
+                label={isLocked ? `Locked · ${formatLifeWeek(account.lockUntilWeek, gameState.lifeStartWeek)}` : 'Active'}
+                tone={isLocked ? 'warning' : undefined}
+                icon={<Lock size={scale(10)} color={isLocked ? accent.warning : theme.textMuted} />}
+              />
             </View>
-          </View>
+          </AppStage>
 
-          {/* Actions - one loud CTA (Deposit); Withdraw / Close are quiet glass. */}
+          {/* Actions - the one primary (Deposit, the global accent fill, not
+              the account type's colour); Withdraw / Close are quiet. */}
           {isMirrored ? (
             <View style={[getGlassCard(darkMode, 6), styles.roCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <Lock size={scale(14)} color={theme.textMuted} />
@@ -885,44 +878,34 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
             </View>
           ) : (
             <View style={{ gap: responsiveSpacing.sm }}>
-              <TouchableOpacity
+              <Button
+                label="Deposit"
+                emphasis="primary"
                 onPress={() => setDepositTarget(account)}
-                accessibilityRole="button"
                 accessibilityLabel={`Deposit to ${account.name}`}
-                style={[styles.ctaShadow, getPlatformShadows(5, 0.3, 2, 8)]}
-              >
-                {/* A gradient from a colour to itself is a flat fill with a
-                    shader attached - so it is a flat fill. */}
-                <View style={[styles.ctaInner, { backgroundColor: pal.hex }]}>
-                  <Coins size={scale(16)} color={uiPalette.white} />
-                  <Text style={styles.ctaText}>Deposit</Text>
-                </View>
-              </TouchableOpacity>
+                fullWidth
+              />
               <View style={styles.detailSecondaryRow}>
-                <TouchableOpacity
+                <Button
+                  label="Withdraw"
+                  emphasis="secondary"
                   onPress={() => setWithdrawTarget(account)}
                   disabled={isLocked}
-                  accessibilityRole="button"
                   accessibilityLabel={`Withdraw from ${account.name}`}
-                  accessibilityState={{ disabled: isLocked }}
-                  style={[getGlassButton(darkMode), styles.secondaryBtn, isLocked && styles.disabled]}
-                >
-                  <Text style={[styles.secondaryText, { color: theme.text }]}>Withdraw</Text>
-                </TouchableOpacity>
+                  style={styles.flex1}
+                />
                 {/* Same guard as the phone BankApp: `closeAccount` refuses the
                     mirrored ids, so Close on the legacy savings account is a
                     button that can only fail. */}
                 {canCloseAccount(account.id) && (
-                  <TouchableOpacity
+                  <Button
+                    label="Close account"
+                    emphasis="destructive"
                     onPress={() => confirmCloseAccount(account)}
                     disabled={isLocked}
-                    accessibilityRole="button"
                     accessibilityLabel={`Close ${account.name}`}
-                    accessibilityState={{ disabled: isLocked }}
-                    style={[getGlassButton(darkMode), styles.secondaryBtn, isLocked && styles.disabled]}
-                  >
-                    <Text style={[styles.secondaryText, { color: accent.danger }]}>Close account</Text>
-                  </TouchableOpacity>
+                    style={styles.flex1}
+                  />
                 )}
               </View>
             </View>
@@ -967,10 +950,8 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                   <LedgerRow
                     key={bill.id}
                     theme={theme}
-                    darkMode={darkMode}
                     divider={i > 0}
                     icon={Receipt}
-                    tintHex={accent.info}
                     label={bill.label}
                     sub={`${bill.cadence === 'weekly' ? 'Weekly' : 'Monthly'} · ${bill.enabled ? dueText : 'Paused'}${bill.missedCount > 0 ? ` · ${bill.missedCount} missed` : ''}`}
                     value={formatMoneyExact(bill.amount)}
@@ -1039,7 +1020,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                           })
                           .join(' ')}
                         fill="none"
-                        stroke={accent.info}
+                        stroke={accent.brand}
                         strokeWidth={scale(2)}
                         strokeLinejoin="round"
                         strokeLinecap="round"
@@ -1077,10 +1058,8 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                   <LedgerRow
                     key={`${inq.weeksLived}-${i}`}
                     theme={theme}
-                    darkMode={darkMode}
                     divider={i > 0}
                     icon={FileText}
-                    tintHex={accent.info}
                     label={inquiryLabel(inq.type)}
                     sub={`${formatLifeWeek(inq.weeksLived, gameState.lifeStartWeek)} · ${agoText}`}
                   />
@@ -1105,7 +1084,9 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         segments={TABS}
         value={activeTab}
         onChange={setActiveTab}
-        activeColor={accent.info}
+        // The identity hue's one place in a system app's controls: the
+        // active segment icon (S3 §1.1).
+        activeColor={appStageHue('bank')}
         scrollable
         style={styles.tabBar}
       />
@@ -1114,7 +1095,25 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom) }}
       >
-        {activeTab === 'overview' && <><FinanceOverview />{renderStatement()}</>}
+        {activeTab === 'overview' && (
+          <>
+            {/* S3 B1: the same Wallet deck as the phone Bank, on the Bank's
+                number-only stage (hue in the pool only). The old Recipe B
+                statement masthead is gone. */}
+            <AppStage hue={appStageHue('bank')} style={styles.stage} testID="bank-pro-stage">
+              <WalletDeck
+                cards={deckCards}
+                frontKey={frontKey}
+                onSelect={setFrontKey}
+                onOpen={openDeckCard}
+                testID="bank-pro-deck"
+              />
+            </AppStage>
+            <FinanceOverview />
+            <View style={styles.overviewGap} />
+            {renderStatement()}
+          </>
+        )}
         {activeTab === 'accounts' && renderAccounts()}
         {activeTab === 'borrow' && renderBorrow()}
         {activeTab === 'budget' && renderBudget()}
@@ -1465,46 +1464,43 @@ function StatementSection({
 
 function LedgerRow({
   theme,
-  darkMode,
   divider,
   icon: Icon,
-  tintHex,
   label,
   sub,
   value,
   valueColor,
   chevron,
   onPress,
-  emphasize,
   accessibilityLabel,
 }: {
   theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
   divider?: boolean;
   icon?: React.ComponentType<{ size: number; color: string }>;
-  tintHex?: string;
   label: string;
   sub?: string;
   value?: string;
   valueColor?: string;
   chevron?: boolean;
   onPress?: () => void;
-  emphasize?: boolean;
   accessibilityLabel?: string;
 }) {
+  // S3 B1: one muted glyph in an inset well for every row. The glyph used to
+  // carry a category tint (green income, amber fees, blue loans), which made
+  // colour mean "which row" instead of good or bad.
   const content = (
     <>
       {Icon && (
-        <View style={[getGlassIconContainer(darkMode, 32), { backgroundColor: withAlpha(tintHex ?? accent.info, 0.15), borderWidth: 1, borderColor: withAlpha(tintHex ?? accent.info, 0.3) }]}>
-          <Icon size={scale(16)} color={tintHex ?? accent.info} />
+        <View style={[styles.iconWell, { backgroundColor: elevation.inset.fill }]}>
+          <Icon size={scale(16)} color={theme.textMuted} />
         </View>
       )}
       <View style={styles.ledgerBody}>
-        <Text style={[emphasize ? styles.ledgerTotalLabel : styles.ledgerLabel, { color: theme.text }]} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.ledgerLabel, { color: theme.text }]} numberOfLines={1}>{label}</Text>
         {sub && <Text style={[styles.ledgerSub, { color: theme.textMuted }]} numberOfLines={1}>{sub}</Text>}
       </View>
       {value != null && (
-        <Text style={[emphasize ? styles.ledgerTotalValue : styles.ledgerValue, { color: valueColor ?? theme.text }]} numberOfLines={1}>{value}</Text>
+        <Text style={[styles.ledgerValue, { color: valueColor ?? theme.text }]} numberOfLines={1}>{value}</Text>
       )}
       {chevron && <ChevronRight size={scale(16)} color={theme.textMuted} />}
     </>
@@ -1513,14 +1509,18 @@ function LedgerRow({
   const rowStyle = [
     styles.ledgerRow,
     divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
-    emphasize && styles.ledgerTotalRow,
   ];
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} style={rowStyle}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? label}
+        style={({ pressed }) => [rowStyle, pressed && styles.rowPressed]}
+      >
         {content}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
   return <View style={rowStyle}>{content}</View>;
@@ -1579,6 +1579,9 @@ export default function AdvancedBankApp(props: AdvancedBankAppProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  stage: { marginBottom: responsiveSpacing.md },
+  overviewGap: { height: responsiveSpacing.md },
+  flex1: { flex: 1 },
   // Five segments do not share a 375pt row without truncating "Statement",
   // which is why the shared control is given `scrollable` here: each segment
   // keeps its natural width and the row pans.
@@ -1587,12 +1590,6 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.sm,
   },
 
-  // ── Statement masthead (Recipe B): shadow on outer, tints clipped inside ──
-  mastheadEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-  },
 
   // ── Section titles / headers ──────────────────────────────────────────────
 
@@ -1622,32 +1619,20 @@ const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.sm,
   },
   ledgerBody: { flex: 1 },
+  rowPressed: { opacity: 0.86 },
+  iconWell: {
+    width: scale(32),
+    height: scale(32),
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ledgerLabel: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   ledgerSub: { fontSize: responsiveFontSize.xs, marginTop: 1, fontVariant: ['tabular-nums'] },
   ledgerValue: { fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  ledgerTotalRow: {
-    borderTopWidth: 1,
-    marginTop: 2,
-  },
-  ledgerTotalLabel: { fontSize: responsiveFontSize.md, fontWeight: '600', letterSpacing: 0.2 },
-  ledgerTotalValue: { fontSize: responsiveFontSize.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
 
   // ── Summary strips (accounts / borrow / budget) ───────────────────────────
 
-  transferBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.xs,
-    borderWidth: 1,
-    borderRadius: responsiveBorderRadius.lg,
-    paddingVertical: responsiveSpacing.sm,
-    minHeight: touchTargets.minimum,
-  },
-  transferBtnText: {
-    fontSize: responsiveFontSize.sm,
-    fontWeight: '600',
-  },
 
   // ── Weekly spend trend (Views, not SVG - crash-safe) ──────────────────────
   trendCard: {
@@ -1681,26 +1666,6 @@ const styles = StyleSheet.create({
   },
 
   // ── Report CTA + manage link ──────────────────────────────────────────────
-  reportCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.xs,
-    minHeight: scale(40),
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  reportCtaText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  manageChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.xs,
-    minHeight: scale(40),
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  manageChipText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
 
   // ── Empty state ───────────────────────────────────────────────────────────
 
@@ -1730,18 +1695,9 @@ const styles = StyleSheet.create({
   },
 
   // ── Account detail: hero balance ──────────────────────────────────────────
-  detailHeroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.sm,
-  },
-  detailBalance: {
-    fontSize: responsiveFontSize['4xl'],
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
   detailChipRow: {
+    paddingHorizontal: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.sm,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -1749,30 +1705,10 @@ const styles = StyleSheet.create({
   },
 
   // ── Account detail: primary CTA + secondary actions ───────────────────────
-  ctaShadow: { borderRadius: responsiveBorderRadius.full },
-  ctaInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.xs,
-    minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.full,
-    overflow: 'hidden',
-  },
-  ctaText: { color: uiPalette.white, fontSize: responsiveFontSize.md, fontWeight: '600' },
   detailSecondaryRow: {
     flexDirection: 'row',
     gap: responsiveSpacing.sm,
   },
-  secondaryBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  secondaryText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  disabled: { opacity: 0.4 },
   roCard: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -103,6 +103,7 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import EmptyState from '@/components/ui/EmptyState';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import KeyValueRow from '@/components/ui/KeyValueRow';
+import AppStage from '@/components/stage/AppStage';
 import { useToast } from '@/contexts/ToastContext';
 import {
   responsiveFontSize as fs,
@@ -112,13 +113,15 @@ import {
   getAppScreenBottomPadding,
 } from '@/utils/scaling';
 import { GamingStreamingState, StreamHistoryItem, StreamSession } from '@/contexts/game/types';
-import { gameAlert } from '@/utils/gameAlert';
 import StreamSummaryModal, { type StreamSummary } from './StreamSummaryModal';
 
 
 // Canonical creator-platform accents; live state retains semantic red.
 const IDENTITY = creatorBrand.stream.accent;
 const LIVE_RED = accent.danger; // live indicator (semantic red)
+
+/** Whole-number counts on the stage ("12,345"), not money. */
+const formatCount = (n: number) => Math.round(n).toLocaleString('en-US');
 
 type IconCmp = React.ComponentType<{ size?: number; color?: string }>;
 type TabType = 'dashboard' | 'live' | 'history' | 'shop';
@@ -533,7 +536,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         </View>
         <Text style={[styles.vodMeta, { color: theme.textSecondary }]} numberOfLines={1}>
           +{s.subscribers} subs · +{s.followers} followers ·{' '}
-          <Text style={{ color: accent.success }}>{formatMoney(s.earnings ?? 0)}</Text>
+          <Text style={{ color: theme.text }}>{formatMoney(s.earnings ?? 0)}</Text>
         </Text>
       </View>
     </TouchableOpacity>
@@ -555,59 +558,37 @@ export default function GamingStreamingApp({ onBack }: Props) {
           // console as the tab (one Stop handler, one drain loop).
           renderLiveConsole(liveSession)
         ) : (
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] },
-          ]}
-        >
-          {/* Recipe B hero - channel preview over real box art (ONE per view). */}
-          <View style={styles.heroInner}>
-            <View style={styles.heroMedia}>
-              <Image source={gameArtFor(lastGame)} style={styles.mediaFill} resizeMode="cover" />
-              <View pointerEvents="none" style={styles.mediaScrim} />
-
-              <View style={styles.mediaTopRow}>
-                <View style={[styles.statusPill, { backgroundColor: isLive ? LIVE_RED : 'rgba(15,23,42,0.72)' }]}>
-                  <Text style={styles.statusPillText}>{isLive ? 'LIVE' : 'OFFLINE'}</Text>
-                </View>
-                <View style={styles.viewersPill}>
-                  <Eye size={scale(12)} color={uiPalette.white} />
-                  <Text style={styles.viewersPillText}>{fmt(channel?.averageViewers)} avg</Text>
-                </View>
+        <>
+          {/* The channel stage (S3 §1.2): followers on the brand-purple pool;
+              OFFLINE / LIVE and the rest of the old preview as one line. */}
+          <AppStage
+            testID="streaming-stage"
+            hue={IDENTITY}
+            number={{ value: channel?.followers ?? 0, label: 'FOLLOWERS', format: formatCount }}
+            style={styles.stage}
+          >
+            <View style={styles.stageLineRow}>
+              <View style={[styles.statusPill, { backgroundColor: isLive ? LIVE_RED : 'rgba(15,23,42,0.72)' }]}>
+                <Text style={styles.statusPillText}>{isLive ? 'LIVE' : 'OFFLINE'}</Text>
               </View>
-
-              <View style={styles.mediaBottom}>
-                <View style={styles.heroIdRow}>
-                  <View style={styles.heroAvatar}>
-                    <Radio size={scale(18)} color={uiPalette.white} />
-                  </View>
-                  <View style={styles.flex1}>
-                    <Text style={styles.heroChannelName} numberOfLines={1}>Your Channel</Text>
-                    <View style={styles.heroLevelChip}>
-                      <Award size={scale(11)} color={IDENTITY} />
-                      <Text style={styles.heroLevelText}>Level {level} creator</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
+              <Text style={[styles.stageLine, { color: theme.textSecondary }]} numberOfLines={2}>
+                {fmt(channel?.averageViewers)} avg viewers · Level {level} creator · last: {lastGame}
+              </Text>
             </View>
+          </AppStage>
 
-            <View style={styles.heroFooter}>
-              {/* The dashboard's one saturated action. It only opens the
-                  console (category + energy gate live there), which is why it
-                  is never disabled here - the gate would be a lie this far
-                  from the control. VIS2-7: the fill is the app's one primary
-                  token, not the platform violet (that stays on chips/icons). */}
-              <TouchableOpacity onPress={() => setActiveTab('live')} activeOpacity={0.8}
-                accessibilityRole="button" accessibilityLabel="Open the Go Live console"
-                style={[styles.publishBtn, { backgroundColor: actionColors.primary }]}>
-                <Play size={scale(15)} color={uiPalette.white} />
-                <Text style={styles.publishBtnText}>Go live</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
+          {/* The dashboard's one saturated action. It only opens the console
+              (category + energy gate live there), which is why it is never
+              disabled here - the gate would be a lie this far from the
+              control. VIS2-7: the fill is the app's one primary token, not the
+              platform violet (that stays on chips/icons). */}
+          <TouchableOpacity onPress={() => setActiveTab('live')} activeOpacity={0.8}
+            accessibilityRole="button" accessibilityLabel="Open the Go Live console"
+            style={[styles.publishBtn, { backgroundColor: actionColors.primary }]}>
+            <Play size={scale(15)} color={uiPalette.white} />
+            <Text style={styles.publishBtnText}>Go live</Text>
+          </TouchableOpacity>
+        </>
         )}
 
         {/* The three numbers a streamer decides on. The rest of the revenue
@@ -616,7 +597,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
           items={[
             { label: 'Followers', value: fmt(channel?.followers) },
             { label: 'Subs', value: fmt(channel?.subscribers) },
-            { label: 'Members / wk', value: formatMoney(membershipWeekly), sub: 'before tax', tint: accent.success },
+            { label: 'Members / wk', value: formatMoney(membershipWeekly), sub: 'before tax' },
           ]}
         />
 
@@ -1131,7 +1112,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
               { label: 'Broadcasts', value: fmt(st.count) },
               { label: 'Peak', value: fmt(st.peak) },
               { label: 'Avg', value: fmt(st.avg) },
-              { label: 'Earned', value: formatMoney(st.earnings ?? 0), tint: accent.success },
+              { label: 'Earned', value: formatMoney(st.earnings ?? 0) },
             ]}
           />
           <View style={styles.rowGroup}>
@@ -1211,7 +1192,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
             items={[
               { label: 'Duration', value: `${s.duration}m` },
               { label: 'Peak', value: fmt(s.viewers) },
-              { label: 'Earnings', value: formatMoney(s.earnings ?? 0), tint: accent.success },
+              { label: 'Earnings', value: formatMoney(s.earnings ?? 0) },
             ]}
           />
           <View style={styles.rowGroup}>
@@ -1325,8 +1306,12 @@ const styles = StyleSheet.create({
   // Key/value rows - the readout behind a strip's three headline numbers.
   rowGroup: { marginTop: sp.xs },
 
-  // ── Media (hero / monitor / detail) ──
-  heroInner: { borderRadius: br['2xl'], overflow: 'hidden' },
+  // ── The app stage (full-bleed: undoes scrollPad's inset) ──
+  stage: { marginHorizontal: -sp.md },
+  stageLineRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, paddingHorizontal: sp.md, paddingBottom: sp.sm },
+  stageLine: { flex: 1, fontSize: fs.sm },
+
+  // ── Media (monitor / detail) ──
   monitorInner: { borderRadius: br['2xl'], overflow: 'hidden' },
   // Fixed clamped height (not aspectRatio) so the hero can't balloon on wide
   // frames; scale() caps at 1.8x, preserving the ~16:9 look on phones.
@@ -1340,14 +1325,6 @@ const styles = StyleSheet.create({
   catBadge: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.sm, backgroundColor: withAlpha(IDENTITY, 0.85) },
   viewersPill: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
   viewersPillText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, fontVariant: ['tabular-nums'] },
-
-  // Hero identity + stat strip (over media).
-  heroIdRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
-  heroAvatar: { width: scale(38), height: scale(38), borderRadius: scale(19), alignItems: 'center', justifyContent: 'center', backgroundColor: IDENTITY, borderWidth: 2, borderColor: 'rgba(255,255,255,0.65)' },
-  heroChannelName: { fontSize: fs.lg, fontWeight: '700', color: uiPalette.white },
-  heroLevelChip: { flexDirection: 'row', alignItems: 'center', gap: scale(4), alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: sp.xs, paddingVertical: 2, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.5)' },
-  heroLevelText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white },
-  heroFooter: { padding: sp.md },
 
   // ── Stream health card ──
   healthRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md, paddingTop: sp.xs },

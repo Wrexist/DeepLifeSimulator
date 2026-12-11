@@ -87,10 +87,14 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Chip from '@/components/ui/Chip';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 
-// Identity accent - `accent.amber`, tinted through the shared `withAlpha`.
-// Per the Slate Glass accent budget: solid only on small CTAs/badges;
-// everywhere else translucent tints.
+// Identity (S3 §1.1, Stage 7): the clay hue from APP_IDENTITY lives ONLY in
+// the AppStage pool and the active segment icon. It was `accent.amber`, so
+// every Buy, filter and "+0 rep" chip read as a warning. Actions use the one
+// global accent (tint / tintBorder / brandText); chips are neutral data.
+const HUE = appStageHue('vehicle');
 
 interface VehicleAppProps {
   onBack: () => void;
@@ -417,7 +421,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     );
   };
 
-  // --- Garage: active-vehicle art hero (Recipe B, ONE gradient per screen) --
+  // --- Garage: active-vehicle card (a flat e1 card under the AppStage; the
+  // Recipe B wash + corner disc retired in Stage 7 wave A) ----------------
   const renderGarageHero = (v: Vehicle) => {
     const cond = v.condition ?? 100;
     const fuel = v.fuelLevel ?? 100;
@@ -431,38 +436,15 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         accessibilityLabel={`View details for ${v.name}`}
         onPress={() => setDetailVehicleId(v.id)}
         style={[
-          getGlassCard(darkMode, 12),
-          {
-            backgroundColor: theme.surface,
-            borderColor: darkMode ? theme.glassBorder : theme.border,
-            borderWidth: 1,
-            borderRadius: responsiveBorderRadius['2xl'],
-          },
+          getGlassCard(darkMode, 6),
+          styles.flatCard,
+          { backgroundColor: theme.surface, borderColor: theme.border },
         ]}
       >
         <View style={styles.heroInner}>
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: -scale(48),
-              right: -scale(36),
-              width: scale(150),
-              height: scale(150),
-              borderRadius: scale(75),
-              backgroundColor: withAlpha(accent.amber, 0.1),
-            }}
-          />
-          {darkMode && (
-            <View
-              pointerEvents="none"
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
-            />
-          )}
-
           <View style={styles.heroTopRow}>
             <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>CURRENT VEHICLE</Text>
-            <Chip label="Active" tint={accent.amber} selected />
+            <Chip label="Active" selected />
           </View>
 
           {renderArt(v, 190, responsiveBorderRadius.xl, 1.45)}
@@ -492,7 +474,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               <View style={styles.chipWrap}>
                 <Chip icon={<Fuel size={scale(11)} color={fuelColorFor(fuel)} />} label={`Fuel ${Math.round(fuel)}%`} tint={fuelColorFor(fuel)} />
                 <Chip icon={<Gauge size={scale(11)} color={theme.textSecondary} />} label={`${v.maxSpeed} mph`} />
-                {v.speedBonus > 0 && <Chip icon={<Zap size={scale(11)} color={accent.amber} />} label={`+${v.speedBonus}% speed`} tint={accent.amber} />}
+                {v.speedBonus > 0 && <Chip icon={<Zap size={scale(11)} color={theme.textSecondary} />} label={`+${v.speedBonus}% speed`} />}
                 {v.insurance?.active ? (
                   <Chip icon={<Shield size={scale(11)} color={accent.success} />} label={`Insured ${v.insurance.coveragePercent}%`} tint={accent.success} />
                 ) : (
@@ -508,16 +490,16 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               itself still opens the details. */}
           {urgent === 'refuel' ? (
             <View style={[styles.actionRow, styles.heroAction]}>
-              <ActionChip icon={Fuel} label={refuel.label} fill={withAlpha(accent.amber, 0.14)} color={accent.amber} onPress={() => handleRefuel(v)} a11y={`Refuel ${v.name}`} disabled={refuel.disabled} />
+              <ActionChip icon={Fuel} label={refuel.label} fill={accent.tint} color={accent.brandText} onPress={() => handleRefuel(v)} a11y={`Refuel ${v.name}`} disabled={refuel.disabled} />
             </View>
           ) : urgent === 'repair' ? (
             <View style={[styles.actionRow, styles.heroAction]}>
-              <ActionChip icon={Wrench} label={repair.label} fill={withAlpha(accent.success, 0.14)} color={accent.success} onPress={() => handleRepair(v)} a11y={`Repair ${v.name}`} disabled={repair.disabled} />
+              <ActionChip icon={Wrench} label={repair.label} fill={accent.tint} color={accent.brandText} onPress={() => handleRepair(v)} a11y={`Repair ${v.name}`} disabled={repair.disabled} />
             </View>
           ) : (
-            <View style={[styles.viewDetails, { borderColor: withAlpha(accent.amber, 0.3), backgroundColor: withAlpha(accent.amber, 0.14) }]}>
-              <Text style={[styles.viewDetailsText, { color: accent.amber }]}>View details &amp; manage</Text>
-              <ChevronRight size={scale(16)} color={accent.amber} />
+            <View style={[styles.viewDetails, { borderColor: accent.tintBorder, backgroundColor: accent.tint }]}>
+              <Text style={[styles.viewDetailsText, { color: accent.brandText }]}>View details &amp; manage</Text>
+              <ChevronRight size={scale(16)} color={accent.brandText} />
             </View>
           )}
         </View>
@@ -539,7 +521,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         style={[
           getGlassCard(darkMode, 6),
           styles.fleetCard,
-          { backgroundColor: theme.surface, borderColor: isActive ? withAlpha(accent.amber, 0.3) : theme.border },
+          { backgroundColor: theme.surface, borderColor: isActive ? accent.tintBorder : theme.border },
         ]}
       >
         <TouchableOpacity
@@ -557,7 +539,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               <Text style={[styles.fleetName, { color: theme.text }]} numberOfLines={1}>
                 {v.name}
               </Text>
-              {isActive && <Chip label="Active" tint={accent.amber} selected />}
+              {isActive && <Chip label="Active" selected />}
             </View>
             <Text style={[styles.fleetSub, { color: theme.textMuted }]} numberOfLines={1}>
               {v.type} · {v.year} · {(v.mileage ?? 0).toLocaleString('en-US')} mi · {v.fuelEfficiency} mpg
@@ -577,8 +559,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             <ActionChip
               icon={Star}
               label="Set active"
-              fill={withAlpha(accent.amber, 0.14)}
-              color={accent.amber}
+              fill={accent.tint}
+              color={accent.brandText}
               onPress={() => handleSetActive(v)}
               a11y={`Set ${v.name} as active`}
             />
@@ -594,19 +576,23 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
       {!hasLicense && renderLicensePrompt()}
 
-      {activeVehicle && renderGarageHero(activeVehicle)}
+      {/* The stage (Stage 7 wave A): fleet value as the one number, the
+          garage count and upkeep as the muted line. Number-only until wave
+          B's turntable. It replaces the three-tile summary card. */}
+      <View style={{ gap: responsiveSpacing.xs }}>
+        <AppStage
+          testID="vehicle-stage"
+          hue={HUE}
+          number={{ value: fleetValue, label: 'Fleet value', testID: 'vehicle-stage-value' }}
+        />
+        <Text style={[styles.stageLine, { color: theme.textMuted }]}>
+          {vehicles.length === 0
+            ? 'Nothing in the garage yet'
+            : `${vehicles.length} in garage · ${formatMoney(weeklyUpkeep)}/wk upkeep`}
+        </Text>
+      </View>
 
-      {vehicles.length > 0 && (
-        <View style={[getGlassCard(darkMode, 6), styles.summaryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <StatStrip
-            items={[
-              { label: 'In garage', value: vehicles.length },
-              { label: 'Fleet value', value: formatMoney(fleetValue) },
-              { label: 'Weekly upkeep', value: formatMoney(weeklyUpkeep) },
-            ]}
-          />
-        </View>
-      )}
+      {activeVehicle && renderGarageHero(activeVehicle)}
 
       {totalAutoDebt > 0 && (
         <View style={[getGlassCard(darkMode, 6), styles.infoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -653,35 +639,26 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* Recipe B hero - art + condition/fuel rings (ONE gradient per screen) */}
+        {/* The stage (Stage 7 wave A): resale value as the number, number-only
+            until wave B's turntable art. The vehicle card below keeps the art,
+            name and the two rings as a flat card. */}
+        <AppStage
+          testID="vehicle-stage"
+          hue={HUE}
+          number={{ value: sellPrice, label: 'Resale value', testID: 'vehicle-stage-value' }}
+        />
         <View
           style={[
-            getGlassCard(darkMode, 12),
-            {
-              backgroundColor: theme.surface,
-              borderColor: darkMode ? theme.glassBorder : theme.border,
-              borderWidth: 1,
-              borderRadius: responsiveBorderRadius['2xl'],
-            },
+            getGlassCard(darkMode, 6),
+            styles.flatCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
         >
           <View style={styles.heroInner}>
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute', top: -scale(48), right: -scale(36),
-                width: scale(150), height: scale(150), borderRadius: scale(75),
-                backgroundColor: withAlpha(accent.amber, 0.1),
-              }}
-            />
-            {darkMode && (
-              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255, 255, 255, 0.08)' }} />
-            )}
-
             <View style={styles.heroTopRow}>
               <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>{v.type.toUpperCase()}</Text>
               {isActive && (
-                <Chip label="Active" tint={accent.amber} selected />
+                <Chip label="Active" selected />
               )}
             </View>
 
@@ -719,27 +696,27 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
         {/* Active status / set-active */}
         {isActive ? (
-          <View style={[styles.activePill, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }]}>
-            <Star size={scale(14)} color={accent.amber} />
-            <Text style={[styles.activePillText, { color: accent.amber }]}>Your active vehicle</Text>
+          <View style={[styles.activePill, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}>
+            <Star size={scale(14)} color={accent.brandText} />
+            <Text style={[styles.activePillText, { color: accent.brandText }]}>Your active vehicle</Text>
           </View>
         ) : (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Set ${v.name} as active vehicle`}
             onPress={() => handleSetActive(v)}
-            style={[styles.wideBtn, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }]}
+            style={[styles.wideBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
           >
-            <Star size={scale(15)} color={accent.amber} />
-            <Text style={[styles.wideBtnText, { color: accent.amber }]}>Set as active vehicle</Text>
+            <Star size={scale(15)} color={accent.brandText} />
+            <Text style={[styles.wideBtnText, { color: accent.brandText }]}>Set as active vehicle</Text>
           </TouchableOpacity>
         )}
 
         {/* Actions */}
         <View style={styles.actionRow}>
-          <ActionChip icon={Fuel} label={refuel.label} fill={withAlpha(accent.amber, 0.14)} color={accent.amber} onPress={() => handleRefuel(v)} a11y={`Refuel ${v.name}`} disabled={refuel.disabled} />
-          <ActionChip icon={Wrench} label={repair.label} fill={withAlpha(accent.success, 0.14)} color={accent.success} onPress={() => handleRepair(v)} a11y={`Repair ${v.name}`} disabled={repair.disabled} />
-          <ActionChip label={`Sell ${formatMoney(saleCash)}`} fill={withAlpha(accent.danger, 0.12)} color={accent.danger} onPress={() => handleSell(v)} a11y={`Sell ${v.name}`} />
+          <ActionChip icon={Fuel} label={refuel.label} fill={accent.tint} color={accent.brandText} onPress={() => handleRefuel(v)} a11y={`Refuel ${v.name}`} disabled={refuel.disabled} />
+          <ActionChip icon={Wrench} label={repair.label} fill={accent.tint} color={accent.brandText} onPress={() => handleRepair(v)} a11y={`Repair ${v.name}`} disabled={repair.disabled} />
+          <ActionChip label={`Sell ${formatMoney(saleCash)}`} fill={withAlpha(accent.danger, 0.12)} color={accent.dangerText} onPress={() => handleSell(v)} a11y={`Sell ${v.name}`} />
         </View>
 
         {/* The four specs that change how the vehicle plays; the full record folds. */}
@@ -747,7 +724,6 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           items={[
             { label: 'Condition', value: `${Math.round(cond)}%`, tint: conditionColor(cond) },
             { label: 'Fuel', value: `${Math.round(fuel)}%`, tint: fuelColorFor(fuel) },
-            { label: 'Resale value', value: formatMoney(sellPrice) },
             { label: 'Upkeep/wk', value: formatMoney((v.weeklyMaintenanceCost ?? 0) + (v.weeklyFuelCost ?? 0)) },
           ]}
         />
@@ -813,11 +789,11 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               accessibilityRole="button"
               accessibilityLabel="Manage insurance for this vehicle"
               onPress={openInsuranceTab}
-              style={[styles.manageChip, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }]}
+              style={[styles.manageChip, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
             >
-              <Shield size={scale(13)} color={accent.amber} />
-              <Text style={[styles.manageChipText, { color: accent.amber }]}>Manage insurance</Text>
-              <ChevronRight size={scale(14)} color={accent.amber} />
+              <Shield size={scale(13)} color={accent.brandText} />
+              <Text style={[styles.manageChipText, { color: accent.brandText }]}>Manage insurance</Text>
+              <ChevronRight size={scale(14)} color={accent.brandText} />
             </TouchableOpacity>
           </View>
         </View>
@@ -837,8 +813,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         {/* Marketplace summary + type filter */}
         <View style={[getGlassCard(darkMode, 6), styles.dealerHeadCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.dealerHeadTop}>
-            <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.amber, 0.15), borderWidth: 1, borderColor: withAlpha(accent.amber, 0.3) }]}>
-              <ShoppingBag size={scale(18)} color={accent.amber} />
+            <View style={getGlassIconContainer(darkMode, 40)}>
+              <ShoppingBag size={scale(18)} color={theme.textSecondary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.dealerHeadTitle, { color: theme.text }]}>Dealership</Text>
@@ -853,7 +829,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                 key={f.id}
                 label={f.label}
                 size="md"
-                tint={accent.amber}
+                tint={accent.brand}
                 selected={dealerFilter === f.id}
                 accessibilityLabel={`Filter: ${f.label}`}
                 onPress={() => setDealerFilter(f.id)}
@@ -901,8 +877,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                   <View style={{ width: '100%', height: '100%', opacity: buyable ? 1 : 0.6 }} testID={`dealer-art-${t.id}`}>
                     <CatalogArt family="vehicles" id={t.id} style={{ width: '100%', height: '100%' }} />
                   </View>
-                  <View style={[styles.dealerTypeBadge, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }]}>
-                    <Text style={[styles.dealerTypeText, { color: accent.amber }]}>{t.type}</Text>
+                  <View style={[styles.dealerTypeBadge, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+                    <Text style={[styles.dealerTypeText, { color: theme.textSecondary }]}>{t.type}</Text>
                   </View>
                 </View>
 
@@ -911,7 +887,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                   <Text style={[styles.dealerSub, { color: theme.textMuted }]} numberOfLines={2}>{t.description}</Text>
 
                   <View style={styles.chipWrap}>
-                    <Chip icon={<Star size={scale(11)} color={accent.amber} />} label={`+${repGain} rep`} tint={accent.amber} />
+                    <Chip icon={<Star size={scale(11)} color={theme.textSecondary} />} label={`+${repGain} rep`} />
                     <Chip icon={<Zap size={scale(11)} color={theme.textSecondary} />} label={`+${t.speedBonus}% speed`} />
                     <Chip icon={<Wrench size={scale(11)} color={theme.textSecondary} />} label={`${formatMoney(t.weeklyMaintenanceCost)}/wk`} />
                   </View>
@@ -920,12 +896,12 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.dealerPrice, { color: theme.text }]}>{formatMoney(t.price)}</Text>
                       {locked && (
-                        <Text style={[styles.dealerLocked, { color: accent.danger }]}>Requires reputation ≥ {t.requiredReputation}</Text>
+                        <Text style={[styles.dealerLocked, { color: accent.dangerText }]}>Requires reputation ≥ {t.requiredReputation}</Text>
                       )}
                     </View>
-                    <View style={[styles.buyBtn, { backgroundColor: buyable ? withAlpha(accent.amber, 0.14) : theme.surfaceElevated, borderColor: buyable ? withAlpha(accent.amber, 0.3) : theme.border }]}>
-                      <ShoppingBag size={scale(13)} color={buyable ? accent.amber : theme.textMuted} />
-                      <Text style={[styles.buyBtnText, { color: buyable ? accent.amber : theme.textMuted }]}>
+                    <View style={[styles.buyBtn, { backgroundColor: buyable ? accent.tint : theme.surfaceElevated, borderColor: buyable ? accent.tintBorder : theme.border }]}>
+                      <ShoppingBag size={scale(13)} color={buyable ? accent.brandText : theme.textMuted} />
+                      <Text style={[styles.buyBtnText, { color: buyable ? accent.brandText : theme.textMuted }]}>
                         {!hasLicense ? 'License needed' : needsPilot ? 'Pilot license needed' : locked ? 'Locked' : 'Buy'}
                       </Text>
                     </View>
@@ -965,8 +941,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             return (
               <View key={v.id} style={[getGlassCard(darkMode, 6), styles.insVehicleCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <View style={styles.headerRow}>
-                  <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.amber, 0.15), borderWidth: 1, borderColor: withAlpha(accent.amber, 0.3) }]}>
-                    <Car size={scale(16)} color={accent.amber} />
+                  <View style={getGlassIconContainer(darkMode, 40)}>
+                    <Car size={scale(16)} color={theme.textSecondary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.insName, { color: theme.text }]}>{v.name}</Text>
@@ -975,7 +951,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                         {ins.type} · {ins.coveragePercent}% coverage · {insWeeksLeft} wk left
                       </Text>
                     ) : (
-                      <Text style={[styles.insStatus, { color: accent.danger }]}>No active insurance</Text>
+                      <Text style={[styles.insStatus, { color: accent.dangerText }]}>No active insurance</Text>
                     )}
                   </View>
                   {ins?.active && (
@@ -995,9 +971,9 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                       accessibilityState={{ disabled: cash < p.monthlyCost * 6 }}
                       disabled={cash < p.monthlyCost * 6}
                       onPress={() => handleBuyInsurance(v, p.type)}
-                      style={[styles.planBtn, { backgroundColor: withAlpha(accent.amber, 0.14), borderColor: withAlpha(accent.amber, 0.3) }, cash < p.monthlyCost * 6 && { opacity: 0.55 }]}
+                      style={[styles.planBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }, cash < p.monthlyCost * 6 && { opacity: 0.55 }]}
                     >
-                      <Text style={[styles.planType, { color: accent.amber }]}>{p.type}</Text>
+                      <Text style={[styles.planType, { color: accent.brandText }]}>{p.type}</Text>
                       <Text style={[styles.planCoverage, { color: theme.text }]}>{p.coveragePercent}% cover</Text>
                       <Text style={[styles.planPrice, { color: theme.textSecondary }]}>${p.monthlyCost * 6} / 6mo</Text>
                     </TouchableOpacity>
@@ -1009,7 +985,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                       onPress={() => handleCancelInsurance(v)}
                       style={[styles.cancelBtn, { backgroundColor: withAlpha(accent.danger, 0.12), borderColor: withAlpha(accent.danger, 0.3) }]}
                     >
-                      <Text style={[styles.planType, { color: accent.danger }]}>Cancel policy</Text>
+                      <Text style={[styles.planType, { color: accent.dangerText }]}>Cancel policy</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -1037,7 +1013,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           segments={TABS}
           value={activeTab}
           onChange={setActiveTab}
-          activeColor={accent.amber}
+          activeColor={HUE}
           style={styles.tabs}
         />
       )}
@@ -1200,6 +1176,8 @@ const styles = StyleSheet.create({
   infoSub: { fontSize: responsiveFontSize.xs, marginTop: 2 },
 
   // Hero (Recipe B) - art-led.
+  flatCard: { borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
+  stageLine: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'], paddingHorizontal: responsiveSpacing.md },
   heroInner: {
     borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
