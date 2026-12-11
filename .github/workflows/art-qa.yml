@@ -1,0 +1,44 @@
+name: Art QA
+
+# The studio-night bake's quality gate (tasks/immersive/audit/ASSETS.md §4):
+# size class, alpha coverage, mean saturation <= 0.55, glow-mask registration
+# and byte budgets for every file in art/studio-night/out.
+#
+# Path-filtered to the bake and its gate, so it costs nothing on ordinary PRs.
+# It reads files; it never renders (the bake runs on a developer machine with
+# `npm run bake`). The only install is art/studio-night's own small package,
+# for sharp's WebP decoder; no browser is downloaded.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'art/studio-night/**'
+      - 'art/game-assets-v1/source/models.mjs'
+      - 'scripts/art-qa.mjs'
+      - 'scripts/lib/artQa.mjs'
+      - '__tests__/tooling/artQa.test.ts'
+      - '.github/workflows/art-qa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: art-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  art-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the bake package (sharp only is used here)
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci --prefix art/studio-night --no-audit --no-fund
+      - name: Art QA
+        run: node scripts/art-qa.mjs

@@ -1,0 +1,91 @@
+# studio-night: the one bake rig
+
+Every Three.js render in the immersive program goes through this folder
+(tasks/immersive/audit/ASSETS.md §4). The geometry stays in
+`art/game-assets-v1/source/models.mjs`, which is imported here and never copied.
+
+| File | Role |
+|---|---|
+| `rig.mjs` | The rig: every light, tone mapping, AO, contact shadow, material lift, camera rule and glow-part list. Plain data. Change numbers here and record why in `CALIBRATION.md` |
+| `manifest.json` | One entry per asset: `id`, `model` (catalog id in models.mjs), `view` (camera rule), `class` (size class), `parts` (glow kinds that get masks), optional `camera` override, optional `pending: true` for an asset declared before it is baked |
+| `stage.html`, `stage.mjs` | Browser half: builds the model, lights it, returns beauty, AO and mask passes |
+| `composite.mjs` | Node half: AO, contact shadow, grade, mask conversion |
+| `bake.mjs` | The driver behind `npm run bake` |
+| `calibrate.mjs` | Review boards (v1 vs night vs tinted mask) into `calibration/` |
+| `contact.mjs` | `npm run bake:contact`: `out/CONTACT.jpg` (every asset, labelled, on `#071321`) and `out/CONTACT-masks.jpg` (each mask tinted over its image). Look at these after every bake |
+| `out/` | Baked outputs plus `index.json` (rig version, bytes, sha256 per file) |
+
+## Run
+
+```sh
+npm run bake:install                     # once: three, playwright, sharp into art/studio-night/node_modules
+npm run bake                             # every manifest asset
+npm run bake -- room,briefcase           # a subset
+npm run bake -- room --out /tmp/x --png  # elsewhere, plus supersampled PNG masters in <out>/masters
+npm run art:qa                           # the QA gate (CI runs it on art/ changes)
+```
+
+The bake runs headless Chrome with software WebGL (SwiftShader), like
+`art/game-assets-v1/source/build.mjs`. It uses `/usr/bin/google-chrome` when present,
+`CHROME_PATH` if set, otherwise Playwright's own Chromium (`npx playwright install chromium`).
+On the 2-CPU box, a scene takes about 8-9 s and a hero 4-5 s. AO is 85% of that.
+
+## Outputs and the mask format
+
+For an asset `<id>` with glow parts, for example `room` with `window, screen, lamp`:
+
+- `out/<id>.webp`: the rest state. Transparent background, size from its class (@3x pixels).
+- `out/<id>.mask.<part>.webp`: one per glow kind. **White RGB everywhere, alpha = that part's
+  coverage**, occluded exactly as in the image and registered pixel for pixel with it.
+- `out/<id>.mask.webp`: the union of all its parts, same format.
+
+The format is chosen so Stage 4 needs no shader. In React Native, put the mask over the image in
+the same frame and give it `tintColor`: tint replaces the white and keeps the alpha, so
+`<Image source={mask} tintColor={accent} />` is the lit part, and a blurred copy of the same image
+behind it is the outer glow. Opacity and scale animate on the native driver. Use the per-part file
+when the meaning is per part (window = home, screen = job or study, lamp = a close bond, vault = the
+bank) and the union for "the whole object is active". Assets with no glow parts ship no mask.
+
+Glow kinds and the node names they cover are in `rig.mjs` `GLOW_PARTS` (window, screen, lamp,
+vault, led, clasp, and for the Stage 3 heroes chip, edge, gem, seal, candle). A new model can also name a part `emit-<kind>-...`. The bake fails if the
+manifest asks for a kind the model does not have.
+
+## Size classes and budgets
+
+The classes live in `scripts/lib/artQa.mjs` (`SIZE_CLASSES`) so the bake and the gate read one
+table:
+
+| Class | Pixels | WebP | Image budget | Mask budget (each) |
+|---|---|---|---|---|
+| scene | 720x540 | q85, alpha q95 | 28 KB | 2 KB |
+| hero | 512x512 | q85, alpha q95 | 30 KB | 2 KB |
+| collectible | 384x384 | q80, alpha q95 | 40 KB | 2 KB |
+
+Masks are lossy WebP with alpha quality 30: the RGB is constant white (re-whitened after the resize,
+which otherwise turns clear pixels black and makes the encoder pay for the shape twice), so only alpha costs bytes, and
+the runtime blurs the edge anyway. Lossless measured 2.9 KB for the `business-bank` union.
+
+## The QA gate
+
+`npm run art:qa` checks every file in `out/` against the manifest: pixel size, alpha coverage
+(at least 10% clear, 3% solid, clear corners), mean HSV saturation of opaque pixels <= 0.55 (the
+measure the asset audit used), each mask non-empty and inside the image's alpha (<= 1% of lit mask
+pixels outside), and bytes. A manifest entry with no image FAILS unless it carries `"pending": true` (then it is listed, not failed); a file no entry
+explains fails. `--all` prints passing rows too. The checks are unit-tested in
+`__tests__/tooling/artQa.test.ts`; CI runs the gate in `.github/workflows/art-qa.yml`.
+
+Nothing in `out/` ships until code `require()`s it (Stage 4 onward). Masters (`--png`) and
+`node_modules/` are gitignored.
+
+## What is in the manifest
+
+58 assets: the 34 v1 models re-baked (room and home gained a window-sill candle, the death
+moment's one lit region; work-lost-items was rebuilt so the keys lie flat and the magnifier is one
+object), plus the Stage 3 heroes from `heroCatalog` in `models.mjs`: card slab (frontal, blank face
+for the RN gradient), wallet, coin, coin stacks, cold wallet, gem, two gem piles, pill, pill bottle,
+phone, diploma, grad cap, book stack, server rack, the portrait plinth (round and wide), a memorial
+with a candle, and the house-exterior kit (studio walk-up, condo, suburban, townhouse, penthouse,
+mansion). Heroes carry a contact shadow only, no plinth. In the condo and the walk-up only the
+player's own floor is a `window`; the rest are `pane`, so "lights on" means this home.
+`heroCatalog` is separate from `catalog` so the v1 GLB build is unchanged.
+

@@ -1,0 +1,1224 @@
+{
+  "rig": "studio-night@1",
+  "assets": {
+    "bed": {
+      "model": "bed",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "bed.webp": {
+          "bytes": 20802,
+          "sha256": "ad773386e6823cf93a20aeb70d3ca1ba2686a85a85bed3240df32d5b61fb2e7e"
+        }
+      }
+    },
+    "book-stack": {
+      "model": "book-stack",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "book-stack.webp": {
+          "bytes": 19866,
+          "sha256": "35a3739bd2939c787eb90e48b3393701c8f39130ba57fb3f2e26966a68ced839"
+        }
+      }
+    },
+    "briefcase": {
+      "model": "briefcase",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "clasp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "briefcase.webp": {
+          "bytes": 18670,
+          "sha256": "090db0857d377bcfb41384a65ff4d9cdcbf411d8fd74db8ede1c24c2de69d440"
+        },
+        "briefcase.mask.clasp.webp": {
+          "bytes": 750,
+          "sha256": "b38b39e0db7b087e4cfb5c6e684e63be428c1b770a1792c7d5b7188ac6d52611"
+        },
+        "briefcase.mask.webp": {
+          "bytes": 750,
+          "sha256": "b38b39e0db7b087e4cfb5c6e684e63be428c1b770a1792c7d5b7188ac6d52611"
+        }
+      }
+    },
+    "business-ai": {
+      "model": "business-ai",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp",
+        "led"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-ai.webp": {
+          "bytes": 26050,
+          "sha256": "238ead6c3f4dcbf527eb8076b41892f552005b7ba335974a401aed86a51c5e76"
+        },
+        "business-ai.mask.window.webp": {
+          "bytes": 1194,
+          "sha256": "8acecd31593bc5fd0086087fc6f4cd118054af05fee475439689a1a6697447e9"
+        },
+        "business-ai.mask.screen.webp": {
+          "bytes": 1052,
+          "sha256": "24e5b20891af343cfb94c4abcef56d0cbd6f9e73e8c07cf7e98c481e61c15358"
+        },
+        "business-ai.mask.lamp.webp": {
+          "bytes": 1094,
+          "sha256": "a6e4303c94e1b1a08900292ce4996316ba9de456f61e26400aa25c2ffdbae7dc"
+        },
+        "business-ai.mask.led.webp": {
+          "bytes": 974,
+          "sha256": "b71bbc1a0714e8a8dfc7b41721f3d179720ded2c5064616f9dffce22f33aa1c3"
+        },
+        "business-ai.mask.webp": {
+          "bytes": 1632,
+          "sha256": "9ee242313fc09810080974f31ddb024843503abab0e8123487f570adbe73ea3b"
+        }
+      }
+    },
+    "business-bank": {
+      "model": "business-bank",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "vault"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-bank.webp": {
+          "bytes": 24768,
+          "sha256": "424a752ec302af0e0445de639287b7ea280a7ef588314534c06c76b6715f92d4"
+        },
+        "business-bank.mask.window.webp": {
+          "bytes": 1280,
+          "sha256": "921b346146253fa72620b14e3e6181898749d2c4f254e621fc94fd924a0259f3"
+        },
+        "business-bank.mask.screen.webp": {
+          "bytes": 1078,
+          "sha256": "1535d8df55b184bf5d4a1a00fbd586bf1f743fd0ce44b61dcd6f17edee868bc5"
+        },
+        "business-bank.mask.vault.webp": {
+          "bytes": 1264,
+          "sha256": "efe1b7fc161a938b74d26888c06e8240e7ad46229697f4ee93b669a10c481f60"
+        },
+        "business-bank.mask.webp": {
+          "bytes": 1810,
+          "sha256": "f281e131c089237712e2eff96d4bab123f75814dc7e101c679b61d2a173b739f"
+        }
+      }
+    },
+    "business-factory": {
+      "model": "business-factory",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-factory.webp": {
+          "bytes": 25368,
+          "sha256": "5020a6c72f63b2c8c0879ed40f89741ed2d8a956f204067d398807739d0b110e"
+        },
+        "business-factory.mask.window.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        },
+        "business-factory.mask.screen.webp": {
+          "bytes": 1002,
+          "sha256": "02c588e454974c01030ff609e444b5413082e7e7b00a0659959493bb34c7fb0d"
+        },
+        "business-factory.mask.webp": {
+          "bytes": 1282,
+          "sha256": "d3946672868044a8479d46cc386afc8e1af16a9bb51d6fb864bf1449bf202843"
+        }
+      }
+    },
+    "business-realestate": {
+      "model": "business-realestate",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-realestate.webp": {
+          "bytes": 26320,
+          "sha256": "709b13bb8dcbae3c989bc0e5f015c4944574a432385f703f17a061aa3bc6ae07"
+        },
+        "business-realestate.mask.window.webp": {
+          "bytes": 1310,
+          "sha256": "e9dd33884908e1c5dd5707951d8b33f678a7743c1fb1adc7dd9935649184640d"
+        },
+        "business-realestate.mask.screen.webp": {
+          "bytes": 1054,
+          "sha256": "9cef07b8c7c1145160a5e50461d5f63c32abedbc721e39e6d48f034a698f712d"
+        },
+        "business-realestate.mask.lamp.webp": {
+          "bytes": 1024,
+          "sha256": "f8e5d7aa1fc2d5b3c981af5ea035801fa1ed9227ccb2374d4bfcad0228948362"
+        },
+        "business-realestate.mask.webp": {
+          "bytes": 1588,
+          "sha256": "2907eed12eda0e22bb60fb66fea7ec6147dbf8e598b8bff6726d96078455e21b"
+        }
+      }
+    },
+    "business-restaurant": {
+      "model": "business-restaurant",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "business-restaurant.webp": {
+          "bytes": 24594,
+          "sha256": "f0df34f21e77c91e073dc400a9258581c2f41ec75f84aabc97a3cc905b1eb702"
+        },
+        "business-restaurant.mask.window.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        },
+        "business-restaurant.mask.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        }
+      }
+    },
+    "card": {
+      "model": "card",
+      "view": "collectible",
+      "class": "hero",
+      "parts": [
+        "chip",
+        "edge"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "card.webp": {
+          "bytes": 5142,
+          "sha256": "46d67022d6a2e1cdce38fa36d7599f407307572e8cfeb5a3a62a900d75144748"
+        },
+        "card.mask.chip.webp": {
+          "bytes": 666,
+          "sha256": "63faf4d5b2c9aeba08fc3eac0e93d2eb62f5bf1076a5739a9a640f35b06d24c9"
+        },
+        "card.mask.edge.webp": {
+          "bytes": 720,
+          "sha256": "e93d6254c6cc6be002831e43403f9389b6863ba28bc46d83d2f0108aa7e05349"
+        },
+        "card.mask.webp": {
+          "bytes": 744,
+          "sha256": "ff6ce740f27f40eb7fe0e0f89ef954dbbb935b2850432cd919eb350e2c8fe2ee"
+        }
+      }
+    },
+    "chair": {
+      "model": "chair",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "chair.webp": {
+          "bytes": 18994,
+          "sha256": "bbd5cc99e9f5f13066d323a284d828bf63b76d912ac1c20afbc5e4e621ab3892"
+        }
+      }
+    },
+    "city": {
+      "model": "city",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "city.webp": {
+          "bytes": 25802,
+          "sha256": "9224812301ce414bf2020a22d68874e10cc2d2accf5ffb12cc44e83a1716bd99"
+        },
+        "city.mask.window.webp": {
+          "bytes": 1490,
+          "sha256": "fef228506cd8c95148cfaa866cc38d5baf08fed584655d40cfb5f8aea1d860c4"
+        },
+        "city.mask.webp": {
+          "bytes": 1490,
+          "sha256": "fef228506cd8c95148cfaa866cc38d5baf08fed584655d40cfb5f8aea1d860c4"
+        }
+      }
+    },
+    "coffee-table": {
+      "model": "coffee-table",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "coffee-table.webp": {
+          "bytes": 21908,
+          "sha256": "67d66f653fc897e80fe4d5cd936c5fd9947ea436e46ddc82ee45fda40b3db098"
+        }
+      }
+    },
+    "coin": {
+      "model": "coin",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "coin.webp": {
+          "bytes": 20288,
+          "sha256": "b1f39e5122592b822da95525a48cf2942a57f65640168472aee079b5359a5705"
+        }
+      }
+    },
+    "coin-stack": {
+      "model": "coin-stack",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "coin-stack.webp": {
+          "bytes": 23626,
+          "sha256": "95524b500939070a4b5c22ebff7a3bcc7525b18f75611ec9dae2c4ea41827a44"
+        }
+      }
+    },
+    "cold-wallet": {
+      "model": "cold-wallet",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "led"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "cold-wallet.webp": {
+          "bytes": 5300,
+          "sha256": "b8fb58e20bd63be84d63670455a272097c9735c04347d9ab27e3c9b9e32b4d81"
+        },
+        "cold-wallet.mask.led.webp": {
+          "bytes": 708,
+          "sha256": "de03e8cdca009eeea3b8c37e61be238c37be69b18956178a0328b794767aaedc"
+        },
+        "cold-wallet.mask.webp": {
+          "bytes": 708,
+          "sha256": "de03e8cdca009eeea3b8c37e61be238c37be69b18956178a0328b794767aaedc"
+        }
+      }
+    },
+    "desk": {
+      "model": "desk",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "desk.webp": {
+          "bytes": 27772,
+          "sha256": "9a3ccf5772b4fed42fbeadb2a99f6d347933671f1ae8b2b09ba166df4b726a17"
+        },
+        "desk.mask.screen.webp": {
+          "bytes": 956,
+          "sha256": "7b4d551f0c2b5be6e041de8a063ec4d17edf56bb7dd9afb152a5b26f2b59f57d"
+        },
+        "desk.mask.lamp.webp": {
+          "bytes": 898,
+          "sha256": "5ce5b2865667ddc55921933ae8749faa5ce7be6df7092392db2707a9317c7c07"
+        },
+        "desk.mask.webp": {
+          "bytes": 1196,
+          "sha256": "7ec992d0d9bd7c0bae438cea61ecdf5a84786049a472cfb08e7f58bd5303e3ae"
+        }
+      }
+    },
+    "destination-cafe": {
+      "model": "destination-cafe",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-cafe.webp": {
+          "bytes": 23934,
+          "sha256": "7fc466f54c647219149efd5cccb47c7162da768fe43f7a94a2522a6ef6160e98"
+        },
+        "destination-cafe.mask.window.webp": {
+          "bytes": 1196,
+          "sha256": "310e8ccaec61d2e5b7cd022ff4a3f7037b5f76aba4e38f3a4b576c100469d0e3"
+        },
+        "destination-cafe.mask.webp": {
+          "bytes": 1196,
+          "sha256": "310e8ccaec61d2e5b7cd022ff4a3f7037b5f76aba4e38f3a4b576c100469d0e3"
+        }
+      }
+    },
+    "destination-clinic": {
+      "model": "destination-clinic",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-clinic.webp": {
+          "bytes": 25846,
+          "sha256": "bfe3ca7486a43a1a446492436cdf9acad3a8d6fbafb8d1be388581f4cdc1c7bf"
+        },
+        "destination-clinic.mask.window.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        },
+        "destination-clinic.mask.screen.webp": {
+          "bytes": 1030,
+          "sha256": "4fcf62957d46e68d2bf7fd3354419b7915881d120f4515996f7bd5798966b35b"
+        },
+        "destination-clinic.mask.lamp.webp": {
+          "bytes": 986,
+          "sha256": "370639b1ade3b79964c0e32658fe999292ca77adb3d4ad9f9f40452a42347d14"
+        },
+        "destination-clinic.mask.webp": {
+          "bytes": 1370,
+          "sha256": "b857405b33f1160c6876cb70c35d7f62c170979d0685130d76e8843a733d2a6f"
+        }
+      }
+    },
+    "destination-gym": {
+      "model": "destination-gym",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-gym.webp": {
+          "bytes": 25344,
+          "sha256": "b63f3938169b977955e024448ab7b7f38b409fa45bfe61f42b3e34f96f61a19d"
+        },
+        "destination-gym.mask.window.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        },
+        "destination-gym.mask.webp": {
+          "bytes": 1170,
+          "sha256": "04619bee4b5a8c009d719df5cd04f8e71c7a8dab128fc63835822770356b63bd"
+        }
+      }
+    },
+    "destination-lounge": {
+      "model": "destination-lounge",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-lounge.webp": {
+          "bytes": 26120,
+          "sha256": "e10cbdf3d0dc5755ad4b878da2e5347cd8d54801f4551e28e8391e42350c08d4"
+        },
+        "destination-lounge.mask.window.webp": {
+          "bytes": 1256,
+          "sha256": "2b5936d92c61d430c6d6d1411bdd12c17d7cb39830608ad35b7051649815c806"
+        },
+        "destination-lounge.mask.webp": {
+          "bytes": 1256,
+          "sha256": "2b5936d92c61d430c6d6d1411bdd12c17d7cb39830608ad35b7051649815c806"
+        }
+      }
+    },
+    "destination-studio": {
+      "model": "destination-studio",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-studio.webp": {
+          "bytes": 26826,
+          "sha256": "2c1da96aa5d3cd0c90619681843d859be4c35f74817fed140722c016ba942941"
+        },
+        "destination-studio.mask.window.webp": {
+          "bytes": 1216,
+          "sha256": "b0ead35358680f3d22ba6f85ec06eb1bae3bf8b71a26b4a87b647d2969c9b6fe"
+        },
+        "destination-studio.mask.screen.webp": {
+          "bytes": 1108,
+          "sha256": "ca9990998690cb4aa7fa6279d993a1c350300340d3bec6cede63787c7bc21764"
+        },
+        "destination-studio.mask.lamp.webp": {
+          "bytes": 1042,
+          "sha256": "aed7a701f1135e010d41c84b822ed04261c08bae90cc36492276b32b4dbe7c3a"
+        },
+        "destination-studio.mask.webp": {
+          "bytes": 1560,
+          "sha256": "c37165390485326455091bdbf249b857fdec37ed7e961b30d845f6f1c0d1d395"
+        }
+      }
+    },
+    "destination-university": {
+      "model": "destination-university",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "destination-university.webp": {
+          "bytes": 27958,
+          "sha256": "cadda7f1ca2159a8a08fa15b9dfe09320e30a14083be83c88f10d8cc7f91d51b"
+        },
+        "destination-university.mask.window.webp": {
+          "bytes": 1172,
+          "sha256": "f9232a1b74854801c6c144fce503c025072c303a39f05b750722bda31785551e"
+        },
+        "destination-university.mask.screen.webp": {
+          "bytes": 1292,
+          "sha256": "89dff57cb6e1b6c518a293eb31c32ae7a313d8a9735a1a1594b1061030c5ccfe"
+        },
+        "destination-university.mask.lamp.webp": {
+          "bytes": 1168,
+          "sha256": "7fc3e5f6b201f8423dcd7a5053e142921d8a94c0d4e8f1af781a04e3b4a8090c"
+        },
+        "destination-university.mask.webp": {
+          "bytes": 1820,
+          "sha256": "c2a85fffa017b260edb9deccd6ffd17a45911b30ca9933a196444df96bacaa26"
+        }
+      }
+    },
+    "diploma": {
+      "model": "diploma",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "seal"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "diploma.webp": {
+          "bytes": 17486,
+          "sha256": "386907769737de5e1e979e5b603d13c9eea5c51550c06c354b8ecfbb2427b0da"
+        },
+        "diploma.mask.seal.webp": {
+          "bytes": 984,
+          "sha256": "38a5f0fadbfa73b21502faec06dab7ddb85f2938c00f31e7ba03fcfd828139b5"
+        },
+        "diploma.mask.webp": {
+          "bytes": 984,
+          "sha256": "38a5f0fadbfa73b21502faec06dab7ddb85f2938c00f31e7ba03fcfd828139b5"
+        }
+      }
+    },
+    "gem": {
+      "model": "gem",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "gem"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "gem.webp": {
+          "bytes": 14318,
+          "sha256": "6bae836bda2420a448aae2c008b404e0ccac0cb505a24cc3ee054e29749e06a4"
+        },
+        "gem.mask.gem.webp": {
+          "bytes": 1838,
+          "sha256": "497d342f2873ecc93c9099b4bf7585ee257712dfa7fe5287c45123e9991c6bf4"
+        },
+        "gem.mask.webp": {
+          "bytes": 1838,
+          "sha256": "497d342f2873ecc93c9099b4bf7585ee257712dfa7fe5287c45123e9991c6bf4"
+        }
+      }
+    },
+    "gem-pile-large": {
+      "model": "gem-pile-large",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "gem"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "gem-pile-large.webp": {
+          "bytes": 25558,
+          "sha256": "9263a0c2bae45d94ef266362a88683064a807060ee8165997a8966d517662c0e"
+        },
+        "gem-pile-large.mask.gem.webp": {
+          "bytes": 1098,
+          "sha256": "148fdf074498ef8823b4a01f2c89a8a336543630a7d541a5ec26bda098c2a06f"
+        },
+        "gem-pile-large.mask.webp": {
+          "bytes": 1098,
+          "sha256": "148fdf074498ef8823b4a01f2c89a8a336543630a7d541a5ec26bda098c2a06f"
+        }
+      }
+    },
+    "gem-pile-small": {
+      "model": "gem-pile-small",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "gem"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "gem-pile-small.webp": {
+          "bytes": 20760,
+          "sha256": "0ae0d074d9086bb99af586fb7b7678eca3abf63951c1c4b8799622675418ab42"
+        },
+        "gem-pile-small.mask.gem.webp": {
+          "bytes": 1312,
+          "sha256": "7199ef14176f10a281fff47c18e242f9d794118d09f15ca0a33c9424acc79577"
+        },
+        "gem-pile-small.mask.webp": {
+          "bytes": 1312,
+          "sha256": "7199ef14176f10a281fff47c18e242f9d794118d09f15ca0a33c9424acc79577"
+        }
+      }
+    },
+    "grad-cap": {
+      "model": "grad-cap",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "grad-cap.webp": {
+          "bytes": 15672,
+          "sha256": "e6d5cbe60401968981c76f1012b3257b9c82fff56c0abd59a2f5f4708b804b59"
+        }
+      }
+    },
+    "home": {
+      "model": "home",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "candle"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "home.webp": {
+          "bytes": 27238,
+          "sha256": "3abaa338b4ffa23e5de1907ed59b6773710a8f8291274dfa795c43558d0e0e05"
+        },
+        "home.mask.window.webp": {
+          "bytes": 1252,
+          "sha256": "f2fd9c2c81fb7e8bea635fb224b05158ca99d4620ab87553b036644f7e30f49e"
+        },
+        "home.mask.candle.webp": {
+          "bytes": 970,
+          "sha256": "778272823f48c905fc5cc580b0b7950691e18c356b82190d475e40ae427cbb4b"
+        },
+        "home.mask.webp": {
+          "bytes": 1268,
+          "sha256": "f08a457c0d0514bc50881156a8e8d98ffab7294407c9abfd71b25b1024d4fbbd"
+        }
+      }
+    },
+    "house-condo": {
+      "model": "house-condo",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-condo.webp": {
+          "bytes": 23872,
+          "sha256": "014d3a00b74dbc400f35499397ea611da317481fc6be83030425406dbe679150"
+        },
+        "house-condo.mask.window.webp": {
+          "bytes": 1490,
+          "sha256": "90916ff5312e279fdae643031f25521c7492425fb30aac81e15bb4c625ae29fe"
+        },
+        "house-condo.mask.webp": {
+          "bytes": 1490,
+          "sha256": "90916ff5312e279fdae643031f25521c7492425fb30aac81e15bb4c625ae29fe"
+        }
+      }
+    },
+    "house-mansion": {
+      "model": "house-mansion",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-mansion.webp": {
+          "bytes": 28152,
+          "sha256": "2f9f6d674fb6e72bf55b728b5587465307b47a09097fcac693a4b55b2663d363"
+        },
+        "house-mansion.mask.window.webp": {
+          "bytes": 1660,
+          "sha256": "29a770aad1a33f423f8025f9044357a72691f849950f6eef2b3e80b4b460acf7"
+        },
+        "house-mansion.mask.webp": {
+          "bytes": 1660,
+          "sha256": "29a770aad1a33f423f8025f9044357a72691f849950f6eef2b3e80b4b460acf7"
+        }
+      }
+    },
+    "house-penthouse": {
+      "model": "house-penthouse",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-penthouse.webp": {
+          "bytes": 23582,
+          "sha256": "535ab38186709f69e04ccbc5c592b5264c9f55ce62825f6ff89cfb18b297298d"
+        },
+        "house-penthouse.mask.window.webp": {
+          "bytes": 1310,
+          "sha256": "058afa659c61b1630ee884e271ccbd0d246fdca059b73459ddb4b053729c399b"
+        },
+        "house-penthouse.mask.webp": {
+          "bytes": 1310,
+          "sha256": "058afa659c61b1630ee884e271ccbd0d246fdca059b73459ddb4b053729c399b"
+        }
+      }
+    },
+    "house-studio": {
+      "model": "house-studio",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-studio.webp": {
+          "bytes": 22052,
+          "sha256": "d9d7824a330324c5396a3398bdebb0392752094a09de19396615440c10de7962"
+        },
+        "house-studio.mask.window.webp": {
+          "bytes": 1176,
+          "sha256": "5b8f2f4d46f5b5f00411337b5d6c8780586b3f4ca32bb692e75a19c193afeaa5"
+        },
+        "house-studio.mask.webp": {
+          "bytes": 1176,
+          "sha256": "5b8f2f4d46f5b5f00411337b5d6c8780586b3f4ca32bb692e75a19c193afeaa5"
+        }
+      }
+    },
+    "house-suburban": {
+      "model": "house-suburban",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-suburban.webp": {
+          "bytes": 27312,
+          "sha256": "6d6cb5a8a121f523918e0fb55115cbaf51d6fec29fe6f00388e440b682a06fb5"
+        },
+        "house-suburban.mask.window.webp": {
+          "bytes": 1192,
+          "sha256": "42a28878838cad4abf06fcb55022a5ef6c955db7a710d2c62a8b445debffdb6c"
+        },
+        "house-suburban.mask.webp": {
+          "bytes": 1192,
+          "sha256": "42a28878838cad4abf06fcb55022a5ef6c955db7a710d2c62a8b445debffdb6c"
+        }
+      }
+    },
+    "house-townhouse": {
+      "model": "house-townhouse",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "house-townhouse.webp": {
+          "bytes": 24106,
+          "sha256": "f68314177a166f058fef82fa99be286306bc6bc437940249cc9f03c2ebb063ce"
+        },
+        "house-townhouse.mask.window.webp": {
+          "bytes": 1566,
+          "sha256": "ac9805bc16e60efcf6d611d8374ab6fb85d374394ae1e39d411de70fdb5ac2dc"
+        },
+        "house-townhouse.mask.webp": {
+          "bytes": 1566,
+          "sha256": "ac9805bc16e60efcf6d611d8374ab6fb85d374394ae1e39d411de70fdb5ac2dc"
+        }
+      }
+    },
+    "keys": {
+      "model": "keys",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "keys.webp": {
+          "bytes": 28140,
+          "sha256": "b75e8d4e84e070aea048e03a240d3c550ef568d77c1397a09e76b28242ca7fd3"
+        }
+      }
+    },
+    "lamp": {
+      "model": "lamp",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "lamp.webp": {
+          "bytes": 15042,
+          "sha256": "9ef71de543f4c2e545c7b6bd945a08838b605ecd7b8b6519acf0e937cd07e95f"
+        },
+        "lamp.mask.lamp.webp": {
+          "bytes": 1432,
+          "sha256": "0c0f4b8003722444093ad82548c8c10077513c428479cd8b75de8ee60b83fd8a"
+        },
+        "lamp.mask.webp": {
+          "bytes": 1432,
+          "sha256": "0c0f4b8003722444093ad82548c8c10077513c428479cd8b75de8ee60b83fd8a"
+        }
+      }
+    },
+    "laptop": {
+      "model": "laptop",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "laptop.webp": {
+          "bytes": 17436,
+          "sha256": "27e6751bef7c9a42a71b105eadf0c4d2afea1108e103185aa21133f2cca42e11"
+        },
+        "laptop.mask.screen.webp": {
+          "bytes": 1262,
+          "sha256": "1ea27293bc2c8ad5524c864fbdf8e7c916f087cd7e707e5b62c215bf439ba08c"
+        },
+        "laptop.mask.webp": {
+          "bytes": 1262,
+          "sha256": "1ea27293bc2c8ad5524c864fbdf8e7c916f087cd7e707e5b62c215bf439ba08c"
+        }
+      }
+    },
+    "memorial": {
+      "model": "memorial",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "candle"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "memorial.webp": {
+          "bytes": 13940,
+          "sha256": "9163c3975a46e39d97d1771833a72f710ecf8dad07f753830d4f6714dc07715c"
+        },
+        "memorial.mask.candle.webp": {
+          "bytes": 926,
+          "sha256": "bf3cebe1856b2f24bf5720832ddb4c32167132725b23abc5b39c20d45c9469be"
+        },
+        "memorial.mask.webp": {
+          "bytes": 926,
+          "sha256": "bf3cebe1856b2f24bf5720832ddb4c32167132725b23abc5b39c20d45c9469be"
+        }
+      }
+    },
+    "phone": {
+      "model": "phone",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "phone.webp": {
+          "bytes": 13042,
+          "sha256": "de545bbfa951e31f14a64bb730894a761c6efc53e3874df1d46b1752390780a3"
+        },
+        "phone.mask.screen.webp": {
+          "bytes": 1062,
+          "sha256": "3cc041b2198364ff6a5747de97c5266216429a46da8c735e3142fad0e027979e"
+        },
+        "phone.mask.webp": {
+          "bytes": 1062,
+          "sha256": "3cc041b2198364ff6a5747de97c5266216429a46da8c735e3142fad0e027979e"
+        }
+      }
+    },
+    "pill": {
+      "model": "pill",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "pill.webp": {
+          "bytes": 16102,
+          "sha256": "e76eec3306195163c9f55199ee91a9af4501e4eccb28f9c39bbb0b7e29536eba"
+        }
+      }
+    },
+    "pill-bottle": {
+      "model": "pill-bottle",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "pill-bottle.webp": {
+          "bytes": 14800,
+          "sha256": "0735e988950d549914cc44c253ae3b6e2d6110ab1473a9b44d4342a8c31777e3"
+        }
+      }
+    },
+    "plant": {
+      "model": "plant",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "plant.webp": {
+          "bytes": 20716,
+          "sha256": "673b6027df0ee52866f54961e33e4b5c53577b2981d337fe801a576cf20ecbc4"
+        }
+      }
+    },
+    "plinth": {
+      "model": "plinth",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "plinth.webp": {
+          "bytes": 12628,
+          "sha256": "a02198f861d4a1b59fb7565c98e340cee4e02859a509ee37d9e3a41952b60c3d"
+        }
+      }
+    },
+    "plinth-wide": {
+      "model": "plinth-wide",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "plinth-wide.webp": {
+          "bytes": 10504,
+          "sha256": "ed948fbb30c5abd5a6f0d3df626779f6d0269cfa2d91fd020fa78faad0cd591f"
+        }
+      }
+    },
+    "room": {
+      "model": "room",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "window",
+        "screen",
+        "lamp",
+        "candle"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "room.webp": {
+          "bytes": 27550,
+          "sha256": "90bf76fd43d6a4c40ce100af8d6ba2ea36728143742141cb6d8210a5c9692ad5"
+        },
+        "room.mask.window.webp": {
+          "bytes": 1318,
+          "sha256": "a25c61d24a24e6128dc594d54d5a0716e33ca3d7314a145b88197d519d3d6676"
+        },
+        "room.mask.screen.webp": {
+          "bytes": 1058,
+          "sha256": "f8608cdedb0f0e1ebda9545b7cf06f04cf76cf89c2551f4c1f4f6564066a2c17"
+        },
+        "room.mask.lamp.webp": {
+          "bytes": 1008,
+          "sha256": "be6f510585da9a1f47d4eca554999306153012da778114e1fbf6faf8198b7a21"
+        },
+        "room.mask.candle.webp": {
+          "bytes": 1060,
+          "sha256": "cfc6a9d73ce6ee0c07c7a0316c6afdc61eba333d804c80dede87a1478540884f"
+        },
+        "room.mask.webp": {
+          "bytes": 1504,
+          "sha256": "ff12afccc14052d619fe3c6f6bd45152f1de7997d5a4148a6a6ec6a2cd46dbde"
+        }
+      }
+    },
+    "server-rack": {
+      "model": "server-rack",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "led"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "server-rack.webp": {
+          "bytes": 13158,
+          "sha256": "220a2b3911316267ada05925a380de5e8916704f561b2722f6f24ede78159095"
+        },
+        "server-rack.mask.led.webp": {
+          "bytes": 846,
+          "sha256": "b21c99140abc2acabefe48001fd10a13f196e7460f46ea9ab07831672c9d2242"
+        },
+        "server-rack.mask.webp": {
+          "bytes": 846,
+          "sha256": "b21c99140abc2acabefe48001fd10a13f196e7460f46ea9ab07831672c9d2242"
+        }
+      }
+    },
+    "sofa": {
+      "model": "sofa",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "sofa.webp": {
+          "bytes": 19170,
+          "sha256": "c25919ed79ee34dccf68bc1c1bc2677288e5bf7f47c8ebfdcd2cddff033c3fd5"
+        }
+      }
+    },
+    "wallet": {
+      "model": "wallet",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "chip",
+        "edge"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "wallet.webp": {
+          "bytes": 16098,
+          "sha256": "ec4659f50e5e1bf28bfcea486771562a93d45beafdcb95063cb7f5c63b43c672"
+        },
+        "wallet.mask.chip.webp": {
+          "bytes": 818,
+          "sha256": "3bb0be4f79b5d152b7cdda3ee6e2f603df6c1117c6b65567612be551ef6b9809"
+        },
+        "wallet.mask.edge.webp": {
+          "bytes": 1612,
+          "sha256": "17c22da456c295c4e41859b381d3e21fd13f3fb0b6fac7b1030f062e2ee44b3d"
+        },
+        "wallet.mask.webp": {
+          "bytes": 1538,
+          "sha256": "b7d76a927bd9734e0088e84752f79822c33385caddfae53246aac9fb98cb88e2"
+        }
+      }
+    },
+    "work-cleaning": {
+      "model": "work-cleaning",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-cleaning.webp": {
+          "bytes": 24602,
+          "sha256": "daf1971443d650171a654def27b7994730abf42205431ea676ae4f662ff36a87"
+        }
+      }
+    },
+    "work-delivery": {
+      "model": "work-delivery",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-delivery.webp": {
+          "bytes": 23418,
+          "sha256": "1ffc19c41e96d32a0cd55772946fd78698432dc86a1ee108aaa4ca958c7a1282"
+        }
+      }
+    },
+    "work-garden": {
+      "model": "work-garden",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-garden.webp": {
+          "bytes": 27214,
+          "sha256": "0044a2690a8efb49087605548b554a63d24e0680be23e52a358f561402f07e40"
+        }
+      }
+    },
+    "work-lost-items": {
+      "model": "work-lost-items",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-lost-items.webp": {
+          "bytes": 22782,
+          "sha256": "73b583d4bf775f4d6310cd0070a453c08daddb5a23d8b01ff1ffc04a79fee73e"
+        }
+      }
+    },
+    "work-network": {
+      "model": "work-network",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "work-network.webp": {
+          "bytes": 20480,
+          "sha256": "7044c2342e06adffd485a9149349dc33759b40c518bc02988e1ac2ad426a40ea"
+        },
+        "work-network.mask.screen.webp": {
+          "bytes": 1318,
+          "sha256": "b8b9ab34b8ee2f557bb7851cf3ce98d0c7b35b24d63d13d87c7175b1a0ff9c41"
+        },
+        "work-network.mask.webp": {
+          "bytes": 1318,
+          "sha256": "b8b9ab34b8ee2f557bb7851cf3ce98d0c7b35b24d63d13d87c7175b1a0ff9c41"
+        }
+      }
+    },
+    "work-pet-care": {
+      "model": "work-pet-care",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-pet-care.webp": {
+          "bytes": 21608,
+          "sha256": "e9013414ffdb56dcead64c3f7273ced4ad79fd28a6754d9d80b375f8fa1ce52e"
+        }
+      }
+    },
+    "work-recycling": {
+      "model": "work-recycling",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-recycling.webp": {
+          "bytes": 23076,
+          "sha256": "58810f78dc8d05005cd8969b77167cc4bbb909e2a65ed695ddfd7cd53513bbef"
+        }
+      }
+    },
+    "work-retail": {
+      "model": "work-retail",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "work-retail.webp": {
+          "bytes": 21582,
+          "sha256": "0848741447064a4678df163f85af2fce33cb821ca588d22d4c7fbd884391d1e0"
+        },
+        "work-retail.mask.screen.webp": {
+          "bytes": 1106,
+          "sha256": "d1db0a04fc781006aebb758321e524b0cc65ce439db30c548e71f3614fc893c0"
+        },
+        "work-retail.mask.webp": {
+          "bytes": 1106,
+          "sha256": "d1db0a04fc781006aebb758321e524b0cc65ce439db30c548e71f3614fc893c0"
+        }
+      }
+    },
+    "work-study": {
+      "model": "work-study",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-study.webp": {
+          "bytes": 23894,
+          "sha256": "9c7bb1bd50f67c2623ed2cfb2c861523f71288b3f14dd44aa36914f6e56b14f9"
+        }
+      }
+    },
+    "work-vehicle": {
+      "model": "work-vehicle",
+      "view": "scene",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "work-vehicle.webp": {
+          "bytes": 22462,
+          "sha256": "0c0f0bac2d2a08624c674a3ffbbbb34a80fd67d5baea280b933d8f7a8722b3cd"
+        }
+      }
+    }
+  }
+}

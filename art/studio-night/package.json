@@ -1,0 +1,8 @@
+{
+  "name": "deeplife-studio-night",
+  "private": true,
+  "type": "module",
+  "description": "The studio-night bake rig. Renders art/game-assets-v1/source/models.mjs through one shared light rig.",
+  "scripts": { "bake": "node bake.mjs" },
+  "dependencies": { "three": "0.185.1", "playwright": "1.56.1", "sharp": "0.35.4" }
+}

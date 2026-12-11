@@ -335,8 +335,10 @@ module.exports = [
     // app. Its imports only resolve after `npm install` inside that folder, so
     // from the repo root they read as unresolved - 7 errors that failed
     // `lint:ratchet` and therefore `preflight`. Only the resolver rule is off;
-    // everything else still lints these files.
-    files: ["art/**/source/**/*.mjs"],
+    // everything else still lints these files. art/studio-night/ (Stage 3) is
+    // the same kind of package (its own package.json: three, sharp,
+    // playwright), so it takes the same carve-out; CI's art-qa.yml installs it.
+    files: ["art/**/source/**/*.mjs", "art/studio-night/**/*.mjs"],
     rules: {
       "import/no-unresolved": "off",
     },
