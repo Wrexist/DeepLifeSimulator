@@ -185,7 +185,9 @@ const MAX_ERRORS = 0;
 // 654 on 2026-12-10 (immersive Stage 1, S1C, was 664): measured on the Stage 1
 // tree (tokens, useAmbientActive and the loop sweep, the ratchet extension).
 // Lowered to the measured count per the ratchet rule.
-const MAX_WARNINGS = 654;
+// 654 -> 642 on 2026-12-11 (immersive Stage 2: unused imports removed in the
+// Modal->Sheet migration and the HUD/primitive rewrites).
+const MAX_WARNINGS = 642;
 
 /** Where the count should end up. Not enforced — stated, like COVERAGE_GOAL. */
 const WARNING_GOAL = 0;

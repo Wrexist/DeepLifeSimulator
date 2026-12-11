@@ -2,16 +2,14 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useState, useMemo } from 'react';
 import { scale, fontScale } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { Modal, View, Text, SectionList, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, SectionList, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { FamilyTree, FamilyMemberNode } from '@/lib/legacy/familyTree';
-import Gradient from '@/components/ui/Gradient';
 import { X } from 'lucide-react-native';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
-const LinearGradient = Gradient;
+import Sheet from '@/components/ui/Sheet';
 
 const { width, height } = Dimensions.get('window');
 
@@ -99,76 +97,73 @@ export default function FamilyTreeModal({ visible, onClose }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.container}>
-        <LinearGradient
-          colors={settings.darkMode ? [uiPalette.navy, uiPalette.surface] : [uiPalette.lightSurface, uiPalette.white]}
-          style={styles.content}
+    // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
+    // close; a tap outside never did. The list virtualizes itself.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.content}
+      testID="family-tree-sheet"
+    >
+    <View style={styles.header}>
+      <Text style={[styles.title, settings.darkMode && styles.textDark]}>
+        Family Tree
+      </Text>
+      <TouchableOpacity
+          onPress={onClose}
+          style={[styles.closeButton, minTouchTargetStyle]}
+          hitSlop={hitSlopToMinTarget(scale(24))}
+          {...CLOSE_BUTTON_A11Y}
         >
-          <View style={styles.header}>
-            <Text style={[styles.title, settings.darkMode && styles.textDark]}>
-              Family Tree
-            </Text>
-            <TouchableOpacity
-                onPress={onClose}
-                style={[styles.closeButton, minTouchTargetStyle]}
-                hitSlop={hitSlopToMinTarget(scale(24))}
-                {...CLOSE_BUTTON_A11Y}
-              >
-              <X size={24} color={settings.darkMode ? uiPalette.white : '#000000'} />
-            </TouchableOpacity>
-          </View>
+        <X size={24} color={settings.darkMode ? uiPalette.white : '#000000'} />
+      </TouchableOpacity>
+    </View>
 
-          {/* C-2: Virtualized with SectionList to prevent OOM on large family trees */}
-          {generations.length === 0 ? (
-            <View style={[styles.scrollContainer, styles.emptyState]}>
-              <Text style={[styles.emptyText, settings.darkMode && styles.textDarkSecondary]}>
-                No family history yet. Start your legacy!
-              </Text>
-            </View>
-          ) : (
-            <SectionList
-              style={styles.scrollContainer}
-              sections={generations}
-              keyExtractor={(item) => item.id}
-              initialNumToRender={15}
-              maxToRenderPerBatch={10}
-              windowSize={5}
-              renderSectionHeader={({ section }) => (
-                <View style={styles.generationLabel}>
-                  <Text style={[styles.genText, settings.darkMode && styles.textDark]}>
-                    {section.title}
-                  </Text>
-                  <View style={styles.line} />
-                </View>
-              )}
-              renderItem={({ item }) => (
-                <View style={styles.membersGrid}>
-                  {renderMemberNode(item)}
-                </View>
-              )}
-            />
-          )}
-        </LinearGradient>
+    {/* C-2: Virtualized with SectionList to prevent OOM on large family trees */}
+    {generations.length === 0 ? (
+      <View style={[styles.scrollContainer, styles.emptyState]}>
+        <Text style={[styles.emptyText, settings.darkMode && styles.textDarkSecondary]}>
+          No family history yet. Start your legacy!
+        </Text>
       </View>
-    </Modal>
+    ) : (
+      <SectionList
+        style={styles.scrollContainer}
+        sections={generations}
+        keyExtractor={(item) => item.id}
+        initialNumToRender={15}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.generationLabel}>
+            <Text style={[styles.genText, settings.darkMode && styles.textDark]}>
+              {section.title}
+            </Text>
+            <View style={styles.line} />
+          </View>
+        )}
+        renderItem={({ item }) => (
+          <View style={styles.membersGrid}>
+            {renderMemberNode(item)}
+          </View>
+        )}
+      />
+    )}
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  // Layout only: the Sheet owns fill, border, radius and shadow.
   content: {
     width: width * 0.95,
     height: height * 0.85,
-    borderRadius: 20,
     padding: 20,
-    overflow: 'hidden',
-    ...getPlatformShadows(6, 0.25, 4, 14),
   },
   header: {
     flexDirection: 'row',

@@ -1,10 +1,11 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import EnrollModal from '@/components/education/EnrollModal';
+import Sheet from '@/components/ui/Sheet';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { EDUCATION_PROGRAMS } from '@/lib/education/programs';
 import { quoteEnrollment } from '@/contexts/game/actions/EducationActions';
-import { Modal } from 'react-native';
+import { Animated, Modal } from 'react-native';
 import { formatMoney } from '@/utils/moneyFormatting';
 
 let mockReducedMotion = true;
@@ -92,12 +93,32 @@ describe('enrollment cost decision', () => {
 });
 
 
-it('honors changed reduced-motion preference while enrollment is open', () => {
-  mockReducedMotion = true;
-  const s = render();
-  expect(s.tree.root.findByType(Modal).props.animationType).toBe('none');
-  mockReducedMotion = false;
-  act(() => s.tree.update(<EnrollModal {...s.props} />));
-  expect(s.tree.root.findByType(Modal).props.animationType).toBe('fade');
-  act(() => s.tree.unmount());
+it('honors a changed Reduce Motion preference between opens, through the Sheet (S2D)', () => {
+  // EnrollModal presents through Sheet: the RN Modal never animates
+  // (animationType "none"); the Sheet's own enter honours Reduce Motion,
+  // read fresh on every open.
+  const timing = jest.spyOn(Animated, 'timing');
+  try {
+    mockReducedMotion = true;
+    const s = render();
+    expect(s.tree.root.findAllByType(Sheet)).toHaveLength(1);
+    expect(s.tree.root.findByType(Modal).props.animationType).toBe('none');
+    expect(timing).not.toHaveBeenCalled(); // instant entrance under Reduce Motion
+
+    mockReducedMotion = false;
+    act(() => s.tree.update(<EnrollModal {...s.props} visible={false} />));
+    timing.mockClear();
+    act(() => s.tree.update(<EnrollModal {...s.props} visible />));
+    // Reduce Motion now off: the entrance animates (opacity + travel).
+    expect(timing.mock.calls.length).toBeGreaterThan(0);
+
+    mockReducedMotion = true;
+    act(() => s.tree.update(<EnrollModal {...s.props} visible={false} />));
+    timing.mockClear();
+    act(() => s.tree.update(<EnrollModal {...s.props} visible />));
+    expect(timing).not.toHaveBeenCalled();
+    act(() => s.tree.unmount());
+  } finally {
+    timing.mockRestore();
+  }
 });

@@ -1,6 +1,7 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, ScrollView, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, Droplets } from 'lucide-react-native';
 import { DarkWebMixerTier } from '@/contexts/game/types';
 import { MIXER_TIERS, effectiveMixerParams, frontDiscount } from '@/lib/darkweb/laundering';
@@ -53,141 +54,133 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
   const expectedOut = amount * (1 - effectiveFee);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
-      >
-        <TouchableOpacity
-          style={styles.backdropTouch}
-          activeOpacity={1}
-          onPress={onClose}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.text }]}>Launder Dirty BTC</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          {/*
-            The body scrolls; "Submit to Mixer" below it does not.
-
-            This sheet had no scroller at all - header, tiers, amount field, a
-            summary block that grows to four lines once fronts are owned, and
-            the submit button, all in one column capped at `maxHeight: '90%'`.
-            RN does not shrink children by default, so past that cap the
-            overflow simply left the sheet, and the thing at the bottom of the
-            column is the only control that does anything. The R4-A note on the
-            amount input records this already happening once, via the Samsung
-            autocorrect bar. Bounding the body instead of the whole column means
-            neither a long summary nor a keyboard can take the button away.
-          */}
-          <ScrollView
-            style={{ flexShrink: 1 }}
-            contentContainerStyle={{ gap: responsiveSpacing.md }}
-            keyboardShouldPersistTaps="handled"
-          >
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-            Dirty wallet: <Text style={{ color: theme.text, fontWeight: '700' }}>{dirtyBtc.toFixed(4)} ₿</Text>
-          </Text>
-
-          <View>
-            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Mixer tier</Text>
-            <View style={styles.tierRow}>
-              {(Object.keys(MIXER_TIERS) as DarkWebMixerTier[]).map((t) => {
-                const active = t === tier;
-                const params = MIXER_TIERS[t];
-                return (
-                  <TouchableOpacity accessibilityRole="button"
-                    key={t}
-                    onPress={() => setTier(t)}
-                    style={[
-                      styles.tierCard,
-                      {
-                        borderColor: active ? TIER_COLOR[t] : theme.border,
-                        backgroundColor: active ? TIER_COLOR[t] : theme.surfaceElevated,
-                        borderWidth: active ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    <Droplets size={scale(14)} color={active ? 'white' : TIER_COLOR[t]} />
-                    <Text style={[styles.tierName, { color: active ? 'white' : theme.text }]}>
-                      {TIER_LABEL[t]}
-                    </Text>
-                    <Text style={[styles.tierMeta, { color: active ? 'white' : theme.textMuted }]}>
-                      {(params.feePct * 100).toFixed(0)}% fee · {params.delayWeeks}w
-                    </Text>
-                    <Text style={[styles.tierMeta, { color: active ? 'white' : theme.textMuted }]}>
-                      {(params.failProbability * 100).toFixed(1)}% fail
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          <View>
-            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Amount (BTC)</Text>
-            <View style={[styles.fieldRow, { borderColor: theme.border }]}>
-              <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Amount" maxAmount={dirtyBtc} unit={'BTC '} precision={8} darkMode={darkMode} />
-              <TouchableOpacity accessibilityRole="button" onPress={() => setAmountText(String(dirtyBtc))} style={styles.maxBtn}>
-                <Text style={[styles.maxText, { color: theme.textSecondary }]}>MAX</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {amount > 0 && (
-            <View style={[styles.summary, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-              <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
-                Sent in: {amount.toFixed(4)} ₿
-              </Text>
-              <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
-                Effective fee: {(effectiveFee * 100).toFixed(2)}% (skill −{(skillReduction * 100).toFixed(1)}%
-                {frontCount > 0 ? `, ${frontCount} front${frontCount === 1 ? '' : 's'} −${(front.feeReduction * 100).toFixed(1)}%` : ''})
-              </Text>
-              {frontCount > 0 && (
-                <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
-                  Delay: {effective.delayWeeks}w ({baseParams.delayWeeks}w base − {front.delayReductionWeeks}w via fronts)
-                </Text>
-              )}
-              <Text style={[styles.summaryHighlight, { color: theme.text }]}>
-                Expected out: {expectedOut.toFixed(4)} ₿
-              </Text>
-            </View>
-          )}
-          </ScrollView>
-
-          <TouchableOpacity accessibilityRole="button"
-            disabled={!canSubmit}
-            onPress={() => onSubmit(tier, amount)}
-            style={[styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }]}
-          >
-            <Text style={styles.confirmText}>Submit to Mixer</Text>
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="launder-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.title, { color: theme.text }]}>Launder Dirty BTC</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        {/*
+          The body scrolls; "Submit to Mixer" below it does not.
+
+          This sheet had no scroller at all - header, tiers, amount field, a
+          summary block that grows to four lines once fronts are owned, and
+          the submit button, all in one column capped at `maxHeight: '90%'`.
+          RN does not shrink children by default, so past that cap the
+          overflow simply left the sheet, and the thing at the bottom of the
+          column is the only control that does anything. The R4-A note on the
+          amount input records this already happening once, via the Samsung
+          autocorrect bar. Bounding the body instead of the whole column means
+          neither a long summary nor a keyboard can take the button away.
+        */}
+        <ScrollView
+          style={{ flexShrink: 1 }}
+          contentContainerStyle={{ gap: responsiveSpacing.md }}
+          keyboardShouldPersistTaps="handled"
+        >
+        <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+          Dirty wallet: <Text style={{ color: theme.text, fontWeight: '700' }}>{dirtyBtc.toFixed(4)} ₿</Text>
+        </Text>
+
+        <View>
+          <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Mixer tier</Text>
+          <View style={styles.tierRow}>
+            {(Object.keys(MIXER_TIERS) as DarkWebMixerTier[]).map((t) => {
+              const active = t === tier;
+              const params = MIXER_TIERS[t];
+              return (
+                <TouchableOpacity accessibilityRole="button"
+                  key={t}
+                  onPress={() => setTier(t)}
+                  style={[
+                    styles.tierCard,
+                    {
+                      borderColor: active ? TIER_COLOR[t] : theme.border,
+                      backgroundColor: active ? TIER_COLOR[t] : theme.surfaceElevated,
+                      borderWidth: active ? 2 : 1,
+                    },
+                  ]}
+                >
+                  <Droplets size={scale(14)} color={active ? 'white' : TIER_COLOR[t]} />
+                  <Text style={[styles.tierName, { color: active ? 'white' : theme.text }]}>
+                    {TIER_LABEL[t]}
+                  </Text>
+                  <Text style={[styles.tierMeta, { color: active ? 'white' : theme.textMuted }]}>
+                    {(params.feePct * 100).toFixed(0)}% fee · {params.delayWeeks}w
+                  </Text>
+                  <Text style={[styles.tierMeta, { color: active ? 'white' : theme.textMuted }]}>
+                    {(params.failProbability * 100).toFixed(1)}% fail
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View>
+          <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Amount (BTC)</Text>
+          <View style={[styles.fieldRow, { borderColor: theme.border }]}>
+            <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Amount" maxAmount={dirtyBtc} unit={'BTC '} precision={8} darkMode={darkMode} />
+            <TouchableOpacity accessibilityRole="button" onPress={() => setAmountText(String(dirtyBtc))} style={styles.maxBtn}>
+              <Text style={[styles.maxText, { color: theme.textSecondary }]}>MAX</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {amount > 0 && (
+          <View style={[styles.summary, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
+              Sent in: {amount.toFixed(4)} ₿
+            </Text>
+            <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
+              Effective fee: {(effectiveFee * 100).toFixed(2)}% (skill −{(skillReduction * 100).toFixed(1)}%
+              {frontCount > 0 ? `, ${frontCount} front${frontCount === 1 ? '' : 's'} −${(front.feeReduction * 100).toFixed(1)}%` : ''})
+            </Text>
+            {frontCount > 0 && (
+              <Text style={[styles.summaryRow, { color: theme.textSecondary }]}>
+                Delay: {effective.delayWeeks}w ({baseParams.delayWeeks}w base − {front.delayReductionWeeks}w via fronts)
+              </Text>
+            )}
+            <Text style={[styles.summaryHighlight, { color: theme.text }]}>
+              Expected out: {expectedOut.toFixed(4)} ₿
+            </Text>
+          </View>
+        )}
+        </ScrollView>
+
+        <TouchableOpacity accessibilityRole="button"
+          disabled={!canSubmit}
+          onPress={() => onSubmit(tier, amount)}
+          style={[styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }]}
+        >
+          <Text style={styles.confirmText}>Submit to Mixer</Text>
+        </TouchableOpacity>
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
-  backdropTouch: { ...StyleSheet.absoluteFillObject },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '90%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

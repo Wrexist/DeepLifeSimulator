@@ -50,39 +50,32 @@ describe('the HUD money/savings/gems figures are readable', () => {
     expect(chipText.lineHeight).toBeGreaterThan(chipText.fontSize);
   });
 
-  it('the pill grew with the text, instead of clipping it', () => {
-    const chip = styles.moneyChip as {
-      height: number; minWidth: number; paddingHorizontal: number;
-    };
-
-    // Every box dimension must be scaled, i.e. must track `scale()` — a raw
-    // literal here is what made the old 28pt pill unable to hold a taller label.
-    expect(chip.height).toBe(scale(32));
-    expect(chip.minWidth).toBe(scale(64));
-    expect(chip.paddingHorizontal).toBe(scale(12));
-    // And the box must still clear the text it wraps.
-    expect(chip.height).toBeGreaterThan(chipText.lineHeight);
+  it('the cash is the bigger, scaled number style, and its box leads the glyphs', () => {
+    // Stage 2 (S2C, S1 U1): the pill is gone and the cash is `number.medium`
+    // (20/26, tabular) - LARGER than the 14pt the player report asked for, with
+    // both sizes scaled so the line box grows with the text.
+    const cash = styles.cashText as { fontSize: number; lineHeight: number; fontVariant?: string[] };
+    expect(cash.fontSize).toBe(fontScale(20));
+    expect(cash.lineHeight).toBe(fontScale(26));
+    expect(cash.lineHeight).toBeGreaterThan(cash.fontSize);
+    expect(cash.fontSize).toBeGreaterThan(chipText.fontSize);
+    expect(cash.fontVariant).toContain('tabular-nums');
+    // And its touch target is a full row tall, not the old 32pt pill.
+    expect((styles.moneyChipTarget as { minHeight: number }).minHeight).toBe(scale(44));
   });
 
-  it('the date block\'s line boxes scale with their text too', () => {
-    // Same bug shape as `chipText` above, three more times, on the one bar that
-    // is on screen at ALL times. `fontScale` clamps at 1.6 on a tablet, so a
-    // raw `lineHeight: 20` under `responsiveFontSize.lg` put 26pt glyphs in a
-    // 20pt box (month 22 in 18, age 19 in 16) and clipped on iPad.
-    const lines: [string, { fontSize: number; lineHeight: number }, number][] = [
-      ['yearText', styles.yearText as { fontSize: number; lineHeight: number }, 20],
-      ['monthText', styles.monthText as { fontSize: number; lineHeight: number }, 18],
-      ['ageText', styles.ageText as { fontSize: number; lineHeight: number }, 16],
-    ];
-
-    for (const [name, style, base] of lines) {
-      // Scaled, not raw — the point of the fix.
-      expect(`${name}: ${style.lineHeight}`).toBe(`${name}: ${fontScale(base)}`);
-      // And the box still leads the glyphs at this device's scale.
-      expect(`${name} leads`).toBe(
-        style.lineHeight > style.fontSize ? `${name} leads` : `${name} clips`,
-      );
-    }
+  it('the date line\'s line box scales with its text too', () => {
+    // The four-line date block (year/month/age at raw-then-scaled line boxes)
+    // is now ONE tier-3 line; the same rule holds for it: a scaled box that
+    // leads the glyphs, so it cannot clip on a tablet.
+    const date = styles.dateText as { fontSize: number; lineHeight: number };
+    expect(date.fontSize).toBe(fontScale(14));
+    expect(date.lineHeight).toBe(fontScale(20));
+    expect(date.lineHeight).toBeGreaterThan(date.fontSize);
+    const vital = styles.vitalRingValue as { fontSize: number; lineHeight: number };
+    expect(vital.fontSize).toBe(responsiveFontSize.base);
+    expect(vital.lineHeight).toBe(fontScale(18));
+    expect(vital.lineHeight).toBeGreaterThan(vital.fontSize);
   });
 
   it('no style in the HUD pairs a scaled font with a raw line box', () => {
@@ -95,12 +88,14 @@ describe('the HUD money/savings/gems figures are readable', () => {
     expect(raws).toEqual([]);
   });
 
-  it('the chip can still shrink on a narrow device (the control)', () => {
-    // Growing the pill must not have made it unable to fit three-across on a
-    // 320pt screen, which would trade one legibility bug for another.
-    const chip = styles.moneyChip as { flexShrink: number; maxWidth: string };
-    expect(chip.flexShrink).toBe(1);
-    expect(chip.maxWidth).toBe('100%');
+  it('no HUD figure can be squeezed; the date line is what yields (the control)', () => {
+    // Growing the numbers must not have made row 1 overflow on a 375pt phone.
+    // The row never wraps (S2C), the numbers never shrink, and the date line
+    // is the one flexible item - see hudQuietRows' 375pt width budget.
+    expect((styles.row as { flexWrap: string }).flexWrap).toBe('nowrap');
+    expect((styles.cashText as { flexShrink: number }).flexShrink).toBe(0);
+    expect((styles.gemChipGroup as { flexShrink: number }).flexShrink).toBe(0);
+    expect((styles.dateLine as { flexShrink: number }).flexShrink).toBe(1);
   });
 });
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, Target } from 'lucide-react-native';
 import { DarkWebJobTemplate, JOB_TEMPLATES } from '@/lib/darkweb/jobs';
 import { DarkWebState } from '@/contexts/game/types';
@@ -50,106 +51,101 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <TouchableOpacity
-          style={styles.backdropTouch}
-          activeOpacity={1}
-          onPress={onClose}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.text }]}>Start a Job</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
-            {JOB_TEMPLATES.map((tpl) => {
-              const alreadyRunning = isTemplateActive(tpl);
-              const eligible = meetsSkillReqs(tpl) && !alreadyRunning;
-              const active = selected?.id === tpl.id;
-              return (
-                <TouchableOpacity accessibilityRole="button"
-                  key={tpl.id}
-                  disabled={!eligible}
-                  onPress={() => setSelected(tpl)}
-                  style={[
-                    styles.tplCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: active ? accent.info : theme.border,
-                      borderWidth: active ? 2 : 1,
-                      opacity: eligible ? 1 : 0.5,
-                    },
-                  ]}
-                >
-                  <View style={styles.tplHeader}>
-                    <Target size={scale(14)} color={accent.info} />
-                    <Text style={[styles.tplName, { color: theme.text }]}>{tpl.name}</Text>
-                    <Text style={[styles.tplPayout, { color: alreadyRunning ? theme.textMuted : accent.success }]}>
-                      {alreadyRunning ? 'In progress' : `${tpl.payoutBtc.toFixed(3)} ₿`}
-                    </Text>
-                  </View>
-                  <Text style={[styles.tplDesc, { color: theme.textMuted }]}>{tpl.description}</Text>
-                  <View style={styles.tplFoot}>
-                    <Text style={[styles.tplMeta, { color: theme.textMuted }]}>
-                      {CATEGORY_LABEL[tpl.category]} · {tpl.stages.length} stages
-                    </Text>
-                    {tpl.requiresSkills && (
-                      <Text
-                        style={[
-                          styles.tplMeta,
-                          { color: eligible ? theme.textMuted : accent.danger },
-                        ]}
-                      >
-                        Needs:{' '}
-                        {Object.entries(tpl.requiresSkills)
-                          .map(([s, lvl]) => `${s} ${lvl}`)
-                          .join(', ')}
-                      </Text>
-                    )}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {weekFull && (
-            <Text style={[styles.tplMeta, { color: theme.textMuted, textAlign: 'center' }]}>
-              You can take on one job a week. Come back next week.
-            </Text>
-          )}
-          <TouchableOpacity accessibilityRole="button"
-            disabled={!selected || weekFull}
-            onPress={() => selected && !weekFull && onStart(selected.id)}
-            style={[styles.confirm, { backgroundColor: selected && !weekFull ? accent.info : theme.border }]}
-          >
-            <Text style={styles.confirmText}>Start Job</Text>
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="start-job-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.title, { color: theme.text }]}>Start a Job</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
+
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
+          {JOB_TEMPLATES.map((tpl) => {
+            const alreadyRunning = isTemplateActive(tpl);
+            const eligible = meetsSkillReqs(tpl) && !alreadyRunning;
+            const active = selected?.id === tpl.id;
+            return (
+              <TouchableOpacity accessibilityRole="button"
+                key={tpl.id}
+                disabled={!eligible}
+                onPress={() => setSelected(tpl)}
+                style={[
+                  styles.tplCard,
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: active ? accent.info : theme.border,
+                    borderWidth: active ? 2 : 1,
+                    opacity: eligible ? 1 : 0.5,
+                  },
+                ]}
+              >
+                <View style={styles.tplHeader}>
+                  <Target size={scale(14)} color={accent.info} />
+                  <Text style={[styles.tplName, { color: theme.text }]}>{tpl.name}</Text>
+                  <Text style={[styles.tplPayout, { color: alreadyRunning ? theme.textMuted : accent.success }]}>
+                    {alreadyRunning ? 'In progress' : `${tpl.payoutBtc.toFixed(3)} ₿`}
+                  </Text>
+                </View>
+                <Text style={[styles.tplDesc, { color: theme.textMuted }]}>{tpl.description}</Text>
+                <View style={styles.tplFoot}>
+                  <Text style={[styles.tplMeta, { color: theme.textMuted }]}>
+                    {CATEGORY_LABEL[tpl.category]} · {tpl.stages.length} stages
+                  </Text>
+                  {tpl.requiresSkills && (
+                    <Text
+                      style={[
+                        styles.tplMeta,
+                        { color: eligible ? theme.textMuted : accent.danger },
+                      ]}
+                    >
+                      Needs:{' '}
+                      {Object.entries(tpl.requiresSkills)
+                        .map(([s, lvl]) => `${s} ${lvl}`)
+                        .join(', ')}
+                    </Text>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {weekFull && (
+          <Text style={[styles.tplMeta, { color: theme.textMuted, textAlign: 'center' }]}>
+            You can take on one job a week. Come back next week.
+          </Text>
+        )}
+        <TouchableOpacity accessibilityRole="button"
+          disabled={!selected || weekFull}
+          onPress={() => selected && !weekFull && onStart(selected.id)}
+          style={[styles.confirm, { backgroundColor: selected && !weekFull ? accent.info : theme.border }]}
+        >
+          <Text style={styles.confirmText}>Start Job</Text>
+        </TouchableOpacity>
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
-  backdropTouch: { ...StyleSheet.absoluteFillObject },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '90%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

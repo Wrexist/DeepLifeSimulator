@@ -67,7 +67,9 @@ const METRICS = {
     // 104 -> 102 on 2026-12-10 (immersive Stage 0, integration): one more
     // flat surface from the Stage 0 fixers and the dead ProgressOverview was
     // deleted; locked at the measured count.
-    max: 102,
+    // 102 -> 95 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 95,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -108,7 +110,9 @@ const METRICS = {
     // sector label became muted 500 text instead of a 700 coloured chip.
     // 633 -> 632 on 2026-12-10 (immersive Stage 0, integration): the dead
     // ProgressOverview was deleted.
-    max: 632,
+    // 632 -> 627 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 627,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -123,56 +127,82 @@ const METRICS = {
   /** Hex colour literals in UI code. Colours belong to lib/config tokens. */
   hexLiterals: {
     // 1183 on 2026-12-10 (S1C). SYSTEM measured 1226 on the Stage 0 base.
-    max: 1183,
+    // 1183 -> 1153 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 1153,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
   /** rgb()/rgba() literals: the hand-mixed translucency the depth tokens replace. */
   rgbaLiterals: {
     // 1350 on 2026-12-10 (S1C). SYSTEM: 1353.
-    max: 1350,
+    // 1350 -> 1276 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 1276,
     goal: 100,
     pattern: /rgba?\(/g,
   },
   /** `color + '33'` / `${color}33` alpha suffixes: use withAlpha() or a tint token. */
   alphaSuffixHacks: {
     // 70 on 2026-12-10 (S1C). SYSTEM: 73.
-    max: 70,
+    // 70 -> 68 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 68,
     goal: 0,
     pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
   },
   /** Raw <Modal>: everything should go through Sheet / AlertHost. */
   rawModals: {
     // 82 on 2026-12-10 (S1C). SYSTEM: 82.
-    max: 82,
+    // 82 -> 82 on 2026-12-10, Stage 2 S2D step 0: Sheet's Modal counted
+    // honestly (+1, the alias is gone), BaseModal now wraps Sheet (-1).
+    // 82 -> 73 on 2026-12-10, Stage 2 S2D batch 1: ConfirmDialog,
+    // CureSuccessModal, LifeMomentModal, CommunityRewardPopup, HelpModal,
+    // AchievementsModal, WeeklyEventModal, SicknessModal, HobbiesModal.
+    // 73 -> 65 on 2026-12-10, Stage 2 S2D batch 2: YouthPillModal,
+    // FamilyTreeModal, Journal, LifeTimelineModal, IdentityCard,
+    // PrestigeInfoModal, PrestigeHistoryModal, SmartNotificationCenter.
+    // 65 -> 55 on 2026-12-10, Stage 2 S2D batch 3: banking AddBillModal,
+    // AmountInputModal, ApplyCardModal, LoanQuoteModal, OpenAccountModal;
+    // education EnrollModal; politics EnactPolicyModal; darkweb LaunderModal,
+    // StartJobModal; crypto DCAModal.
+    max: 55,
     goal: 3, // Sheet, AlertHost, one system dialog
     pattern: /<Modal\b/g,
   },
   /** <TouchableOpacity>: opacity-only press feedback; MotionPressable/Button replace it. */
   rawTouchables: {
     // 627 on 2026-12-10 (S1C). SYSTEM: 632.
-    max: 627,
+    // 627 -> 613 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 613,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
   /** shadowColor in UI code. Shadows come from elevationStyle() in lib/config/depth.ts. */
   rawShadowColor: {
     // 72 on 2026-12-10 (S1C). SYSTEM: 74.
-    max: 72,
+    // 72 -> 56 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 56,
     goal: 0,
     pattern: /shadowColor:/g,
   },
   /** Literal Android elevation. Same owner as shadowColor. */
   rawElevation: {
     // 67 on 2026-12-10 (S1C). SYSTEM: 69.
-    max: 67,
+    // 67 -> 53 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 53,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
   /** Literal animation durations. Timing comes from lib/config/motion.ts `duration`. */
   durationLiterals: {
     // 153 on 2026-12-10 (S1C). SYSTEM: 154.
-    max: 153,
+    // 153 -> 142 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 142,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
@@ -186,7 +216,9 @@ const METRICS = {
   /** Literal borderRadius. Radii come from depth.ts `radius` / responsiveBorderRadius. */
   rawBorderRadius: {
     // 228 on 2026-12-10 (S1C). SYSTEM: 228.
-    max: 228,
+    // 228 -> 218 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 218,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -207,7 +239,9 @@ const METRICS = {
   /** JS-driven animation (useNativeDriver: false): only NumberHero text and HUD vitals should remain. */
   jsDrivenAnimations: {
     // 12 on 2026-12-10 (S1C). SYSTEM: 12.
-    max: 12,
+    // 12 -> 11 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 11,
     goal: 4,
     pattern: /useNativeDriver:\s*false/g,
   },
@@ -219,7 +253,9 @@ const METRICS = {
    */
   heavyLiteralWeights: {
     // 171 on 2026-12-10 (S1C): 151 x '800' + 20 x '900' (matches S1A's count).
-    max: 171,
+    // 171 -> 169 on 2026-12-11 (immersive Stage 2: depth tokens on shared
+    // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
+    max: 169,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

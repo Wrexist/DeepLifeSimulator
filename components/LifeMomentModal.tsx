@@ -1,7 +1,6 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback } from 'react';
-import { Platform, View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameState, useGameActions } from '@/contexts/GameContext';
 import { safeSettings } from '@/utils/safeGameState';
 import {
@@ -16,8 +15,7 @@ import { ArrowUp, ArrowDown } from 'lucide-react-native';
 import { statIdentity, DIRECTION_COLOR, withAlpha } from '@/lib/config/statIdentity';
 import { scale, fontScale } from '@/utils/scaling';
 import { tier1Title } from '@/lib/config/hierarchy';
-
-const LinearGradient = Gradient;
+import Sheet from '@/components/ui/Sheet';
 
 export default function LifeMomentModal() {
   const { gameState, setGameState } = useGameState();
@@ -71,174 +69,162 @@ export default function LifeMomentModal() {
   const canDismiss = !hasChoices || noneAffordable;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={canDismiss ? handleDismiss : () => undefined}>
-      <View style={styles.overlay}>
-        <LinearGradient
-          colors={settings.darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.paper, uiPalette.white]}
-          style={styles.container}
-        >
-          {/* ── One scroll surface for the whole card ────────────────────
-              Unlike the celebration popups there is no footer to pin here:
-              the CHOICES are the only way out of this modal (it has no close
-              X and no backdrop tap), so every one of them has to stay
-              reachable. Both halves of the column are variable - `situation`
-              is free-form prose and `choices` is an unbounded list where each
-              option can carry its own row of effect chips - so a wordy moment
-              with four options runs past the card and takes the last choices
-              off the bottom of the screen with it. Everything scrolls.
+    // Sheet owns surface, scrim and motion (Stage 2 S2D). Same ways out as
+    // before: no X and no backdrop tap; Android back (and the VoiceOver
+    // escape) dismiss only while `canDismiss`, otherwise they do nothing.
+    <Sheet
+      visible
+      onClose={handleDismiss}
+      variant="center"
+      dismissible={canDismiss}
+      dismissOnScrim={false}
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.container}
+      testID="life-moment-sheet"
+    >
+      {/* ── One scroll surface for the whole card ────────────────────
+          Unlike the celebration popups there is no footer to pin here:
+          the CHOICES are the only way out of this modal (it has no close
+          X and no backdrop tap), so every one of them has to stay
+          reachable. Both halves of the column are variable - `situation`
+          is free-form prose and `choices` is an unbounded list where each
+          option can carry its own row of effect chips - so a wordy moment
+          with four options runs past the card and takes the last choices
+          off the bottom of the screen with it. Everything scrolls.
 
-              `flexShrink: 1` against the card's `maxHeight` bound, not
-              `flex: 1` - see the note in `WeddingPopup`/`ApplyCardModal`. */}
-          <ScrollView
-            style={styles.scrollArea}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={true}
-            bounces={false}
-          >
-            <Text style={[styles.title, settings.darkMode && styles.titleDark]}>
-              Life Moment
-            </Text>
-            <Text style={[styles.situation, settings.darkMode && styles.situationDark]}>
-              {moment.situation}
-            </Text>
-          
-            <View style={styles.choicesContainer}>
-              {canDismiss && (
-                <TouchableOpacity
-                  style={[
-                    styles.choiceButton,
-                    settings.darkMode && styles.choiceButtonDark
-                  ]}
-                  onPress={handleDismiss}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
-                    {hasChoices ? 'Not now' : 'Dismiss'}
-                  </Text>
-                </TouchableOpacity>
+          `flexShrink: 1` against the card's `maxHeight` bound, not
+          `flex: 1` - see the note in `WeddingPopup`/`ApplyCardModal`. */}
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={true}
+        bounces={false}
+      >
+        <Text style={[styles.title, settings.darkMode && styles.titleDark]}>
+          Life Moment
+        </Text>
+        <Text style={[styles.situation, settings.darkMode && styles.situationDark]}>
+          {moment.situation}
+        </Text>
+      
+        <View style={styles.choicesContainer}>
+          {canDismiss && (
+            <TouchableOpacity
+              style={[
+                styles.choiceButton,
+                settings.darkMode && styles.choiceButtonDark
+              ]}
+              onPress={handleDismiss}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
+                {hasChoices ? 'Not now' : 'Dismiss'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {hasChoices && moment.choices.map((choice) => {
+            // Disabled with what it takes, exactly when the resolver would refuse it.
+            const affordable = canAffordLifeMomentChoice(choice, cash);
+            return (
+            <TouchableOpacity
+              key={choice.id}
+              style={[
+                styles.choiceButton,
+                settings.darkMode && styles.choiceButtonDark,
+                !affordable && styles.choiceButtonDisabled,
+              ]}
+              onPress={() => handleChoice(choice.id)}
+              disabled={!affordable}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !affordable }}
+              // The arrows are the ONLY carrier of direction and an SVG is
+              // not read, so the label says it in words.
+              accessibilityLabel={[
+                choice.text,
+                !affordable ? `Need ${formatMoney(lifeMomentChoiceCost(choice))}` : null,
+                ...choice.quickEffect.map((effect) =>
+                  `${effect.label} ${effect.amount > 0 ? 'increases' : effect.amount < 0 ? 'decreases' : 'changes'}`,
+                ),
+              ].filter(Boolean).join('. ')}
+            >
+              <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
+                {choice.text}
+              </Text>
+              {!affordable && (
+                <Text style={[styles.needText, settings.darkMode && styles.choiceTextDark]}>
+                  Need {formatMoney(lifeMomentChoiceCost(choice))}
+                </Text>
               )}
-              {hasChoices && moment.choices.map((choice) => {
-                // Disabled with what it takes, exactly when the resolver would refuse it.
-                const affordable = canAffordLifeMomentChoice(choice, cash);
-                return (
-                <TouchableOpacity
-                  key={choice.id}
-                  style={[
-                    styles.choiceButton,
-                    settings.darkMode && styles.choiceButtonDark,
-                    !affordable && styles.choiceButtonDisabled,
-                  ]}
-                  onPress={() => handleChoice(choice.id)}
-                  disabled={!affordable}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !affordable }}
-                  // The arrows are the ONLY carrier of direction and an SVG is
-                  // not read, so the label says it in words.
-                  accessibilityLabel={[
-                    choice.text,
-                    !affordable ? `Need ${formatMoney(lifeMomentChoiceCost(choice))}` : null,
-                    ...choice.quickEffect.map((effect) =>
-                      `${effect.label} ${effect.amount > 0 ? 'increases' : effect.amount < 0 ? 'decreases' : 'changes'}`,
-                    ),
-                  ].filter(Boolean).join('. ')}
-                >
-                  <Text style={[styles.choiceText, settings.darkMode && styles.choiceTextDark]}>
-                    {choice.text}
-                  </Text>
-                  {!affordable && (
-                    <Text style={[styles.needText, settings.darkMode && styles.choiceTextDark]}>
-                      Need {formatMoney(lifeMomentChoiceCost(choice))}
-                    </Text>
-                  )}
-                  {choice.quickEffect.length > 0 && (
-                    <View style={styles.effectsContainer}>
-                      {/* One chip per effect. TWO readings, kept apart on
-                          purpose: the tint + icon say WHICH stat (the same
-                          pairings the HUD taught - red heart, yellow face,
-                          blue bolt), the arrow says WHICH WAY. Chips wrap, so
-                          a three-effect choice is two short lines instead of
-                          three stacked rows, and more choices stay on screen. */}
-                      {choice.quickEffect.map((effect, i) => {
-                        const identity = statIdentity(effect.stat);
-                        const { Icon } = identity;
-                        // Money's identity hue IS the semantic "gain" green,
-                        // so a "-$5" cost read as a gain at a glance (VIS-22).
-                        // Its chip goes neutral - the wallet glyph names the
-                        // stat, the sign and arrow carry the direction.
-                        const color = effect.stat === 'money' ? uiPalette.muted : identity.color;
-                        const up = effect.amount > 0;
-                        const down = effect.amount < 0;
-                        return (
-                          <View
-                            key={i}
-                            style={[
-                              styles.effectChip,
-                              {
-                                backgroundColor: withAlpha(color, settings.darkMode ? 0.18 : 0.12),
-                                borderColor: withAlpha(color, settings.darkMode ? 0.45 : 0.35),
-                              },
-                            ]}
-                          >
-                            <Icon size={scale(14)} color={color} />
-                            <Text
-                              style={[
-                                styles.effectText,
-                                settings.darkMode && styles.effectTextDark,
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {lifeMomentEffectLabel(effect, gameState.stats?.happiness ?? 0)}
-                            </Text>
-                            {up ? (
-                              <ArrowUp size={scale(13)} color={DIRECTION_COLOR.positive} />
-                            ) : down ? (
-                              <ArrowDown size={scale(13)} color={DIRECTION_COLOR.negative} />
-                            ) : null}
-                          </View>
-                        );
-                      })}
-                    </View>
-                  )}
-                </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-        </LinearGradient>
-      </View>
-    </Modal>
+              {choice.quickEffect.length > 0 && (
+                <View style={styles.effectsContainer}>
+                  {/* One chip per effect. TWO readings, kept apart on
+                      purpose: the tint + icon say WHICH stat (the same
+                      pairings the HUD taught - red heart, yellow face,
+                      blue bolt), the arrow says WHICH WAY. Chips wrap, so
+                      a three-effect choice is two short lines instead of
+                      three stacked rows, and more choices stay on screen. */}
+                  {choice.quickEffect.map((effect, i) => {
+                    const identity = statIdentity(effect.stat);
+                    const { Icon } = identity;
+                    // Money's identity hue IS the semantic "gain" green,
+                    // so a "-$5" cost read as a gain at a glance (VIS-22).
+                    // Its chip goes neutral - the wallet glyph names the
+                    // stat, the sign and arrow carry the direction.
+                    const color = effect.stat === 'money' ? uiPalette.muted : identity.color;
+                    const up = effect.amount > 0;
+                    const down = effect.amount < 0;
+                    return (
+                      <View
+                        key={i}
+                        style={[
+                          styles.effectChip,
+                          {
+                            backgroundColor: withAlpha(color, settings.darkMode ? 0.18 : 0.12),
+                            borderColor: withAlpha(color, settings.darkMode ? 0.45 : 0.35),
+                          },
+                        ]}
+                      >
+                        <Icon size={scale(14)} color={color} />
+                        <Text
+                          style={[
+                            styles.effectText,
+                            settings.darkMode && styles.effectTextDark,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {lifeMomentEffectLabel(effect, gameState.stats?.happiness ?? 0)}
+                        </Text>
+                        {up ? (
+                          <ArrowUp size={scale(13)} color={DIRECTION_COLOR.positive} />
+                        ) : down ? (
+                          <ArrowDown size={scale(13)} color={DIRECTION_COLOR.negative} />
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </TouchableOpacity>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+  // Layout only: the Sheet owns fill, border, radius and shadow.
   container: {
-    borderRadius: 20,
     padding: 24,
-    width: '100%',
     maxWidth: 400,
-    // The bound the scroll area shrinks within - '100%' is the overlay's
-    // height less its padding. Without it `flexShrink` has nothing to shrink
-    // against and the card grows off-screen exactly as before.
+    // The bound the scroll area shrinks within: the whole safe area the Sheet
+    // centres in. Without it `flexShrink` has nothing to shrink against.
     maxHeight: '100%',
-    ...Platform.select({
-      web: { boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 16,
-      },
-    }),
-    elevation: 12,
   },
   title: {
     ...tier1Title,

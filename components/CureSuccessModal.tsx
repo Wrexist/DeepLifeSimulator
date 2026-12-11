@@ -1,12 +1,12 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
 import { X, CheckCircle, Check } from 'lucide-react-native';
 import { useGame } from '@/contexts/game';
 import { safeSettings } from '@/utils/safeGameState';
 import { useFeedback } from '@/utils/feedbackSystem';
-import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
+import Sheet from '@/components/ui/Sheet';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
 
@@ -53,97 +53,89 @@ export default function CureSuccessModal() {
   };
 
   return (
-    <Modal visible={showCureSuccessModal} transparent animationType="fade" onRequestClose={dismissCureSuccessModal}>
-      <View style={styles.overlay}>
-        <BlurViewFallback intensity={34} tint="dark" style={styles.card}>
-          {/* Soft green glow from the top edge + thin glass highlight. */}
-          <View style={styles.accentGlow} pointerEvents="none" />
-          <View style={styles.topHighlight} pointerEvents="none" />
+    // Sheet owns surface, scrim, top highlight and motion (Stage 2 S2D).
+    // Android back dismisses as before; a tap outside never did.
+    <Sheet
+      visible={showCureSuccessModal}
+      onClose={dismissCureSuccessModal}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      maxHeightFraction={0.82}
+      containerStyle={styles.card}
+      // Dark in both themes: the card's text is hard-coded light-on-dark.
+      surface="dark"
+      testID="cure-success-sheet"
+    >
+      {/* Soft green glow from the top edge. */}
+      <View style={styles.accentGlow} pointerEvents="none" />
 
-          <TouchableOpacity
-            onPress={dismiss}
-            style={styles.close}
-            activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss"
-          >
-            <X size={scale(18)} color="rgba(226, 232, 240, 0.75)" />
-          </TouchableOpacity>
+      <TouchableOpacity
+        onPress={dismiss}
+        style={styles.close}
+        activeOpacity={0.7}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss"
+      >
+        <X size={scale(18)} color="rgba(226, 232, 240, 0.75)" />
+      </TouchableOpacity>
 
-          {/* Header (fixed) */}
-          <View style={styles.header}>
-            <View style={styles.iconChip}>
-              <CheckCircle size={scale(26)} color={ACCENT} />
-            </View>
-            <Text style={styles.title}>Treatment Successful!</Text>
-            <Text style={styles.subtitle}>
-              {count > 1 ? 'Your conditions have been cured.' : 'Your condition has been cured.'}
-            </Text>
-          </View>
-
-          {/* Cured list (scrolls only if it ever gets long - the button below
-              stays put and can never be overlapped). */}
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-          >
-            <View style={styles.panel}>
-              <Text style={styles.panelTitle}>{count > 1 ? `Cured · ${count}` : 'Cured'}</Text>
-              {curedDiseases.map((diseaseName, index) => (
-                <View key={index} style={styles.curedItem}>
-                  <Check size={scale(16)} color={ACCENT} strokeWidth={3} />
-                  <Text style={styles.curedText}>{diseaseName}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={styles.note}>
-              The health, energy and happiness penalties from these are gone.
-            </Text>
-          </ScrollView>
-
-          {/* Action (fixed) */}
-          <TouchableOpacity style={styles.button} onPress={dismiss} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Great">
-            <LinearGradient
-              colors={['#10B981', ACCENT_DEEP]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.buttonInner}
-            >
-              <Text style={styles.buttonText}>Great!</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </BlurViewFallback>
+      {/* Header (fixed) */}
+      <View style={styles.header}>
+        <View style={styles.iconChip}>
+          <CheckCircle size={scale(26)} color={ACCENT} />
+        </View>
+        <Text style={styles.title}>Treatment Successful!</Text>
+        <Text style={styles.subtitle}>
+          {count > 1 ? 'Your conditions have been cured.' : 'Your condition has been cured.'}
+        </Text>
       </View>
-    </Modal>
+
+      {/* Cured list (scrolls only if it ever gets long - the button below
+          stays put and can never be overlapped). */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>{count > 1 ? `Cured · ${count}` : 'Cured'}</Text>
+          {curedDiseases.map((diseaseName, index) => (
+            <View key={index} style={styles.curedItem}>
+              <Check size={scale(16)} color={ACCENT} strokeWidth={3} />
+              <Text style={styles.curedText}>{diseaseName}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.note}>
+          The health, energy and happiness penalties from these are gone.
+        </Text>
+      </ScrollView>
+
+      {/* Action (fixed) */}
+      <TouchableOpacity style={styles.button} onPress={dismiss} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Great">
+        <LinearGradient
+          colors={['#10B981', ACCENT_DEEP]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.buttonInner}
+        >
+          <Text style={styles.buttonText}>Great!</Text>
+        </LinearGradient>
+      </TouchableOpacity>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: responsiveSpacing.md,
-  },
+  // Layout only: the Sheet owns fill, border, radius and shadow.
   card: {
-    width: '100%',
     maxWidth: scale(380),
-    maxHeight: '82%',
-    borderRadius: responsiveBorderRadius['2xl'],
-    borderWidth: 1,
-    borderColor: `${ACCENT}59`,
-    overflow: 'hidden',
-    // Frosted dark body (blur is faked app-wide for crash-safety), same family
-    // as the weekly-event card.
-    backgroundColor: 'rgba(17, 24, 39, 0.94)',
     padding: responsiveSpacing.lg,
-    ...getPlatformShadows(16, 0.35, 12, 28),
-    shadowColor: ACCENT,
-    elevation: 16,
   },
   accentGlow: {
     position: 'absolute',
@@ -152,14 +144,6 @@ const styles = StyleSheet.create({
     right: 0,
     height: verticalScale(104),
     backgroundColor: `${ACCENT_DEEP}1F`,
-  },
-  topHighlight: {
-    position: 'absolute',
-    top: 0,
-    left: scale(20),
-    right: scale(20),
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
   },
   close: {
     position: 'absolute',

@@ -28,8 +28,7 @@ import { uiPalette } from '@/lib/config/theme';
  * stops ONE tap from firing `onJoin` twice while the sheet is closing.
  */
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { X, ExternalLink } from 'lucide-react-native';
 import Gradient from '@/components/ui/Gradient';
 import DiscordLogo, { DISCORD_BLURPLE } from '@/components/ui/DiscordLogo';
@@ -37,6 +36,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { DISCORD_INVITE_LABEL } from '@/lib/config/appConfig';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { haptic } from '@/utils/haptics';
+import Sheet from '@/components/ui/Sheet';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 
 const LinearGradient = Gradient;
@@ -44,9 +44,6 @@ const LinearGradient = Gradient;
 // money/vitality gradients, so the CTA and hero read as the same component family.
 const DISCORD_GRADIENT = [DISCORD_BLURPLE, '#7B87FF'] as const;
 const MONEY_GREEN = '#10B981';
-
-/** Stable identity for the sheet's tap-swallowing responder. */
-const returnTrue = () => true;
 
 interface CommunityRewardPopupProps {
   visible: boolean;
@@ -72,7 +69,6 @@ export default function CommunityRewardPopup({
   onDismiss,
 }: CommunityRewardPopupProps) {
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
 
   const safeRewardAmount =
     typeof rewardAmount === 'number' && Number.isFinite(rewardAmount) && rewardAmount >= 0
@@ -104,146 +100,127 @@ export default function CommunityRewardPopup({
     safeRewardAmount > 0 ? `Join Discord & claim ${rewardLabel}` : 'Join our Discord';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={handleDismiss}>
-      {/* Tapping the dimmed area is the same quiet "not now" as the X. The
-          scrim is a SIBLING behind the sheet and hidden from screen readers:
-          as the sheet's parent it was one accessible "Close" button that hid
-          Join, the link and "Maybe later" from VoiceOver. */}
-      <View style={styles.backdrop}>
+    // Sheet owns scrim, surface, motion and the bottom-sheet shape (Stage 2
+    // S2D). Tapping the dimmed area is the same quiet "not now" as the X, and
+    // the scrim is hidden from screen readers, as before.
+    <Sheet
+      visible={visible}
+      onClose={handleDismiss}
+      variant="bottom"
+      hideCloseButton
+      flush
+      containerStyle={styles.sheet}
+      testID="community-reward-sheet"
+    >
+      <View style={styles.sheetHeader}>
         <Pressable
-          style={StyleSheet.absoluteFill}
           onPress={handleDismiss}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        {/* Swallow taps inside the sheet so they never reach the backdrop. */}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={styles.closeBtn}
+        >
+          <X size={fontScale(22)} color={theme.text} />
+        </Pressable>
+      </View>
+
+      <LinearGradient
+        colors={DISCORD_GRADIENT as unknown as string[]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroBadge}
+      >
+        <DiscordLogo size={scale(38)} color={uiPalette.white} />
+      </LinearGradient>
+
+      <Text style={[styles.title, { color: theme.text }]}>Join our Discord</Text>
+      <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+        Hang out with other players and the devs - and take a one-time welcome bonus with you.
+      </Text>
+
+      {safeRewardAmount > 0 && (
         <View
-          onStartShouldSetResponder={returnTrue}
-          accessibilityViewIsModal
           style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surface,
-              paddingBottom: responsiveSpacing.lg + insets.bottom,
-            },
+            styles.rewardCard,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <View style={styles.sheetHeader}>
-            <Pressable
-              onPress={handleDismiss}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={styles.closeBtn}
-            >
-              <X size={fontScale(22)} color={theme.text} />
-            </Pressable>
-          </View>
-
-          <LinearGradient
-            colors={DISCORD_GRADIENT as unknown as string[]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroBadge}
-          >
-            <DiscordLogo size={scale(38)} color={uiPalette.white} />
-          </LinearGradient>
-
-          <Text style={[styles.title, { color: theme.text }]}>Join our Discord</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Hang out with other players and the devs - and take a one-time welcome bonus with you.
+          <Text style={[styles.rewardKicker, { color: theme.textSecondary }]}>
+            WELCOME BONUS
           </Text>
-
-          {safeRewardAmount > 0 && (
-            <View
-              style={[
-                styles.rewardCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.rewardKicker, { color: theme.textSecondary }]}>
-                WELCOME BONUS
-              </Text>
-              <View style={styles.rewardRow}>
-                <Text style={[styles.rewardValue, { color: MONEY_GREEN }]}>+{rewardLabel}</Text>
-                <Text style={[styles.rewardUnit, { color: theme.textSecondary }]}>cash</Text>
-              </View>
-              <Text style={[styles.note, { color: theme.textSecondary }]}>
-                Added instantly · one time only
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.perks}>
-            {PERKS.map((perk) => (
-              <View key={perk} style={styles.perkRow}>
-                <View style={[styles.perkDot, { backgroundColor: DISCORD_BLURPLE }]} />
-                <Text style={[styles.perkText, { color: theme.textSecondary }]}>{perk}</Text>
-              </View>
-            ))}
+          <View style={styles.rewardRow}>
+            <Text style={[styles.rewardValue, { color: MONEY_GREEN }]}>+{rewardLabel}</Text>
+            <Text style={[styles.rewardUnit, { color: theme.textSecondary }]}>cash</Text>
           </View>
-
-          <Pressable
-            onPress={handleJoin}
-            accessibilityRole="button"
-            accessibilityLabel={
-              safeRewardAmount > 0
-                ? `Join our Discord and claim ${rewardLabel}`
-                : 'Join our Discord'
-            }
-            style={styles.cta}
-          >
-            <LinearGradient
-              colors={DISCORD_GRADIENT as unknown as string[]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.ctaFill}
-            >
-              <DiscordLogo size={scale(20)} color={uiPalette.white} />
-              <Text style={styles.ctaText}>{joinLabel}</Text>
-            </LinearGradient>
-          </Pressable>
-
-          {/* The destination, in plain sight. Tapping it does exactly what the
-              CTA does - the reward is granted either way, so a player who aims
-              for the link instead of the button is never shortchanged. */}
-          <Pressable
-            onPress={handleJoin}
-            accessibilityRole="link"
-            accessibilityLabel={`Open ${DISCORD_INVITE_LABEL}`}
-            hitSlop={6}
-            style={styles.linkRow}
-          >
-            <ExternalLink size={fontScale(12)} color={theme.textSecondary} />
-            <Text style={[styles.linkText, { color: theme.textSecondary }]} numberOfLines={1}>
-              {DISCORD_INVITE_LABEL}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handleDismiss}
-            accessibilityRole="button"
-            accessibilityLabel="Maybe later"
-            style={styles.dismissBtn}
-          >
-            <Text style={[styles.dismissText, { color: theme.textSecondary }]}>Maybe later</Text>
-          </Pressable>
+          <Text style={[styles.note, { color: theme.textSecondary }]}>
+            Added instantly · one time only
+          </Text>
         </View>
+      )}
+
+      <View style={styles.perks}>
+        {PERKS.map((perk) => (
+          <View key={perk} style={styles.perkRow}>
+            <View style={[styles.perkDot, { backgroundColor: DISCORD_BLURPLE }]} />
+            <Text style={[styles.perkText, { color: theme.textSecondary }]}>{perk}</Text>
+          </View>
+        ))}
       </View>
-    </Modal>
+
+      <Pressable
+        onPress={handleJoin}
+        accessibilityRole="button"
+        accessibilityLabel={
+          safeRewardAmount > 0
+            ? `Join our Discord and claim ${rewardLabel}`
+            : 'Join our Discord'
+        }
+        style={styles.cta}
+      >
+        <LinearGradient
+          colors={DISCORD_GRADIENT as unknown as string[]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.ctaFill}
+        >
+          <DiscordLogo size={scale(20)} color={uiPalette.white} />
+          <Text style={styles.ctaText}>{joinLabel}</Text>
+        </LinearGradient>
+      </Pressable>
+
+      {/* The destination, in plain sight. Tapping it does exactly what the
+          CTA does - the reward is granted either way, so a player who aims
+          for the link instead of the button is never shortchanged. */}
+      <Pressable
+        onPress={handleJoin}
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${DISCORD_INVITE_LABEL}`}
+        hitSlop={6}
+        style={styles.linkRow}
+      >
+        <ExternalLink size={fontScale(12)} color={theme.textSecondary} />
+        <Text style={[styles.linkText, { color: theme.textSecondary }]} numberOfLines={1}>
+          {DISCORD_INVITE_LABEL}
+        </Text>
+      </Pressable>
+
+      <Pressable
+        onPress={handleDismiss}
+        accessibilityRole="button"
+        accessibilityLabel="Maybe later"
+        style={styles.dismissBtn}
+      >
+        <Text style={[styles.dismissText, { color: theme.textSecondary }]}>Maybe later</Text>
+      </Pressable>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
+  // Layout only: the Sheet owns fill, radius, shadow and the safe-area bottom.
   sheet: {
-    borderTopLeftRadius: scale(24),
-    borderTopRightRadius: scale(24),
-    padding: responsiveSpacing.lg,
+    paddingHorizontal: responsiveSpacing.lg,
+    paddingTop: responsiveSpacing.sm,
   },
   sheetHeader: {
     flexDirection: 'row',

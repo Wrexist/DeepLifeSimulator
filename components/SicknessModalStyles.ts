@@ -7,32 +7,13 @@ import { StyleSheet } from 'react-native';
 import { responsiveSpacing, scale, fontScale } from '@/utils/scaling';
 
 export const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    padding: scale(12),
-    paddingBottom: scale(40),
-  },
+  // Layout only: the Sheet owns fill, border, radius and shadow (Stage 2 S2D).
   container: {
-    width: '100%',
     maxWidth: scale(700),
     height: '85%',
-    maxHeight: '85%',
-    borderRadius: scale(24),
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: scale(20) },
-    shadowOpacity: 0.4,
-    shadowRadius: scale(30),
-    elevation: 20,
   },
   content: {
     flex: 1,
-    borderRadius: scale(24),
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   headerBlur: {
     borderTopLeftRadius: scale(24),

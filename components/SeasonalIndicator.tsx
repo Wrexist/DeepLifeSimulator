@@ -1,6 +1,6 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Leaf, Sun, Snowflake, Heart, Ghost, Trees, Sparkles, Rabbit, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { getCurrentSeason, WEEKS_PER_SEASON } from '@/lib/events/seasonalEvents';
@@ -12,9 +12,31 @@ import { tier2 } from '@/lib/config/hierarchy';
 
 interface SeasonalIndicatorProps {
   size?: number;
+  /**
+   * `disc` (default): the 44 pt round control.
+   * `inline`: the HUD date line (S1 U1) - the season glyph sits inline before
+   * `label`, and the whole line is the control that opens the season sheet, so
+   * the HUD needs no separate season disc. The target is still 44 pt tall.
+   */
+  variant?: 'disc' | 'inline';
+  /** The inline line's visible text (the date). */
+  label?: string;
+  /** Spoken before the season name, e.g. the full date with the age. */
+  accessibilityPrefix?: string;
+  /** Inline text style, owned by the caller (the HUD). */
+  labelStyle?: StyleProp<TextStyle>;
+  /** Inline row style, owned by the caller (the HUD). */
+  inlineStyle?: StyleProp<ViewStyle>;
 }
 
-export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps) {
+export default function SeasonalIndicator({
+  size = 22,
+  variant = 'disc',
+  label,
+  accessibilityPrefix,
+  labelStyle,
+  inlineStyle,
+}: SeasonalIndicatorProps) {
   const { theme } = useTheme();
   const weeksLived = useGameSelector((s) => s.weeksLived);
   const [showInfo, setShowInfo] = useState(false);
@@ -113,27 +135,53 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
   const borderRadius = containerSize / 2;
   const iconSize = size;
 
+  const seasonLabel = holiday ? `${holiday.name}, ${config.name} season` : `${config.name} season`;
+  const glyph = holiday && HolidayIcon ? (
+    <HolidayIcon size={iconSize} color={holiday.color} />
+  ) : (
+    <SeasonIcon size={iconSize} color={config.color} />
+  );
+
   return (
     <>
+      {/* One control, two shapes: the 44 pt disc, or the HUD date line where
+          the season glyph sits inline before the date (S1 U1). Either way the
+          tap opens the season sheet below. */}
       <TouchableOpacity
-        style={[styles.container, { width: containerSize, height: containerSize, borderRadius }]}
+        testID={variant === 'inline' ? 'hud-date-line' : undefined}
+        style={variant === 'inline'
+          ? [styles.inline, inlineStyle]
+          : [styles.container, { width: containerSize, height: containerSize, borderRadius }]}
         onPress={() => setShowInfo(true)}
         activeOpacity={0.7}
         // The modal's close button was labelled; the button that OPENS it was
         // not, so a screen reader announced the HUD's season control as an
         // unnamed button. It is also what a UI capture has to find it by.
         accessibilityRole="button"
-        accessibilityLabel={holiday ? `${holiday.name}, ${config.name} season` : `${config.name} season`}
+        accessibilityLabel={accessibilityPrefix ? `${accessibilityPrefix}. ${seasonLabel}` : seasonLabel}
         accessibilityHint="Shows the season, the week within it and any active holiday"
       >
-        {/* One round surface; season and holiday colour lives on the glyph. */}
-        <LiquidGlassDisc>
-          {holiday && HolidayIcon ? (
-            <HolidayIcon size={iconSize} color={holiday.color} />
-          ) : (
-            <SeasonIcon size={iconSize} color={config.color} />
-          )}
-        </LiquidGlassDisc>
+        {variant === 'inline' ? (
+          <>
+            {glyph}
+            {label ? (
+              <Text
+                maxFontSizeMultiplier={1.3}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                style={[styles.inlineLabel, labelStyle]}
+              >
+                {label}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          // One round surface; season and holiday colour lives on the glyph.
+          <LiquidGlassDisc>
+            {glyph}
+          </LiquidGlassDisc>
+        )}
       </TouchableOpacity>
 
       {/* BaseModal's standard neutral header and round close button (VIS2-23).
@@ -192,6 +240,19 @@ export default function SeasonalIndicator({ size = 22 }: SeasonalIndicatorProps)
 
 const styles = StyleSheet.create({
   container: {},
+  // The HUD date line: one row, glyph then text, 44 pt tall so the line is a
+  // full touch target without a disc around it.
+  inline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(4),
+    minHeight: touchTargets.minimum,
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  inlineLabel: {
+    flexShrink: 1,
+  },
   card: {
     alignItems: 'center',
     marginBottom: responsiveSpacing.md,

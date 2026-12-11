@@ -13,7 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { styles as topStatsBarStyles } from '@/components/TopStatsBarStyles';
-import { colors } from '@/lib/config/theme';
+import { glass } from '@/lib/config/theme';
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -39,17 +39,18 @@ describe('the HUD money chip stays legible', () => {
     expect(src).toMatch(/toValue: 1\.12/);
   });
 
-  it('the chip really is on a solid dark surface (why a direction tint would be invisible)', () => {
-    // Phase 2 flattened the chip's two-stop gradient to one solid green;
-    // Program 4 moved the fill to the neutral elevated surface so the green
-    // Next week button is the HUD's only saturated fill. The legibility
-    // argument is unchanged either way: the value is white on a solid dark
-    // fill, and a red/green tint on it would be the low-contrast text this
-    // test exists to keep out.
+  it('the figure really is on a solid dark surface (why a direction tint would be invisible)', () => {
+    // Phase 2 flattened the chip's gradient; Program 4 moved it to the neutral
+    // elevated surface; Stage 2 (S2C) removed the pill entirely - the cash is
+    // white text straight on the HUD's glass bar, which is dark in both themes
+    // at 0.88 alpha. The legibility argument is unchanged: white on a dark
+    // fill, and a red/green tint on it would be low-contrast text.
     const src = read('components/TopStatsBar.tsx');
-    expect(src).toMatch(/styles\.moneyChipCash/);
-    const cash = topStatsBarStyles.moneyChipCash as { backgroundColor?: string };
-    // VIS2-32: the navy elevated surface (was slate rgba(30, 41, 59, 0.92)).
-    expect(cash.backgroundColor).toBe(colors.dark.surfaceElevated);
+    expect(src).toMatch(/style=\{styles\.cashText\}/);
+    expect((topStatsBarStyles.cashText as { color?: string }).color).toBe('#FFFFFF');
+    const bar = topStatsBarStyles.container as { backgroundColor?: string };
+    expect(bar.backgroundColor).toBe(glass.bar);
+    // No tinted pill behind the number any more (S1 U1: no tinted pills).
+    expect(topStatsBarStyles).not.toHaveProperty('moneyChipCash');
   });
 });

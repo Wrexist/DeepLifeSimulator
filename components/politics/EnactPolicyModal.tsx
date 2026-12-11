@@ -18,7 +18,8 @@
  */
 import React, { useMemo, useState } from 'react';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
 import {
   responsiveFontSize,
@@ -60,57 +61,65 @@ export default function EnactPolicyModal({
   }, [careerLevel, enactedIds]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.title, { color: theme.text }]}>Enact a policy</Text>
-              <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-                Office level: {careerLevel} · Cash: {formatMoney(cash)}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          {available.length === 0 ? (
-            <Text style={[styles.empty, { color: theme.textMuted }]}>
-              {careerLevel === 0
-                ? 'You need to run for office before you can enact policies.'
-                : 'No new policies available at your current office level.'}
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="enact-policy-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: theme.text }]}>Enact a policy</Text>
+            <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+              Office level: {careerLevel} · Cash: {formatMoney(cash)}
             </Text>
-          ) : (
-            <ScrollView
-              style={styles.list}
-              contentContainerStyle={{ gap: responsiveSpacing.sm }}
-              showsVerticalScrollIndicator={false}
-            >
-              {available.map((policy) => {
-                const expanded = expandedId === policy.id;
-                const affordable = cash >= policy.implementationCost;
-                return (
-                  <PolicyRow
-                    key={policy.id}
-                    policy={policy}
-                    expanded={expanded}
-                    affordable={affordable}
-                    darkMode={darkMode}
-                    onToggle={() => setExpandedId(expanded ? null : policy.id)}
-                    onEnact={() => {
-                      onEnact(policy.id);
-                      setExpandedId(null);
-                    }}
-                  />
-                );
-              })}
-            </ScrollView>
-          )}
+          </View>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
+          </TouchableOpacity>
         </View>
+
+        {available.length === 0 ? (
+          <Text style={[styles.empty, { color: theme.textMuted }]}>
+            {careerLevel === 0
+              ? 'You need to run for office before you can enact policies.'
+              : 'No new policies available at your current office level.'}
+          </Text>
+        ) : (
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={{ gap: responsiveSpacing.sm }}
+            showsVerticalScrollIndicator={false}
+          >
+            {available.map((policy) => {
+              const expanded = expandedId === policy.id;
+              const affordable = cash >= policy.implementationCost;
+              return (
+                <PolicyRow
+                  key={policy.id}
+                  policy={policy}
+                  expanded={expanded}
+                  affordable={affordable}
+                  darkMode={darkMode}
+                  onToggle={() => setExpandedId(expanded ? null : policy.id)}
+                  onEnact={() => {
+                    onEnact(policy.id);
+                    setExpandedId(null);
+                  }}
+                />
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -216,18 +225,12 @@ function Effect({ label, value, theme }: { label: string; value: string; theme: 
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '80%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '80%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

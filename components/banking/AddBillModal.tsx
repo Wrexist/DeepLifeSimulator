@@ -1,8 +1,8 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet, ScrollView } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X } from 'lucide-react-native';
 import { BankAccount, BudgetCategory } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
@@ -39,7 +39,6 @@ const CATEGORIES: { id: BudgetCategory; label: string }[] = [
 
 export default function AddBillModal({ visible, accounts, cashAvailable, currentWeek, darkMode, onAdd, onClose }: Props) {
   const theme = getThemeColors(darkMode);
-  const reducedMotion = useReducedMotion();
   const [label, setLabel] = useState('');
   const [amountText, setAmountText] = useState('');
   const [category, setCategory] = useState<BudgetCategory>('lifestyle');
@@ -62,118 +61,120 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
   const canAdd = label.trim().length > 0 && amount !== null && amount > 0 && !!selectedAccountId;
 
   return (
-    <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <TouchableOpacity
-          style={styles.backdropTouch}
-          activeOpacity={1}
-          onPress={onClose}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.text }]}>Add Bill</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
-              Creates a separate recurring expense. Existing rent and loan payments already run automatically.
-            </Text>
-            <Field label="Label" theme={theme}>
-              <TextInput
-                value={label}
-                onChangeText={setLabel}
-                accessibilityLabel="Bill name"
-                maxLength={60}
-                placeholder="Phone plan, club dues…"
-                placeholderTextColor={theme.textMuted}
-                style={[styles.input, { color: theme.text }]}
-              />
-            </Field>
-
-            <Field label="Amount" theme={theme}>
-              <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Bill amount in dollars" initialRange={Math.max(cashAvailable ?? 1000, 1000)} darkMode={darkMode} />
-            </Field>
-
-            {amountText.trim() !== '' && amount === null && (
-              <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>Enter a valid amount, such as 1,000.50.</Text>
-            )}
-            <View>
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Category</Text>
-              <View style={styles.chipRow}>
-                {CATEGORIES.map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.label}
-                    active={category === c.id}
-                    theme={theme}
-                    onPress={() => setCategory(c.id)}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View>
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Cadence</Text>
-              <View style={styles.chipRow}>
-                <Chip label="Weekly" active={cadence === 'weekly'} theme={theme} onPress={() => setCadence('weekly')} />
-                <Chip label="Every 4 weeks" active={cadence === 'monthly'} theme={theme} onPress={() => setCadence('monthly')} />
-              </View>
-            </View>
-
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
-              First payment in {cadence === 'weekly' ? '1 week' : '4 weeks'}. Keep the account funded to avoid missed payments and late fees.
-            </Text>
-            <View>
-              {checkingAccounts.length === 0 && <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>A checking account is required.</Text>}
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>From account</Text>
-              <View style={styles.chipRow}>
-                {checkingAccounts.map((a) => (
-                  <Chip
-                    key={a.id}
-                    label={`${a.name} ($${Math.round(a.id === 'checking-default' && cashAvailable !== undefined ? cashAvailable : a.balance).toLocaleString('en-US')})`}
-                    active={selectedAccountId === a.id}
-                    theme={theme}
-                    onPress={() => setAccountId(a.id)}
-                  />
-                ))}
-              </View>
-            </View>
-          </ScrollView>
-
-          {amount !== null && amount > 0 && (
-            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
-              ${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {cadence === 'weekly' ? 'every week' : 'every 4 weeks'}
-            </Text>
-          )}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Add bill"
-            accessibilityState={{ disabled: !canAdd }}
-            disabled={!canAdd}
-            onPress={() => {
-              if (!canAdd || amount === null || !selectedAccountId) return;
-              onAdd({
-                label: label.trim(),
-                category,
-                amount,
-                fromAccountId: selectedAccountId,
-                cadence,
-                nextDueWeek: currentWeek + (cadence === 'weekly' ? 1 : 4),
-                source: 'subscription',
-              });
-            }}
-            style={[styles.confirm, { backgroundColor: canAdd ? accent.info : theme.border }]}
-          >
-            <Text style={styles.confirmText}>Add Bill</Text>
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="add-bill-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.title, { color: theme.text }]}>Add Bill</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+            Creates a separate recurring expense. Existing rent and loan payments already run automatically.
+          </Text>
+          <Field label="Label" theme={theme}>
+            <TextInput
+              value={label}
+              onChangeText={setLabel}
+              accessibilityLabel="Bill name"
+              maxLength={60}
+              placeholder="Phone plan, club dues…"
+              placeholderTextColor={theme.textMuted}
+              style={[styles.input, { color: theme.text }]}
+            />
+          </Field>
+
+          <Field label="Amount" theme={theme}>
+            <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Bill amount in dollars" initialRange={Math.max(cashAvailable ?? 1000, 1000)} darkMode={darkMode} />
+          </Field>
+
+          {amountText.trim() !== '' && amount === null && (
+            <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>Enter a valid amount, such as 1,000.50.</Text>
+          )}
+          <View>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Category</Text>
+            <View style={styles.chipRow}>
+              {CATEGORIES.map((c) => (
+                <Chip
+                  key={c.id}
+                  label={c.label}
+                  active={category === c.id}
+                  theme={theme}
+                  onPress={() => setCategory(c.id)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Cadence</Text>
+            <View style={styles.chipRow}>
+              <Chip label="Weekly" active={cadence === 'weekly'} theme={theme} onPress={() => setCadence('weekly')} />
+              <Chip label="Every 4 weeks" active={cadence === 'monthly'} theme={theme} onPress={() => setCadence('monthly')} />
+            </View>
+          </View>
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+            First payment in {cadence === 'weekly' ? '1 week' : '4 weeks'}. Keep the account funded to avoid missed payments and late fees.
+          </Text>
+          <View>
+            {checkingAccounts.length === 0 && <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>A checking account is required.</Text>}
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>From account</Text>
+            <View style={styles.chipRow}>
+              {checkingAccounts.map((a) => (
+                <Chip
+                  key={a.id}
+                  label={`${a.name} ($${Math.round(a.id === 'checking-default' && cashAvailable !== undefined ? cashAvailable : a.balance).toLocaleString('en-US')})`}
+                  active={selectedAccountId === a.id}
+                  theme={theme}
+                  onPress={() => setAccountId(a.id)}
+                />
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+
+        {amount !== null && amount > 0 && (
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+            ${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {cadence === 'weekly' ? 'every week' : 'every 4 weeks'}
+          </Text>
+        )}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Add bill"
+          accessibilityState={{ disabled: !canAdd }}
+          disabled={!canAdd}
+          onPress={() => {
+            if (!canAdd || amount === null || !selectedAccountId) return;
+            onAdd({
+              label: label.trim(),
+              category,
+              amount,
+              fromAccountId: selectedAccountId,
+              cadence,
+              nextDueWeek: currentWeek + (cadence === 'weekly' ? 1 : 4),
+              source: 'subscription',
+            });
+          }}
+          style={[styles.confirm, { backgroundColor: canAdd ? accent.info : theme.border }]}
+        >
+          <Text style={styles.confirmText}>Add Bill</Text>
+        </TouchableOpacity>
+      </View>
+    </Sheet>
   );
 }
 
@@ -217,21 +218,12 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
-  backdropTouch: {
-    ...StyleSheet.absoluteFillObject,
-  },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '90%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

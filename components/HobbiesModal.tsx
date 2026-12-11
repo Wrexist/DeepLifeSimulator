@@ -5,11 +5,11 @@ import { accent, colors, getThemeColors, withAlpha } from '@/lib/config/theme';
  * left when the old hobbies were removed.
  */
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Bike, BookOpen, CakeSlice, Camera, ChefHat, Code, Fish, Footprints, Gem, Guitar, HandHeart, Mic, Music, Palette, PenLine, PersonStanding, Puzzle, Sparkles, Sprout, X, Zap } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Sheet from '@/components/ui/Sheet';
 import { haptic } from '@/utils/haptics';
 import { practicePursuit } from '@/contexts/game/actions/PursuitActions';
 import {
@@ -21,7 +21,7 @@ import {
   tierForLevel,
 } from '@/lib/pursuits/pursuitMastery';
 
-import { fontScale, scale, responsiveBorderRadius, responsiveSpacing, getTabBarSafePadding } from '@/utils/scaling';
+import { fontScale, scale, responsiveBorderRadius, responsiveSpacing } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getCommitmentModifiers } from '@/lib/commitments/commitmentSystem';
 
@@ -69,7 +69,6 @@ interface HobbiesModalProps {
 export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const { showSuccess, showInfo } = useToast();
-  const insets = useSafeAreaInsets();
   const darkMode = gameState.settings?.darkMode !== false;
   const theme = getThemeColors(darkMode);
   const energy = gameState.stats?.energy ?? 0;
@@ -89,101 +88,110 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.overlay]}>
-        <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: getTabBarSafePadding(insets.bottom) }]}>
-          <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <View>
-              <Text style={[styles.title, { color: theme.text }]}>Hobbies</Text>
-              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                Practice to master - each level pays off more
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(22))} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(22)} color={theme.text} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={[styles.energyRow]}>
-            <Zap size={scale(15)} color={accent.info} />
-            <Text style={[styles.energyText, { color: theme.textSecondary }]}>{Math.round(energy)} energy available</Text>
-          </View>
-
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: responsiveSpacing.md, gap: responsiveSpacing.md }}>
-            {PURSUITS.map((p) => {
-              const pursuit = getPlayerPursuit(gameState, p.id);
-              const practicedThisWeek = gameState.weeklyPursuitPractice?.[p.id] ?? 0;
-              const capped = practicedThisWeek >= p.weeklyCap;
-              // What `practicePursuit` will actually charge: it debits
-              // `getCommitmentModifiers(state, 'hobbies').energyCost(...)`, so
-              // quoting the raw figure both hid the Skills-focus discount and
-              // disagreed with the debit - locking a player out of a practice
-              // they could afford, or charging more than the button promised.
-              const energyCost = getCommitmentModifiers(gameState, 'hobbies').energyCost(p.energyCost);
-              const tooTired = energy < energyCost;
-              const disabled = capped || tooTired;
-              const atMax = pursuit.level >= MAX_PURSUIT_LEVEL;
-              const into = xpIntoLevel(pursuit.xp);
-              const tier = tierForLevel(pursuit.level);
-              const Icon = PURSUIT_ICONS[p.id] ?? Sparkles;
-
-              return (
-                <View key={p.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                  <View style={styles.cardHeader}>
-                    <View testID={`hobby-icon-${p.id}`} style={[styles.iconChip, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
-                      <Icon size={scale(22)} color={theme.textSecondary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.name, { color: theme.text }]}>
-                        {p.name} <Text style={{ color: theme.textSecondary }}>· Lv {pursuit.level}{atMax ? ' (Max)' : ''}</Text>
-                      </Text>
-                      <Text style={[styles.tagline, { color: theme.textSecondary }]}>{p.tagline}</Text>
-                    </View>
-                    <View style={[styles.tierBadge, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
-                      <Text style={[styles.tierText, { color: theme.textSecondary }]}>{tier.name}</Text>
-                    </View>
-                  </View>
-
-                  {/* XP bar */}
-                  <View style={styles.barBg}>
-                    <View style={[styles.barFill, { width: `${Math.round((into / XP_PER_LEVEL) * 100)}%`, backgroundColor: accent.info }]} />
-                  </View>
-
-                  <Text style={[styles.perk, { color: theme.textSecondary }]}>{p.perk(pursuit.level)}</Text>
-
-                  <TouchableOpacity accessibilityRole="button"
-                    onPress={() => handlePractice(p.id)}
-                    disabled={disabled}
-                    testID={`hobby-practice-${p.id}`}
-                    style={[
-                      styles.practiceBtn,
-                      disabled
-                        ? { backgroundColor: theme.surfaceElevated, borderColor: theme.border }
-                        : { backgroundColor: PRACTICE_BUTTON.background, borderColor: PRACTICE_BUTTON.border },
-                    ]}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={[styles.practiceText, { color: disabled ? theme.textMuted : PRACTICE_BUTTON.label }]}>
-                      {capped
-                        ? `Practiced ${p.weeklyCap}/${p.weeklyCap} this week`
-                        : tooTired
-                          ? `Need ${energyCost} energy`
-                          : `Practice (−${energyCost} energy) · ${practicedThisWeek}/${p.weeklyCap}`}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
-          </ScrollView>
+    // A bottom Sheet (Stage 2 S2D): it owns scrim, surface, motion and the
+    // safe-area bottom. Back, the X and a swipe down close; a tap outside
+    // never did and still does not.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="bottom"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.sheet}
+      testID="hobbies-sheet"
+    >
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <View>
+          <Text style={[styles.title, { color: theme.text }]}>Hobbies</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Practice to master - each level pays off more
+          </Text>
         </View>
+        <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(22))} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
+          <X size={scale(22)} color={theme.text} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+
+      <View style={[styles.energyRow]}>
+        <Zap size={scale(15)} color={accent.info} />
+        <Text style={[styles.energyText, { color: theme.textSecondary }]}>{Math.round(energy)} energy available</Text>
+      </View>
+
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: responsiveSpacing.md, gap: responsiveSpacing.md }}>
+        {PURSUITS.map((p) => {
+          const pursuit = getPlayerPursuit(gameState, p.id);
+          const practicedThisWeek = gameState.weeklyPursuitPractice?.[p.id] ?? 0;
+          const capped = practicedThisWeek >= p.weeklyCap;
+          // What `practicePursuit` will actually charge: it debits
+          // `getCommitmentModifiers(state, 'hobbies').energyCost(...)`, so
+          // quoting the raw figure both hid the Skills-focus discount and
+          // disagreed with the debit - locking a player out of a practice
+          // they could afford, or charging more than the button promised.
+          const energyCost = getCommitmentModifiers(gameState, 'hobbies').energyCost(p.energyCost);
+          const tooTired = energy < energyCost;
+          const disabled = capped || tooTired;
+          const atMax = pursuit.level >= MAX_PURSUIT_LEVEL;
+          const into = xpIntoLevel(pursuit.xp);
+          const tier = tierForLevel(pursuit.level);
+          const Icon = PURSUIT_ICONS[p.id] ?? Sparkles;
+
+          return (
+            <View key={p.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <View style={styles.cardHeader}>
+                <View testID={`hobby-icon-${p.id}`} style={[styles.iconChip, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
+                  <Icon size={scale(22)} color={theme.textSecondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.name, { color: theme.text }]}>
+                    {p.name} <Text style={{ color: theme.textSecondary }}>· Lv {pursuit.level}{atMax ? ' (Max)' : ''}</Text>
+                  </Text>
+                  <Text style={[styles.tagline, { color: theme.textSecondary }]}>{p.tagline}</Text>
+                </View>
+                <View style={[styles.tierBadge, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
+                  <Text style={[styles.tierText, { color: theme.textSecondary }]}>{tier.name}</Text>
+                </View>
+              </View>
+
+              {/* XP bar */}
+              <View style={styles.barBg}>
+                <View style={[styles.barFill, { width: `${Math.round((into / XP_PER_LEVEL) * 100)}%`, backgroundColor: accent.info }]} />
+              </View>
+
+              <Text style={[styles.perk, { color: theme.textSecondary }]}>{p.perk(pursuit.level)}</Text>
+
+              <TouchableOpacity accessibilityRole="button"
+                onPress={() => handlePractice(p.id)}
+                disabled={disabled}
+                testID={`hobby-practice-${p.id}`}
+                style={[
+                  styles.practiceBtn,
+                  disabled
+                    ? { backgroundColor: theme.surfaceElevated, borderColor: theme.border }
+                    : { backgroundColor: PRACTICE_BUTTON.background, borderColor: PRACTICE_BUTTON.border },
+                ]}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.practiceText, { color: disabled ? theme.textMuted : PRACTICE_BUTTON.label }]}>
+                  {capped
+                    ? `Practiced ${p.weeklyCap}/${p.weeklyCap} this week`
+                    : tooTired
+                      ? `Need ${energyCost} energy`
+                      : `Practice (−${energyCost} energy) · ${practicedThisWeek}/${p.weeklyCap}`}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          );
+        })}
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '90%', borderTopLeftRadius: scale(20), borderTopRightRadius: scale(20) },
+  // Layout only: the bound the shrinking list sits in (the Sheet owns the rest).
+  sheet: { maxHeight: '90%' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: responsiveSpacing.md, paddingTop: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm,
