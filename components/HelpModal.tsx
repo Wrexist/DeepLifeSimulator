@@ -1,7 +1,7 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useState, useMemo, useCallback } from 'react';
 import { logger } from '@/utils/logger';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, TextInput, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Linking } from 'react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from "@/utils/safeGameState";
 import { X, Mail, Crown } from 'lucide-react-native';
@@ -20,7 +20,8 @@ import { PITY_THRESHOLD_WEEKLY_EVENTS } from '@/lib/randomness/randomnessConstan
 import { gameAlert } from '@/utils/gameAlert';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
-import AlertHost from '@/components/ui/AlertHost';
+import Sheet from '@/components/ui/Sheet';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 
 /**
  * The Dark Web app explainer (the app was once called the Onion Browser),
@@ -832,100 +833,93 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const overlayStyle = [styles.overlay, settings.darkMode && styles.overlayDark];
-  const modalStyle = [styles.modal, settings.darkMode && styles.modalDark];
   const itemTextStyle = [styles.itemText, settings.darkMode && styles.itemTextDark];
   const answerStyle = [styles.answer, settings.darkMode && styles.answerDark];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={overlayStyle}>
-        <View style={modalStyle}>
-          <View style={styles.header}>
-            <Text style={[styles.title, settings.darkMode && styles.titleDark]}>Help</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <X size={24} color={settings.darkMode ? uiPalette.secondary : uiPalette.lightMuted} />
-            </TouchableOpacity>
-          </View>
-
-          <TextInput accessibilityLabel="Search help"
-            style={[styles.searchInput, settings.darkMode && styles.searchInputDark]}
-            placeholder="Search..."
-            placeholderTextColor={settings.darkMode ? uiPalette.muted : uiPalette.lightMuted}
-            value={search}
-            onChangeText={setSearch}
-          />
-
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
-            {filtered.map((section) => (
-              <View key={section.category} style={styles.section}>
-                <Text style={[styles.sectionTitle, settings.darkMode && styles.sectionTitleDark]}>
-                  {section.category}
-                </Text>
-                {section.items.map((item) => {
-                  const key = section.category + item.question;
-                  return (
-                    <View key={key} style={styles.item}>
-                      <TouchableOpacity accessibilityRole="button" onPress={() => toggleItem(key)}>
-                        <Text style={itemTextStyle}>{item.question}</Text>
-                      </TouchableOpacity>
-                      {expanded[key] && <Text style={answerStyle}>{item.answer}</Text>}
-                    </View>
-                  );
-                })}
-              </View>
-            ))}
-          </ScrollView>
-
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.contactButton, settings.darkMode && styles.contactButtonDark]}
-            onPress={handleContactSupport}
-          >
-            {hasDeepLifePlusEntitlement(gameState.settings) ? (
-              <>
-                <Crown size={20} color={uiPalette.white} fill={uiPalette.white} />
-                <Text style={styles.contactButtonText}>VIP Priority Support</Text>
-              </>
-            ) : (
-              <>
-                <Mail size={20} color={uiPalette.white} />
-                <Text style={styles.contactButtonText}>Contact Support</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
+    // Sheet owns scrim, surface and motion, and nests the AlertHost the
+    // support-mail fallback alert presents from (Stage 2 S2D). Back and the X
+    // close; a tap outside never did.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      maxHeightFraction={0.8}
+      containerStyle={styles.modal}
+      testID="help-sheet"
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, settings.darkMode && styles.titleDark]}>Help</Text>
+        {/* Drawn 32 pt (a 24 pt glyph in 4 pt padding); the slop makes up a
+            scaled 44 pt. A raw slop of 10 only just reached it on the widest
+            phone and fell short under the tablet scale clamp. */}
+        <TouchableOpacity onPress={onClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={CLOSE_SLOP}>
+          <X size={CLOSE_GLYPH} color={settings.darkMode ? uiPalette.secondary : uiPalette.lightMuted} />
+        </TouchableOpacity>
       </View>
-      {/* iOS presents an RN Modal from the view controller nearest its mount
-          point, so the ROOT AlertHost's dialog cannot present while this Modal
-          covers the screen - the tap that raised it looks dead. This nested
-          host registers on top of the gameAlert stack while this Modal is up.
-          See __tests__/tooling/nestedAlertHosts.test.ts. */}
-      <AlertHost />
-    </Modal>
+
+      <TextInput accessibilityLabel="Search help"
+        style={[styles.searchInput, settings.darkMode && styles.searchInputDark]}
+        placeholder="Search..."
+        placeholderTextColor={settings.darkMode ? uiPalette.muted : uiPalette.lightMuted}
+        value={search}
+        onChangeText={setSearch}
+      />
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
+        {filtered.map((section) => (
+          <View key={section.category} style={styles.section}>
+            <Text style={[styles.sectionTitle, settings.darkMode && styles.sectionTitleDark]}>
+              {section.category}
+            </Text>
+            {section.items.map((item) => {
+              const key = section.category + item.question;
+              return (
+                <View key={key} style={styles.item}>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => toggleItem(key)}>
+                    <Text style={itemTextStyle}>{item.question}</Text>
+                  </TouchableOpacity>
+                  {expanded[key] && <Text style={answerStyle}>{item.answer}</Text>}
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+
+      <TouchableOpacity accessibilityRole="button"
+        style={[styles.contactButton, settings.darkMode && styles.contactButtonDark]}
+        onPress={handleContactSupport}
+      >
+        {hasDeepLifePlusEntitlement(gameState.settings) ? (
+          <>
+            <Crown size={20} color={uiPalette.white} fill={uiPalette.white} />
+            <Text style={styles.contactButtonText}>VIP Priority Support</Text>
+          </>
+        ) : (
+          <>
+            <Mail size={20} color={uiPalette.white} />
+            <Text style={styles.contactButtonText}>Contact Support</Text>
+          </>
+        )}
+      </TouchableOpacity>
+    </Sheet>
   );
 }
 
+const CLOSE_GLYPH = 24;
+const CLOSE_PAD = 4;
+const CLOSE_SLOP = hitSlopToMinTarget(CLOSE_GLYPH + CLOSE_PAD * 2);
+
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  overlayDark: {
-    backgroundColor: 'rgba(0,0,0,0.7)',
-  },
+  // Layout only: the Sheet owns fill, border, radius and shadow.
   modal: {
-    backgroundColor: uiPalette.white,
     width: '90%',
-    maxHeight: '80%',
-    borderRadius: 12,
     padding: 16,
-  },
-  modalDark: {
-    backgroundColor: uiPalette.surface,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
   },
   header: {
     flexDirection: 'row',
@@ -941,7 +935,7 @@ const styles = StyleSheet.create({
     color: uiPalette.paper,
   },
   closeButton: {
-    padding: 4,
+    padding: CLOSE_PAD,
   },
   searchInput: {
     borderWidth: 1,

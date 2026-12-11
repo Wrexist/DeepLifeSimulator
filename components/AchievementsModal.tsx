@@ -5,11 +5,11 @@ import { uiPalette } from '@/lib/config/theme';
  * bit of the achievements feature intact, just off the Home tab by default.
  */
 import React from 'react';
-import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { X } from 'lucide-react-native';
 import AchievementsProgress from '@/components/AchievementsProgress';
 import { scale } from '@/utils/scaling';
+import Sheet from '@/components/ui/Sheet';
 
 interface AchievementsModalProps {
   visible: boolean;
@@ -17,10 +17,19 @@ interface AchievementsModalProps {
 }
 
 export default function AchievementsModal({ visible, onClose }: AchievementsModalProps) {
-  const insets = useSafeAreaInsets();
+  // A fullscreen Sheet (Stage 2 S2D): it owns the surface, the motion and
+  // the safe-area insets, so the content no longer pads for them itself.
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="fullscreen"
+      hideCloseButton
+      scrollable={false}
+      flush
+      testID="achievements-sheet"
+    >
+      <View style={styles.container}>
         <View style={styles.topBar}>
           <TouchableOpacity
             onPress={onClose}
@@ -33,14 +42,14 @@ export default function AchievementsModal({ visible, onClose }: AchievementsModa
           </TouchableOpacity>
         </View>
         {/* PERF-1: the list scrolls (and windows) itself - no outer ScrollView. */}
-        <AchievementsProgress contentPaddingBottom={insets.bottom + scale(40)} />
+        <AchievementsProgress contentPaddingBottom={scale(40)} />
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: uiPalette.navy },
+  container: { flex: 1 },
   topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: scale(12), paddingBottom: scale(2) },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: uiPalette.surface },
 });

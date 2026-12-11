@@ -5,8 +5,8 @@ import { View,
   Text,
   Image,
   TouchableOpacity,
-  Modal,
   ScrollView } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { ChevronRight, DollarSign, Star, Heart, TrendingUp, Crown, Brain, History, X, Flame, Home, Building2, Smartphone, FlaskConical, Sparkles, Gamepad2, CreditCard, Zap, Car, Utensils, Scale } from 'lucide-react-native';
 import { getKarmaColor, getKarmaLabel, getKarmaTier, karmaEffectLines } from '@/lib/karma/karmaSystem';
 import { MINDSET_TRAITS } from '@/lib/mindset/config';
@@ -77,38 +77,46 @@ function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModal
                     title.includes('Modifier') ? '#3B82F6' : '#10B981';
   
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={[styles.modal, darkMode && styles.modalDark]}>
-          {/* Header */}
-          <View style={styles.modalHeaderNew}>
-            <View style={styles.modalHeaderContent}>
-              <Icon size={scale(24)} color={iconColor} />
-              <Text style={[styles.modalTitleNew, darkMode && styles.modalTitleNewDark]} numberOfLines={1} ellipsizeMode="tail">
-                {title}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.modalCloseButton}
-              hitSlop={hitSlopToMinTarget(scale(40))}
-              {...CLOSE_BUTTON_A11Y}
-            >
-              <X size={scale(24)} color={darkMode ? uiPalette.white : '#000'} />
-            </TouchableOpacity>
-          </View>
-          
-          <ScrollView 
-            style={styles.modalContent} 
-            showsVerticalScrollIndicator={true}
-            contentContainerStyle={styles.modalContentContainer}
-            nestedScrollEnabled={true}
-          >
-            {children}
-          </ScrollView>
+    // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
+    // close; a tap outside never did.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.modal}
+      testID="identity-info-sheet"
+    >
+      {/* Header */}
+      <View style={styles.modalHeaderNew}>
+        <View style={styles.modalHeaderContent}>
+          <Icon size={scale(24)} color={iconColor} />
+          <Text style={[styles.modalTitleNew, darkMode && styles.modalTitleNewDark]} numberOfLines={1} ellipsizeMode="tail">
+            {title}
+          </Text>
         </View>
+        <TouchableOpacity
+          onPress={onClose}
+          style={styles.modalCloseButton}
+          hitSlop={hitSlopToMinTarget(scale(40))}
+          {...CLOSE_BUTTON_A11Y}
+        >
+          <X size={scale(24)} color={darkMode ? uiPalette.white : '#000'} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+      
+      <ScrollView 
+        style={styles.modalContent} 
+        showsVerticalScrollIndicator={true}
+        contentContainerStyle={styles.modalContentContainer}
+        nestedScrollEnabled={true}
+      >
+        {children}
+      </ScrollView>
+    </Sheet>
   );
 }
 

@@ -1,4 +1,4 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , scale, responsiveBorderRadius } from '@/utils/scaling';
+import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius, scale } from '@/utils/scaling';
 /**
  * Card - THE home-feed card container. One card, one border.
  *
@@ -21,10 +21,19 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
  * consumer's `import Card from` trip `import/no-named-as-default` - nine
  * lint warnings for one avoidable ambiguity.
  */
-import { colors, withAlpha } from '@/lib/config/theme';
+import { elevation, elevationStyle, radius, withAlpha } from '@/lib/config/theme';
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Platform, View, StyleSheet } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
+
+/**
+ * The e1 unit (SYSTEM §3.1): fill, four-sided border, top highlight and
+ * shadow, all from `lib/config/depth.ts`. A feed card is the canonical e1
+ * surface ("feed cards, list groups"); the fill lift from #102235 to #132840
+ * (1.16 -> 1.25 : 1 against the canvas) is what separates a card from the
+ * navy behind it instead of a 10% hairline doing all the work.
+ */
+const E1 = elevation.e1;
 
 
 /** The shared container style, for cards whose root must stay a touchable. */
@@ -36,13 +45,24 @@ export const cardStyle: ViewStyle = {
   // this to 0 for the same reason. Containers own the gutter; cards fill it.
   marginBottom: layoutSpace.compact,
   padding: layoutSpace.md,
-  borderRadius: responsiveBorderRadius.lg,
-  backgroundColor: colors.dark.surface,
+  borderRadius: radius.card,
+  backgroundColor: E1.fill,
   borderWidth: 1,
-  // The neutral hairline - the one border color a feed card gets.
-  borderColor: colors.dark.border,
+  // The neutral hairline - the one border color a feed card gets. All four
+  // sides (Hard Rule #7).
+  borderColor: E1.border ?? undefined,
   gap: layoutSpace.compact,
+  ...elevationStyle('e1'),
 };
+
+/**
+ * Whether the top highlight needs drawing as a view. On web `elevationStyle`
+ * already carries it as an inset `boxShadow`; native Phase A cannot draw an
+ * inset shadow, so SYSTEM §5.2's fallback applies: a 1 px structural hairline
+ * on the TOP edge (Hard Rule #7 allows it - it is the light catching the
+ * edge, not a side stripe). Exported for the render test.
+ */
+export const CARD_DRAWS_HIGHLIGHT = Platform.OS !== 'web' && E1.highlight !== null;
 
 export function Card({
   style,
@@ -53,7 +73,21 @@ export function Card({
 }) {
   // Feed cards use fixed navy text/art styling, including in legacy light-mode saves.
   // Adaptive callers pass their paired surface/text treatment through style.
-  return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, style]}>
+      {children}
+      {CARD_DRAWS_HIGHLIGHT ? (
+        <View
+          testID="card-top-highlight"
+          pointerEvents="none"
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={styles.highlight}
+        />
+      ) : null}
+    </View>
+  );
 }
 
 /**
@@ -87,6 +121,18 @@ export function IconBubble({
 
 const styles = StyleSheet.create({
   card: cardStyle,
+  // Absolutely positioned, so it takes no part in layout or `gap`. Inset from
+  // the corners by the radius so the straight line never pokes past a
+  // rounded corner (the card does not clip: `overflow: hidden` would also
+  // clip its iOS shadow).
+  highlight: {
+    position: 'absolute',
+    top: 0,
+    left: radius.card,
+    right: radius.card,
+    height: E1.highlight?.y ?? 1,
+    backgroundColor: E1.highlight?.color,
+  },
   iconBubble: {
     width: scale(40),
     height: scale(40),

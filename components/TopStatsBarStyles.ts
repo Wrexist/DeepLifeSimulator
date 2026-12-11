@@ -1,560 +1,396 @@
 /**
- * Styles for TopStatsBar. Extracted verbatim to slim the component file.
- * Static module-level StyleSheet.
+ * Styles for TopStatsBar - the quiet two-row HUD (immersive Stage 2, S1 U1).
+ *
+ *   row 1  cash · gems · season + date line · Next week
+ *   row 2  three vital rings (number beside) · age / lineage · settings · store
+ *
+ * Quiet chrome: one glass bar from the depth tokens, numbers white, ONE filled
+ * control (Next week), no tinted pills, full borders only (Hard Rule #7). Both
+ * rows are exactly one touch target tall, so the bar's height is fixed by
+ * arithmetic rather than by whatever its contents happen to measure:
+ *
+ *   HUD_HEIGHT = pad + row + gap + row + pad = 8 + 44 + 8 + 44 + 8 = 112 pt
+ *
+ * (it was about 203 pt by the same arithmetic over the old four-row left
+ * column, and 160 pt minimum: see `/home/claude/swarm/stage2/S2C.md`).
  */
-import { Platform, StyleSheet } from 'react-native';
-import { responsivePadding, responsiveFontSize, responsiveSpacing, responsiveBorderRadius, touchTargets, scale, fontScale, isIPad } from '@/utils/scaling';
+import { StyleSheet } from 'react-native';
+import { responsiveFontSize, responsiveSpacing, touchTargets, scale, fontScale } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
-import { colors } from '@/lib/config/theme';
+import { MIN_TOUCH_TARGET } from '@/utils/touchTargets';
+import {
+  accentSplit,
+  colors,
+  elevation as depthElevation,
+  elevationStyle,
+  glass,
+  glassOpaque,
+  radius,
+} from '@/lib/config/theme';
+import { numberStyles, tier3, tier4 } from '@/lib/config/hierarchy';
+
+/** One HUD row: exactly one touch target tall. */
+export const HUD_ROW_HEIGHT = touchTargets.minimum;
+/** Top and bottom padding of the bar. */
+export const HUD_PAD_V = scale(8);
+/** Space between the two rows. */
+export const HUD_ROW_GAP = scale(8);
+/** Horizontal padding of the bar. */
+export const HUD_PAD_H = scale(10);
+/** Gap between neighbours inside a row. */
+export const HUD_ITEM_GAP = scale(6);
+/** The Buy gems '+' is drawn this wide (VIS-5); hitSlop makes up the 44 pt. */
+export const GEM_PURCHASE_WIDTH = scale(20);
+/**
+ * Buy gems' hitSlop. ASYMMETRIC on purpose: the date line is a LATER sibling
+ * past the row gap, and a later sibling wins an overlapping hit test, so the
+ * slop may reach at most one row gap to the right or the date line's left
+ * edge takes the taps. The rest goes LEFT, over the gem balance, which opens
+ * the very same wallet, so the overlap costs no action.
+ */
+export const GEM_PURCHASE_SLOP = {
+  right: HUD_ITEM_GAP,
+  left: Math.max(0, Math.ceil(scale(MIN_TOUCH_TARGET) - GEM_PURCHASE_WIDTH - HUD_ITEM_GAP)),
+  top: 0,
+  bottom: 0,
+} as const;
+/** Next week is drawn this tall (a filled pill inside the 44 pt row). */
+export const NEXT_WEEK_HEIGHT = scale(36);
+/**
+ * Next week's hitSlop: the pill is centred in its 44 pt row, so the slop is
+ * exactly the space above and below it - the target is the full row height
+ * and never reaches past the row (a rounded `hitSlopToMinTarget` overshot it
+ * by half a point at 390). No horizontal slop: the pill is already at least
+ * 84 pt wide, and a left slop would only creep toward the date line.
+ */
+export const NEXT_WEEK_SLOP = {
+  top: (HUD_ROW_HEIGHT - NEXT_WEEK_HEIGHT) / 2,
+  bottom: (HUD_ROW_HEIGHT - NEXT_WEEK_HEIGHT) / 2,
+  left: 0,
+  right: 0,
+} as const;
+/** A vital quick-action button's drawn height: a full touch target, no slop. */
+export const QUICK_ACTION_HEIGHT = scale(MIN_TOUCH_TARGET);
+/** The whole bar: 112 pt at the 375 pt baseline. */
+export const HUD_HEIGHT = HUD_PAD_V * 2 + HUD_ROW_HEIGHT * 2 + HUD_ROW_GAP;
+
+/** Vital ring geometry (S1 U1: 32 pt, the number beside it). */
+export const HUD_RING_SIZE = scale(32);
+export const HUD_RING_STROKE = scale(4);
+export const HUD_RING_GLYPH = scale(14);
+/** Drawn size of the settings and store discs inside their 44 pt targets. */
+export const HUD_DISC_SIZE = scale(36);
+const DISC_INSET = (HUD_ROW_HEIGHT - HUD_DISC_SIZE) / 2;
+
+/** The HUD's one quiet outline (gems): the e2 border, neutral. */
+const QUIET_OUTLINE = depthElevation.e2.border ?? colors.dark.border;
 
 export const styles = StyleSheet.create({
- container: {
- flexDirection:'row',
- justifyContent: 'space-between',
- alignItems: 'flex-start',
- paddingHorizontal: responsivePadding.horizontal * 1.2,
- paddingVertical: responsiveSpacing.xs,
- backgroundColor: '#FFFFFF',
- overflow: 'hidden', // Prevent overflow
- // Subtle bottom border for definition
- borderBottomWidth: 1,
- borderBottomColor: 'rgba(0,0,0,0.04)',
- // Soft shadow for floating effect
-...Platform.select({
- web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.06)'} as any,
- default: {
- shadowColor:'rgba(0,0,0,0.06)',
- shadowOffset: { width: 0, height: 2 },
- shadowOpacity: 1,
- shadowRadius: 4,
- },
- }),
- elevation: 2,
- },
- containerDark: {
- backgroundColor: '#0F172A',
- // Hairline separation + soft downward shadow so the HUD reads as a floating
- // glass app-bar above the scrolling content below (was flat with no depth).
- borderBottomWidth: 1,
- borderBottomColor: 'rgba(255,255,255,0.06)',
-...Platform.select({
- web: { boxShadow: '0px 4px 16px rgba(0,0,0,0.35)'} as any,
- default: {
- shadowColor: '#000',
- shadowOffset: { width: 0, height: 3 },
- shadowOpacity: 0.35,
- shadowRadius: 12,
- },
- }),
- elevation: 6,
- },
+  // The bar is dark in both themes: everything on it is white-on-glass, and
+  // the legacy light theme had no reading of the new chrome (depth.ts: light
+  // mode is a flat legacy path). No border: the bar is full-bleed, so a border
+  // would only draw its two side edges on the screen frame; the e2 drop shadow
+  // separates it from the content below.
+  container: {
+    flexDirection: 'column',
+    height: HUD_HEIGHT,
+    paddingHorizontal: HUD_PAD_H,
+    paddingTop: HUD_PAD_V,
+    paddingBottom: HUD_PAD_V,
+    rowGap: HUD_ROW_GAP,
+    backgroundColor: glass.bar,
+    // Above the screen content, so the vital quick-action popover that opens
+    // below row 2 is never drawn under it (the bar no longer clips).
+    zIndex: Z_INDEX.DROPDOWN,
+    ...elevationStyle('e2'),
+  },
 
- leftSection: {
- flex: 1,
- flexDirection: 'column',
- alignItems: 'flex-start',
- minWidth: 0, // Allow flex shrinking
- flexShrink: 1,
- },
- generationRow: {
- flexDirection: 'row',
- alignItems: 'center',
- marginBottom: responsiveSpacing.xs * 0.5,
- gap: responsiveSpacing.xs,
- },
- generationBadge: {
- paddingHorizontal: responsiveSpacing.sm,
- paddingVertical: 2,
- borderRadius: responsiveBorderRadius.full,
- backgroundColor: 'rgba(59, 130, 246, 0.08)',
- color: '#1E40AF',
- fontSize: responsiveFontSize.xs,
- fontWeight: '600',
- borderWidth: 1,
- borderColor: 'rgba(255, 255, 255, 0.15)',
- // Light mode: subtle shadow
-...Platform.select({
- web: { boxShadow: '0px 1px 2px rgba(59, 130, 246, 0.2)'} as any,
- default: {
- shadowColor:'rgba(59, 130, 246, 0.2)',
- shadowOffset: { width: 0, height: 1 },
- shadowOpacity: 1,
- shadowRadius: 2,
- },
- }),
- },
- generationBadgeDark: {
- backgroundColor: 'rgba(255, 255, 255, 0.08)',
- color: '#E2E8F0',
- borderWidth: 0,
- shadowColor: 'transparent',
- },
- prestigeBadgeContainer: {
- borderRadius: responsiveBorderRadius.full,
- overflow: 'hidden',
- },
- prestigeBadge: {
- flexDirection: 'row',
- alignItems: 'center',
- paddingHorizontal: responsiveSpacing.sm,
- paddingVertical: 2,
- borderRadius: responsiveBorderRadius.full,
- gap: 4,
- backgroundColor: '#F59E0B',
-...Platform.select({
- web: { boxShadow: '0px 2px 6px rgba(245, 158, 11, 0.4)'} as any,
- default: {
- shadowColor:'rgba(245, 158, 11, 0.4)',
- shadowOffset: { width: 0, height: 2 },
- shadowOpacity: 1,
- shadowRadius: 6,
- },
- }),
- elevation: 4,
- borderWidth: 1,
- borderColor: 'rgba(255, 255, 255, 0.3)',
- },
- prestigeBadgeText: {
- fontSize: responsiveFontSize.xs,
- fontWeight: 'bold',
- color: '#FFFFFF',
- },
- leftIconRow: { flexDirection: 'row', marginBottom: responsiveSpacing.xs },
+  /** Both rows: one line, never wrapped. What yields is named per row. */
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'nowrap',
+    height: HUD_ROW_HEIGHT,
+    columnGap: HUD_ITEM_GAP,
+  },
+  // Free space between the left and right groups of a row. Row 2 shows the
+  // transient "Saved" chip in it when there is room.
+  spacer: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
 
- iconButton: {
- width: isIPad() ? touchTargets.large: touchTargets.minimum,
- height: isIPad() ? touchTargets.large: touchTargets.minimum,
- marginRight: responsiveSpacing.xs,
- borderRadius: (isIPad() ? touchTargets.large: touchTargets.minimum) / 2,
- backgroundColor: 'transparent',
- },
- iconButtonDark: {},
- iconButtonGradient: { flex: 1, alignItems: 'center', justifyContent: 'center'},
+  // ── Row 1: cash ─────────────────────────────────────────────────────────
+  // Stage 0 (S1 U1): the cash never shrinks below its text. The figure is
+  // `formatHudMoney`, at most HUD_MONEY_MAX_CHARS (7) characters, so its
+  // natural width is bounded; squeezing it is what printed "$9....". No pill
+  // and no wallet glyph: the "$" names it, and the number is the chrome.
+  moneyChipTarget: {
+    flexShrink: 0,
+    minHeight: HUD_ROW_HEIGHT,
+    justifyContent: 'center',
+  },
+  chipTextContainer: {
+    flexShrink: 0,
+  },
+  cashText: {
+    ...numberStyles.medium,
+    color: '#FFFFFF',
+    flexShrink: 0,
+  },
 
- statRow: {
- flexDirection:'row',
- alignItems: 'center',
- marginBottom: scale(2), // Minimal spacing to prevent collapsing but reduce dead space
- minHeight: scale(18), // Ensure minimum height to prevent collapsing
- },
- diseaseIndicatorSerious: {
- backgroundColor: '#EF4444',
- },
- diseaseIndicatorCritical: {
- backgroundColor: '#DC2626',
- },
- progressFill: {
- height: '100%',
- borderRadius: responsiveBorderRadius.lg,
- backgroundColor: '#3B82F6',
- // Subtle glow effect
-...Platform.select({
- web: { boxShadow: '0px 0px 4px rgba(59, 130, 246, 0.3)'} as any,
- default: {
- shadowColor:'#3B82F6',
- shadowOffset: { width: 0, height: 0 },
- shadowOpacity: 0.3,
- shadowRadius: 4,
- },
- }),
- },
+  // ── Row 1: gems ─────────────────────────────────────────────────────────
+  /** The gem figure (and the base of every white HUD number). */
+  chipText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    /**
+     * PLAYER REPORT (1.4 bug-reports): "the money, savings, and diamonds (or
+     * gems) the font(or size) of them is very tiny". `base` (14 pt) rather than
+     * caption-size `sm`, with a SCALED line box so the descenders never clip
+     * once `fontScale` climbs on a tablet.
+     */
+    fontSize: responsiveFontSize.base,
+    lineHeight: scale(20),
+    fontVariant: ['tabular-nums'],
+  },
+  // Sibling hit areas share one quiet outline; neither intercepts the other's
+  // tap. The group never shrinks: squeezed, a two-digit balance read '2..'.
+  gemChipGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    minHeight: HUD_ROW_HEIGHT,
+  },
+  /** The outline both gem targets sit in. Full border, no fill. */
+  gemChipBackground: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: scale(30),
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: QUIET_OUTLINE,
+    backgroundColor: 'transparent',
+  },
+  gemBalanceTarget: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  gemBalanceContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: scale(6),
+    paddingRight: scale(2),
+  },
+  chipIcon: {
+    marginRight: scale(4),
+    flexShrink: 0,
+  },
+  gemNumberContainer: { flexShrink: 0, minWidth: scale(10), justifyContent: 'center', alignItems: 'center' },
+  gemNumber: { lineHeight: undefined, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center' },
+  // Drawn narrow (VIS-5); GEM_PURCHASE_SLOP brings it to 44 pt wide.
+  gemPurchaseTarget: {
+    width: GEM_PURCHASE_WIDTH,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  /** A bare glyph slot inside the outline: no fill, no second pill. */
+  gemChipPlus: {
+    width: scale(16),
+    height: scale(16),
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
 
- // --- NEW CHIP STYLES ---
- moneyRow: {
- flexDirection: 'row',
- alignItems: 'center',
- justifyContent: 'space-between',
- marginTop: responsiveSpacing.md,
- width: '100%',
- },
- leftMoneySection: {
- flexDirection: 'row',
- alignItems: 'center',
- gap: responsiveSpacing.sm,
- flexWrap: 'wrap', // Wrap, never clip: neither chip shrinks (Stage 0)
- flexShrink: 1,
- maxWidth: '100%', // Add max width constraint to prevent overflow
- },
- moneyChip: {
- flexDirection: 'row',
- alignItems: 'center',
- // PLAYER REPORT (1.4 bug-reports): "the money, savings, and diamonds (or gems)
- // the font(or size) of them is very tiny". The pill's box was raw literals
- // under a `fontScale()`d label, so it could not grow with the text it holds —
- // see the note on `chipText`. Scaled so the taller text has somewhere to sit.
- paddingHorizontal: scale(12),
- height: scale(32),
- borderRadius: 999, // true pill
- flexShrink: 1, // Changed from 0 to allow shrinking on very small screens
- minWidth: scale(64),
- overflow: 'hidden', // Prevent text overflow
- maxWidth: '100%', // Ensure chip doesn't exceed container
- // Subtle glass rim to match the app design language
- borderWidth: 1,
- borderColor: 'rgba(255,255,255,0.18)',
- },
- /**
-  * Colour discipline (Program 4). The bar used to carry four saturated fills
-  * of equal weight - green cash, indigo gems, blue date box, green Next
-  * week - so nothing on it won. Now the ONE saturated fill is the primary
-  * action. Cash sits on the neutral elevated surface with the money identity
-  * colour on its icon (the value stays white: `moneyChipLegibility.test`),
-  * and gems - premium currency, not a decision number - is outline only.
-  */
- moneyChipCash: {
- // Navy elevated surface, the app's one neutral family (VIS2-32); this was
- // slate grey (rgba(30, 41, 59)).
- backgroundColor: colors.dark.surfaceElevated,
- borderColor: 'rgba(255,255,255,0.14)',
- // Stage 0 (S1 U1): the cash pill never shrinks below its text. The figure is
- // `formatHudMoney`, at most HUD_MONEY_MAX_CHARS (7) characters, so its
- // natural width is bounded; squeezing it is what printed "$9....".
- flexShrink: 0,
- },
- moneyChipQuiet: {
- backgroundColor: 'transparent',
- borderColor: 'rgba(165, 180, 252, 0.35)',
- },
- chipIcon: {
- marginRight: 6,
- flexShrink: 0, // Icon should never shrink
- },
- // The cash figure's box (only the cash chip uses it). It takes the text's
- // natural width; it used to shrink to 0, which is how the chip ellipsized.
- chipTextContainer: {
- flexShrink: 0,
- },
- // Cash text: never narrowed, tabular so the width does not jitter week to week.
- cashText: {
- flexShrink: 0,
- fontVariant: ['tabular-nums'],
- },
- chipText: {
- color: '#FFFFFF',
- fontWeight: '700',
- /**
-  * PLAYER REPORT (1.4 bug-reports): "the money, savings, and diamonds (or
-  * gems) the font(or size) of them is very tiny".
-  *
-  * Measured before this: `responsiveFontSize.sm` is `fontScale(12)`, and
-  * `fontScale` clamps to [0.75, 1.25] on phones — so 12pt on a 375pt baseline
-  * and about 10pt on a 320pt device. That is caption size for the three
-  * headline numbers in the app, sitting in a 28pt pill with room to spare.
-  * `base` puts them at 14pt / ~12pt / ~16pt on a Pro Max.
-  *
-  * `lineHeight` was a RAW 18 under a scaled `fontSize`, which is the bug shape
-  * the round-3 pass found in `FirstWeekGuide`: on a tablet `fontScale` clamps
-  * at 1.6, so 14pt becomes 22pt inside an 18pt line box and the descenders
-  * clip. Scaled so the box always leads the glyphs.
-  */
- fontSize: responsiveFontSize.base,
- lineHeight: scale(20),
- flexShrink: 1, // Allow text to shrink if needed
- },
- // Sibling hit areas share one visual pill; neither intercepts the other's tap.
- // The gem group does NOT shrink: squeezed by the 44pt '+' target beside it,
- // a two-digit balance rendered as '2..' (VIS-6). Neither does the cash chip
- // any more (Stage 0); if the two do not fit side by side the row wraps. Both
- // figures are compact (`formatGems`, `formatHudMoney`), so on a 375pt phone
- // they fit on one line.
- gemChipGroup: {
- flexDirection: 'row',
- alignItems: 'center',
- flexShrink: 0,
- minHeight: 44,
- },
- // Stage 0 (S1 U1): the cash button no longer gives way. It used to shrink
- // first, and the most-read number in the game paid for it ("$9...."). The
- // row wraps instead (`leftMoneySection`), so nothing here is ever clipped.
- moneyChipTarget: {
- flexShrink: 0,
- },
- gemChipBackground: {
- position: 'absolute',
- left: 0,
- right: 0,
- height: scale(32),
- borderRadius: 999,
- borderWidth: 1,
- },
- gemBalanceTarget: {
- minWidth: 44,
- minHeight: 44,
- justifyContent: 'center',
- flexShrink: 0,
- },
- gemBalanceContent: {
- flexDirection: 'row',
- alignItems: 'center',
- paddingLeft: scale(8),
- paddingRight: scale(4),
- },
- gemPurchaseTarget: {
- width: 44,
- minHeight: 44,
- alignItems: 'center',
- justifyContent: 'center',
- flexShrink: 0,
- },
- // The small badge is decorative; its enclosing button owns the 44-point target.
- gemChipPlus: {
- width: scale(16),
- height: scale(16),
- borderRadius: scale(8),
- alignItems: 'center',
- justifyContent: 'center',
- backgroundColor: 'rgba(255,255,255,0.25)',
- flexShrink: 0,
- },
- gemNumberContainer: { flexShrink: 0, minWidth: scale(14), justifyContent: 'center', alignItems: 'center' },
- gemNumber: { lineHeight: undefined, includeFontPadding: false, textAlign: 'center', textAlignVertical: 'center', fontVariant: ['tabular-nums'] },
+  // ── Row 1: date line ────────────────────────────────────────────────────
+  // ONE line ("Jan · wk 1") with the season glyph inline; it replaces the
+  // four-line date box and the season disc. It is the element that yields
+  // if row 1 ever runs out of room (it shrinks its type; the cash never does).
+  dateLine: {
+    // Pushes the date and Next week to the right edge without a spacer view
+    // (a spacer would cost two row gaps of the 375 pt budget).
+    marginLeft: 'auto',
+    gap: scale(3),
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  dateText: {
+    ...tier3,
+    color: colors.dark.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
 
- // Right side
- rightSection: {
- alignItems: 'flex-end',
- flexShrink: 0, // Changed from 1 to prevent shrinking too much
- flexBasis: 'auto',
- minWidth: 0, // Allow flex shrinking
- marginLeft: responsiveSpacing.md, // Reduced from lg on small devices (will be overridden dynamically)
- marginTop: responsiveSpacing.md,
- // Max width will be set dynamically in component to prevent overflow
- },
- dateOuter: {
- padding: 2,
- borderRadius: responsiveBorderRadius.lg,
- marginBottom: responsiveSpacing.xs,
- flexShrink: 1,
- },
- /** Information, not action: the date reads on the same neutral surface as
-  *  the chips so the green Next week button below it is the only thing on
-  *  the right that asks for a tap. */
- dateOuterNeutral: {
- // No border: the box's height is computed to fit its four lines exactly
- // on a 360pt phone, and a 1pt rim on each side clipped the month's
- // descenders ("Januarv"). Navy elevated surface like the cash chip, not
- // slate grey (VIS2-32).
- backgroundColor: colors.dark.surfaceElevated,
- },
- dateInner: {
- alignItems: 'center',
- justifyContent: 'space-between',
- paddingHorizontal: 8,
- paddingVertical: 6,
- borderRadius: responsiveBorderRadius.md,
- height: '100%',
- },
- dateHeader: {
- flexDirection: 'row',
- alignItems: 'center',
- justifyContent: 'center',
- gap: 6,
- marginTop: 2,
- },
- /**
-  * The date block's three lines paired a SCALED `fontSize` with a RAW
-  * `lineHeight` — the same bug shape already annotated on `chipText` above and
-  * fixed once in `FirstWeekGuide`. `fontScale` clamps at 1.6 on a tablet, so
-  * `responsiveFontSize.lg` renders 26pt glyphs inside a 20pt line box (month
-  * 22 in 18, age 19 in 16) and the HUD — which is on screen at all times —
-  * clips. Each line box keeps its original ratio to its font size and now
-  * scales with it, so the box always leads the glyphs.
-  */
- yearText: {
- fontSize: responsiveFontSize.lg,
- fontWeight: '800',
- color: '#FFFFFF',
- lineHeight: fontScale(20),
- },
- monthText: {
- fontSize: responsiveFontSize.base,
- fontWeight: '700',
- color: '#FFFFFF',
- textAlign: 'center',
- lineHeight: fontScale(18),
- marginTop: 2,
- },
- ageText: {
- fontSize: responsiveFontSize.sm,
- fontWeight: '700',
- color: '#FFFFFF',
- lineHeight: fontScale(16),
- marginTop: 2,
- },
+  // ── Row 1: Next week, the one fill ──────────────────────────────────────
+  nextWeekContainer: { flexShrink: 0 },
+  nextWeekButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: NEXT_WEEK_HEIGHT,
+    minWidth: scale(84),
+    paddingHorizontal: scale(8),
+    borderRadius: radius.control,
+  },
+  nextWeekLabel: {
+    color: '#FFFFFF',
+    fontSize: responsiveFontSize.base,
+    lineHeight: fontScale(18),
+    fontWeight: '600',
+  },
 
- weekDots: {
- flexDirection: 'row',
- marginTop: 4,
- marginBottom: 2,
- justifyContent: 'center',
- alignItems: 'center',
- },
- // Month progress: 4 dots, one per week. Elapsed weeks are filled, the current
- // week is bright + softly glowing ("you are here"), upcoming weeks are hollow.
- weekDot: {
- width: 7,
- height: 7,
- borderRadius: 3.5,
- marginHorizontal: 2.5,
- backgroundColor: 'rgba(255,255,255,0.22)',
- },
- weekDotPast: {
- backgroundColor: 'rgba(255,255,255,0.55)',
- },
- weekDotCurrent: {
- width: 8,
- height: 8,
- borderRadius: 4,
- backgroundColor: '#FFFFFF',
-...Platform.select({
- web: { boxShadow: '0px 0px 5px rgba(255,255,255,0.9)'} as any,
- default: {
- shadowColor: '#FFFFFF',
- shadowOffset: { width: 0, height: 0 },
- shadowOpacity: 0.9,
- shadowRadius: 4,
- },
- }),
- elevation: 3,
- },
- weekDotFuture: {
- backgroundColor: 'transparent',
- borderWidth: 1,
- borderColor: 'rgba(255,255,255,0.35)',
- },
- weekDotXL: {
- width: scale(6),
- height: scale(6),
- borderRadius: scale(3),
- marginHorizontal: 1.5,
- },
+  // ── Row 2: vitals ───────────────────────────────────────────────────────
+  vitalsRingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: scale(8),
+    flexShrink: 0,
+  },
+  vitalRingCell: {
+    position: 'relative',
+  },
+  /** Ring and number side by side; the pair is one 44 pt target. */
+  vitalRingTouchable: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: scale(4),
+    minHeight: HUD_ROW_HEIGHT,
+  },
+  vitalRingWrap: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vitalRingLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  /** Long-press affordance on vitals that carry quick actions - see TopStatsBar. */
+  vitalRingMoreDot: {
+    width: scale(3),
+    height: scale(3),
+    borderRadius: scale(1.5),
+    backgroundColor: colors.dark.textMuted,
+  },
+  /** The vital's number: white, like every HUD number (the identity hue is
+   *  on the ring and glyph; state paints only the number - Program 4). */
+  vitalRingValue: {
+    color: '#FFFFFF',
+    fontSize: responsiveFontSize.base,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    lineHeight: fontScale(18),
+  },
+  /** A vital at or under CRITICAL_VITAL: colour AND weight change together,
+   *  so the one number that needs a decision is the one that reads bold. */
+  vitalRingValueCritical: {
+    color: accentSplit.dangerText,
+    fontWeight: '700',
+  },
+  vitalRingDisease: {
+    position: 'absolute',
+    top: -scale(3),
+    right: -scale(5),
+    backgroundColor: '#F59E0B',
+    borderRadius: scale(7),
+    width: scale(14),
+    height: scale(14),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: glass.bar,
+    zIndex: 10,
+  },
+  diseaseIndicatorSerious: {
+    backgroundColor: '#EF4444',
+  },
+  diseaseIndicatorCritical: {
+    backgroundColor: '#DC2626',
+  },
 
- seasonalAndNextWeekContainer: {
- flexDirection:'row',
- alignItems: 'center',
- justifyContent: 'flex-end',
- gap: responsiveSpacing.sm,
- marginTop: responsiveSpacing.xs,
- },
- nextWeekContainer: { alignItems: 'center'},
- nextWeekButton: {
- flexDirection: 'row',
- alignItems:'center',
- justifyContent: 'center',
- gap: scale(4),
- borderRadius: responsiveBorderRadius.lg,
- minWidth: scale(50),
- height: scale(40),
- paddingHorizontal: scale(8),
- // Light mode button shadow
-...Platform.select({
- web: { boxShadow: '0px 2px 4px rgba(22, 163, 74, 0.09)'} as any,
- default: {
- shadowColor:'rgba(22, 163, 74, 0.3)',
- shadowOffset: { width: 0, height: 2 },
- shadowOpacity: 0.3,
- shadowRadius: 4,
- },
- }),
- elevation: 3,
- },
+  // ── Row 2: age and lineage ──────────────────────────────────────────────
+  // "Age 20", plus "Gen 2 · P1" only when there IS a lineage (a first life
+  // does not need "Gen 1"). Quiet metadata, two short lines in one row.
+  lifeMeta: {
+    flexShrink: 1,
+    minWidth: 0,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  lifeMetaText: {
+    ...tier4,
+    color: colors.dark.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  lineageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: scale(2),
+  },
 
- nextWeekLabel: {
- color: '#FFFFFF',
- fontSize: responsiveFontSize.sm,
- fontWeight: '600',
- },
- statIconContainer: {
- flexDirection: 'row',
- alignItems: 'center',
- marginRight: responsiveSpacing.xs,
- flexShrink: 0, // Prevent icon from shrinking
- },
+  // ── Row 2: discs ────────────────────────────────────────────────────────
+  discRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  /** A 44 pt target drawing a 36 pt disc (the padding is the difference). */
+  iconButton: {
+    width: HUD_ROW_HEIGHT,
+    height: HUD_ROW_HEIGHT,
+    padding: DISC_INSET,
+    borderRadius: HUD_ROW_HEIGHT / 2,
+    backgroundColor: 'transparent',
+  },
 
- // --- Vitals activity rings (health / mood / energy) ---
- vitalsRingRow: {
- flexDirection: 'row',
- alignItems: 'flex-start',
- gap: scale(16),
- marginTop: responsiveSpacing.sm,
- marginBottom: scale(2),
- },
- vitalRingCell: {
- alignItems: 'center',
- },
- vitalRingTouchable: {
- alignItems: 'center',
- },
- vitalRingWrap: {
- position: 'relative',
- alignItems: 'center',
- justifyContent: 'center',
- },
- vitalRingLabelRow: {
- flexDirection: 'row',
- alignItems: 'center',
- gap: scale(2),
- marginTop: scale(3),
- },
- /** Long-press affordance on vitals that carry quick actions — see TopStatsBar. */
- vitalRingMoreDot: {
- width: scale(3),
- height: scale(3),
- borderRadius: scale(1.5),
- backgroundColor: 'rgba(148, 163, 184, 0.75)',
- },
- vitalRingValue: {
- color: '#E2E8F0',
- fontSize: responsiveFontSize.sm,
- fontWeight: '600',
- fontVariant: ['tabular-nums'],
- lineHeight: scale(14),
- },
- /** A vital at or under CRITICAL_VITAL: colour AND weight change together,
-  *  so the one number that needs a decision is the one that reads bold. */
- vitalRingValueCritical: {
- color: '#F87171',
- fontWeight: '800',
- },
- vitalRingDisease: {
- position: 'absolute',
- top: -scale(2),
- right: -scale(4),
- backgroundColor: '#F59E0B',
- borderRadius: scale(8),
- width: scale(15),
- height: scale(15),
- alignItems: 'center',
- justifyContent: 'center',
- borderWidth: 1,
- borderColor: '#0F172A',
- zIndex: 10,
- elevation: 10,
- },
-
- quickActionsContainer: {
- position: 'absolute',
- top: 40,
- left: 0,
- right: 0,
- backgroundColor: 'rgba(0, 0, 0, 0.95)',
- borderRadius: responsiveBorderRadius.md,
- padding: responsiveSpacing.sm,
- zIndex: Z_INDEX.DROPDOWN,
- },
- quickActionButton: {
- marginBottom: responsiveSpacing.xs,
- },
- quickActionGradient: {
- flexDirection: 'row',
- alignItems: 'center',
- paddingHorizontal: responsiveSpacing.sm,
- paddingVertical: responsiveSpacing.xs,
- borderRadius: responsiveBorderRadius.sm,
- },
- quickActionText: {
- color: '#FFFFFF',
- fontSize: responsiveFontSize.sm,
- fontWeight: '600',
- marginLeft: responsiveSpacing.xs,
- }
-,});
+  // ── Vital quick actions: a popover on the opaque sheet glass ────────────
+  // It opens OVER the identity card, and no blur is drawn behind it, so the
+  // translucent `glass.sheet` let the character's name read through it
+  // (stage-2 shots). Translucent glass only over a real blur (depth.ts).
+  quickActionsContainer: {
+    position: 'absolute',
+    top: HUD_ROW_HEIGHT,
+    left: 0,
+    minWidth: scale(150),
+    backgroundColor: glassOpaque.sheet,
+    borderWidth: 1,
+    borderColor: depthElevation.e3.border ?? colors.dark.border,
+    borderRadius: radius.card,
+    padding: responsiveSpacing.sm,
+    rowGap: responsiveSpacing.xs,
+    zIndex: Z_INDEX.DROPDOWN,
+    ...elevationStyle('e3'),
+  },
+  quickActionButton: {},
+  /**
+   * Secondary (tonal) button: tint fill, tint border on all four sides. Drawn
+   * a full 44 pt tall: the buttons stack `rowGap` (xs) apart, so a hitSlop
+   * large enough to lift a 26 pt button to 44 would reach into its neighbour.
+   */
+  quickActionContent: {
+    minHeight: QUICK_ACTION_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: responsiveSpacing.xs,
+    paddingHorizontal: responsiveSpacing.sm,
+    paddingVertical: responsiveSpacing.xs,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: accentSplit.tintBorder,
+    backgroundColor: accentSplit.tint,
+  },
+  quickActionText: {
+    color: accentSplit.brandText,
+    fontSize: responsiveFontSize.sm,
+    lineHeight: fontScale(16),
+    fontWeight: '600',
+  },
+});

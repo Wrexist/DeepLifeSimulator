@@ -18,6 +18,10 @@ import { uiPalette } from '@/lib/config/theme';
  *
  * Queued rather than replaced: a second alert raised while one is open waits
  * its turn, so a decision can never be silently clobbered by a later message.
+ *
+ * Never dropped on unmount: a nested host torn down with alerts still
+ * unanswered (the parent raised one and closed the sheet in one handler) hands
+ * them to the next host down the stack, or to `Alert.alert` when there is none.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -29,6 +33,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { haptic } from '@/utils/haptics';
 import {
+  gameAlert,
   registerAlertHandler,
   type GameAlertButton,
   type GameAlertRequest,
@@ -45,6 +50,27 @@ const DURATION_FAST = 160;
  * the fade above; iOS resolves it sooner through `onDismiss`.
  */
 const ACTION_SETTLE_MS = 350;
+/**
+ * How long a host that unmounted with unanswered alerts waits before handing
+ * them to the next host down the stack. The host is usually nested in a Sheet
+ * that is closing; on iOS a root-level Modal cannot present while that Sheet's
+ * Modal is still presented (UIKit refuses the sibling and RN never retries),
+ * so the handoff waits out the Sheet's exit (`duration.fast`, 180 ms) and its
+ * dismissal, the same settle the button handlers above use.
+ */
+export const ALERT_HANDOFF_SETTLE_MS = ACTION_SETTLE_MS;
+
+/**
+ * Re-raise alerts a host could not show. `gameAlert` routes each to whatever
+ * host is on top of the stack by then, or to the native `Alert.alert` when
+ * none is mounted, so an alert is never dropped with the surface that held it.
+ */
+function handOffAlerts(requests: GameAlertRequest[]): void {
+  if (requests.length === 0) return;
+  setTimeout(() => {
+    for (const r of requests) gameAlert(r.title, r.message, r.buttons, r.options);
+  }, ALERT_HANDOFF_SETTLE_MS);
+}
 const EASE_OUT = Easing?.bezier ? Easing.bezier(0.23, 1, 0.32, 1) : undefined;
 
 type Tone = 'default' | 'warning' | 'danger' | 'success';
@@ -75,11 +101,28 @@ export default function AlertHost() {
   const reducedMotion = useReducedMotion();
   const [queue, setQueue] = useState<GameAlertRequest[]>([]);
   const current = queue[0] ?? null;
+  /**
+   * Every request this host has taken and not yet answered, written
+   * synchronously. `queue` cannot serve here: a parent that raises an alert
+   * and closes the surface hosting this component in ONE handler unmounts the
+   * host in the same render that would have applied the enqueue, so the state
+   * update is discarded and `queue` never holds the alert at all.
+   */
+  const heldRef = useRef<GameAlertRequest[]>([]);
 
-  useEffect(
-    () => registerAlertHandler((request) => setQueue((prev) => [...prev, request])),
-    []
-  );
+  useEffect(() => {
+    const unregister = registerAlertHandler((request) => {
+      heldRef.current = [...heldRef.current, request];
+      setQueue((prev) => [...prev, request]);
+    });
+    return () => {
+      // Unregister FIRST so the handoff cannot route back into this host.
+      unregister();
+      const unanswered = heldRef.current;
+      heldRef.current = [];
+      handOffAlerts(unanswered);
+    };
+  }, []);
 
   const scaleAnim = useRef(new Animated.Value(ENTER_SCALE)).current;
   // Keyed on the id alone, deliberately: the entrance should replay when a
@@ -145,6 +188,7 @@ export default function AlertHost() {
       const id = queue[0]?.id;
       if (id === undefined || answeredIdRef.current === id) return;
       answeredIdRef.current = id;
+      heldRef.current = heldRef.current.filter((r) => r.id !== id);
       // Read before the update: with another alert queued behind this one the
       // Modal STAYS presented (it just swaps content), so nothing is
       // dismissing, `onDismiss` will never fire, and deferring would drop the

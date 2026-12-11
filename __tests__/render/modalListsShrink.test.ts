@@ -178,7 +178,9 @@ function unshrinkableScrollers(): { sites: Site[]; sheetsSeen: number } {
 
   for (const file of FILES) {
     const src = code(file);
-    if (!src.includes('<Modal')) continue;
+    // Stage 2 S2D: a migrated sheet presents through `<Sheet>`, and its
+    // panel bound moved to the Sheet's `containerStyle`. Same class, same rule.
+    if (!src.includes('<Modal') && !src.includes('<Sheet')) continue;
     const blocks = parseStyleBlocks(src);
 
     // A sheet: percentage `maxHeight` and NO definite height of its own. With a
@@ -194,7 +196,7 @@ function unshrinkableScrollers(): { sites: Site[]; sheetsSeen: number } {
     );
 
     for (const sheet of sheets) {
-      const usage = new RegExp(`<[\\w.]+[^>]*?style=\\{\\[?styles\\.${sheet}\\b`, 'g');
+      const usage = new RegExp(`<[\\w.]+[^>]*?(?:s|containerS)tyle=\\{\\[?styles\\.${sheet}\\b`, 'g');
       let u: RegExpExecArray | null;
       while ((u = usage.exec(src)) !== null) {
         sheetsSeen++;

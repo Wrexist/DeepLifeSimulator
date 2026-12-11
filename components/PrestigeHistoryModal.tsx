@@ -1,14 +1,14 @@
 import { uiPalette } from '@/lib/config/theme';
-import React, { useRef, useEffect } from 'react';
-import { Platform, Modal,
+import React from 'react';
+import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Animated,
   ScrollView,
   Dimensions } from 'react-native';
 import Gradient from '@/components/ui/Gradient';
+import Sheet from '@/components/ui/Sheet';
 import { X, Crown, Calendar, DollarSign, TrendingUp, Users, RotateCcw } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
@@ -20,6 +20,7 @@ import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
 
 const LinearGradient = Gradient;
 
+
 const { width: screenWidth } = Dimensions.get('window');
 
 interface PrestigeHistoryModalProps {
@@ -29,32 +30,11 @@ interface PrestigeHistoryModalProps {
 
 export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHistoryModalProps) {
   const darkMode = useGameSelector((s) => safeSettings(s).darkMode);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
   const prestigeData = useGameSelector((s) => s.prestige);
   const history = prestigeData?.prestigeHistory || [];
 
-  useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          tension: 100,
-          friction: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      fadeAnim.setValue(0);
-      scaleAnim.setValue(0.8);
-    }
-  }, [visible, fadeAnim, scaleAnim]);
+  // The entrance motion is the Sheet's (Stage 2 S2D).
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -70,239 +50,210 @@ export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHisto
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Animated.View
-          style={[
-            styles.container,
-            {
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
-            },
-          ]}
-        >
-          <LinearGradient
-            colors={darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.white, uiPalette.lightSurface]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.content}
-          >
-            {/* Header */}
-            <View style={styles.header}>
-              <View style={styles.headerLeft}>
-                <Crown size={28} color="#F59E0B" />
-                <View>
-                  <Text style={[styles.title, darkMode && styles.titleDark]}>
-                    Prestige History
-                  </Text>
-                  <Text style={[styles.subtitle, darkMode && styles.subtitleDark]}>
-                    {history.length} Prestige{history.length !== 1 ? 's' : ''} Completed
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={hitSlopToMinTarget(36)} {...CLOSE_BUTTON_A11Y}>
-                <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
-              </TouchableOpacity>
-            </View>
-
-            {/* History List */}
-            <ScrollView style={styles.historyList} showsVerticalScrollIndicator={false}>
-              {history.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Crown size={48} color={uiPalette.muted} />
-                  <Text style={[styles.emptyText, darkMode && styles.emptyTextDark]}>
-                    No prestige history yet
-                  </Text>
-                  <Text style={[styles.emptySubtext, darkMode && styles.emptySubtextDark]}>
-                    Complete your first prestige to see it here
-                  </Text>
-                </View>
-              ) : (
-                history
-                  .slice()
-                  .reverse()
-                  .map((record: PrestigeRecord, index: number) => (
-                    <View
-                      key={record.prestigeNumber}
-                      style={[
-                        styles.historyCard,
-                        darkMode && styles.historyCardDark,
-                      ]}
-                    >
-                      <LinearGradient
-                        colors={
-                          index === 0
-                            ? ['#F59E0B', '#D97706']
-                            : darkMode
-                            ? [uiPalette.slate, uiPalette.surface]
-                            : [uiPalette.lightSurface, uiPalette.line]
-                        }
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.historyGradient}
-                      >
-                        <View style={styles.historyHeader}>
-                          <View style={styles.historyHeaderLeft}>
-                            <View style={styles.prestigeNumberBadge}>
-                              <Crown size={16} color={uiPalette.white} />
-                              <Text style={styles.prestigeNumberText}>#{record.prestigeNumber}</Text>
-                            </View>
-                            <View style={styles.historyInfo}>
-                              <Text
-                                style={[
-                                  styles.historyTitle,
-                                  darkMode && styles.historyTitleDark,
-                                  index === 0 && styles.historyTitleLatest,
-                                ]}
-                              >
-                                Prestige #{record.prestigeNumber}
-                              </Text>
-                              <View style={styles.historyMeta}>
-                                <Calendar size={12} color={uiPalette.muted} />
-                                <Text
-                                  style={[
-                                    styles.historyDate,
-                                    darkMode && styles.historyDateDark,
-                                  ]}
-                                >
-                                  {formatDate(record.timestamp)}
-                                </Text>
-                              </View>
-                            </View>
-                          </View>
-                          <View style={styles.pathBadge}>
-                            {record.chosenPath === 'reset' ? (
-                              <RotateCcw size={16} color="#3B82F6" />
-                            ) : (
-                              <Users size={16} color="#8B5CF6" />
-                            )}
-                            <Text
-                              style={[
-                                styles.pathText,
-                                darkMode && styles.pathTextDark,
-                              ]}
-                            >
-                              {record.chosenPath === 'reset' ? 'Reset' : 'Child'}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.historyStats}>
-                          <View style={styles.statRow}>
-                            <DollarSign size={14} color="#10B981" />
-                            <Text
-                              style={[
-                                styles.statLabel,
-                                darkMode && styles.statLabelDark,
-                              ]}
-                            >
-                              Net Worth:
-                            </Text>
-                            <Text
-                              style={[
-                                styles.statValue,
-                                darkMode && styles.statValueDark,
-                              ]}
-                            >
-                              {formatMoney(record.netWorthAtPrestige)}
-                            </Text>
-                          </View>
-                          <View style={styles.statRow}>
-                            <TrendingUp size={14} color="#F59E0B" />
-                            <Text
-                              style={[
-                                styles.statLabel,
-                                darkMode && styles.statLabelDark,
-                              ]}
-                            >
-                              Points Earned:
-                            </Text>
-                            <Text
-                              style={[
-                                styles.statValue,
-                                darkMode && styles.statValueDark,
-                              ]}
-                            >
-                              {record.prestigePointsEarned.toLocaleString('en-US')}
-                            </Text>
-                          </View>
-                          <View style={styles.statRow}>
-                            <Calendar size={14} color="#3B82F6" />
-                            <Text
-                              style={[
-                                styles.statLabel,
-                                darkMode && styles.statLabelDark,
-                              ]}
-                            >
-                              Age: {record.ageAtPrestige} • Weeks: {record.weeksLived}
-                            </Text>
-                          </View>
-                        </View>
-
-                        {record.keyAchievements && record.keyAchievements.length > 0 && (
-                          <View style={styles.achievementsSection}>
-                            <Text
-                              style={[
-                                styles.achievementsTitle,
-                                darkMode && styles.achievementsTitleDark,
-                              ]}
-                            >
-                              Key Achievements:
-                            </Text>
-                            <View style={styles.achievementsList}>
-                              {record.keyAchievements.map((achievement, idx) => (
-                                <View key={idx} style={styles.achievementBadge}>
-                                  <Text
-                                    style={[
-                                      styles.achievementText,
-                                      darkMode && styles.achievementTextDark,
-                                    ]}
-                                  >
-                                    {achievement}
-                                  </Text>
-                                </View>
-                              ))}
-                            </View>
-                          </View>
-                        )}
-                      </LinearGradient>
-                    </View>
-                  ))
-              )}
-            </ScrollView>
-          </LinearGradient>
-        </Animated.View>
+    // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
+    // close; a tap outside never did.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.container}
+      testID="prestige-history-sheet"
+    >
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Crown size={28} color="#F59E0B" />
+          <View>
+            <Text style={[styles.title, darkMode && styles.titleDark]}>
+              Prestige History
+            </Text>
+            <Text style={[styles.subtitle, darkMode && styles.subtitleDark]}>
+              {history.length} Prestige{history.length !== 1 ? 's' : ''} Completed
+            </Text>
+          </View>
+        </View>
+        <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={hitSlopToMinTarget(36)} {...CLOSE_BUTTON_A11Y}>
+          <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+
+      {/* History List */}
+      <ScrollView style={styles.historyList} showsVerticalScrollIndicator={false}>
+        {history.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Crown size={48} color={uiPalette.muted} />
+            <Text style={[styles.emptyText, darkMode && styles.emptyTextDark]}>
+              No prestige history yet
+            </Text>
+            <Text style={[styles.emptySubtext, darkMode && styles.emptySubtextDark]}>
+              Complete your first prestige to see it here
+            </Text>
+          </View>
+        ) : (
+          history
+            .slice()
+            .reverse()
+            .map((record: PrestigeRecord, index: number) => (
+              <View
+                key={record.prestigeNumber}
+                style={[
+                  styles.historyCard,
+                  darkMode && styles.historyCardDark,
+                ]}
+              >
+                <LinearGradient
+                  colors={
+                    index === 0
+                      ? ['#F59E0B', '#D97706']
+                      : darkMode
+                      ? [uiPalette.slate, uiPalette.surface]
+                      : [uiPalette.lightSurface, uiPalette.line]
+                  }
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.historyGradient}
+                >
+                  <View style={styles.historyHeader}>
+                    <View style={styles.historyHeaderLeft}>
+                      <View style={styles.prestigeNumberBadge}>
+                        <Crown size={16} color={uiPalette.white} />
+                        <Text style={styles.prestigeNumberText}>#{record.prestigeNumber}</Text>
+                      </View>
+                      <View style={styles.historyInfo}>
+                        <Text
+                          style={[
+                            styles.historyTitle,
+                            darkMode && styles.historyTitleDark,
+                            index === 0 && styles.historyTitleLatest,
+                          ]}
+                        >
+                          Prestige #{record.prestigeNumber}
+                        </Text>
+                        <View style={styles.historyMeta}>
+                          <Calendar size={12} color={uiPalette.muted} />
+                          <Text
+                            style={[
+                              styles.historyDate,
+                              darkMode && styles.historyDateDark,
+                            ]}
+                          >
+                            {formatDate(record.timestamp)}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                    <View style={styles.pathBadge}>
+                      {record.chosenPath === 'reset' ? (
+                        <RotateCcw size={16} color="#3B82F6" />
+                      ) : (
+                        <Users size={16} color="#8B5CF6" />
+                      )}
+                      <Text
+                        style={[
+                          styles.pathText,
+                          darkMode && styles.pathTextDark,
+                        ]}
+                      >
+                        {record.chosenPath === 'reset' ? 'Reset' : 'Child'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.historyStats}>
+                    <View style={styles.statRow}>
+                      <DollarSign size={14} color="#10B981" />
+                      <Text
+                        style={[
+                          styles.statLabel,
+                          darkMode && styles.statLabelDark,
+                        ]}
+                      >
+                        Net Worth:
+                      </Text>
+                      <Text
+                        style={[
+                          styles.statValue,
+                          darkMode && styles.statValueDark,
+                        ]}
+                      >
+                        {formatMoney(record.netWorthAtPrestige)}
+                      </Text>
+                    </View>
+                    <View style={styles.statRow}>
+                      <TrendingUp size={14} color="#F59E0B" />
+                      <Text
+                        style={[
+                          styles.statLabel,
+                          darkMode && styles.statLabelDark,
+                        ]}
+                      >
+                        Points Earned:
+                      </Text>
+                      <Text
+                        style={[
+                          styles.statValue,
+                          darkMode && styles.statValueDark,
+                        ]}
+                      >
+                        {record.prestigePointsEarned.toLocaleString('en-US')}
+                      </Text>
+                    </View>
+                    <View style={styles.statRow}>
+                      <Calendar size={14} color="#3B82F6" />
+                      <Text
+                        style={[
+                          styles.statLabel,
+                          darkMode && styles.statLabelDark,
+                        ]}
+                      >
+                        Age: {record.ageAtPrestige} • Weeks: {record.weeksLived}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {record.keyAchievements && record.keyAchievements.length > 0 && (
+                    <View style={styles.achievementsSection}>
+                      <Text
+                        style={[
+                          styles.achievementsTitle,
+                          darkMode && styles.achievementsTitleDark,
+                        ]}
+                      >
+                        Key Achievements:
+                      </Text>
+                      <View style={styles.achievementsList}>
+                        {record.keyAchievements.map((achievement, idx) => (
+                          <View key={idx} style={styles.achievementBadge}>
+                            <Text
+                              style={[
+                                styles.achievementText,
+                                darkMode && styles.achievementTextDark,
+                              ]}
+                            >
+                              {achievement}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </LinearGradient>
+              </View>
+            ))
+        )}
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+  // Layout only: the Sheet owns fill, border, radius, clip and shadow.
   container: {
-    width: '100%',
     maxWidth: 600,
-    maxHeight: '90%',
-  },
-  content: {
-    borderRadius: 20,
-    overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-      },
-    }),
-    elevation: 10,
   },
   header: {
     flexDirection: 'row',

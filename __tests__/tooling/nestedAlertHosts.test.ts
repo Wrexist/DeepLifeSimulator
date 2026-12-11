@@ -65,11 +65,23 @@ describe('modals that raise gameAlert nest their own AlertHost', () => {
   const surfaces = surfacesNeedingAHost();
 
   it('finds the surfaces to check (a scan returning nothing would pass vacuously)', () => {
+    // Stage 2 S2D migrates raw Modals onto Sheet, which nests the host itself,
+    // so a migrated surface leaves this list and joins the Sheet-hosted one.
+    // The floor counts both: the at-risk population, wherever it is hosted.
+    const sheetHosted = uiFiles().filter((rel) => {
+      if (EXEMPT.has(rel) || rel === 'components/ui/Sheet.tsx') return false;
+      const src = read(rel);
+      return !src.includes('<Modal') && src.includes('<Sheet') && /\bgameAlert\s*\(/.test(src);
+    });
+    expect(surfaces.length + sheetHosted.length).toBeGreaterThanOrEqual(15);
+  });
+
+  it('the raw-Modal list itself is not vacuous while raw Modals remain', () => {
     // Guards against a refactor that moves the UI out from under these roots
     // and turns this whole suite into a no-op. 15, not 16: TAB-3 removed the
     // Life tab's Stats lock, which was app/(tabs)/life.tsx's only gameAlert -
     // the file still nests its host for FamilyTab, it simply raises nothing.
-    expect(surfaces.length).toBeGreaterThanOrEqual(15);
+    expect(surfaces.length).toBeGreaterThanOrEqual(1);
   });
 
   it.each(surfaces)('%s nests an <AlertHost /> inside its Modal', (rel) => {
@@ -92,13 +104,20 @@ describe('modals that raise gameAlert nest their own AlertHost', () => {
    * BaseModal covers every consumer; this pins that it stays there, and that
    * the consumers it is covering are still being counted.
    */
-  it('BaseModal hosts its own AlertHost, covering every BaseModal consumer', () => {
-    const src = read('components/ui/BaseModal.tsx');
+  it('Sheet hosts its own AlertHost, covering every Sheet and BaseModal consumer', () => {
+    const src = read('components/ui/Sheet.tsx');
     expect(src).toMatch(/import AlertHost from '@\/components\/ui\/AlertHost'/);
     const hostAt = src.indexOf('<AlertHost />');
     const lastModalClose = src.lastIndexOf('</Modal>');
     expect(hostAt).toBeGreaterThan(-1);
     expect(lastModalClose).toBeGreaterThan(hostAt);
+  });
+
+  it('BaseModal presents through Sheet (so it inherits that host)', () => {
+    const src = read('components/ui/BaseModal.tsx');
+    expect(src).toMatch(/import Sheet from '@\/components\/ui\/Sheet'/);
+    expect(src).toContain('<Sheet');
+    expect(src).not.toContain('<Modal');
   });
 
   it('finds the BaseModal consumers that raise gameAlert (the scan is not vacuous)', () => {

@@ -5,7 +5,6 @@ import { colors, uiPalette } from '@/lib/config/theme';
  */
 import { Platform, StyleSheet } from 'react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, fontScale } from '@/utils/scaling';
-import { getShadow } from '@/utils/shadow';
 import { rhythm, tier2, tier4 } from '@/lib/config/hierarchy';
 
 export const styles = StyleSheet.create({
@@ -241,26 +240,12 @@ export const styles = StyleSheet.create({
   listLabelDark: {
     color: uiPalette.paper,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+  // Layout only: the Sheet owns fill, border, radius, clip and shadow (S2D).
   modal: {
-    borderRadius: scale(20),
-    padding: 0,
     width: '95%',
     maxWidth: scale(600),
     height: '90%',
     maxHeight: scale(800),
-    backgroundColor: uiPalette.white,
-    overflow: 'hidden',
-    ...getShadow(20, '#000'),
-  },
-  modalDark: {
-    backgroundColor: uiPalette.surface,
   },
   modalHeaderNew: {
     flexDirection: 'row',

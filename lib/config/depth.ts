@@ -157,6 +157,17 @@ const topHighlight = (alpha: number): ShadowLayer => ({
  * real blur in this build, a low-alpha fill over busy content is what reads as
  * a "dirty overlay". Never on cards, chips, icon bubbles or list rows (those
  * are e1/e2/inset). Under Reduce Transparency use `glassOpaque`.
+ *
+ * RULE: translucent glass only over a real blur. This build draws none
+ * (`expo-blur` was pulled for the iOS 26 TurboModule crash, and
+ * `BlurViewFallback` is a plain tinted View), so a translucent fill over
+ * content is just a see-through panel: at 0.92 the text behind a Sheet or a
+ * popover stays readable (stage-2 shots: Open Account, Loan quote, Sickness,
+ * the HUD quick actions). A surface that floats over CONTENT uses
+ * `glassOpaque` until a real blur is drawn behind it; `Sheet` and the HUD
+ * quick-action popover do. `glass.bar` is the exception that holds up: the
+ * tab bar stacks it twice (0.986, `getGlassTabBar`), and the HUD bar sits
+ * above the content, not over it.
  */
 export const glass = {
   /** Bottom sheets, modals, popovers. Border/highlight come from `e3`. */

@@ -1,14 +1,12 @@
 import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Platform, View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Animated,
-  Modal,
   Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
+import Sheet from '@/components/ui/Sheet';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
 import {
   Bell,
@@ -29,10 +27,8 @@ import { SmartNotification, NotificationContext, useSmartNotifications, smartNot
 import { useSetGameState } from '@/contexts/game/useGameSelector';
 import { useFeedback } from '@/utils/feedbackSystem';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
-const LinearGradient = Gradient;
 
 interface SmartNotificationCenterProps {
   visible: boolean;
@@ -66,8 +62,6 @@ export default function SmartNotificationCenter({
   const setGameState = useSetGameState();
   const notificationPreferences = resolveNotificationPrefs(gameState.settings);
 
-  const slideAnim = useRef(new Animated.Value(height)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   // Create notification context
   const notificationContext: NotificationContext = {
@@ -81,35 +75,7 @@ export default function SmartNotificationCenter({
 
   const { notifications, showNotification, clearHistory } = useSmartNotifications(notificationContext);
 
-  useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(slideAnim, {
-          toValue: height,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [visible]);
+  // The slide-up and fade are the Sheet's (Stage 2 S2D).
 
   // "Unread" = never shown, read from the two places a show is actually
   // recorded: this session's history and the save's `shownNotificationIds`.
@@ -212,262 +178,251 @@ export default function SmartNotificationCenter({
   if (!visible) return null;
 
   return (
-    <Modal
+    // A bottom Sheet (Stage 2 S2D): scrim, surface, motion, safe area. Back,
+    // the header's close and a swipe down close; a tap outside never did.
+    <Sheet
       visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
+      onClose={onClose}
+      variant="bottom"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.container}
+      testID="smart-notifications-sheet"
     >
-      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
-        <View style={[styles.blur, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]}>
-          <Animated.View
-            style={[
-              styles.container,
-              { transform: [{ translateY: slideAnim }] },
-            ]}
-          >
-            <LinearGradient
-              colors={gameState.settings.darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.paper, uiPalette.white]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.gradient}
-            >
-              {/* Header */}
-              <View style={styles.header}>
-                <View style={styles.headerLeft}>
-                  <Bell size={24} color="#3B82F6" />
-                  <Text style={[styles.headerTitle, gameState.settings.darkMode && styles.headerTitleDark]}>
-                    Smart Notifications
-                  </Text>
-                </View>
-                <View style={styles.headerActions}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      buttonPress();
-                      haptic('light');
-                      setShowSettings(!showSettings);
-                    }}
-                    style={styles.headerButton}
-                    hitSlop={hitSlopToMinTarget(36)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Notification preferences"
-                    accessibilityState={{ expanded: showSettings }}
-                  >
-                    <Settings size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => {
-                      buttonPress();
-                      haptic('light');
-                      onClose();
-                    }}
-                    style={styles.headerButton}
-                    hitSlop={hitSlopToMinTarget(36)}
-                    {...CLOSE_BUTTON_A11Y}
-                  >
-                    <X size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Settings Panel */}
-              {showSettings && (
-                <View style={[styles.settingsPanel, themed.panel]}>
-                  <Text style={[styles.settingsTitle, gameState.settings.darkMode && styles.settingsTitleDark]}>
-                    Notification Preferences
-                  </Text>
-                  
-                  <View style={styles.settingsList}>
-                    <TouchableOpacity
-                      onPress={() => handlePreferenceToggle('showTips')}
-                      style={styles.settingItem}
-                      accessibilityRole="switch"
-                      accessibilityLabel="Show Tips"
-                      accessibilityState={{ checked: !!notificationPreferences.showTips }}
-                    >
-                      <View style={styles.settingInfo}>
-                        <Lightbulb size={20} color="#F59E0B" />
-                        <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
-                          Show Tips
-                        </Text>
-                      </View>
-                      {notificationPreferences.showTips ? (
-                        <Check size={20} color="#10B981" />
-                      ) : (
-                        <X size={20} color={uiPalette.lightMuted} />
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handlePreferenceToggle('showMilestones')}
-                      style={styles.settingItem}
-                      accessibilityRole="switch"
-                      accessibilityLabel="Show Milestones"
-                      accessibilityState={{ checked: !!notificationPreferences.showMilestones }}
-                    >
-                      <View style={styles.settingInfo}>
-                        <Calendar size={20} color="#3B82F6" />
-                        <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
-                          Show Milestones
-                        </Text>
-                      </View>
-                      {notificationPreferences.showMilestones ? (
-                        <Check size={20} color="#10B981" />
-                      ) : (
-                        <X size={20} color={uiPalette.lightMuted} />
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handlePreferenceToggle('showWarnings')}
-                      style={styles.settingItem}
-                      accessibilityRole="switch"
-                      accessibilityLabel="Show Warnings"
-                      accessibilityState={{ checked: !!notificationPreferences.showWarnings }}
-                    >
-                      <View style={styles.settingInfo}>
-                        <AlertCircle size={20} color="#F59E0B" />
-                        <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
-                          Show Warnings
-                        </Text>
-                      </View>
-                      {notificationPreferences.showWarnings ? (
-                        <Check size={20} color="#10B981" />
-                      ) : (
-                        <X size={20} color={uiPalette.lightMuted} />
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handlePreferenceToggle('showSuggestions')}
-                      style={styles.settingItem}
-                      accessibilityRole="switch"
-                      accessibilityLabel="Show Suggestions"
-                      accessibilityState={{ checked: !!notificationPreferences.showSuggestions }}
-                    >
-                      <View style={styles.settingInfo}>
-                        <MessageSquare size={20} color="#06B6D4" />
-                        <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
-                          Show Suggestions
-                        </Text>
-                      </View>
-                      {notificationPreferences.showSuggestions ? (
-                        <Check size={20} color="#10B981" />
-                      ) : (
-                        <X size={20} color={uiPalette.lightMuted} />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-
-                  <TouchableOpacity accessibilityRole="button"
-                    onPress={handleClearAll}
-                    style={styles.clearButton}
-                  >
-                    <Trash2 size={16} color="#EF4444" />
-                    <Text style={styles.clearButtonText}>Clear All History</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {/* Filters */}
-              <View style={styles.filtersContainer}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={styles.filters}>
-                    {[
-                      { key: 'all', label: 'All' },
-                      { key: 'unread', label: 'Unread' },
-                      { key: 'achievement', label: 'Achievements' },
-                      { key: 'warning', label: 'Warnings' },
-                      { key: 'tip', label: 'Tips' },
-                    ].map(filter => (
-                      <TouchableOpacity accessibilityRole="button"
-                        key={filter.key}
-                        onPress={() => handleFilterChange(filter.key as typeof selectedFilter)}
-                        testID={`notif-filter-${filter.key}`}
-                        accessibilityState={{ selected: selectedFilter === filter.key }}
-                        style={[
-                          styles.filterButton,
-                          themed.filterChip,
-                          selectedFilter === filter.key && themed.filterChipActive,
-                        ]}
-                      >
-                        <Text style={[
-                          styles.filterButtonText,
-                          themed.filterText,
-                          selectedFilter === filter.key && styles.filterButtonTextActive,
-                        ]}>
-                          {filter.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-              </View>
-
-              {/* Notifications List */}
-              <ScrollView style={styles.notificationsList} showsVerticalScrollIndicator={false}>
-                {filteredNotifications.length === 0 ? (
-                  <View style={styles.emptyState}>
-                    <BellOff size={48} color={uiPalette.lightMuted} />
-                    <Text style={[styles.emptyStateText, gameState.settings.darkMode && styles.emptyStateTextDark]}>
-                      No notifications
-                    </Text>
-                    <Text style={[styles.emptyStateSubtext, gameState.settings.darkMode && styles.emptyStateSubtextDark]}>
-                      {selectedFilter === 'all' 
-                        ? 'You\'re all caught up!' 
-                        : `No ${selectedFilter} notifications`}
-                    </Text>
-                  </View>
-                ) : (
-                  filteredNotifications.map(notification => (
-                    <TouchableOpacity accessibilityRole="button"
-                      key={notification.id}
-                      onPress={() => handleNotificationPress(notification)}
-                      style={[styles.notificationCard, themed.card]}
-                      testID={`notif-card-${notification.id}`}
-                      activeOpacity={0.8}
-                    >
-                      <View style={styles.notificationHeader}>
-                        <View style={styles.notificationIcon}>
-                          {getNotificationIcon(notification.type)}
-                        </View>
-                        <View style={styles.notificationInfo}>
-                          <Text style={[styles.notificationTitle, gameState.settings.darkMode && styles.notificationTitleDark]}>
-                            {notification.title}
-                          </Text>
-                          <Text style={[styles.notificationMessage, gameState.settings.darkMode && styles.notificationMessageDark]}>
-                            {notification.message}
-                          </Text>
-                        </View>
-                        <View style={styles.notificationMeta}>
-                          <View style={[
-                            styles.priorityIndicator,
-                            { backgroundColor: getPriorityColor(notification.priority) }
-                          ]} />
-                          <View style={[
-                            styles.categoryIndicator,
-                            { backgroundColor: getCategoryColor(notification.category) }
-                          ]} />
-                        </View>
-                      </View>
-                      
-                      <View style={styles.notificationFooter}>
-                        <Text style={[styles.notificationCategory, gameState.settings.darkMode && styles.notificationCategoryDark]}>
-                          {notification.category}
-                        </Text>
-                        <Text style={[styles.notificationPriority, gameState.settings.darkMode && styles.notificationPriorityDark]}>
-                          {notification.priority}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  ))
-                )}
-              </ScrollView>
-            </LinearGradient>
-          </Animated.View>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Bell size={24} color="#3B82F6" />
+          <Text style={[styles.headerTitle, gameState.settings.darkMode && styles.headerTitleDark]}>
+            Smart Notifications
+          </Text>
         </View>
-      </Animated.View>
-    </Modal>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => {
+              buttonPress();
+              haptic('light');
+              setShowSettings(!showSettings);
+            }}
+            style={styles.headerButton}
+            hitSlop={hitSlopToMinTarget(36)}
+            accessibilityRole="button"
+            accessibilityLabel="Notification preferences"
+            accessibilityState={{ expanded: showSettings }}
+          >
+            <Settings size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              buttonPress();
+              haptic('light');
+              onClose();
+            }}
+            style={styles.headerButton}
+            hitSlop={hitSlopToMinTarget(36)}
+            {...CLOSE_BUTTON_A11Y}
+          >
+            <X size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Settings Panel */}
+      {showSettings && (
+        <View style={[styles.settingsPanel, themed.panel]}>
+          <Text style={[styles.settingsTitle, gameState.settings.darkMode && styles.settingsTitleDark]}>
+            Notification Preferences
+          </Text>
+          
+          <View style={styles.settingsList}>
+            <TouchableOpacity
+              onPress={() => handlePreferenceToggle('showTips')}
+              style={styles.settingItem}
+              accessibilityRole="switch"
+              accessibilityLabel="Show Tips"
+              accessibilityState={{ checked: !!notificationPreferences.showTips }}
+            >
+              <View style={styles.settingInfo}>
+                <Lightbulb size={20} color="#F59E0B" />
+                <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
+                  Show Tips
+                </Text>
+              </View>
+              {notificationPreferences.showTips ? (
+                <Check size={20} color="#10B981" />
+              ) : (
+                <X size={20} color={uiPalette.lightMuted} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => handlePreferenceToggle('showMilestones')}
+              style={styles.settingItem}
+              accessibilityRole="switch"
+              accessibilityLabel="Show Milestones"
+              accessibilityState={{ checked: !!notificationPreferences.showMilestones }}
+            >
+              <View style={styles.settingInfo}>
+                <Calendar size={20} color="#3B82F6" />
+                <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
+                  Show Milestones
+                </Text>
+              </View>
+              {notificationPreferences.showMilestones ? (
+                <Check size={20} color="#10B981" />
+              ) : (
+                <X size={20} color={uiPalette.lightMuted} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => handlePreferenceToggle('showWarnings')}
+              style={styles.settingItem}
+              accessibilityRole="switch"
+              accessibilityLabel="Show Warnings"
+              accessibilityState={{ checked: !!notificationPreferences.showWarnings }}
+            >
+              <View style={styles.settingInfo}>
+                <AlertCircle size={20} color="#F59E0B" />
+                <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
+                  Show Warnings
+                </Text>
+              </View>
+              {notificationPreferences.showWarnings ? (
+                <Check size={20} color="#10B981" />
+              ) : (
+                <X size={20} color={uiPalette.lightMuted} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => handlePreferenceToggle('showSuggestions')}
+              style={styles.settingItem}
+              accessibilityRole="switch"
+              accessibilityLabel="Show Suggestions"
+              accessibilityState={{ checked: !!notificationPreferences.showSuggestions }}
+            >
+              <View style={styles.settingInfo}>
+                <MessageSquare size={20} color="#06B6D4" />
+                <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
+                  Show Suggestions
+                </Text>
+              </View>
+              {notificationPreferences.showSuggestions ? (
+                <Check size={20} color="#10B981" />
+              ) : (
+                <X size={20} color={uiPalette.lightMuted} />
+              )}
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity accessibilityRole="button"
+            onPress={handleClearAll}
+            style={styles.clearButton}
+          >
+            <Trash2 size={16} color="#EF4444" />
+            <Text style={styles.clearButtonText}>Clear All History</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Filters */}
+      <View style={styles.filtersContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.filters}>
+            {[
+              { key: 'all', label: 'All' },
+              { key: 'unread', label: 'Unread' },
+              { key: 'achievement', label: 'Achievements' },
+              { key: 'warning', label: 'Warnings' },
+              { key: 'tip', label: 'Tips' },
+            ].map(filter => (
+              <TouchableOpacity accessibilityRole="button"
+                key={filter.key}
+                onPress={() => handleFilterChange(filter.key as typeof selectedFilter)}
+                testID={`notif-filter-${filter.key}`}
+                accessibilityState={{ selected: selectedFilter === filter.key }}
+                style={[
+                  styles.filterButton,
+                  themed.filterChip,
+                  selectedFilter === filter.key && themed.filterChipActive,
+                ]}
+              >
+                <Text style={[
+                  styles.filterButtonText,
+                  themed.filterText,
+                  selectedFilter === filter.key && styles.filterButtonTextActive,
+                ]}>
+                  {filter.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+
+      {/* Notifications List */}
+      <ScrollView style={styles.notificationsList} showsVerticalScrollIndicator={false}>
+        {filteredNotifications.length === 0 ? (
+          <View style={styles.emptyState}>
+            <BellOff size={48} color={uiPalette.lightMuted} />
+            <Text style={[styles.emptyStateText, gameState.settings.darkMode && styles.emptyStateTextDark]}>
+              No notifications
+            </Text>
+            <Text style={[styles.emptyStateSubtext, gameState.settings.darkMode && styles.emptyStateSubtextDark]}>
+              {selectedFilter === 'all' 
+                ? 'You\'re all caught up!' 
+                : `No ${selectedFilter} notifications`}
+            </Text>
+          </View>
+        ) : (
+          filteredNotifications.map(notification => (
+            <TouchableOpacity accessibilityRole="button"
+              key={notification.id}
+              onPress={() => handleNotificationPress(notification)}
+              style={[styles.notificationCard, themed.card]}
+              testID={`notif-card-${notification.id}`}
+              activeOpacity={0.8}
+            >
+              <View style={styles.notificationHeader}>
+                <View style={styles.notificationIcon}>
+                  {getNotificationIcon(notification.type)}
+                </View>
+                <View style={styles.notificationInfo}>
+                  <Text style={[styles.notificationTitle, gameState.settings.darkMode && styles.notificationTitleDark]}>
+                    {notification.title}
+                  </Text>
+                  <Text style={[styles.notificationMessage, gameState.settings.darkMode && styles.notificationMessageDark]}>
+                    {notification.message}
+                  </Text>
+                </View>
+                <View style={styles.notificationMeta}>
+                  <View style={[
+                    styles.priorityIndicator,
+                    { backgroundColor: getPriorityColor(notification.priority) }
+                  ]} />
+                  <View style={[
+                    styles.categoryIndicator,
+                    { backgroundColor: getCategoryColor(notification.category) }
+                  ]} />
+                </View>
+              </View>
+              
+              <View style={styles.notificationFooter}>
+                <Text style={[styles.notificationCategory, gameState.settings.darkMode && styles.notificationCategoryDark]}>
+                  {notification.category}
+                </Text>
+                <Text style={[styles.notificationPriority, gameState.settings.darkMode && styles.notificationPriorityDark]}>
+                  {notification.priority}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
+      </ScrollView>
+    </Sheet>
   );
 }
 
@@ -489,26 +444,9 @@ const getSeason = (): 'spring' | 'summer' | 'autumn' | 'winter' => {
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  blur: {
-    flex: 1,
-  },
+  // Layout only: the Sheet owns fill, radius, clip, shadow and position.
   container: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     height: height * 0.8,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    overflow: 'hidden',
-    ...getPlatformShadows(6, 0.25, 4, 14),
-  },
-  gradient: {
-    flex: 1,
   },
   header: {
     flexDirection: 'row',

@@ -1,14 +1,13 @@
 import { uiPalette } from '@/lib/config/theme';
-import React, { useRef, useEffect, useMemo } from 'react';
-import { Platform, Modal,
+import React, { useMemo } from 'react';
+import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Animated,
   ScrollView,
   Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
+import Sheet from '@/components/ui/Sheet';
 import { X, Crown, Award, TrendingUp, Unlock, Settings, Star, Check, Sparkles } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
@@ -24,7 +23,6 @@ import {
 } from '@/lib/prestige/applyQOLBonuses';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
-const LinearGradient = Gradient;
 
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -36,32 +34,11 @@ interface PrestigeInfoModalProps {
 
 export default function PrestigeInfoModal({ visible, onClose }: PrestigeInfoModalProps) {
   const darkMode = useGameSelector((s) => safeSettings(s).darkMode);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
   const prestigeData = useGameSelector((s) => s.prestige);
   const unlockedBonuses = prestigeData?.unlockedBonuses || [];
 
-  useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          tension: 100,
-          friction: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      fadeAnim.setValue(0);
-      scaleAnim.setValue(0.8);
-    }
-  }, [visible, fadeAnim, scaleAnim]);
+  // The entrance motion is the Sheet's (Stage 2 S2D).
 
   // Calculate active bonuses and their effects
   const activeBonuses = useMemo(() => {
@@ -268,142 +245,113 @@ export default function PrestigeInfoModal({ visible, onClose }: PrestigeInfoModa
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Animated.View
-          style={[
-            styles.container,
-            {
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
-            },
-          ]}
-        >
-          <LinearGradient
-            colors={darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.white, uiPalette.lightSurface]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.content}
-          >
-            {/* Header */}
-            <View style={styles.header}>
-              <View style={styles.headerLeft}>
-                <Crown size={24} color="#F59E0B" />
-                <Text style={[styles.title, darkMode && styles.titleDark]}>
-                  Prestige Bonuses
+    // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
+    // close; a tap outside never did.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      containerStyle={styles.container}
+      testID="prestige-info-sheet"
+    >
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Crown size={24} color="#F59E0B" />
+          <Text style={[styles.title, darkMode && styles.titleDark]}>
+            Prestige Bonuses
+          </Text>
+        </View>
+        <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
+          <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Summary */}
+      <View style={styles.summary}>
+        <View style={styles.summaryItem}>
+          <Crown size={20} color="#F59E0B" />
+          <Text style={[styles.summaryLabel, darkMode && styles.summaryLabelDark]}>
+            Total Bonuses
+          </Text>
+          <Text style={[styles.summaryValue, darkMode && styles.summaryValueDark]}>
+            {unlockedBonuses.length}
+          </Text>
+        </View>
+        <View style={styles.summaryItem}>
+          <Award size={20} color="#3B82F6" />
+          <Text style={[styles.summaryLabel, darkMode && styles.summaryLabelDark]}>
+            Prestige Level
+          </Text>
+          <Text style={[styles.summaryValue, darkMode && styles.summaryValueDark]}>
+            {prestigeData?.prestigeLevel || 0}
+          </Text>
+        </View>
+      </View>
+
+      {/* Bonuses List */}
+      <ScrollView style={styles.bonusesList} showsVerticalScrollIndicator={false}>
+        {Object.entries(bonusesByCategory).map(([category, bonuses]) => {
+          if (bonuses.length === 0) return null;
+
+          const Icon = getCategoryIcon(category as PrestigeBonusCategory);
+
+          return (
+            <View key={category} style={styles.categorySection}>
+              <View style={styles.categoryHeader}>
+                <Icon size={18} color="#F59E0B" />
+                <Text style={[styles.categoryTitle, darkMode && styles.categoryTitleDark]}>
+                  {getCategoryName(category as PrestigeBonusCategory)}
+                </Text>
+                <Text style={[styles.categoryCount, darkMode && styles.categoryCountDark]}>
+                  ({bonuses.length})
                 </Text>
               </View>
-              <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
-                <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
-              </TouchableOpacity>
-            </View>
 
-            {/* Summary */}
-            <View style={styles.summary}>
-              <View style={styles.summaryItem}>
-                <Crown size={20} color="#F59E0B" />
-                <Text style={[styles.summaryLabel, darkMode && styles.summaryLabelDark]}>
-                  Total Bonuses
-                </Text>
-                <Text style={[styles.summaryValue, darkMode && styles.summaryValueDark]}>
-                  {unlockedBonuses.length}
-                </Text>
-              </View>
-              <View style={styles.summaryItem}>
-                <Award size={20} color="#3B82F6" />
-                <Text style={[styles.summaryLabel, darkMode && styles.summaryLabelDark]}>
-                  Prestige Level
-                </Text>
-                <Text style={[styles.summaryValue, darkMode && styles.summaryValueDark]}>
-                  {prestigeData?.prestigeLevel || 0}
-                </Text>
-              </View>
-            </View>
-
-            {/* Bonuses List */}
-            <ScrollView style={styles.bonusesList} showsVerticalScrollIndicator={false}>
-              {Object.entries(bonusesByCategory).map(([category, bonuses]) => {
-                if (bonuses.length === 0) return null;
-
-                const Icon = getCategoryIcon(category as PrestigeBonusCategory);
-
-                return (
-                  <View key={category} style={styles.categorySection}>
-                    <View style={styles.categoryHeader}>
-                      <Icon size={18} color="#F59E0B" />
-                      <Text style={[styles.categoryTitle, darkMode && styles.categoryTitleDark]}>
-                        {getCategoryName(category as PrestigeBonusCategory)}
-                      </Text>
-                      <Text style={[styles.categoryCount, darkMode && styles.categoryCountDark]}>
-                        ({bonuses.length})
-                      </Text>
-                    </View>
-
-                    {bonuses.map((bonus, index) => (
-                      <View
-                        key={`${bonus.name}-${index}`}
-                        style={[
-                          styles.bonusItem,
-                          darkMode && styles.bonusItemDark,
-                        ]}
-                      >
-                        <View style={styles.bonusItemHeader}>
-                          <Check size={16} color="#10B981" />
-                          <Text style={[styles.bonusName, darkMode && styles.bonusNameDark]}>
-                            {bonus.name}
-                            {bonus.level && bonus.maxLevel && ` (Level ${bonus.level}/${bonus.maxLevel})`}
-                          </Text>
-                        </View>
-                        <Text style={[styles.bonusEffect, darkMode && styles.bonusEffectDark]}>
-                          {bonus.effect || bonus.description}
-                        </Text>
-                      </View>
-                    ))}
+              {bonuses.map((bonus, index) => (
+                <View
+                  key={`${bonus.name}-${index}`}
+                  style={[
+                    styles.bonusItem,
+                    darkMode && styles.bonusItemDark,
+                  ]}
+                >
+                  <View style={styles.bonusItemHeader}>
+                    <Check size={16} color="#10B981" />
+                    <Text style={[styles.bonusName, darkMode && styles.bonusNameDark]}>
+                      {bonus.name}
+                      {bonus.level && bonus.maxLevel && ` (Level ${bonus.level}/${bonus.maxLevel})`}
+                    </Text>
                   </View>
-                );
-              })}
-
-              {activeBonuses.length === 0 && (
-                <View style={styles.emptyState}>
-                  <Text style={[styles.emptyText, darkMode && styles.emptyTextDark]}>
-                    No bonuses unlocked yet. Visit the Shop to purchase bonuses!
+                  <Text style={[styles.bonusEffect, darkMode && styles.bonusEffectDark]}>
+                    {bonus.effect || bonus.description}
                   </Text>
                 </View>
-              )}
-            </ScrollView>
-          </LinearGradient>
-        </Animated.View>
-      </View>
-    </Modal>
+              ))}
+            </View>
+          );
+        })}
+
+        {activeBonuses.length === 0 && (
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyText, darkMode && styles.emptyTextDark]}>
+              No bonuses unlocked yet. Visit the Shop to purchase bonuses!
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+  // Layout only: the Sheet owns fill, border, radius, clip and shadow.
   container: {
-    width: '100%',
     maxWidth: 600,
-    maxHeight: '90%',
-  },
-  content: {
-    borderRadius: 20,
-    overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-      },
-    }),
-    elevation: 10,
   },
   header: {
     flexDirection: 'row',

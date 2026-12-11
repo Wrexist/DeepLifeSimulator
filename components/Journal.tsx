@@ -13,9 +13,9 @@ import {
   ScrollView,
   FlatList,
   TouchableOpacity,
-  Modal,
   TextInput,
 } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import Gradient from '@/components/ui/Gradient';
 import {
   BookOpen,
@@ -238,60 +238,64 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
     const CategoryIcon = categoryInfo.icon;
 
     return (
-      <Modal
+      // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
+      // close; a tap outside never did.
+      <Sheet
         visible={!!selectedEntry}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedEntry(null)}
+        onClose={() => setSelectedEntry(null)}
+        variant="center"
+        hideCloseButton
+        dismissOnScrim={false}
+        scrollable={false}
+        flush
+        maxHeightFraction={0.8}
+        containerStyle={styles.modalContent}
+        testID="journal-entry-sheet"
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, settings.darkMode && styles.modalContentDark]}>
-            {/* Header */}
-            <LinearGradient
-              colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
-              style={styles.modalHeader}
-            >
-              <View style={styles.modalHeaderContent}>
-                <CategoryIcon size={28} color={uiPalette.white} />
-                <View style={styles.modalHeaderText}>
-                  <Text style={styles.modalTitle}>{selectedEntry.title}</Text>
-                  <Text style={styles.modalMeta}>
-                    {formatWeek(selectedEntry.atWeek || 0)}
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                style={styles.modalCloseButton}
-                onPress={() => setSelectedEntry(null)}
-                accessibilityRole="button"
-                accessibilityLabel="Close entry"
-              >
-                <X size={24} color={uiPalette.white} />
-              </TouchableOpacity>
-            </LinearGradient>
-
-            {/* Content */}
-            <ScrollView style={styles.modalBody}>
-              <Text style={[styles.modalDetails, settings.darkMode && styles.textDark]}>
-                {selectedEntry.details || 'No additional details.'}
+        {/* Header */}
+        <LinearGradient
+          colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
+          style={styles.modalHeader}
+        >
+          <View style={styles.modalHeaderContent}>
+            <CategoryIcon size={28} color={uiPalette.white} />
+            <View style={styles.modalHeaderText}>
+              <Text style={styles.modalTitle}>{selectedEntry.title}</Text>
+              <Text style={styles.modalMeta}>
+                {formatWeek(selectedEntry.atWeek || 0)}
               </Text>
-
-              {/* Category Badge */}
-              <View style={styles.modalCategorySection}>
-                <Text style={[styles.modalSectionLabel, settings.darkMode && styles.textMuted]}>
-                  Category
-                </Text>
-                <View style={[styles.categoryBadge, { backgroundColor: settings.darkMode ? `${categoryInfo.color}30` : categoryInfo.bgColor }]}>
-                  <CategoryIcon size={14} color={categoryInfo.color} />
-                  <Text style={[styles.categoryBadgeText, { color: categoryInfo.color }]}>
-                    {categoryInfo.label}
-                  </Text>
-                </View>
-              </View>
-            </ScrollView>
+            </View>
           </View>
-        </View>
-      </Modal>
+          <TouchableOpacity
+            style={styles.modalCloseButton}
+            onPress={() => setSelectedEntry(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Close entry"
+          >
+            <X size={24} color={uiPalette.white} />
+          </TouchableOpacity>
+        </LinearGradient>
+
+        {/* Content */}
+        <ScrollView style={styles.modalBody}>
+          <Text style={[styles.modalDetails, settings.darkMode && styles.textDark]}>
+            {selectedEntry.details || 'No additional details.'}
+          </Text>
+
+          {/* Category Badge */}
+          <View style={styles.modalCategorySection}>
+            <Text style={[styles.modalSectionLabel, settings.darkMode && styles.textMuted]}>
+              Category
+            </Text>
+            <View style={[styles.categoryBadge, { backgroundColor: settings.darkMode ? `${categoryInfo.color}30` : categoryInfo.bgColor }]}>
+              <CategoryIcon size={14} color={categoryInfo.color} />
+              <Text style={[styles.categoryBadgeText, { color: categoryInfo.color }]}>
+                {categoryInfo.label}
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+      </Sheet>
     );
   }
 
@@ -767,23 +771,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   // Modal styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: scale(20),
-  },
+  // Layout only: the Sheet owns fill, border, radius, clip and shadow.
   modalContent: {
-    width: '100%',
     maxWidth: scale(400),
-    maxHeight: '80%',
-    backgroundColor: uiPalette.white,
-    borderRadius: scale(20),
-    overflow: 'hidden',
-  },
-  modalContentDark: {
-    backgroundColor: uiPalette.surface,
   },
   modalHeader: {
     flexDirection: 'row',

@@ -1,8 +1,8 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, AlertCircle } from 'lucide-react-native';
 import { GameState, Loan } from '@/contexts/game/types';
 import { getLoanQuote } from '@/contexts/game/actions/LoanActions';
@@ -38,7 +38,6 @@ const TERM_OPTIONS = [
 
 export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkMode, onAccept, onClose }: Props) {
   const theme = getThemeColors(darkMode);
-  const reducedMotion = useReducedMotion();
   const [type, setType] = useState<Loan['type']>('personal');
   const [termWeeks, setTermWeeks] = useState<number>(52);
   const [principalText, setPrincipalText] = useState('');
@@ -64,150 +63,152 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
   }, [gameState, principal, termWeeks, type, weeklyIncome]);
 
   return (
-    <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <TouchableOpacity
-          style={styles.backdropTouch}
-          activeOpacity={1}
-          onPress={onClose}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.text }]}>Apply for a Loan</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
-            <View>
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Type</Text>
-              <View style={styles.chipRow}>
-                {LOAN_TYPES.map((t) => (
-                  <TouchableOpacity
-                    key={t.type}
-                    accessibilityRole="radio"
-                    accessibilityLabel={t.label}
-                    accessibilityState={{ selected: type === t.type }}
-                    onPress={() => setType(t.type)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: type === t.type ? accent.info : theme.border,
-                        backgroundColor: type === t.type ? accent.info : theme.surfaceElevated,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.chipText, { color: type === t.type ? 'white' : theme.text }]}>
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            <View>
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
-              <View style={styles.chipRow}>
-                {TERM_OPTIONS.map((t) => (
-                  <TouchableOpacity
-                    key={t.weeks}
-                    accessibilityRole="radio"
-                    accessibilityLabel={`${t.weeks} week loan term`}
-                    accessibilityState={{ selected: termWeeks === t.weeks }}
-                    onPress={() => setTermWeeks(t.weeks)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: termWeeks === t.weeks ? accent.info : theme.border,
-                        backgroundColor: termWeeks === t.weeks ? accent.info : theme.surfaceElevated,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.chipText, { color: termWeeks === t.weeks ? 'white' : theme.text }]}>
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            <View>
-              <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Principal</Text>
-              <View style={[styles.inputWrap, { borderColor: theme.border }]}>
-                <AmountSlider value={principalText} onChangeText={setPrincipalText} accessibilityLabel="Loan amount in dollars" initialRange={Math.max(weeklyIncome * 52, 10000)} darkMode={darkMode} />
-              </View>
-            </View>
-
-            {principalText.trim() !== '' && parsedPrincipal === null && (
-              <Text accessibilityRole="alert" style={styles.rejectedText}>Enter a valid amount, such as 1,000.50.</Text>
-            )}
-            {quote && quote.rejected && (
-              <View style={styles.rejected}>
-                <AlertCircle size={scale(14)} color={accent.danger} />
-                <Text style={styles.rejectedText}>{quote.reason}</Text>
-              </View>
-            )}
-
-            {quote && !quote.rejected && (
-              <View style={[styles.quoteCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-                <Text style={[styles.quoteTitle, { color: theme.text }]}>Offer</Text>
-                <QuoteRow theme={theme} label="APR" value={`${(quote.offeredAPR! * 100).toFixed(2)}%`} />
-                <QuoteRow theme={theme} label="Weekly payment" value={formatMoney(quote.weeklyPayment!)} />
-                <QuoteRow theme={theme} label="Total repaid" value={formatMoney(quote.totalRepaid!)} />
-                <QuoteRow
-                  theme={theme}
-                  label="Interest"
-                  value={formatMoney(quote.totalRepaid! - principal)}
-                />
-                {/* MP08: upfront + next-week deltas. The sheet quoted the APR
-                    and the payment but not where the money lands or how heavy
-                    the payment is against income. */}
-                {checking && (
-                  <QuoteRow
-                    theme={theme}
-                    label="Checking after loan"
-                    value={formatMoney((checking.id === 'checking-default' ? gameState.stats.money : checking.balance) + principal)}
-                  />
-                )}
-                {weeklyIncome > 0 && (
-                  <QuoteRow
-                    theme={theme}
-                    label="Share of weekly income"
-                    value={`${Math.round((quote.weeklyPayment! / weeklyIncome) * 100)}%`}
-                  />
-                )}
-              </View>
-            )}
-          </ScrollView>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Accept loan"
-            accessibilityState={{ disabled: !quote || quote.rejected || !checking }}
-            disabled={!quote || quote.rejected || !checking}
-            onPress={() => {
-              if (!quote || quote.rejected || !checking) return;
-              onAccept({
-                principal,
-                termWeeks,
-                type,
-                name: `${LOAN_TYPES.find((t) => t.type === type)?.label} ${formatMoney(principal)}`,
-                depositAccountId: checking.id,
-              });
-            }}
-            style={[
-              styles.confirm,
-              { backgroundColor: quote && !quote.rejected && checking ? accent.info : theme.border },
-            ]}
-          >
-            <Text style={styles.confirmText}>Accept Loan</Text>
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="loan-quote-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.title, { color: theme.text }]}>Apply for a Loan</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
+          <View>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Type</Text>
+            <View style={styles.chipRow}>
+              {LOAN_TYPES.map((t) => (
+                <TouchableOpacity
+                  key={t.type}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t.label}
+                  accessibilityState={{ selected: type === t.type }}
+                  onPress={() => setType(t.type)}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: type === t.type ? accent.info : theme.border,
+                      backgroundColor: type === t.type ? accent.info : theme.surfaceElevated,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: type === t.type ? 'white' : theme.text }]}>
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
+            <View style={styles.chipRow}>
+              {TERM_OPTIONS.map((t) => (
+                <TouchableOpacity
+                  key={t.weeks}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${t.weeks} week loan term`}
+                  accessibilityState={{ selected: termWeeks === t.weeks }}
+                  onPress={() => setTermWeeks(t.weeks)}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: termWeeks === t.weeks ? accent.info : theme.border,
+                      backgroundColor: termWeeks === t.weeks ? accent.info : theme.surfaceElevated,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: termWeeks === t.weeks ? 'white' : theme.text }]}>
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Principal</Text>
+            <View style={[styles.inputWrap, { borderColor: theme.border }]}>
+              <AmountSlider value={principalText} onChangeText={setPrincipalText} accessibilityLabel="Loan amount in dollars" initialRange={Math.max(weeklyIncome * 52, 10000)} darkMode={darkMode} />
+            </View>
+          </View>
+
+          {principalText.trim() !== '' && parsedPrincipal === null && (
+            <Text accessibilityRole="alert" style={styles.rejectedText}>Enter a valid amount, such as 1,000.50.</Text>
+          )}
+          {quote && quote.rejected && (
+            <View style={styles.rejected}>
+              <AlertCircle size={scale(14)} color={accent.danger} />
+              <Text style={styles.rejectedText}>{quote.reason}</Text>
+            </View>
+          )}
+
+          {quote && !quote.rejected && (
+            <View style={[styles.quoteCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+              <Text style={[styles.quoteTitle, { color: theme.text }]}>Offer</Text>
+              <QuoteRow theme={theme} label="APR" value={`${(quote.offeredAPR! * 100).toFixed(2)}%`} />
+              <QuoteRow theme={theme} label="Weekly payment" value={formatMoney(quote.weeklyPayment!)} />
+              <QuoteRow theme={theme} label="Total repaid" value={formatMoney(quote.totalRepaid!)} />
+              <QuoteRow
+                theme={theme}
+                label="Interest"
+                value={formatMoney(quote.totalRepaid! - principal)}
+              />
+              {/* MP08: upfront + next-week deltas. The sheet quoted the APR
+                  and the payment but not where the money lands or how heavy
+                  the payment is against income. */}
+              {checking && (
+                <QuoteRow
+                  theme={theme}
+                  label="Checking after loan"
+                  value={formatMoney((checking.id === 'checking-default' ? gameState.stats.money : checking.balance) + principal)}
+                />
+              )}
+              {weeklyIncome > 0 && (
+                <QuoteRow
+                  theme={theme}
+                  label="Share of weekly income"
+                  value={`${Math.round((quote.weeklyPayment! / weeklyIncome) * 100)}%`}
+                />
+              )}
+            </View>
+          )}
+        </ScrollView>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Accept loan"
+          accessibilityState={{ disabled: !quote || quote.rejected || !checking }}
+          disabled={!quote || quote.rejected || !checking}
+          onPress={() => {
+            if (!quote || quote.rejected || !checking) return;
+            onAccept({
+              principal,
+              termWeeks,
+              type,
+              name: `${LOAN_TYPES.find((t) => t.type === type)?.label} ${formatMoney(principal)}`,
+              depositAccountId: checking.id,
+            });
+          }}
+          style={[
+            styles.confirm,
+            { backgroundColor: quote && !quote.rejected && checking ? accent.info : theme.border },
+          ]}
+        >
+          <Text style={styles.confirmText}>Accept Loan</Text>
+        </TouchableOpacity>
+      </View>
+    </Sheet>
   );
 }
 
@@ -221,21 +222,12 @@ function QuoteRow({ theme, label, value }: { theme: ReturnType<typeof getThemeCo
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
-  backdropTouch: {
-    ...StyleSheet.absoluteFillObject,
-  },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '90%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

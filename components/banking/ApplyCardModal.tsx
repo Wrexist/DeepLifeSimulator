@@ -1,6 +1,7 @@
 import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, CreditCard, Gift, AlertCircle } from 'lucide-react-native';
 import { CreditCardTier } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
@@ -89,112 +90,114 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
   const canApply = selected != null && creditScore >= selected.minCreditScore;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <TouchableOpacity
-          style={styles.backdropTouch}
-          activeOpacity={1}
-          onPress={onClose}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        />
-        <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.text }]}>Apply for a Credit Card</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-            Your credit score: <Text style={{ color: theme.text, fontWeight: '700' }}>{creditScore}</Text>
-          </Text>
-
-          {/*
-            `flexShrink: 1`, not a fixed `maxHeight: scale(360)`.
-
-            The sheet is `maxHeight: '90%'` and holds a column: header, subtitle,
-            this list, a conditional rejection notice, and the Apply button. A
-            fixed max-height cannot give space back when that column is taller
-            than the sheet, so on a short screen the button is pushed outside the
-            sheet's bounds - and there is nothing to scroll to reach it, because
-            only this inner list scrolls and the sheet itself does not.
-
-            Shrinking instead means the list takes whatever is left after the
-            header and the button on any screen size: the button stays reachable,
-            and the list scrolls exactly when it needs to.
-          */}
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
-            {PRODUCTS.map((p) => {
-              const active = selected?.tier === p.tier;
-              const eligible = creditScore >= p.minCreditScore;
-              return (
-                <TouchableOpacity accessibilityRole="button"
-                  key={p.tier}
-                  onPress={() => setSelected(p)}
-                  disabled={!eligible}
-                  // Hard Rule #7: the tier read as a scale(6) coloured bar down
-                  // the left edge, same banned stripe as CreditCardRow. The
-                  // colour moves to a full border on all four sides - which
-                  // this row was already doing when selected - so the tier is
-                  // still legible at a glance and selection still reads as the
-                  // heavier rim.
-                  style={[
-                    styles.product,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: p.color,
-                      borderWidth: active ? 2 : 1,
-                      opacity: eligible ? 1 : 0.5,
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <View style={styles.productHeader}>
-                      <View style={styles.productHeadLeft}>
-                        <CreditCard size={scale(16)} color={p.color} />
-                        <Text style={[styles.productName, { color: theme.text }]}>{p.name}</Text>
-                      </View>
-                      <Text style={[styles.minScore, { color: eligible ? accent.success : accent.danger }]}>
-                        Min {p.minCreditScore}
-                      </Text>
-                    </View>
-                    <Text style={[styles.productDesc, { color: theme.textMuted }]}>{p.description}</Text>
-                    <View style={styles.statsRow}>
-                      <Stat label="Limit" value={`$${p.creditLimit.toLocaleString('en-US')}`} theme={theme} />
-                      <Stat label="APR" value={`${(p.baseAPR * 100).toFixed(0)}%`} theme={theme} />
-                      <Stat label="Rewards" value={`${(p.rewardsRate * 100).toFixed(1)}%`} theme={theme} />
-                      {/* v22 Wave A honesty fix: the annual fee is never charged in
-                          Wave A (the living-card loop lands in Wave B), so we no longer
-                          advertise a "$X/yr" fee the player would never actually pay.
-                          The annualFee data itself is untouched (ZERO REMOVAL). */}
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {selected && !canApply && (
-            <View style={styles.rejected}>
-              <AlertCircle size={scale(14)} color={accent.danger} />
-              <Text style={styles.rejectedText}>
-                Need credit score ≥ {selected.minCreditScore} (you have {creditScore})
-              </Text>
-            </View>
-          )}
-
-          <TouchableOpacity accessibilityRole="button"
-            disabled={!canApply}
-            onPress={() => selected && onApply(selected.tier, selected.baseAPR)}
-            style={[styles.confirm, { backgroundColor: canApply ? accent.info : theme.border }]}
-          >
-            <Gift size={scale(16)} color="white" />
-            <Text style={styles.confirmText}>Apply Now</Text>
+    // A Sheet (Stage 2 S2D) owns scrim, surface, keyboard avoidance and
+    // motion. Back, the X and a tap outside close, as before.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="center"
+      hideCloseButton
+      scrollable={false}
+      flush
+      containerStyle={styles.sheetFrame}
+      testID="apply-card-sheet"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.title, { color: theme.text }]}>Apply for a Credit Card</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={scale(20)} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
+
+        <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+          Your credit score: <Text style={{ color: theme.text, fontWeight: '700' }}>{creditScore}</Text>
+        </Text>
+
+        {/*
+          `flexShrink: 1`, not a fixed `maxHeight: scale(360)`.
+
+          The sheet is `maxHeight: '90%'` and holds a column: header, subtitle,
+          this list, a conditional rejection notice, and the Apply button. A
+          fixed max-height cannot give space back when that column is taller
+          than the sheet, so on a short screen the button is pushed outside the
+          sheet's bounds - and there is nothing to scroll to reach it, because
+          only this inner list scrolls and the sheet itself does not.
+
+          Shrinking instead means the list takes whatever is left after the
+          header and the button on any screen size: the button stays reachable,
+          and the list scrolls exactly when it needs to.
+        */}
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
+          {PRODUCTS.map((p) => {
+            const active = selected?.tier === p.tier;
+            const eligible = creditScore >= p.minCreditScore;
+            return (
+              <TouchableOpacity accessibilityRole="button"
+                key={p.tier}
+                onPress={() => setSelected(p)}
+                disabled={!eligible}
+                // Hard Rule #7: the tier read as a scale(6) coloured bar down
+                // the left edge, same banned stripe as CreditCardRow. The
+                // colour moves to a full border on all four sides - which
+                // this row was already doing when selected - so the tier is
+                // still legible at a glance and selection still reads as the
+                // heavier rim.
+                style={[
+                  styles.product,
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: p.color,
+                    borderWidth: active ? 2 : 1,
+                    opacity: eligible ? 1 : 0.5,
+                  },
+                ]}
+              >
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={styles.productHeader}>
+                    <View style={styles.productHeadLeft}>
+                      <CreditCard size={scale(16)} color={p.color} />
+                      <Text style={[styles.productName, { color: theme.text }]}>{p.name}</Text>
+                    </View>
+                    <Text style={[styles.minScore, { color: eligible ? accent.success : accent.danger }]}>
+                      Min {p.minCreditScore}
+                    </Text>
+                  </View>
+                  <Text style={[styles.productDesc, { color: theme.textMuted }]}>{p.description}</Text>
+                  <View style={styles.statsRow}>
+                    <Stat label="Limit" value={`$${p.creditLimit.toLocaleString('en-US')}`} theme={theme} />
+                    <Stat label="APR" value={`${(p.baseAPR * 100).toFixed(0)}%`} theme={theme} />
+                    <Stat label="Rewards" value={`${(p.rewardsRate * 100).toFixed(1)}%`} theme={theme} />
+                    {/* v22 Wave A honesty fix: the annual fee is never charged in
+                        Wave A (the living-card loop lands in Wave B), so we no longer
+                        advertise a "$X/yr" fee the player would never actually pay.
+                        The annualFee data itself is untouched (ZERO REMOVAL). */}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {selected && !canApply && (
+          <View style={styles.rejected}>
+            <AlertCircle size={scale(14)} color={accent.danger} />
+            <Text style={styles.rejectedText}>
+              Need credit score ≥ {selected.minCreditScore} (you have {creditScore})
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity accessibilityRole="button"
+          disabled={!canApply}
+          onPress={() => selected && onApply(selected.tier, selected.baseAPR)}
+          style={[styles.confirm, { backgroundColor: canApply ? accent.info : theme.border }]}
+        >
+          <Gift size={scale(16)} color="white" />
+          <Text style={styles.confirmText}>Apply Now</Text>
+        </TouchableOpacity>
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -208,21 +211,12 @@ function Stat({ label, value, theme }: { label: string; value: string; theme: Re
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: responsiveSpacing.lg,
-  },
-  backdropTouch: {
-    ...StyleSheet.absoluteFillObject,
-  },
+  // Panel layout (Stage 2 S2D): the Sheet owns fill, border, radius and shadow.
+  sheetFrame: { maxHeight: '90%' },
   sheet: {
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
     padding: responsiveSpacing.lg,
     gap: responsiveSpacing.md,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   headerRow: {
     flexDirection: 'row',

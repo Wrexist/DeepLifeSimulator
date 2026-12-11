@@ -1,6 +1,6 @@
 import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { AlertCircle, CheckCircle, Circle, XCircle, Leaf, Sun, Snowflake, X, TrendingUp, TrendingDown, DollarSign, ArrowUp, ArrowDown, Sparkles } from 'lucide-react-native';
 import type { EnhancedEventChoice, EventSpecial } from '@/lib/events/engine';
 import { useGameState, useGameActions } from '@/contexts/GameContext';
@@ -15,7 +15,7 @@ import type { GameState } from '@/contexts/game/types';
 import { logger } from '@/utils/logger';
 import { formatMoney } from '@/utils/moneyFormatting';
 
-import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
+import Sheet from '@/components/ui/Sheet';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
 
@@ -53,7 +53,6 @@ function safeNetWorth(state: GameState): number {
  * updater returns `prev` on error) and the event can never be answered.
  */
 export const EVENT_RESOLVE_STALL_MS = 1500;
-const { height: screenHeight } = Dimensions.get('window');
 const log = logger.scope('WeeklyEventModal');
 
 export default function WeeklyEventModal() {
@@ -311,26 +310,29 @@ export default function WeeklyEventModal() {
  const accentDeep = notificationStyle.accentDeep;
 
  return (
- <Modal
- visible
- transparent
- animationType="fade"
+ // Sheet owns scrim, surface, top highlight and motion (Stage 2 S2D).
  // Android back answers nothing - a choice is the way out (CMP-1). It
- // only dismisses once a resolve has visibly failed.
- onRequestClose={canEscape ? handleEmergencyDismiss : () => undefined}
- >
- <View style={styles.overlay}>
- <BlurViewFallback
- intensity={34}
- tint="dark"
- style={[styles.card, { borderColor: `${accent}66`, shadowColor: accent }]}
+ // only dismisses once a resolve has visibly failed (`dismissible` is
+ // `canEscape`); a tap outside never dismisses.
+ <Sheet
+ visible
+ onClose={handleEmergencyDismiss}
+ variant="center"
+ dismissible={canEscape}
+ dismissOnScrim={false}
+ hideCloseButton
+ scrollable={false}
+ flush
+ maxHeightFraction={0.82}
+ containerStyle={styles.card}
+ // Opaque (VIS-9): a translucent body let the HUD and Home cards ghost
+ // through the choices. Every Sheet is opaque now, so no prop is needed.
+ testID="weekly-event-sheet"
  >
  {/* Soft accent glow bleeding down from the top edge - the "light through
  glass" cue. Low alpha over the dark frosted body so it reads as a glow,
  not a band. */}
  <View style={[styles.accentGlow, { backgroundColor: `${accentDeep}1A` }]} pointerEvents="none" />
- {/* Thin glass highlight along the top edge (structural, not an accent stripe). */}
- <View style={styles.topHighlight} pointerEvents="none" />
 
  {/* Escape hatch - shown only when a choice was tapped and the event
  is still here (the resolve failed), so a broken event can never
@@ -593,9 +595,7 @@ export default function WeeklyEventModal() {
  })}
  </View>
  </ScrollView>
- </BlurViewFallback>
- </View>
- </Modal>
+ </Sheet>
  );
 }
 
@@ -692,29 +692,9 @@ function renderChoiceInner(
 }
 
 const styles = StyleSheet.create({
- overlay: {
- flex: 1,
- backgroundColor: 'rgba(2, 6, 23, 0.7)',
- justifyContent: 'center',
- alignItems: 'center',
- padding: responsiveSpacing.md,
- },
+ // Layout only: the Sheet owns fill, border, radius and shadow.
  card: {
- width: '100%',
  maxWidth: scale(400),
- maxHeight: screenHeight * 0.82,
- borderRadius: responsiveBorderRadius['2xl'],
- borderWidth: 1,
- overflow: 'hidden',
- // Opaque dark body. Real backdrop blur is disabled app-wide for
- // TurboModule crash-safety, so there is nothing to blur: a translucent
- // body (it was 0.94) just let the HUD and the Home cards ghost through the
- // description and choices (VIS-9). The dimming lives on the overlay only.
- backgroundColor: '#111827',
- // Soft drop shadow via the glassmorphism design-system helper (accent
- // shadowColor is applied inline on the card so the glow matches the event).
-...getPlatformShadows(16, 0.35, 12, 28),
- elevation: 16,
  },
  accentGlow: {
  position: 'absolute',
@@ -722,14 +702,6 @@ const styles = StyleSheet.create({
  left: 0,
  right: 0,
  height: verticalScale(96),
- },
- topHighlight: {
- position: 'absolute',
- top: 0,
- left: scale(20),
- right: scale(20),
- height: StyleSheet.hairlineWidth,
- backgroundColor: 'rgba(255, 255, 255, 0.25)',
  },
  closeButton: {
  position: 'absolute',

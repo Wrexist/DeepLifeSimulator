@@ -10,12 +10,12 @@ import { uiPalette } from '@/lib/config/theme';
  * and digs back into the life.
  */
 import React, { useMemo } from 'react';
-import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import Sheet from '@/components/ui/Sheet';
 import { X, CalendarClock, Briefcase, Heart, Star, BookOpen, TrendingUp } from 'lucide-react-native';
 import { useGameState } from '@/contexts/game/GameStateContext';
 import { buildLifeTimeline, type TimelineKind } from '@/lib/progress/lifeTimeline';
-import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
-import { Z_INDEX } from '@/utils/zIndexConstants';
+import { fontScale, scale } from '@/utils/scaling';
 
 interface Props {
   visible: boolean;
@@ -42,82 +42,79 @@ export default function LifeTimelineModal({ visible, onClose }: Props) {
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper }]}>
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <CalendarClock size={scale(20)} color="#A78BFA" />
-              <Text style={[styles.title, { color: darkMode ? uiPalette.paper : uiPalette.navy }]}>
-                This Life
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
-              <X size={scale(22)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={styles.scroll} showsVerticalScrollIndicator>
-            {entries.length === 0 ? (
-              <Text style={[styles.empty, { color: darkMode ? uiPalette.muted : uiPalette.lightMuted }]}>
-                Nothing on the record yet - live a little.
-              </Text>
-            ) : (
-              entries.map((entry, index) => {
-                const meta = KIND_META[entry.kind];
-                const Icon = meta.icon;
-                return (
-                  <View key={entry.id} style={styles.row}>
-                    <View style={styles.railColumn}>
-                      <View style={[styles.dot, { borderColor: meta.color }]}>
-                        <Icon size={scale(12)} color={meta.color} />
-                      </View>
-                      {index < entries.length - 1 && (
-                        <View style={[styles.rail, { backgroundColor: darkMode ? 'rgba(148,163,184,0.25)' : 'rgba(15,23,42,0.15)' }]} />
-                      )}
-                    </View>
-                    <View style={styles.rowBody}>
-                      <Text style={[styles.age, { color: meta.color }]}>
-                        Age {entry.age}
-                        {entry.repeats && entry.repeats > 1 ? `  ·  ${entry.repeats} weeks running` : ''}
-                      </Text>
-                      <Text style={[styles.rowTitle, { color: darkMode ? uiPalette.lightSurface : uiPalette.navy }]}>
-                        {entry.title}
-                      </Text>
-                      {!!entry.detail && (
-                        <Text style={[styles.rowDetail, { color: darkMode ? uiPalette.muted : uiPalette.lightMuted }]} numberOfLines={2}>
-                          {entry.detail}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </ScrollView>
+    // A bottom Sheet (Stage 2 S2D): scrim, surface, motion, safe area. Back,
+    // the X and a swipe down close; a tap outside never did.
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      variant="bottom"
+      hideCloseButton
+      dismissOnScrim={false}
+      scrollable={false}
+      flush
+      maxHeightFraction={0.85}
+      containerStyle={styles.sheet}
+      testID="life-timeline-sheet"
+    >
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <CalendarClock size={scale(20)} color="#A78BFA" />
+          <Text style={[styles.title, { color: darkMode ? uiPalette.paper : uiPalette.navy }]}>
+            This Life
+          </Text>
         </View>
+        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
+          <X size={scale(22)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
+        </TouchableOpacity>
       </View>
-    </Modal>
+
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator>
+        {entries.length === 0 ? (
+          <Text style={[styles.empty, { color: darkMode ? uiPalette.muted : uiPalette.lightMuted }]}>
+            Nothing on the record yet - live a little.
+          </Text>
+        ) : (
+          entries.map((entry, index) => {
+            const meta = KIND_META[entry.kind];
+            const Icon = meta.icon;
+            return (
+              <View key={entry.id} style={styles.row}>
+                <View style={styles.railColumn}>
+                  <View style={[styles.dot, { borderColor: meta.color }]}>
+                    <Icon size={scale(12)} color={meta.color} />
+                  </View>
+                  {index < entries.length - 1 && (
+                    <View style={[styles.rail, { backgroundColor: darkMode ? 'rgba(148,163,184,0.25)' : 'rgba(15,23,42,0.15)' }]} />
+                  )}
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={[styles.age, { color: meta.color }]}>
+                    Age {entry.age}
+                    {entry.repeats && entry.repeats > 1 ? `  ·  ${entry.repeats} weeks running` : ''}
+                  </Text>
+                  <Text style={[styles.rowTitle, { color: darkMode ? uiPalette.lightSurface : uiPalette.navy }]}>
+                    {entry.title}
+                  </Text>
+                  {!!entry.detail && (
+                    <Text style={[styles.rowDetail, { color: darkMode ? uiPalette.muted : uiPalette.lightMuted }]} numberOfLines={2}>
+                      {entry.detail}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.7)',
-    justifyContent: 'flex-end',
-    zIndex: Z_INDEX.MODAL,
-  },
+  // Layout only: the Sheet owns fill, border, radius, shadow and the bottom inset.
   sheet: {
-    maxHeight: '85%',
-    borderTopLeftRadius: responsiveBorderRadius.xl,
-    borderTopRightRadius: responsiveBorderRadius.xl,
-    // Hard Rule #7 exception: the hairline wrapping a bottom sheet's rounded top.
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(167, 139, 250, 0.4)',
     paddingHorizontal: scale(18),
     paddingTop: scale(14),
-    paddingBottom: scale(24),
   },
   header: {
     flexDirection: 'row',
