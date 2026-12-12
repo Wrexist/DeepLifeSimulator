@@ -4,14 +4,11 @@ Owner: "Make it less ai look and feeling, make it structured and clean looking, 
 
 - [x] Moment frame (PR #302): left-aligned, sentence case, facts as a grouped list, no land glow, "Done".
 - [x] Tokens: `kicker` is sentence case with no tracking; `glow.*` strengths halved (the halo becomes a faint warmth; lit art parts carry the meaning).
-- [ ] Sweep by directory, the same four rules everywhere: no caps labels or tracking; no decorative gradients or glows (flat token fills, glow only for state); left-aligned headers and bodies; plain copy (no emoji or "!" in chrome, verbs on buttons).
-  - [ ] `components/ui` + `components/stage` (shared primitives first)
-  - [ ] `components/computer`
-  - [ ] `components/mobile`
-  - [ ] `app` + the tab components (home, work, family, profile, settings, health, market, banking, hud, launcher, ...)
-  - [ ] root `components/*.tsx` except the files Stage 8B rewrites (DeathPopup, death/, PrestigeModal, ObituaryShareCard, ShareLifeCard)
-- [ ] Ratchets lowered (gradients, letter spacing, caps), full suite, both type-checks, gates.
-- [ ] Before/after screenshots of the main screens; report.
+- [x] Sweep by directory, the same four rules everywhere (~210 files): ui/stage, computer, mobile, app + tabs, root components (not the 8B files).
+- [x] Review fixes: daily reward "Done", alert badge contrast, heir banner ink, glow.critical kept, HUD gleam and dead loops removed.
+- [x] Ratchets lowered (gradients 81 -> 4 and 11 more), full suite, both type-checks, gates.
+- [x] Before/after screenshots: `tasks/immersive/evidence/plain/`.
+- [ ] Owner: the flat gold HUD shop button now reads brighter than the old metal gradient; DeathPopup / PrestigeModal / share cards get the same rules in 8B.
 
 # Immersive Stage 8 wave A: the moments on MilestoneSheet - 12 December 2026
 
