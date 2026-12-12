@@ -1,26 +1,32 @@
 import React, { useEffect, useState } from 'react';
+import { Animated } from 'react-native';
 import { act } from 'react-test-renderer';
 import { renderWithProviders } from './helpers/renderWithProviders';
-import { useGame } from '@/contexts/GameContext';
-import WeddingPopup, { weddingScatter } from '@/components/WeddingPopup';
+import { useSetGameState } from '@/contexts/game/useGameSelector';
+import * as WeddingModule from '@/components/WeddingPopup';
+
+const WeddingPopup = WeddingModule.default;
+const loopMock = Animated.loop as unknown as jest.Mock;
 
 /**
- * The wedding backdrop (30 sparkles, 20 confetti icons) used to place every
- * icon with `Math.random()` inside render, so any re-render of the popup
- * reshuffled all 50 and the backdrop visibly jumped. The layout is now drawn
- * once from a fixed seed: decoration only, no game state involved.
+ * The wedding backdrop used to scatter 30 sparkles and 20 party poppers over
+ * the screen (first with `Math.random()` in render, so it jumped on every
+ * re-render; then from a fixed seed) behind three endless pulse/fade loops.
+ * Immersive Stage 8 (S2 M5) removed the whole backdrop: the moment is the
+ * couple on the plinth, with one-shot motes at the land. This pins that the
+ * scatter and the loops stay gone, and that a re-render does not move a thing.
  */
 function Seed({ tick }: { tick: number }) {
-  const { setGameState } = useGame();
+  const set = useSetGameState();
   useEffect(() => {
-    setGameState((prev) => ({
+    set((prev) => ({
       ...prev,
       showWeddingPopup: true,
       weddingPartnerName: 'Alex Rivera',
       // An unrelated write, so the popup re-renders between snapshots.
       settings: { ...prev.settings, hapticFeedback: tick % 2 === 0 },
     }));
-  }, [setGameState, tick]);
+  }, [set, tick]);
   return null;
 }
 
@@ -31,22 +37,23 @@ function Driver() {
   return <Seed tick={tick} />;
 }
 
-describe('WeddingPopup backdrop scatter', () => {
-  it('is a pure function of its inputs', () => {
-    const a = weddingScatter(30, 'sparkles', 375, 667);
-    const b = weddingScatter(30, 'sparkles', 375, 667);
-    expect(a).toEqual(b);
-    expect(a).toHaveLength(30);
-    // Distinct salts give distinct layouts, so confetti does not sit on sparkles.
-    expect(weddingScatter(30, 'confetti', 375, 667)).not.toEqual(a);
-    for (const s of a) {
-      expect(s.left).toBeGreaterThanOrEqual(0);
-      expect(s.left).toBeLessThan(375);
-      expect(s.top).toBeGreaterThanOrEqual(0);
-      expect(s.top).toBeLessThan(667);
-      expect(s.opacity).toBeGreaterThanOrEqual(0.6);
-      expect(s.opacity).toBeLessThanOrEqual(1);
-    }
+describe('WeddingPopup backdrop scatter is gone', () => {
+  it('no longer exports a scatter layout', () => {
+    expect('weddingScatter' in WeddingModule).toBe(false);
+  });
+
+  it('starts no Animated.loop of its own while open', () => {
+    loopMock.mockClear();
+    const { unmount } = renderWithProviders(
+      <>
+        <Driver />
+        <WeddingPopup />
+      </>,
+    );
+    act(() => {});
+    // HeroStage's ambient-gated idle drift is the frame's only loop.
+    expect(loopMock.mock.calls.length).toBeLessThanOrEqual(1);
+    unmount();
   });
 
   it('does not move when the popup re-renders', () => {

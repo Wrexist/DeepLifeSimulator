@@ -9,12 +9,18 @@
  * hero, the description, the progress as a number ("62 / 100"), the reward and
  * the claim button, wired to the same `claimProgressAchievement` handler.
  *
+ * Stage 8 (S2 M8): when a claim actually lands (the open achievement flips
+ * to claimed in game state), the sheet closes and the moment follows one
+ * modal handoff later - a `MilestoneSheet` for a legendary, the art toast
+ * otherwise (`components/moments/AchievementMilestone`). The claim handler
+ * itself is passed through untouched.
+ *
  * Unchanged on purpose: the claimed / ready / in-progress counts, the sort
  * (completed first, the early-game beginner bias, then the chosen order), the
  * category routing and the secret filter. Filters are one neutral chip style;
  * the word carries the meaning.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -36,7 +42,20 @@ import { kicker, rhythm, tier1Title, tier3, tier4 } from '@/lib/config/hierarchy
 import { achievementRarity, type AchievementRarity } from '@/lib/profile/profileHall';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
-import { TrophySheet, TrophyTile, type TrophyAchievement } from '@/components/profile/AchievementTrophy';
+import {
+  RARITY_LABEL,
+  TrophySheet,
+  TrophyTile,
+  trophyArtFor,
+  type TrophyAchievement,
+} from '@/components/profile/AchievementTrophy';
+import AchievementMilestone, {
+  isFreshClaim,
+  gemsForClaim,
+  type AchievementClaimMoment,
+  type ClaimSnapshot,
+} from '@/components/moments/AchievementMilestone';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 
 type AchievementCategory = 'all' | 'career' | 'wealth' | 'social' | 'travel' | 'family' | 'health' | 'crime' | 'special';
 
@@ -133,6 +152,10 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
   const weeksLived = useGameSelector((s) => s?.weeksLived);
   const lifeStartWeek = useGameSelector((s) => s?.lifeStartWeek);
   const achievementUnlocks = useGameSelector((s) => s?.achievementUnlocks);
+  // Stage 8: the claim moment reads the claim's outcome from these two lists
+  // (one store snapshot per render, so they never disagree with each other).
+  const claimedIds = useGameSelector((s) => s?.claimedProgressAchievements);
+  const mintedIds = useGameSelector((s) => s?.prestige?.claimedAchievementIds);
   const { achievements } = useAchievements();
   const [sort, setSort] = useState<'progress' | 'title' | 'rarity'>('progress');
   const [selectedCategory, setSelectedCategory] = useState<AchievementCategory>('all');
@@ -262,6 +285,57 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
   const openTile = useCallback((id: string) => setOpenId(id), []);
   const closeTile = useCallback(() => setOpenId(null), []);
   const opened = openId ? categorizedAchievements.find((a) => a.id === openId) ?? null : null;
+
+  // Stage 8 (S2 M8): the claim moment. Shown only when the open achievement
+  // FLIPS to claimed in game state, i.e. after a claim that actually landed;
+  // the flip happens once, so a double tap shows one moment. Gems come from
+  // the state BEFORE the flip by the action's own rule (an id already minted
+  // in any life mints nothing). Presentation only.
+  const [moment, setMoment] = useState<AchievementClaimMoment | null>(null);
+  const claimWatch = useRef<ClaimSnapshot | null>(null);
+  const handoff = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!opened) {
+      claimWatch.current = null;
+      return;
+    }
+    const next: ClaimSnapshot = {
+      id: opened.id,
+      claimed: (claimedIds ?? []).includes(opened.id),
+      mintedEver: (mintedIds ?? []).includes(opened.id),
+    };
+    const prev = claimWatch.current;
+    claimWatch.current = next;
+    if (!prev || !isFreshClaim(prev, next)) return;
+    const unlock = achievementUnlocks?.[opened.id];
+    const third =
+      opened.stackSize > 1
+        ? { label: 'Tier', value: `${opened.stackIndex + 1} of ${opened.stackSize}` }
+        : { label: 'Rarity', value: RARITY_LABEL[opened.rarity] };
+    const built: AchievementClaimMoment = {
+      id: opened.id,
+      title: opened.title,
+      description: opened.description,
+      rarity: opened.rarity,
+      gems: gemsForClaim(prev.mintedEver, opened.goldReward),
+      art: trophyArtFor(opened) || undefined,
+      stats: unlock
+        ? [{ label: 'Age', value: `${unlock.age}` }, { label: 'Year', value: `${unlock.year}` }, third]
+        : [third],
+    };
+    // Close the trophy sheet first; the moment opens after the modal handoff
+    // (two RN Modals swapped in one commit strand the closing layer on iOS).
+    setOpenId(null);
+    if (handoff.current) clearTimeout(handoff.current);
+    handoff.current = setTimeout(() => {
+      handoff.current = null;
+      setMoment(built);
+    }, MODAL_HANDOFF_MS);
+  }, [opened, claimedIds, mintedIds, achievementUnlocks]);
+  useEffect(() => () => {
+    if (handoff.current) clearTimeout(handoff.current);
+  }, []);
+  const clearMoment = useCallback(() => setMoment(null), []);
 
   const renderItem = useCallback<ListRenderItem<DisplayAchievement>>(
     ({ item }) => (
@@ -402,6 +476,7 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
         onClose={closeTile}
         onClaim={claimProgressAchievement}
       />
+      <AchievementMilestone moment={moment} onDone={clearMoment} />
     </>
   );
 }

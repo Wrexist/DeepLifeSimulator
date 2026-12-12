@@ -1,66 +1,31 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, scale } from '@/utils/scaling';
-import { uiPalette, colors } from '@/lib/config/theme';
-import { rewardArtwork } from '@/lib/config/rewardArtwork';
 /**
- * PromotionCelebrationModal - the payoff moment for a career promotion.
+ * PromotionCelebrationModal - the payoff moment for a career promotion
+ * (immersive Stage 8, S2 W5 / M9: "the M-kit's first port and its regression
+ * reference").
  *
- * A promotion is the single biggest recurring beat in the career loop: it is
- * the thing every week of grinding progress was FOR. It used to resolve into a
- * one-line success toast, which spent that entire build-up in about 1.5s of
- * grey text. This is the celebration instead.
+ * A thin wrapper over `MilestoneSheet`, tone `celebrate`. The frame owns the
+ * timeline (stage enters at 80 ms, the briefcase clasp lights at 400 ms, the
+ * weekly pay counts from the old figure to the new one with six light haptic
+ * ticks, the `levelUp` cue fires once at the land), Reduce Motion (the end
+ * state at once, the cue still fires), the double-tap latch, and the
+ * celebration gate that holds the review prompt back while it is up.
  *
- * The sequence is deliberately staged rather than shown all at once, because
- * a reveal that lands in beats reads as an event while everything-at-once reads
- * as a dialog:
+ * Not an interruption: the player tapped Promote, so it shows on `visible`
+ * alone (`interrupt={false}`). No motes: promotions repeat, and motes are for
+ * once-a-life moments.
  *
- *   0ms    backdrop + rays bloom, crest springs in, success haptic
- *   250ms  "PROMOTED" kicker fades up
- *   450ms  old title strikes through, new title slides in
- *   700ms  salary counts UP from the old number to the new one, ticking
- *          haptics as it climbs - the number the player actually cares about
- *          is watched moving, not just read
- *   1500ms rank pips light up one by one; top rank gets its own reveal
- *
- * Everything honours `useReducedMotion`: with it on, the same content appears
- * immediately with no confetti, no rays, no counting, no shine.
+ * Presentation only. Every figure is read off `PromotionDetails`, which the
+ * promotion action already computed; nothing here writes game state.
  */
-
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  Dimensions,
-  Easing,
-  Modal,
-  Platform,
-  StyleSheet,
-  Text,
-  Image,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { TrendingUp } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
-import ConfettiBurst from '@/components/ui/ConfettiBurst';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
-import { haptic } from '@/utils/haptics';
-import { playSound } from '@/utils/soundManager';
+import React, { useRef } from 'react';
+import { accent } from '@/lib/config/theme';
+import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { formatMoney } from '@/utils/moneyFormatting';
-
-import { beginCelebration, endCelebration } from '@/utils/celebrationGate';
+import MilestoneSheet from '@/components/stage/MilestoneSheet';
+import type { MomentStat } from '@/components/stage/MomentSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import type { PromotionDetails } from '@/contexts/game/types';
-
-const LinearGradient = Gradient;
-const { width: SCREEN_W } = Dimensions.get('window');
-
-/** Gold leaf → deep amber. The "premium" read comes from this ramp + the hairline border. */
-const GOLD_LIGHT = '#FDE9B0';
-const GOLD = '#E8C15C';
-const INK = '#0B0D14';
-
-const COUNT_UP_MS = 1100;
-const CONFETTI_COUNT = 22;
-const CONFETTI_COLORS = [GOLD, GOLD_LIGHT, '#7DD3A0', '#8AB4F8', '#F0F4FF'];
 
 export interface PromotionCelebrationModalProps {
   visible: boolean;
@@ -68,545 +33,63 @@ export interface PromotionCelebrationModalProps {
   onClose: () => void;
 }
 
+/** The briefcase's clasp: it lights when the count lands (S2 W5). */
+const BRIEFCASE_MASKS: readonly GlowMaskPart[] = [
+  { part: 'clasp', source: studioNightArt.briefcase.masks.clasp, active: true },
+];
+
+/** The weekly raise in dollars (never negative on screen). */
+export function promotionRaise(p: PromotionDetails): number {
+  return Math.max(0, p.toSalary - p.fromSalary);
+}
+
+/** The three real numbers under the title: the raise, the rank, the year. */
+export function promotionStats(p: PromotionDetails): MomentStat[] {
+  return [
+    { label: 'Raise', value: `+${formatMoney(promotionRaise(p))}/wk` },
+    { label: 'Rank', value: `${p.level + 1} of ${p.topLevel + 1}` },
+    { label: 'Per year', value: `${formatMoney(p.toSalary * WEEKS_PER_YEAR)}/yr` },
+  ];
+}
+
 export default function PromotionCelebrationModal({
   visible,
   promotion,
   onClose,
 }: PromotionCelebrationModalProps) {
-  const reducedMotion = useReducedMotion();
-  const ambient = useAmbientActive();
-  const animate = visible && !reducedMotion;
-
-  const backdrop = useRef(new Animated.Value(0)).current;
-  const crest = useRef(new Animated.Value(0)).current;
-  const rayspin = useRef(new Animated.Value(0)).current;
-  const kicker = useRef(new Animated.Value(0)).current;
-  const title = useRef(new Animated.Value(0)).current;
-  const salaryBlock = useRef(new Animated.Value(0)).current;
-  const shine = useRef(new Animated.Value(0)).current;
-  const counter = useRef(new Animated.Value(0)).current;
-
-  const [displaySalary, setDisplaySalary] = useState(0);
-  const [pipsLit, setPipsLit] = useState(0);
-
-  const fromSalary = promotion?.fromSalary ?? 0;
-  const toSalary = promotion?.toSalary ?? 0;
-  const raisePct = fromSalary > 0 ? Math.round(((toSalary - fromSalary) / fromSalary) * 100) : 0;
-
-  // Ladder pips. Capped so a 20-rung career doesn't render a barcode.
-  const pips = useMemo(() => {
-    const total = Math.max(1, (promotion?.topLevel ?? 0) + 1);
-    return Array.from({ length: Math.min(total, 8) }, (_, i) => i);
-  }, [promotion?.topLevel]);
-  const reachedPips = useMemo(() => {
-    const total = Math.max(1, (promotion?.topLevel ?? 0) + 1);
-    const level = (promotion?.level ?? 0) + 1;
-    return Math.max(1, Math.round((level / total) * pips.length));
-  }, [promotion?.level, promotion?.topLevel, pips.length]);
-
-  const handleClose = useCallback(() => {
-    if (reducedMotion) {
-      onClose();
-      return;
-    }
-    Animated.timing(backdrop, {
-      toValue: 0,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(() => onClose());
-  }, [backdrop, onClose, reducedMotion]);
-
-  // Keep the review prompt out of the way. Without this the "afterglow" timer
-  // would elapse while this modal is still on screen and the store sheet would
-  // slam up on top of the celebration - the exact interruption that timing
-  // work exists to prevent.
-  useEffect(() => {
-    if (!visible) return;
-    beginCelebration();
-    return () => endCelebration();
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) {
-      backdrop.setValue(0);
-      crest.setValue(0);
-      kicker.setValue(0);
-      title.setValue(0);
-      salaryBlock.setValue(0);
-      shine.setValue(0);
-      counter.setValue(0);
-      setDisplaySalary(0);
-      setPipsLit(0);
-      return;
-    }
-
-    haptic.success();
-    void playSound('level_up');
-
-    if (reducedMotion) {
-      backdrop.setValue(1);
-      crest.setValue(1);
-      kicker.setValue(1);
-      title.setValue(1);
-      salaryBlock.setValue(1);
-      setDisplaySalary(toSalary);
-      setPipsLit(reachedPips);
-      return;
-    }
-
-    setDisplaySalary(fromSalary);
-
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(backdrop, { toValue: 1, duration: 220, useNativeDriver: true }),
-        Animated.spring(crest, { toValue: 1, tension: 60, friction: 7, useNativeDriver: true }),
-      ]),
-      Animated.timing(kicker, { toValue: 1, duration: 220, useNativeDriver: true }),
-      Animated.timing(title, {
-        toValue: 1,
-        duration: 320,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(salaryBlock, { toValue: 1, duration: 260, useNativeDriver: true }),
-    ]).start();
-
-    // Shine sweep across the card, twice, then rest.
-    // ambient-exempt: finite (2 passes) and part of the one-shot open choreography; it stops itself.
-    const sweep = Animated.loop(
-      Animated.sequence([
-        Animated.delay(900),
-        Animated.timing(shine, {
-          toValue: 1,
-          duration: 900,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: true }),
-      ]),
-      { iterations: 2 }
-    );
-    sweep.start();
-
-    // The salary count-up. Driven off a JS listener rather than an interpolated
-    // <Animated.Text> because the value has to be money-formatted every frame.
-    const countTimer = setTimeout(() => {
-      counter.setValue(0);
-      Animated.timing(counter, {
-        toValue: 1,
-        duration: COUNT_UP_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }).start();
-    }, 700);
-
-    let lastTickBucket = -1;
-    const sub = counter.addListener(({ value }) => {
-      setDisplaySalary(Math.round(fromSalary + (toSalary - fromSalary) * value));
-      // Ticking haptics as the number climbs - 6 evenly spaced taps, so the
-      // raise is FELT accelerating rather than just observed.
-      const bucket = Math.floor(value * 6);
-      if (bucket !== lastTickBucket && value < 1) {
-        lastTickBucket = bucket;
-        haptic.light();
-      }
-    });
-
-    const pipTimers = pips.map((_, i) =>
-      setTimeout(
-        () => {
-          setPipsLit((n) => Math.max(n, Math.min(i + 1, reachedPips)));
-          if (i + 1 <= reachedPips) haptic.light();
-        },
-        1500 + i * 110
-      )
-    );
-
-    const topRankTimer = promotion?.isTopRank
-      ? setTimeout(() => haptic.heavy(), 1500 + pips.length * 110 + 150)
-      : null;
-
-    return () => {
-      sweep.stop();
-      clearTimeout(countTimer);
-      counter.removeListener(sub);
-      pipTimers.forEach(clearTimeout);
-      if (topRankTimer) clearTimeout(topRankTimer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
-  }, [visible, reducedMotion]);
-
-  // Slow continuous ray rotation behind the crest - the "something is
-  // happening" bed the staged text lands on top of. Ambient: its own effect so
-  // a blur/background pauses it (at rest) without replaying the open sequence.
-  useEffect(() => {
-    if (!visible || !ambient) return undefined;
-    const rays = Animated.loop(
-      Animated.timing(rayspin, {
-        toValue: 1,
-        duration: 14000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    );
-    rays.start();
-    return () => { rays.stop(); rayspin.setValue(0); };
-  }, [visible, ambient, rayspin]);
-
-  if (!visible || !promotion) return null;
-
-  const cardWidth = Math.min(SCREEN_W - scale(28), scale(330));
+  // The parent clears `promotion` in the same commit that hides the sheet.
+  // Keep the last one so the sheet's exit has something to render.
+  const last = useRef<PromotionDetails | null>(promotion);
+  if (promotion) last.current = promotion;
+  const details = promotion ?? last.current;
+  if (!details) return null;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={handleClose}>
-      <Animated.View style={[styles.backdrop, { opacity: reducedMotion ? 1 : backdrop }]}>
-        {animate
-          ? <ConfettiBurst play count={CONFETTI_COUNT} colors={CONFETTI_COLORS} />
-          : null}
-
-        <Animated.View
-          testID="promotion-card"
-          style={[
-            styles.card,
-            {
-              width: cardWidth,
-              opacity: reducedMotion ? 1 : backdrop,
-              transform: reducedMotion
-                ? []
-                : [
-                    { scale: crest.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-                    {
-                      translateY: crest.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }),
-                    },
-                  ],
-            },
-          ]}
-        >
-          <LinearGradient
-            colors={[uiPalette.surface, uiPalette.surface]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-
-          {/* Shine sweep - a skewed translucent bar crossing the card face. */}
-          {animate ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.shine,
-                {
-                  opacity: shine.interpolate({
-                    inputRange: [0, 0.2, 0.8, 1],
-                    outputRange: [0, 0.5, 0.5, 0],
-                  }),
-                  transform: [
-                    { rotate: '18deg' },
-                    {
-                      translateX: shine.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [-cardWidth, cardWidth * 1.4],
-                      }),
-                    },
-                  ],
-                },
-              ]}
-            />
-          ) : null}
-
-          {/* Crest: rotating rays behind a gold medallion. */}
-          <View style={styles.crestWrap}>
-            {animate ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.rays,
-                  {
-                    transform: [
-                      {
-                        rotate: rayspin.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0deg', '360deg'],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              >
-                {Array.from({ length: 12 }, (_, i) => (
-                  <View
-                    key={i}
-                    style={[
-                      styles.ray,
-                      { transform: [{ rotate: `${i * 30}deg` }], opacity: i % 2 === 0 ? 0.13 : 0.06 },
-                    ]}
-                  />
-                ))}
-              </Animated.View>
-            ) : null}
-
-            <Animated.View
-              style={[
-                styles.medallion,
-                {
-                  transform: reducedMotion
-                    ? []
-                    : [{ scale: crest.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
-                },
-              ]}
-            >
-              <Image source={rewardArtwork.crown} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessible={false} />
-            </Animated.View>
-          </View>
-
-          <Animated.Text
-            style={[styles.kicker, { opacity: reducedMotion ? 1 : kicker }]}
-            accessibilityRole="header"
-          >
-            {promotion.isTopRank ? 'TOP OF THE LADDER' : 'PROMOTED'}
-          </Animated.Text>
-
-          <Animated.View
-            style={{
-              opacity: reducedMotion ? 1 : title,
-              transform: reducedMotion
-                ? []
-                : [{ translateY: title.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
-            }}
-          >
-            <Text style={styles.fromTitle} numberOfLines={1}>
-              {promotion.fromTitle}
-            </Text>
-            <Text style={styles.toTitle} numberOfLines={2}>
-              {promotion.toTitle}
-            </Text>
-          </Animated.View>
-
-          <Animated.View style={[styles.salaryBlock, { opacity: reducedMotion ? 1 : salaryBlock }]}>
-            <Text style={styles.salaryLabel}>NEW WEEKLY PAY</Text>
-            <View style={styles.salaryRow}>
-              <Text style={styles.salaryValue} testID="promotion-salary">
-                {formatMoney(displaySalary)}
-              </Text>
-              {raisePct > 0 ? (
-                <View style={styles.raiseChip}>
-                  <TrendingUp size={scale(12)} color="#7DD3A0" strokeWidth={2.6} />
-                  <Text style={styles.raiseChipText}>+{raisePct}%</Text>
-                </View>
-              ) : null}
-            </View>
-            {fromSalary > 0 ? (
-              // Naming the old number makes the jump concrete - "+59%" is
-              // abstract, "was $1,450" is the thing they lived with for weeks.
-              <Text style={styles.wasLine}>was {formatMoney(fromSalary)}/wk</Text>
-            ) : null}
-          </Animated.View>
-
-          <View style={styles.pipRow}>
-            {pips.map((i) => (
-              <View key={i} style={[styles.pip, i < pipsLit && styles.pipLit]} />
-            ))}
-          </View>
-          <Text style={styles.rankLine}>
-            {promotion.isTopRank
-              ? 'Nobody outranks you here.'
-              : `Rank ${promotion.level + 1} of ${promotion.topLevel + 1}`}
-          </Text>
-
-          <TouchableOpacity
-            style={styles.cta}
-            onPress={handleClose}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Continue"
-          >
-            <LinearGradient
-              colors={[GOLD_LIGHT, GOLD]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.ctaFill}
-            >
-              <Text style={styles.ctaText}>Continue</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </Animated.View>
-      </Animated.View>
-    </Modal>
+    <MilestoneSheet
+      id="promotion"
+      visible={visible && !!promotion}
+      onClose={onClose}
+      tone="celebrate"
+      interrupt={false}
+      asset={studioNightArt.briefcase.base}
+      masks={BRIEFCASE_MASKS}
+      hue={accent.gold}
+      kicker={details.isTopRank ? 'TOP OF THE LADDER' : 'PROMOTED'}
+      number={{
+        value: details.toSalary,
+        from: details.fromSalary,
+        format: formatMoney,
+        label: 'NEW WEEKLY PAY',
+        ticks: true,
+      }}
+      title={details.toTitle}
+      accentLine={`was ${details.fromTitle}`}
+      stats={promotionStats(details)}
+      // A rank gained, not money received: `levelUp` (success haptic + the
+      // level-up sound), as the old modal played. `moneyIn` would scale by a
+      // net worth this sheet does not know and fire at full strength.
+      cue="levelUp"
+      testID="promotion-celebration"
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(4, 6, 12, 0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  card: {
-    borderRadius: layoutRadius['2xl'],
-    paddingTop: layoutSpace.lg,
-    paddingBottom: layoutSpace.comfortable,
-    paddingHorizontal: layoutSpace.comfortable,
-    alignItems: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-    // The hairline gold edge is what sells "premium" more than any glow.
-    borderColor: 'rgba(232, 193, 92, 0.42)',
-    ...Platform.select({
-      ios: {
-        shadowColor: GOLD,
-        shadowOpacity: 0.28,
-        shadowRadius: 28,
-        shadowOffset: { width: 0, height: 12 },
-      },
-      android: { elevation: 18 },
-      default: {},
-    }),
-  },
-  shine: {
-    position: 'absolute',
-    top: -scale(60),
-    bottom: -scale(60),
-    width: scale(70),
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  crestWrap: {
-    width: scale(112),
-    height: scale(112),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: layoutSpace.xs,
-  },
-  rays: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ray: {
-    position: 'absolute',
-    width: scale(1.5),
-    height: scale(132),
-    backgroundColor: GOLD,
-  },
-  medallion: {
-    width: scale(66),
-    height: scale(66),
-    borderRadius: layoutRadius['2xl'],
-    overflow: 'hidden',
-  },
-  medallionFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  kicker: {
-    color: GOLD,
-    fontSize: fontScale(12),
-    fontWeight: '800',
-    letterSpacing: scale(3),
-    marginBottom: layoutSpace.sm,
-    textAlign: 'center',
-  },
-  fromTitle: {
-    // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
-    color: colors.dark.textMuted,
-    fontSize: fontScale(13),
-    fontWeight: '600',
-    textAlign: 'center',
-    textDecorationLine: 'line-through',
-    marginBottom: layoutSpace.xs,
-  },
-  toTitle: {
-    color: uiPalette.white,
-    fontSize: fontScale(21),
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: scale(0.2),
-  },
-  salaryBlock: {
-    marginTop: layoutSpace.md,
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    paddingVertical: layoutSpace.compact,
-    borderRadius: layoutRadius.xl,
-    backgroundColor: 'rgba(232, 193, 92, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(232, 193, 92, 0.2)',
-  },
-  salaryLabel: {
-    color: 'rgba(232, 193, 92, 0.75)',
-    fontSize: fontScale(10),
-    fontWeight: '700',
-    letterSpacing: scale(1.6),
-    marginBottom: layoutSpace.xs,
-  },
-  salaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.sm,
-  },
-  salaryValue: {
-    color: GOLD_LIGHT,
-    fontSize: fontScale(27),
-    fontWeight: '900',
-    letterSpacing: scale(-0.5),
-  },
-  wasLine: {
-    // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
-    color: colors.dark.textMuted,
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    marginTop: layoutSpace.xs,
-  },
-  raiseChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-    paddingHorizontal: layoutSpace.sm,
-    paddingVertical: layoutSpace.xs,
-    borderRadius: scale(999),
-    backgroundColor: 'rgba(125, 211, 160, 0.14)',
-  },
-  raiseChipText: {
-    color: '#7DD3A0',
-    fontSize: fontScale(12),
-    fontWeight: '800',
-  },
-  pipRow: {
-    flexDirection: 'row',
-    gap: layoutSpace.xs,
-    marginTop: layoutSpace.md,
-  },
-  pip: {
-    width: scale(22),
-    height: scale(4),
-    borderRadius: layoutRadius.sm,
-    backgroundColor: 'rgba(148, 163, 184, 0.22)',
-  },
-  pipLit: {
-    backgroundColor: GOLD,
-  },
-  rankLine: {
-    color: 'rgba(226, 232, 240, 0.6)',
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    marginTop: layoutSpace.sm,
-  },
-  cta: {
-    marginTop: layoutSpace.comfortable,
-    alignSelf: 'stretch',
-    borderRadius: layoutRadius.lg,
-    overflow: 'hidden',
-  },
-  ctaFill: {
-    paddingVertical: layoutSpace.compact,
-    alignItems: 'center',
-  },
-  ctaText: {
-    color: INK,
-    fontSize: fontScale(15),
-    fontWeight: '800',
-    letterSpacing: scale(0.3),
-  },
-});

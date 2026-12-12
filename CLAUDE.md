@@ -435,7 +435,7 @@ dominates.
   the router resolves through a lookup map at module top.
 - **Logging:** `utils/logger.ts`, not `console.*`.
 - **Lint guardrails** (`eslint.config.js`), which encode the hard rules:
-  - `as any` → warn app-wide, **error in 69 of `lib/`'s 70 directories** — every
+  - `as any` → warn app-wide, **error in 70 of `lib/`'s 71 directories** — every
     one that is fully clean of `as any` and internal `require()`, i.e. all but
     `lib/simulation`. `lib/travel`
     was the first and sat alone for months; a count on 2026-08-14 found 48 more

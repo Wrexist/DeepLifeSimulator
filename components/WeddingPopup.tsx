@@ -1,117 +1,119 @@
-import { uiPalette } from '@/lib/config/theme';
-import React, { useEffect, useRef } from 'react';
-import { Platform, Modal, View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
-import { useGame } from '@/contexts/GameContext';
-import { Heart, Sparkles, Crown, PartyPopper, Gem as Rings } from 'lucide-react-native';
-import { scale, fontScale, responsivePadding } from '@/utils/scaling';
-import { getShadow } from '@/utils/shadow';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
-import { fnv1a32, mulberry32 } from '@/utils/seededRoll';
-const LinearGradient = Gradient;
-
-const { width, height } = Dimensions.get('window');
-
-export interface ScatterSpot {
-  left: number;
-  top: number;
-  rotateDeg: number;
-  opacity: number;
-}
+/**
+ * WeddingPopup - the wedding moment (immersive Stage 8, S2 M5).
+ *
+ * Built on `MilestoneSheet`, tone `celebrate`, once a life: the player and the
+ * spouse stand side by side on the wide plinth, the stage warms in amber, the
+ * bond lands, the `levelUp` cue fires once and the motes fall once.
+ *
+ * Not claimed in the interruption queue (`interrupt={false}`): WEDDING is
+ * deliberately left unclaimed there. The root layout gates this component on
+ * `showWeddingPopup`, and the other interrupting surfaces exclude it by hand.
+ *
+ * Presentation only. It reads the life's own records (the spouse's bond,
+ * their ANNUAL income - CLAUDE.md 4.8 - and where they met, `metAt` v51) and
+ * invents nothing: no pre-wedding bond is recorded, so the bond is shown
+ * settled rather than counting from a made-up figure. The only writes are the
+ * two that were always here: the close, and the self-clear below.
+ */
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { accent } from '@/lib/config/theme';
+import { responsiveSpacing } from '@/utils/scaling';
+import { formatMoney } from '@/utils/moneyFormatting';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
+import MilestoneSheet from '@/components/stage/MilestoneSheet';
+import type { MomentStat } from '@/components/stage/MomentSheet';
+import { STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import type { Relationship, RelationshipOrigin } from '@/contexts/game/types';
 
 /**
- * Where the background sparkles and confetti sit. Pure decoration, so it is a
- * fixed layout drawn once from a constant seed rather than an unseeded draw in
- * render: the old version re-rolled all 50 positions on every re-render, so the
- * whole backdrop jumped whenever the popup updated. Same seed, same layout,
- * every time; nothing here touches game state.
+ * The plinth-wide bake (512x512) drawn `contain` in the hero art box, so the
+ * canvas is a square as tall as the box. Its top face runs from about 44%
+ * (back) to 58% (front) down the canvas (`FamilyStage`'s measurements); the
+ * couple stand mid-face.
  */
-export function weddingScatter(count: number, salt: string, w: number, h: number): ScatterSpot[] {
-  const next = mulberry32(fnv1a32(`wedding-popup:${salt}`));
-  return Array.from({ length: count }, () => ({
-    left: next() * w,
-    top: next() * h,
-    rotateDeg: next() * 360,
-    opacity: 0.6 + next() * 0.4,
-  }));
+const PLINTH_FEET = 0.52;
+/** One figure, as a share of the art box height: two fit on the top face. */
+const FIGURE_SHARE = 0.34;
+
+/**
+ * The person the player just married: the spouse with that name, else a
+ * partner with it (the tick may write the name before the type flips).
+ */
+export function findSpouse(
+  relationships: readonly Relationship[] | undefined,
+  name: string | undefined,
+): Relationship | null {
+  if (!name || !relationships) return null;
+  const named = relationships.filter((r) => r.name === name);
+  return named.find((r) => r.type === 'spouse') ?? named.find((r) => r.type === 'partner') ?? null;
 }
 
-const SPARKLE_SPOTS = weddingScatter(30, 'sparkles', width, height);
-const CONFETTI_SPOTS = weddingScatter(20, 'confetti', width, height);
+/** "You met at work, 41 weeks ago" from `metAt` (v51). Absent: no line. */
+export function weddingAccentLine(
+  metAt: RelationshipOrigin | undefined,
+  nowWeek: number,
+): string | undefined {
+  if (!metAt || !metAt.label) return undefined;
+  const ago = Math.max(0, Math.floor(nowWeek - metAt.week));
+  if (ago === 0) return `You met ${metAt.label}, this week`;
+  return `You met ${metAt.label}, ${ago} ${ago === 1 ? 'week' : 'weeks'} ago`;
+}
+
+/** The first word of a name ("Alex Rivera" -> "Alex"). */
+export function firstName(name: string | undefined): string {
+  const first = (name ?? '').trim().split(/\s+/)[0];
+  return first || 'Spouse';
+}
+
+/** Bond, the spouse's own income (annual, omitted when unknown), and the age. */
+export function weddingStats(spouse: Relationship | null, age: number): MomentStat[] {
+  const stats: MomentStat[] = [];
+  if (spouse) {
+    stats.push({ label: 'Bond', value: `${Math.round(spouse.relationshipScore)}%` });
+    if (typeof spouse.income === 'number' && Number.isFinite(spouse.income)) {
+      stats.push({ label: `${firstName(spouse.name)} earns`, value: `${formatMoney(spouse.income)}/yr` });
+    }
+  }
+  stats.push({ label: 'Married at', value: `${Math.floor(age)}` });
+  return stats;
+}
+
+interface CoupleProps {
+  player: React.ComponentProps<typeof CharacterAvatar>['source'];
+  playerSeed: string;
+  playerSex: string | undefined;
+  playerAge: number;
+  spouse: Relationship;
+}
+
+/** The two of them on the plinth top, side by side. Decorative. */
+function Couple({ player, playerSeed, playerSex, playerAge, spouse }: CoupleProps) {
+  const box = STAGE_HEIGHT.hero;
+  const size = Math.round(box * FIGURE_SHARE);
+  return (
+    <View style={[styles.couple, { top: box * PLINTH_FEET - size, height: size }]} testID="wedding-couple">
+      <View style={{ width: size, height: size }} testID="wedding-figure-player">
+        <CharacterAvatar source={player} seed={playerSeed} sex={playerSex} age={playerAge} size={size} />
+      </View>
+      <View style={{ width: size, height: size }} testID="wedding-figure-spouse">
+        <CharacterAvatar seed={spouse.id} sex={spouse.gender} age={spouse.age} size={size} />
+      </View>
+    </View>
+  );
+}
 
 export default function WeddingPopup() {
-  const { gameState, setGameState } = useGame();
-  const { showWeddingPopup, weddingPartnerName } = gameState;
-
-  // Animation values
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  const heartPulseAnim = useRef(new Animated.Value(1)).current;
-  const sparkleAnim = useRef(new Animated.Value(0)).current;
-  const confettiAnim = useRef(new Animated.Value(0)).current;
-  const reducedMotion = useReducedMotion();
-  const ambient = useAmbientActive();
-
-  // P2-2: keep refs to the running loops so the cleanup function always runs
-  // (the previous version only registered cleanup inside the
-  // `if (showWeddingPopup)` block - if the popup mounted and unmounted while
-  // `showWeddingPopup` was false, the loops weren't cleaned up).
-  const loopsRef = useRef<Animated.CompositeAnimation[]>([]);
-  useEffect(() => {
-    if (showWeddingPopup && reducedMotion) {
-      // Reduce Motion: render the celebration still - no entrance spring and
-      // none of the three endless pulse/fade loops over 50 icons.
-      fadeAnim.setValue(1);
-      scaleAnim.setValue(1);
-      slideAnim.setValue(0);
-      heartPulseAnim.setValue(1);
-      sparkleAnim.setValue(0.65);
-      confettiAnim.setValue(0.5);
-    } else if (showWeddingPopup) {
-      // Start entrance animations
-      Animated.parallel([
-        Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1, tension: 50, friction: 7, useNativeDriver: true }),
-        Animated.timing(slideAnim, { toValue: 0, duration: 700, useNativeDriver: true }),
-      ]).start();
-    }
-  }, [showWeddingPopup, reducedMotion, fadeAnim, scaleAnim, slideAnim, heartPulseAnim, sparkleAnim, confettiAnim]);
-
-  // The three ambient loops: only while the popup is up, the screen focused,
-  // the app foregrounded and Reduce Motion off. Apart from the entrance so a
-  // refocus restarts them without replaying it.
-  useEffect(() => {
-    if (showWeddingPopup && ambient) {
-      const heartLoop = Animated.loop(Animated.sequence([
-        Animated.timing(heartPulseAnim, { toValue: 1.3, duration: 1000, useNativeDriver: true }),
-        Animated.timing(heartPulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-      ]));
-      const sparkleLoop = Animated.loop(Animated.sequence([
-        Animated.timing(sparkleAnim, { toValue: 1, duration: 1500, useNativeDriver: true }),
-        Animated.timing(sparkleAnim, { toValue: 0.3, duration: 1500, useNativeDriver: true }),
-      ]));
-      const confettiLoop = Animated.loop(Animated.sequence([
-        Animated.timing(confettiAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
-        Animated.timing(confettiAnim, { toValue: 0, duration: 2000, useNativeDriver: true }),
-      ]));
-      heartLoop.start();
-      sparkleLoop.start();
-      confettiLoop.start();
-      loopsRef.current = [heartLoop, sparkleLoop, confettiLoop];
-    }
-    // Unconditional cleanup - fires on unmount or when showWeddingPopup
-    // toggles back to false.
-    return () => {
-      if (loopsRef.current.length === 0) return;
-      loopsRef.current.forEach(l => l.stop());
-      loopsRef.current = [];
-      heartPulseAnim.setValue(1);
-      sparkleAnim.setValue(0);
-      confettiAnim.setValue(0);
-    };
-  }, [showWeddingPopup, ambient, heartPulseAnim, sparkleAnim, confettiAnim]);
+  const setGameState = useSetGameState();
+  const showWeddingPopup = useGameSelector((s) => s.showWeddingPopup);
+  const weddingPartnerName = useGameSelector((s) => s.weddingPartnerName);
+  const relationships = useGameSelector((s) => s.relationships);
+  const profile = useGameSelector((s) => s.userProfile);
+  const age = useGameSelector((s) => getAge(s));
+  const nowWeek = useGameSelector((s) => weeksInThisLife(s));
 
   /**
    * A raised flag must always have something that can lower it.
@@ -131,8 +133,8 @@ export default function WeddingPopup() {
    * Re-checked against `prev` inside the updater (CLAUDE.md 4.4) so a
    * concurrent write that supplies the name wins instead of being clobbered.
    */
-  const unrenderable = showWeddingPopup && !weddingPartnerName;
-  useEffect(() => {
+  const unrenderable = !!showWeddingPopup && !weddingPartnerName;
+  React.useEffect(() => {
     if (!unrenderable) return;
     setGameState((prev) =>
       prev.showWeddingPopup && !prev.weddingPartnerName
@@ -141,343 +143,74 @@ export default function WeddingPopup() {
     );
   }, [unrenderable, setGameState]);
 
-  const closePopup = () => {
-    // Animate out
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 0.8,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 50,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setGameState(prev => ({
-        ...prev,
-        showWeddingPopup: false,
-        weddingPartnerName: undefined,
-      }));
-    });
-  };
+  // Both fields in ONE updater: a close that left the flag up would reopen
+  // the sheet on the next render. The sheet's latch makes it once per open.
+  const closePopup = React.useCallback(() => {
+    setGameState((prev) => ({
+      ...prev,
+      showWeddingPopup: false,
+      weddingPartnerName: undefined,
+    }));
+  }, [setGameState]);
 
-  if (!showWeddingPopup || !weddingPartnerName) return null;
+  // The name is cleared with the flag; keep the last one for the exit.
+  const lastName = React.useRef(weddingPartnerName);
+  if (weddingPartnerName) lastName.current = weddingPartnerName;
+  const name = weddingPartnerName || lastName.current;
+  if (!name) return null;
+
+  const spouse = findSpouse(relationships, name);
+  const playerName =
+    [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.name || 'You';
+  const figures = spouse ? (
+    <Couple
+      player={profile as React.ComponentProps<typeof CharacterAvatar>['source']}
+      playerSeed={playerName}
+      playerSex={profile?.sex || profile?.gender}
+      playerAge={age}
+      spouse={spouse}
+    />
+  ) : undefined;
 
   return (
-    <Modal visible={showWeddingPopup} transparent animationType="none" onRequestClose={closePopup}>
-      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
-        {/* Background sparkles */}
-        <Animated.View style={[styles.sparklesContainer, { opacity: sparkleAnim }]}>
-          {SPARKLE_SPOTS.map((spot, i) => (
-            <Sparkles
-              key={i}
-              size={scale(10)}
-              color="#FFD700"
-              style={{
-                position: 'absolute',
-                left: spot.left,
-                top: spot.top,
-                transform: [{ rotate: `${spot.rotateDeg}deg` }],
-                opacity: spot.opacity,
-              }}
-            />
-          ))}
-        </Animated.View>
-
-        {/* Confetti effect */}
-        <Animated.View style={[styles.confettiContainer, { opacity: confettiAnim }]}>
-          {CONFETTI_SPOTS.map((spot, i) => (
-            <PartyPopper
-              key={i}
-              size={scale(16)}
-              color={['#FF69B4', '#FF1493', '#FFD700', '#9370DB', '#FF6347'][i % 5]}
-              style={{
-                position: 'absolute',
-                left: spot.left,
-                top: spot.top,
-                transform: [{ rotate: `${spot.rotateDeg}deg` }],
-              }}
-            />
-          ))}
-        </Animated.View>
-
-        <Animated.View
-          style={[
-            styles.container,
-            {
-              transform: [
-                { scale: scaleAnim },
-                { translateY: slideAnim },
-              ],
-            },
-          ]}
-        >
-          <LinearGradient
-            colors={['#FF69B4', '#FF1493', '#DC143C', '#C71585']}
-            style={styles.gradientBackground}
-          >
-            {/* ── The scroll surface ───────────────────────────────────────
-                Header + body live inside a shrinking scroller; the Continue
-                button stays pinned below it as a sibling.
-
-                The card is bounded (`maxHeight: height * 0.85`) and clips
-                (`overflow: 'hidden'`), and this column - crest, congratulation
-                line, celebration box, three reward rows, closing line, CTA -
-                measures taller than that bound on a normal phone. With nothing
-                scrollable, the overflow went off the bottom of the card and
-                took the Continue button with it: the popup blocks every other
-                surface, so a player whose button was clipped had no way out of
-                it at all (the bug report screenshot ends at the closing line).
-
-                `flexShrink: 1` rather than `flex: 1` is deliberate, and it is
-                the same rule `ApplyCardModal` follows: `flex: 1` is flexBasis 0
-                + grow with shrink still 0, so a footer taller than the
-                left-over space takes ALL of it and the scroll area resolves to
-                zero height - the DeathPopup failure. Shrink lets the scroller
-                take whatever the pinned button leaves, at any screen size. */}
-            <ScrollView
-              style={styles.scrollArea}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={true}
-              bounces={false}
-            >
-              {/* Header with animated heart */}
-              <View style={styles.header}>
-                <Animated.View style={{ transform: [{ scale: heartPulseAnim }] }}>
-                  <View style={styles.heartContainer}>
-                    <Rings size={scale(50)} color="#FFD700" strokeWidth={2} />
-                    <Heart 
-                      size={scale(50)} 
-                      color={uiPalette.white}
-                      fill={uiPalette.white}
-                      style={styles.heartIcon}
-                    />
-                  </View>
-                </Animated.View>
-                <Text style={styles.title}>YOU'RE MARRIED!</Text>
-              </View>
-
-              {/* Main content */}
-              <View style={styles.content}>
-                <Text style={styles.message}>
-                  Congratulations! You and <Text style={styles.partnerName}>{weddingPartnerName}</Text> are now officially married!
-                </Text>
-
-                <View style={styles.celebrationBox}>
-                  <Text style={styles.celebrationText}>Wedding Celebration</Text>
-                  <Text style={styles.celebrationSubtext}>
-                    Your special day has arrived! Time to celebrate your love story together.
-                  </Text>
-                </View>
-
-                <View style={styles.benefitsContainer}>
-                  <Text style={styles.benefitsTitle}>Wedding Rewards:</Text>
-                  <View style={styles.benefitItem}>
-                    <Crown size={scale(22)} color="#FFD700" />
-                    <Text style={styles.benefitText}>+20 Relationship Points</Text>
-                  </View>
-                  <View style={styles.benefitItem}>
-                    <Heart size={scale(22)} color="#FF69B4" />
-                    <Text style={styles.benefitText}>Spouse Status Unlocked</Text>
-                  </View>
-                  <View style={styles.benefitItem}>
-                    <PartyPopper size={scale(22)} color="#9370DB" />
-                    <Text style={styles.benefitText}>Happiness Boost</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.congratulations}>
-                  May your love story be filled with joy, adventure, and happily ever after.
-                </Text>
-              </View>
-            </ScrollView>
-
-            {/* Continue button - pinned OUTSIDE the scroller on purpose, so the
-                one way to dismiss the popup is on screen the moment it opens
-                and never scrolls away. */}
-            <TouchableOpacity accessibilityRole="button" style={styles.continueButton} onPress={closePopup}>
-              <LinearGradient
-                colors={['#FFD700', '#FFA500', '#FF8C00']}
-                style={styles.buttonGradient}
-              >
-                <Text style={styles.buttonText}>Continue Your Love Story</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </LinearGradient>
-        </Animated.View>
-      </Animated.View>
-    </Modal>
+    <MilestoneSheet
+      id="wedding"
+      visible={!!showWeddingPopup && !!weddingPartnerName}
+      onClose={closePopup}
+      tone="celebrate"
+      interrupt={false}
+      asset={studioNightArt.plinthWide.base}
+      figures={figures}
+      hue={accent.amber}
+      kicker="MARRIED"
+      number={
+        spouse
+          ? {
+              value: Math.round(spouse.relationshipScore),
+              format: (n: number) => `${Math.round(n)}%`,
+              label: 'BOND',
+            }
+          : undefined
+      }
+      title={`You married ${name}`}
+      accentLine={weddingAccentLine(spouse?.metAt, nowWeek)}
+      stats={weddingStats(spouse, age)}
+      ctaLabel="Keep going"
+      cue="levelUp"
+      motes
+      testID="wedding-moment"
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  sparklesContainer: {
-    ...StyleSheet.absoluteFillObject,
-    pointerEvents: 'none',
-  },
-  confettiContainer: {
-    ...StyleSheet.absoluteFillObject,
-    pointerEvents: 'none',
-  },
-  container: {
-    width: width * 0.9,
-    maxWidth: scale(400),
-    maxHeight: height * 0.85,
-    borderRadius: scale(28),
-    overflow: 'hidden',
-    ...getShadow(40, '#FF69B4'),
-  },
-  gradientBackground: {
-    padding: responsivePadding.large,
-    // `stretch`, not `center`: a centred cross-axis would size the ScrollView
-    // to its content width instead of the card's. The children that wanted
-    // centring get it from `scrollContent` below.
-    alignItems: 'stretch',
-    // Lets the gradient give height back to the card's `maxHeight` bound
-    // instead of growing past it and clipping the button away.
-    flexShrink: 1,
-  },
-  scrollArea: {
-    flexShrink: 1,
-  },
-  scrollContent: {
-    alignItems: 'center',
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: scale(24),
-  },
-  heartContainer: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: scale(12),
-  },
-  heartIcon: {
+  couple: {
     position: 'absolute',
-  },
-  title: {
-    fontSize: fontScale(26),
-    fontWeight: 'bold',
-    color: uiPalette.white,
-    textAlign: 'center',
-    ...Platform.select({
-      web: { textShadow: '2px 2px 4px rgba(0, 0, 0, 0.5)' } as any,
-      default: {
-        textShadowColor: 'rgba(0, 0, 0, 0.5)',
-        textShadowOffset: { width: 2, height: 2 },
-        textShadowRadius: 4,
-      },
-    }),
-    letterSpacing: 0.5,
-  },
-  content: {
-    alignItems: 'center',
-    marginBottom: scale(24),
-    width: '100%',
-  },
-  message: {
-    fontSize: fontScale(18),
-    color: uiPalette.white,
-    textAlign: 'center',
-    marginBottom: scale(20),
-    lineHeight: fontScale(26),
-    fontWeight: '500',
-  },
-  partnerName: {
-    fontWeight: 'bold',
-    color: '#FFD700',
-    textDecorationLine: 'underline',
-    fontSize: fontScale(20),
-  },
-  celebrationBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    borderRadius: scale(16),
-    padding: scale(16),
-    marginBottom: scale(20),
-    width: '100%',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  celebrationText: {
-    fontSize: fontScale(20),
-    fontWeight: 'bold',
-    color: uiPalette.white,
-    textAlign: 'center',
-    marginBottom: scale(8),
-  },
-  celebrationSubtext: {
-    fontSize: fontScale(14),
-    color: uiPalette.white,
-    textAlign: 'center',
-    opacity: 0.9,
-    lineHeight: fontScale(20),
-  },
-  benefitsContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: scale(18),
-    padding: scale(16),
-    marginBottom: scale(20),
-    width: '100%',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  benefitsTitle: {
-    fontSize: fontScale(18),
-    fontWeight: 'bold',
-    color: uiPalette.white,
-    textAlign: 'center',
-    marginBottom: scale(12),
-  },
-  benefitItem: {
+    left: 0,
+    right: 0,
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: scale(10),
-    paddingVertical: scale(4),
-  },
-  benefitText: {
-    fontSize: fontScale(15),
-    color: uiPalette.white,
-    marginLeft: scale(12),
-    flex: 1,
-    fontWeight: '500',
-  },
-  congratulations: {
-    fontSize: fontScale(16),
-    color: uiPalette.white,
-    textAlign: 'center',
-    fontStyle: 'italic',
-    lineHeight: fontScale(24),
-    opacity: 0.95,
-  },
-  continueButton: {
-    width: '100%',
-    borderRadius: scale(18),
-    overflow: 'hidden',
-    ...getShadow(15, '#FFD700'),
-  },
-  buttonGradient: {
-    paddingVertical: scale(16),
-    paddingHorizontal: responsivePadding.large,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#8B4513',
-    fontSize: fontScale(17),
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    columnGap: responsiveSpacing.xs,
   },
 });

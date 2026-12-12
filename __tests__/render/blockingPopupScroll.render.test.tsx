@@ -43,7 +43,7 @@ function SeedWedding({ partner }: { partner: string }) {
 }
 
 describe('render - WeddingPopup keeps its only exit on screen', () => {
-  it('mounts with the flag set and renders the Continue button', () => {
+  it('mounts with the flag set and renders the Keep going button', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedWedding partner="David Martinez" />
@@ -56,17 +56,19 @@ describe('render - WeddingPopup keeps its only exit on screen', () => {
     const json = JSON.stringify(renderer.toJSON());
 
     // The popup is actually open (not the `return null` path) …
-    expect(json).toContain("YOU'RE MARRIED!");
-    expect(json).toContain('David Martinez');
+    expect(json).toContain('MARRIED');
+    expect(json).toContain('You married David Martinez');
     // … and the button that clears `showWeddingPopup` is in the tree. This is
-    // the control the bug report's screenshot was missing.
-    expect(json).toContain('Continue Your Love Story');
+    // the control the bug report's screenshot was missing. Since Stage 8 it is
+    // the moment frame's primary, pinned in the Sheet's footer.
+    expect(json).toContain('Keep going');
+    expect(json).toContain('wedding-moment-primary');
     unmount();
   });
 
   it('renders nothing while the flag is unset (the control)', () => {
     const { renderer, unmount } = renderWithProviders(<WeddingPopup />);
-    expect(JSON.stringify(renderer.toJSON())).not.toContain("YOU'RE MARRIED!");
+    expect(JSON.stringify(renderer.toJSON())).not.toContain('You married');
     unmount();
   });
 });

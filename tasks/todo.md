@@ -1,3 +1,17 @@
+# Immersive Stage 8 wave A: the moments on MilestoneSheet - 12 December 2026
+
+Owner: "Merga och fortsätt", then "Fix the art budget". Branch `claude/immersive-stage-8`. Spec: `tasks/immersive/audit/S2.md` §6 (M-kit, interrupt budget, M5, M6, M8, M9, M10).
+
+- [x] Moment frame: `figures` on the stage and the silhouette-to-lit reveal.
+- [x] Art budget: per-file size classes plus a plan-sized family ceiling (1,800 KB) replace the full 100-file / 1,100 KB tripwire.
+- [x] Promotion and wedding on MilestoneSheet (wedding confetti, scatter and loops gone).
+- [x] Birth sheet in the LIFE_MILESTONE slot, session memory per life, twins as one sheet.
+- [x] Achievement claim: art toast lighting up from its silhouette; legendary claims get the sheet.
+- [x] Review fixes: duplicate new-home moment removed (Market already owns it), second-birth and wedding handoffs, spouse income label, legendary exit, one claim haptic.
+- [x] Full suite, type-checks, gates, ratchets lowered, report.
+- [ ] Owner: see `tasks/immersive/stage-8a-report.md`.
+- [ ] Next: wave B (death, heir and next life as one lit sequence; prestige handover; share card).
+
 # Immersive Stage 7 wave D: launcher and the remaining apps - 12 December 2026
 
 Owner: "Merga och fortsätt". Branch `claude/immersive-stage-7d`. Spec: `tasks/immersive/audit/S3.md` L1, L2, A3, B4-B6, B8, B9.

@@ -1,30 +1,54 @@
-import { uiPalette } from '@/lib/config/theme';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Text, StyleSheet, View, Dimensions, Platform } from 'react-native';
+/**
+ * AchievementToast - the quiet tier of the achievement moment (immersive
+ * Stage 8, S2 M8).
+ *
+ * A glass toast (`glassOpaque.toast` + the e3 border and shadow: it floats
+ * over content and this build draws no blur) with a 48 pt thumb of the
+ * achievement's OWN art. The thumb starts as the art's silhouette (the same
+ * shape the locked trophy tile showed) and the colour comes up over
+ * `duration.reveal`. Reduce Motion: lit at once. Rarity is the only hue, and
+ * only as the small glow behind the thumb (SYSTEM 3.2: rarity is glow
+ * identity). The eight per-category hues and the gradient are gone.
+ *
+ * A level-up has no art and keeps a neutral glyph. The `reward > 0` gate for
+ * achievements lives in `utils/achievementToast.ts` and is unchanged.
+ *
+ * Feedback once per toast: a level-up gets a `success` haptic; an EPIC
+ * achievement fires `cue('levelUp')` (haptic plus its sound); a common or
+ * rare achievement adds none, because the claim already fired one.
+ *
+ * `AchievementToastCard` is the card alone, so a surface that sits inside a
+ * presented RN Modal (the trophy cabinet) can show the same toast in its own
+ * layer: the root-mounted toast below is drawn under any presented Modal.
+ */
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { MotiView } from '@/components/anim/MotiStub';
-import Gradient from '@/components/ui/Gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Gem, TrendingUp, Trophy } from 'lucide-react-native';
 import { Z_INDEX } from '@/utils/zIndexConstants';
-import { 
-  Trophy, 
-  Zap, 
-  Heart, 
-  DollarSign, 
-  Target, 
-  Crown,
-  Gem,
-  ShoppingCart,
-  Users,
-  CheckCircle,
-  TrendingUp
-} from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { setAchievementToastRef } from '@/utils/achievementToast';
 import { haptic } from '@/utils/haptics';
 import { announceTransient } from '@/utils/accessibility';
-const LinearGradient = Gradient;
-
-const { width: screenWidth } = Dimensions.get('window');
+import { scale } from '@/utils/scaling';
+import { colors, elevation, glassOpaque, radius, elevationStyle } from '@/lib/config/theme';
+import { kicker, rhythm, tier3, tier4 } from '@/lib/config/hierarchy';
+import { duration, easing } from '@/lib/config/motion';
+import { achievementArtwork } from '@/lib/config/achievementArtwork';
+import { RARITY_GLOW, type AchievementRarity } from '@/lib/profile/profileHall';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useCue } from '@/hooks/useCue';
+import Glow from '@/components/stage/Glow';
 
 export interface AchievementData {
   title: string;
@@ -34,7 +58,20 @@ export interface AchievementData {
   kind?: 'achievement' | 'levelup';
   /** Optional second line, e.g. "Pickpocketing reached level 4". */
   detail?: string;
+  /** The achievement id, so its own art can be looked up (`achievementArtwork`). */
+  id?: string;
+  /** The art itself, when the caller already resolved it (the catalogue `icon` fallback). */
+  art?: ImageSourcePropType;
+  /** Rarity: the hue of the glow behind the thumb. Default `common`. */
+  rarity?: AchievementRarity;
 }
+
+/** The thumb's side, in pt before scaling. */
+export const TOAST_THUMB = 48;
+/** How long a toast stays up. */
+export const TOAST_VISIBLE_MS = 3000;
+/** The silhouette's fill: the raised surface, as in `MomentSheet`. */
+export const TOAST_SILHOUETTE = colors.dark.surfaceElevated;
 
 let trigger: ((data: AchievementData) => void) | null = null;
 
@@ -57,6 +94,144 @@ export const showLevelUpToast = (title: string, detail?: string, category: strin
   trigger?.({ title, category, reward: 0, kind: 'levelup', detail });
 };
 
+/** The art a toast shows: the passed source, else the catalogue art by id. Level-ups have none. */
+export function toastArtFor(data: AchievementData): ImageSourcePropType | undefined {
+  if (data.kind === 'levelup') return undefined;
+  if (data.art) return data.art;
+  return data.id ? achievementArtwork[data.id] || undefined : undefined;
+}
+
+/** The thumb: the art as its silhouette, lighting to colour; or a neutral glyph. */
+function ToastThumb({ data }: { data: AchievementData }) {
+  const reduced = useReducedMotion();
+  const art = toastArtFor(data);
+  const size = scale(TOAST_THUMB);
+  // 1 = the dark shape over the art, 0 = lit.
+  const veil = useRef(new Animated.Value(art && !reduced ? 1 : 0)).current;
+
+  useEffect(() => {
+    veil.stopAnimation();
+    if (!art || reduced) {
+      veil.setValue(0);
+      return;
+    }
+    veil.setValue(1);
+    Animated.timing(veil, {
+      toValue: 0,
+      duration: duration.reveal,
+      easing: easing.emphasized,
+      useNativeDriver: true,
+    }).start();
+  }, [art, reduced, veil]);
+
+  const hue = RARITY_GLOW[data.rarity ?? 'common'];
+  return (
+    <View style={[styles.thumbWrap, { width: size, height: size }]}>
+      {art ? (
+        <Glow
+          size={size * 1.5}
+          hue={hue}
+          intensity="quiet"
+          style={{ position: 'absolute', left: -size * 0.25, top: -size * 0.25 }}
+          testID="achievement-toast-glow"
+        />
+      ) : null}
+      <View style={[styles.thumb, { width: size, height: size }]}>
+        {art ? (
+          <>
+            <Image
+              testID="achievement-toast-art"
+              source={art}
+              resizeMode="contain"
+              fadeDuration={0}
+              accessible={false}
+              style={styles.thumbArt}
+            />
+            <Animated.Image
+              testID="achievement-toast-silhouette"
+              source={art}
+              resizeMode="contain"
+              fadeDuration={0}
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.thumbArt, styles.veil, { tintColor: TOAST_SILHOUETTE, opacity: veil }]}
+            />
+          </>
+        ) : data.kind === 'levelup' ? (
+          <TrendingUp testID="achievement-toast-glyph" size={scale(22)} color={colors.dark.textSecondary} />
+        ) : (
+          <Trophy testID="achievement-toast-glyph" size={scale(22)} color={colors.dark.textSecondary} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The toast card, unpositioned. Fires its feedback and its announcement once
+ * per mount, so key it per toast.
+ */
+export function AchievementToastCard({
+  data,
+  style,
+  testID = 'achievement-toast',
+}: {
+  data: AchievementData;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const fire = useCue();
+  const isLevelUp = data.kind === 'levelup';
+  // Once per mount: `fire` changes identity when Reduce Motion resolves, and
+  // a second haptic for the same toast would read as a second event.
+  const fed = useRef(false);
+  useEffect(() => {
+    if (fed.current) return;
+    fed.current = true;
+    if (isLevelUp) {
+      haptic.success();
+    } else if (data.rarity === 'epic') {
+      fire('levelUp');
+    }
+    // A common / rare achievement adds nothing: the claim itself already
+    // fired the success haptic (`claimProgressAchievement`), and a second
+    // one 450 ms later would read as a second event.
+    // The toast auto-hides and has no focusable content, so a VoiceOver
+    // player never heard it. Speak it as it appears.
+    announceTransient(
+      `${isLevelUp ? 'Level up' : 'Achievement unlocked'}: ${data.title}.${
+        data.detail ? ` ${data.detail}.` : ''
+      }${data.reward > 0 ? ` Plus ${data.reward} gems.` : ''}`,
+    );
+  }, [fire, isLevelUp, data]);
+
+  return (
+    <View style={[styles.card, style]} testID={testID}>
+      <ToastThumb data={data} />
+      <View style={styles.textContainer}>
+        <Text style={styles.label}>{isLevelUp ? 'LEVEL UP!' : 'ACHIEVEMENT UNLOCKED!'}</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {data.title}
+        </Text>
+        {data.detail ? (
+          <Text style={styles.detail} numberOfLines={2}>
+            {data.detail}
+          </Text>
+        ) : null}
+        {/* Only a real gem reward: a level-up carries none (reward 0), and
+            drew a "+0" gem chip on every skill level-up. */}
+        {data.reward > 0 ? (
+          <View style={styles.rewardRow}>
+            <Gem size={scale(14)} color={colors.dark.textSecondary} />
+            <Text style={styles.rewardText}>+{data.reward} gems</Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 export default function AchievementToast() {
   // CRITICAL: read through the selector channel directly rather than `useGame()`
   // so this stays a single hook call, which is safer during provider
@@ -74,6 +249,8 @@ export default function AchievementToast() {
   const [queue, setQueue] = useState<AchievementData[]>([]);
   const achievement = queue[0] ?? null;
   const [isVisible, setIsVisible] = useState(false);
+  // Keys each toast's card so its feedback fires once per toast.
+  const [shownCount, setShownCount] = useState(0);
   const enqueue = useCallback((data: AchievementData) => {
     setQueue((prev) => (prev.length >= 5 ? prev : [...prev, data]));
   }, []);
@@ -96,14 +273,7 @@ export default function AchievementToast() {
   useEffect(() => {
     if (!achievement || isVisible) return;
     setIsVisible(true);
-    haptic.success();
-    // The toast auto-hides after 3s and has no focusable content, so a
-    // VoiceOver player never heard it. Speak it as it appears.
-    announceTransient(
-      `${achievement.kind === 'levelup' ? 'Level up' : 'Achievement unlocked'}: ${achievement.title}.${
-        achievement.detail ? ` ${achievement.detail}.` : ''
-      }${achievement.reward > 0 ? ` Plus ${achievement.reward} gems.` : ''}`,
-    );
+    setShownCount((n) => n + 1);
   }, [achievement, isVisible]);
 
   useEffect(() => {
@@ -113,120 +283,28 @@ export default function AchievementToast() {
         setTimeout(() => {
           setQueue((prev) => prev.slice(1));
         }, 300);
-      }, 3000);
+      }, TOAST_VISIBLE_MS);
       return () => clearTimeout(timer);
     }
     return undefined;
   }, [isVisible, achievement]);
-
-  const getCategoryIcon = (category: string) => {
-    const iconProps = { size: 24, color: uiPalette.white };
-    switch (category) {
-      case 'items': return <ShoppingCart {...iconProps} />;
-      case 'health': return <Heart {...iconProps} />;
-      case 'money': return <DollarSign {...iconProps} />;
-      case 'work': return <Target {...iconProps} />;
-      case 'social': return <Users {...iconProps} />;
-      case 'special': return <Crown {...iconProps} />;
-      case 'gaming': return <Zap {...iconProps} />;
-      default: return <Trophy {...iconProps} />;
-    }
-  };
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'items': return '#8B5CF6';
-      case 'health': return '#10B981';
-      case 'money': return '#F59E0B';
-      case 'work': return '#3B82F6';
-      case 'social': return '#EC4899';
-      case 'special': return '#EF4444';
-      case 'gaming': return '#06B6D4';
-      default: return '#6366F1';
-    }
-  };
 
   if (!achievement || !isVisible) return null;
 
   // Add null check for gameState - return null if not ready yet
   if (!isGameStateReady) return null;
 
-  const isLevelUp = achievement.kind === 'levelup';
-  const categoryColor = isLevelUp ? '#8B5CF6' : getCategoryColor(achievement.category);
-
   return (
     <MotiView
-      from={{ 
-        opacity: 0, 
-        scale: 0.8,
-        translateY: -50
-      }}
-      animate={{ 
-        opacity: 1, 
-        scale: 1,
-        translateY: 0
-      }}
-      exit={{ 
-        opacity: 0, 
-        scale: 0.8,
-        translateY: -30
-      }}
-      transition={{
-        type: 'spring',
-        damping: 20,
-        stiffness: 300,
-      }}
+      from={{ opacity: 0, translateY: -16 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      exit={{ opacity: 0, translateY: -16 }}
+      transition={{ type: 'timing', duration: duration.reveal }}
       accessibilityLiveRegion="polite"
-      style={[
-        styles.container, 
-        { 
-          zIndex: Z_INDEX.TOAST,
-          top: insets.top + (Platform.OS === 'ios' ? 60 : 50),
-        }
-      ]}
+      pointerEvents="none"
+      style={[styles.container, { top: insets.top + scale(56) }]}
     >
-      <LinearGradient
-        colors={[uiPalette.surface, uiPalette.surface]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.background, { borderWidth: 1, borderColor: categoryColor }]}
-      />
-
-      <View style={styles.content}>
-        {/* Success Icon */}
-        <View style={styles.successIconContainer}>
-          <CheckCircle size={20} color="#10B981" />
-        </View>
-
-        {/* Achievement Icon */}
-        <View style={styles.iconContainer}>
-          {isLevelUp ? <TrendingUp size={24} color={uiPalette.white} /> : getCategoryIcon(achievement.category)}
-        </View>
-
-        {/* Text Content */}
-        <View style={styles.textContainer}>
-          <Text style={styles.achievementLabel}>
-            {isLevelUp ? 'LEVEL UP!' : 'ACHIEVEMENT UNLOCKED!'}
-          </Text>
-          <Text style={styles.achievementTitle} numberOfLines={3} adjustsFontSizeToFit>
-            {achievement.title}
-          </Text>
-          {achievement.detail ? (
-            <Text style={styles.achievementDetail} numberOfLines={2}>
-              {achievement.detail}
-            </Text>
-          ) : null}
-        </View>
-
-        {/* Reward Badge - only for a real gem reward. A level-up carries none
-            (reward 0), and drew a "+0" gem chip on every skill level-up. */}
-        {achievement.reward > 0 ? (
-          <View style={styles.rewardContainer}>
-            <Gem size={16} color={uiPalette.white} />
-            <Text style={styles.rewardText}>+{achievement.reward}</Text>
-          </View>
-        ) : null}
-      </View>
+      <AchievementToastCard key={shownCount} data={achievement} />
     </MotiView>
   );
 }
@@ -234,103 +312,37 @@ export default function AchievementToast() {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    alignSelf: 'center',
-    maxWidth: screenWidth - 32,
-    borderRadius: 16,
-    overflow: 'visible',
+    left: scale(16),
+    right: scale(16),
     zIndex: Z_INDEX.TOAST,
-    boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.25)',
-    ...Platform.select({
-      web: { boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.25)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.25,
-        shadowRadius: 16,
-      },
-    }),
-    elevation: 16,
   },
-  background: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 16,
-  },
-  content: {
-    padding: 20,
-    alignItems: 'center',
-    position: 'relative',
-  },
-  successIconContainer: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 12,
-    padding: 4,
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  textContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-    width: '100%',
-    paddingHorizontal: 8,
-  },
-  achievementLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.8)',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 4,
-  },
-  achievementTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: uiPalette.white,
-    textAlign: 'center',
-    lineHeight: 22,
-    flexShrink: 1,
-    flexWrap: 'wrap',
-  },
-  achievementDetail: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.85)',
-    textAlign: 'center',
-    marginTop: 2,
-    flexShrink: 1,
-  },
-  rewardContainer: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    gap: scale(12),
+    padding: scale(12),
+    borderRadius: radius.card,
+    backgroundColor: glassOpaque.toast,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: elevation.e3.border ?? colors.dark.border,
+    ...elevationStyle('e3'),
   },
-  rewardText: {
-    color: uiPalette.white,
-    fontSize: 14,
-    fontWeight: '600',
-    marginLeft: 4,
+  thumbWrap: { alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+  thumb: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    backgroundColor: elevation.inset.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: elevation.inset.border ?? colors.dark.border,
+    overflow: 'hidden',
   },
+  thumbArt: { width: '100%', height: '100%' },
+  veil: { position: 'absolute', top: 0, left: 0 },
+  textContainer: { flex: 1, gap: rhythm.micro },
+  label: { ...kicker, color: colors.dark.textMuted },
+  title: { ...tier3, fontWeight: '600', color: colors.dark.text },
+  detail: { ...tier4, color: colors.dark.textSecondary },
+  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: rhythm.micro },
+  rewardText: { ...tier4, color: colors.dark.textSecondary },
 });
-
