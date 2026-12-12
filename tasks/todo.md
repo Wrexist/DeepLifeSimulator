@@ -1,3 +1,15 @@
+# Immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets - 12 December 2026
+
+Owner: "Merga och fortsätt med nästa". Branch `claude/immersive-stage-7b`. Spec: `tasks/immersive/audit/S3.md` §1.3-1.6, A9, B3, B10, B11.
+
+- [x] `EmptyStage`, `purchaseGetsMoment`, `MODAL_HANDOFF_MS`.
+- [x] Real Estate house kit (neon set deleted, -2.48 MB), Garage plinth, Luxury cabinet, Pets stage with meters.
+- [x] Every big purchase opens `AcquireSheet` after the buy modal closes.
+- [x] Review fixes (iOS modal handoff, one threshold, luxury dimming, meter word, locked Buy label).
+- [x] Full suite, type-checks, gates, ratchets, before/after shots, report.
+- [ ] Owner: purchase rule, transparent regenerations, "Fullness" - see `tasks/immersive/stage-7b-report.md`.
+- [ ] Next: wave C (Education, Spark, Contacts, Pulse, Hustle HQ, Travel).
+
 # Immersive Stage 7 wave A: identity rule and the finance apps - 11 December 2026
 
 Owner: "Merga och börja nästa". Branch `claude/immersive-stage-7a`. Spec: `tasks/immersive/audit/S3.md` §1, A5, A6, B1, B2.

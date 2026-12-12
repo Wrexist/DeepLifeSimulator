@@ -1,14 +1,17 @@
-import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
+import { getThemeColors, accent } from '@/lib/config/theme';
 /**
  * RealEstateApp - desktop real-estate screen. "Zillow DNA" pass, on the shared
  * primitives (AppHeader, SegmentedControl, StatStrip, Chip, SectionTitle,
  * EmptyState).
  *
  * Skeleton (intentionally NOT the generic "eyebrow hero + uniform rows" template):
- *   - Browse: a stack of PHOTO LISTING CARDS - real property photo up top with a
- *     price + status overlay, bed/bath/sqft spec strip, and ONE Buy button.
+ *   - Browse: a stack of LISTING CARDS - the house-kit art on a 16:10 stage
+ *     (windows dark), the price in white, a muted spec line, one neutral "For
+ *     sale" chip and one muted effect line. No button on the card: Buy is the
+ *     primary on the listing page only.
  *   - Portfolio: an equity dashboard (stacked value/mortgage bar + a three-tile
- *     strip) over PHOTO ROWS carrying name, value, status and weekly income.
+ *     strip) over HOUSE ROWS (windows lit when occupied) with name, value, status, income;
+ *     nothing owned is the EmptyStage.
  *   - Activity: a property-events timeline.
  *   - Listing detail: a full list -> detail sub-page (local useState routing, no new
  *     game mechanics) that surfaces condition (ProgressRing), value trend, tenant,
@@ -16,8 +19,10 @@ import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/t
  *     opens it, so nothing carries a second "Details" button beside the tap that
  *     already does the same thing.
  *
- * Real photos live in assets/images/Real Estate/*.png and are wired by property id
- * (catalog) with a name-keyword fallback for legacy-owned properties (§PROPERTY_IMAGES).
+ * Art is the studio-night house kit (`listingSceneId`, the table the Home stage
+ * reads): listings show it with the windows dark, owned rows light them while
+ * somebody lives there, and a buy or a move that takes >= 5% of cash opens the
+ * AcquireSheet with the windows lighting (S3 B3, Stage 7 wave B).
  *
  * All existing behaviour is preserved: the 3-tab loop, the mortgage buy flow
  * (BuyPropertyModal) and the full management surface (ManagePropertyModal - rent
@@ -26,8 +31,10 @@ import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/t
  * (glass elevation helpers) remain the language; the hero is an AppStage (Stage 7).
  */
 
+import { useTimerManager } from '@/hooks/useTimerManager';
+import { cue } from '@/utils/cue';
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ImageSourcePropType } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import Svg, { Polyline, Circle } from 'react-native-svg';
 import {
   Home,
@@ -56,7 +63,7 @@ import { RealEstate } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
 
 import { kicker, rhythm, tier1Title } from '@/lib/config/hierarchy';
-import { getGlassCard, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 import ProgressRing from '@/components/ui/ProgressRing';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -64,11 +71,18 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import NumberHero from '@/components/ui/NumberHero';
+import Button from '@/components/ui/Button';
+import DepthCard from '@/components/ui/DepthCard';
 import AppStage from '@/components/stage/AppStage';
+import EmptyStage from '@/components/stage/EmptyStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import GlowMask from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
-import { sceneWindowMasks } from '@/components/market/HousingCard';
+import { sceneWindowMasks, WINDOW_HUE } from '@/components/market/HousingCard';
 import { appStageHue } from '@/lib/config/appIdentity';
-import { ownedSceneId } from '@/lib/home/homeScene';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { ownedSceneId, rentalSceneId, type HomeSceneId } from '@/lib/home/homeScene';
 import { useTheme } from '@/hooks/useTheme';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
@@ -77,6 +91,7 @@ import ManagePropertyModal from '@/components/realEstate/ManagePropertyModal';
 
 import {
   buyPropertyWithMortgage,
+  quotePropertyPurchase,
   sellOwnedProperty,
   setPropertyRentMode,
   stopRenting,
@@ -90,7 +105,7 @@ import {
 import { RentMode } from '@/lib/realEstate/tenancy';
 import { PROPERTY_CATALOG, isCommercialCatalogId } from '@/lib/realEstate/catalog';
 import { EVICTION_AFTER_WEEKS, getRentalTier } from '@/lib/realEstate/rentals';
-import { endRental, listRentalOptions, rentHome, moveOutWarning, switchTierWarning } from '@/contexts/game/actions/RentalActions';
+import { endRental, listRentalOptions, rentHome, resolveRentHome, moveOutWarning, switchTierWarning } from '@/contexts/game/actions/RentalActions';
 import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
 import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 
@@ -104,81 +119,25 @@ import { gameAlert } from '@/utils/gameAlert';
 // gains/losses stay accent.success / dangerText AS DATA.
 const HUE = appStageHue('realestate');
 
-// ─── Real property photos ───────────────────────────────────────────────────
-// require() needs static string literals (Metro), so every asset is spelled out.
-// (Note: the "Suburaban House.png" filename ships with that spelling.)
-const PROPERTY_IMAGES: Record<string, ImageSourcePropType> = {
-  'beach villa': require('@/assets/images/Real Estate/Beach Villa.webp'),
-  'city apartment': require('@/assets/images/Real Estate/City Apartment.webp'),
-  'desert ranch': require('@/assets/images/Real Estate/Desert Ranch.webp'),
-  'downtown studio': require('@/assets/images/Real Estate/Downtown Studio.webp'),
-  'eco home': require('@/assets/images/Real Estate/Eco Home.webp'),
-  'island bungalow': require('@/assets/images/Real Estate/Island Bungalow.webp'),
-  'lakeside cottage': require('@/assets/images/Real Estate/Lakeside Cottage.webp'),
-  'luxury condo': require('@/assets/images/Real Estate/Luxury Condo.webp'),
-  'modern mansion': require('@/assets/images/Real Estate/Modern Mansion.webp'),
-  'mountain cabin': require('@/assets/images/Real Estate/Mountain Cabin.webp'),
-  'mountain chalet': require('@/assets/images/Real Estate/Mountain Chalet.webp'),
-  'office tower': require('@/assets/images/Real Estate/Office Tower.webp'),
-  'penthouse suite': require('@/assets/images/Real Estate/Penthouse Suite.webp'),
-  'royal palace': require('@/assets/images/Real Estate/Royal Palace.webp'),
-  'rural estate': require('@/assets/images/Real Estate/Rural Estate.webp'),
-  'sky castle': require('@/assets/images/Real Estate/Sky Castle.webp'),
-  'suburban house': require('@/assets/images/Real Estate/Suburaban House.webp'),
-  'urban loft': require('@/assets/images/Real Estate/Urban Loft.webp'),
-};
+// ─── Listing art (S3 B3, Stage 7 wave B) ────────────────────────────────────
+// Every listing, owned row and the buy moment draw the studio-night house kit
+// through the same table the Home stage reads (lib/home/homeScene.ts), so a
+// mansion is the same mansion on Home, in Market and here. The neon synthwave
+// photo set (18 WebPs, ~2.5 MB) that used to sit here is gone.
 
-// Catalog id -> photo key. Each of the 8 tiers gets a distinct, on-theme photo.
-const IMAGE_BY_ID: Record<string, keyof typeof PROPERTY_IMAGES> = {
-  'studio-apt': 'downtown studio',
-  'city-apt': 'city apartment',
-  'duplex': 'urban loft',
-  'sub-house': 'suburban house',
-  'lux-condo': 'luxury condo',
-  'townhouse': 'eco home',
-  'mansion': 'modern mansion',
-  'penthouse': 'penthouse suite',
-  // Commercial / multi-unit tier.
-  'retail-strip': 'city apartment',
-  'warehouse': 'office tower',
-  'office-suite': 'office tower',
-  'multi-unit': 'urban loft',
-};
+/** The house-kit scene a property draws: by catalogue id, else by price. */
+export function listingSceneId(p: Pick<RealEstate, 'id' | 'price'>): HomeSceneId {
+  return ownedSceneId(p.id, p.price);
+}
 
-// Ordered keyword -> photo key fallback so legacy-owned properties (whatever they
-// were named) still get a sensible photo. Most specific first.
-const NAME_KEYWORDS: [string, keyof typeof PROPERTY_IMAGES][] = [
-  ['penthouse', 'penthouse suite'],
-  ['mansion', 'modern mansion'],
-  ['palace', 'royal palace'],
-  ['castle', 'sky castle'],
-  ['villa', 'beach villa'],
-  ['bungalow', 'island bungalow'],
-  ['cottage', 'lakeside cottage'],
-  ['chalet', 'mountain chalet'],
-  ['cabin', 'mountain cabin'],
-  ['ranch', 'desert ranch'],
-  ['estate', 'rural estate'],
-  ['loft', 'urban loft'],
-  ['brownstone', 'eco home'],
-  ['townhouse', 'eco home'],
-  ['duplex', 'urban loft'],
-  ['office', 'office tower'],
-  ['tower', 'office tower'],
-  ['eco', 'eco home'],
-  ['studio', 'downtown studio'],
-  ['condo', 'luxury condo'],
-  ['apartment', 'city apartment'],
-  ['house', 'suburban house'],
-  ['home', 'eco home'],
-];
+/** Somebody lives in it - you, or a paying tenant. Lit windows say so. */
+export function propertyOccupied(p: RealEstate): boolean {
+  return p.currentResidence === true || (p.status === 'rented' && !!p.tenant);
+}
 
-function propertyImage(p: RealEstate): ImageSourcePropType {
-  const byId = IMAGE_BY_ID[p.id];
-  if (byId) return PROPERTY_IMAGES[byId];
-  const n = (p.name || '').toLowerCase();
-  for (const [kw, key] of NAME_KEYWORDS) if (n.includes(kw)) return PROPERTY_IMAGES[key];
-  return PROPERTY_IMAGES['suburban house'];
+/** S3 §1.3: a buy that takes this share of cash or more gets the AcquireSheet. */
+export function acquireGetsSheet(charged: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(charged, cashBefore);
 }
 
 // A short human "type" label derived from the property name (presentation only).
@@ -210,11 +169,39 @@ function listingSpecs(p: RealEstate): { beds: number; baths: number; sqft: numbe
   return { beds: 7, baths: 8, sqft: 12_000 };
 }
 
-const CYCLE_COLOR: Record<string, string> = {
-  stable: accent.info,
-  gentrifying: accent.purple,
-  hot: accent.success,
-  cooling: accent.warning,
+/**
+ * The muted spec line under a listing's price: "3 bd · 2 ba · 1,850 sqft".
+ * A commercial unit has no bedrooms or bathrooms to speak of, so it shows its
+ * floor area alone rather than "5 bd" on a warehouse.
+ */
+export function listingSpecLine(p: RealEstate): string {
+  const s = listingSpecs(p);
+  const sqft = `${s.sqft.toLocaleString('en-US')} sqft`;
+  if (isCommercialCatalogId(p.id)) return `Commercial · ${sqft}`;
+  return [s.beds === 0 ? 'Studio' : `${s.beds} bd`, `${s.baths} ba`, sqft].join(' · ');
+}
+
+/**
+ * What the property does for you, as ONE muted line (it used to be two green
+ * chips, which made a price tag read as a success state). Comfort and energy
+ * pay out only while it is your home, so the line says so.
+ */
+export function listingEffectLine(p: RealEstate): string {
+  if (isCommercialCatalogId(p.id)) return 'Earns commercial rent, or runs as a front';
+  const parts: string[] = [];
+  if (p.weeklyHappiness > 0) parts.push(`+${p.weeklyHappiness} comfort`);
+  if (p.weeklyEnergy > 0) parts.push(`+${p.weeklyEnergy} energy`);
+  return parts.length > 0 ? `As your home: ${parts.join(', ')}` : 'An investment: rent it out';
+}
+
+// A neighbourhood cycle is data. Only the two that move value carry a
+// semantic tone (hot = rising, cooling = falling); stable and gentrifying are
+// neutral facts, not info-blue or purple text on a card (S3 §1.5).
+const CYCLE_TONE: Record<string, 'neutral' | 'success' | 'warning'> = {
+  stable: 'neutral',
+  gentrifying: 'neutral',
+  hot: 'success',
+  cooling: 'warning',
 };
 const CYCLE_LABEL: Record<string, string> = {
   stable: 'Stable',
@@ -268,6 +255,22 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
   const [route, setRoute] = useState<Route>({ kind: 'list' });
   const [buyTarget, setBuyTarget] = useState<RealEstate | null>(null);
   const [manageTarget, setManageTarget] = useState<RealEstate | null>(null);
+  // The buy / move-in moment (S3 §1.3). The last one stays in state after
+  // Done so the sheet paints it through its exit (the BitcoinMiningApp rig
+  // pattern); `acquiredOpen` is what shows it.
+  const [acquired, setAcquired] = useState<{
+    sceneId: HomeSceneId;
+    name: string;
+    kicker: string;
+    title: string;
+    accentLine: string;
+    before: number;
+    after: number;
+    stats: { label: string; value: string }[];
+  } | null>(null);
+  const [acquiredOpen, setAcquiredOpen] = useState(false);
+  // The purchase moment opens after the buy modal has closed (MODAL_HANDOFF_MS).
+  const { setTimeout: scheduleHandoff } = useTimerManager(); // stable (useCallback inside)
 
   const cash = gameState.stats?.money ?? 0;
   const weeksLived = gameState.weeksLived ?? 0;
@@ -420,7 +423,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
   };
 
   const CycleChip = ({ cycle }: { cycle: string }) => (
-    <Chip label={CYCLE_LABEL[cycle]} tint={CYCLE_COLOR[cycle]} />
+    <Chip label={CYCLE_LABEL[cycle]} tone={CYCLE_TONE[cycle]} />
   );
 
   const OwnedBadges = ({ p }: { p: RealEstate }) => (
@@ -475,8 +478,11 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         accessibilityLabel={`${p.name}, ${formatMoney(value)}, ${status.label}. Open to manage`}
       >
         <View style={styles.rowInner}>
-          <View style={styles.rowThumbWrap}>
-            <Image source={propertyImage(p)} style={styles.rowThumb} resizeMode="cover" />
+          {/* The house, windows lit while somebody lives there (you or a
+              paying tenant) and dark while it stands empty: occupancy you
+              can see without reading the chip. */}
+          <View style={[styles.rowThumbWrap, { backgroundColor: theme.surfaceElevated }]}>
+            <HouseArt p={p} lit={propertyOccupied(p)} style={styles.rowThumb} testID={`realestate-row-${p.id}-art`} />
           </View>
 
           <View style={styles.rowBody}>
@@ -497,69 +503,53 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
     );
   };
 
-  // Buyable property PHOTO LISTING CARD (browse list). Big photo + price overlay.
+  /**
+   * A listing (S3 B3, Zillow). The house on a 16:10 stage with its windows
+   * dark (nobody lives there yet), the price in white as the card's one
+   * number, a muted spec line, one neutral "For sale" chip and ONE muted
+   * effect line. No button: the whole card opens the listing, and Buy is the
+   * primary on that page only, so a scrolling catalogue is not a wall of
+   * filled buttons. No glow per card (S3 §1.6): the pool belongs to the
+   * stage at the top of the portfolio, not to every row.
+   */
   const ListingCard = ({ p }: { p: RealEstate }) => {
     const value = p.currentValue ?? p.price;
+    const scene = listingSceneId(p);
     return (
-      <View style={[getGlassCard(darkMode, 6), styles.listingCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={styles.listingInner}>
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => openDetail(p.id, 'browse')}
-            accessibilityRole="button"
-            accessibilityLabel={`${p.name}, ${formatMoney(value)}, view listing`}
-          >
-            <View style={styles.photoWrap}>
-              <Image source={propertyImage(p)} style={styles.photo} resizeMode="cover" />
-              <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTL]}>
-                <Tag size={scale(11)} color={uiPalette.white} />
-                <Text style={[styles.photoPillText, { color: uiPalette.white }]}>For sale</Text>
-              </View>
-              <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTR]}>
-                <Building size={scale(11)} color={uiPalette.white} />
-                <Text style={[styles.photoPillText, { color: uiPalette.white }]}>{propertyTypeLabel(p)}</Text>
-              </View>
-              <View pointerEvents="none" style={[styles.pricePill]}>
-                <Text style={styles.pricePillText}>{formatMoney(value)}</Text>
-              </View>
-            </View>
-
-            <View style={styles.listingBody}>
-              <View style={styles.rowTopLine}>
-                <Text style={[styles.listingName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
-                <ChevronRight size={scale(16)} color={theme.textMuted} />
-              </View>
-              <SpecStrip p={p} />
-              <View style={styles.amenityRow}>
-                {isCommercialCatalogId(p.id) ? (
-                  <AmenityChip icon={Building} label="Commercial · rent & fronts" />
-                ) : (
-                  <>
-                    {/* Comfort/energy only pay out while this is your residence - label it so. */}
-                    <AmenityChip icon={Sparkles} label={`+${p.weeklyHappiness} comfort (as home)`} />
-                    <AmenityChip icon={Activity} label={`+${p.weeklyEnergy} energy (as home)`} />
-                  </>
-                )}
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* One button. The card itself already opens the listing detail, so a
-              separate "Details" control was a second door to the same room. */}
-          <View style={styles.listingFooter}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setBuyTarget(p)}
-              style={[styles.tintedBtn, { flex: 1 }]}
-              accessibilityRole="button"
-              accessibilityLabel={`Buy ${p.name}`}
-            >
-              <Tag size={scale(14)} color={accent.brandText} />
-              <Text style={styles.tintedBtnText}>Buy this home</Text>
-            </TouchableOpacity>
-          </View>
+      <DepthCard
+        level="e1"
+        padding="none"
+        onPress={() => openDetail(p.id, 'browse')}
+        accessibilityLabel={`${p.name}, ${formatMoney(value)}, view listing`}
+        testID={`realestate-listing-${p.id}`}
+      >
+        <View style={[styles.listingArt, { backgroundColor: theme.surfaceElevated }]}>
+          <Image
+            source={studioNightArt[scene].base}
+            style={styles.listingArtImage}
+            resizeMode="contain"
+            resizeMethod="resize"
+            fadeDuration={0}
+            accessible={false}
+            testID={`realestate-listing-${p.id}-art`}
+          />
         </View>
-      </View>
+        <View style={styles.listingBody}>
+          <View style={styles.listingPriceRow}>
+            <NumberHero value={value} size="large" testID={`realestate-listing-${p.id}-price`} />
+            <Chip label="For sale" />
+          </View>
+          <Text style={[styles.listingName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
+          <Text style={[styles.listingMuted, { color: theme.textMuted }]} numberOfLines={1}>{listingSpecLine(p)}</Text>
+          <Text
+            style={[styles.listingMuted, { color: theme.textMuted }]}
+            numberOfLines={1}
+            testID={`realestate-listing-${p.id}-effects`}
+          >
+            {listingEffectLine(p)}
+          </Text>
+        </View>
+      </DepthCard>
     );
   };
 
@@ -589,8 +579,8 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
       (best, p) => (!best || (p.currentValue ?? p.price) > (best.currentValue ?? best.price) ? p : best),
       null,
     );
-    const stageScene = stageProperty ? ownedSceneId(stageProperty.id, stageProperty.price) : null;
-    const stageLit = !!stageProperty && (stageProperty.currentResidence === true || (stageProperty.status === 'rented' && !!stageProperty.tenant));
+    const stageScene = stageProperty ? listingSceneId(stageProperty) : null;
+    const stageLit = !!stageProperty && propertyOccupied(stageProperty);
     return (
       <View>
         {leadProperty && (
@@ -632,6 +622,9 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             windows lit while somebody lives in it (you or a tenant), equity
             as the caption number above the art. Number-only with nothing
             owned. Replaces the Recipe B wash + corner disc. */}
+        {/* Nothing owned: no $0 equity stage over the empty plinth (two glows,
+            one meaning). The EmptyStage below is the whole first view. */}
+        {ownedProperties.length > 0 ? (
         <View style={{ gap: responsiveSpacing.sm }}>
           <AppStage
             testID="realestate-stage"
@@ -642,16 +635,14 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             number={{ value: totalEquity, label: 'Portfolio equity', testID: 'realestate-stage-equity' }}
           />
           <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-            {ownedProperties.length} {ownedProperties.length === 1 ? 'property' : 'properties'} · Value{' '}
-            {formatMoney(totalValue)}
+            {`${ownedProperties.length} ${ownedProperties.length === 1 ? 'property' : 'properties'} · Value ${formatMoney(totalValue)}`}
           </Text>
 
-          {ownedProperties.length > 0 && (
-            <>
+          <>
               {/* Stacked value = equity + mortgage bar. */}
               <View style={styles.equityBar}>
                 <View style={{ flex: Math.max(0.001, equityFrac), backgroundColor: accent.brand }} />
-                <View style={{ flex: Math.max(0.001, 1 - equityFrac), backgroundColor: darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)' }} />
+                <View style={{ flex: Math.max(0.001, 1 - equityFrac), backgroundColor: theme.surfaceElevated }} />
               </View>
               <View style={styles.equityLegend}>
                 <View style={styles.legendItem}>
@@ -659,13 +650,13 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                   <Text style={[styles.legendText, { color: theme.textSecondary }]}>Equity {formatMoney(totalEquity)}</Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: darkMode ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)' }]} />
+                  <View style={[styles.legendDot, { backgroundColor: theme.textMuted }]} />
                   <Text style={[styles.legendText, { color: theme.textSecondary }]}>Mortgage {formatMoney(totalMortgages)}</Text>
                 </View>
               </View>
-            </>
-          )}
+          </>
         </View>
+        ) : null}
 
         {/* Three numbers a landlord decides on. Rented/vacant is the sub-line
             under Owned; a property needing work is the LEAD above the hero, not
@@ -688,7 +679,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             {
               label: 'Appreciation',
               value: portfolioStats.appreciation === 0 ? formatMoney(0) : formatSignedMoney(portfolioStats.appreciation),
-              tint: portfolioStats.appreciation === 0 ? undefined : portfolioStats.appreciation > 0 ? accent.success : accent.danger,
+              tint: portfolioStats.appreciation === 0 ? undefined : portfolioStats.appreciation > 0 ? accent.success : accent.dangerText,
             },
           ]}
         />
@@ -696,20 +687,19 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         {/* Skipped entirely when the lead was the only property: a heading over
             nothing is worse than no heading. The empty state still keys off
             ownership, so a lead never reads as "you own nothing". */}
-        {ownedProperties.length === 0 || listProperties.length > 0 ? (
+        {/* Nothing owned: the empty stage (S3 §1.4) - the plinth waiting for
+            its house, one line, one primary to the listings. */}
+        {ownedProperties.length === 0 ? (
+          <EmptyStage
+            testID="realestate-empty"
+            hue={HUE}
+            line="Your first place goes here"
+            action={{ label: 'Browse listings', onPress: () => { setActiveTab('browse'); setRoute({ kind: 'list' }); } }}
+          />
+        ) : listProperties.length > 0 ? (
           <View style={{ gap: responsiveSpacing.sm }}>
             <SectionTitle title={leadProperty ? 'Other properties' : 'Your properties'} />
-            {ownedProperties.length === 0 ? (
-              <EmptyState
-                icon={<Building size={scale(22)} color={theme.textSecondary} />}
-                observation="You don't own any property yet."
-                nudge="Buying is the only way to earn rent instead of paying it."
-                ctaLabel="Browse listings"
-                onCtaPress={() => { setActiveTab('browse'); setRoute({ kind: 'list' }); }}
-              />
-            ) : (
-              listProperties.map((p) => <PortfolioRow key={p.id} p={p} />)
-            )}
+            {listProperties.map((p) => <PortfolioRow key={p.id} p={p} />)}
           </View>
         ) : null}
       </View>
@@ -719,9 +709,41 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
 
   const handleRent = useCallback((tierId: string) => {
     const doRent = () => {
+      // Presentation only: the same pure resolver `rentHome` runs, on this
+      // render's state, says what the signing charges (the first week's rent)
+      // so the moment can show the real cash before/after. It decides nothing;
+      // `rentHome` still re-checks against `prev` inside its updater.
+      const preview = resolveRentHome(gameState, tierId);
       const result = rentHome(setGameState, gameState, tierId);
-      gameAlert(result.success ? 'Moved in' : 'Cannot rent that', result.message);
-      if (result.success) void saveGame();
+      if (!result.success) {
+        gameAlert('Cannot rent that', result.message);
+        return;
+      }
+      void saveGame();
+      const tier = getRentalTier(tierId);
+      const before = gameState.stats?.money ?? 0;
+      const after = preview.next.stats?.money ?? before;
+      if (tier && acquireGetsSheet(before - after, before)) {
+        setAcquired({
+          sceneId: rentalSceneId(tierId),
+          name: tier.name,
+          kicker: 'NEW HOME',
+          title: 'Moved in',
+          accentLine: `${tier.name}. First week's rent paid.`,
+          before,
+          after,
+          stats: [
+            { label: 'Rent', value: `${formatMoney(tier.weeklyRent)}/wk` },
+            { label: 'Health', value: `${signedStat(tier.health)}/wk` },
+            { label: 'Happiness', value: `${signedStat(tier.happiness)}/wk` },
+          ],
+        });
+        scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
+      } else {
+        // A small charge still gets the money-out cue (S3 §1.3).
+        if (before - after > 0) cue('moneyOut', { amount: before - after, cash: before, initiated: 'player', key: `rent:${tierId}:${gameState.weeksLived}` });
+        gameAlert('Moved in', result.message);
+      }
     };
     // APP-3: swapping one home for another says what changes first.
     const warning = switchTierWarning(gameState, tierId);
@@ -730,7 +752,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
       { text: 'Stay', style: 'cancel' },
       { text: 'Move', onPress: doRent },
     ]);
-  }, [gameState, setGameState, saveGame]);
+  }, [gameState, setGameState, saveGame, scheduleHandoff]);
 
   const handleEndRental = useCallback(() => {
     const doMoveOut = () => {
@@ -919,69 +941,62 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
     const gainPct = basis > 0 ? (gain / basis) * 100 : 0;
     const equity = Math.max(0, value - mortgageOf(p));
     const condition = p.condition ?? (p.owned ? 90 : 100);
-    const conditionColor = condition >= 70 ? accent.success : condition >= 40 ? accent.warning : accent.danger;
+    const conditionColor = condition >= 70 ? accent.success : condition >= 40 ? accent.warning : accent.dangerText;
     const cycle = p.marketCycle ?? 'stable';
     const ownedWeeks = p.purchasedWeek != null ? Math.max(0, weeksLived - p.purchasedWeek) : null;
     const specs = listingSpecs(p);
 
     return (
       <View style={{ gap: responsiveSpacing.md }}>
-        {/* Hero photo with overlays. */}
-        <View style={[getGlassCard(darkMode, 12), styles.detailHeroCard, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
-          <View style={styles.detailHeroInner}>
-            <Image source={propertyImage(p)} style={styles.detailPhoto} resizeMode="cover" />
-            <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTL]}>
-              {p.owned ? <KeyRound size={scale(11)} color={uiPalette.white} /> : <Tag size={scale(11)} color={uiPalette.white} />}
-              <Text style={[styles.photoPillText, { color: uiPalette.white }]}>{p.owned ? 'Owned' : 'For sale'}</Text>
-            </View>
-            <View pointerEvents="none" style={[styles.photoPill, styles.photoPillTR]}>
-              <Building size={scale(11)} color={uiPalette.white} />
-              <Text style={[styles.photoPillText, { color: uiPalette.white }]}>{propertyTypeLabel(p)}</Text>
-            </View>
-            <View pointerEvents="none" style={styles.detailPricePill}>
-              <Text style={styles.detailPriceText}>{formatMoney(value)}</Text>
-            </View>
-          </View>
+        {/* The house on its stage: windows dark on a listing, lit on one you
+            own while somebody lives there. Nothing is printed over the art;
+            the price and the one chip sit under it. */}
+        <View style={[styles.detailArt, { backgroundColor: theme.surfaceElevated }]}>
+          <HouseArt
+            p={p}
+            lit={p.owned && propertyOccupied(p)}
+            style={styles.listingArtImage}
+            testID="realestate-detail-art"
+            accessibilityLabel={`${p.name}, windows ${p.owned && propertyOccupied(p) ? 'lit' : 'dark'}`}
+          />
         </View>
 
-        {/* Title + neighborhood + primary CTA (the ONE loud CTA for this view). */}
+        {/* Price, title, neighbourhood and the ONE primary for this view. */}
         <View style={{ gap: responsiveSpacing.sm }}>
+          <View style={styles.listingPriceRow}>
+            <NumberHero value={value} size="large" testID="realestate-detail-price" />
+            <Chip label={p.owned ? 'Owned' : 'For sale'} />
+          </View>
           <Text style={[styles.detailTitle, { color: theme.text }]}>{p.name}</Text>
           <View style={styles.metaLine}>
             <MapPin size={scale(13)} color={theme.textMuted} />
             <Text style={[styles.detailMeta, { color: theme.textMuted }]}>
-              {p.neighborhood ?? (p.owned ? 'Your portfolio' : 'Available now')}
+              {p.neighborhood ?? (p.owned ? 'Your portfolio' : 'Available now')} · {propertyTypeLabel(p)}
             </Text>
             {p.owned && <CycleChip cycle={cycle} />}
           </View>
           <SpecStrip p={p} />
 
           {source === 'browse' ? (
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <Button
+              label={`Buy this home · ${formatMoney(value)}`}
               onPress={() => setBuyTarget(p)}
-              style={styles.ctaWrap}
-              accessibilityRole="button"
+              emphasis="primary"
+              size="lg"
+              fullWidth
               accessibilityLabel={`Buy ${p.name}`}
-            >
-              <View style={[styles.cta, { backgroundColor: actionColors.primary }]}>
-                <Tag size={scale(16)} color={uiPalette.white} />
-                <Text style={styles.ctaText}>Buy this home · {formatMoney(value)}</Text>
-              </View>
-            </TouchableOpacity>
+              testID="realestate-detail-buy"
+            />
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <Button
+              label="Manage property"
               onPress={() => setManageTarget(p)}
-              style={styles.ctaWrap}
-              accessibilityRole="button"
+              emphasis="primary"
+              size="lg"
+              fullWidth
               accessibilityLabel={`Manage ${p.name}`}
-            >
-              <View style={[styles.cta, { backgroundColor: actionColors.primary }]}>
-                <Wrench size={scale(16)} color={uiPalette.white} />
-                <Text style={styles.ctaText}>Manage property</Text>
-              </View>
-            </TouchableOpacity>
+              testID="realestate-detail-manage"
+            />
           )}
         </View>
 
@@ -1010,7 +1025,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                 </Text>
                 <View style={styles.detailTrendRow}>
                   {up ? <TrendingUp size={scale(13)} color={accent.success} /> : <TrendingDown size={scale(13)} color={accent.danger} />}
-                  <Text style={[styles.detailTrendText, { color: up ? accent.success : accent.danger }]}>
+                  <Text style={[styles.detailTrendText, { color: gain === 0 ? theme.textMuted : up ? accent.success : accent.dangerText }]}>
                     {formatSignedMoney(gain)} ({gainPct >= 0 ? '+' : ''}{gainPct.toFixed(1)}%)
                   </Text>
                   <ValueTrend from={basis} to={value} width={scale(72)} height={scale(22)} />
@@ -1020,7 +1035,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             <StatStrip
               items={[
                 { label: 'Market value', value: formatMoney(value) },
-                { label: 'Equity', value: formatMoney(equity), tint: accent.success },
+                { label: 'Equity', value: formatMoney(equity) },
                 ...(p.mortgageId ? [{ label: 'Mortgage owed', value: formatMoney(mortgageOf(p)) }] : []),
               ]}
             />
@@ -1126,6 +1141,12 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         onClose={() => setBuyTarget(null)}
         onConfirm={(spec) => {
           if (buyTarget) {
+            // Presentation only: the same quote the action charges from (one
+            // function for the modal, the charge and this), on this render's
+            // state, says what leaves cash - the down payment - so the moment
+            // shows the real before/after. It decides nothing; the action
+            // re-checks against `prev` inside its updater as before.
+            const quote = quotePropertyPurchase(gameState, buyTarget, spec.tier, spec.term, weeklyIncome);
             const result = buyPropertyWithMortgage(gameState, setGameState, {
               property: buyTarget,
               tier: spec.tier,
@@ -1133,13 +1154,42 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               weeklyIncome,
               asResidence: spec.asResidence,
             });
-            // Signing a mortgage is a life milestone - celebrate it (and explain
-            // rejections, which previously vanished into the log).
-            gameAlert(result.success ? 'Keys are yours' : 'Purchase', result.message);
-            // On success the catalog detail would still read "For sale" with a
-            // live Buy CTA (its source is the immutable CATALOG). Drop back to the
-            // list so the now-owned property reflects its portfolio state.
-            if (result.success) setRoute({ kind: 'list' });
+            if (!result.success) {
+              // Rejections keep their alert (they used to vanish into the log).
+              gameAlert('Purchase', result.message);
+            } else {
+              const charged = quote.downPaymentUSD ?? 0;
+              if (acquireGetsSheet(charged, cash)) {
+                // Signing for a home is a life milestone: the house on its
+                // plinth, windows lighting, cash counting down (S3 §1.3).
+                const home = spec.asResidence && !isCommercialCatalogId(buyTarget.id);
+                setAcquired({
+                  sceneId: listingSceneId(buyTarget),
+                  name: buyTarget.name,
+                  kicker: home ? 'NEW HOME' : 'NEW PROPERTY',
+                  title: 'Keys are yours',
+                  accentLine: buyTarget.name,
+                  before: cash,
+                  after: cash - charged,
+                  stats: [
+                    { label: 'Price', value: formatMoney(quote.effectivePrice ?? buyTarget.price) },
+                    { label: spec.tier === 'cash' ? 'Paid' : 'Down', value: formatMoney(charged) },
+                    ...(spec.tier !== 'cash' && quote.weeklyPayment
+                      ? [{ label: 'Mortgage', value: `${formatMoney(quote.weeklyPayment)}/wk` }]
+                      : []),
+                  ],
+                });
+                scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
+              } else {
+                // A small charge still gets the money-out cue (S3 §1.3).
+                if (charged > 0) cue('moneyOut', { amount: charged, cash, initiated: 'player', key: `buy:property:${buyTarget.id}` });
+                gameAlert('Keys are yours', result.message);
+              }
+              // On success the catalog detail would still read "For sale" with a
+              // live Buy CTA (its source is the immutable CATALOG). Drop back to the
+              // list so the now-owned property reflects its portfolio state.
+              setRoute({ kind: 'list' });
+            }
             queueSave();
           }
           setBuyTarget(null);
@@ -1241,6 +1291,26 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
           }
         }}
       />
+
+      {/* The buy / move-in moment: the house, its windows lighting as it
+          becomes yours, the cash counting down from the real before to the
+          real after. Only for a charge >= 5% of cash (S3 §1.3). */}
+      {acquired ? (
+        <AcquireSheet
+          visible={acquiredOpen}
+          onDone={() => setAcquiredOpen(false)}
+          asset={studioNightArt[acquired.sceneId].base}
+          masks={sceneWindowMasks(acquired.sceneId, true)}
+          assetLabel={`${acquired.name}, windows lit`}
+          hue={HUE}
+          kicker={acquired.kicker}
+          title={acquired.title}
+          accentLine={acquired.accentLine}
+          cash={{ before: acquired.before, after: acquired.after }}
+          stats={acquired.stats}
+          testID="realestate-acquire"
+        />
+      ) : null}
     </View>
   );
 }
@@ -1270,6 +1340,43 @@ function ValueTrend({ from, to, width, height }: { from: number; to: number; wid
       <Circle cx={x2} cy={y(to)} r={2.4} fill={color} />
     </Svg>
   );
+}
+
+/**
+ * The house-kit art for a property, its windows lit or dark. One mask part
+ * (the windows), lit in the household window light, never the app's teal
+ * (a lit part keeps its own light colour; the hue is the pool's). `instant`:
+ * a row or a page that paints in a state is not a reveal.
+ */
+function HouseArt({
+  p,
+  lit,
+  style,
+  testID,
+  accessibilityLabel,
+}: {
+  p: RealEstate;
+  lit: boolean;
+  style?: React.ComponentProps<typeof GlowMask>['style'];
+  testID?: string;
+  accessibilityLabel?: string;
+}) {
+  const scene = listingSceneId(p);
+  return (
+    <GlowMask
+      base={studioNightArt[scene].base}
+      parts={sceneWindowMasks(scene, lit)}
+      hue={WINDOW_HUE}
+      transition="instant"
+      style={style}
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+    />
+  );
+}
+
+function signedStat(n: number): string {
+  return `${n >= 0 ? '+' : ''}${n}`;
 }
 
 // A neutral data chip: an amenity is a fact, not a state (S3 §1.5).
@@ -1364,72 +1471,23 @@ const styles = StyleSheet.create({
   browseHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
   rangePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: responsiveSpacing.sm, paddingVertical: 4, borderRadius: responsiveBorderRadius.full },
   rangeText: { fontSize: responsiveFontSize.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  listingCard: { borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
-  listingInner: { borderRadius: responsiveBorderRadius.xl, overflow: 'hidden' },
-  photoWrap: { width: '100%', height: scale(200), backgroundColor: 'rgba(0,0,0,0.06)' },
-  photo: { width: '100%', height: '100%' },
-  photoPill: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: scale(8),
-    paddingVertical: 4,
-    borderRadius: responsiveBorderRadius.full,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-  },
-  photoPillTL: { top: scale(10), left: scale(10) },
-  photoPillTR: { top: scale(10), right: scale(10) },
-  photoPillText: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
-  pricePill: {
-    position: 'absolute',
-    left: scale(10),
-    bottom: scale(10),
-    paddingHorizontal: scale(10),
-    paddingVertical: 5,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(0,0,0,0.62)',
-  },
-  pricePillText: { color: uiPalette.white, fontSize: responsiveFontSize.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  listingBody: { padding: responsiveSpacing.md, gap: responsiveSpacing.sm },
+  // 16:10 art box: the house kit sits on an inset, never under text.
+  listingArt: { width: '100%', aspectRatio: 16 / 10, padding: responsiveSpacing.sm },
+  listingArtImage: { width: '100%', height: '100%' },
+  listingPriceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
+  listingMuted: { fontSize: responsiveFontSize.sm },
+  listingBody: { padding: responsiveSpacing.md, gap: responsiveSpacing.xs },
   listingName: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: '600' },
   specStrip: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm, flexWrap: 'wrap' },
   specItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   specText: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
   specDot: { width: scale(3), height: scale(3), borderRadius: scale(2) },
-  amenityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
   amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
-  listingFooter: { flexDirection: 'row', gap: responsiveSpacing.sm, paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.md },
 
   // Detail sub-page.
-  detailHeroCard: { borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
-  detailHeroInner: { borderRadius: responsiveBorderRadius['2xl'], overflow: 'hidden' },
-  detailPhoto: { width: '100%', height: scale(220) },
-  detailPricePill: {
-    position: 'absolute',
-    left: scale(12),
-    bottom: scale(12),
-    paddingHorizontal: scale(12),
-    paddingVertical: 6,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(0,0,0,0.62)',
-  },
-  detailPriceText: { color: uiPalette.white, fontSize: responsiveFontSize['2xl'], fontWeight: '600', fontVariant: ['tabular-nums'] },
+  detailArt: { width: '100%', aspectRatio: 16 / 10, padding: responsiveSpacing.sm, borderRadius: responsiveBorderRadius['2xl'], overflow: 'hidden' },
   detailTitle: { fontSize: responsiveFontSize.xl, fontWeight: '700' },
   detailMeta: { fontSize: responsiveFontSize.sm },
-  ctaWrap: {
-    borderRadius: responsiveBorderRadius.full,
-    ...getPlatformShadows(5, 0.3, 2, 8),
-  },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  ctaText: { color: uiPalette.white, fontSize: responsiveFontSize.md, fontWeight: '600' },
   rentStatusCard: { padding: scale(14), borderRadius: scale(14), borderWidth: 1, gap: scale(6) },
   rentStatusTitle: { fontSize: responsiveFontSize.md, fontWeight: '600' },
   rentCard: { padding: scale(14), borderRadius: scale(14), borderWidth: 1, gap: scale(8) },

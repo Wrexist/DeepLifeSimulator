@@ -1,46 +1,40 @@
-import CatalogArt from '@/components/ui/CatalogArt';
-import { uiPalette , getThemeColors, accent, actionColors, withAlpha, colors } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent } from '@/lib/config/theme';
 /**
- * LuxuryApp - desktop "Luxury & Collectibles" screen (premium redesign).
+ * LuxuryApp - desktop "Luxury & Collectibles" screen.
  *
  * An aspirational late-game cash sink hosted as a computer mini-app (same model
- * as RealEstateApp / GamingApp): browse an artwork-led catalog, buy with in-game
- * cash, and manage owned trophies (each has weekly upkeep + a happiness/prestige
- * benefit). This pass matches the game's redesign wave:
- *  - Bundled illustrated banners with a shared vector fallback.
- *    Full names fit (2-line title, price off the title row).
- *  - Tiers made visual (ENTRY / PREMIUM / ELITE / ULTRA tinted chips).
- *  - A DETAIL SHEET (tap a card) with the full stats + cost-of-ownership + buy/sell.
- *  - A COLLECTION showcase (value / upkeep / prestige summary) + the resale flow.
- *  - The "Luxury Life" goal turned into a real progress module.
- *  - Buy/sell route through the shared ConfirmDialog; shortfalls are a calm toast.
- *  - Staggered card entrances + press feedback, honouring Reduce Motion.
+ * as RealEstateApp / GamingApp): browse an auction catalogue, buy with in-game
+ * cash, and keep owned trophies in a lit cabinet (each has weekly upkeep + a
+ * happiness/prestige benefit). Stage 7 wave B (audit/S3.md §B11):
+ *  - Browse: lots as catalogue cards (image, "Lot 01 · Entry", the price as
+ *    the number, upkeep + prestige as one muted line). Tapping a lot opens the
+ *    DETAIL SHEET, whose Buy is the one primary.
+ *  - Collection: a two-column vitrine of slate plinths. Owned objects stand lit
+ *    on theirs; the rest are dark silhouettes. The "n / 12" caption is the
+ *    cabinet filling up, and the empty cabinet IS the empty state.
+ *  - A buy worth >= MONEY_OUT_LARGE_SHARE of cash opens the AcquireSheet with
+ *    the real cash before/after; a smaller one keeps the toast.
+ *  - Buy/sell still route through the shared ConfirmDialog; shortfalls are a
+ *    calm toast.
  *
  * Cash safety: buy/sell dispatch LuxuryActions, which route every cash move
  * through the canonical applyMoneyDelta (stats.money only - never a mirrored bank
  * balance). This component never mutates money directly.
  */
 
+import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  type ImageSourcePropType,
 } from 'react-native';
-import {
-  Crown,
-  Gem,
-  Tag,
-  Wallet,
-  Award,
-  ShoppingBag,
-  ChevronRight,
-  BadgeCheck,
-} from 'lucide-react-native';
+import { Crown, Gem, ShoppingBag } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
-import type { LuxuryHolding } from '@/contexts/game/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -65,9 +59,13 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import ProgressBar from '@/components/ui/ProgressBar';
-import Chip from '@/components/ui/Chip';
-import EmptyState from '@/components/ui/EmptyState';
+import Button from '@/components/ui/Button';
 import AppStage from '@/components/stage/AppStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import EmptyStage from '@/components/stage/EmptyStage';
+import Glow from '@/components/stage/Glow';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import {
@@ -107,32 +105,46 @@ import {
   sellLuxuryItem,
   setLuxuryInsurance,
 } from '@/contexts/game/actions/LuxuryActions';
-import { luxuryTierVisual } from '@/components/computer/luxury/luxuryArt';
+import { luxuryArtFor, luxuryTierVisual } from '@/components/computer/luxury/luxuryArt';
 
 // Identity (S3 §1.1, Stage 7): the champagne hue from APP_IDENTITY lives ONLY
 // in the AppStage pool and the active segment icon. It was `accent.info` blue,
-// on chips, bars and icons. Actions use the one global accent: the sheet's Buy
-// is the one primary, a card's Buy is secondary. Emerald = owned / complete
-// (a real state); the amber resale tint is gone (a sale is a neutral action,
-// its confirm dialog carries the caution).
+// on chips, bars and icons. Actions use the one global accent: the detail
+// sheet's Buy is the one primary and a lot card carries no button at all.
+// Emerald = a set complete (a real state); amber = an item in poor condition.
 const HUE = appStageHue('luxury');
 
-/**
- * Tier label over the artwork. The tier tint is low-alpha, so on its own the
- * painting showed straight through the chip ("PREMIU M" with a frame edge
- * through it - VIS2-18). An opaque theme surface sits under the tint so the
- * chip reads the same over any artwork.
- */
-export function TierChip({ tv, theme }: { tv: ReturnType<typeof luxuryTierVisual>; theme: ThemeColors }) {
-  return (
-    <View style={[styles.tierChip, { backgroundColor: theme.surface, borderColor: tv.accentBorder }]} testID="luxury-tier-chip">
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tv.accentSoft }]} />
-      <Text style={[styles.tierChipText, { color: tv.accent }]}>{tv.label}</Text>
-    </View>
-  );
-}
 const EMERALD = accent.success;
 const AMBER = accent.warning;
+
+/**
+ * Unowned objects in the cabinet: the same art, dimmed. The luxury art is an
+ * opaque 2:1 picture, so a `tintColor` silhouette came out as a slate
+ * rectangle (Stage 7B screenshots); a dim picture reads as "on display, not
+ * yours" until the transparent regenerations land and a true silhouette works.
+ */
+const UNOWNED_OPACITY = 0.32;
+/** Above this many owned objects, the per-plinth glows go (the stage pool stays). */
+export const CABINET_GLOW_MAX = 6;
+/**
+ * ConfirmDialog is an RN Modal and so is the AcquireSheet: a swap in one commit
+ * strands the closing layer on iOS (tasks/lessons.md 2026-09-25), so the sheet
+ * opens after the same settle the detail sheet already waits for.
+ */
+const MODAL_SETTLE_MS = MODAL_HANDOFF_MS;
+/** Cabinet bay geometry. */
+const BAY_STAGE_H = scale(118);
+/**
+ * The plinth bake is a 512 px square whose disc fills the full width but only
+ * rows 163-366 (the rest is transparent). Drawn square at this width, its disc
+ * is as wide as the bay; it is pulled down so the disc's lower edge (71.5% down
+ * the image) lands on the bay floor. A 46 pt tall box showed a 46 pt disc.
+ */
+const BAY_PLINTH_W = scale(130);
+const BAY_OBJECT_W = scale(124);
+const BAY_PLINTH_DROP = BAY_PLINTH_W * (1 - 366 / 512);
+const BAY_PLINTH_H = BAY_PLINTH_W * ((366 - 163) / 512);
+const BAY_POOL = scale(150);
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 type ThemeColors = ReturnType<typeof getThemeColors>;
@@ -145,142 +157,177 @@ const TABS: { key: Tab; label: string; icon: IconType }[] = [
 
 const clampUnit = (n: number): number => Math.max(0, Math.min(1, isFinite(n) ? n : 0));
 
-/** Local illustrated banners share fallback and accessibility behavior with other catalogues. */
-function ArtworkBanner({ item }: { item: LuxuryItem }) {
-  return <CatalogArt family="luxury" id={item.id} style={styles.bannerFill} />;
+const TIER_WORD: Record<LuxuryItem['tier'], string> = {
+  entry: 'Entry',
+  premium: 'Premium',
+  elite: 'Elite',
+  ultra: 'Ultra',
+};
+
+/** "Lot 01 · Entry" - the catalogue position and the tier, as one muted kicker. */
+export function lotKicker(item: LuxuryItem): string {
+  const index = LUXURY_CATALOG.findIndex((i) => i.id === item.id);
+  const lot = String((index >= 0 ? index : 0) + 1).padStart(2, '0');
+  return `Lot ${lot} · ${TIER_WORD[item.tier] ?? item.tier}`;
 }
 
-/** The two chips a buyer decides on: what it costs weekly, what it is worth in prestige. */
-function ItemStatChips({ item }: { item: LuxuryItem }) {
+/** "$120/wk upkeep · +2 prestige" - what owning it costs and pays, one muted line. */
+export function lotUpkeepLine(item: LuxuryItem): string {
+  return `${formatMoney(item.weeklyUpkeep)}/wk upkeep · +${item.prestige} prestige`;
+}
+
+/** S3 §1.3: a buy worth this share of cash (before the buy) or more gets the AcquireSheet. */
+export function luxuryBuyGetsSheet(price: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(price, cashBefore);
+}
+
+/** The lot's artwork, or the studio-night gem when an id ever ships without art. */
+const lotSource = (item: LuxuryItem): ImageSourcePropType => luxuryArtFor(item.id) ?? studioNightArt.gem.base;
+
+/** The lot's artwork at its own 2:1 shape, on the art canvas. Decorative: the card names it. */
+function LotArt({ item, testID }: { item: LuxuryItem; testID?: string }) {
   return (
-    <View style={styles.chipRow}>
-      <Chip icon={<Wallet size={scale(12)} color={colors.dark.textSecondary} />} label={`${formatMoney(item.weeklyUpkeep)}/wk`} />
-      <Chip icon={<Award size={scale(12)} color={colors.dark.textSecondary} />} label={`+${item.prestige} prestige`} />
+    <View style={styles.lotArt} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image
+        source={lotSource(item)}
+        style={styles.fill}
+        resizeMode="contain"
+        resizeMethod="resize"
+        fadeDuration={0}
+        accessible={false}
+        testID={testID}
+      />
     </View>
   );
 }
 
 /**
- * Catalog / collection card - artwork banner (tier chip + price/owned pill) over
- * a 2-line title, two stat chips, and ONE action: Buy or Sell. The card body is
- * the affordance that opens the detail sheet, so a separate "Details" button was
- * a second control for something the whole card already did. Module-level so its
- * press animation stays stable across parent re-renders.
+ * Catalogue card - an auction lot (S3 §B11). The image is the card; under it
+ * the muted lot kicker, the name, the price as the number (white), and upkeep
+ * plus prestige as ONE muted line. No Buy here: several lots share a viewport
+ * and none of them may be the primary, so the whole card opens the detail
+ * sheet, whose Buy is the one primary. No glow per card (S3 §1.6).
  */
 function LuxuryCard({
   item,
-  isOwned,
   darkMode,
   theme,
-  cash,
-  holding,
   onOpen,
-  onBuy,
-  onSell,
-  joyMult = 1,
 }: {
   item: LuxuryItem;
-  isOwned: boolean;
   darkMode: boolean;
   theme: ThemeColors;
-  cash: number;
-  /** This player's holding for the item, so the card quotes the real resale. */
-  holding?: LuxuryHolding;
   onOpen: (item: LuxuryItem) => void;
-  onBuy: (item: LuxuryItem) => void;
-  onSell: (item: LuxuryItem) => void;
-  /** The Mindset's luxury-happiness multiplier, so the label is what the week adds. */
-  joyMult?: number;
 }) {
-  const tv = luxuryTierVisual(item.tier);
-  const resale = getLuxuryHoldingValue(item, holding);
-  const affordable = cash >= item.price;
   const press = usePressableScale({ scale: 0.97, haptic: false });
+  const kicker = lotKicker(item);
+  const line = lotUpkeepLine(item);
 
   return (
     <press.AnimatedView style={press.animatedStyle}>
-        <View
-          style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <View style={styles.cardInner}>
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => onOpen(item)}
-              onPressIn={press.onPressIn}
-              onPressOut={press.onPressOut}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.name}, ${formatMoney(item.price)}${isOwned ? ', owned' : ''}. View details`}
-            >
-              <View style={[styles.bannerBox, { height: scale(132) }]}>
-                <ArtworkBanner item={item} />
-                <TierChip tv={tv} theme={theme} />
-                {isOwned ? (
-                  <View style={[styles.statePill, { backgroundColor: withAlpha(EMERALD, 0.92) }]}>
-                    <BadgeCheck size={scale(12)} color={uiPalette.white} />
-                    <Text style={styles.statePillText}>Owned</Text>
-                  </View>
-                ) : (
-                  <View style={styles.pricePill}>
-                    <Text style={styles.pricePillText}>{formatMoney(item.price)}</Text>
-                  </View>
-                )}
-              </View>
-
-              <View style={styles.cardBody}>
-                <View style={styles.cardTitleRow}>
-                  <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  <ChevronRight size={scale(16)} color={theme.textMuted} />
-                </View>
-                <Text style={[styles.cardResale, { color: theme.textMuted }]} numberOfLines={1}>
-                  {isOwned ? `Resale ${formatMoney(resale)} · ` : ''}+{luxuryItemHappiness(item.happiness, joyMult)} happiness
-                </Text>
-                <ItemStatChips item={item} />
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.cardFooter}>
-              {isOwned ? (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => onSell(item)}
-                  style={[styles.sellBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sell ${item.name} for ${formatMoney(resale)}`}
-                >
-                  <Tag size={scale(14)} color={theme.textSecondary} />
-                  <Text style={[styles.sellBtnText, { color: theme.text }]}>Sell {formatMoney(resale)}</Text>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => onBuy(item)}
-                  style={[
-                    styles.buyBtn,
-                    // Secondary: several cards share a viewport, so none of them
-                    // may be THE primary (one per viewport; the sheet's Buy is).
-                    affordable
-                      ? { backgroundColor: accent.tint, borderColor: accent.tintBorder, borderWidth: 1 }
-                      : { backgroundColor: theme.surfaceElevated },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    affordable
-                      ? `Buy ${item.name} for ${formatMoney(item.price)}`
-                      : `${item.name} costs ${formatMoney(item.price)}, more than your cash`
-                  }
-                >
-                  <ShoppingBag size={scale(14)} color={affordable ? accent.brandText : theme.textMuted} />
-                  <Text style={[styles.buyBtnText, { color: affordable ? accent.brandText : theme.textMuted }]}>
-                    Buy {formatMoney(item.price)}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => onOpen(item)}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel={`${kicker}. ${item.name}, ${formatMoney(item.price)}. ${line}. View details`}
+        testID={`luxury-lot-${item.id}`}
+        style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <LotArt item={item} />
+        <View style={styles.cardBody}>
+          <Text style={[styles.kicker, { color: theme.textMuted }]} numberOfLines={1}>
+            {kicker}
+          </Text>
+          <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={2}>
+            {item.name}
+          </Text>
+          <Text style={[styles.lotPrice, { color: theme.text }]} numberOfLines={1}>
+            {formatMoney(item.price)}
+          </Text>
+          <Text style={[styles.mutedLine, { color: theme.textMuted }]} numberOfLines={1}>
+            {line}
+          </Text>
         </View>
+      </TouchableOpacity>
     </press.AnimatedView>
+  );
+}
+
+/**
+ * One vitrine bay: a slate plinth with its object. Owned = the art, lit by a
+ * single static quiet glow (when `glow`); not owned = the same art as a dark
+ * silhouette, said in words for screen readers. Either opens the detail sheet.
+ */
+function CabinetPlinth({
+  item,
+  isOwned,
+  glow,
+  theme,
+  onOpen,
+}: {
+  item: LuxuryItem;
+  isOwned: boolean;
+  glow: boolean;
+  theme: ThemeColors;
+  onOpen: (item: LuxuryItem) => void;
+}) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onOpen(item)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, ${isOwned ? 'owned' : 'Not owned'}`}
+      testID={`luxury-plinth-${item.id}`}
+      style={styles.bay}
+    >
+      <View style={styles.bayStage} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        {isOwned && glow ? (
+          <Glow size={BAY_POOL} hue={HUE} intensity="quiet" style={styles.bayPool} testID={`luxury-plinth-${item.id}-glow`} />
+        ) : null}
+        <Image
+          source={studioNightArt.plinth.base}
+          style={styles.bayPlinth}
+          resizeMode="contain"
+          resizeMethod="resize"
+          fadeDuration={0}
+          accessible={false}
+        />
+        {/* Absolute like the plinth and drawn after it, so it paints on top
+            everywhere (react-native-web paints a positioned plinth over an
+            in-flow object whatever its zIndex). */}
+        <View style={styles.bayObjectSlot}>
+        <Image
+          source={lotSource(item)}
+          style={[styles.bayObject, isOwned ? null : styles.baySilhouette]}
+          resizeMode="contain"
+          resizeMethod="resize"
+          fadeDuration={0}
+          accessible={false}
+          testID={`luxury-plinth-${item.id}-object`}
+        />
+        </View>
+      </View>
+      <Text style={[styles.bayName, { color: isOwned ? theme.text : theme.textMuted }]} numberOfLines={2}>
+        {item.name}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+/**
+ * Legacy tier chip (blue / violet / gold / rose). No screen renders it any more:
+ * S3 §B11 retired tier colour for the muted "Lot 01 · Entry" kicker. Kept only
+ * because `__tests__/render/vis2LayoutAndAccent.render.test.tsx` (VIS2-18)
+ * imports it; delete both together (Owner).
+ */
+export function TierChip({ tv, theme }: { tv: ReturnType<typeof luxuryTierVisual>; theme: ThemeColors }) {
+  return (
+    <View style={[styles.tierChip, { backgroundColor: theme.surface, borderColor: tv.accentBorder }]} testID="luxury-tier-chip">
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tv.accentSoft }]} />
+      <Text style={[styles.tierChipText, { color: tv.accent }]}>{tv.label}</Text>
+    </View>
   );
 }
 
@@ -306,6 +353,10 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
   const [sheetItem, setSheetItem] = useState<LuxuryItem | null>(null);
   const [pendingBuy, setPendingBuy] = useState<LuxuryItem | null>(null);
   const [pendingSell, setPendingSell] = useState<LuxuryItem | null>(null);
+  // The big-buy AcquireSheet (S3 §1.3). The last acquisition stays in state
+  // after Done so the sheet paints it through its exit.
+  const [acquired, setAcquired] = useState<{ item: LuxuryItem; before: number; after: number } | null>(null);
+  const [acquiredOpen, setAcquiredOpen] = useState(false);
 
   // Normalize like the action layer: NaN money would render "Need $0 more" and
   // Infinity would pass every affordability check, so clamp to a finite,
@@ -369,36 +420,35 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
       }
       afterSheetConfirm.current = { kind, item };
       setSheetItem(null);
-      timers.setTimeout(settleSheetConfirm, 450);
+      timers.setTimeout(settleSheetConfirm, MODAL_SETTLE_MS);
     },
     [cash, showToast, timers, settleSheetConfirm],
-  );
-
-  const requestBuy = useCallback(
-    (item: LuxuryItem) => {
-      if (cash < item.price) {
-        // Calm info toast (repo convention), never a red error.
-        showToast(`You need ${formatMoney(item.price - cash)} more to buy the ${item.name}.`);
-        return;
-      }
-      setPendingBuy(item);
-    },
-    [cash, showToast],
   );
 
   const confirmBuy = useCallback(() => {
     const item = pendingBuy;
     setPendingBuy(null);
     if (!item) return;
+    // Cash BEFORE the buy decides the moment (S3 §1.3); the action is unchanged.
+    const before = cash;
     const result = purchaseLuxuryItem(gameState, setGameState, item.id);
     if (result.success) {
       queueSave();
       setSheetItem(null);
-      showToast(`Bought the ${item.name}.`);
+      if (luxuryBuyGetsSheet(item.price, before)) {
+        // The action charges exactly `item.price` (applyMoneyDelta), so this
+        // is the real cash after, not an estimate.
+        setAcquired({ item, before, after: Math.max(0, before - item.price) });
+        timers.setTimeout(() => setAcquiredOpen(true), MODAL_SETTLE_MS);
+      } else {
+        // A small charge still gets the money-out cue (S3 §1.3).
+        cue('moneyOut', { amount: item.price, cash: before, initiated: 'player', key: `buy:luxury:${item.id}` });
+        showToast(`Bought the ${item.name}.`);
+      }
     } else {
       showToast(result.message);
     }
-  }, [pendingBuy, gameState, setGameState, queueSave, showToast]);
+  }, [pendingBuy, cash, gameState, setGameState, queueSave, showToast, timers]);
 
   /** Run a luxury verb - race the horse, book a track day, loan the diamond. */
   const runVerb = useCallback(
@@ -495,6 +545,48 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
   };
 
   /**
+   * The Collection tab's stage: a lit cabinet (S3 §B11). The caption is the
+   * cabinet filling up ("1 / 12"); under it a two-column vitrine of slate
+   * plinths, one per catalogue lot, owned objects lit and the rest as
+   * silhouettes. With nothing owned this IS the empty state - every plinth
+   * waiting - so there is no separate EmptyState disc.
+   */
+  const renderCabinet = () => {
+    const glowEach = owned.length <= CABINET_GLOW_MAX;
+    return (
+      <View style={styles.stageBlock}>
+        <AppStage
+          testID="luxury-cabinet-stage"
+          hue={HUE}
+          number={{
+            value: owned.length,
+            label: 'Collection',
+            format: (n) => `${n} / ${LUXURY_CATALOG.length}`,
+            testID: 'luxury-cabinet-count',
+          }}
+        />
+        {owned.length === 0 ? (
+          <Text style={[styles.heroSub, { color: theme.textMuted }]}>
+            Every plinth is waiting. A collectible pays happiness and prestige every week you own it.
+          </Text>
+        ) : null}
+        <View style={styles.vitrine} testID="luxury-cabinet">
+          {LUXURY_CATALOG.map((item) => (
+            <CabinetPlinth
+              key={item.id}
+              item={item}
+              isOwned={ownedIdSet.has(item.id)}
+              glow={glowEach}
+              theme={theme}
+              onOpen={setSheetItem}
+            />
+          ))}
+        </View>
+      </View>
+    );
+  };
+
+  /**
    * Collection showcase - ONE card. It used to stack two heroes (Luxury Life
    * progress + a collection summary) and seven set rows above the first trophy,
    * so the thing the tab is named after was three screens down. The three
@@ -568,34 +660,33 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
     const isOwned = ownedIdSet.has(item.id);
     const resale = getLuxuryHoldingValue(item, gameState.luxuryHoldings?.[item.id]);
     const affordable = cash >= item.price;
-    const tv = luxuryTierVisual(item.tier);
+    const kicker = `${lotKicker(item)}${isOwned ? ' · Owned' : ''}`;
 
+    // ONE primary per viewport: Buy when it is affordable. A sale is a
+    // secondary (its confirm dialog carries the caution), and a shortfall stays
+    // pressable so it still explains itself with the calm toast.
     const cta = isOwned ? (
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Button
+        label={`Sell ${formatMoney(resale)}`}
+        emphasis="secondary"
+        size="lg"
+        fullWidth
         onPress={() => requestFromSheet('sell', item)}
-        style={[styles.sheetCta, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
-        accessibilityRole="button"
         accessibilityLabel={`Sell ${item.name} for ${formatMoney(resale)}`}
-      >
-        <Tag size={scale(16)} color={accent.brandText} />
-        <Text style={[styles.sheetCtaText, { color: accent.brandText }]}>Sell {formatMoney(resale)}</Text>
-      </TouchableOpacity>
+        testID="luxury-sheet-sell"
+      />
     ) : (
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Button
+        label={affordable ? `Buy ${formatMoney(item.price)}` : `Need ${formatMoney(item.price - cash)} more`}
+        emphasis={affordable ? 'primary' : 'secondary'}
+        size="lg"
+        fullWidth
         onPress={() => requestFromSheet('buy', item)}
-        style={[styles.sheetCta, affordable ? { backgroundColor: actionColors.primary, borderColor: actionColors.primary } : { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-        accessibilityRole="button"
         accessibilityLabel={
           affordable ? `Buy ${item.name} for ${formatMoney(item.price)}` : `Not enough cash for ${item.name}`
         }
-      >
-        <ShoppingBag size={scale(16)} color={affordable ? uiPalette.white : theme.textMuted} />
-        <Text style={[styles.sheetCtaText, { color: affordable ? uiPalette.white : theme.textMuted }]}>
-          {affordable ? `Buy ${formatMoney(item.price)}` : `Need ${formatMoney(item.price - cash)} more`}
-        </Text>
-      </TouchableOpacity>
+        testID="luxury-sheet-buy"
+      />
     );
 
     return (
@@ -608,24 +699,23 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         footer={cta}
       >
         <View style={styles.sheetBody}>
-              <View style={[styles.sheetHeroBox, { height: scale(190), borderColor: theme.border }]}>
-                <ArtworkBanner item={item} />
-                <TierChip tv={tv} theme={theme} />
-                {isOwned ? (
-                  <View style={[styles.statePill, { backgroundColor: withAlpha(EMERALD, 0.92) }]}>
-                    <BadgeCheck size={scale(12)} color={uiPalette.white} />
-                    <Text style={styles.statePillText}>Owned</Text>
-                  </View>
-                ) : (
-                  <View style={styles.detailPricePill}>
-                    <Text style={styles.detailPriceText}>{formatMoney(item.price)}</Text>
-                  </View>
-                )}
+              <View style={[styles.sheetHeroBox, { borderColor: theme.border }]}>
+                <LotArt item={item} />
+              </View>
+
+              <View style={styles.sheetHead}>
+                <Text style={[styles.kicker, { color: theme.textMuted }]} numberOfLines={1}>
+                  {kicker}
+                </Text>
+                <Text style={[styles.sheetPrice, { color: theme.text }]} numberOfLines={1}>
+                  {formatMoney(item.price)}
+                </Text>
+                <Text style={[styles.mutedLine, { color: theme.textMuted }]}>
+                  {lotUpkeepLine(item)} · +{luxuryItemHappiness(item.happiness, luxuryJoyMult)} happiness
+                </Text>
               </View>
 
               <Text style={[styles.sheetDesc, { color: theme.textSecondary }]}>{item.description}</Text>
-
-              <ItemStatChips item={item} />
 
               {/* Total cost of ownership. */}
               <View style={[styles.ownershipCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
@@ -709,7 +799,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                 const expectedLoss = getExpectedWeeklyLoss(item, holding);
                 const restoreCost = getRestoreCost(item, holding);
                 const conditionColor =
-                  condition < CONDITION_POOR ? AMBER : condition < 90 ? theme.text : EMERALD;
+                  condition < CONDITION_POOR ? AMBER : theme.text;
                 return (
                   <View style={[styles.ownershipCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
                     <View style={styles.ownershipRow}>
@@ -840,67 +930,31 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         {tab === 'browse' ? (
           <>
             {renderLuxuryLife()}
-            <SectionTitle title="Buy" />
+            <SectionTitle title="Lots" />
             {browseList.length > 0 ? (
               browseList.map((item) => (
-                <LuxuryCard
-                  key={item.id}
-                  item={item}
-                  isOwned={false}
-                  darkMode={darkMode}
-                  theme={theme}
-                  cash={cash}
-                  holding={gameState.luxuryHoldings?.[item.id]}
-                  onOpen={setSheetItem}
-                  onBuy={requestBuy}
-                  onSell={setPendingSell}
-                  joyMult={luxuryJoyMult}
-                />
+                <LuxuryCard key={item.id} item={item} darkMode={darkMode} theme={theme} onOpen={setSheetItem} />
               ))
             ) : (
-              <EmptyState
-                icon={<Crown size={scale(26)} color={theme.textSecondary} />}
-                observation="You own every item in the catalog."
-                nudge="Your Collection tab is where you manage or resell them."
-                ctaLabel="Open collection"
-                onCtaPress={() => setTab('collection')}
+              <EmptyStage
+                testID="luxury-browse-empty"
+                hue={HUE}
+                line="You own every lot in the catalogue."
+                action={{ label: 'Open collection', onPress: () => setTab('collection') }}
               />
             )}
           </>
-        ) : owned.length > 0 ? (
-          <>
-            {renderCollectionSummary()}
-            <SectionTitle title="Your trophies" />
-            {owned.map((item) => (
-              <LuxuryCard
-                key={item.id}
-                item={item}
-                isOwned
-                darkMode={darkMode}
-                theme={theme}
-                cash={cash}
-                holding={gameState.luxuryHoldings?.[item.id]}
-                onOpen={setSheetItem}
-                onBuy={requestBuy}
-                onSell={setPendingSell}
-                joyMult={luxuryJoyMult}
-              />
-            ))}
-          </>
         ) : (
-          <EmptyState
-            icon={<Gem size={scale(26)} color={theme.textSecondary} />}
-            observation="No trophies yet."
-            nudge="A collectible pays happiness and prestige every week you own it."
-            ctaLabel="Browse catalog"
-            onCtaPress={() => setTab('browse')}
-          />
+          <>
+            {renderCabinet()}
+            {owned.length > 0 ? renderCollectionSummary() : null}
+          </>
         )}
       </ScrollView>
 
       {renderSheet()}
 
-      {/* Purchase confirm - blue identity, celebratory. */}
+      {/* Purchase confirm. */}
       <ConfirmDialog
         visible={!!pendingBuy}
         type="default"
@@ -933,6 +987,27 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         onConfirm={confirmSell}
         onCancel={() => setPendingSell(null)}
       />
+
+      {/* A big buy (>= MONEY_OUT_LARGE_SHARE of cash): the object takes its
+          place in the cabinet, the cash counts down from the real before/after. */}
+      {acquired ? (
+        <AcquireSheet
+          visible={acquiredOpen}
+          onDone={() => setAcquiredOpen(false)}
+          asset={lotSource(acquired.item)}
+          assetLabel={acquired.item.name}
+          hue={HUE}
+          kicker={lotKicker(acquired.item).toUpperCase()}
+          title="Added to your collection"
+          accentLine={acquired.item.name}
+          cash={{ before: acquired.before, after: acquired.after }}
+          stats={[
+            { label: 'Upkeep', value: `${formatMoney(acquired.item.weeklyUpkeep)}/wk` },
+            { label: 'Prestige', value: `+${acquired.item.prestige}` },
+          ]}
+          testID="luxury-acquire"
+        />
+      ) : null}
     </View>
   );
 }
@@ -957,13 +1032,17 @@ const styles = StyleSheet.create({
   setDesc: { fontSize: responsiveFontSize.sm, marginTop: scale(2) },
   setCount: { fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
 
-  // Mini-stat strip (collection summary).
+  // Lot card (catalogue).
+  card: { borderWidth: 1, borderRadius: responsiveBorderRadius.xl, overflow: 'hidden' },
+  lotArt: { width: '100%', aspectRatio: 2, backgroundColor: uiPalette.artCanvas, overflow: 'hidden' },
+  fill: { width: '100%', height: '100%' },
+  cardBody: { padding: responsiveSpacing.md, gap: scale(4) },
+  kicker: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.6 },
+  cardName: { fontSize: responsiveFontSize.md, fontWeight: '600', lineHeight: responsiveFontSize.md * 1.3 },
+  lotPrice: { fontSize: responsiveFontSize.xl, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: scale(2) },
+  mutedLine: { fontSize: responsiveFontSize.sm, fontVariant: ['tabular-nums'] },
 
-  // Catalog / collection card.
-  card: { borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
-  cardInner: { borderRadius: responsiveBorderRadius.xl, overflow: 'hidden' },
-  bannerBox: { width: '100%' },
-  bannerFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  // Legacy tier chip (TierChip, test-only).
   tierChip: {
     position: 'absolute',
     top: scale(10),
@@ -975,80 +1054,34 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tierChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8 },
-  pricePill: {
-    position: 'absolute',
-    left: scale(10),
-    bottom: scale(10),
-    paddingHorizontal: scale(10),
-    paddingVertical: 5,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(0, 0, 0, 0.62)',
-  },
-  pricePillText: { color: uiPalette.white, fontSize: responsiveFontSize.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  statePill: {
-    position: 'absolute',
-    left: scale(10),
-    bottom: scale(10),
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: scale(9),
-    paddingVertical: 4,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  statePillText: { color: uiPalette.white, fontSize: responsiveFontSize.xs, fontWeight: '600' },
-  cardBody: { padding: responsiveSpacing.md, gap: responsiveSpacing.sm },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: responsiveSpacing.xs },
-  cardName: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: '600', lineHeight: responsiveFontSize.md * 1.3 },
-  cardResale: { fontSize: responsiveFontSize.xs, fontWeight: '600', marginTop: -2, fontVariant: ['tabular-nums'] },
 
-  // Stat chips.
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
+  // The cabinet: two columns of plinth bays.
+  vitrine: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: responsiveSpacing.md },
+  bay: { width: '48%', alignItems: 'center', minHeight: touchTargets.minimum },
+  bayStage: { width: '100%', height: BAY_STAGE_H, alignItems: 'center', justifyContent: 'flex-end' },
+  bayPool: { position: 'absolute', top: BAY_STAGE_H / 2 - BAY_POOL / 2, alignSelf: 'center' },
+  bayPlinth: { position: 'absolute', bottom: -BAY_PLINTH_DROP, width: BAY_PLINTH_W, height: BAY_PLINTH_W },
+  bayObject: {
+    // Explicit size: '78%' + aspectRatio let react-native-web size the box from
+    // the image's natural height (384 pt), so each object floated a row up.
+    width: BAY_OBJECT_W,
+    height: BAY_OBJECT_W / 2,
+    // Stand on the disc's top surface, and paint above the (absolute) plinth
+    // on web too, where positioned boxes otherwise paint over in-flow ones.
 
-  // Card footer buttons.
-  cardFooter: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.sm,
-    paddingHorizontal: responsiveSpacing.md,
-    paddingBottom: responsiveSpacing.md,
+    borderRadius: responsiveBorderRadius.md,
   },
-  buyBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  buyBtnText: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  sellBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  sellBtnText: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-
-  // Empty states.
+  // Its base rests at the back of the disc's top, so a dimmed (see-through)
+  // unowned piece does not show the plinth through itself.
+  bayObjectSlot: { position: 'absolute', left: 0, right: 0, bottom: BAY_PLINTH_H * 0.8, alignItems: 'center' },
+  baySilhouette: { opacity: UNOWNED_OPACITY },
+  bayName: { marginTop: responsiveSpacing.xs, fontSize: responsiveFontSize.sm, fontWeight: '600', textAlign: 'center' },
 
   // Detail sheet.
   sheetHeroBox: { width: '100%', borderRadius: responsiveBorderRadius.xl, borderWidth: 1, overflow: 'hidden' },
-  sheetDesc: { fontSize: responsiveFontSize.sm, lineHeight: responsiveFontSize.sm * 1.5, marginTop: -responsiveSpacing.xs },
-  detailPricePill: {
-    position: 'absolute',
-    left: scale(12),
-    bottom: scale(12),
-    paddingHorizontal: scale(12),
-    paddingVertical: 6,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(0, 0, 0, 0.62)',
-  },
-  detailPriceText: { color: uiPalette.white, fontSize: responsiveFontSize.xl, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  sheetHead: { gap: scale(4) },
+  sheetPrice: { fontSize: responsiveFontSize['3xl'], fontWeight: '600', fontVariant: ['tabular-nums'] },
+  sheetDesc: { fontSize: responsiveFontSize.sm, lineHeight: responsiveFontSize.sm * 1.5 },
   ownershipCard: { borderWidth: 1, borderRadius: responsiveBorderRadius.lg, padding: responsiveSpacing.md, gap: responsiveSpacing.sm },
   verbRow: {
     flexDirection: 'row',
@@ -1066,18 +1099,6 @@ const styles = StyleSheet.create({
   ownershipTotalRow: { borderTopWidth: 1, paddingTop: responsiveSpacing.sm },
   ownershipLabel: { fontSize: responsiveFontSize.sm, fontWeight: '500' },
   ownershipValue: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  sheetCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  sheetCtaText: { fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
-
-  // Toast.
 });
 
 export default function LuxuryApp(props: LuxuryAppProps) {

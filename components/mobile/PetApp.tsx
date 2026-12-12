@@ -1,38 +1,39 @@
 import { STAT_IDENTITY, weeklyStatDeltaPresentation } from '@/lib/config/statIdentity';
-import CatalogArt from '@/components/ui/CatalogArt';
 import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
 /**
- * PetApp - Tamagotchi / Fitness DNA pass (Remake 12).
+ * PetApp - Tamagotchi (immersive Stage 7 wave B, audit/S3.md §A9).
  *
- * Skeleton (deliberately NOT "eyebrow hero + uniform rows"):
- *   - Pets tab   → a portrait STAGE: the active companion's portrait on a soft
- *                  radial mat flanked by TWO ProgressRings (Health / Happiness),
- *                  bond-level stars, a chunky care pad (Feed/Play/Sleep/Vet),
- *                  and a Stories-style avatar RAIL for every other companion.
- *                  Tapping "View full profile" drills into a rich per-pet PAGE
- *                  that surfaces breed traits, life-stage math, bond
- *                  contribution, a care log, and the toy chest.
- *   - Shop tab   → a GRID of item tiles (food / toys / breeds) with price
- *                  buttons.
- *   - Vet tab    → a clinic patient-chart (Health ring + status chips) over
- *                  service cards with benefit chips.
- *   - Compete tab→ an arena: a wins medallion over competition cards, each with
- *                  its own win-probability dial.
+ *   - Pets tab   → the companion standing on the round slate plinth
+ *                  (`PetStage`, a `HeroStage size="hero"` on the oak pool, idle
+ *                  drift on), its name and age as the caption ABOVE the art,
+ *                  three Tamagotchi meters (fullness, happiness, health:
+ *                  neutral, amber/red only when low) and Feed / Play / Vet as
+ *                  three equal secondary buttons. Two or more companions: a
+ *                  horizontal pager of stages with dots. No companion: the
+ *                  empty plinth (`EmptyStage`) with one primary "Adopt".
+ *                  "View full profile" drills into the per-pet PAGE (traits,
+ *                  life stage, bond, care log, toy chest, the full care pad).
+ *   - Shop tab   → food and toys as flat rows (glyph, name, muted effect,
+ *                  price, one Buy); breeds as cards with the pet on a mini
+ *                  plinth. A big adoption opens `AcquireSheet` (S3 §1.3).
+ *   - Vet tab    → a clinic: patient health stage over service cards.
+ *   - Compete tab→ an arena: wins stage over competition cards.
  *
- * All logic still delegates to the pure libs in `lib/pets/`. No new mechanics -
- * every drill-down is presentation of state that already exists.
+ * All logic still delegates to the pure libs in `lib/pets/` and the actions in
+ * PetActions. Presentation only.
  *
- * Visual system: "Slate Glass". Identity accent = gold #EAB308 (identity chrome
- * only). Pet health/happiness/hunger/energy keep their semantic colors as data.
+ * Identity: the oak hue (`appStageHue('pet')`) lives only in the stage pools
+ * and the active segment icon. Actions use the one global accent.
  */
 
+import { useTimerManager } from '@/hooks/useTimerManager';
+import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import {
   Smile,
   HeartPulse,
   Zap,
-  Moon,
   Bone,
   Stethoscope,
   Trophy,
@@ -78,7 +79,7 @@ import {
 } from '@/contexts/game/actions/PetActions';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
 
-import { vitalState, CRITICAL_VITAL } from '@/lib/config/hierarchy';
+import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import {
   responsiveFontSize as fs,
   responsiveSpacing as sp,
@@ -99,6 +100,14 @@ import Chip from '@/components/ui/Chip';
 import KeyValueRow from '@/components/ui/KeyValueRow';
 import EmptyState from '@/components/ui/EmptyState';
 import AppStage from '@/components/stage/AppStage';
+import EmptyStage from '@/components/stage/EmptyStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import Button from '@/components/ui/Button';
+import PetStage, { PetPortrait, petArtSource } from '@/components/pets/PetStage';
+import PetMeter from '@/components/pets/PetMeter';
+import PetPager from '@/components/pets/PetPager';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { studioNightArt } from '@/components/stage/studioNightArt';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { useToast } from '@/contexts/ToastContext';
@@ -134,6 +143,21 @@ const HAPPY_C = STAT_IDENTITY.happiness.color;
 const HUNGER_C = accent.warning;
 const ENERGY_C = STAT_IDENTITY.energy.color;
 
+/** S3 §1.3: an adoption worth this share of cash (before the buy) or more gets the AcquireSheet. */
+export function adoptGetsSheet(price: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(price, cashBefore);
+}
+
+/** The adoption the AcquireSheet presents: real cash before / after the buy. */
+interface Adopted {
+  name: string;
+  breedId: string;
+  breedName: string;
+  lifespan: number;
+  before: number;
+  after: number;
+}
+
 type TabType = 'pets' | 'shop' | 'vet' | 'compete';
 
 const TABS: { key: TabType; label: string; icon: React.ComponentType<{ size?: number; color?: string }> }[] = [
@@ -166,6 +190,14 @@ export default function PetApp({ onBack }: PetAppProps) {
   const [detailPetId, setDetailPetId] = useState<string | null>(null); // Pets-tab drill-down
   const [buyModal, setBuyModal] = useState<string | null>(null); // breed id
   const [petName, setPetName] = useState('');
+  // The adoption moment (S3 §1.3). `adopted` stays in state after Done so the
+  // sheet can play its exit; `adoptedOpen` drives visibility.
+  const [adopted, setAdopted] = useState<Adopted | null>(null);
+  const [adoptedOpen, setAdoptedOpen] = useState(false);
+  // The purchase moment opens after the buy modal has closed (MODAL_HANDOFF_MS).
+  const { setTimeout: scheduleHandoff } = useTimerManager(); // stable (useCallback inside)
+  // The quieter success for a small adoption: one line under the stage.
+  const [welcomeLine, setWelcomeLine] = useState<string | null>(null);
 
   const pets = useMemo(() => (gameState.pets ?? []).filter((p) => !p.isDead), [gameState.pets]);
   const deadPets = useMemo(() => (gameState.pets ?? []).filter((p) => p.isDead), [gameState.pets]);
@@ -190,11 +222,16 @@ export default function PetApp({ onBack }: PetAppProps) {
   // the roster instead of re-opening a stale profile.
   const goTab = useCallback((id: TabType) => {
     setDetailPetId(null);
+    setWelcomeLine(null);
     setActiveTab(id);
   }, []);
 
   const handleBuy = useCallback(
     (breedId: string, name: string) => {
+      // Presentation only: read before the buy, to pick the moment shown
+      // after it. `buyPet` charges exactly `breed.price` on success.
+      const cashBefore = gameState.stats?.money ?? 0;
+      const breed = findBreed(breedId);
       const r = buyPet(gameState, setGameState, breedId, name, { updateMoney });
       if (r.success) {
         saveGame();
@@ -203,10 +240,28 @@ export default function PetApp({ onBack }: PetAppProps) {
         setPetName('');
         setDetailPetId(null);
         setActiveTab('pets');
+        if (breed && adoptGetsSheet(breed.price, cashBefore)) {
+          setWelcomeLine(null);
+          setAdopted({
+            name: name || breed.name,
+            breedId: breed.id,
+            breedName: breed.name,
+            lifespan: breed.lifespan,
+            before: cashBefore,
+            after: cashBefore - breed.price,
+          });
+          scheduleHandoff(() => setAdoptedOpen(true), MODAL_HANDOFF_MS);
+        } else {
+          // A small charge still gets the money-out cue (S3 §1.3).
+          if (breed && breed.price > 0) cue('moneyOut', { amount: breed.price, cash: cashBefore, initiated: 'player', key: `buy:pet:${breedId}` });
+          setWelcomeLine(r.message);
+        }
+        return;
       }
+      // Failures unchanged: the action's own reason, as a toast.
       flash(r.message);
     },
-    [gameState, setGameState, saveGame, flash]
+    [gameState, setGameState, saveGame, flash, scheduleHandoff]
   );
 
   const handleFeed = useCallback(
@@ -311,15 +366,45 @@ export default function PetApp({ onBack }: PetAppProps) {
     return `Week ${w} · ${delta}w ago`;
   };
 
-  // The chunky care pad - reused by the stage and the profile page.
-  const renderCarePad = (p: Pet) => (
-    <View style={styles.carePad}>
-      <CareBtn label="Feed" Icon={Bone} color={HUNGER_C} theme={theme} onPress={() => handleFeedFromInventory(p.id)} />
-      <CareBtn label="Play" Icon={Smile} color={HAPPY_C} theme={theme} onPress={() => handlePlay(p.id)} />
-      <CareBtn label="Sleep" Icon={Moon} color={ENERGY_C} theme={theme} onPress={() => handleSleep(p.id)} />
-      <CareBtn label="Vet" Icon={Stethoscope} color={HEALTH_C} theme={theme} onPress={() => goTab('vet')} />
+  // The care buttons: equal secondary buttons, the existing handlers. The
+  // stage shows Feed / Play / Vet (S3 §A9's three); the profile page adds
+  // Sleep, the fourth action the pet has.
+  const renderCarePad = (p: Pet, withSleep = false) => (
+    <View style={styles.carePad} testID={withSleep ? 'pet-care-pad-full' : 'pet-care-pad'}>
+      <Button label="Feed" emphasis="secondary" style={styles.careBtn} fullWidth onPress={() => handleFeedFromInventory(p.id)} accessibilityLabel={`Feed ${p.name}`} />
+      <Button label="Play" emphasis="secondary" style={styles.careBtn} fullWidth onPress={() => handlePlay(p.id)} accessibilityLabel={`Play with ${p.name}`} />
+      {withSleep ? (
+        <Button label="Sleep" emphasis="secondary" style={styles.careBtn} fullWidth onPress={() => handleSleep(p.id)} accessibilityLabel={`Let ${p.name} sleep`} />
+      ) : null}
+      <Button label="Vet" emphasis="secondary" style={styles.careBtn} fullWidth onPress={() => goTab('vet')} accessibilityLabel={`Take ${p.name} to the vet`} />
     </View>
   );
+
+  // The three Tamagotchi meters. "Fullness", not "Hunger": the stat rises
+  // when the pet is fed and the pet is in danger when it is LOW, so the
+  // honest word for a high bar is full, not hungry.
+  const renderMeters = (p: Pet, withEnergy = false) => (
+    <View style={styles.meters} testID="pet-meters">
+      <PetMeter label="Fullness" value={p.hunger ?? 0} testID="pet-meter-fullness" />
+      <PetMeter label="Happiness" value={p.happiness ?? 0} testID="pet-meter-happiness" />
+      <PetMeter label="Health" value={p.health ?? 0} testID="pet-meter-health" />
+      {withEnergy ? <PetMeter label="Energy" value={p.energy ?? 0} testID="pet-meter-energy" /> : null}
+    </View>
+  );
+
+  // The caption above the stage's art: name, then breed / stage / age, muted.
+  const renderCaption = (p: Pet, detail = false) => {
+    const breed = findBreed(p.type);
+    const stage = lifeStage(p, breed);
+    return (
+      <View testID="pet-stage-caption">
+        <Text style={[styles.stageName, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">{p.name}</Text>
+        <Text style={[styles.stageSub, { color: theme.textSecondary }]} numberOfLines={1}>
+          {breed?.name ?? 'Unknown'} · {stage} · {ageInYears(p)}y{detail ? ` (${p.age ?? 0}w)` : ' old'}
+        </Text>
+      </View>
+    );
+  };
 
   // Status chips shared by the stage and the profile identity block.
   const renderStatusChips = (p: Pet, stage: string, past: boolean) => {
@@ -340,57 +425,30 @@ export default function PetApp({ onBack }: PetAppProps) {
     );
   };
 
-  // The Pets tab's stage (Stage 7 wave A): an AppStage whose pool is the oak
-  // hue, holding the pet and its two vital rings (drawn in code, as the Bank
-  // deck is) until wave B's plinth. Replaces the Recipe B gold card.
-  const renderPetStage = (p: Pet) => {
-    const breed = findBreed(p.type);
-    const stage = lifeStage(p, breed);
-    const health = p.health ?? 0;
-    const happiness = p.happiness ?? 0;
-    return (
-      <View key={p.id}>
-        {/* Six elements, not fifteen. The bond stars, the four status chips and
-            the two mini-meters moved to the profile page, which already repeats
-            every vital in full - they are what you read when you go looking,
-            not what you decide the next tap on. */}
-        <View style={styles.heroInner}>
-          <AppStage testID="pet-stage" hue={HUE} accessibilityLabel={`${p.name} on the stage`}>
-            <StageCore health={health} happiness={happiness} breedId={p.type} theme={theme} darkMode={darkMode} />
-          </AppStage>
-
-          <Text style={[styles.stageName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
-          <Text style={[styles.stageSub, { color: theme.textSecondary }]}>
-            {breed?.name ?? 'Unknown'} · {stage} · {ageInYears(p)}y old
-          </Text>
-
-          {renderCarePad(p)}
-
-          <TouchableOpacity
-            style={[styles.profileBtn, { borderColor: SECONDARY_RIM }]}
-            onPress={() => setDetailPetId(p.id)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={`View ${p.name}'s full profile`}
-          >
-            <Text style={[styles.profileBtnText, { color: theme.text }]}>View full profile</Text>
-            <ChevronRight size={scale(16)} color={accent.brandText} />
-          </TouchableOpacity>
-        </View>
-      </View>
+  // The Pets tab's stage (Stage 7 wave B): the companion on its plinth, or,
+  // with two or more, a pager of stages with dots.
+  const renderPetStage = (p: Pet) =>
+    pets.length >= 2 ? (
+      <PetPager
+        pets={pets}
+        selectedId={p.id}
+        onSelect={(id) => {
+          setWelcomeLine(null);
+          setSelectedPetId(id);
+        }}
+        hue={HUE}
+        renderCaption={(x) => renderCaption(x)}
+      />
+    ) : (
+      <PetStage
+        breedId={p.type}
+        size="hero"
+        hue={HUE}
+        header={renderCaption(p)}
+        accessibilityLabel={`${p.name} on the stage`}
+        testID="pet-stage"
+      />
     );
-  };
-
-  // "No pets yet" - the shared empty-state primitive.
-  const renderAdoptHero = () => (
-    <EmptyState
-      icon={<PawPrint size={scale(26)} color={theme.textSecondary} />}
-      observation="You don't have a companion yet"
-      nudge="Adopt one in the Shop - a healthy pet lifts your happiness and health every week."
-      ctaLabel="Browse the shop"
-      onCtaPress={() => goTab('shop')}
-    />
-  );
 
   const renderPets = () => {
     return (
@@ -398,15 +456,26 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {pets.length === 0 ? (
-          renderAdoptHero()
+        {pets.length === 0 || !selectedPet ? (
+          // The empty plinth (S3 §1.4): one line, one primary.
+          <EmptyStage
+            line="Your companion will live here"
+            action={{ label: 'Adopt', onPress: () => goTab('shop') }}
+            hue={HUE}
+            testID="pet-empty-stage"
+          />
         ) : (
           <View style={styles.section}>
             {renderPetStage(selectedPet)}
-            {/* Directly under the stage, not inside the bonus card three
-                bands down: a dying pet is the reason to be on this tab, and
-                the care pad it points at is right above. Named, because the
-                stage may be showing a different companion the player picked. */}
+            {welcomeLine ? (
+              <Text style={[styles.welcome, { color: theme.textSecondary }]} testID="pet-welcome-line">
+                {welcomeLine}
+              </Text>
+            ) : null}
+            {renderMeters(selectedPet)}
+            {/* Directly under the meters: a dying pet is the reason to be on
+                this tab, and the care buttons it points at are right below.
+                Named, because the stage may be showing a different companion. */}
             {bonding.hasCriticalPet ? (
               <View style={[styles.warningBanner, { backgroundColor: withAlpha(accent.danger, 0.12), borderColor: withAlpha(accent.danger, 0.3) }]}>
                 <Skull size={scale(14)} color={accent.danger} />
@@ -415,50 +484,24 @@ export default function PetApp({ onBack }: PetAppProps) {
                 </Text>
               </View>
             ) : null}
+            {renderCarePad(selectedPet)}
+            <Button
+              label="View full profile"
+              emphasis="plain"
+              onPress={() => setDetailPetId(selectedPet.id)}
+              accessibilityLabel={`View ${selectedPet.name}'s full profile`}
+              iconRight={<ChevronRight size={scale(16)} color={accent.brandText} />}
+              style={styles.profileBtn}
+            />
           </View>
         )}
-
-        {pets.length > 0 ? (
-          <View style={styles.section}>
-            <SectionTitle title="Your companions" right={<Chip label={`${pets.length}/${MAX_PETS_OWNED}`} />} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.railScroll}
-            >
-              {pets.map((p) => (
-                <RailAvatar
-                  key={p.id}
-                  pet={p}
-                  breed={findBreed(p.type)}
-                  active={selectedPet?.id === p.id}
-                  theme={theme}
-                  darkMode={darkMode}
-                  onPress={() => setSelectedPetId(p.id)}
-                />
-              ))}
-              <TouchableOpacity
-                style={styles.railItem}
-                onPress={() => goTab('shop')}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Adopt a pet"
-              >
-                <View style={getGlassIconContainer(darkMode, 56)}>
-                  <PawPrint size={scale(22)} color={theme.textSecondary} />
-                </View>
-                <Text style={[styles.railName, { color: theme.textSecondary }]} numberOfLines={1}>Adopt</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-        ) : null}
 
         {/* Only with a companion. With none, the card was all zeros ("0 / 0 / 0",
             "0 companions", "No sick pets", "0 vaccinated") under an empty state
             that already says so (VIS2-25). */}
         {pets.length > 0 ? (
         <View testID="pet-bond-card" style={[getGlassCard(darkMode, 6), styles.bondCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SectionTitle title="Companion bonus" />
+          <SectionTitle title="Companion bonus" right={<Text style={[styles.cardMeta, { color: theme.textMuted }]}>{`${pets.length}/${MAX_PETS_OWNED} companions`}</Text>} />
           <StatStrip
             items={[
               { label: 'Happiness / wk', ...weeklyStatDeltaPresentation(bonding.playerHappinessDelta) },
@@ -467,9 +510,12 @@ export default function PetApp({ onBack }: PetAppProps) {
             ]}
           />
           <View style={styles.chipWrap}>
-            <Chip label={`${pets.length} companions`} icon={<PawPrint size={scale(11)} color={theme.textSecondary} />} />
-            <Chip label={sickPetCount ? `${sickPetCount} sick` : 'No sick pets'} tone={sickPetCount ? 'danger' : 'neutral'} icon={<Skull size={scale(11)} color={sickPetCount ? accent.danger : theme.textSecondary} />} />
-            <Chip label={`${vaccinatedPetCount} vaccinated`} tone={vaccinatedPetCount ? 'success' : 'neutral'} icon={<Shield size={scale(11)} color={vaccinatedPetCount ? accent.success : theme.textSecondary} />} />
+            {sickPetCount ? (
+              <Chip label={`${sickPetCount} sick`} tone="danger" icon={<Skull size={scale(11)} color={accent.danger} />} />
+            ) : (
+              <Chip label="No sick pets" />
+            )}
+            <Chip label={`${vaccinatedPetCount} vaccinated`} icon={<Shield size={scale(11)} color={theme.textSecondary} />} />
           </View>
         </View>
         ) : null}
@@ -482,9 +528,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                 key={p.id}
                 style={[getGlassCard(darkMode, 6), styles.memoryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
               >
-                <View style={getGlassIconContainer(darkMode, 40)}>
-                  <CatalogArt family="pets" id={p.type} style={styles.memoryPortrait} />
-                </View>
+                <PetPortrait breedId={p.type} size={scale(40)} />
                 <View style={styles.headerText}>
                   <Text style={[styles.cardName, { color: theme.text }]}>{p.name}</Text>
                   <Text style={[styles.cardSub, { color: theme.textSecondary }]}>
@@ -520,16 +564,17 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Identity: the same stage as the Pets tab (Stage 7 wave A). */}
+        {/* Identity: the same plinth stage as the Pets tab (Stage 7 wave B). */}
         <View>
           <View style={styles.heroInner}>
-            <AppStage testID="pet-stage" hue={HUE} accessibilityLabel={`${p.name} on the stage`}>
-              <StageCore health={p.health ?? 0} happiness={p.happiness ?? 0} breedId={p.type} theme={theme} darkMode={darkMode} />
-            </AppStage>
-            <Text style={[styles.stageName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
-            <Text style={[styles.stageSub, { color: theme.textSecondary }]}>
-              {breed?.name ?? 'Unknown'} · {stage} · {ageInYears(p)}y ({ageW}w)
-            </Text>
+            <PetStage
+              breedId={p.type}
+              size="hero"
+              hue={HUE}
+              header={renderCaption(p, true)}
+              accessibilityLabel={`${p.name} on the stage`}
+              testID="pet-stage"
+            />
             {/* Bond level (0-5 stars) derived from happiness + health -
                 presentation of existing state, not a new stat. It lives here
                 rather than on the stage: it is a thing you look up. */}
@@ -553,17 +598,10 @@ export default function PetApp({ onBack }: PetAppProps) {
           </View>
         </View>
 
-        {/* Vitals (all four, full width) */}
+        {/* Vitals: the same neutral meters as the stage, plus energy. */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Vitals" />
-          <StatBar label="Hunger" value={p.hunger ?? 0} color={HUNGER_C} theme={theme} />
-          <StatBar label="Happiness" value={p.happiness ?? 0} color={HAPPY_C} theme={theme} />
-          <StatBar label="Health" value={p.health ?? 0} color={HEALTH_C} theme={theme} />
-          <StatBar label="Energy" value={p.energy ?? 0} color={ENERGY_C} theme={theme} />
-          <View style={styles.vitalsRow}>
-            <MiniMeter label="Hunger" value={p.hunger ?? 0} color={HUNGER_C} Icon={Bone} theme={theme} />
-            <MiniMeter label="Energy" value={p.energy ?? 0} color={ENERGY_C} Icon={Zap} theme={theme} />
-          </View>
+          {renderMeters(p, true)}
         </View>
 
         {/* Life stage */}
@@ -641,7 +679,7 @@ export default function PetApp({ onBack }: PetAppProps) {
           )}
         </View>
 
-        {renderCarePad(p)}
+        {renderCarePad(p, true)}
       </ScrollView>
     );
   };
@@ -672,47 +710,43 @@ export default function PetApp({ onBack }: PetAppProps) {
         </Text>
       </View>
 
+      {/* Food: a flat list (S3 §A9). Glyph, name, the effect muted, the
+          price, one Buy. Feed stays as a plain link once it is in the pantry
+          (it feeds THIS food; the stage's Feed picks the cheapest owned). */}
       <View style={styles.section}>
-        <SectionTitle title="Feed your pets" />
-        <View style={styles.grid}>
-          {PET_FOODS.map((f) => {
+        <SectionTitle title="Food" />
+        <View style={[getGlassCard(darkMode, 6), styles.list, { backgroundColor: theme.surface, borderColor: theme.border }]} testID="pet-food-list">
+          {PET_FOODS.map((f, i) => {
             const owned = gameState.petFood?.[f.id] ?? 0;
             return (
               <View
                 key={f.id}
-                style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
+                testID={`pet-food-row-${f.id}`}
+                style={[styles.row, i > 0 && [styles.rowDivider, { borderTopColor: theme.border }]]}
               >
-                <View style={styles.tileTop}>
-                  <View style={getGlassIconContainer(darkMode, 44)}>
-                    <Text style={styles.shopEmoji}>{f.emoji}</Text>
-                  </View>
-                  <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(f.price)}</Text>
+                <Text style={styles.rowGlyph} accessibilityElementsHidden importantForAccessibility="no">{f.emoji}</Text>
+                <View style={styles.headerText}>
+                  <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{f.name}</Text>
+                  <Text style={[styles.cardSub, { color: theme.textMuted }]} numberOfLines={1}>
+                    +{f.nutrition} fullness{f.healthBonus ? ` · +${f.healthBonus} health` : ''}{owned ? ` · ${owned} in pantry` : ''}
+                  </Text>
                 </View>
-                <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{f.name}</Text>
-                <Text style={[styles.cardSub, { color: theme.textSecondary }]} numberOfLines={2}>
-                  +{f.nutrition} hunger{f.healthBonus ? ` · +${f.healthBonus} health` : ''}
-                </Text>
-                <Text style={[styles.cardMeta, { color: theme.textMuted }]}>In pantry: {owned}</Text>
-                <View style={styles.tileBtns}>
-                  <TouchableOpacity
-                    style={[styles.tileBtn, styles.secondaryBtn]}
-                    onPress={() => handleBuyFood(f.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Buy ${f.name}`}
-                  >
-                    <Text style={[styles.chipText, { color: theme.text }]}>Buy</Text>
-                  </TouchableOpacity>
+                <Text style={[styles.rowPrice, { color: theme.text }]}>{formatMoney(f.price)}</Text>
+                <View style={styles.rowActions}>
                   {selectedPet && owned > 0 ? (
-                    <TouchableOpacity
-                      style={[styles.tileBtn, styles.secondaryBtn]}
+                    <Button
+                      label="Feed"
+                      emphasis="plain"
                       onPress={() => handleFeed(selectedPet.id, f.id)}
-                      accessibilityRole="button"
                       accessibilityLabel={`Feed ${f.name} to ${selectedPet.name}`}
-                    >
-                      <Bone size={scale(13)} color={HUNGER_C} />
-                      <Text style={[styles.chipText, { color: theme.text }]}>Feed</Text>
-                    </TouchableOpacity>
+                    />
                   ) : null}
+                  <Button
+                    label="Buy"
+                    emphasis="plain"
+                    onPress={() => handleBuyFood(f.id)}
+                    accessibilityLabel={`Buy ${f.name}`}
+                  />
                 </View>
               </View>
             );
@@ -723,35 +757,28 @@ export default function PetApp({ onBack }: PetAppProps) {
       {selectedPet ? (
         <View style={styles.section}>
           <SectionTitle title={`Toys for ${selectedPet.name}`} />
-          <View style={styles.grid}>
-            {PET_TOYS.map((toy) => {
+          <View style={[getGlassCard(darkMode, 6), styles.list, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            {PET_TOYS.map((toy, i) => {
               const owned = (selectedPet.toys ?? selectedPet.ownedToys ?? []).includes(toy.id);
               return (
                 <View
                   key={toy.id}
-                  style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
+                  style={[styles.row, i > 0 && [styles.rowDivider, { borderTopColor: theme.border }]]}
                 >
-                  <View style={styles.tileTop}>
-                    <View style={getGlassIconContainer(darkMode, 44)}>
-                      <Text style={styles.shopEmoji}>{toy.emoji}</Text>
-                    </View>
-                    <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(toy.price)}</Text>
+                  <Text style={styles.rowGlyph} accessibilityElementsHidden importantForAccessibility="no">{toy.emoji}</Text>
+                  <View style={styles.headerText}>
+                    <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{toy.name}</Text>
+                    <Text style={[styles.cardSub, { color: theme.textMuted }]}>+{toy.fun} fun on play</Text>
                   </View>
-                  <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{toy.name}</Text>
-                  <Text style={[styles.cardSub, { color: theme.textSecondary }]}>+{toy.fun} fun on play</Text>
-                  <View style={styles.tileBtns}>
-                    <TouchableOpacity
+                  <Text style={[styles.rowPrice, { color: theme.text }]}>{formatMoney(toy.price)}</Text>
+                  <View style={styles.rowActions}>
+                    <Button
+                      label={owned ? 'Owned' : 'Buy'}
+                      emphasis="plain"
                       disabled={owned}
-                      style={[styles.tileBtn, owned ? { backgroundColor: theme.surfaceElevated } : styles.secondaryBtn]}
                       onPress={() => handleBuyToy(selectedPet.id, toy.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: owned }}
                       accessibilityLabel={owned ? `${toy.name} already owned` : `Buy ${toy.name}`}
-                    >
-                      <Text style={[styles.chipText, { color: owned ? theme.textMuted : theme.text }]}>
-                        {owned ? 'Owned' : 'Buy'}
-                      </Text>
-                    </TouchableOpacity>
+                    />
                   </View>
                 </View>
               );
@@ -760,13 +787,17 @@ export default function PetApp({ onBack }: PetAppProps) {
         </View>
       ) : null}
 
+      {/* Breeds: the pet on a mini plinth (no pool per card, S3 §1.6), name,
+          lifespan muted, the price as the number. The confirm step is the name
+          prompt, which keeps its primary Adopt; each card carries ONE
+          secondary Adopt that opens it. */}
       <View style={styles.section}>
         <SectionTitle
           title="Adopt a pet"
-          right={<Chip label={`${pets.length}/${MAX_PETS_OWNED} pets`} tone={atPetCap ? 'warning' : 'neutral'} />}
+          right={<Text style={[styles.cardMeta, { color: theme.textMuted }]}>{`${pets.length}/${MAX_PETS_OWNED} pets`}</Text>}
         />
         {atPetCap ? (
-          <Text style={[styles.cardMeta, { color: accent.warning }]}>
+          <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
             You can keep up to {MAX_PETS_OWNED} pets at a time.
           </Text>
         ) : null}
@@ -774,36 +805,28 @@ export default function PetApp({ onBack }: PetAppProps) {
           {PET_BREEDS.map((b) => (
             <View
               key={b.id}
+              testID={`pet-breed-${b.id}`}
               style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
             >
-              <View style={styles.tileTop}>
-                <View style={getGlassIconContainer(darkMode, 44)}>
-                  <CatalogArt family="pets" id={b.id} style={styles.shopPortrait} />
-                </View>
-                <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(b.price)}</Text>
-              </View>
+              <PetStage breedId={b.id} size="card" testID={`pet-breed-stage-${b.id}`} />
               <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{b.name}</Text>
-              <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{b.lifespan}y lifespan</Text>
-              <Text style={[styles.cardMeta, { color: theme.textMuted }]}>
-                Illness {(b.illnessChancePerWeek * 100).toFixed(1)}%/wk
+              <Text style={[styles.cardSub, { color: theme.textMuted }]} numberOfLines={1}>
+                {b.lifespan}y lifespan · illness {(b.illnessChancePerWeek * 100).toFixed(1)}%/wk
               </Text>
-              <View style={styles.tileBtns}>
-                <TouchableOpacity
-                  style={[styles.tileBtn, atPetCap ? { backgroundColor: theme.surfaceElevated } : styles.secondaryBtn]}
-                  // At the cap the tap explains why instead of opening a name
-                  // prompt `buyPet` would refuse.
-                  onPress={() =>
-                    atPetCap ? flash(`You can keep up to ${MAX_PETS_OWNED} pets at a time.`) : setBuyModal(b.id)
-                  }
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: atPetCap }}
-                  accessibilityLabel={`Adopt ${b.name}`}
-                  accessibilityHint={atPetCap ? `You can keep up to ${MAX_PETS_OWNED} pets at a time.` : undefined}
-                >
-                  <PawPrint size={scale(13)} color={atPetCap ? theme.textMuted : accent.brandText} />
-                  <Text style={[styles.chipText, { color: atPetCap ? theme.textMuted : theme.text }]}>Adopt</Text>
-                </TouchableOpacity>
-              </View>
+              <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(b.price)}</Text>
+              <Button
+                label="Adopt"
+                emphasis={atPetCap ? 'plain' : 'secondary'}
+                fullWidth
+                style={styles.tileAction}
+                // At the cap the tap explains why instead of opening a name
+                // prompt `buyPet` would refuse.
+                onPress={() =>
+                  atPetCap ? flash(`You can keep up to ${MAX_PETS_OWNED} pets at a time.`) : setBuyModal(b.id)
+                }
+                accessibilityLabel={`Adopt ${b.name}`}
+                accessibilityHint={atPetCap ? `You can keep up to ${MAX_PETS_OWNED} pets at a time.` : undefined}
+              />
             </View>
           ))}
         </View>
@@ -1092,172 +1115,28 @@ export default function PetApp({ onBack }: PetAppProps) {
           style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}
         />
       </BaseModal>
+
+      {/* A big adoption (>= MONEY_OUT_LARGE_SHARE of cash): the new companion
+          on its stage, the real cash before / after. Smaller ones get the
+          inline welcome line under the stage instead. */}
+      {adopted ? (
+        <AcquireSheet
+          visible={adoptedOpen}
+          onDone={() => setAdoptedOpen(false)}
+          asset={petArtSource(adopted.breedId) ?? studioNightArt.plinth.base}
+          assetLabel={`${adopted.name} the ${adopted.breedName}`}
+          hue={HUE}
+          kicker="NEW COMPANION"
+          title="Welcome home"
+          accentLine={`${adopted.name} the ${adopted.breedName}`}
+          cash={{ before: adopted.before, after: adopted.after }}
+          stats={[{ label: 'Lifespan', value: `${adopted.lifespan} yrs` }]}
+          testID="pet-adopt-acquire"
+        />
+      ) : null}
     </View>
   );
 }
-
-// The dual-ring + portrait core of the stage - reused by the active-pet stage
-// and the pet-profile page's identity hero.
-function StageCore({
-  health,
-  happiness,
-  breedId,
-  theme,
-  darkMode,
-}: {
-  health: number;
-  happiness: number;
-  breedId: string;
-  theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-}) {
-  return (
-    <View style={styles.stageRow}>
-      <VitalRing value={health} color={HEALTH_C} Icon={HeartPulse} label="HEALTH" theme={theme} darkMode={darkMode} />
-      <View style={[styles.stageMat, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-        <CatalogArt family="pets" id={breedId} style={styles.stagePortrait} />
-      </View>
-      <VitalRing value={happiness} color={HAPPY_C} Icon={Smile} label="HAPPY" theme={theme} darkMode={darkMode} />
-    </View>
-  );
-}
-
-// A labeled ProgressRing column (Health / Happiness / patient health).
-function VitalRing({
-  value,
-  color,
-  Icon,
-  label,
-  theme,
-  darkMode,
-  size = 76,
-}: {
-  value: number;
-  color: string;
-  Icon: React.ComponentType<{ size: number; color: string }>;
-  label: string;
-  theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-  size?: number;
-}) {
-  const v = clampPct(value);
-  return (
-    <View style={styles.ringCol}>
-      <ProgressRing
-        value={v}
-        size={size}
-        strokeWidth={7}
-        accentColor={color}
-        trackColor={darkMode ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.20)'}
-        surfaceColor={theme.surface}
-        borderColor={theme.border}
-        inkColor={theme.text}
-        ambient={false}
-        label={`${label} ${Math.round(v)}%`}
-      >
-        <Icon size={scale(18)} color={color} />
-      </ProgressRing>
-      <Text style={[styles.ringLabel, { color: theme.textMuted }]}>{label}</Text>
-    </View>
-  );
-}
-
-// Compact vital meter (Hunger / Energy) for the stage - the two vitals not
-// shown as rings.
-function MiniMeter({
-  label,
-  value,
-  color,
-  Icon,
-  theme,
-}: {
-  label: string;
-  value: number;
-  color: string;
-  Icon: React.ComponentType<{ size: number; color: string }>;
-  theme: ReturnType<typeof getThemeColors>;
-}) {
-  const v = clampPct(value);
-  return (
-    <View style={styles.miniMeter}>
-      <View style={styles.miniMeterHead}>
-        <Icon size={scale(12)} color={color} />
-        <Text style={[styles.miniMeterLabel, { color: theme.textSecondary }]}>{label}</Text>
-        <Text style={[styles.miniMeterVal, { color: theme.text }]}>{Math.round(v)}</Text>
-      </View>
-      <ProgressBar value={v / 100} color={color} label={label} height={scale(5)} />
-    </View>
-  );
-}
-
-// Chunky, obviously-tappable care-pad button (icon over label, gold-framed).
-function CareBtn({
-  label,
-  Icon,
-  color,
-  theme,
-  onPress,
-}: {
-  label: string;
-  Icon: React.ComponentType<{ size: number; color: string }>;
-  color: string;
-  theme: ReturnType<typeof getThemeColors>;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={styles.careBtn}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Icon size={scale(20)} color={color} />
-      <Text style={[styles.careBtnText, { color: theme.text }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
-// Stories-style roster avatar with a health dot.
-function RailAvatar({
-  pet,
-  active,
-  theme,
-  darkMode,
-  onPress,
-}: {
-  pet: Pet;
-  breed: ReturnType<typeof findBreed>;
-  active: boolean;
-  theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-  onPress: () => void;
-}) {
-  const health = pet.health ?? 0;
-  // The same ladder as the player's vitals (lib/config/hierarchy): a pet at 45
-  // used to read 'fine' here while the same number was 'low' for its owner.
-  const dot = vitalState(health).color ?? accent.success;
-  return (
-    <TouchableOpacity
-      style={styles.railItem}
-      onPress={onPress}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel={`Select ${pet.name}`}
-      accessibilityState={{ selected: active }}
-    >
-      <View style={[getGlassIconContainer(darkMode, 56), active && styles.railActive]}>
-        <CatalogArt family="pets" id={pet.type} style={styles.railPortrait} />
-        <View style={[styles.railDot, { backgroundColor: dot, borderColor: theme.surface }]} />
-        {pet.isSick ? <View style={[styles.railSick, { borderColor: theme.surface }]} /> : null}
-      </View>
-      <Text style={[styles.railName, { color: active ? theme.text : theme.textSecondary }]} numberOfLines={1}>
-        {pet.name}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
 
 function StatBar({
   label,
@@ -1300,74 +1179,31 @@ const styles = StyleSheet.create({
   heroInner: { gap: sp.xs },
   heroSub: { fontSize: fs.sm, marginTop: 2 },
 
-  // Stage - dual rings flanking the portrait.
-  stageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: sp.xs },
-  stageMat: {
-    width: scale(96),
-    height: scale(96),
-    borderRadius: scale(48),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  stagePortrait: { width: '100%', height: '100%', borderRadius: scale(48) },
-  shopPortrait: { width: scale(44), height: scale(44), borderRadius: br.md },
-  railPortrait: { width: scale(48), height: scale(48), borderRadius: scale(24) },
-  memoryPortrait: { width: scale(32), height: scale(32), borderRadius: br.sm },
+  // The stage caption (above the art).
   stageName: { fontSize: fs['2xl'], fontWeight: '600', textAlign: 'center', marginTop: sp.xs },
   stageSub: { fontSize: fs.sm, textAlign: 'center', marginTop: 2 },
 
-  ringCol: { alignItems: 'center' },
-  ringLabel: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.6, marginTop: scale(16) },
 
   bondRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(3), marginTop: sp.xs },
   bondLabelInline: { fontSize: fs.xs, fontWeight: '600', marginLeft: sp.xs },
 
-  vitalsRow: { flexDirection: 'row', gap: sp.sm, marginTop: sp.sm },
-  miniMeter: { flex: 1, gap: 4 },
-  miniMeterHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  miniMeterLabel: { fontSize: fs.xs, flex: 1 },
-  miniMeterVal: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
-
-  // Care pad.
+  // Care buttons: equal widths (Button owns the colours).
   carePad: { flexDirection: 'row', gap: sp.xs, marginTop: sp.sm },
-  careBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: sp.sm,
-    minHeight: scale(58),
-    borderRadius: br.md,
-    backgroundColor: SECONDARY_FILL,
-    borderWidth: 1,
-    borderColor: SECONDARY_RIM,
-  },
-  careBtnText: { fontSize: fs.xs, fontWeight: '600' },
+  careBtn: { flex: 1 },
+  profileBtn: { alignSelf: 'center' },
+  // The Tamagotchi meters, one row.
+  meters: { flexDirection: 'row', gap: sp.md, marginTop: sp.xs },
+  welcome: { fontSize: fs.sm, textAlign: 'center' },
 
-  profileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: sp.xs,
-    marginTop: sp.sm,
-    paddingVertical: sp.sm,
-    minHeight: scale(40),
-    borderRadius: br.md,
-    borderWidth: 1,
-    backgroundColor: SECONDARY_FILL,
-  },
-  profileBtnText: { fontSize: fs.sm, fontWeight: '600' },
-
-
-  // Roster rail.
-  railScroll: { gap: sp.md, paddingVertical: sp.xs, paddingRight: sp.sm },
-  railItem: { alignItems: 'center', width: scale(64), gap: 4 },
-  railEmoji: { fontSize: scale(26) },
-  railActive: { borderWidth: 2, borderColor: accent.brand },
-  railDot: { position: 'absolute', bottom: 0, right: scale(2), width: scale(12), height: scale(12), borderRadius: scale(6), borderWidth: 2 },
-  railSick: { position: 'absolute', top: 0, right: scale(2), width: scale(10), height: scale(10), borderRadius: scale(5), borderWidth: 2, backgroundColor: '#EF4444' },
-  railName: { fontSize: fs.xs, textAlign: 'center', fontWeight: '600' },
+  // Shop: flat rows (food, toys) in one grouped card; dividers between rows
+  // are structural (Hard Rule #7's allowed exception).
+  list: { borderRadius: br.xl, borderWidth: 1, paddingHorizontal: sp.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, minHeight: touchTargets.minimum, paddingVertical: sp.sm },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth },
+  rowGlyph: { fontSize: fs.xl, width: scale(28), textAlign: 'center' },
+  rowPrice: { fontSize: fs.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  rowActions: { flexDirection: 'row', alignItems: 'center' },
+  tileAction: { marginTop: sp.xs },
 
   // Cards / rows.
   card: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.xs },
@@ -1395,9 +1231,7 @@ const styles = StyleSheet.create({
   // Shop tile grid.
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: sp.sm },
   tile: { width: '48%', padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.xs },
-  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tilePrice: { fontSize: fs.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  tileBtns: { gap: sp.xs, marginTop: sp.xs },
   tileBtn: {
     // 34pt was under the 44pt minimum; these are the Buy / Feed / Adopt taps.
     flexDirection: 'row',
@@ -1444,7 +1278,6 @@ const styles = StyleSheet.create({
   // Detail-page in-content back.
 
   memoryCard: { flexDirection: 'row', alignItems: 'center', gap: sp.md, padding: sp.md, borderRadius: br.xl, borderWidth: 1, opacity: 0.75 },
-  memoryEmoji: { fontSize: scale(20), opacity: 0.8 },
 
   input: { borderWidth: 1, borderRadius: br.md, paddingHorizontal: sp.md, paddingVertical: sp.sm, fontSize: fs.md },
   modalActions: { flexDirection: 'row', gap: sp.sm, justifyContent: 'flex-end' },

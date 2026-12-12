@@ -1,15 +1,20 @@
 import CatalogArt from '@/components/ui/CatalogArt';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
-import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 /**
  * VehicleApp - desktop vehicle screen. Car-marketplace DNA.
  *
- * A 3-tab loop with a list→detail sub-page, art-led throughout:
- *   - Garage: art hero for the active vehicle (condition ProgressRing + spec
- *     chips), a fleet-summary stat strip, and art-thumbnail fleet cards. Tap a
- *     card (or the hero) to drill into a full VEHICLE DETAIL page.
- *   - Dealership: art-led listing cards with a type filter + price buttons that
- *     open the financing modal.
+ * A 3-tab loop with a list→detail sub-page (Carvana DNA, audit S3 §B10):
+ *   - Garage: the stage holds fleet value with the active car standing on the
+ *     slate plinth under it (`CarOnPlinth`); the active card shows condition
+ *     and fuel as two short neutral bars (amber / red only when low, with the
+ *     word); art-thumbnail fleet cards. An empty garage is the `EmptyStage`.
+ *     Tap a card to drill into a full VEHICLE DETAIL page.
+ *   - Dealership: one licence banner on top, then full-brightness cards (car on
+ *     its plinth, name, price, one spec line) whose tonal Buy opens the
+ *     financing sheet; a lock sits on that Buy only. A buy worth 5% of cash or
+ *     more ends on the `AcquireSheet`; a smaller one updates inline with the
+ *     `moneyOut` cue.
  *   - Insurance: a summary strip + grouped per-vehicle policy cards.
  *
  * Every action reads as tappable (labelled, tinted, ≥36pt): refuel / repair /
@@ -27,11 +32,12 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
  * politics transportation perk all keep working - this pass is presentation only.
  */
 
+import { useTimerManager } from '@/hooks/useTimerManager';
 import React, { useState, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import {
   Car, ShoppingBag, Shield, Fuel, Wrench, AlertCircle, IdCard,
-  ChevronRight, Gauge, Zap, Star,
+  ChevronRight, Gauge, Zap, Star, Lock,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,10 +45,10 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { Vehicle } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
 
-import { getGlassCard, getGlassIconContainer, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
-import ProgressRing from '@/components/ui/ProgressRing';
 import BuyVehicleModal from '@/components/vehicles/BuyVehicleModal';
+import CarOnPlinth, { vehicleArtSource } from '@/components/vehicles/CarOnPlinth';
 import {
   getDriversLicense,
   getPilotLicense,
@@ -58,6 +64,7 @@ import {
   vehiclePurchaseReputationGain,
   vehicleReputationTakeBack,
   quoteVehicleSale,
+  quoteVehiclePurchase,
 } from '@/contexts/game/actions/VehicleActions';
 import { PILOT_LICENSE, isAircraftVehicleId } from '@/lib/vehicles/aircraft';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
@@ -88,7 +95,12 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Chip from '@/components/ui/Chip';
 import AppStage from '@/components/stage/AppStage';
+import EmptyStage from '@/components/stage/EmptyStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import Button, { type ButtonEmphasis } from '@/components/ui/Button';
 import { appStageHue } from '@/lib/config/appIdentity';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
 
 // Identity (S3 §1.1, Stage 7): the clay hue from APP_IDENTITY lives ONLY in
 // the AppStage pool and the active segment icon. It was `accent.amber`, so
@@ -122,6 +134,36 @@ function conditionColor(c: number): string {
 }
 function fuelColorFor(f: number): string {
   return f >= 50 ? accent.success : f >= 20 ? accent.warning : accent.danger;
+}
+
+/**
+ * The two vitals on the Garage card and the detail page (S3 §B10): a short
+ * NEUTRAL bar while healthy, amber / red only on the same ladder the urgency
+ * logic reads, and then with the word, so the colour is never the only signal.
+ */
+export type VitalKind = 'fuel' | 'condition';
+export function vitalTone(
+  kind: VitalKind,
+  value: number,
+  neutral: string,
+): { color: string; word: string | null; textColor: string | null } {
+  const ladder = kind === 'fuel' ? fuelColorFor(value) : conditionColor(value);
+  if (ladder === accent.danger) {
+    return { color: accent.danger, word: kind === 'fuel' ? 'Very low' : 'Needs repair', textColor: accent.dangerText };
+  }
+  if (ladder === accent.warning) {
+    return { color: accent.warning, word: kind === 'fuel' ? 'Low' : 'Worn', textColor: accent.warning };
+  }
+  return { color: neutral, word: null, textColor: null };
+}
+
+/**
+ * S3 §1.3: a car worth this share of cash or more gets the AcquireSheet; a
+ * smaller buy gets the inline garage update and the `moneyOut` cue. The worth
+ * is the cash charged now (the down payment), the shared purchaseGetsMoment rule.
+ */
+export function vehicleBuyGetsSheet(price: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(price, cashBefore);
 }
 
 /**
@@ -223,6 +265,14 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
   const [buyTarget, setBuyTarget] = useState<typeof VEHICLE_TEMPLATES[number] | null>(null);
   const [dealerFilter, setDealerFilter] = useState<DealerFilter>('all');
   const [detailVehicleId, setDetailVehicleId] = useState<string | null>(null);
+  // The car AcquireSheet (S3 §1.3). The last buy stays in state after Done so
+  // the sheet can animate out with its content.
+  const [acquired, setAcquired] = useState<{
+    id: string; name: string; before: number; after: number; down: number; weekly: number; rep: number;
+  } | null>(null);
+  const [acquiredOpen, setAcquiredOpen] = useState(false);
+  // The purchase moment opens after the buy modal has closed (MODAL_HANDOFF_MS).
+  const { setTimeout: scheduleHandoff } = useTimerManager(); // stable (useCallback inside)
 
   const detailVehicle = detailVehicleId ? vehicles.find((v) => v.id === detailVehicleId) : undefined;
   const inDetail = !!detailVehicle;
@@ -328,10 +378,17 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
   };
 
   // --- License gate -------------------------------------------------------
-  const renderLicensePrompt = () => (
-    <View style={[getGlassCard(darkMode, 6), styles.licenseCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.warning, 0.15), borderWidth: 1, borderColor: withAlpha(accent.warning, 0.3) }]}>
-        <IdCard size={scale(20)} color={accent.warning} />
+  // ONE banner (S3 §B10): the requirement is stated once, at the top, and the
+  // dealership cards stay at full brightness with only their Buy locked. The
+  // CTA is the screen's one primary unless something else on the same view
+  // already is (the empty garage's "Go to Dealership"), then it is tonal.
+  const renderLicensePrompt = (emphasis: ButtonEmphasis = 'primary') => (
+    <View
+      testID="vehicle-license-banner"
+      style={[getGlassCard(darkMode, 6), styles.licenseCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+    >
+      <View style={getGlassIconContainer(darkMode, 40)}>
+        <IdCard size={scale(20)} color={theme.textSecondary} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.licenseTitle, { color: theme.text }]}>Get your driver&apos;s license</Text>
@@ -339,26 +396,18 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           Costs ${DRIVERS_LICENSE.cost} · Required to own any vehicle.
         </Text>
       </View>
-      <TouchableOpacity
+      <Button
+        label={`Pay $${DRIVERS_LICENSE.cost}`}
+        emphasis={emphasis}
         disabled={cash < DRIVERS_LICENSE.cost}
-        accessibilityRole="button"
         accessibilityLabel={`Pay ${DRIVERS_LICENSE.cost} dollars for a driver's license`}
+        testID="vehicle-license-pay"
         onPress={() => {
           const result = getDriversLicense(gameState, setGameState, { updateMoney });
           if (!result.success) gameAlert('License', result.message);
           queueSave();
         }}
-        style={[
-          styles.btn,
-          // One accent: the lead CTA uses the shared primary fill (VIS2-7).
-          { backgroundColor: cash >= DRIVERS_LICENSE.cost ? actionColors.primary : theme.surfaceElevated },
-          cash >= DRIVERS_LICENSE.cost && getPlatformShadows(5, 0.3, 2, 8),
-        ]}
-      >
-        <Text style={[styles.btnText, { color: cash >= DRIVERS_LICENSE.cost ? uiPalette.white : theme.textMuted }]}>
-          Pay ${DRIVERS_LICENSE.cost}
-        </Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 
@@ -376,9 +425,12 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     const oldEnough = (gameState.date?.age ?? 0) >= PILOT_LICENSE.minAge;
     const enabled = affordable && oldEnough;
     return (
-      <View style={[getGlassCard(darkMode, 6), styles.licenseCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.warning, 0.15), borderWidth: 1, borderColor: withAlpha(accent.warning, 0.3) }]}>
-          <IdCard size={scale(20)} color={accent.warning} />
+      <View
+        testID="vehicle-pilot-banner"
+        style={[getGlassCard(darkMode, 6), styles.licenseCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <View style={getGlassIconContainer(darkMode, 40)}>
+          <IdCard size={scale(20)} color={theme.textSecondary} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.licenseTitle, { color: theme.text }]}>Train for your pilot&apos;s license</Text>
@@ -388,44 +440,52 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               : `Available from age ${PILOT_LICENSE.minAge}.`}
           </Text>
         </View>
-        <TouchableOpacity
+        <Button
+          label={`$${PILOT_LICENSE.cost.toLocaleString('en-US')}`}
+          emphasis="primary"
           disabled={!enabled}
-          accessibilityRole="button"
           accessibilityLabel={`Pay ${PILOT_LICENSE.cost} dollars for a pilot's license`}
           onPress={() => {
             const result = getPilotLicense(gameState, setGameState);
             if (!result.success) gameAlert('License', result.message);
             queueSave();
           }}
-          style={[
-            styles.btn,
-            { backgroundColor: enabled ? actionColors.primary : theme.surfaceElevated },
-            enabled && getPlatformShadows(5, 0.3, 2, 8),
-          ]}
-        >
-          <Text style={[styles.btnText, { color: enabled ? uiPalette.white : theme.textMuted }]}>
-            ${PILOT_LICENSE.cost.toLocaleString('en-US')}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     );
   };
 
-  // --- Vehicle art (require() image from the template, keyed by id) --------
-  const renderArt = (v: Vehicle, height: number, radius: number, zoom = 1) => {
-
-    return (
-      <View style={[styles.artStage, { height: scale(height), backgroundColor: theme.surfaceElevated, borderRadius: radius }]}>
-        <CatalogArt family="vehicles" id={v.id} zoom={zoom} style={{ width: '100%', height: '100%' }} />
-      </View>
-    );
-  };
+  // --- Condition + fuel: two short neutral bars, coloured only when low ----
+  const renderVitals = (v: Vehicle) => (
+    <View style={styles.vitals}>
+      {([
+        ['condition', 'Condition', v.condition ?? 100],
+        ['fuel', 'Fuel', v.fuelLevel ?? 100],
+      ] as const).map(([kind, label, raw]) => {
+        const value = Math.max(0, Math.min(100, raw));
+        const tone = vitalTone(kind, value, theme.textSecondary);
+        return (
+          <View key={kind} style={styles.vitalRow} testID={`vehicle-vital-${kind}`}>
+            <Text style={[styles.vitalLabel, { color: theme.textMuted }]}>{label}</Text>
+            <View style={styles.vitalBar}>
+              <ProgressBar value={value / 100} color={tone.color} label={`${v.name} ${label.toLowerCase()}`} />
+            </View>
+            <Text
+              style={[styles.vitalValue, { color: tone.textColor ?? theme.textSecondary }]}
+              testID={`vehicle-vital-${kind}-value`}
+              numberOfLines={1}
+            >
+              {tone.word ? `${tone.word} · ` : ''}{Math.round(value)}%
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
 
   // --- Garage: active-vehicle card (a flat e1 card under the AppStage; the
-  // Recipe B wash + corner disc retired in Stage 7 wave A) ----------------
+  // car itself stands on the stage's plinth above, so the card carries no art) -
   const renderGarageHero = (v: Vehicle) => {
-    const cond = v.condition ?? 100;
-    const fuel = v.fuelLevel ?? 100;
     const urgent = urgentVehicleAction(v);
     const refuel = refuelAction(v, cash);
     const repair = repairAction(v, cash);
@@ -435,6 +495,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         accessibilityRole="button"
         accessibilityLabel={`View details for ${v.name}`}
         onPress={() => setDetailVehicleId(v.id)}
+        testID="vehicle-active-card"
         style={[
           getGlassCard(darkMode, 6),
           styles.flatCard,
@@ -447,45 +508,29 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             <Chip label="Active" selected />
           </View>
 
-          {renderArt(v, 190, responsiveBorderRadius.xl, 1.45)}
-
-          <View style={styles.heroBody}>
-            <ProgressRing
-              value={cond}
-              size={74}
-              strokeWidth={7}
-              ambient={false}
-              accentColor={conditionColor(cond)}
-              surfaceColor={theme.surface}
-              borderColor={theme.border}
-              inkColor={theme.text}
-              label={`${v.name} condition`}
-            >
-              <Wrench size={scale(18)} color={conditionColor(cond)} />
-            </ProgressRing>
-
-            <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-              <Text style={[styles.heroName, { color: theme.text }]} numberOfLines={1}>
-                {v.name}
-              </Text>
-              <Text style={[styles.heroSub, { color: theme.textMuted }]} numberOfLines={1}>
-                {v.brand} · {v.year} · {(v.mileage ?? 0).toLocaleString('en-US')} mi
-              </Text>
-              <View style={styles.chipWrap}>
-                <Chip icon={<Fuel size={scale(11)} color={fuelColorFor(fuel)} />} label={`Fuel ${Math.round(fuel)}%`} tint={fuelColorFor(fuel)} />
-                <Chip icon={<Gauge size={scale(11)} color={theme.textSecondary} />} label={`${v.maxSpeed} mph`} />
-                {v.speedBonus > 0 && <Chip icon={<Zap size={scale(11)} color={theme.textSecondary} />} label={`+${v.speedBonus}% speed`} />}
-                {v.insurance?.active ? (
-                  <Chip icon={<Shield size={scale(11)} color={accent.success} />} label={`Insured ${v.insurance.coveragePercent}%`} tint={accent.success} />
-                ) : (
-                  <Chip icon={<Shield size={scale(11)} color={accent.danger} />} label="Uninsured" tint={accent.danger} />
-                )}
-              </View>
-            </View>
+          <View style={{ gap: responsiveSpacing.xs }}>
+            <Text style={[styles.heroName, { color: theme.text }]} numberOfLines={1}>
+              {v.name}
+            </Text>
+            <Text style={[styles.heroSub, { color: theme.textMuted }]} numberOfLines={1}>
+              {v.brand} · {v.year} · {(v.mileage ?? 0).toLocaleString('en-US')} mi
+            </Text>
           </View>
 
-          {/* When a chip above is already amber or red, the bar yields to the
-              action it implies: the SAME costed button the detail page renders,
+          {renderVitals(v)}
+
+          <View style={styles.chipWrap}>
+            <Chip icon={<Gauge size={scale(11)} color={theme.textSecondary} />} label={`${v.maxSpeed} mph`} />
+            {v.speedBonus > 0 && <Chip icon={<Zap size={scale(11)} color={theme.textSecondary} />} label={`+${v.speedBonus}% speed`} />}
+            {v.insurance?.active ? (
+              <Chip icon={<Shield size={scale(11)} color={accent.success} />} label={`Insured ${v.insurance.coveragePercent}%`} tint={accent.success} />
+            ) : (
+              <Chip icon={<Shield size={scale(11)} color={accent.danger} />} label="Uninsured" tint={accent.danger} />
+            )}
+          </View>
+
+          {/* When a bar above is already amber or red, the details link yields
+              to the action it implies: the SAME costed button the detail page renders,
               so the fix is one tap from the garage instead of two. The card
               itself still opens the details. */}
           {urgent === 'refuel' ? (
@@ -550,7 +595,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
         <ProgressBar
           value={Math.max(0, Math.min(100, cond)) / 100}
-          color={conditionColor(cond)}
+          color={vitalTone('condition', cond, theme.textSecondary).color}
           label={`${v.name} condition ${Math.round(cond)} percent`}
         />
 
@@ -570,57 +615,69 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     );
   };
 
-  const renderGarage = () => (
-    <View style={{ gap: responsiveSpacing.lg }}>
-      <EconomyEventBanner context="generic" />
+  const renderGarage = () => {
+    const empty = vehicles.length === 0;
+    return (
+      <View style={{ gap: responsiveSpacing.lg }}>
+        <EconomyEventBanner context="generic" />
 
-      {!hasLicense && renderLicensePrompt()}
+        {/* With an empty garage the EmptyStage below owns the one primary. */}
+        {!hasLicense && renderLicensePrompt(empty ? 'secondary' : 'primary')}
 
-      {/* The stage (Stage 7 wave A): fleet value as the one number, the
-          garage count and upkeep as the muted line. Number-only until wave
-          B's turntable. It replaces the three-tile summary card. */}
-      <View style={{ gap: responsiveSpacing.xs }}>
-        <AppStage
-          testID="vehicle-stage"
-          hue={HUE}
-          number={{ value: fleetValue, label: 'Fleet value', testID: 'vehicle-stage-value' }}
-        />
-        <Text style={[styles.stageLine, { color: theme.textMuted }]}>
-          {vehicles.length === 0
-            ? 'Nothing in the garage yet'
-            : `${vehicles.length} in garage · ${formatMoney(weeklyUpkeep)}/wk upkeep`}
-        </Text>
-      </View>
-
-      {activeVehicle && renderGarageHero(activeVehicle)}
-
-      {totalAutoDebt > 0 && (
-        <View style={[getGlassCard(darkMode, 6), styles.infoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.warning, 0.15), borderWidth: 1, borderColor: withAlpha(accent.warning, 0.3) }]}>
-            <AlertCircle size={scale(18)} color={accent.warning} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Outstanding auto debt</Text>
-            <Text style={[styles.infoValue, { color: theme.text }]}>{formatMoney(totalAutoDebt)}</Text>
-            <Text style={[styles.infoSub, { color: theme.textMuted }]}>
-              {autoLoans.length} loan{autoLoans.length === 1 ? '' : 's'} · {formatMoney(totalWeeklyAutoPay)}/wk from checking
+        {empty ? (
+          // S3 §1.4: the stage with nothing on it - the plinth waiting for a car.
+          <EmptyStage
+            testID="vehicle-empty-stage"
+            hue={HUE}
+            line="Your first car goes here"
+            action={{ label: 'Go to Dealership', onPress: () => setActiveTab('dealership') }}
+          />
+        ) : (
+          // The stage (S3 §B10): fleet value as the one number, then the
+          // active car standing on the plinth UNDER the caption (never text
+          // over art), the garage count and upkeep as the muted line.
+          <View style={{ gap: responsiveSpacing.xs }}>
+            <AppStage
+              testID="vehicle-stage"
+              hue={HUE}
+              number={{ value: fleetValue, label: 'Fleet value', testID: 'vehicle-stage-value' }}
+            >
+              {activeVehicle ? (
+                <CarOnPlinth id={activeVehicle.id} width={scale(260)} testID="vehicle-stage-car" style={styles.stageCar} />
+              ) : null}
+            </AppStage>
+            <Text style={[styles.stageLine, { color: theme.textMuted }]}>
+              {`${vehicles.length} in garage · ${formatMoney(weeklyUpkeep)}/wk upkeep`}
             </Text>
           </View>
-        </View>
-      )}
+        )}
 
-      <View style={{ gap: responsiveSpacing.sm }}>
-        <SectionTitle title="Your Vehicles" />
-        {vehicles.length === 0 ? (
-          <EmptyText theme={theme} darkMode={darkMode}>
-            {hasLicense ? 'Garage is empty. Visit the Dealership tab to buy your first vehicle.' : 'Get your license first.'}
-          </EmptyText>
-        ) : (
-          vehicles.map((v) => renderFleetCard(v))
+        {activeVehicle && renderGarageHero(activeVehicle)}
+
+        {totalAutoDebt > 0 && (
+          <View style={[getGlassCard(darkMode, 6), styles.infoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(accent.warning, 0.15), borderWidth: 1, borderColor: withAlpha(accent.warning, 0.3) }]}>
+              <AlertCircle size={scale(18)} color={accent.warning} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Outstanding auto debt</Text>
+              <Text style={[styles.infoValue, { color: theme.text }]}>{formatMoney(totalAutoDebt)}</Text>
+              <Text style={[styles.infoSub, { color: theme.textMuted }]}>
+                {autoLoans.length} loan{autoLoans.length === 1 ? '' : 's'} · {formatMoney(totalWeeklyAutoPay)}/wk from checking
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {!empty && (
+          <View style={{ gap: responsiveSpacing.sm }}>
+            <SectionTitle title="Your Vehicles" />
+            {vehicles.map((v) => renderFleetCard(v))}
+          </View>
         )}
       </View>
-    </View>
-  );
+    );
+  };
 
   // --- Vehicle detail sub-page --------------------------------------------
   const renderVehicleDetail = (v: Vehicle) => {
@@ -639,14 +696,15 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* The stage (Stage 7 wave A): resale value as the number, number-only
-            until wave B's turntable art. The vehicle card below keeps the art,
-            name and the two rings as a flat card. */}
+        {/* The stage: resale value as the number, the car on its plinth
+            under it. The card below carries the name and the two vitals. */}
         <AppStage
           testID="vehicle-stage"
           hue={HUE}
           number={{ value: sellPrice, label: 'Resale value', testID: 'vehicle-stage-value' }}
-        />
+        >
+          <CarOnPlinth id={v.id} width={scale(260)} testID="vehicle-stage-car" style={styles.stageCar} />
+        </AppStage>
         <View
           style={[
             getGlassCard(darkMode, 6),
@@ -662,35 +720,12 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
               )}
             </View>
 
-            {renderArt(v, 190, responsiveBorderRadius.xl, 1.35)}
-
             <Text style={[styles.heroName, { color: theme.text }]} numberOfLines={1}>{v.name}</Text>
             <Text style={[styles.heroSub, { color: theme.textMuted }]} numberOfLines={1}>
               {v.brand} · {v.model} · {v.year}
             </Text>
 
-            <View style={styles.ringRow}>
-              <View style={styles.ringItem}>
-                <ProgressRing
-                  value={cond} size={78} strokeWidth={7} ambient={false}
-                  accentColor={conditionColor(cond)} surfaceColor={theme.surface}
-                  borderColor={theme.border} inkColor={theme.text} label={`${v.name} condition`}
-                >
-                  <Wrench size={scale(18)} color={conditionColor(cond)} />
-                </ProgressRing>
-                <Text style={[styles.ringLabel, { color: theme.textMuted }]}>Condition</Text>
-              </View>
-              <View style={styles.ringItem}>
-                <ProgressRing
-                  value={fuel} size={78} strokeWidth={7} ambient={false}
-                  accentColor={fuelColorFor(fuel)} surfaceColor={theme.surface}
-                  borderColor={theme.border} inkColor={theme.text} label={`${v.name} fuel`}
-                >
-                  <Fuel size={scale(18)} color={fuelColorFor(fuel)} />
-                </ProgressRing>
-                <Text style={[styles.ringLabel, { color: theme.textMuted }]}>Fuel</Text>
-              </View>
-            </View>
+            {renderVitals(v)}
           </View>
         </View>
 
@@ -722,8 +757,9 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         {/* The four specs that change how the vehicle plays; the full record folds. */}
         <StatStrip
           items={[
-            { label: 'Condition', value: `${Math.round(cond)}%`, tint: conditionColor(cond) },
-            { label: 'Fuel', value: `${Math.round(fuel)}%`, tint: fuelColorFor(fuel) },
+            // Neutral while healthy; the same amber / red ladder as the bars.
+            { label: 'Condition', value: `${Math.round(cond)}%`, tint: vitalTone('condition', cond, theme.textSecondary).word ? conditionColor(cond) : undefined },
+            { label: 'Fuel', value: `${Math.round(fuel)}%`, tint: vitalTone('fuel', fuel, theme.textSecondary).word ? fuelColorFor(fuel) : undefined },
             { label: 'Upkeep/wk', value: formatMoney((v.weeklyMaintenanceCost ?? 0) + (v.weeklyFuelCost ?? 0)) },
           ]}
         />
@@ -810,6 +846,10 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
+        {/* The licence requirement, stated ONCE at the top (S3 §B10). The
+            cards below stay at full brightness; only their Buy is locked. */}
+        {!hasLicense ? renderLicensePrompt('primary') : !gameState.hasPilotLicense ? renderPilotLicensePrompt() : null}
+
         {/* Marketplace summary + type filter */}
         <View style={[getGlassCard(darkMode, 6), styles.dealerHeadCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.dealerHeadTop}>
@@ -838,9 +878,6 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           </View>
         </View>
 
-        {!hasLicense && renderLicensePrompt()}
-        {hasLicense && !gameState.hasPilotLicense && renderPilotLicensePrompt()}
-
         {filtered.length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>
             {available.length === 0 ? 'You already own every catalog vehicle.' : 'No vehicles in this category.'}
@@ -854,18 +891,22 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             const buyable = hasLicense && !locked && !needsPilot;
             // What buying grants THIS player: the bonus, capped at 100.
             const repGain = Math.round(vehiclePurchaseReputationGain(reputation, t.reputationBonus));
+            // One muted spec line from the template's real numbers.
+            const spec = [
+              t.type,
+              t.maxSpeed ? `${t.maxSpeed} mph` : null,
+              `${formatMoney(t.weeklyMaintenanceCost)}/wk upkeep`,
+              repGain > 0 ? `+${repGain} rep` : null,
+            ].filter(Boolean).join(' · ');
             return (
-              <TouchableOpacity
+              // The Carvana card: the car on its plinth, the name, the price as
+              // the number, one spec line. Full brightness whether or not the
+              // player can buy it (the catalogue is for sale, not disabled);
+              // the lock lives on the Buy button only. Buy is tonal here: the
+              // financing sheet it opens holds the one primary ("Buy with
+              // Cash" / "Sign Auto Loan").
+              <View
                 key={t.id}
-                disabled={!buyable}
-                onPress={() => setBuyTarget(t)}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel={`Buy ${t.name} for ${formatMoney(t.price)}`}
-                // Full opacity always: the disabled "License needed" button already
-                // states the lock. Fading the whole card took the muted 11px copy
-                // to ~0.55 x muted and made every car unreadable (VIS2-19). Only
-                // the artwork dims.
                 testID={`dealer-card-${t.id}`}
                 style={[
                   getGlassCard(darkMode, 6),
@@ -873,24 +914,13 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                   { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}
               >
-                <View style={[styles.dealerArtStage, { backgroundColor: theme.surfaceElevated }]}>
-                  <View style={{ width: '100%', height: '100%', opacity: buyable ? 1 : 0.6 }} testID={`dealer-art-${t.id}`}>
-                    <CatalogArt family="vehicles" id={t.id} style={{ width: '100%', height: '100%' }} />
-                  </View>
-                  <View style={[styles.dealerTypeBadge, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-                    <Text style={[styles.dealerTypeText, { color: theme.textSecondary }]}>{t.type}</Text>
-                  </View>
-                </View>
+                <CarOnPlinth id={t.id} width={scale(220)} testID={`dealer-art-${t.id}`} />
 
                 <View style={styles.dealerBody}>
                   <Text style={[styles.dealerName, { color: theme.text }]} numberOfLines={1}>{t.name}</Text>
-                  <Text style={[styles.dealerSub, { color: theme.textMuted }]} numberOfLines={2}>{t.description}</Text>
-
-                  <View style={styles.chipWrap}>
-                    <Chip icon={<Star size={scale(11)} color={theme.textSecondary} />} label={`+${repGain} rep`} />
-                    <Chip icon={<Zap size={scale(11)} color={theme.textSecondary} />} label={`+${t.speedBonus}% speed`} />
-                    <Chip icon={<Wrench size={scale(11)} color={theme.textSecondary} />} label={`${formatMoney(t.weeklyMaintenanceCost)}/wk`} />
-                  </View>
+                  <Text style={[styles.dealerSub, { color: theme.textMuted }]} numberOfLines={1} testID={`dealer-spec-${t.id}`}>
+                    {spec}
+                  </Text>
 
                   <View style={styles.dealerFootRow}>
                     <View style={{ flex: 1 }}>
@@ -899,15 +929,18 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                         <Text style={[styles.dealerLocked, { color: accent.dangerText }]}>Requires reputation ≥ {t.requiredReputation}</Text>
                       )}
                     </View>
-                    <View style={[styles.buyBtn, { backgroundColor: buyable ? accent.tint : theme.surfaceElevated, borderColor: buyable ? accent.tintBorder : theme.border }]}>
-                      <ShoppingBag size={scale(13)} color={buyable ? accent.brandText : theme.textMuted} />
-                      <Text style={[styles.buyBtnText, { color: buyable ? accent.brandText : theme.textMuted }]}>
-                        {!hasLicense ? 'License needed' : needsPilot ? 'Pilot license needed' : locked ? 'Locked' : 'Buy'}
-                      </Text>
-                    </View>
+                    <Button
+                      label={!hasLicense ? 'License needed' : needsPilot ? 'Pilot license needed' : locked ? 'Locked' : 'Buy'}
+                      emphasis="secondary"
+                      disabled={!buyable}
+                      icon={buyable ? <ShoppingBag size={scale(14)} color={accent.brandText} /> : <Lock size={scale(14)} color={accent.brandText} />}
+                      accessibilityLabel={`Buy ${t.name} for ${formatMoney(t.price)}${!hasLicense ? ", driver's license needed" : needsPilot ? ", pilot license needed" : locked ? ", locked" : ""}`}
+                      testID={`dealer-buy-${t.id}`}
+                      onPress={() => setBuyTarget(t)}
+                    />
                   </View>
                 </View>
-              </TouchableOpacity>
+              </View>
             );
           })
         )}
@@ -1042,24 +1075,69 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         onClose={() => setBuyTarget(null)}
         onConfirm={(tier: AutoDownTier, term: AutoTerm) => {
           if (buyTarget) {
+            // Presentation only: the same pure quote the action charges from,
+            // read on this render's state, gives the sheet its real numbers
+            // (cash before / after, the weekly payment). It decides nothing.
+            const cashBefore = cash;
+            const quote = quoteVehiclePurchase(gameState, buyTarget.id, tier, term, weeklyIncome);
+            const repGain = Math.round(vehiclePurchaseReputationGain(reputation, buyTarget.reputationBonus));
             const result = purchaseVehicleWithAutoLoan(gameState, setGameState, {
               templateId: buyTarget.id,
               tier,
               term,
               weeklyIncome,
             });
-            // Celebrate the win too - buying a car is one of the game's most
-            // aspirational purchases and used to complete in total silence.
-            gameAlert(result.success ? 'New ride' : 'Purchase', result.message);
             // APP-17: a refused purchase keeps the sheet open on the same car,
             // so the player can pick a different deposit or term.
-            if (!result.success) return;
+            if (!result.success) {
+              gameAlert('Purchase', result.message);
+              return;
+            }
             queueSave();
+            const down = quote.downPaymentUSD ?? 0;
+            if (vehicleBuyGetsSheet(down, cashBefore)) {
+              // S3 §1.3: a big buy is a moment - the car on its stage, the
+              // cash counting down. It replaces gameAlert('New ride').
+              setAcquired({
+                id: buyTarget.id,
+                name: buyTarget.name,
+                before: cashBefore,
+                after: cashBefore - down,
+                down,
+                weekly: tier === 'cash' ? 0 : quote.weeklyPayment ?? 0,
+                rep: repGain,
+              });
+              scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
+            } else if (down > 0) {
+              // A small buy: the garage updates inline, with the money-out cue.
+              cue('moneyOut', { amount: down, cash: cashBefore, initiated: 'player', key: `buy:vehicle:${buyTarget.id}` });
+            }
             setActiveTab('garage');
           }
           setBuyTarget(null);
         }}
       />
+
+      {/* A big buy: the car on its plinth, the cash counting down. */}
+      {acquired ? (
+        <AcquireSheet
+          visible={acquiredOpen}
+          onDone={() => setAcquiredOpen(false)}
+          asset={vehicleArtSource(acquired.id) ?? studioNightArt.keys.base}
+          assetLabel={acquired.name}
+          hue={HUE}
+          kicker="GARAGE"
+          title="New ride"
+          accentLine={acquired.name}
+          cash={{ before: acquired.before, after: acquired.after }}
+          stats={[
+            { label: 'Paid today', value: formatMoney(acquired.down) },
+            ...(acquired.weekly > 0 ? [{ label: 'Loan', value: `${formatMoney(acquired.weekly)}/wk` }] : []),
+            ...(acquired.rep > 0 ? [{ label: 'Reputation', value: `+${acquired.rep}` }] : []),
+          ]}
+          testID="vehicle-acquire"
+        />
+      ) : null}
     </View>
   );
 }
@@ -1143,15 +1221,6 @@ const styles = StyleSheet.create({
   },
   licenseTitle: { fontSize: responsiveFontSize.md, fontWeight: '600' },
   licenseSub: { fontSize: responsiveFontSize.xs, marginTop: 2 },
-  btn: {
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: responsiveSpacing.sm,
-    borderRadius: responsiveBorderRadius.full,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
 
   // Fleet + insurance summary strip (Recipe A) - dense stat cells.
   summaryCard: {
@@ -1175,7 +1244,7 @@ const styles = StyleSheet.create({
   infoValue: { fontSize: responsiveFontSize['2xl'], fontWeight: '600', fontVariant: ['tabular-nums'] },
   infoSub: { fontSize: responsiveFontSize.xs, marginTop: 2 },
 
-  // Hero (Recipe B) - art-led.
+  // The active-vehicle card and the detail card (flat e1).
   flatCard: { borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
   stageLine: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'], paddingHorizontal: responsiveSpacing.md },
   heroInner: {
@@ -1191,15 +1260,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  heroBody: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
   heroName: { fontSize: responsiveFontSize['2xl'], fontWeight: '700' },
   heroSub: { fontSize: responsiveFontSize.xs },
-  artStage: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
+  stageCar: { marginTop: responsiveSpacing.xs },
+  vitals: { gap: responsiveSpacing.xs },
+  vitalRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
+  vitalLabel: { width: scale(72), fontSize: responsiveFontSize.xs, fontWeight: '600' },
+  // Short bars: the number and the word carry the reading, the bar the shape.
+  vitalBar: { flex: 1, maxWidth: scale(140) },
+  vitalValue: { fontSize: responsiveFontSize.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
   viewDetails: {
     flexDirection: 'row',
@@ -1218,9 +1287,6 @@ const styles = StyleSheet.create({
   heroAction: { marginTop: responsiveSpacing.xs },
 
   // Detail rings.
-  ringRow: { flexDirection: 'row', justifyContent: 'center', gap: responsiveSpacing.xl, marginTop: responsiveSpacing.sm },
-  ringItem: { alignItems: 'center', gap: responsiveSpacing.md },
-  ringLabel: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
 
   activePill: {
     flexDirection: 'row',
@@ -1321,41 +1387,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: responsiveSpacing.sm,
   },
-  dealerArtStage: {
-    width: '100%',
-    height: scale(120),
-    borderRadius: responsiveBorderRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  dealerTypeBadge: {
-    position: 'absolute',
-    top: responsiveSpacing.sm,
-    left: responsiveSpacing.sm,
-    paddingHorizontal: responsiveSpacing.sm,
-    paddingVertical: 3,
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  dealerTypeText: { fontSize: responsiveFontSize.xs, fontWeight: '600', textTransform: 'capitalize' },
   dealerBody: { gap: responsiveSpacing.xs },
   dealerName: { fontSize: responsiveFontSize.md, fontWeight: '600' },
   dealerSub: { fontSize: responsiveFontSize.xs },
   dealerFootRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm, marginTop: responsiveSpacing.xs },
   dealerPrice: { fontSize: responsiveFontSize.xl, fontWeight: '600', fontVariant: ['tabular-nums'] },
   dealerLocked: { fontSize: responsiveFontSize.xs, fontWeight: '600', marginTop: 2 },
-  buyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: responsiveSpacing.sm,
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-    minHeight: touchTargets.minimum,
-  },
-  buyBtnText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
 
   // Insurance.
   insVehicleCard: {

@@ -6186,3 +6186,11 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 - Second rule from the same wave: a "make it quieter" restyle can delete meaning. The rewarded-ad row
   lost the word "ad" and a per-coin regime line was relabelled "Market:". Re-read every changed label
   for what it now claims.
+
+## 2026-12-12: The 5% rule existed five times
+
+- What went wrong: each wave B agent wrote its own `xGetsSheet(price, cash)`. Real Estate compared the
+  down payment, the others the sticker price, so "a big purchase" meant two things across apps.
+- Rule: a threshold that is a product rule lives once (`purchaseGetsMoment` in `lib/config/motion.ts`)
+  and app helpers delegate to it, with one test that proves every app agrees. When briefing parallel
+  agents on a shared rule, ship the helper first and name it in the brief.
