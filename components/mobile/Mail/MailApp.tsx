@@ -122,6 +122,9 @@ import {
 import Chip from '@/components/ui/Chip';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
+import HeroStage from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { cue } from '@/utils/cue';
 import { linkSurface, mailPalette } from './mailPalette';
 
 type View_ = MailFolder | 'starred';
@@ -329,7 +332,16 @@ function MailAppInner({ onBack }: Props) {
     if (!open) return;
     // `scamLossSummary` owns this copy. It was exported, unused, and duplicated
     // verbatim here - two sources for one sentence.
-    actOnScamMail({ mail, money }, setGameState, open.id, ({ lost }) => setBanner(scamLossSummary(lost)));
+    // Falling for it is a `failure` beat (S3 A3): error haptic, no glow. Read
+    // off the same snapshot the action previews from, so a message already
+    // resolved (a second tap) stays silent. Presentation only - what is
+    // charged, and when, is the action's business.
+    const fellForIt = !!open.scam && !open.actionTaken;
+    const id = open.id;
+    actOnScamMail({ mail, money }, setGameState, id, ({ lost }) => {
+      setBanner(scamLossSummary(lost));
+      if (fellForIt) cue('failure', { key: `mail:scam:${id}` });
+    });
   }, [open, mail, money, setGameState]);
 
   const handleDispute = useCallback(() => {
@@ -546,25 +558,38 @@ function MailAppInner({ onBack }: Props) {
           // Named dead ends. "Nothing here" under an active filter reads as an
           // empty mailbox, which sends the player looking for a message that is
           // one tap away in the folder behind the chip.
-          <EmptyState
-            icon={<MailCheck size={scale(28)} color={theme.textSecondary} />}
-            observation={
-              searching
-                ? 'No matches'
-                : filter
-                  ? `No ${FILTER_LABELS[filter].toLowerCase()} mail`
-                  : folder === 'inbox' ? 'Your inbox is clear' : `No mail in ${folderLabel.toLowerCase()}`
-            }
-            nudge={
-              searching
-                ? 'Search covers every folder except Trash. Try a sender, an address or a word from the subject.'
-                : filter
-                  ? FILTER_EMPTY_TEXT[filter]
-                  : 'Payslips, statements and invoices arrive as the weeks pass.'
-            }
-            ctaLabel={searching ? 'Clear search' : filter ? 'Clear filter' : undefined}
-            onCtaPress={searching ? () => setQuery('') : filter ? () => setFilter(null) : undefined}
-          />
+          // The empty mailbox is a small lit object above the copy, not an
+          // icon in a disc (S3 A3). There is no baked letter tray (the art
+          // budget is full), so it is the phone, where this inbox lives.
+          <View testID="mail-empty">
+            <HeroStage
+              testID="mail-empty-stage"
+              source={studioNightArt.phone.base}
+              size="thumb"
+              hue={pal.linkStrong}
+              glow={darkMode ? 'quiet' : 'none'}
+              idle="none"
+              style={s.emptyStage}
+            />
+            <EmptyState
+              observation={
+                searching
+                  ? 'No matches'
+                  : filter
+                    ? `No ${FILTER_LABELS[filter].toLowerCase()} mail`
+                    : folder === 'inbox' ? 'Your inbox is clear' : `No mail in ${folderLabel.toLowerCase()}`
+              }
+              nudge={
+                searching
+                  ? 'Search covers every folder except Trash. Try a sender, an address or a word from the subject.'
+                  : filter
+                    ? FILTER_EMPTY_TEXT[filter]
+                    : 'Payslips, statements and invoices arrive as the weeks pass.'
+              }
+              ctaLabel={searching ? 'Clear search' : filter ? 'Clear filter' : undefined}
+              onCtaPress={searching ? () => setQuery('') : filter ? () => setFilter(null) : undefined}
+            />
+          </View>
         ) : (
           visible.map((m) => (
             <MailRow
@@ -711,6 +736,8 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
   const pal = mailPalette(darkMode);
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: pal.bg },
+    // The empty-mailbox object sits above the copy with air around it.
+    emptyStage: { marginTop: responsiveSpacing.xl },
     banner: {
       paddingHorizontal: responsiveSpacing.md,
       paddingVertical: responsiveSpacing.sm,

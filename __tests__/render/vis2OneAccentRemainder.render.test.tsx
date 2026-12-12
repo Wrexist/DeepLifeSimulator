@@ -14,7 +14,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import LockedAppSheet from '@/components/launcher/LockedAppSheet';
 import JobCard from '@/components/work/JobCard';
-import Button from '@/components/ui/Button';
+import Button, { BUTTON_SKINS } from '@/components/ui/Button';
 import StockRow from '@/components/stocks/StockRow';
 import StocksApp from '@/components/mobile/StocksApp';
 import { ProgressionScreenContent } from '@/app/(tabs)/progression';
@@ -47,9 +47,12 @@ describe('VIS2-7 remainder: one primary fill', () => {
     const renderer = r as TestRenderer.ReactTestRenderer;
     const json = JSON.stringify(renderer.toJSON());
     expect(json).not.toMatch(/#FBBF24|251, 191, 36/i);
-    const ctas = renderer.root.findAll((n: Node) => n.props.accessibilityLabel === 'Go to Market' && !!n.props.style);
-    expect(ctas.length).toBeGreaterThan(0);
-    expect(flattenStyle(ctas[0].props.style).backgroundColor).toBe(actionColors.primary);
+    // Stage 7 wave D: the CTA is the shared primary Button, whose fill is the
+    // one primary token.
+    const ctas = renderer.root.findAllByType(Button).filter((n: Node) => n.props.label === 'Go to Market');
+    expect(ctas).toHaveLength(1);
+    expect(ctas[0].props.emphasis).toBe('primary');
+    expect(BUTTON_SKINS.primary.fill).toBe(actionColors.primary);
     act(() => renderer.unmount());
   });
 

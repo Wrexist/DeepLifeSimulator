@@ -1,3 +1,14 @@
+# Immersive Stage 7 wave D: launcher and the remaining apps - 12 December 2026
+
+Owner: "Merga och fortsätt". Branch `claude/immersive-stage-7d`. Spec: `tasks/immersive/audit/S3.md` L1, L2, A3, B4-B6, B8, B9.
+
+- [x] Launcher home screen, locked sheet on Sheet, one icon template (19 icons, 71 → 34 KB).
+- [x] DeepMail, Statistics, Dark Web, Politics, YouVideo, Streaming.
+- [x] Review fixes (install ring per life, raid on next open, terminal contrast, chart caption).
+- [x] Full suite, type-checks, gates, ratchets, before/after shots, report. Stage 7 complete.
+- [ ] Owner: Go live colour, launcher memory, identity burn, Show me - see `tasks/immersive/stage-7d-report.md`.
+- [ ] Next: Stage 8 (the big moments).
+
 # Immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel - 12 December 2026
 
 Owner: "Merga och fortsätt". Branch `claude/immersive-stage-7c`. Spec: `tasks/immersive/audit/S3.md` A1, A2, A4, A7, A8, B7.

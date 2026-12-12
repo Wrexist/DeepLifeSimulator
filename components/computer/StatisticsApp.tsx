@@ -103,6 +103,7 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import { numberStyles } from '@/lib/config/hierarchy';
 
 type TabType = 'overview' | 'systems' | 'milestones' | 'planning';
 
@@ -199,6 +200,10 @@ export default function StatisticsApp({ onBack }: Props) {
 
   // netWorthHistory / weeklyEarningsHistory are NetWorthSnapshot[] ({week,value}).
   const netWorthSeries = useMemo(() => s.netWorthHistory.map((x) => x.value), [s]);
+  const netWorthSpanWeeks = useMemo(() => {
+    const h = s.netWorthHistory;
+    return h.length >= 2 ? Math.max(0, Math.round((h[h.length - 1].week ?? 0) - (h[0].week ?? 0))) : 0;
+  }, [s]);
   const earningsSeries = useMemo(() => s.weeklyEarningsHistory.map((x) => x.value), [s]);
   const netWorthTrend = useMemo(() => trendOf(netWorthSeries), [netWorthSeries]);
   const earningsTrend = useMemo(() => trendOf(earningsSeries), [earningsSeries]);
@@ -311,9 +316,30 @@ export default function StatisticsApp({ onBack }: Props) {
             <View style={styles.trendRow}>
               <TrendChip trend={netWorthTrend} label="vs prior weeks" />
             </View>
+            {/* The real chart: every sampled net-worth snapshot, one accent
+                line, with its low and high named under it so the shape has a
+                scale. Absent until two samples exist (a line needs two). */}
             {netWorthSeries.length >= 2 ? (
               <View style={styles.heroSpark} pointerEvents="none">
-                <Sparkline data={netWorthSeries} color={accent.brand} width={scale(300)} height={scale(38)} />
+                <Sparkline
+                  testID="statistics-networth-chart"
+                  data={netWorthSeries}
+                  color={accent.brand}
+                  width={scale(300)}
+                  height={scale(72)}
+                />
+                <View style={styles.chartScale}>
+                  <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
+                    Low {formatMoney(Math.round(Math.min(...netWorthSeries)))}
+                  </Text>
+                  <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
+                    {/* Snapshots are taken every 10 weeks, so say the span they cover. */}
+                    {`Over ${netWorthSpanWeeks} weeks`}
+                  </Text>
+                  <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
+                    High {formatMoney(Math.round(Math.max(...netWorthSeries)))}
+                  </Text>
+                </View>
               </View>
             ) : null}
             <View style={styles.peakRow}>
@@ -379,7 +405,7 @@ export default function StatisticsApp({ onBack }: Props) {
       <MetricTrendCard
         title="Weekly earnings"
         Icon={Zap}
-        color={accent.success}
+        color={STAT_IDENTITY.money.color}
         series={earningsSeries}
         current={`${formatMoney(earningsTrend.recentAverage)}/wk`}
         trend={earningsTrend}
@@ -446,7 +472,7 @@ export default function StatisticsApp({ onBack }: Props) {
       {summary.netFavorMoney !== 0 ? (
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Open IOUs" />
-          <Text style={[styles.heroValue, { color: summary.netFavorMoney >= 0 ? accent.success : accent.danger }]}>
+          <Text style={[styles.heroValue, { color: theme.text }]}>
             {summary.netFavorMoney >= 0 ? '+' : '−'}${Math.abs(summary.netFavorMoney).toLocaleString('en-US')}
           </Text>
           <Text style={[styles.peakLabel, { color: theme.textSecondary }]}>
@@ -646,7 +672,7 @@ export default function StatisticsApp({ onBack }: Props) {
             <StatStrip
               items={[
                 { label: 'Required', value: formatMoney(retirement.requiredNetWorth) },
-                { label: 'Gap', value: formatMoney(Math.abs(retirement.savingsGap)), tint: retirementOnTrack ? accent.success : accent.warning },
+                { label: 'Gap', value: formatMoney(Math.abs(retirement.savingsGap)) },
                 { label: 'Status', value: retirementOnTrack ? 'On track' : 'Behind', tint: retirementOnTrack ? accent.success : accent.warning },
               ]}
             />
@@ -1040,7 +1066,9 @@ function Sparkline({
   height,
   strokeWidth = 2,
   fillOpacity = 0.14,
+  testID,
 }: {
+  testID?: string;
   data: number[];
   color: string;
   width: number;
@@ -1053,7 +1081,7 @@ function Sparkline({
   if (clean.length < 2) {
     const midY = height / 2;
     return (
-      <Svg width={width} height={height} pointerEvents="none">
+      <Svg width={width} height={height} pointerEvents="none" testID={testID}>
         <Line x1={pad} y1={midY} x2={width - pad} y2={midY} stroke={color} strokeOpacity={0.45} strokeWidth={strokeWidth} strokeLinecap="round" />
       </Svg>
     );
@@ -1069,7 +1097,7 @@ function Sparkline({
   const lastX = xAt(n - 1);
   const lastY = yAt(clean[n - 1]);
   return (
-    <Svg width={width} height={height} pointerEvents="none">
+    <Svg width={width} height={height} pointerEvents="none" testID={testID}>
       <Polygon points={areaPts} fill={color} fillOpacity={fillOpacity} />
       <Polyline points={linePts} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx={lastX} cy={lastY} r={strokeWidth + scale(1)} fill={color} />
@@ -1114,13 +1142,13 @@ function MetricTrendCard({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.metricTitle, { color: theme.text }]}>{title}</Text>
-          <Text style={[styles.metricCurrent, { color: theme.text }]} numberOfLines={1}>{current}</Text>
+          <Text style={[styles.metricCurrent, { color: theme.text }]} numberOfLines={2}>{current}</Text>
         </View>
         <TrendChip trend={trend} />
         <ChevronRight size={scale(16)} color={theme.textMuted} />
       </View>
       <View style={styles.metricSpark} pointerEvents="none">
-        <Sparkline data={series} color={color} width={scale(300)} height={scale(48)} />
+        <Sparkline data={series} color={accent.brand} width={scale(300)} height={scale(48)} />
       </View>
       <StatStrip items={footer.map((f) => ({ label: f.label, value: f.value }))} />
     </TouchableOpacity>
@@ -1130,7 +1158,9 @@ function MetricTrendCard({
 /** The trend readout as a Chip: direction glyph + signed percentage. */
 function TrendChip({ trend, label }: { trend: ReturnType<typeof trendOf>; label?: string }) {
   const Icon = trend.direction === 'up' ? TrendingUp : trend.direction === 'down' ? TrendingDown : Minus;
-  const color = trend.direction === 'up' ? accent.success : trend.direction === 'down' ? accent.danger : accent.muted;
+  // A signed change is the one number allowed a colour; red TEXT on a card is
+  // `dangerText` (AA), never `accent.danger`.
+  const color = trend.direction === 'up' ? accent.success : trend.direction === 'down' ? accent.dangerText : accent.muted;
   const sign = trend.pctChange > 0 ? '+' : '';
   const text = `${sign}${trend.pctChange}%${label ? ` ${label}` : ''}`;
   return <Chip label={text} tint={color} selected icon={<Icon size={scale(14)} color={color} />} />;
@@ -1141,7 +1171,7 @@ function DeltaChip({ delta, isFirst }: { delta: number; isFirst: boolean }) {
   if (isFirst) return <Chip label="start" style={styles.deltaChip} />;
   const up = delta > 0;
   const flat = delta === 0;
-  const color = flat ? accent.muted : up ? accent.success : accent.danger;
+  const color = flat ? accent.muted : up ? accent.success : accent.dangerText;
   const text = `${up ? '+' : ''}${formatMoney(Math.round(delta))}`;
   return <Chip label={text} tint={color} selected style={styles.deltaChip} />;
 }
@@ -1174,7 +1204,7 @@ function SystemRow({ card, theme, darkMode, onPress }: { card: SystemCard; theme
         </Text>
       </View>
       <View style={styles.systemRight}>
-        <Text style={[styles.systemLeadValue, { color: theme.text }]} numberOfLines={1}>{card.lead.value}</Text>
+        <Text style={[styles.systemLeadValue, { color: theme.text }]} numberOfLines={2}>{card.lead.value}</Text>
       </View>
       <ChevronRight size={scale(16)} color={theme.textMuted} />
     </TouchableOpacity>
@@ -1216,19 +1246,19 @@ function TimelineItem({
             <Text style={[styles.tagText, { color: cc }]}>{milestone.category}</Text>
           </View>
           {claimed ? (
-            <View style={[styles.tag, styles.claimTagRow, { backgroundColor: withAlpha(accent.success, 0.14) }]}>
-              <Text style={[styles.tagText, { color: accent.success }]}>Claimed +{reward}</Text>
-              <Gem size={scale(10)} color={accent.success} />
+            <View style={[styles.tag, styles.claimTagRow, { backgroundColor: theme.surfaceElevated }]}>
+              <Text style={[styles.tagText, { color: theme.textSecondary }]}>Claimed +{reward}</Text>
+              <Gem size={scale(10)} color={theme.textSecondary} />
             </View>
           ) : (
             <TouchableOpacity
               onPress={onClaim}
               accessibilityRole="button"
               accessibilityLabel={`Claim ${reward} gems for ${milestone.label}`}
-              style={[styles.claimChip, styles.claimTagRow, { backgroundColor: withAlpha(accent.gold, 0.16), borderColor: withAlpha(accent.gold, 0.5) }]}
+              style={[styles.claimChip, styles.claimTagRow, { backgroundColor: accent.tint, borderColor: withAlpha(accent.brand, 0.35) }]}
             >
-              <Text style={[styles.claimChipText, { color: accent.gold }]}>Claim +{reward}</Text>
-              <Gem size={scale(11)} color={accent.gold} />
+              <Text style={[styles.claimChipText, { color: accent.brand }]}>Claim +{reward}</Text>
+              <Gem size={scale(11)} color={accent.brand} />
             </TouchableOpacity>
           )}
         </View>
@@ -1324,7 +1354,8 @@ const styles = StyleSheet.create({
   stage: { marginHorizontal: -sp.md },
   stageBody: { paddingHorizontal: sp.md, paddingBottom: sp.sm, gap: sp.xs },
   heroValue: { fontSize: fs['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
-  heroSpark: { marginTop: sp.sm, marginHorizontal: -scale(4) },
+  heroSpark: { marginTop: sp.sm, marginHorizontal: -scale(4), alignItems: 'center' },
+  chartScale: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: scale(4) },
   detailSpark: { marginTop: sp.md, alignItems: 'center' },
   trendRow: { marginTop: sp.xs, flexDirection: 'row' },
   peakRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, marginTop: sp.sm },
@@ -1346,7 +1377,9 @@ const styles = StyleSheet.create({
   // Metric trend card
   metricHead: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
   metricTitle: { fontSize: fs.sm, fontWeight: '600' },
-  metricCurrent: { fontSize: fs.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  // Long values ("$3,750/wk", "$1,234,567") wrap to a second line at the
+  // medium number size instead of ending in an ellipsis (S3 B9).
+  metricCurrent: { ...numberStyles.medium },
   metricSpark: { marginHorizontal: -scale(2), alignItems: 'center' },
 
   // Nav / filter chips
@@ -1362,7 +1395,7 @@ const styles = StyleSheet.create({
   systemTopRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, flexWrap: 'wrap' },
   systemRight: { alignItems: 'flex-end', maxWidth: scale(96) },
   systemLabel: { fontSize: fs.md, fontWeight: '600', letterSpacing: 0.2 },
-  systemLeadValue: { fontSize: fs.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  systemLeadValue: { ...numberStyles.medium, textAlign: 'right' },
   systemBigLead: { fontSize: fs['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
   systemDetailHead: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   systemDetailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },

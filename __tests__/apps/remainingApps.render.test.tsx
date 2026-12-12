@@ -118,7 +118,8 @@ describe('Dark Web (Onion): number-only stage on the identity purple, no blob', 
     const [stage, ...rest] = stages(root);
     expect(rest).toHaveLength(0);
     expect(stage.props.testID).toBe('onion-stage');
-    expect(stage.props.hue).toBe('#A855F7');
+    // Wave D (S3 §B4): the terminal is one phosphor hue, so the pool is green.
+    expect(stage.props.hue).toBe('#22C55E');
     expect(stage.props.source).toBeUndefined();
     expect(stage.props.number.label).toBe('BALANCE');
     unmount();
@@ -184,7 +185,8 @@ describe('Politics: system stage, flat CTA, no borrowed info blue', () => {
     const [stage, ...rest] = stages(root);
     expect(rest).toHaveLength(0);
     expect(stage.props.hue).toBe(appStageHue('political'));
-    expect(stage.props.number.label).toBe('APPROVAL');
+    // Wave D (S3 §B8): the caption carries the band word too.
+    expect(stage.props.number.label).toMatch(/^APPROVAL · [A-Z]+$/);
     unmount();
   });
 
@@ -198,7 +200,10 @@ describe('Politics: system stage, flat CTA, no borrowed info blue', () => {
       return /Gradient/.test(name);
     });
     expect(gradients).toHaveLength(0);
-    const fills = run.findAll((n) => flat(n.props.style).backgroundColor === actionColors.primary);
+    // Wave D: Run is the shared `Button` primary, whose Pressable takes a
+    // style FUNCTION (pressed state); read it at rest.
+    const restStyle = (s: unknown) => (typeof s === 'function' ? s({ pressed: false }) : s);
+    const fills = run.findAll((n) => flat(restStyle(n.props.style)).backgroundColor === actionColors.primary);
     expect(fills.length).toBeGreaterThan(0);
     unmount();
   });

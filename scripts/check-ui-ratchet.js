@@ -121,7 +121,8 @@ const METRICS = {
     // 618 -> 589 on 2026-12-11 (immersive Stage 6: the tabs).
     // 589 -> 566 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 566 -> 564 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 564,
+    // 564 -> 562 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 562,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -143,7 +144,8 @@ const METRICS = {
     // 1112 -> 1068 on 2026-12-11 (immersive Stage 6: the tabs).
     // 1068 -> 1067 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 1067 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 1064,
+    // 1064 -> 1056 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 1056,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -158,7 +160,8 @@ const METRICS = {
     // 1132 -> 1099 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 1099 -> 1087 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 1087 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 1064,
+    // 1064 -> 1024 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 1024,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -191,7 +194,8 @@ const METRICS = {
     // education EnrollModal; politics EnactPolicyModal; darkweb LaunderModal,
     // StartJobModal; crypto DCAModal.
     // 55 -> 54 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 54,
+    // 54 -> 52 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 52,
     goal: 3, // Sheet, AlertHost, one system dialog
     pattern: /<Modal\b/g,
   },
@@ -206,7 +210,8 @@ const METRICS = {
     // 590 -> 572 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 572 -> 554 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 554 -> 539 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 539,
+    // 539 -> 528 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 528,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -218,7 +223,8 @@ const METRICS = {
     // 56 -> 55 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 55 -> 53 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 53,
+    // 53 -> 52 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 52,
     goal: 0,
     pattern: /shadowColor:/g,
   },
@@ -230,7 +236,8 @@ const METRICS = {
     // 53 -> 51 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 51 -> 49 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 49,
+    // 49 -> 48 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 48,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
@@ -247,7 +254,8 @@ const METRICS = {
     // ConfettiBurst's constants (Stage 4 review nit 6), which hide a literal
     // without removing it.
     // 135 -> 134 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
-    max: 134,
+    // 134 -> 132 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 132,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
@@ -272,7 +280,8 @@ const METRICS = {
     // 213 -> 202 on 2026-12-11 (immersive Stage 6: the tabs).
     // 202 -> 201 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 201 -> 200 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 200,
+    // 200 -> 196 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 196,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -313,7 +322,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 167 -> 161 on 2026-12-11 (immersive Stage 6: the tabs).
     // 161 -> 153 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
-    max: 153,
+    // 153 -> 152 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
+    max: 152,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

@@ -470,8 +470,13 @@ describe('the grid shows locked apps rather than hiding them', () => {
   });
 
   it('a locked card is disclosed and badged, not removed', () => {
-    expect(SRC).toMatch(/Locked \(\{locked\.length\}\)/);
-    expect(SRC).toMatch(/app\.locked && \(\s*<View style=\{styles\.appLockBadge\}>/);
+    // Stage 7 wave D (S3 §L1): the "Locked (N)" row became one plain fold row
+    // ("6 more apps unlock as you play") and the padlock moved into
+    // LauncherIcon. Still disclosed, still badged.
+    expect(SRC).toMatch(/lockedFoldText\(locked\.length/);
+    expect(SRC).toMatch(/locked=\{app\.locked\}/);
+    const ICON = fs.readFileSync(path.join(__dirname, '..', '..', 'components/launcher/LauncherIcon.tsx'), 'utf8');
+    expect(ICON).toMatch(/\{locked \? \(\s*<View testID=\{`launcher-lock-\$\{appId\}`\} style=\{styles\.appLockBadge\}/);
   });
 
   it('tapping a locked app explains itself instead of doing nothing', () => {

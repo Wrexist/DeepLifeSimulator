@@ -6194,3 +6194,10 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 - Rule: a threshold that is a product rule lives once (`purchaseGetsMoment` in `lib/config/motion.ts`)
   and app helpers delegate to it, with one test that proves every app agrees. When briefing parallel
   agents on a shared rule, ship the helper first and name it in the brief.
+
+## 2026-12-12: A gate piped into `tail` cannot stop a `&&` chain
+
+- What went wrong: `npm run -s lint:ratchet | tail -1 && git commit ... && git push` pushed a commit
+  with the lint ratchet failing. The pipeline's exit code is `tail`'s, which is always 0.
+- Rule: never pipe a gate before `&&`. Run it on its own (`npm run -s lint:ratchet > /tmp/x.txt; echo
+  $?`) or use `set -o pipefail`, and push only after reading the exit code.

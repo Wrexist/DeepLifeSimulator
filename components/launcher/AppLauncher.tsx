@@ -1,14 +1,3 @@
-import MotionPressable from '@/components/ui/MotionPressable';
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius ,
-  responsivePadding,
-  responsiveFontSize,
-  responsiveSpacing,
-  responsiveBorderRadius,
-  responsiveIconSize,
-  scale,
-  getTabBarSafePadding,
-} from '@/utils/scaling';
-import { uiPalette, accent } from '@/lib/config/theme';
 /**
  * AppLauncher - the ONE app grid + fullscreen sub-app host.
  *
@@ -18,31 +7,42 @@ import { uiPalette, accent } from '@/lib/config/theme';
  * wrappers around this component - they keep only what genuinely differs:
  * device-ownership checks and their route redirects.
  *
- * Tile design deliberately carries LESS than it used to: the real app icon on
- * a neutral glass surface, the name, the lock/claim badges - no per-app
- * gradient and no two-line marketing description. Nineteen equally-shouty
- * tiles were ~3.5 screens of scrolling where nothing stood out; the icon and
- * name are what a launcher needs (ask any phone home screen).
+ * A HOME SCREEN (audit/S3.md §L1, immersive Stage 7 wave D): the device on a
+ * compact stage at the top (`LauncherStage`: the phone, or the laptop on its
+ * desk), then the icons straight on the canvas, four columns, a one-line name
+ * under each. No card behind an icon: the boxes made three columns of big
+ * cards and the late-game grid two scrolls long.
  *
- * PROGRESSIVE DISCLOSURE, collapsed: a locked app used to sit inline, dimmed
- * to 0.45 - for a new player most of the grid was a wall of unusable cards.
- * Unlocked apps now render first and the locked ones fold into one
- * "Locked (N)" row per section that expands on tap. The teaching value stays
- * (every locked tile still shows its requirement); the wall goes.
+ * PROGRESSIVE DISCLOSURE: open apps render first; the locked ones fold into
+ * one plain row per section ("6 more apps unlock as you play") that expands
+ * on tap. A locked icon is dimmed with a padlock and no pill; the tap opens
+ * `LockedAppSheet`, which says every route and the player's progress on it.
+ *
+ * Unlock moment: an app seen locked earlier this session that is open now
+ * "installs" (`LauncherIcon`), once. The record is session memory
+ * (`launcherSession.ts`), never the save.
  */
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import MotionPressable from '@/components/ui/MotionPressable';
+import { responsiveSpacing as layoutSpace,
+  responsivePadding,
+  responsiveFontSize,
+  responsiveSpacing,
+  fontScale,
+  scale,
+  getTabBarSafePadding,
+} from '@/utils/scaling';
+import { uiPalette, accent } from '@/lib/config/theme';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   useWindowDimensions,
-  Platform,
-  Image,
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
-import { ChevronDown, ChevronUp, LayoutGrid, Lock, Smartphone } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, LayoutGrid, Smartphone } from 'lucide-react-native';
 
 import { shallowEqual, useGameSelector, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -53,11 +53,10 @@ import {
   unlockGuide,
   unlockRequirement,
   unlockRequirementAtTier,
-  unlockShortLabel,
   unlockTier,
   type UnlockGuide,
 } from '@/lib/progress/featureUnlocks';
-import LockedAppSheet, { type LockedAppInfo } from './LockedAppSheet';
+import LockedAppSheet, { lockedAppHue, type LockedAppInfo } from './LockedAppSheet';
 import { useRouter } from 'expo-router';
 import { getAppBadgeCounts } from '@/lib/notifications/appBadges';
 import { trackFeatureUse } from '@/lib/analytics/featureAdoption';
@@ -74,8 +73,12 @@ import ScreenHeader from '@/components/ui/ScreenHeader';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import { ClaimableBadge } from '@/components/ClaimableBadge';
 import { APP_CATALOG, appsForHost, resolveAppComponent, type LauncherApp, type LauncherHost } from './appCatalog';
+import LauncherIcon, { ICON_SIZE } from './LauncherIcon';
+import LauncherStage from './LauncherStage';
+import { noteLockedApps, takeNewlyUnlocked } from './launcherSession';
 
-
+/** Space between icon rows (S3 §L1: about 20 pt). */
+export const ROW_GAP = scale(20);
 
 interface AppLauncherProps {
   host: LauncherHost;
@@ -88,8 +91,6 @@ interface AppLauncherProps {
 type DecoratedApp = LauncherApp & {
   locked: boolean;
   lockReason: string;
-  /** Two-word tag on the tile's lock pill ("Chapter 5", "Needs PC"). */
-  lockShort?: string;
   /** Routes + progress for the locked-app sheet. */
   guide?: UnlockGuide | null;
   /** Phone-launcher preview of a computer-only app. */
@@ -117,6 +118,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const tier = useGameSelector(unlockTier);
   const darkMode = useGameSelector((s) => !!s.settings?.darkMode);
   const appBadges = useGameSelector(getAppBadgeCounts, shallowEqual);
+  const lifeKey = useGameSelector((s) => `${s.lineageId ?? ''}:${s.generationNumber ?? 1}`);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<{ addListener: (e: string, cb: () => void) => () => void }>();
   const { buttonPress } = useFeedback();
@@ -210,9 +212,8 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           locked,
           lockReason: unlockRequirementAtTier(tier, `app:${app.id}`),
           // The routes + live progress in `unlockGuide` are built when the
-          // locked tile is TAPPED (see renderTile), not for every tile on every
-          // render; the tag on the tile depends only on the feature.
-          lockShort: locked ? unlockShortLabel(`app:${app.id}`) : undefined,
+          // locked tile is TAPPED (see renderTile), not for every tile on
+          // every render.
         };
       });
     const hosted = appsForHost(host);
@@ -233,13 +234,46 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                 ...app,
                 locked: true,
                 lockReason: NEEDS_COMPUTER,
-                lockShort: 'Needs PC',
                 needsComputer: true,
               })),
             },
           ];
     return sections.filter((section) => section.apps.length > 0);
   }, [tier, host]);
+
+  // The grid is what the player is looking at: tab focused, no sub-app open.
+  // The stage's laptop moment and the install rings wait for it.
+  const gridVisible = isFocused && !activeApp;
+
+  // The unlock moment (S3 §L1). Every render records what is locked; while
+  // the grid is visible, an open app that was recorded locked earlier this
+  // session is handed out ONCE to install. Computer-only previews on the
+  // phone are not recorded: the computer's own moment is the laptop screen.
+  const [installing, setInstalling] = useState<ReadonlySet<string>>(() => new Set());
+  // A layout effect, so the tile never paints one frame in full colour
+  // before it starts in the locked look.
+  useLayoutEffect(() => {
+    const lockedIds: string[] = [];
+    const openIds: string[] = [];
+    for (const section of appSections) {
+      for (const app of section.apps) {
+        if (app.needsComputer) continue;
+        (app.locked ? lockedIds : openIds).push(app.id);
+      }
+    }
+    noteLockedApps(lockedIds, lifeKey);
+    if (!gridVisible) return;
+    const fresh = takeNewlyUnlocked(openIds, lifeKey);
+    if (fresh.length > 0) setInstalling((prev) => new Set([...prev, ...fresh]));
+  }, [appSections, gridVisible, lifeKey]);
+  const handleInstalled = useCallback((id: string) => {
+    setInstalling((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
 
   if (activeApp) {
     const AppComponent = resolveAppComponent(activeApp, host);
@@ -264,23 +298,20 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
     );
   }
 
-  // Responsive columns: the desktop grid is denser (3 phone / 4 tablet), the
-  // phone grid roomier (2 / 3) - unchanged from the pre-merge screens.
-  const columns = textScale > 1.3 ? (screenWidth >= 768 ? 3 : 2) : screenWidth >= 768 ? 4 : 3;
-  const cardGap = responsiveSpacing.sm;
-  const cardWidth = (screenWidth - responsivePadding.horizontal * 2 - cardGap * (columns - 1)) / columns;
+  // A home screen (S3 §L1): four columns of icons straight on the canvas.
+  // Very large text drops to three so a label still has room; a tablet gets
+  // six rather than stretching the gaps.
+  const columns = textScale > 1.3 ? 3 : screenWidth >= 768 ? 6 : 4;
+  const columnWidth = (screenWidth - responsivePadding.horizontal * 2) / columns;
 
   const renderTile = (app: DecoratedApp) => {
-    const IconGlyph = app.icon;
     const iconAsset = getAppIconAsset(app.id);
-    // An app with no icon art draws its glyph on its catalog tint (a brand
-    // colour, e.g. DeepMail's blue), else on the neutral chip.
-    const fallbackTint = app.tint;
     const name = app.nameKey ? t(app.nameKey) || app.name : app.name;
     return (
       <MotionPressable
         key={app.id}
-        style={[styles.appCard, { width: cardWidth }]}
+        testID={`launcher-tile-${app.id}`}
+        style={[styles.appTile, { width: columnWidth }]}
         onPress={() => {
           buttonPress();
           if (app.locked) {
@@ -290,6 +321,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
               name,
               icon: iconAsset ?? undefined,
               Glyph: app.icon,
+              hue: lockedAppHue(app.id, app.tint),
               guide: app.needsComputer ? app.guide : unlockGuide(getState(), `app:${app.id}`),
               needsComputer: app.needsComputer,
             });
@@ -298,103 +330,65 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           setActiveApp(app.id);
         }}
         accessibilityRole="button"
+        // The FULL name: the label may truncate ("Political Office").
         accessibilityLabel={app.locked ? `${name}, locked` : `Open ${name}`}
         accessibilityHint={app.locked ? app.lockReason || 'Not available yet' : `Launch the ${name} app`}
       >
-        <View style={[styles.appCardInner, darkMode && styles.appCardInnerDark]}>
-          <View style={styles.appIconContainer}>
-            {/* Padlock badge - reads as locked before the card is tapped. */}
-            {app.locked && (
-              <View style={styles.appLockBadge}>
-                <Lock size={scale(12)} color={uiPalette.white} />
-              </View>
-            )}
-            {/* Locked icons are dimmed so the open apps stand out; the
-                badge above stays at full strength as the one lock signal
-                (VIS-23). */}
-            <View style={app.locked ? styles.appIconLocked : null}>
-            {iconAsset ? (
-              // The real app icon (full-bleed PNG) - the tile surface itself
-              // stays neutral so the icon is the only voice on the card.
-              <Image
-                source={iconAsset}
-                style={styles.appIconImage}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              // No PNG yet: the Lucide glyph on a brand-tinted tile when the
-              // app declares one (appCatalog.tint), else the neutral chip.
-              <View
-                testID={`app-icon-fallback-${app.id}`}
-                style={[
-                  styles.appIconFallback,
-                  darkMode && styles.appIconFallbackDark,
-                  fallbackTint ? { backgroundColor: fallbackTint, borderColor: fallbackTint } : null,
-                ]}
-              >
-                <IconGlyph
-                  size={responsiveIconSize.lg}
-                  color={fallbackTint ? uiPalette.white : darkMode ? uiPalette.secondary : uiPalette.lightSecondary}
-                />
-              </View>
-            )}
-            </View>
+        <View style={styles.iconSlot}>
+          {/* An app with no icon art draws its glyph on its catalog tint
+              (app.tint, a brand colour, e.g. DeepMail's blue). */}
+          <LauncherIcon
+            appId={app.id}
+            source={iconAsset}
+            Glyph={app.icon}
+            tint={app.tint}
+            locked={app.locked}
+            installing={installing.has(app.id)}
+            onInstalled={handleInstalled}
+            darkMode={darkMode}
+          />
+          <View style={styles.badgeSlot} pointerEvents="none">
+            <ClaimableBadge count={appBadges[app.id] ?? 0} />
           </View>
-          <Text style={[styles.appName, darkMode && styles.appNameDark]} numberOfLines={2}>
-            {name}
-          </Text>
-          {/* ONE short pill, sized to fit the tile. Two lines of requirement
-              text overflowed the card (tester, 2026-10-11); the full
-              explanation lives in the sheet a tap opens. */}
-          {/* No padlock here: the badge on the icon already says "locked",
-              and two amber padlocks per tile made the shelf a wall of amber
-              (VIS-23). The pill only says what unlocks it, in a neutral tone. */}
-          {app.locked && !!(app.lockShort || app.lockReason) && (
-            <View style={[styles.lockPill, darkMode && styles.lockPillDark]}>
-              <Text style={[styles.lockPillText, darkMode && styles.lockPillTextDark]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {app.lockShort || app.lockReason}
-              </Text>
-            </View>
-          )}
         </View>
-        <ClaimableBadge count={appBadges[app.id] ?? 0} />
+        <Text
+          style={[styles.appName, darkMode && styles.appNameDark, app.locked && styles.appNameLocked]}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
+          {name}
+        </Text>
       </MotionPressable>
     );
   };
 
-  const header =
-    host === 'computer'
-      ? {
-          title: t('tabs.apps') || 'Apps',
-          subtitle: 'Your phone and desktop software',
-          icon: <LayoutGrid size={scale(18)} color={accent.muted} />,
-        }
-      : {
-          title: 'Apps',
-          subtitle: 'Your digital world, one tap away',
-          icon: <Smartphone size={scale(18)} color={accent.muted} />,
-        };
+  const title = host === 'computer' ? t('tabs.apps') || 'Apps' : 'Apps';
+  const icon =
+    host === 'computer' ? <LayoutGrid size={scale(18)} color={accent.muted} /> : <Smartphone size={scale(18)} color={accent.muted} />;
 
   return (
     <View style={[styles.container, darkMode && styles.containerDark]}>
-      {/* VIS-8: neutral header icon, like Life - no per-tab colour. */}
-      <ScreenHeader title={header.title} subtitle={header.subtitle} icon={header.icon} />
+      {/* VIS-8: neutral header icon, like Life - no per-tab colour. No
+          subtitle: the device on the stage below says where you are. */}
+      <ScreenHeader title={title} icon={icon} />
       {host === 'computer' && <SegmentedControl style={{ marginHorizontal: responsivePadding.horizontal, marginBottom: layoutSpace.compact }} segments={[{ key: 'all', label: 'All apps' }, { key: 'phone', label: 'Phone' }, { key: 'computer', label: 'Computer' }]} value={category} onChange={setCategory} />}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: getTabBarSafePadding(insets.bottom) }]}
         showsVerticalScrollIndicator={true}
       >
+        <LauncherStage host={host} visible={gridVisible} />
         {/* Macro economy strip - visible where the money apps live; null in normal times. */}
         <EconomyEventBanner context="generic" />
         {appSections.filter(section => category === 'all' || section.key === category).map((section) => {
           const unlocked = section.apps.filter((app) => !app.locked);
           const locked = section.apps.filter((app) => app.locked);
-          // Open by default. Folded away, nobody found out what the Dark Web
-          // needs - the shelf was there and never opened (tester, 2026-10-11).
-          const expanded = expandedLocked[section.key] ?? true;
+          // Folded by default: a first visit to Apps used to be mostly locks.
+          // The row says how many and the tap shows them, each still opening
+          // the sheet that explains its routes.
+          const expanded = expandedLocked[section.key] ?? false;
           const ExpandChevron = expanded ? ChevronUp : ChevronDown;
+          const foldText = lockedFoldText(locked.length, !!section.apps[0]?.needsComputer);
           return (
             <View key={section.key} style={styles.appSection}>
               {!!section.title && (
@@ -402,29 +396,24 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                   {section.title}
                 </Text>
               )}
-              {unlocked.length > 0 ? <View style={styles.appsGrid}>{unlocked.map(renderTile)}</View> : (
-                <Text style={[styles.lockedRowText, darkMode && styles.lockedRowTextDark]}>Apps for this device are locked. Open the list below to see each requirement.</Text>
-              )}
+              {unlocked.length > 0 ? <View style={styles.appsGrid}>{unlocked.map(renderTile)}</View> : null}
               {locked.length > 0 && (
                 <>
-                  <TouchableOpacity
-                    style={[styles.lockedRow, darkMode && styles.lockedRowDark]}
+                  <Pressable
+                    testID={`launcher-fold-${section.key}`}
+                    style={styles.lockedRow}
                     onPress={() => {
                       buttonPress();
-                      setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? true) }));
+                      setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? false) }));
                     }}
-                    activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Locked apps, ${locked.length}`}
-                    accessibilityHint={expanded ? 'Collapse the locked apps' : 'Show the locked apps and how to unlock them'}
+                    accessibilityLabel={foldText}
+                    accessibilityHint={expanded ? 'Hide the locked apps' : 'Show the locked apps and how to unlock them'}
                     accessibilityState={{ expanded }}
                   >
-                    <Lock size={scale(14)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-                    <Text style={[styles.lockedRowText, darkMode && styles.lockedRowTextDark]}>
-                      Locked ({locked.length}) - tap an app to see how to unlock it
-                    </Text>
+                    <Text style={[styles.lockedRowText, darkMode && styles.lockedRowTextDark]}>{foldText}</Text>
                     <ExpandChevron size={scale(16)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-                  </TouchableOpacity>
+                  </Pressable>
                   {expanded && <View style={styles.appsGrid}>{locked.map(renderTile)}</View>}
                 </>
               )}
@@ -439,18 +428,27 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           setLockedApp(null);
           router.navigate({ pathname: '/(tabs)/life', params: { segment: 'shop', ts: String(Date.now()) } });
         }}
+        onShowRoute={(pathname) => {
+          setLockedApp(null);
+          router.push(pathname);
+        }}
       />
     </View>
   );
 }
 
+/** The fold row under a section's open apps (S3 §L1). */
+export function lockedFoldText(count: number, needsComputer: boolean): string {
+  if (needsComputer) return count === 1 ? '1 more app comes with a computer' : `${count} more apps come with a computer`;
+  return count === 1 ? '1 more app unlocks as you play' : `${count} more apps unlock as you play`;
+}
+
 const styles = StyleSheet.create({
-  // Flat backgrounds: the old three-stop page gradient (and a dark "gradient"
-  // between two IDENTICAL colors) was decoration, and gradients are reserved
-  // for meaning (see scripts/check-ui-ratchet.js).
+  // Flat backgrounds: gradients are reserved for meaning
+  // (see scripts/check-ui-ratchet.js).
   container: {
     flex: 1,
-    backgroundColor: '#F0F4F8',
+    backgroundColor: uiPalette.paper,
   },
   containerDark: {
     backgroundColor: uiPalette.navy,
@@ -477,157 +475,58 @@ const styles = StyleSheet.create({
   appSectionTitleDark: {
     color: uiPalette.muted,
   },
+  // No gap between columns: each tile is exactly a column wide and centres
+  // its icon, so the space between icons is the column's own margin.
   appsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-start',
-    gap: responsiveSpacing.sm,
+    rowGap: ROW_GAP,
   },
-  appCard: {
-    // Sized to its content, not to a fixed 112.
-    //
-    // The fixed height existed so a locked tile's requirement line had somewhere
-    // to go, but it was paid by EVERY tile: with content anchored to the top, an
-    // ordinary one-line app left ~a third of its card empty and the grid read as
-    // a rendering fault (screenshot report, 2026-09-04). Cards on the same row
-    // still match each other - a wrapped flex row stretches its items to the
-    // line's height - so a locked tile grows its own row rather than padding all
-    // of them. `minHeight` keeps a short name from collapsing into a stub.
-    // 104 -> 80 (VIS-30): 104 was itself the old fixed height, so an all-
-    // unlocked row (Contacts / DeepMail / Bank) still left ~45% of each card
-    // empty under a one-line name. 80 fits icon + name + padding.
-    minHeight: scale(80),
-    borderRadius: responsiveBorderRadius.xl,
-    marginBottom: responsiveSpacing.sm,
-    overflow: 'hidden',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: scale(4) },
-        shadowOpacity: 0.12,
-        shadowRadius: scale(10),
-      },
-      android: {
-        elevation: 4,
-      },
-      web: {
-        boxShadow: '0px 4px 14px rgba(0, 0, 0, 0.12)',
-      },
-    }),
-  },
-  appCardInner: {
-    flex: 1,
-    backgroundColor: uiPalette.white,
-    borderWidth: 1,
-    borderColor: uiPalette.line,
-    borderRadius: responsiveBorderRadius.xl,
-    padding: responsiveSpacing.sm,
-    // Anchor content to the top so every icon sits at the same height across
-    // the grid and can never overflow the card's top edge.
-    justifyContent: 'flex-start',
+  // A home-screen tile: no card, no border, no shadow - the icon on the
+  // canvas and its name. Sized by its content; there is no fixed height.
+  appTile: {
     alignItems: 'center',
+    gap: responsiveSpacing.xs,
   },
-  appCardInnerDark: {
-    backgroundColor: uiPalette.surface,
-    borderColor: uiPalette.raised,
+  iconSlot: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
   },
-  appIconContainer: {
-    marginBottom: responsiveSpacing.xs,
-  },
-  /** Padlock badge on a not-yet-unlocked app icon. */
-  appLockBadge: {
+  // ClaimableBadge sits scale(6) in from its parent's corner; this holder
+  // moves that corner outside the icon, so the badge straddles it like iOS.
+  badgeSlot: {
     position: 'absolute',
-    top: -scale(2),
-    right: -scale(2),
-    zIndex: 1,
-    width: scale(20),
-    height: scale(20),
-    borderRadius: layoutRadius.md,
-    backgroundColor: 'rgba(15,23,42,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // The PNG app icon - a rounded square (iOS-style squircle) since the assets
-  // are full-bleed app icons.
-  appIconImage: {
-    width: responsiveIconSize.xl + scale(8),
-    height: responsiveIconSize.xl + scale(8),
-    borderRadius: (responsiveIconSize.xl + scale(8)) * 0.235,
-  },
-  // Neutral glyph surface for apps with no PNG yet - same footprint as the
-  // image so mixed rows stay aligned. Deliberately NOT a per-app gradient.
-  appIconFallback: {
-    width: responsiveIconSize.xl + scale(8),
-    height: responsiveIconSize.xl + scale(8),
-    borderRadius: (responsiveIconSize.xl + scale(8)) * 0.235,
-    backgroundColor: 'rgba(100, 116, 139, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(100, 116, 139, 0.28)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  appIconFallbackDark: {
-    backgroundColor: 'rgba(148, 163, 184, 0.14)',
-    borderColor: 'rgba(148, 163, 184, 0.28)',
+    top: -scale(10),
+    right: -scale(10),
+    width: scale(30),
+    height: scale(30),
   },
   appName: {
-    fontSize: responsiveFontSize.sm,
-    fontWeight: '600',
+    maxWidth: '100%',
+    paddingHorizontal: responsiveSpacing.xs,
+    fontSize: fontScale(12),
+    fontWeight: '500',
     color: uiPalette.surface,
     textAlign: 'center',
   },
   appNameDark: {
-    color: uiPalette.white,
+    color: uiPalette.paper,
   },
-  /** The unlock requirement, shown only on tiles inside the locked shelf. */
-  lockPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    maxWidth: '100%',
-    marginTop: responsiveSpacing.xs,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: 'rgba(100, 116, 139, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(100, 116, 139, 0.28)',
+  appNameLocked: {
+    color: uiPalette.lightMuted,
   },
-  lockPillDark: {
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
-    borderColor: 'rgba(148, 163, 184, 0.28)',
-  },
-  lockPillText: {
-    flexShrink: 1,
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    color: uiPalette.lightSecondary,
-  },
-  lockPillTextDark: {
-    color: uiPalette.secondary,
-  },
-  appIconLocked: {
-    opacity: 0.4,
-  },
-  /** The collapsed "Locked (N)" disclosure row. */
+  /** The fold row: plain text and a chevron, no box. */
   lockedRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: responsiveSpacing.xs,
     minHeight: scale(44),
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(100, 116, 139, 0.28)',
-    backgroundColor: 'rgba(100, 116, 139, 0.08)',
-  },
-  lockedRowDark: {
-    borderColor: 'rgba(148, 163, 184, 0.24)',
-    backgroundColor: 'rgba(148, 163, 184, 0.08)',
   },
   lockedRowText: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '600',
+    fontWeight: '500',
     color: uiPalette.lightMuted,
   },
   lockedRowTextDark: {

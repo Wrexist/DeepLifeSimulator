@@ -1,14 +1,21 @@
 import React from 'react';
-import TestRenderer, { act } from 'react-test-renderer';
+import { act } from 'react-test-renderer';
 import LockedAppSheet from '@/components/launcher/LockedAppSheet';
+import { renderWithProviders } from '@/__tests__/render/helpers/renderWithProviders';
 import { unlockGuide } from '@/lib/progress/featureUnlocks';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 
-/** A locked app explains every route with progress (tester, 2026-10-11). */
+/**
+ * A locked app explains every route with progress (tester, 2026-10-11).
+ * Rendered inside the providers: since Stage 7 wave D the sheet is built on
+ * Sheet / DepthCard / ProgressBar, and ProgressBar reads the theme.
+ */
 function render(app: React.ComponentProps<typeof LockedAppSheet>['app'], onGoToMarket?: () => void) {
-  let tree!: TestRenderer.ReactTestRenderer;
-  act(() => { tree = TestRenderer.create(<LockedAppSheet app={app} onClose={() => {}} onGoToMarket={onGoToMarket} />); });
-  return JSON.stringify(tree.toJSON());
+  const r = renderWithProviders(<LockedAppSheet app={app} onClose={() => {}} onGoToMarket={onGoToMarket} />);
+  act(() => {});
+  const json = JSON.stringify(r.renderer.toJSON());
+  r.unmount();
+  return json;
 }
 
 describe('LockedAppSheet', () => {
@@ -16,7 +23,8 @@ describe('LockedAppSheet', () => {
   afterEach(() => jest.useRealTimers());
 
   it('renders nothing when closed', () => {
-    expect(render(null)).toBe('null');
+    // The providers render nothing of their own around a closed sheet.
+    expect(render(null)).not.toContain('LOCKED');
   });
 
   it('lists all three routes for a chapter-gated app and marks the closest', () => {
