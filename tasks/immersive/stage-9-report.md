@@ -47,10 +47,10 @@ Branch `claude/immersive-stage-9`. Owner: "Merga och starta nästa" (12 December
 All lowered ceilings are in `scripts/check-ui-ratchet.js` and `scripts/lib/lintRatchet.js`.
 
 ## Verification
-- Full suite in-band (`--forceExit`): 14,149 passed, 33 skipped; the 7 suites that failed were one bug of mine (a constant placed above its import in `LifeGoalsPanel`, invisible to Metro, fatal under ts-jest), fixed; the 8 affected suites re-run green.
+- Full suite in-band (`--forceExit`), final head: 1,275 suites, 14,206 passed, 33 skipped, 0 failed. The first run had 7 failing suites from one bug of mine (a constant placed above its import in `LifeGoalsPanel`, invisible to Metro, fatal under ts-jest); fixed and recorded in `tasks/lessons.md`.
 - Both type-checks 0. `lint:errors` 0, `lint:ratchet`, `ui:ratchet`, `check:routes`, `check:content`, `check:liveops`, `art:qa` all exit 0.
 - Independent review: no blockers; one should-fix (the import order above) and three nits, all fixed. Purchase, restore, claim and reward handlers confirmed unchanged against `main`. A new test proves a row's Buy and the featured primary buy their own product.
-- Before/after screenshots at 375x667 and 393x852: `evidence/stage-9/`.
+- Before/after screenshots at 375x667 and 393x852: `evidence/stage-9/` (29 pairs plus the selected scenario and Mindset). The captures caught three things the tests did not, all fixed: the scenario stats truncated to "$1,..." in the text column (now full card width), locked Legacy Pass rewards read as blobs as slate silhouettes (now the object unlit at 45%), and the Mindset relight changed the frame by under one colour step (now `glow.active` in a wider pool). The paywall's pinned plans got a structural hairline so the last scrolled card reads as continuing under them.
 
 ## Left
 - The stethoscope reads weakest at 64 px; the headphones' status light is small. Candidates for a re-model.
