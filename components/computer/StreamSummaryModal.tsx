@@ -3,19 +3,18 @@
  *
  * Ending a stream used to be a plain two-line alert (tester request,
  * 2026-10-11). This maps a finished broadcast onto the shared
- * `CreatorRecapModal` card: a verdict line, the earnings, and the five numbers
+ * `CreatorRecapModal` card: a verdict line, the earnings, and the numbers
  * a broadcast moved, with confetti only for a hype train, a new best or a
- * level up.
+ * level up. The peak viewer count is the sheet's headline number and counts
+ * up from 0 (S3 §B6: "viewer count counts up through the stream summary").
+ * Brand purple fills only the primary; every number is white.
  */
 import React, { useMemo } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { Clock, Eye, Gift, Heart, Star } from 'lucide-react-native';
+import { Clock, Gift, Heart, Star } from 'lucide-react-native';
 import CreatorRecapModal, { type CreatorRecap } from './CreatorRecapModal';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { accent, uiPalette } from '@/lib/config/theme';
-
-const LIVE_RED = accent.danger;
-const PURPLE = '#A78BFA';
+import { creatorBrand } from '@/lib/config/theme';
 
 export interface StreamSummary {
   game: string;
@@ -68,21 +67,21 @@ export default function StreamSummaryModal({ summary, onClose, onGoAgain }: Prop
       art: summary.art,
       subject: summary.game,
       badge: summary.hypeTrain ? 'HYPE TRAIN' : 'STREAM ENDED',
-      tint: PURPLE,
+      tint: creatorBrand.stream.action,
       hot: summary.hypeTrain,
       newBest: summary.newBest,
       title: v.title,
       line: v.line,
+      hero: { value: summary.viewers, label: 'PEAK VIEWERS', format: fmt },
       earnings: summary.earnings,
       levelBefore: summary.levelBefore,
       levelAfter: summary.levelAfter,
       celebrate: summary.hypeTrain || summary.newBest || summary.levelAfter > summary.levelBefore,
       stats: [
-        { icon: Eye, label: 'Peak viewers', value: fmt(summary.viewers), tint: LIVE_RED },
-        { icon: Clock, label: 'Time live', value: fmtDuration(summary.seconds), tint: uiPalette.blue },
-        { icon: Heart, label: 'New followers', value: `+${fmt(summary.newFollowers)}`, tint: '#F472B6' },
-        { icon: Star, label: 'New subs', value: `+${fmt(summary.newSubs)}`, tint: PURPLE },
-        { icon: Gift, label: 'Donations', value: formatMoney(summary.donations), tint: accent.gold },
+        { icon: Clock, label: 'Time live', value: fmtDuration(summary.seconds) },
+        { icon: Heart, label: 'New followers', value: `+${fmt(summary.newFollowers)}` },
+        { icon: Star, label: 'New subs', value: `+${fmt(summary.newSubs)}` },
+        { icon: Gift, label: 'Donations', value: formatMoney(summary.donations) },
       ],
     };
   }, [summary]);

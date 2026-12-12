@@ -1,24 +1,35 @@
 import { MEDIA_ART } from './mediaArtAssets';
 import { videoArtKey } from '@/lib/content/mediaArtwork';
-import { uiPalette, creatorBrand, getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette, creatorBrand, getThemeColors, accent } from '@/lib/config/theme';
+import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
+import { getAge } from '@/lib/progress/lifeChapters';
 /**
  * GamingApp (YouVideo) - the video half of the creator career.
  *
  *   • Record tab    - the LANDING tab, because it holds the primary action: an
  *                     upload composer with a live thumbnail preview, projected
  *                     reach, the weekly-upload meter and the energy readout.
- *   • Channel tab   - the channel header, the featured video, three numbers a
- *                     creator decides on (followers / total earned / RPM) and
- *                     the remaining twelve behind "All channel stats".
- *   • Videos tab    - thumbnail-led video cards with sort chips; each opens a
- *                     video DETAIL sub-page (list → detail routing).
+ *   • Channel tab   - the channel BANNER (full-bleed key art, scrim, the
+ *                     player's avatar, subscribers as the NumberHero), the
+ *                     featured video, three numbers a creator decides on
+ *                     (followers / total earned / RPM) and the rest behind
+ *                     "All channel stats".
+ *   • Videos tab    - YouTube Studio "Content": 16:9 thumbnail rows (title,
+ *                     views, age) with sort chips; each opens a video DETAIL
+ *                     sub-page (list → detail routing).
  *   • Studio tab    - the gear-score ring plus the gear as plain buy rows.
  *
  * Built on the shared app primitives (AppHeader/CashChip, SegmentedControl,
  * StatStrip, Chip, SectionTitle, EmptyState, CollapsibleSection, useToast) so
- * it reads the same as every other launcher-hosted app. One identity colour
- * (creatorBrand.video.accent, shared with Streaming - the two halves of one career) and
- * Solid video-red publishing action; draft previews never show earned metrics.
+ * it reads the same as every other launcher-hosted app.
+ *
+ * BRANDED app (S3 §1.1, §B5): YouTube red (`creatorBrand.video`) fills the ONE
+ * primary ("Record & upload"), the active tab, a selected chip's outline and
+ * the stage pool. Everything else is neutral: numbers white, icons muted.
+ * The upload moment: a progress bar runs along the bottom of the draft
+ * thumbnail over `duration.celebrate`, then the recap opens (a `Sheet`; a
+ * viral video gets a `MilestoneSheet`). Draft previews never show earned
+ * metrics.
  */
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -97,6 +108,9 @@ import {
   getGlassIconContainer,
 } from '@/utils/glassmorphismStyles';
 import ImageScrim from '@/components/ui/ImageScrim';
+import MotionPressable from '@/components/ui/MotionPressable';
+import ChannelBanner from '@/components/creator/ChannelBanner';
+import UploadProgressBar from '@/components/creator/UploadProgressBar';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
@@ -111,10 +125,6 @@ import { useToast } from '@/contexts/ToastContext';
 import { GamingStreamingState, Video } from '@/contexts/game/types';
 import VideoSummaryModal, { type VideoSummary } from './VideoSummaryModal';
 import { suggestVideoTitle } from '@/lib/content/videoTitles';
-
-
-// The deep stop of the ONE gradient in this file (the upload CTA). Everything
-// else tints creatorBrand.video.accent through withAlpha.
 
 type TabType = 'channel' | 'record' | 'videos' | 'studio';
 type SortType = 'recent' | 'views' | 'earnings';
@@ -198,6 +208,10 @@ export default function GamingApp({ onBack }: Props) {
   const [title, setTitle] = useState('');
   // The recap shown after an upload (was a two-line alert, 2026-10-11).
   const [videoSummary, setVideoSummary] = useState<VideoSummary | null>(null);
+  // The upload moment (S3 §B5): the upload has ALREADY been committed when this
+  // is set; it only holds the recap back while the progress bar runs along the
+  // draft thumbnail, then hands it to `videoSummary`.
+  const [upload, setUpload] = useState<{ video: Video; summary: VideoSummary } | null>(null);
   // Press counter for the title shuffle - see `suggestVideoTitle`.
   const titleShuffles = useRef(0);
   const [selectedGame, setSelectedGame] = useState(GAME_OPTIONS[0]);
@@ -246,6 +260,7 @@ export default function GamingApp({ onBack }: Props) {
   const level = channel?.level ?? 1;
   const experience = channel?.experience ?? 0;
   const paidMembers = channel?.paidMembers ?? 0;
+  const channelName = gameState.userProfile?.name?.trim() || 'Your channel';
 
   const ownedAccessories = useMemo(
     () =>
@@ -323,6 +338,7 @@ export default function GamingApp({ onBack }: Props) {
   const openVideo = useCallback((id: string) => setSelectedVideoId(id), []);
 
   const handlePublish = useCallback(() => {
+    if (upload) return; // an upload is still running its progress bar
     if (!title.trim()) {
       flash('Enter a video title first.');
       return;
@@ -341,7 +357,7 @@ export default function GamingApp({ onBack }: Props) {
       saveGame();
       setTitle('');
       const prior = (channel?.videos ?? []).reduce((m, v) => Math.max(m, v.views ?? 0), 0);
-      setVideoSummary({
+      const summary: VideoSummary = {
         title: r.video.title,
         topic: selectedGame,
         art: videoThumb(r.video),
@@ -353,7 +369,9 @@ export default function GamingApp({ onBack }: Props) {
         levelBefore: r.levelBefore ?? 1,
         levelAfter: r.levelAfter ?? r.levelBefore ?? 1,
         trending: selectedGame === trendingTopic,
-      });
+        netWorthBefore: calculateNetWorth(gameState),
+      };
+      setUpload({ video: r.video, summary });
     } else if (r.success) {
       saveGame();
       setTitle('');
@@ -361,7 +379,14 @@ export default function GamingApp({ onBack }: Props) {
     } else {
       flash(r.message);
     }
-  }, [gameState, setGameState, saveGame, title, selectedGame, week, flash, channel?.videos, trendingTopic]);
+  }, [gameState, setGameState, saveGame, title, selectedGame, week, flash, channel?.videos, trendingTopic, upload]);
+
+  // The progress bar landed: the existing success flow takes over.
+  const finishUpload = useCallback(() => {
+    if (!upload) return;
+    setVideoSummary(upload.summary);
+    setUpload(null);
+  }, [upload]);
 
   const handleAccessory = useCallback(
     (id: keyof GamingStreamingState['equipment']) => {
@@ -384,22 +409,26 @@ export default function GamingApp({ onBack }: Props) {
   // ── Channel tab (YouTube channel page) ─────────────────────────────────────
   const renderChannel = () => (
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-      {/* The channel stage (S3 §1.2): subscribers on the brand-red pool, the
-          rest of the old channel header as one muted line. */}
-      <AppStage
-        testID="youvideo-stage"
-        hue={STAGE_HUE}
-        number={{ value: subscribers, label: 'SUBSCRIBERS', format: formatCount }}
-        style={styles.stage}
-      >
-        <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+      {/* The channel banner (S3 §B5): the channel's own key art, the player's
+          avatar on it and subscribers as the headline number, on the scrim.
+          The rest of the old channel header is one muted line below it. */}
+      <View style={styles.bannerWrap}>
+        <ChannelBanner
+          art={videos[0] ? videoThumb(videos[0]) : MEDIA_ART.chat}
+          channelName={channelName}
+          subscribers={subscribers}
+          hue={STAGE_HUE}
+          profile={gameState.userProfile}
+          age={getAge(gameState)}
+        />
+        <Text style={[styles.stageLine, styles.bannerLine, { color: theme.textSecondary }]}>
           {totalViews.toLocaleString('en-US')} views · {videos.length} videos · {streamHours.toFixed(streamHours >= 100 ? 0 : 1)} watch hrs · Lv {level} · Gear {quality.total}/100 {quality.tier.toUpperCase()}
         </Text>
-      </AppStage>
+      </View>
 
       {videos.length === 0 ? (
         <EmptyState
-          icon={<VideoIcon size={scale(24)} color={creatorBrand.video.accent} />}
+          icon={<VideoIcon size={scale(24)} color={theme.textSecondary} />}
           observation="Your channel has no videos yet."
           nudge="One upload starts the earnings, the subscribers and the catalog."
           ctaLabel="Record your first video"
@@ -409,7 +438,7 @@ export default function GamingApp({ onBack }: Props) {
         <>
           <SectionTitle
             title="Featured"
-            right={<Chip label="All videos" icon={<ChevronRight size={scale(12)} color={creatorBrand.video.accent} />} tint={creatorBrand.video.accent} onPress={() => goTab('videos')} />}
+            right={<Chip label="All videos" icon={<ChevronRight size={scale(12)} color={theme.textSecondary} />} onPress={() => goTab('videos')} />}
           />
           <TouchableOpacity
             onPress={() => openVideo(videos[0].id)}
@@ -442,7 +471,6 @@ export default function GamingApp({ onBack }: Props) {
         id="youvideo-all-stats"
         title="All channel stats"
         defaultCollapsed
-        tint={creatorBrand.video.accent}
         summary={`${paidMembers} members · ${compact(totalViews)} views`}
       >
         <KeyValueRow label="Members" value={paidMembers.toLocaleString('en-US')} />
@@ -461,11 +489,9 @@ export default function GamingApp({ onBack }: Props) {
         <>
           <SectionTitle
             title="Recent videos"
-            right={<Chip label="See all" icon={<ChevronRight size={scale(12)} color={creatorBrand.video.accent} />} tint={creatorBrand.video.accent} onPress={() => goTab('videos')} />}
+            right={<Chip label="See all" icon={<ChevronRight size={scale(12)} color={theme.textSecondary} />} onPress={() => goTab('videos')} />}
           />
-          {videos.slice(0, 5).map((v) => (
-            <VideoRow key={v.id} v={v} week={week} onPress={() => openVideo(v.id)} theme={theme} darkMode={darkMode} />
-          ))}
+          <VideoList videos={videos.slice(0, 5)} week={week} onOpen={openVideo} theme={theme} />
         </>
       ) : null}
     </ScrollView>
@@ -474,11 +500,14 @@ export default function GamingApp({ onBack }: Props) {
   // ── Record tab (upload composer) ───────────────────────────────────────────
   const renderRecord = () => {
     const capped = uploadsThisWeek >= WEEKLY_VIDEO_CAP;
-    const publishDisabled = !title.trim() || energy < 15 || capped;
+    const uploading = !!upload;
+    const publishDisabled = uploading || !title.trim() || energy < 15 || capped;
     // Live preview stand-in so the composer is thumbnail-led like the real feed.
     // Cover keys off the topic (stable) but a game name typed in the title still
     // wins via VideoThumb's keyword match.
-    const previewVideo: Video = { id: `preview_${selectedGame}`, title: title.trim() || 'Untitled video', game: selectedGame, views: 0, earnings: 0 };
+    // While the upload's progress bar runs, the thumbnail is the video that was
+    // just published (its title has already been cleared from the field).
+    const previewVideo: Video = upload?.video ?? { id: `preview_${selectedGame}`, title: title.trim() || 'Untitled video', game: selectedGame, views: 0, earnings: 0 };
     return (
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
         <AppStage
@@ -500,7 +529,18 @@ export default function GamingApp({ onBack }: Props) {
               <Text style={[styles.composerTitle, { color: theme.text }]}>Create a video</Text>
               <Text style={[styles.videoMeta, { color: theme.textSecondary }]}>{uploadsThisWeek}/{WEEKLY_VIDEO_CAP} this week</Text>
             </View>
-            <VideoThumb v={previewVideo} style={styles.previewThumb} badge="DRAFT" />
+            <VideoThumb
+              v={previewVideo}
+              style={styles.previewThumb}
+              badge={uploading ? 'UPLOADING' : 'DRAFT'}
+              footer={upload ? (
+                <UploadProgressBar
+                  key={upload.video.id}
+                  color={creatorBrand.video.accent}
+                  onDone={finishUpload}
+                />
+              ) : null}
+            />
 
             {/* Title + a shuffle that fills it, so a player does not have to
                 type one for every upload (2026-10-11). Typing still works. */}
@@ -522,16 +562,27 @@ export default function GamingApp({ onBack }: Props) {
                 accessibilityLabel="Suggest a title"
                 style={[styles.shuffleBtn, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}
               >
-                <Shuffle size={scale(18)} color={creatorBrand.video.accent} />
+                <Shuffle size={scale(18)} color={theme.textSecondary} />
               </TouchableOpacity>
             </View>
             <View style={styles.topicHeadRow}>
               <Text style={[styles.label, { color: theme.textMuted, marginTop: 0 }]}>Topic</Text>
               {trendingTopic ? (
-                <Chip label={`Trending: ${trendingTopic}`} icon={<Flame size={scale(11)} color={accent.warning} />} tone="warning" />
+                <Chip label={`Trending: ${trendingTopic}`} icon={<Flame size={scale(11)} color={theme.textSecondary} />} />
               ) : null}
             </View>
-            <View style={styles.topicRail}>
+            {/* Topics: ONE single-select chip row (S3 §B5). Neutral chips; the
+                selected one takes the brand outline. Trending is a flame glyph,
+                never an amber fill. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.topicScroller}
+              contentContainerStyle={styles.topicRail}
+              accessibilityRole="radiogroup"
+              testID="youvideo-topics"
+            >
               {GAME_OPTIONS.map((g) => {
                 const active = selectedGame === g;
                 const hot = g === trendingTopic;
@@ -540,26 +591,27 @@ export default function GamingApp({ onBack }: Props) {
                     key={g}
                     label={g}
                     size="md"
-                    style={styles.topicOption}
-                    icon={hot ? <Flame size={scale(11)} color={accent.warning} /> : undefined}
-                    tint={active ? creatorBrand.video.accent : hot ? accent.warning : undefined}
+                    icon={hot ? <Flame size={scale(12)} color={active ? creatorBrand.video.accent : theme.textSecondary} /> : undefined}
+                    tint={active ? creatorBrand.video.accent : undefined}
                     selected={active}
                     onPress={() => setSelectedGame(g)}
                     accessibilityLabel={hot ? `${g} (trending, boosted reach)` : g}
                   />
                 );
               })}
-            </View>
+            </ScrollView>
 
-            <TouchableOpacity onPress={handlePublish} disabled={publishDisabled} activeOpacity={0.8}
+            {/* The tab's ONE primary, and the only brand-red fill on it. */}
+            <MotionPressable onPress={handlePublish} disabled={publishDisabled}
               accessibilityRole="button" accessibilityLabel="Record and upload"
-              accessibilityState={{ disabled: publishDisabled }}
+              accessibilityState={{ disabled: publishDisabled, busy: uploading }}
+              testID="youvideo-upload"
               style={[styles.publishBtnInner, { backgroundColor: publishDisabled ? theme.surfaceElevated : creatorBrand.video.action }]}>
               <Upload size={scale(16)} color={publishDisabled ? theme.textMuted : uiPalette.white} />
               <Text style={[styles.publishBtnText, { color: publishDisabled ? theme.textMuted : uiPalette.white }]}>
-                {capped ? 'Weekly cap reached' : energy < 15 ? 'Need 15 energy' : 'Record & upload'}
+                {uploading ? 'Uploading…' : capped ? 'Weekly cap reached' : energy < 15 ? 'Need 15 energy' : 'Record & upload'}
               </Text>
-            </TouchableOpacity>
+            </MotionPressable>
             <Text style={[styles.videoMeta, { color: theme.textSecondary }]}>
               {!title.trim() ? 'Add a title to record. ' : ''}Costs 15 energy · {Math.round(energy)} available
             </Text>
@@ -571,7 +623,6 @@ export default function GamingApp({ onBack }: Props) {
           title="Estimated reach"
           summary={`${compact(projectedRange.lowViews)}–${compact(projectedRange.highViews)} views`}
           defaultCollapsed
-          tint={creatorBrand.video.accent}
         >
           <KeyValueRow label="Estimated views" value={`${compact(projectedRange.lowViews)}–${compact(projectedRange.highViews)}`} />
           <KeyValueRow label="New subscribers" value={`+${compact(projectedRange.lowSubs)}–${compact(projectedRange.highSubs)}`} />
@@ -579,7 +630,7 @@ export default function GamingApp({ onBack }: Props) {
           <Text style={[styles.recordHint, { color: theme.textSecondary }]}>
             Estimates vary with your topic and gear. Viral uploads can exceed this range.
           </Text>
-          <Chip label="Upgrade gear" icon={<Cpu size={scale(12)} color={creatorBrand.video.accent} />} tint={creatorBrand.video.accent} onPress={() => goTab('studio')} />
+          <Chip label="Upgrade gear" icon={<Cpu size={scale(12)} color={theme.textSecondary} />} onPress={() => goTab('studio')} />
         </CollapsibleSection>
       </ScrollView>
     );
@@ -590,7 +641,7 @@ export default function GamingApp({ onBack }: Props) {
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       {videos.length === 0 ? (
         <EmptyState
-          icon={<VideoIcon size={scale(28)} color={creatorBrand.video.accent} />}
+          icon={<VideoIcon size={scale(28)} color={theme.textSecondary} />}
           observation="Your catalog is empty."
           nudge="Every video keeps earning after it lands, so the first one is the one that compounds."
           ctaLabel="Go to Record"
@@ -616,7 +667,7 @@ export default function GamingApp({ onBack }: Props) {
                 key={key}
                 label={label}
                 size="md"
-                icon={<Icon size={scale(13)} color={videoSort === key ? creatorBrand.video.accent : theme.textMuted} />}
+                icon={<Icon size={scale(13)} color={videoSort === key ? creatorBrand.video.accent : theme.textSecondary} />}
                 tint={videoSort === key ? creatorBrand.video.accent : undefined}
                 selected={videoSort === key}
                 onPress={() => setVideoSort(key)}
@@ -625,9 +676,8 @@ export default function GamingApp({ onBack }: Props) {
             ))}
           </View>
 
-          {sortedVideos.map((v) => (
-            <VideoCard key={v.id} v={v} week={week} onPress={() => openVideo(v.id)} theme={theme} darkMode={darkMode} />
-          ))}
+          {/* YouTube Studio "Content": one grouped list of 16:9 thumbnail rows. */}
+          <VideoList videos={sortedVideos} week={week} onOpen={openVideo} theme={theme} testID="youvideo-video-list" />
         </>
       )}
     </ScrollView>
@@ -646,11 +696,11 @@ export default function GamingApp({ onBack }: Props) {
 
         <Text style={[styles.detailTitle, { color: theme.text }]}>{v.title}</Text>
         <View style={styles.detailMetaRow}>
-          <Chip label={v.game ?? 'General'} tint={creatorBrand.video.accent} />
+          <Chip label={v.game ?? 'General'} />
           {age != null ? (
             <Chip label={age === 0 ? 'This week' : `${age}w ago`} icon={<Clock size={scale(11)} color={theme.textMuted} />} />
           ) : null}
-          <Chip label={`Quality ${v.quality ?? '?'}/100`} icon={<Gauge size={scale(11)} color={qualityColor(quality.tier)} />} />
+          <Chip label={`Quality ${v.quality ?? '?'}/100`} icon={<Gauge size={scale(11)} color={theme.textMuted} />} />
         </View>
 
         {/* Full per-video readout - surfaces fields the list never showed. */}
@@ -664,9 +714,10 @@ export default function GamingApp({ onBack }: Props) {
             {v.likes != null ? <AnalyticStat Icon={Heart} label="Likes" value={compact(v.likes)} theme={theme} darkMode={darkMode} /> : null}
             {v.comments != null ? <AnalyticStat Icon={MessageCircle} label="Comments" value={compact(v.comments)} theme={theme} darkMode={darkMode} /> : null}
           </View>
-          <View style={[styles.perfBanner, { backgroundColor: withAlpha(up ? accent.success : accent.danger, 0.12) }]}>
-            <TrendingUp size={scale(14)} color={up ? accent.success : accent.danger} />
-            <Text style={[styles.perfText, { color: up ? accent.success : accent.danger }]}>
+          {/* A signed change: green up, dangerText down, muted at 0. */}
+          <View style={[styles.perfBanner, { backgroundColor: theme.surfaceElevated }]}>
+            <TrendingUp size={scale(14)} color={deltaTone(delta, theme.textMuted)} />
+            <Text style={[styles.perfText, { color: deltaTone(delta, theme.textMuted) }]}>
               {up ? '+' : ''}{delta}% vs channel average ({compact(avgVideoViews)} views)
             </Text>
           </View>
@@ -676,8 +727,7 @@ export default function GamingApp({ onBack }: Props) {
           <Chip
             label="Back to all videos"
             size="md"
-            icon={<ChevronRight size={scale(13)} color={creatorBrand.video.accent} />}
-            tint={creatorBrand.video.accent}
+            icon={<ChevronRight size={scale(13)} color={theme.textSecondary} />}
             onPress={() => setSelectedVideoId(null)}
           />
         </View>
@@ -808,6 +858,7 @@ function VideoThumb({
   showPlay,
   overlayTitle,
   badge,
+  footer,
 }: {
   v: Video;
   style: any;
@@ -815,13 +866,15 @@ function VideoThumb({
   showPlay?: boolean;
   overlayTitle?: boolean;
   badge?: string;
+  /** Drawn last, over the bottom edge (the upload progress bar). */
+  footer?: React.ReactNode;
 }) {
   const durStr = typeof v.duration === 'string' && v.duration.trim() ? v.duration.trim() : null;
   return (
-    <ImageBackground source={videoThumb(v)} style={[styles.thumbBase, style]} imageStyle={styles.thumbImg} resizeMode="cover">
+    <ImageBackground source={videoThumb(v)} style={[styles.thumbBase, style]} imageStyle={styles.thumbImg} resizeMode="cover" resizeMethod="resize">
       {scrim ? <ImageScrim height={0.55} strength={0.5} color="#000000" /> : null}
       {badge ? (
-        <View pointerEvents="none" style={[styles.thumbBadge, { backgroundColor: creatorBrand.video.action }]}>
+        <View pointerEvents="none" style={[styles.thumbChip, styles.thumbBadge]}>
           <Text style={styles.thumbBadgeText}>{badge}</Text>
         </View>
       ) : null}
@@ -853,80 +906,62 @@ function VideoThumb({
           <Text style={styles.thumbTitleText} numberOfLines={2}>{v.title}</Text>
         </View>
       ) : null}
+      {footer}
     </ImageBackground>
   );
 }
 
-function VideoRow({
-  v,
-  week,
-  onPress,
-  theme,
-  darkMode,
-}: {
-  v: Video;
-  week: number;
-  onPress: () => void;
-  theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-}) {
-  const age = v.uploadedAt != null ? Math.max(0, week - v.uploadedAt) : null;
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel={`Open video ${v.title}`}
-      style={[getGlassCard(darkMode, 6), styles.vRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
-    >
-      <VideoThumb v={v} style={styles.rowThumb} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.videoTitle, { color: theme.text }]} numberOfLines={2}>{v.title}</Text>
-        <Text style={[styles.videoMeta, { color: theme.textSecondary }]} numberOfLines={1}>
-          {v.views.toLocaleString('en-US')} views · {formatMoney(v.earnings)}
-          {age != null ? ` · ${age === 0 ? 'new' : `${age}w`}` : ''}
-        </Text>
-      </View>
-      <ChevronRight size={scale(18)} color={theme.textMuted} />
-    </TouchableOpacity>
-  );
+/** "this week" / "3w ago" from the upload's `weeksLived`, or null when unknown. */
+export function videoAgeLabel(v: Pick<Video, 'uploadedAt'>, week: number): string | null {
+  if (v.uploadedAt == null) return null;
+  const age = Math.max(0, week - v.uploadedAt);
+  return age === 0 ? 'this week' : `${age}w ago`;
 }
 
-function VideoCard({
-  v,
+/**
+ * YouTube Studio "Content" rows: ONE grouped e1 list, each row a 16:9 thumb,
+ * the title, then views and age. Flat rows with hairline dividers; no per-row
+ * card, glow or colour.
+ */
+function VideoList({
+  videos,
   week,
-  onPress,
+  onOpen,
   theme,
-  darkMode,
+  testID,
 }: {
-  v: Video;
+  videos: Video[];
   week: number;
-  onPress: () => void;
+  onOpen: (id: string) => void;
   theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
+  testID?: string;
 }) {
-  const age = v.uploadedAt != null ? Math.max(0, week - v.uploadedAt) : null;
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.9}
-      accessibilityRole="button"
-      accessibilityLabel={`Open video ${v.title}`}
-      style={[getGlassCard(darkMode, 6), styles.vCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-    >
-      <VideoThumb v={v} style={styles.cardThumb} scrim showPlay />
-      <View style={styles.vCardBody}>
-        <Text style={[styles.bigVideoTitle, { color: theme.text }]} numberOfLines={2}>{v.title}</Text>
-        <Text style={[styles.videoMeta, { color: theme.textSecondary }]} numberOfLines={1}>
-          {v.game ?? 'General'} · quality {v.quality ?? '?'}/100{age != null ? ` · ${age === 0 ? 'this week' : `${age}w ago`}` : ''}
-        </Text>
-        <View style={styles.videoStatRow}>
-          <VideoStat Icon={Eye} value={v.views.toLocaleString('en-US')} color={accent.info} theme={theme} />
-          <VideoStat Icon={Users} value={`+${(v.subscribersGained ?? 0).toLocaleString('en-US')}`} color={creatorBrand.video.accent} theme={theme} />
-          <VideoStat Icon={TrendingUp} value={formatMoney(v.earnings)} color={accent.success} theme={theme} />
-        </View>
-      </View>
-    </TouchableOpacity>
+    <DepthCard level="e1" padding="none" testID={testID}>
+      {videos.map((v, i) => {
+        const age = videoAgeLabel(v, week);
+        return (
+          <TouchableOpacity
+            key={v.id}
+            onPress={() => onOpen(v.id)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Open video ${v.title}`}
+            testID={`video-row-${v.id}`}
+            style={[styles.vRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
+          >
+            <VideoThumb v={v} style={styles.rowThumb} />
+            <View style={styles.vRowBody}>
+              <Text style={[styles.videoTitle, { color: theme.text }]} numberOfLines={2}>{v.title}</Text>
+              <Text style={[styles.videoMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+                {v.views.toLocaleString('en-US')} views{age ? ` · ${age}` : ''}
+              </Text>
+            </View>
+            <ChevronRight size={scale(18)} color={theme.textMuted} />
+          </TouchableOpacity>
+        );
+      })}
+    </DepthCard>
   );
 }
 
@@ -963,26 +998,21 @@ function GearRow({
       accessibilityState={{ disabled: done, selected: done }}
       style={[getGlassCard(darkMode, 6), styles.gearRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
-      <View
-        style={[
-          getGlassIconContainer(darkMode, 36),
-          { backgroundColor: withAlpha(creatorBrand.video.accent, 0.15), borderColor: withAlpha(creatorBrand.video.accent, 0.3), borderWidth: 1 },
-        ]}
-      >
-        <Icon size={scale(16)} color={creatorBrand.video.accent} />
+      <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: theme.surfaceElevated, borderColor: theme.border, borderWidth: 1 }]}>
+        <Icon size={scale(16)} color={theme.textSecondary} />
       </View>
       <View style={styles.gearRowBody}>
         <Text style={[styles.gearRowName, { color: theme.text }]} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={[styles.gearRowPrice, { color: done ? accent.success : theme.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.gearRowPrice, { color: theme.textSecondary }]} numberOfLines={1}>
           {priceLabel}
         </Text>
       </View>
-      {tier != null && tier > 0 ? <Chip label={`T${tier}`} tint={done ? accent.success : creatorBrand.video.accent} /> : null}
-      <View style={[styles.gearAction, { backgroundColor: done ? withAlpha(accent.success, 0.16) : withAlpha(creatorBrand.video.accent, 0.16) }]}>
-        {done ? <Check size={scale(12)} color={accent.success} /> : null}
-        <Text style={[styles.gearActionText, { color: done ? accent.success : creatorBrand.video.accent }]}>{actionLabel}</Text>
+      {tier != null && tier > 0 ? <Chip label={`T${tier}`} /> : null}
+      <View style={[styles.gearAction, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+        {done ? <Check size={scale(12)} color={theme.textMuted} /> : null}
+        <Text style={[styles.gearActionText, { color: done ? theme.textMuted : theme.text }]}>{actionLabel}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -1005,8 +1035,8 @@ function AnalyticStat({
 }) {
   return (
     <View style={styles.aStat}>
-      <View style={[getGlassIconContainer(darkMode, 30), { backgroundColor: withAlpha(creatorBrand.video.accent, 0.15), borderColor: withAlpha(creatorBrand.video.accent, 0.30), borderWidth: 1 }]}>
-        <Icon size={scale(13)} color={creatorBrand.video.accent} />
+      <View style={[getGlassIconContainer(darkMode, 30), { backgroundColor: theme.surfaceElevated, borderColor: theme.border, borderWidth: 1 }]}>
+        <Icon size={scale(13)} color={theme.textSecondary} />
       </View>
       <Text style={[styles.aValue, { color: valueColor ?? theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
@@ -1016,32 +1046,10 @@ function AnalyticStat({
   );
 }
 
-function VideoStat({
-  Icon,
-  value,
-  color,
-  theme,
-}: {
-  Icon: React.ComponentType<{ size: number; color: string }>;
-  value: string;
-  color: string;
-  theme: ReturnType<typeof getThemeColors>;
-}) {
-  return (
-    <View style={styles.videoStat}>
-      <Icon size={scale(14)} color={color} />
-      <Text style={[styles.videoStatText, { color: theme.text }]}>{value}</Text>
-    </View>
-  );
-}
-
-function qualityColor(tier: string): string {
-  switch (tier) {
-    case 'elite': return accent.gold;
-    case 'pro': return accent.purple;
-    case 'budget': return accent.info;
-    default: return accent.muted;
-  }
+/** A signed change's colour: green up, `dangerText` down, muted at 0. */
+function deltaTone(delta: number, muted: string): string {
+  if (!Number.isFinite(delta) || delta === 0) return muted;
+  return delta > 0 ? accent.success : accent.dangerText;
 }
 
 const styles = StyleSheet.create({
@@ -1053,8 +1061,9 @@ const styles = StyleSheet.create({
   // The app stage: full-bleed (undoes scrollPad's inset), with one muted line.
   stage: { marginHorizontal: -sp.md },
   stageLine: { fontSize: fs.sm, paddingHorizontal: sp.md, paddingBottom: sp.sm },
-
-  // Section headers with an action chip.
+  // The channel banner: full-bleed like the stage; its muted line sits BELOW it.
+  bannerWrap: { marginHorizontal: -sp.md, marginTop: -sp.md },
+  bannerLine: { paddingTop: sp.sm },
 
   // Featured cover.
   featuredCard: { borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },
@@ -1077,30 +1086,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.66)', paddingHorizontal: scale(7), paddingVertical: scale(3), borderRadius: br.sm,
   },
   thumbChipText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  thumbBadge: { position: 'absolute', top: sp.sm, left: sp.sm, paddingHorizontal: scale(7), paddingVertical: scale(3), borderRadius: br.sm },
+  thumbBadge: { position: 'absolute', top: sp.sm, left: sp.sm },
   thumbBadgeText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.6 },
   thumbTitleWrap: { padding: sp.md },
   thumbTitleText: { color: uiPalette.white, fontSize: fs.md, fontWeight: '700' },
 
-  // Recent-video rows.
-  vRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, padding: sp.sm, borderRadius: br.xl, borderWidth: 1 },
-  rowThumb: { width: scale(112), height: scale(64), borderRadius: br.md, overflow: 'hidden' },
+  // Video rows (Channel "Recent videos", the Videos tab): 16:9 thumbs in one list.
+  vRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, padding: sp.sm, minHeight: 44 },
+  vRowBody: { flex: 1, gap: scale(2) },
+  rowThumb: { width: scale(128), height: scale(72), borderRadius: br.md, overflow: 'hidden' },
   videoTitle: { fontSize: fs.sm, fontWeight: '600' },
   videoMeta: { fontSize: fs.xs },
 
-  // Video cards (Videos tab).
-  vCard: { borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },
-  cardThumb: { width: '100%', height: scale(170) },
-  vCardBody: { padding: sp.md, gap: sp.xs },
-  bigVideoTitle: { fontSize: fs.md, fontWeight: '600' },
-  videoStatRow: { flexDirection: 'row', gap: sp.md, marginTop: sp.xs, flexWrap: 'wrap' },
-  videoStat: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
-  videoStatText: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
-
   // Sort chips.
   sortRow: { flexDirection: 'row', gap: sp.xs, flexWrap: 'wrap' },
-
-  // Quiet tinted action chips.
 
   // Stat cards / grids.
   statsCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
@@ -1114,27 +1113,18 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: fs.md, fontWeight: '600', letterSpacing: 0.2 },
   composerHeadRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
   composerInner: { gap: sp.sm },
-  topicRail: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
-  topicOption: { minHeight: 44, borderRadius: br.md, flexBasis: '47%', flexGrow: 1, justifyContent: 'center' },
+  topicScroller: { marginHorizontal: -sp.sm },
+  topicRail: { flexDirection: 'row', gap: sp.xs, paddingHorizontal: sp.sm },
   previewThumb: { width: '100%', height: scale(112), borderRadius: br.lg, overflow: 'hidden', marginTop: sp.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
   titleInput: { flex: 1 },
   shuffleBtn: { width: 44, height: 44, borderWidth: 1, borderRadius: br.lg, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 44, borderWidth: 1, borderRadius: br.lg, paddingHorizontal: sp.md, paddingVertical: sp.sm, fontSize: fs.md },
   label: { fontSize: fs.xs, fontWeight: '600', textTransform: 'uppercase' },
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
   topicHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: sp.xs, marginTop: sp.sm },
   recordHint: { fontSize: fs.sm },
 
-  // Meters.
-  meterHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  meterLabel: { fontSize: fs.sm, fontWeight: '600' },
-  meterValue: { fontSize: fs.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  energyRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, marginTop: sp.xs },
-  energyText: { fontSize: fs.xs, fontWeight: '600' },
-
-  // Recipe D CTA.
-  publishBtn: { borderRadius: br.full, marginTop: sp.xs },
+  // The upload CTA (the one brand-red primary).
   publishBtnInner: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: sp.sm,
     minHeight: Math.max(44, touchTargets.minimum), paddingHorizontal: sp.md, borderRadius: br.full, overflow: 'hidden',
@@ -1150,18 +1140,13 @@ const styles = StyleSheet.create({
   perfBanner: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, padding: sp.sm, borderRadius: br.lg, marginTop: sp.xs },
   perfText: { fontSize: fs.xs, fontWeight: '600' },
 
-  // Key/value rows behind "All channel stats".
-
   // Gear rows.
   gearList: { gap: sp.sm },
   gearRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, padding: sp.sm, borderRadius: br.xl, borderWidth: 1, minHeight: touchTargets.minimum },
   gearRowBody: { flex: 1, gap: scale(2) },
   gearRowName: { fontSize: fs.sm, fontWeight: '600' },
   gearRowPrice: { fontSize: fs.xs, fontVariant: ['tabular-nums'] },
-  gearAction: { minHeight: scale(36), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(4), paddingHorizontal: sp.md, borderRadius: br.full },
+  gearAction: { minHeight: scale(36), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(4), paddingHorizontal: sp.md, borderRadius: br.full, borderWidth: 1 },
   gearActionText: { fontSize: fs.xs, fontWeight: '600' },
 
-  // Empty states.
-
-  // Toast.
 });

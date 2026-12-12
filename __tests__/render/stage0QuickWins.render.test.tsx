@@ -159,7 +159,9 @@ describe('S3 B2 / B8 - flat accent CTAs', () => {
   it('Politics "Run for" is a flat View, no gradient left in the file', () => {
     const src = code('components/computer/PoliticalApp.tsx');
     expect(src).not.toMatch(/Gradient/);
-    expect(src).toMatch(/styles\.ctaFill, \{ backgroundColor: actionColors\.primary \}/);
+    // Wave D: the flat fill is now the shared `Button` primary (accent.fill =
+    // actionColors.primary), still wired to the same handler.
+    expect(src).toMatch(/onPress=\{handleRunForOffice\}\s*\n\s*emphasis="primary"/);
     expect(src).toMatch(/onPress=\{handleRunForOffice\}/);
   });
 });

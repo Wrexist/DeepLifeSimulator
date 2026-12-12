@@ -65,6 +65,19 @@ function MailRow({
   const s = makeStyles(theme, darkMode);
   const unread = !message.read;
   const deadline = decisionDeadline(message, currentWeek);
+  // A payslip's bottom line rides on the row, right-aligned and white like
+  // Gmail's amount column: it is a figure, not a verdict (S3 A3).
+  const payslipAmount =
+    message.attachment?.kind === 'payslip' ? message.attachment.total?.value : undefined;
+  // A resolved phishing message is struck through: "Scam" when the player fell
+  // for it, "Reported" when they caught it. Pure presentation of the stamp the
+  // mail action already wrote (`actionTaken`).
+  const scamState: 'scam' | 'reported' | null =
+    message.scam && message.actionTaken === 'accepted'
+      ? 'scam'
+      : message.scam && message.actionTaken === 'reported'
+        ? 'reported'
+        : null;
 
   return (
     <TouchableOpacity
@@ -77,6 +90,8 @@ function MailRow({
         message.senderName + '.',
         message.subject + '.',
         deadline ? `Needs a reply, ${deadline.label}.` : '',
+        payslipAmount ? `Net pay ${payslipAmount}.` : '',
+        scamState === 'scam' ? 'Scam, you acted on it.' : scamState === 'reported' ? 'Reported as phishing.' : '',
         folderLabel ? `In ${folderLabel}.` : '',
       ]
         .filter(Boolean)
@@ -97,9 +112,20 @@ function MailRow({
           <Text style={[s.date, unread && s.strong]}>{docDateShort(message.atWeek, calendar)}</Text>
         </View>
 
-        <Text style={[s.subject, unread && s.strong]} numberOfLines={1}>
-          {message.subject}
-        </Text>
+        <View style={s.line}>
+          <Text
+            style={[s.subject, unread && s.strong, scamState && s.struck]}
+            numberOfLines={1}
+            testID={scamState ? 'mail-row-struck' : undefined}
+          >
+            {message.subject}
+          </Text>
+          {payslipAmount ? (
+            <Text style={s.amount} numberOfLines={1} testID="mail-row-amount">
+              {payslipAmount}
+            </Text>
+          ) : null}
+        </View>
 
         {/* The address is shown for unverified senders only. On a verified one
             it is noise; on an unverified one it is the single most useful thing
@@ -123,8 +149,21 @@ function MailRow({
             folders. Full border on all four sides - Hard Rule #7 bans the
             one-sided coloured stripe, and the colour still carries the meaning
             (amber = last week to act). */}
-        {deadline || folderLabel ? (
+        {deadline || folderLabel || scamState ? (
           <View style={s.chips}>
+            {scamState ? (
+              <View
+                style={[s.chip, scamState === 'scam' ? s.chipScam : s.chipFolder]}
+                testID={`mail-row-${scamState}`}
+              >
+                <Text
+                  style={[s.chipText, s.struck, scamState === 'scam' && s.chipTextScam]}
+                  numberOfLines={1}
+                >
+                  {scamState === 'scam' ? 'Scam' : 'Reported'}
+                </Text>
+              </View>
+            ) : null}
             {deadline ? (
               <View style={[s.chip, deadline.urgent ? s.chipUrgent : s.chipDue]}>
                 <Clock
@@ -199,7 +238,16 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     line: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
     sender: { flex: 1, fontSize: fontScale(13.5), color: theme.text },
     date: { fontSize: fontScale(11), color: theme.textSecondary },
-    subject: { fontSize: fontScale(13), color: theme.text },
+    subject: { flex: 1, fontSize: fontScale(13), color: theme.text },
+    // Gmail's amount column: white, tabular, never the "good" green.
+    amount: {
+      fontSize: fontScale(13),
+      fontWeight: '600',
+      color: theme.text,
+      fontVariant: ['tabular-nums'],
+    },
+    // A resolved phishing message: struck and muted, so it reads as settled.
+    struck: { textDecorationLine: 'line-through', color: theme.textSecondary },
     address: { fontSize: fontScale(10.5), color: theme.textSecondary },
     preview: { flex: 1, fontSize: fontScale(12), color: theme.textSecondary },
     // Unread weight. The one weight step on this row - everything else is
@@ -232,7 +280,12 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       borderColor: mail.border,
       backgroundColor: 'transparent',
     },
+    chipScam: {
+      borderColor: mail.negative,
+      backgroundColor: 'transparent',
+    },
     chipText: { fontSize: fontScale(10), fontWeight: '600', color: theme.textSecondary },
+    chipTextScam: { color: mail.negative },
     chipTextUrgent: { color: mail.warn },
     star: {
       paddingLeft: scale(4),

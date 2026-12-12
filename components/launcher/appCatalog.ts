@@ -22,23 +22,23 @@
 import type { ComponentType } from 'react';
 import {
   Activity,
-  BarChart3,
   Bitcoin,
-  Building,
+  BookUser,
   Car,
-  CreditCard,
+  ChartNoAxesColumnIncreasing,
   Crown,
   Flame,
-  Gamepad2,
-  Globe,
+  GlobeLock,
   GraduationCap,
-  Home,
+  House,
+  Landmark,
   Mail,
   PawPrint,
   Plane,
+  Radio,
+  Rocket,
   TrendingUp,
-  Users,
-  Video,
+  TvMinimalPlay,
   Vote,
 } from 'lucide-react-native';
 
@@ -80,7 +80,11 @@ export interface LauncherApp {
   name: string;
   /** Optional i18n key; resolved at render, falling back to `name`. */
   nameKey?: string;
-  /** Lucide glyph used only when no PNG icon asset exists for the id. */
+  /**
+   * The app's Lucide glyph: the same one its launcher tile draws
+   * (`scripts/generate-app-icons.mjs` keeps the two in step), used wherever
+   * the app is shown without its tile, e.g. the locked-app sheet fallback.
+   */
   icon: ComponentType<{ size?: number; color?: string }>;
   /**
    * Brand fill for the glyph tile, used ONLY when the id has no PNG in
@@ -93,6 +97,10 @@ export interface LauncherApp {
    * rest of the grid. Set it only where the app HAS a brand colour to state;
    * leaving it off keeps the neutral chip, which is the honest look for an app
    * that has neither art nor an identity yet.
+   *
+   * No catalogue app sets one today: since Stage 7D every id has a generated
+   * tile (DeepMail's was the last), so this is only the safety net for a NEW
+   * app added before `scripts/generate-app-icons.mjs` is re-run for it.
    */
   tint?: string;
   /**
@@ -119,30 +127,28 @@ export interface LauncherApp {
 export const APP_CATALOG: readonly LauncherApp[] = [
   // ── Phone — the everyday apps ─────────────────────────────────────────────
   { id: 'tinder', name: 'Spark', icon: Flame, section: 'phone', onPhone: true, component: SparkApp },
-  { id: 'contacts', name: 'Contacts', nameKey: 'computer.contacts', icon: Users, section: 'phone', onPhone: true, component: ContactsApp },
-  // `tint` is DeepMail's own link blue (components/mobile/Mail/mailPalette.ts)
-  // - it has no PNG icon, so this is what stops it reading as a broken tile.
-  { id: 'mail', name: 'DeepMail', icon: Mail, section: 'phone', onPhone: true, component: MailApp, tint: '#1A73E8' },
+  { id: 'contacts', name: 'Contacts', nameKey: 'computer.contacts', icon: BookUser, section: 'phone', onPhone: true, component: ContactsApp },
+  { id: 'mail', name: 'DeepMail', icon: Mail, section: 'phone', onPhone: true, component: MailApp },
   { id: 'social', name: 'Pulse', icon: Activity, section: 'phone', onPhone: true, component: PulseApp },
   { id: 'stocks', name: 'Stocks', nameKey: 'computer.stocks', icon: TrendingUp, section: 'phone', onPhone: true, component: StocksApp },
-  { id: 'bank', name: 'Bank', nameKey: 'computer.bank', icon: CreditCard, section: 'phone', onPhone: true, component: BankApp, desktopComponent: AdvancedBankApp },
+  { id: 'bank', name: 'Bank', nameKey: 'computer.bank', icon: Landmark, section: 'phone', onPhone: true, component: BankApp, desktopComponent: AdvancedBankApp },
   // ── Computer, but usable from the phone too ──────────────────────────────
   { id: 'education', name: 'Education', nameKey: 'computer.education', icon: GraduationCap, section: 'computer', onPhone: true, component: EducationApp },
-  { id: 'company', name: 'Hustle', icon: Building, section: 'computer', onPhone: true, component: HustleApp },
+  { id: 'company', name: 'Hustle', icon: Rocket, section: 'computer', onPhone: true, component: HustleApp },
   // Filed under 'phone' but declared here so the phone launcher keeps its
   // historical order (pet last) - order is part of the contract, see above.
   { id: 'pet', name: 'Pets', nameKey: 'computer.pets', icon: PawPrint, section: 'phone', onPhone: true, component: PetApp },
   // ── Computer only — the specialist half ──────────────────────────────────
   { id: 'bitcoin', name: 'Crypto', nameKey: 'computer.crypto', icon: Bitcoin, section: 'computer', onPhone: false, component: BitcoinMiningApp },
-  { id: 'realestate', name: 'Real Estate', nameKey: 'computer.realEstate', icon: Home, section: 'computer', onPhone: false, component: RealEstateApp },
-  { id: 'onion', name: 'Dark Web', nameKey: 'computer.darkWeb', icon: Globe, section: 'computer', onPhone: false, component: OnionApp },
-  { id: 'gaming', name: 'YouVideo', icon: Gamepad2, section: 'computer', onPhone: false, component: GamingApp },
-  { id: 'streaming', name: 'Streaming', icon: Video, section: 'computer', onPhone: false, component: GamingStreamingApp },
+  { id: 'realestate', name: 'Real Estate', nameKey: 'computer.realEstate', icon: House, section: 'computer', onPhone: false, component: RealEstateApp },
+  { id: 'onion', name: 'Dark Web', nameKey: 'computer.darkWeb', icon: GlobeLock, section: 'computer', onPhone: false, component: OnionApp },
+  { id: 'gaming', name: 'YouVideo', icon: TvMinimalPlay, section: 'computer', onPhone: false, component: GamingApp },
+  { id: 'streaming', name: 'Streaming', icon: Radio, section: 'computer', onPhone: false, component: GamingStreamingApp },
   { id: 'travel', name: 'Travel', icon: Plane, section: 'computer', onPhone: false, component: TravelApp },
   // Always listed: politics is a life path you enter FROM this app (Run for
   // Office); the Office tab enforces age/reputation/education.
   { id: 'political', name: 'Political Office', icon: Vote, section: 'computer', onPhone: false, component: PoliticalApp },
-  { id: 'statistics', name: 'Statistics', icon: BarChart3, section: 'computer', onPhone: false, component: StatisticsApp },
+  { id: 'statistics', name: 'Statistics', icon: ChartNoAxesColumnIncreasing, section: 'computer', onPhone: false, component: StatisticsApp },
   { id: 'vehicle', name: 'Garage', icon: Car, section: 'computer', onPhone: false, component: VehicleApp },
   { id: 'luxury', name: 'Luxury', icon: Crown, section: 'computer', onPhone: false, component: LuxuryApp },
 ];

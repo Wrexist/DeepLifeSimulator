@@ -55,6 +55,10 @@ import AmountInputModal from '@/components/banking/AmountInputModal';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import AppStage from '@/components/stage/AppStage';
+import MilestoneSheet from '@/components/stage/MilestoneSheet';
+import MomentSheet from '@/components/stage/MomentSheet';
+import Button from '@/components/ui/Button';
+import { officeStageArt, electionOutcome } from '@/components/politics/officeStage';
 import { appStageHue } from '@/lib/config/appIdentity';
 import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
@@ -302,6 +306,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
   const [showEnactPolicy, setShowEnactPolicy] = useState(false);
   const [showCampaign, setShowCampaign] = useState(false);
   const [showEmbezzle, setShowEmbezzle] = useState(false);
+  // Election night (S3 B8): the result of a run the player tapped here, shown
+  // as a moment. `approvalBefore` is read at the tap so the sheet can count up
+  // to the approval the win committed. Gate refusals keep their alert.
+  const [electionNight, setElectionNight] = useState<
+    { outcome: 'won' | 'lost'; officeTitle: string; message: string; approvalBefore: number } | null
+  >(null);
 
   const cash = gameState.stats?.money ?? 0;
   const btcOwned = useMemo(
@@ -325,6 +335,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
 
   const careerLevel = politics.careerLevel ?? 0;
   const officeName = OFFICE_NAME[careerLevel] ?? `Office Lv ${careerLevel}`;
+  const officeArt = useMemo(() => officeStageArt(careerLevel), [careerLevel]);
   // `POLITICAL_CAREER.levels[].salary` is ANNUAL - 800 for a Local Council
   // Member up to 100,000 for a President - while every figure on this screen is
   // labelled "/wk". Reading it raw put "In office · $100K/wk" in front of a
@@ -385,8 +396,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
 
   const handleRunForOffice = useCallback(() => {
     if (!nextOfficeKey) return;
+    const approvalBefore = Math.round(gameState.politics?.approvalRating ?? 50);
     const result = runForOffice(gameState, setGameState, nextOfficeKey as Parameters<typeof runForOffice>[2], { updateMoney });
-    gameAlert(result.success ? 'Election Night' : 'Cannot run yet', result.message);
+    const outcome = electionOutcome(result);
+    if (outcome === 'refused') {
+      gameAlert('Cannot run yet', result.message);
+      return;
+    }
+    setElectionNight({ outcome, officeTitle: OFFICE_TITLE[nextOfficeKey] ?? 'office', message: result.message, approvalBefore });
     if (result.success) queueSave();
   }, [gameState, setGameState, nextOfficeKey, queueSave]);
 
@@ -515,25 +532,32 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
     <View style={{ gap: responsiveSpacing.lg }}>
       <EconomyEventBanner context="generic" />
 
-      {/* The office stage (S3 §1.2 / B8): approval as the one number on the
-          politics pool; the old masthead (office, party, pay, wins) as one
-          muted line under it. */}
+      {/* The office stage (S3 §1.2 / B8): where you work - the briefcase
+          while you campaign, the desk with its lamp on once you hold a seat
+          (`officeStageArt`). Approval and its band word are the caption ABOVE
+          the art; the masthead line (office, party, pay, wins) sits under the
+          stage, never over the art. */}
       <AppStage
         testID="political-stage"
         hue={appStageHue('political')}
-        number={{ value: Math.round(politics.approvalRating ?? 50), label: 'APPROVAL', format: (n) => `${n}%` }}
+        source={officeArt.source}
+        masks={officeArt.masks}
+        accessibilityLabel={officeArt.accessibilityLabel}
+        number={{
+          value: Math.round(politics.approvalRating ?? 50),
+          label: `APPROVAL · ${bandLabel(politics.approvalRating ?? 50).toUpperCase()}`,
+          format: (n) => `${n}%`,
+        }}
         style={styles.stage}
-      >
-        <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
-          {[
-            bandLabel(politics.approvalRating ?? 50),
-            officeName,
-            politics.party ? politics.party.charAt(0).toUpperCase() + politics.party.slice(1) : null,
-            salaryWeekly > 0 ? `${formatMoney(salaryWeekly)}/wk` : null,
-            `${politics.electionsWon ?? 0} won`,
-          ].filter(Boolean).join(' · ')}
-        </Text>
-      </AppStage>
+      />
+      <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+        {[
+          officeName,
+          politics.party ? politics.party.charAt(0).toUpperCase() + politics.party.slice(1) : null,
+          salaryWeekly > 0 ? `${formatMoney(salaryWeekly)}/wk` : null,
+          `${politics.electionsWon ?? 0} won`,
+        ].filter(Boolean).join(' · ')}
+      </Text>
 
       {weeksToElection != null && (
         <View style={[getGlassCard(darkMode, 6), styles.electionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -591,22 +615,20 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           citizen). runForOffice enforces age / reputation / education / cash and
           rolls the election; its message explains any gate. */}
       {nextOfficeKey ? (
-        <TouchableOpacity
+        // S3 B8: the area's last gradient CTA is the shared flat `Button`
+        // primary, the ONE primary on this tab. Its press cue is silenced:
+        // election night carries the outcome's own cue (levelUp / failure).
+        <Button
+          label={`Run for ${OFFICE_TITLE[nextOfficeKey]} · ${formatMoney(CAMPAIGN_COST[nextOfficeKey])}`}
           onPress={handleRunForOffice}
-          activeOpacity={0.85}
-          style={[styles.ctaShadow, getPlatformShadows(5, 0.3, 2, 8)]}
-          accessibilityRole="button"
+          emphasis="primary"
+          size="lg"
+          fullWidth
+          cue={null}
+          icon={<Vote size={scale(16)} color={uiPalette.white} />}
           accessibilityLabel={`Run for ${OFFICE_TITLE[nextOfficeKey]}`}
-        >
-          {/* S3 B8: the area's last gradient CTA, now the flat accent fill
-              every other primary uses (the Stocks trade CTA's shape). */}
-          <View style={[styles.ctaFill, { backgroundColor: actionColors.primary }]}>
-            <Vote size={scale(16)} color={uiPalette.white} />
-            <Text style={styles.enactCtaText}>
-              Run for {OFFICE_TITLE[nextOfficeKey]} · {formatMoney(CAMPAIGN_COST[nextOfficeKey])}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          testID="politics-run"
+        />
       ) : (
         <View style={[getGlassCard(darkMode, 6), styles.electionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={[getGlassIconContainer(darkMode, 30), styles.inlineBubble, { backgroundColor: withAlpha(accent.warning, 0.15), borderColor: withAlpha(accent.warning, 0.3) }]}>
@@ -1109,18 +1131,16 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 {reqs?.specialEvent && <Chip label="Special election" />}
               </View>
               {r.status === 'next' && r.key && (
-                <TouchableOpacity
+                <Button
+                  label={`Run for ${OFFICE_TITLE[r.key]}`}
                   onPress={handleRunForOffice}
-                  activeOpacity={0.85}
-                  style={[styles.ctaShadow, styles.ladderRunBtn, getPlatformShadows(5, 0.3, 2, 8)]}
-                  accessibilityRole="button"
+                  emphasis="primary"
+                  fullWidth
+                  cue={null}
+                  icon={<Vote size={scale(15)} color={uiPalette.white} />}
                   accessibilityLabel={`Run for ${OFFICE_TITLE[r.key]}`}
-                >
-                  <View style={[styles.ctaFill, { backgroundColor: actionColors.primary }]}>
-                    <Vote size={scale(15)} color="white" />
-                    <Text style={styles.enactCtaText}>Run for {OFFICE_TITLE[r.key]}</Text>
-                  </View>
-                </TouchableOpacity>
+                  style={styles.ladderRunBtn}
+                />
               )}
             </View>
           );
@@ -1542,6 +1562,54 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         cash={cash}
         onClose={() => setShowEnactPolicy(false)}
         onEnact={handleEnactPolicy}
+      />
+
+      {/* Election night (S3 B8). A win is the celebrate moment on the seat you
+          just took (the desk, its lamp lighting), approval counting up to what
+          the win committed, `levelUp` at the land. A loss is a quiet frame with
+          no light and the `failure` cue. Both are moments the player started
+          (a tap), so neither claims the interruption queue. */}
+      <MilestoneSheet
+        id="politics-election-won"
+        visible={electionNight?.outcome === 'won'}
+        interrupt={false}
+        onClose={() => setElectionNight(null)}
+        tone="celebrate"
+        cue="levelUp"
+        asset={officeArt.source}
+        masks={officeArt.masks}
+        assetLabel={officeArt.accessibilityLabel}
+        hue={appStageHue('political')}
+        kicker="ELECTION NIGHT"
+        number={{
+          value: Math.round(politics.approvalRating ?? 50),
+          from: electionNight?.approvalBefore ?? 0,
+          format: (n) => `${Math.round(n)}%`,
+          label: 'APPROVAL',
+        }}
+        title={`Elected ${electionNight?.officeTitle ?? ''}`}
+        accentLine={electionNight?.message}
+        stats={[
+          { label: 'Office', value: officeName },
+          { label: 'Elections won', value: String(politics.electionsWon ?? 0) },
+        ]}
+        testID="politics-election-won"
+      />
+      <MomentSheet
+        shown={electionNight?.outcome === 'lost'}
+        mode="solemn"
+        cue="failure"
+        onPrimary={() => setElectionNight(null)}
+        primaryLabel="Continue"
+        dismissible
+        asset={officeArt.source}
+        assetLabel={officeArt.accessibilityLabel}
+        hue={appStageHue('political')}
+        kicker="ELECTION NIGHT"
+        number={{ value: Math.round(politics.approvalRating ?? 50), format: (n) => `${Math.round(n)}%`, label: 'APPROVAL' }}
+        title={`Lost the race for ${electionNight?.officeTitle ?? 'office'}`}
+        accentLine={electionNight?.message}
+        testID="politics-election-lost"
       />
     </View>
   );

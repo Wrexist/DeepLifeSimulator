@@ -93,16 +93,19 @@ describe('the tiles are de-noised', () => {
 describe('locked apps collapse instead of walling the grid', () => {
   it('unlocked apps render first, locked ones behind a disclosure row', () => {
     expect(launcher).toMatch(/section\.apps\.filter\(\(app\) => !app\.locked\)/);
-    expect(launcher).toMatch(/Locked \(\{locked\.length\}\)/);
+    // Stage 7 wave D (S3 §L1): one plain fold row per section, its count in words.
+    expect(launcher).toMatch(/lockedFoldText\(locked\.length/);
     expect(launcher).toMatch(/expanded && <View style=\{styles\.appsGrid\}>\{locked\.map\(renderTile\)\}/);
   });
 
-  it('a locked tile still teaches - tap explains, requirement shown', () => {
-    // Tap opens the locked-app sheet; the tile carries ONE short lock pill that
-    // fits (two text lines overflowed the card, 2026-10-11).
+  it('a locked tile still teaches - tap explains, requirement in the hint', () => {
+    // Tap opens the locked-app sheet. Stage 7 wave D (S3 §L1) removed the
+    // "Chapter N" pill from the icon: the padlock says locked, the sheet says
+    // how, and a screen reader still hears the requirement on the tile.
     expect(launcher).toMatch(/setLockedApp\(\{/);
     expect(launcher).toMatch(/<LockedAppSheet/);
-    expect(launcher).toMatch(/app\.locked && !!\(app\.lockShort \|\| app\.lockReason\)/);
+    expect(launcher).toMatch(/accessibilityHint=\{app\.locked \? app\.lockReason/);
+    expect(launcher).not.toMatch(/lockPill|lockShort/);
   });
 });
 

@@ -1,7 +1,7 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { MEDIA_ART } from './mediaArtAssets';
 import { mediaArtForTopic, STREAM_ART_KEYS } from '@/lib/content/mediaArtwork';
-import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, withAlpha } from '@/lib/config/theme';
+import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, colors } from '@/lib/config/theme';
 /**
  * GamingStreamingApp - "Streaming", the live half of the creator career.
  *
@@ -21,8 +21,18 @@ import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, withAlph
  * broadcast is running the live console leads it in place of the box-art hero,
  * so the one thing the channel is doing right now is never a tab away.
  *
- * Solid violet actions keep the broadcast console readable. The real-time
- * drain loop and the stale-session resolver are untouched.
+ * BRANDED app (S3 §1.1, §B6): Twitch purple (`creatorBrand.stream`) is the
+ * active tab, the selected category's outline and the stage pool. Each screen
+ * has ONE primary (the global primary token; see IDENTITY below). Numbers are
+ * white, icons muted; red means LIVE.
+ *
+ * The channel preview IS the stage (`ChannelPreview`): OFFLINE / LIVE is its
+ * state. Going live flips the pill to a red LIVE with one pulse and one glow
+ * breath, and the viewer count counts up while live and again in the recap.
+ * The Go Live tab keeps ONE preview mounted across the flip so the moment
+ * plays where the player pressed the button.
+ *
+ * The real-time drain loop and the stale-session resolver are untouched.
  *
  * Tabs: Dashboard / Go Live / History / Shop   (+ category & broadcast pages)
  */
@@ -57,7 +67,6 @@ import {
   Play,
   Square,
   Calendar,
-  Gamepad2,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,7 +100,6 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import {
   getGlassCard,
   getGlassIconContainer,
-  getPlatformShadows,
 } from '@/utils/glassmorphismStyles';
 import ProgressRing from '@/components/ui/ProgressRing';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
@@ -104,6 +112,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import KeyValueRow from '@/components/ui/KeyValueRow';
 import AppStage from '@/components/stage/AppStage';
+import ChannelPreview from '@/components/streaming/ChannelPreview';
+import Button from '@/components/ui/Button';
 import { useToast } from '@/contexts/ToastContext';
 import {
   responsiveFontSize as fs,
@@ -116,9 +126,12 @@ import { GamingStreamingState, StreamHistoryItem, StreamSession } from '@/contex
 import StreamSummaryModal, { type StreamSummary } from './StreamSummaryModal';
 
 
-// Canonical creator-platform accents; live state retains semantic red.
+// The brand: the stage pool, the active tab and the selected outline. The
+// primaries stay the global primary token for now (VIS2-7, pinned by
+// `vis2OneAccentRemainder`); S3 §1.1 would allow the brand purple there - an
+// owner call listed in the Stage 7 reports. Live state keeps semantic red.
 const IDENTITY = creatorBrand.stream.accent;
-const LIVE_RED = accent.danger; // live indicator (semantic red)
+const LIVE_RED = accent.danger; // the LIVE pill and Stop (semantic red)
 
 /** Whole-number counts on the stage ("12,345"), not money. */
 const formatCount = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -182,6 +195,8 @@ export default function GamingStreamingApp({ onBack }: Props) {
   const { showToast } = useToast();
   const darkMode = !!gameState.settings?.darkMode;
   const theme = getThemeColors(darkMode);
+  // Icon wells are neutral: the brand colour is for the one primary (S3 §1.1).
+  const neutralIcon = { backgroundColor: theme.surfaceElevated, borderWidth: 1, borderColor: theme.border };
 
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [route, setRoute] = useState<Route>({ kind: 'main' });
@@ -237,9 +252,9 @@ export default function GamingStreamingApp({ onBack }: Props) {
   const liveStream = liveView.gamingStreaming?.currentStream;
   const liveSession = liveStream?.live ? liveStream : null;
   const isLiveNow = !!liveSession;
-  // "LIVE" pill: actively broadcasting now, OR broadcast at least once this
-  // in-game week (so the dashboard doesn't read OFFLINE right after a stream).
-  const isLive = isLiveNow || streamsThisWeek > 0;
+  // The preview's LIVE pill means broadcasting NOW. A stream earlier this
+  // in-game week is said in words on the stage line instead.
+  const streamedThisWeek = !isLiveNow && streamsThisWeek > 0;
   // Hype-train chance the NEXT stream would roll, given the streak it would be
   // on (consecutive-week streak → higher, bounded at HYPE_MAX_CHANCE).
   const projectedStreak = nextHypeStreak(channel?.hypeStreak, channel?.lastStreamWeek, week);
@@ -509,7 +524,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
       style={[getGlassCard(darkMode, 6), styles.vodCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
       <View style={styles.vodThumbWrap}>
-        <Image source={gameArtFor(s.game)} style={styles.vodThumb} resizeMode="cover" />
+        <Image source={gameArtFor(s.game)} style={styles.vodThumb} resizeMode="cover" resizeMethod="resize" />
         <View pointerEvents="none" style={styles.thumbScrim} />
         <View pointerEvents="none" style={styles.vodDurBadge}>
           <Clock size={scale(9)} color={uiPalette.white} />
@@ -523,7 +538,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         </View>
         <View style={styles.vodPeakRow}>
           <View style={styles.peakPill}>
-            <Eye size={scale(11)} color={LIVE_RED} />
+            <Eye size={scale(11)} color={theme.textMuted} />
             <Text style={[styles.peakVal, { color: theme.text }]}>{fmt(s.viewers)}</Text>
             <Text style={[styles.peakLabel, { color: theme.textMuted }]}>peak</Text>
           </View>
@@ -551,44 +566,45 @@ export default function GamingStreamingApp({ onBack }: Props) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
+        {/* The channel stage (S3 §B6): followers on the brand-purple pool, and
+            the channel preview on it - OFFLINE or LIVE is its state. A running
+            broadcast shows live in the same preview and its console under it,
+            so what the channel is doing now is never a tab away. */}
+        <AppStage
+          testID="streaming-stage"
+          hue={IDENTITY}
+          number={{ value: channel?.followers ?? 0, label: 'FOLLOWERS', format: formatCount }}
+          style={styles.stage}
+        >
+          <View style={styles.stagePreview}>
+            <ChannelPreview
+              art={gameArtFor(liveSession?.game ?? lastGame)}
+              live={isLiveNow}
+              title={liveSession?.game ?? lastGame}
+              viewers={liveSession?.viewers ?? 0}
+              hue={IDENTITY}
+              meta={liveSession ? renderLiveMeta(liveSession) : null}
+              testID="streaming-dashboard-preview"
+            />
+          </View>
+          <Text style={[styles.stageLine, { color: theme.textSecondary }]} numberOfLines={2}>
+            {fmt(channel?.averageViewers)} avg viewers · Level {level} creator · last: {lastGame}
+            {streamedThisWeek ? ' · streamed this week' : ''}
+          </Text>
+        </AppStage>
+
         {liveSession ? (
-          // A running broadcast IS the current activity, so the live console
-          // takes the hero's slot rather than sitting behind the Go Live tab
-          // while the dashboard shows a red pill over a stale preview. Same
-          // console as the tab (one Stop handler, one drain loop).
           renderLiveConsole(liveSession)
         ) : (
-        <>
-          {/* The channel stage (S3 §1.2): followers on the brand-purple pool;
-              OFFLINE / LIVE and the rest of the old preview as one line. */}
-          <AppStage
-            testID="streaming-stage"
-            hue={IDENTITY}
-            number={{ value: channel?.followers ?? 0, label: 'FOLLOWERS', format: formatCount }}
-            style={styles.stage}
-          >
-            <View style={styles.stageLineRow}>
-              <View style={[styles.statusPill, { backgroundColor: isLive ? LIVE_RED : 'rgba(15,23,42,0.72)' }]}>
-                <Text style={styles.statusPillText}>{isLive ? 'LIVE' : 'OFFLINE'}</Text>
-              </View>
-              <Text style={[styles.stageLine, { color: theme.textSecondary }]} numberOfLines={2}>
-                {fmt(channel?.averageViewers)} avg viewers · Level {level} creator · last: {lastGame}
-              </Text>
-            </View>
-          </AppStage>
-
-          {/* The dashboard's one saturated action. It only opens the console
-              (category + energy gate live there), which is why it is never
-              disabled here - the gate would be a lie this far from the
-              control. VIS2-7: the fill is the app's one primary token, not the
-              platform violet (that stays on chips/icons). */}
+          // The dashboard's one primary. It only opens the console (category +
+          // energy gate live there), which is why it is never disabled here -
+          // the gate would be a lie this far from the control.
           <TouchableOpacity onPress={() => setActiveTab('live')} activeOpacity={0.8}
             accessibilityRole="button" accessibilityLabel="Open the Go Live console"
             style={[styles.publishBtn, { backgroundColor: actionColors.primary }]}>
             <Play size={scale(15)} color={uiPalette.white} />
             <Text style={styles.publishBtnText}>Go live</Text>
           </TouchableOpacity>
-        </>
         )}
 
         {/* The three numbers a streamer decides on. The rest of the revenue
@@ -605,41 +621,47 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle
             title="Stream health"
-            right={<Chip label="Upgrade" tint={IDENTITY} onPress={() => setActiveTab('shop')} />}
+            right={<Chip label="Upgrade" onPress={() => setActiveTab('shop')} />}
           />
-          <View style={styles.healthRow}>
-            <ProgressRing
-              value={quality.total}
-              size={78}
-              strokeWidth={7}
-              ambient={false}
-              accentColor={qualityColor(quality.tier)}
-              trackColor={darkMode ? 'rgba(148,163,184,0.20)' : 'rgba(15,23,42,0.10)'}
-              surfaceColor={theme.surface}
-              borderColor={theme.border}
-              inkColor={theme.text}
-              label={`Setup quality ${quality.total} of 100`}
-            >
-              <Text style={[styles.ringTier, { color: qualityColor(quality.tier) }]}>{quality.tier.toUpperCase()}</Text>
-              <Text style={[styles.ringTierSub, { color: theme.textMuted }]}>setup</Text>
-            </ProgressRing>
-            <View style={styles.healthMeta}>
-              <View style={styles.levelLine}>
-                <Award size={scale(13)} color={IDENTITY} />
-                <Text style={[styles.levelText, { color: theme.text }]}>Level {level}</Text>
-                <Text style={[styles.xpText, { color: theme.textMuted }]}>{fmt(experience)} XP</Text>
-              </View>
-              <MeterRow label="Gear" value={quality.accessories} max={18} theme={theme} />
-              <MeterRow label="Rig" value={Math.min(100, quality.pc)} max={100} theme={theme} />
-            </View>
+          <View style={styles.levelLine}>
+            <Award size={scale(13)} color={theme.textMuted} />
+            <Text style={[styles.levelText, { color: theme.text }]}>Level {level}</Text>
+            <Text style={[styles.xpText, { color: theme.textMuted }]}>{fmt(experience)} XP</Text>
           </View>
+          {quality.total > 0 ? (
+            <View style={styles.healthRow}>
+              <ProgressRing
+                value={quality.total}
+                size={78}
+                strokeWidth={7}
+                ambient={false}
+                accentColor={theme.text}
+                trackColor={theme.border}
+                surfaceColor={theme.surface}
+                borderColor={theme.border}
+                inkColor={theme.text}
+                label={`Setup quality ${quality.total} of 100`}
+              >
+                <Text style={[styles.ringTier, { color: theme.text }]}>{quality.tier.toUpperCase()}</Text>
+                <Text style={[styles.ringTierSub, { color: theme.textMuted }]}>setup</Text>
+              </ProgressRing>
+              <View style={styles.healthMeta}>
+                <MeterRow label="Gear" value={quality.accessories} max={18} theme={theme} />
+                <MeterRow label="Rig" value={Math.min(100, quality.pc)} max={100} theme={theme} />
+              </View>
+            </View>
+          ) : (
+            // A 0% ring beside two empty bars said nothing: one muted line does.
+            <Text testID="streaming-health-empty" style={[styles.recordHint, { color: theme.textMuted }]}>
+              No gear yet - setup quality 0/100. Gear from the Shop raises your viewers.
+            </Text>
+          )}
         </View>
 
         <CollapsibleSection
           id="streaming-all-revenue"
           title="All revenue"
           defaultCollapsed
-          tint={IDENTITY}
           summary={`${formatMoney(channel?.totalEarnings ?? 0)} lifetime`}
         >
           <KeyValueRow label="$ / viewer" value={`$${monetization.viewerPay.toFixed(3)}`} />
@@ -657,8 +679,8 @@ export default function GamingStreamingApp({ onBack }: Props) {
           <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <SectionTitle title="Best stream" />
             <View style={styles.bestRow}>
-              <View style={[getGlassIconContainer(darkMode, 44), { backgroundColor: withAlpha(accent.gold, 0.15), borderWidth: 1, borderColor: withAlpha(accent.gold, 0.3) }]}>
-                <Trophy size={scale(20)} color={accent.gold} />
+              <View style={[getGlassIconContainer(darkMode, 44), { backgroundColor: theme.surfaceElevated, borderWidth: 1, borderColor: theme.border }]}>
+                <Trophy size={scale(20)} color={theme.textSecondary} />
               </View>
               <View style={styles.flex1}>
                 <Text style={[styles.bestTitle, { color: theme.text }]} numberOfLines={1}>{channel.bestStream.game}</Text>
@@ -673,8 +695,6 @@ export default function GamingStreamingApp({ onBack }: Props) {
     );
   };
 
-  // ── Go Live (broadcast console) ───────────────────────────────────────────
-
   // Format elapsed seconds as mm:ss for the live timer.
   const fmtElapsed = (secs: number): string => {
     const s = Math.max(0, Math.floor(secs));
@@ -683,65 +703,44 @@ export default function GamingStreamingApp({ onBack }: Props) {
     return `${mm}:${ss.toString().padStart(2, '0')}`;
   };
 
-  // ── LIVE console - the monitor, energy runway, session stats and Stop. ────
-  // A fragment, not a screen: the Go Live tab wraps it in its own ScrollView
-  // (`renderLiveActive`) and the dashboard hosts it inside ITS ScrollView in
-  // the hero's slot - nesting two scroll views would break the outer scroll.
+  // The live preview's meta line: elapsed time and chat.
+  const renderLiveMeta = (session: StreamSession) => (
+    <View style={styles.monitorMetaRow}>
+      <View style={styles.monitorMeta}>
+        <Clock size={scale(12)} color={colors.dark.textSecondary} />
+        <Text style={styles.monitorMetaText}>{fmtElapsed(session.elapsedSeconds ?? 0)} elapsed</Text>
+      </View>
+      <View style={styles.monitorMeta}>
+        <MessageCircle size={scale(12)} color={colors.dark.textSecondary} />
+        <Text style={styles.monitorMetaText}>{fmt(session.chatMessages)} chat</Text>
+      </View>
+    </View>
+  );
+
+  // ── LIVE console - energy runway, session stats and Stop. ─────────────────
+  // The picture itself is the `ChannelPreview` above it (live state), so this
+  // is a fragment under the stage: the Go Live tab and the dashboard both put
+  // it inside THEIR ScrollView - nesting two scroll views would break the
+  // outer scroll.
   const renderLiveConsole = (session: StreamSession) => {
     const elapsed = session.elapsedSeconds ?? 0;
     const liveViewers = session.viewers ?? 0;
     const energyPct = Math.max(0, Math.min(100, energy));
     // Seconds of stream left at the current drain rate (rough runway readout).
     const secondsLeft = Math.max(0, Math.floor(energy / LIVE_ENERGY_DRAIN_PER_SEC));
+    const low = energy < 20;
     return (
       <>
-        {/* Live monitor. */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] },
-          ]}
-        >
-          <View style={styles.monitorInner}>
-            <View style={styles.heroMedia}>
-              <Image source={gameArtFor(session.game)} style={styles.mediaFill} resizeMode="cover" />
-              <View pointerEvents="none" style={styles.mediaScrim} />
-              <View style={styles.mediaTopRow}>
-                <View style={[styles.statusPill, { backgroundColor: LIVE_RED }]}>
-                  <Text style={styles.statusPillText}>LIVE</Text>
-                </View>
-                <View style={styles.viewersPill}>
-                  <Eye size={scale(12)} color={uiPalette.white} />
-                  <Text style={styles.viewersPillText}>{fmt(liveViewers)} watching</Text>
-                </View>
-              </View>
-              <View style={styles.mediaBottom}>
-                <Text style={styles.monitorGame} numberOfLines={1}>{session.game}</Text>
-                <View style={styles.monitorMetaRow}>
-                  <View style={styles.monitorMeta}>
-                    <Clock size={scale(12)} color="rgba(255,255,255,0.85)" />
-                    <Text style={styles.monitorMetaText}>{fmtElapsed(elapsed)} elapsed</Text>
-                  </View>
-                  <View style={styles.monitorMeta}>
-                    <MessageCircle size={scale(12)} color="rgba(255,255,255,0.85)" />
-                    <Text style={styles.monitorMetaText}>{fmt(session.chatMessages)} chat</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-
         {/* Energy bar - drains in real time; empties → auto-stop. */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.capRow}>
             <View style={styles.hintRow}>
-              <Zap size={scale(13)} color={energy < 20 ? accent.danger : accent.warning} />
+              <Zap size={scale(13)} color={low ? accent.dangerText : theme.textMuted} />
               <Text style={[styles.capLabel, { color: theme.textSecondary }]}>Energy</Text>
             </View>
-            <Text style={[styles.capValue, { color: energy < 20 ? accent.danger : theme.text }]}>{Math.round(energy)} / 100</Text>
+            <Text style={[styles.capValue, { color: low ? accent.dangerText : theme.text }]}>{Math.round(energy)} / 100</Text>
           </View>
-          <ProgressBar value={energyPct / 100} color={energy < 20 ? accent.danger : IDENTITY} height={scale(7)} label="Energy" />
+          <ProgressBar value={energyPct / 100} color={low ? accent.danger : theme.textSecondary} height={scale(7)} label="Energy" />
           <Text style={[styles.recordHint, { color: theme.textMuted, marginTop: sp.xs }]}>
             Streaming drains energy live - about {fmtElapsed(secondsLeft)} left before you run out.
           </Text>
@@ -755,7 +754,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
               { label: 'Viewers', value: fmt(liveViewers) },
               { label: 'Elapsed', value: fmtElapsed(elapsed) },
               { label: 'Chat', value: fmt(session.chatMessages) },
-              { label: 'Setup', value: quality.tier.charAt(0).toUpperCase() + quality.tier.slice(1), tint: qualityColor(quality.tier) },
+              { label: 'Setup', value: quality.tier.charAt(0).toUpperCase() + quality.tier.slice(1) },
             ]}
           />
         </View>
@@ -775,89 +774,76 @@ export default function GamingStreamingApp({ onBack }: Props) {
     );
   };
 
-  // ── LIVE view - the Go Live tab while a real-time broadcast is running. ────
-  const renderLiveActive = (session: StreamSession) => (
-    <ScrollView
-      style={styles.flex1}
-      contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
-    >
-      {renderLiveConsole(session)}
-    </ScrollView>
-  );
-
   // ── Go Live (broadcast console) ───────────────────────────────────────────
+  // ONE ScrollView and ONE ChannelPreview in the same slot whether or not the
+  // broadcast is running, so pressing Go live flips the SAME preview to LIVE
+  // (one pulse, one glow breath) instead of swapping in a different card.
 
   const renderLive = () => {
-    if (liveSession) return renderLiveActive(liveSession);
     const canGo = energy >= LIVE_MIN_ENERGY;
     const capped = streamsThisWeek >= 5;
+    const ready = canGo && !capped;
     return (
       <ScrollView
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Broadcast monitor - the scene preview of the selected category. */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] },
-          ]}
-        >
-          <View style={styles.monitorInner}>
-            <View style={styles.heroMedia}>
-              <Image source={MEDIA_ART[STREAM_ART_KEYS[selectedGame.id]]} style={styles.mediaFill} resizeMode="cover" />
-              <View pointerEvents="none" style={styles.mediaScrim} />
-              <View style={styles.mediaTopRow}>
-                <View style={[styles.statusPill, { backgroundColor: 'rgba(15,23,42,0.72)' }]}>
-                  <Text style={styles.statusPillText}>PREVIEW</Text>
-                </View>
-                <View style={styles.monitorTierChip}>
-                  <Cpu size={scale(11)} color={qualityColor(quality.tier)} />
-                  <Text style={styles.monitorTierText}>{quality.tier.toUpperCase()} · {quality.total}</Text>
-                </View>
+        <ChannelPreview
+          art={liveSession ? gameArtFor(liveSession.game) : MEDIA_ART[STREAM_ART_KEYS[selectedGame.id]]}
+          live={!!liveSession}
+          offlineLabel="PREVIEW"
+          title={liveSession?.game ?? selectedGame.name}
+          viewers={liveSession?.viewers ?? 0}
+          hue={IDENTITY}
+          topRight={liveSession ? null : (
+            <View style={styles.monitorTierChip}>
+              <Cpu size={scale(11)} color={colors.dark.textSecondary} />
+              <Text style={styles.monitorTierText}>{quality.tier.toUpperCase()} · {quality.total}</Text>
+            </View>
+          )}
+          meta={liveSession ? renderLiveMeta(liveSession) : (
+            <View style={styles.monitorMetaRow}>
+              <View style={styles.monitorMeta}>
+                <Zap size={scale(12)} color={colors.dark.textSecondary} />
+                <Text style={styles.monitorMetaText}>Drains ~{LIVE_ENERGY_DRAIN_PER_SEC}/s live</Text>
               </View>
-              <View style={styles.mediaBottom}>
-                <Text style={styles.monitorGame} numberOfLines={1}>{selectedGame.name}</Text>
-                <View style={styles.monitorMetaRow}>
-                  <View style={styles.monitorMeta}>
-                    <Zap size={scale(12)} color={accent.warning} />
-                    <Text style={styles.monitorMetaText}>Drains ~{LIVE_ENERGY_DRAIN_PER_SEC}/s live</Text>
-                  </View>
-                  <View style={styles.monitorMeta}>
-                    <Eye size={scale(12)} color="rgba(255,255,255,0.85)" />
-                    <Text style={styles.monitorMetaText}>{selectedGame.viewersHint}</Text>
-                  </View>
-                </View>
+              <View style={styles.monitorMeta}>
+                <Eye size={scale(12)} color={colors.dark.textSecondary} />
+                <Text style={styles.monitorMetaText}>{selectedGame.viewersHint}</Text>
               </View>
             </View>
-          </View>
-        </View>
+          )}
+          testID="streaming-live-preview"
+        />
 
+        {liveSession ? renderLiveConsole(liveSession) : (
+        <>
         {/* Broadcast console - weekly cap + hype + the one loud Go Live CTA. */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.capRow}>
             <Text style={[styles.capLabel, { color: theme.textSecondary }]}>Streams this week</Text>
             <Text style={[styles.capValue, { color: capped ? accent.warning : theme.text }]}>{streamsThisWeek} / 5</Text>
           </View>
-          <ProgressBar value={streamsThisWeek / 5} color={capped ? accent.warning : IDENTITY} height={scale(7)} label="Streams this week" />
+          <ProgressBar value={streamsThisWeek / 5} color={capped ? accent.warning : theme.textSecondary} height={scale(7)} label="Streams this week" />
           <View style={[styles.hintRow, { marginTop: sp.sm }]}>
-            <Zap size={scale(13)} color={canGo ? accent.warning : accent.danger} />
+            <Zap size={scale(13)} color={canGo ? theme.textMuted : accent.dangerText} />
             <Text style={[styles.recordHint, { color: theme.textMuted, marginTop: 0 }]}>
               Energy {Math.round(energy)} · Stop anytime to collect earnings.
             </Text>
           </View>
           <TouchableOpacity
             onPress={handleGoLive}
-            disabled={!canGo || capped}
+            disabled={!ready}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="Go live"
-            accessibilityState={{ disabled: !canGo || capped }}
-            style={[styles.publishBtnWrap, canGo && !capped && getPlatformShadows(5, 0.3, 2, 8)]}
+            accessibilityState={{ disabled: !ready }}
+            style={styles.publishBtnWrap}
           >
+            {/* The tab's ONE primary. */}
             <View style={[styles.publishBtn, { backgroundColor: canGo && !capped ? actionColors.primary : theme.surfaceElevated }]}>
-              <Play size={scale(15)} color={canGo && !capped ? 'white' : theme.textMuted} />
-              <Text style={[styles.publishBtnText, { color: canGo && !capped ? 'white' : theme.textMuted }]}>
+              <Play size={scale(15)} color={ready ? uiPalette.white : theme.textMuted} />
+              <Text style={[styles.publishBtnText, { color: ready ? uiPalette.white : theme.textMuted }]}>
                 {capped ? 'Weekly cap reached' : canGo ? 'Go live' : `Need ${LIVE_MIN_ENERGY} energy`}
               </Text>
             </View>
@@ -884,7 +870,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
                   ]}
                 >
                   <View style={styles.gameTileClip}>
-                    <Image source={MEDIA_ART[STREAM_ART_KEYS[g.id]]} style={styles.gameTileImg} resizeMode="cover" />
+                    <Image source={MEDIA_ART[STREAM_ART_KEYS[g.id]]} style={styles.gameTileImg} resizeMode="cover" resizeMethod="resize" />
                     {selected ? (
                       <View style={styles.gameTileCheck}>
                         <Check size={scale(12)} color={uiPalette.white} />
@@ -904,7 +890,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
           <View style={styles.hypeHeadRow}>
             <View style={[styles.hintRow, { flex: 1 }]}>
-              <Flame size={scale(12)} color={accent.warning} />
+              <Flame size={scale(12)} color={theme.textMuted} />
               <Text style={[styles.recordHint, { color: theme.textMuted }]}>
                 Hype-train chance {Math.round(projectedHypeChance * 100)}%
                 {projectedStreak > 1 ? ` · ${projectedStreak}-week streak` : ''}
@@ -914,12 +900,14 @@ export default function GamingStreamingApp({ onBack }: Props) {
           </View>
           <ProgressBar
             value={projectedHypeChance / HYPE_MAX_CHANCE}
-            color={accent.warning}
+            color={theme.textSecondary}
             height={scale(7)}
             label="Hype-train chance"
             style={styles.hypeBar}
           />
         </View>
+        </>
+        )}
       </ScrollView>
     );
   };
@@ -933,7 +921,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
     >
       {streamHistory.length === 0 ? (
         <EmptyState
-          icon={<History size={scale(26)} color={IDENTITY} />}
+          icon={<History size={scale(26)} color={theme.textSecondary} />}
           observation="No broadcasts yet."
           nudge="Every stream you finish is banked here with its peak viewers and what it paid."
           ctaLabel="Go live"
@@ -968,15 +956,15 @@ export default function GamingStreamingApp({ onBack }: Props) {
       {/* Setup summary - links gear spend to the quality score. */}
       <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.bestRow}>
-          <View style={[getGlassIconContainer(darkMode, 44), { backgroundColor: withAlpha(IDENTITY, 0.15), borderWidth: 1, borderColor: withAlpha(IDENTITY, 0.30) }]}>
-            <Cpu size={scale(20)} color={IDENTITY} />
+          <View style={[getGlassIconContainer(darkMode, 44), neutralIcon]}>
+            <Cpu size={scale(20)} color={theme.textSecondary} />
           </View>
           <View style={styles.flex1}>
             <Text style={[styles.bestTitle, { color: theme.text }]}>{quality.tier.toUpperCase()} setup · {quality.total}/100</Text>
             <Text style={[styles.bestSub, { color: theme.textSecondary }]}>{ownedAccessories}/5 gear owned · rig {quality.pc} pts</Text>
           </View>
         </View>
-        <ProgressBar value={quality.total / 100} color={qualityColor(quality.tier)} height={scale(7)} label="Setup quality" />
+        <ProgressBar value={quality.total / 100} color={theme.textSecondary} height={scale(7)} label="Setup quality" />
       </View>
 
       {/* Accessories. */}
@@ -991,12 +979,10 @@ export default function GamingStreamingApp({ onBack }: Props) {
               <View
                 style={[
                   getGlassIconContainer(darkMode, 36),
-                  owned
-                    ? { backgroundColor: withAlpha(accent.success, 0.15), borderWidth: 1, borderColor: withAlpha(accent.success, 0.3) }
-                    : { backgroundColor: withAlpha(IDENTITY, 0.15), borderWidth: 1, borderColor: withAlpha(IDENTITY, 0.30) },
+                  neutralIcon,
                 ]}
               >
-                <Sparkles size={scale(15)} color={owned ? accent.success : IDENTITY} />
+                {owned ? <Check size={scale(15)} color={theme.textSecondary} /> : <Sparkles size={scale(15)} color={theme.textSecondary} />}
               </View>
               <View style={styles.flex1}>
                 <Text style={[styles.gearName, { color: theme.text }]}>{ACCESSORY_LABELS[k]}</Text>
@@ -1011,9 +997,9 @@ export default function GamingStreamingApp({ onBack }: Props) {
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={owned ? `${ACCESSORY_LABELS[k]} owned` : `Buy ${ACCESSORY_LABELS[k]}`}
-                style={[styles.gearBtn, locked ? { backgroundColor: theme.surfaceElevated } : { backgroundColor: withAlpha(IDENTITY, 0.14) }]}
+                style={[styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
               >
-                <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : IDENTITY }]}>{owned ? 'Owned' : affordable ? 'Buy' : 'Need cash'}</Text>
+                <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : theme.text }]}>{owned ? 'Owned' : affordable ? 'Buy' : 'Need cash'}</Text>
               </TouchableOpacity>
             </View>
           );
@@ -1031,13 +1017,13 @@ export default function GamingStreamingApp({ onBack }: Props) {
           const locked = maxed || !affordable;
           return (
             <View key={k} style={styles.gearRow}>
-              <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: withAlpha(IDENTITY, 0.15), borderWidth: 1, borderColor: withAlpha(IDENTITY, 0.30) }]}>
-                <Cpu size={scale(15)} color={IDENTITY} />
+              <View style={[getGlassIconContainer(darkMode, 36), neutralIcon]}>
+                <Cpu size={scale(15)} color={theme.textSecondary} />
               </View>
               <View style={styles.flex1}>
                 <Text style={[styles.gearName, { color: theme.text }]}>{PC_LABELS[k]}</Text>
                 <View style={styles.gearTierRow}>
-                  <Chip label={`T${tier}`} tint={maxed ? accent.success : IDENTITY} accessibilityLabel={`Tier ${tier}`} />
+                  <Chip label={`T${tier}`} accessibilityLabel={`Tier ${tier}`} />
                 </View>
               </View>
               <View style={styles.gearRight}>
@@ -1053,9 +1039,9 @@ export default function GamingStreamingApp({ onBack }: Props) {
                   accessibilityLabel={maxed
                     ? `${PC_LABELS[k]} is at max tier`
                     : `Upgrade ${PC_LABELS[k]} to tier ${tier + 1} for ${formatMoney(cost)}`}
-                  style={[styles.gearBtn, { backgroundColor: locked ? withAlpha(accent.muted, 0.18) : withAlpha(IDENTITY, 0.14) }]}
+                  style={[styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
                 >
-                  <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : IDENTITY }]}>
+                  <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : theme.text }]}>
                     {maxed ? 'Maxed' : affordable ? 'Upgrade' : 'Need cash'}
                   </Text>
                 </TouchableOpacity>
@@ -1077,33 +1063,21 @@ export default function GamingStreamingApp({ onBack }: Props) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] },
-          ]}
-        >
-          <View style={styles.monitorInner}>
-            <View style={styles.heroMedia}>
-              <Image source={MEDIA_ART[STREAM_ART_KEYS[g.id]]} style={styles.mediaFill} resizeMode="cover" />
-              <View pointerEvents="none" style={styles.mediaScrim} />
-              <View style={styles.mediaTopRow}>
-                <View style={styles.catBadge}>
-                  <Gamepad2 size={scale(11)} color={uiPalette.white} />
-                  <Text style={styles.statusPillText}>CATEGORY</Text>
-                </View>
-                <View style={styles.viewersPill}>
-                  <Eye size={scale(12)} color={uiPalette.white} />
-                  <Text style={styles.viewersPillText}>{st.count ? `${fmt(st.avg)} avg` : 'New'}</Text>
-                </View>
-              </View>
-              <View style={styles.mediaBottom}>
-                <Text style={styles.monitorGame} numberOfLines={1}>{g.name}</Text>
-                <Text style={styles.detailSub}>{g.viewersHint}</Text>
-              </View>
+        <ChannelPreview
+          art={MEDIA_ART[STREAM_ART_KEYS[g.id]]}
+          live={false}
+          offlineLabel="CATEGORY"
+          title={g.name}
+          hue={IDENTITY}
+          topRight={(
+            <View style={styles.viewersPill}>
+              <Eye size={scale(12)} color={uiPalette.white} />
+              <Text style={styles.viewersPillText}>{st.count ? `${fmt(st.avg)} avg` : 'New'}</Text>
             </View>
-          </View>
-        </View>
+          )}
+          meta={<Text style={styles.detailSub}>{g.viewersHint}</Text>}
+          testID="streaming-category-preview"
+        />
 
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Your performance" />
@@ -1123,16 +1097,13 @@ export default function GamingStreamingApp({ onBack }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity
+        <Button
+          label={`Go live with ${g.name}`}
           onPress={() => goLiveWith(g.name)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={`Go live with ${g.name}`}
-          style={[styles.publishBtn, { backgroundColor: IDENTITY }]}
-        >
-          <Play size={scale(15)} color="white" />
-          <Text style={styles.publishBtnText}>Go live with {g.name}</Text>
-        </TouchableOpacity>
+          icon={<Play size={scale(15)} color={uiPalette.white} />}
+          size="lg"
+          fullWidth
+        />
 
         {st.list.length > 0 ? (
           <View style={styles.section}>
@@ -1153,38 +1124,27 @@ export default function GamingStreamingApp({ onBack }: Props) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] },
-          ]}
-        >
-          <View style={styles.monitorInner}>
-            <View style={styles.heroMedia}>
-              <Image source={gameArtFor(s.game)} style={styles.mediaFill} resizeMode="cover" />
-              <View pointerEvents="none" style={styles.mediaScrim} />
-              <View style={styles.mediaTopRow}>
-                <View style={[styles.statusPill, { backgroundColor: LIVE_RED }]}>
-                  <Text style={styles.statusPillText}>BROADCAST</Text>
-                </View>
-                {s.uploadedAt != null ? (
-                  <View style={styles.viewersPill}>
-                    <Calendar size={scale(11)} color={uiPalette.white} />
-                    <Text style={styles.viewersPillText}>{formatLifeWeek(s.uploadedAt, gameState.lifeStartWeek)}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.mediaBottom}>
-                <Text style={styles.monitorGame} numberOfLines={1}>{s.game}</Text>
-                <View style={styles.bigPeakRow}>
-                  <Eye size={scale(16)} color={LIVE_RED} />
-                  <Text style={styles.bigPeakVal}>{fmt(s.viewers)}</Text>
-                  <Text style={styles.bigPeakLabel}>peak viewers</Text>
-                </View>
-              </View>
+        <ChannelPreview
+          art={gameArtFor(s.game)}
+          live={false}
+          offlineLabel="BROADCAST"
+          title={s.game}
+          hue={IDENTITY}
+          topRight={s.uploadedAt != null ? (
+            <View style={styles.viewersPill}>
+              <Calendar size={scale(11)} color={uiPalette.white} />
+              <Text style={styles.viewersPillText}>{formatLifeWeek(s.uploadedAt, gameState.lifeStartWeek)}</Text>
             </View>
-          </View>
-        </View>
+          ) : null}
+          meta={(
+            <View style={styles.bigPeakRow}>
+              <Eye size={scale(16)} color={colors.dark.textSecondary} />
+              <Text style={styles.bigPeakVal}>{fmt(s.viewers)}</Text>
+              <Text style={styles.bigPeakLabel}>peak viewers</Text>
+            </View>
+          )}
+          testID="streaming-broadcast-preview"
+        />
 
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Session details" />
@@ -1204,16 +1164,14 @@ export default function GamingStreamingApp({ onBack }: Props) {
           </View>
         </View>
 
-        <TouchableOpacity
-          onPress={() => goLiveWith(s.game)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
+        <Button
+          label="Stream this again"
           accessibilityLabel={`Stream ${s.game} again`}
-          style={[styles.publishBtn, { backgroundColor: IDENTITY }]}
-        >
-          <Play size={scale(15)} color="white" />
-          <Text style={styles.publishBtnText}>Stream this again</Text>
-        </TouchableOpacity>
+          onPress={() => goLiveWith(s.game)}
+          icon={<Play size={scale(15)} color={uiPalette.white} />}
+          size="lg"
+          fullWidth
+        />
       </ScrollView>
     );
   };
@@ -1276,19 +1234,10 @@ function MeterRow({ label, value, max, theme }: { label: string; value: number; 
   return (
     <View style={styles.meterRow}>
       <Text style={[styles.meterLabel, { color: theme.textSecondary }]}>{label}</Text>
-      <ProgressBar value={max > 0 ? value / max : 0} color={IDENTITY} height={scale(7)} label={label} style={styles.meterBar} />
+      <ProgressBar value={max > 0 ? value / max : 0} color={theme.textSecondary} height={scale(7)} label={label} style={styles.meterBar} />
       <Text style={[styles.meterVal, { color: theme.text }]}>{Math.round(value)}</Text>
     </View>
   );
-}
-
-function qualityColor(tier: string): string {
-  switch (tier) {
-    case 'elite': return accent.gold;
-    case 'pro': return accent.purple;
-    case 'budget': return accent.info;
-    default: return accent.muted;
-  }
 }
 
 const styles = StyleSheet.create({
@@ -1308,21 +1257,12 @@ const styles = StyleSheet.create({
 
   // ── The app stage (full-bleed: undoes scrollPad's inset) ──
   stage: { marginHorizontal: -sp.md },
-  stageLineRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, paddingHorizontal: sp.md, paddingBottom: sp.sm },
-  stageLine: { flex: 1, fontSize: fs.sm },
+  stageLine: { fontSize: fs.sm, paddingHorizontal: sp.md, paddingBottom: sp.sm, paddingTop: sp.sm },
+  stagePreview: { paddingHorizontal: sp.md },
 
   // ── Media (monitor / detail) ──
-  monitorInner: { borderRadius: br['2xl'], overflow: 'hidden' },
   // Fixed clamped height (not aspectRatio) so the hero can't balloon on wide
   // frames; scale() caps at 1.8x, preserving the ~16:9 look on phones.
-  heroMedia: { width: '100%', height: scale(160), position: 'relative', justifyContent: 'space-between' },
-  mediaFill: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
-  mediaScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(2,6,23,0.42)' },
-  mediaTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: sp.sm },
-  mediaBottom: { padding: sp.md, gap: sp.xs },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: scale(5), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.sm },
-  statusPillText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, letterSpacing: 0.6 },
-  catBadge: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.sm, backgroundColor: withAlpha(IDENTITY, 0.85) },
   viewersPill: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
   viewersPillText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, fontVariant: ['tabular-nums'] },
 
@@ -1349,7 +1289,6 @@ const styles = StyleSheet.create({
   // ── Go Live monitor ──
   monitorTierChip: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
   monitorTierText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, letterSpacing: 0.4 },
-  monitorGame: { fontSize: fs['2xl'], fontWeight: '800', color: uiPalette.white },
   monitorMetaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sp.md, marginTop: 2 },
   monitorMeta: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
   monitorMetaText: { fontSize: fs.sm, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
@@ -1412,7 +1351,7 @@ const styles = StyleSheet.create({
   gearRight: { alignItems: 'flex-end', gap: 2 },
   gearTierRow: { flexDirection: 'row', marginTop: 2 },
   gearPrice: { fontSize: fs.xs, fontVariant: ['tabular-nums'] },
-  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(36), minWidth: scale(64), borderRadius: br.full, alignItems: 'center', justifyContent: 'center' },
+  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(36), minWidth: scale(64), borderRadius: br.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   gearBtnText: { fontSize: fs.sm, fontWeight: '600' },
 
   // ── Empty state ──

@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent } from '@/lib/config/theme';
 import { signedCount } from '@/utils/signedAmount';
 /**
  * OnionApp - Dark Web screen.
@@ -10,8 +10,9 @@ import { signedCount } from '@/utils/signedAmount';
  * HeaderChip for heat, and SegmentedControl for the four command tabs.
  *
  * The chrome that measured nothing is gone: three fake traffic-light dots on
- * every panel caption, blinking-block cursors, and a 72-character ASCII rule
- * between every panel. An ascii bar survives exactly where it MEASURES - heat,
+ * every panel caption, a blinking-block cursor on every panel, and a
+ * 72-character ASCII rule between every panel. Stage 7 wave D (S3 §B4) brings
+ * back exactly ONE cursor, on the stage's prompt line, ambient-gated. An ascii bar survives exactly where it MEASURES - heat,
  * buyer rep, stage progress. Rows navigate by being tapped rather than carrying
  * a [ VIEW ] button beside [ BUY ], and the five sub-views rely on the header's
  * back control instead of repeating it in the body.
@@ -25,8 +26,9 @@ import { signedCount } from '@/utils/signedAmount';
  * all happen in lib/darkweb/weeklyTick.ts (called from GameActionsContext.nextWeek).
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
+  Animated,
   View,
   Text,
   StyleSheet,
@@ -80,6 +82,10 @@ import { JOB_TEMPLATES, stageSuccessProbability } from '@/lib/darkweb/jobs';
 import { MIXER_TIERS, effectiveMixerParams } from '@/lib/darkweb/laundering';
 import { raidShareOfPoliceEvents } from '@/lib/darkweb/weeklyTick';
 import { gameAlert } from '@/utils/gameAlert';
+import { useAmbientActive } from '@/hooks/useAmbientActive';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useCue } from '@/hooks/useCue';
+import { duration } from '@/lib/config/motion';
 
 // ---------------------------------------------------------------------------
 // Terminal design language (local - a deliberate single-look dark console
@@ -90,28 +96,39 @@ import { gameAlert } from '@/utils/gameAlert';
 
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) as string;
 
-const TERM = {
+/**
+ * A phosphor terminal (S3 §B4, Stage 7 wave D): ONE hue. Every token - titles,
+ * vendors, rep, xp, prompts, values - is the phosphor green or a dimmer shade
+ * of it. Red (`RISK`) is reserved for risk (scam risk, heat, raid, a failed
+ * run), and amber (`HEAT_AMBER`) for the middle heat bands only, so the one red
+ * that matters (`scam_risk=82%`) stands out. No purple anywhere.
+ */
+export const TERM = {
   bg: '#0A0F0B',          // near-black panel
   bgChrome: '#0B120D',    // top bar / tab strip
   bgDeep: '#060907',      // insets / hex-dump wells
   border: 'rgba(34,197,94,0.22)',
   borderDim: 'rgba(34,197,94,0.12)',
-  green: '#22C55E',       // phosphor - data / prompts / values
-  greenDim: 'rgba(34,197,94,0.66)',
-  text: '#CFE3D6',        // soft terminal foreground
-  muted: 'rgba(207,227,214,0.55)',
-  faint: 'rgba(207,227,214,0.32)',
-  purple: '#A855F7',      // identity - cursor / accent glints, and the stage pool
+  green: '#22C55E',       // phosphor - every value, title and prompt
+  greenDim: 'rgba(34,197,94,0.78)', // secondary values
+  muted: 'rgba(34,197,94,0.62)',    // labels (`balance = `)
+  faint: 'rgba(34,197,94,0.42)',    // decoration (`// `, hex offsets)
+  glow: 'rgba(34,197,94,0.35)',     // the phosphor bloom (textShadow)
 } as const;
 
-type BtnTone = 'phosphor' | 'purple' | 'solid' | 'danger' | 'neutral';
+/** Red is for risk only. `dangerText`, not `danger`: AA on the dark panel. */
+export const RISK = accent.dangerText;
+/** Amber is for the warm / hot heat band only. */
+export const HEAT_AMBER = accent.amber;
+/** Every colour a non-risk token may wear. */
+export const PHOSPHOR_TONES: readonly string[] = [TERM.green, TERM.greenDim, TERM.muted, TERM.faint];
+
+type BtnTone = 'phosphor' | 'danger' | 'neutral';
 
 const TONE: Record<BtnTone, { fill: string; border: string; text: string }> = {
   phosphor: { fill: 'rgba(34,197,94,0.13)', border: 'rgba(34,197,94,0.50)', text: TERM.green },
-  purple: { fill: 'rgba(168,85,247,0.15)', border: 'rgba(168,85,247,0.55)', text: TERM.purple },
-  solid: { fill: TERM.purple, border: TERM.purple, text: uiPalette.white },
-  danger: { fill: 'rgba(239,68,68,0.13)', border: 'rgba(239,68,68,0.50)', text: accent.danger },
-  neutral: { fill: 'rgba(207,227,214,0.06)', border: 'rgba(207,227,214,0.20)', text: TERM.greenDim },
+  danger: { fill: 'rgba(239,68,68,0.13)', border: 'rgba(239,68,68,0.50)', text: RISK },
+  neutral: { fill: 'transparent', border: TERM.border, text: TERM.greenDim },
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -126,27 +143,27 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 const TIER_META: Record<string, { color: string; glyph: string }> = {
   common: { color: TERM.greenDim, glyph: '·' },
-  pro: { color: accent.info, glyph: '+' },
-  elite: { color: TERM.purple, glyph: '*' },
+  pro: { color: TERM.green, glyph: '+' },
+  elite: { color: TERM.green, glyph: '*' },
 };
 
 const MIX_META: Record<string, string> = {
-  cheap: accent.warning,
-  standard: accent.info,
-  premium: TERM.purple,
+  cheap: TERM.greenDim,
+  standard: TERM.greenDim,
+  premium: TERM.greenDim,
 };
 
 const LAUNDER_STATUS: Record<string, string> = {
-  pending: accent.info,
+  pending: TERM.greenDim,
   completed: TERM.green,
-  failed: accent.danger,
+  failed: RISK,
 };
 
 const HISTORY_STATUS: Record<string, string> = {
   completed: TERM.green,
-  failed: accent.danger,
-  expired: accent.warning,
-  'in-progress': accent.info,
+  failed: RISK,
+  expired: TERM.muted,
+  'in-progress': TERM.greenDim,
 };
 
 const STAGE_LABEL: Record<string, string> = {
@@ -164,16 +181,14 @@ const SKILL_LABEL: Record<DarkWebSkillId, string> = {
   laundering: 'Laundering',
 };
 
-// Heat is a risk indicator - coloured by band (data), never recoloured to the
-// purple identity accent. Mirrors HeatGauge's own band map.
-const HEAT_BAND_COLOR: Record<string, string> = {
-  cold: accent.info,
-  warm: accent.warning,
-  hot: accent.amber,
-  burning: accent.danger,
+// Heat is a risk indicator, coloured by band: phosphor while cold, amber for
+// the middle bands (the one place amber is allowed), red when burning.
+export const HEAT_BAND_COLOR: Record<string, string> = {
+  cold: TERM.green,
+  warm: HEAT_AMBER,
+  hot: HEAT_AMBER,
+  burning: RISK,
 };
-
-const repColor = (r: number): string => (r >= 60 ? TERM.green : r >= 30 ? accent.warning : accent.danger);
 
 /** Deterministic monospace bar, e.g. asciiBar(0.4) → "████░░░░░░░░". */
 function asciiBar(pct: number, width = 12): string {
@@ -182,9 +197,104 @@ function asciiBar(pct: number, width = 12): string {
   return '█'.repeat(filled) + '░'.repeat(Math.max(0, width - filled));
 }
 
+/** One printed line of a transfer. `ok` lines are phosphor; nothing here is risk. */
+export interface TxLine {
+  text: string;
+}
+
+/**
+ * The lines a successful buy prints, typed one at a time (S3 §B4 moment):
+ *   $ send --to shadow.eth
+ *   > tx 0.0216 ₿ → shadow.eth … ok
+ *   > <the action's own message>
+ * Pure: it reads the cost, the payee and the message the action returned.
+ */
+export function buyTxLines(costBtc: number, payee: string, message?: string): TxLine[] {
+  const lines: TxLine[] = [
+    { text: `$ send --to ${payee}` },
+    { text: `> tx ${costBtc.toFixed(4)} ₿ → ${payee} … ok` },
+  ];
+  if (message) lines.push({ text: `> ${message}` });
+  return lines;
+}
+
+/**
+ * A police event the weekly tick logged as a RAID (the jail branch), as
+ * opposed to a sting, an informant or surveillance. `lib/darkweb/weeklyTick`
+ * writes every police event as `police-<week>` with the notification's text;
+ * only the raid's two messages mention being raided or jail.
+ */
+export function isRaidEvent(evt: { id: string; text: string } | null | undefined): boolean {
+  if (!evt || typeof evt.id !== 'string' || !evt.id.startsWith('police-')) return false;
+  return /raided|\bjail\b/i.test(evt.text ?? '');
+}
+
+
+/**
+ * Session memory of the raid log, per life (`lineageId:generationNumber`).
+ * The first look at a life's log this session seeds it (that is history);
+ * after that, any raid id not yet seen is new and is handed out once.
+ * Presentation only: nothing here is saved.
+ */
+const raidLogSeen: { life: string | null; ids: Set<string> } = { life: null, ids: new Set() };
+
+/** True when the log holds a raid this session has not shown yet. Pure apart from the session record. */
+export function takeUnseenRaids(events: readonly { id: string; text: string }[], lifeKey: string): boolean {
+  if (raidLogSeen.life !== lifeKey) {
+    raidLogSeen.life = lifeKey;
+    raidLogSeen.ids = new Set(events.map((e) => e.id));
+    return false;
+  }
+  let raid = false;
+  for (const e of events) {
+    if (raidLogSeen.ids.has(e.id)) continue;
+    raidLogSeen.ids.add(e.id);
+    if (isRaidEvent(e)) raid = true;
+  }
+  return raid;
+}
+
+/** Tests only: forget the session record. */
+export function resetRaidLogSession(): void {
+  raidLogSeen.life = null;
+  raidLogSeen.ids = new Set();
+}
+
 // ---------------------------------------------------------------------------
 // Terminal primitives
 // ---------------------------------------------------------------------------
+
+/**
+ * The one blinking cursor, on the prompt line. Ambient: it blinks only while
+ * `useAmbientActive` holds (screen focused, app foreground, Reduce Motion off)
+ * and rests fully visible otherwise.
+ */
+export function BlinkingCursor({ testID }: { testID?: string }) {
+  const ambient = useAmbientActive();
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!ambient) {
+      opacity.setValue(1);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0, duration: duration.instant, delay: duration.celebrate, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: duration.instant, delay: duration.celebrate, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      opacity.setValue(1);
+    };
+  }, [ambient, opacity]);
+  return (
+    <Animated.Text testID={testID} style={[styles.cursor, { opacity }]} accessibilityElementsHidden importantForAccessibility="no">
+      ▌
+    </Animated.Text>
+  );
+}
 
 /**
  * A panel's caption. It used to render three fake macOS traffic-light dots and
@@ -204,8 +314,8 @@ function TermTitleBar({ title, accentColor }: { title: string; accentColor?: str
 
 function PromptRow({
   prompt = '>',
-  promptColor = TERM.purple,
-  color = TERM.text,
+  promptColor = TERM.greenDim,
+  color = TERM.green,
   children,
   style,
 }: {
@@ -279,14 +389,14 @@ function TerminalPanel({
   darkMode: boolean;
   children: React.ReactNode;
   elevation?: number;
-  tone?: 'green' | 'purple' | 'danger';
+  tone?: 'green' | 'danger';
   /** Makes the whole panel the row's navigation target (listing / op rows). */
   onPress?: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const borderColor =
-    tone === 'purple' ? 'rgba(168,85,247,0.30)' : tone === 'danger' ? 'rgba(239,68,68,0.30)' : TERM.border;
+    tone === 'danger' ? 'rgba(239,68,68,0.30)' : TERM.border;
   const box: StyleProp<ViewStyle> = [
     getGlassCard(darkMode, elevation),
     styles.panel,
@@ -317,8 +427,8 @@ function TerminalPanel({
 function CmdLine({ cmd, count }: { cmd: string; count?: number }) {
   return (
     <Text style={styles.cmdLine} numberOfLines={1}>
-      <Text style={{ color: TERM.purple }}>$ </Text>
-      <Text style={{ color: TERM.text }}>{cmd}</Text>
+      <Text style={{ color: TERM.greenDim }}>$ </Text>
+      <Text style={{ color: TERM.green }}>{cmd}</Text>
       {typeof count === 'number' ? <Text style={{ color: TERM.greenDim }}>{`  [${count}]`}</Text> : null}
     </Text>
   );
@@ -380,6 +490,63 @@ function OnionAppInner({ onBack }: OnionAppProps) {
   // the threat monitor can lead; this reopens the folded lines in place.
   const [consoleExpanded, setConsoleExpanded] = useState(false);
 
+  // --- Moments (S3 §B4): presentation only, read from results and state ----
+  const reduceMotion = useReducedMotion();
+  const fireCue = useCue();
+  // A buy prints its transfer as typed lines, one per `duration.press`
+  // (Reduce Motion: all at once). `txShown` is how many are on screen.
+  const [txLines, setTxLines] = useState<TxLine[] | null>(null);
+  const [txShown, setTxShown] = useState(0);
+  const printTx = useCallback(
+    (lines: TxLine[]) => {
+      setTxLines(lines);
+      setTxShown(reduceMotion ? lines.length : 1);
+      fireCue('confirm');
+    },
+    [reduceMotion, fireCue],
+  );
+  useEffect(() => {
+    if (!txLines || txShown >= txLines.length) return undefined;
+    if (reduceMotion) {
+      setTxShown(txLines.length);
+      return undefined;
+    }
+    const t = setTimeout(() => setTxShown((n) => n + 1), duration.press);
+    return () => clearTimeout(t);
+  }, [txLines, txShown, reduceMotion]);
+
+  // A gear buy goes through `buyDarkWebItem`, which returns nothing: the
+  // transfer prints once the committed state shows the item owned.
+  const [pendingGear, setPendingGear] = useState<{ id: string; costBtc: number } | null>(null);
+  useEffect(() => {
+    if (!pendingGear) return;
+    const item = (gameState.darkWebItems ?? []).find((i) => i?.id === pendingGear.id);
+    if (item?.owned) {
+      setPendingGear(null);
+      printTx(buyTxLines(pendingGear.costBtc, 'gear.onion', `installed ${item.name}`));
+    }
+  }, [gameState.darkWebItems, pendingGear, printTx]);
+
+  // A raid: a two-frame flicker of the whole terminal (1 → 0.6 → 1 over two
+  // `duration.press`, none under Reduce Motion) and the `failure` cue. Raids
+  // come from the weekly tick, and a week cannot advance with this app open,
+  // so the moment plays the next time the terminal OPENS after one (Stage 7D
+  // review S2). The ids seen are session memory per life, never the save; the
+  // log as it stood when this life was first seen this session is history.
+  const flicker = useRef(new Animated.Value(1)).current;
+  const recentEvents = dw.recentEvents;
+  const lifeKey = `${gameState.lineageId ?? ''}:${gameState.generationNumber ?? 1}`;
+  useEffect(() => {
+    const fresh = takeUnseenRaids(recentEvents ?? [], lifeKey);
+    if (!fresh) return;
+    fireCue('failure');
+    if (reduceMotion) return;
+    Animated.sequence([
+      Animated.timing(flicker, { toValue: 0.6, duration: duration.press, useNativeDriver: true }),
+      Animated.timing(flicker, { toValue: 1, duration: duration.press, useNativeDriver: true }),
+    ]).start();
+  }, [recentEvents, lifeKey, reduceMotion, fireCue, flicker]);
+
   const btcOwned = useMemo(
     () => (gameState.cryptos ?? []).find((c) => c.id === 'btc')?.owned ?? 0,
     [gameState.cryptos]
@@ -404,7 +571,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     };
   }, [gameState.cryptos, gameState.loans, gameState.banking]);
 
-  const heatColor = HEAT_BAND_COLOR[heatBand(dw.heat ?? 0)] ?? accent.info;
+  const heatColor = HEAT_BAND_COLOR[heatBand(dw.heat ?? 0)] ?? TERM.green;
 
   const queueSave = useCallback(() => {
     saveGame().catch(() => {});
@@ -482,9 +649,14 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           onPress: () => {
             const res = buyMarketListing(gameState, setGameState, listing.id);
             queueSave();
-            // Surface the outcome - a scam debits the full cost and grants
-            // nothing, which read as a silent BTC drain without this.
-            gameAlert(res.outcome === 'scam' ? 'Scammed!' : res.success ? 'Purchase Complete' : 'Purchase Failed', res.message);
+            // A delivered buy prints its transfer in the terminal (the moment).
+            // A scam or a refusal keeps its alert - a scam debits the full cost
+            // and grants nothing, which read as a silent BTC drain without it.
+            if (res.success && res.outcome !== 'scam') {
+              printTx(buyTxLines(listing.costBtc, vendor.handle, res.message));
+            } else {
+              gameAlert(res.outcome === 'scam' ? 'Scammed!' : 'Purchase Failed', res.message);
+            }
           },
         },
       ]
@@ -556,19 +728,19 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </View>
         <PromptRow>
           <Text style={{ color: TERM.greenDim }}>vendor </Text>
-          <Text style={{ color: TERM.text }}>{vendor.handle}</Text>
+          <Text style={{ color: TERM.green }}>{vendor.handle}</Text>
           <Text style={{ color: TERM.muted }}>{'  rep '}</Text>
-          <Text style={{ color: repColor(vendor.reputation) }}>{vendor.reputation}/100</Text>
+          <Text style={{ color: TERM.green }}>{vendor.reputation}/100</Text>
         </PromptRow>
         <Text style={styles.monoXs} numberOfLines={1}>
           <Text style={{ color: TERM.muted }}>cat=</Text>
           <Text style={{ color: TERM.greenDim }}>{CATEGORY_LABEL[listing.category] ?? listing.category}</Text>
           <Text style={{ color: TERM.muted }}>{'  heat='}</Text>
-          <Text style={{ color: accent.warning }}>+{listing.heatCost}</Text>
+          <Text style={{ color: TERM.greenDim }}>+{listing.heatCost}</Text>
           <Text style={{ color: TERM.muted }}>{'  tier='}</Text>
           <Text style={{ color: tm.color }}>{listing.tier}</Text>
           {listing.minBuyerRep > 0 ? (
-            <Text style={{ color: meetsRep ? TERM.greenDim : accent.danger }}>{`  rep≥${listing.minBuyerRep}`}</Text>
+            <Text style={{ color: meetsRep ? TERM.greenDim : TERM.muted }}>{`  rep≥${listing.minBuyerRep}`}</Text>
           ) : null}
         </Text>
         {/* Scam risk shows on EVERY row, not only above 20%. Hiding it on safe
@@ -578,13 +750,13 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         <Text style={styles.monoXs} numberOfLines={1}>
           <Text
             style={{
-              color: scamShown >= 60 ? accent.danger : scamShown >= 30 ? accent.warning : TERM.greenDim,
+              color: scamShown >= 30 ? RISK : TERM.greenDim,
             }}
           >
             {`${scamShown >= 30 ? '! ' : ''}scam_risk=${scamShown}%`}
           </Text>
           {listing.xpReward ? (
-            <Text style={{ color: TERM.purple }}>{`  xp+${listing.xpReward.amount} ${listing.xpReward.skill}`}</Text>
+            <Text style={{ color: TERM.greenDim }}>{`  xp+${listing.xpReward.amount} ${listing.xpReward.skill}`}</Text>
           ) : null}
         </Text>
         <View style={styles.actionRow}>
@@ -618,7 +790,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         accessibilityLabel={`${template.name}, stage ${job.currentStage} of ${totalStages}. Open operation`}
       >
         <View style={styles.rowHead}>
-          <Text style={[styles.entryTitle, { color: TERM.text }]} numberOfLines={1}>
+          <Text style={[styles.entryTitle, { color: TERM.green }]} numberOfLines={1}>
             {template.name}
           </Text>
           <Text style={[styles.entryPrice, { color: TERM.green }]} numberOfLines={1}>
@@ -629,7 +801,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           {template.stages.map((st, idx) => {
             const done = job.completedStages.some((cs) => cs.stage === idx && cs.outcome === 'success');
             const cur = idx === job.currentStage;
-            const c = done ? TERM.green : cur ? TERM.purple : TERM.faint;
+            const c = done ? TERM.green : cur ? TERM.greenDim : TERM.faint;
             const g = done ? '[x]' : cur ? '[>]' : '[ ]';
             return (
               <Text key={idx} style={[styles.stageTok, { color: c }]} numberOfLines={1}>
@@ -640,7 +812,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           })}
         </View>
         <Text style={styles.mono} numberOfLines={1}>
-          <Text style={{ color: accent.info }}>{asciiBar(job.currentStage / totalStages, 12)}</Text>
+          <Text style={{ color: TERM.green }}>{asciiBar(job.currentStage / totalStages, 12)}</Text>
           <Text style={{ color: TERM.muted }}>{`  ${job.currentStage}/${totalStages}  ${weeksLeft}w left`}</Text>
         </Text>
         {stage ? (
@@ -648,11 +820,11 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             <Text style={{ color: TERM.muted }}>next=</Text>
             <Text style={{ color: TERM.greenDim }}>{STAGE_LABEL[stage.kind] ?? stage.kind}</Text>
             <Text style={{ color: TERM.muted }}>{'  p='}</Text>
-            <Text style={{ color: stageP >= 60 ? TERM.green : stageP >= 35 ? accent.warning : accent.danger }}>
+            <Text style={{ color: stageP >= 35 ? TERM.green : RISK }}>
               {stageP}%
             </Text>
             <Text style={{ color: TERM.muted }}>{'  en='}</Text>
-            <Text style={{ color: accent.info }}>{stage.energyCost}</Text>
+            <Text style={{ color: TERM.greenDim }}>{stage.energyCost}</Text>
           </Text>
         ) : null}
         <View style={styles.actionRow}>
@@ -680,9 +852,9 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </Text>
         <Text style={styles.monoXs} numberOfLines={1}>
           <Text style={{ color: TERM.muted }}>in </Text>
-          <Text style={{ color: accent.warning }}>{tx.dirtyAmountBtc.toFixed(4)}</Text>
+          <Text style={{ color: TERM.greenDim }}>{tx.dirtyAmountBtc.toFixed(4)}</Text>
           <Text style={{ color: TERM.muted }}>{' → out '}</Text>
-          <Text style={{ color: tx.status === 'failed' ? accent.danger : TERM.green }}>
+          <Text style={{ color: tx.status === 'failed' ? RISK : TERM.green }}>
             {tx.status === 'failed' ? '0.0000' : tx.netAmountBtc.toFixed(4)}
           </Text>
           <Text style={{ color: TERM.muted }}>{`  fee=${feePct.toFixed(1)}%`}</Text>
@@ -728,7 +900,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
               <Text style={{ color: TERM.muted }}>buyer_rep = </Text>
               <Text style={{ color: TERM.green, fontWeight: '600' }}>{rep}</Text>
               <Text style={{ color: TERM.muted }}>/100  </Text>
-              <Text style={{ color: TERM.purple }}>{asciiBar(rep / 100, 10)}</Text>
+              <Text style={{ color: TERM.greenDim }}>{asciiBar(rep / 100, 10)}</Text>
             </PromptRow>
             <PromptRow>
               <Text style={{ color: TERM.muted }}>access = </Text>
@@ -738,12 +910,12 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         )}
         <PromptRow>
           <Text style={{ color: TERM.muted }}>balance = </Text>
-          <Text style={{ color: TERM.text, fontWeight: '600' }}>{btcOwned.toFixed(4)} ₿</Text>
+          <Text style={{ color: TERM.green, fontWeight: '600' }}>{btcOwned.toFixed(4)} ₿</Text>
         </PromptRow>
         <View style={styles.actionRow}>
           <BracketButton
             label="VENDORS"
-            tone="purple"
+            tone="phosphor"
             onPress={() => setView({ kind: 'vendors' })}
             accessibilityLabel="Browse vendor directory"
           />
@@ -784,7 +956,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </View>
         <PromptRow>
           <Text style={{ color: TERM.muted }}>raid_risk = </Text>
-          <Text style={{ color: raidRisk >= 18 ? accent.danger : raidRisk > 0 ? accent.warning : TERM.greenDim }}>
+          <Text style={{ color: raidRisk >= 18 ? RISK : TERM.greenDim }}>
             {raidRisk.toFixed(0)}%
           </Text>
           <Text style={{ color: TERM.muted }}> / wk</Text>
@@ -831,9 +1003,9 @@ function OnionAppInner({ onBack }: OnionAppProps) {
               {events.slice(0, 6).map((evt, i) => (
                 <React.Fragment key={evt.id}>
                   <Text style={styles.logLine} numberOfLines={2}>
-                    <Text style={{ color: TERM.purple }}>{'> '}</Text>
+                    <Text style={{ color: TERM.greenDim }}>{'> '}</Text>
                     <Text style={{ color: TERM.faint }}>{`w${evt.week} `}</Text>
-                    <Text style={{ color: TERM.text }}>{evt.text}</Text>
+                    <Text style={{ color: TERM.green }}>{evt.text}</Text>
                   </Text>
                 </React.Fragment>
               ))}
@@ -874,6 +1046,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           {
             text: 'Buy',
             onPress: () => {
+              setPendingGear({ id: item.id, costBtc: item.costBtc });
               buyDarkWebItem(item.id);
               queueSave();
             },
@@ -904,7 +1077,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                 <Text style={{ color: TERM.green }}>{`risk-${Math.round(item.riskReduction * 100)}%`}</Text>
               ) : null}
               {item.rewardBonus ? (
-                <Text style={{ color: TERM.purple }}>
+                <Text style={{ color: TERM.greenDim }}>
                   {`${item.riskReduction ? '  ' : ''}payout+${Math.round(item.rewardBonus * 100)}%`}
                 </Text>
               ) : null}
@@ -937,13 +1110,13 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             <Text style={{ color: TERM.muted }}>owned = </Text>
             <Text style={{ color: TERM.green, fontWeight: '600' }}>{owned.length}</Text>
             <Text style={{ color: TERM.muted }}>/{catalogue.length}  </Text>
-            <Text style={{ color: TERM.purple }}>
+            <Text style={{ color: TERM.greenDim }}>
               {asciiBar(catalogue.length ? owned.length / catalogue.length : 0, 10)}
             </Text>
           </PromptRow>
           <PromptRow>
             <Text style={{ color: TERM.muted }}>balance = </Text>
-            <Text style={{ color: TERM.text, fontWeight: '600' }}>{btcOwned.toFixed(4)} ₿</Text>
+            <Text style={{ color: TERM.green, fontWeight: '600' }}>{btcOwned.toFixed(4)} ₿</Text>
           </PromptRow>
           <Text style={styles.monoXs}>
             <Text style={{ color: TERM.faint }}>{'// '}</Text>
@@ -981,7 +1154,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const energy = Math.round(gameState.stats?.energy ?? 0);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title="jobs@onion" />
           <PromptRow>
             <Text style={{ color: TERM.muted }}>ops = </Text>
@@ -994,7 +1167,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             <Text style={{ color: TERM.muted }}>energy = </Text>
             <Text
               style={{
-                color: energy >= 30 ? TERM.green : energy > 0 ? accent.warning : accent.danger,
+                color: TERM.green,
                 fontWeight: '600',
               }}
             >
@@ -1004,7 +1177,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <View style={styles.actionRow}>
             <BracketButton
               label="+ START OP"
-              tone="purple"
+              tone="phosphor"
               onPress={() => setShowStartJob(true)}
               accessibilityLabel="Start a job"
             />
@@ -1032,7 +1205,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                 <React.Fragment key={id}>
                   <Text style={styles.mono} numberOfLines={1}>
                     <Text style={{ color: TERM.greenDim }}>{SKILL_LABEL[id].padEnd(11)}</Text>
-                    <Text style={{ color: TERM.text }}>{`Lv${String(s.level).padStart(2)} `}</Text>
+                    <Text style={{ color: TERM.green }}>{`Lv${String(s.level).padStart(2)} `}</Text>
                     <Text style={{ color: TERM.green }}>{asciiBar(pct, 10)}</Text>
                   </Text>
                   <Text style={styles.monoXs} numberOfLines={1}>
@@ -1060,7 +1233,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                   <React.Fragment key={j.id}>
                     <Text style={styles.mono} numberOfLines={1}>
                       <Text style={{ color: HISTORY_STATUS[j.status] ?? TERM.muted }}>{'● '}</Text>
-                      <Text style={{ color: TERM.text }}>{tpl?.name ?? j.templateId}</Text>
+                      <Text style={{ color: TERM.green }}>{tpl?.name ?? j.templateId}</Text>
                     </Text>
                     <Text style={styles.monoXs} numberOfLines={1}>
                       <Text style={{ color: HISTORY_STATUS[j.status] ?? TERM.muted }}>{j.status}</Text>
@@ -1110,13 +1283,13 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
         {/* Hex-dump wallet block. */}
-        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title="wallet@onion" />
           <View style={styles.hexBlock}>
-            {hexRow('0x00', 'DIRTY', `${(dw.dirtyBtc ?? 0).toFixed(4)} ₿`, 'unlaundered', accent.warning)}
+            {hexRow('0x00', 'DIRTY', `${(dw.dirtyBtc ?? 0).toFixed(4)} ₿`, 'unlaundered', TERM.green)}
             {hexRow('0x01', 'CLEAN', `${(dw.cleanBtc ?? 0).toFixed(4)} ₿`, 'spendable', TERM.green)}
-            {hexRow('0x02', 'WALLET', `${btcOwned.toFixed(4)} ₿`, 'holdings', TERM.text)}
-            {hexRow('0x03', 'MIXQ', String(pendingCount), 'in_transit', TERM.purple)}
+            {hexRow('0x02', 'WALLET', `${btcOwned.toFixed(4)} ₿`, 'holdings', TERM.green)}
+            {hexRow('0x03', 'MIXQ', String(pendingCount), 'in_transit', TERM.greenDim)}
           </View>
           <View style={styles.actionRow}>
             <BracketButton
@@ -1135,7 +1308,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             />
             <BracketButton
               label="LEDGER"
-              tone="purple"
+              tone="neutral"
               onPress={() => setView({ kind: 'ledger' })}
               accessibilityLabel="View laundering ledger"
             />
@@ -1154,15 +1327,15 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                   <Text style={styles.monoXs} numberOfLines={1}>
                     <Text style={{ color: MIX_META[t] ?? TERM.greenDim }}>{t.padEnd(9)}</Text>
                     <Text style={{ color: TERM.muted }}>fee </Text>
-                    <Text style={{ color: TERM.text }}>{(base.feePct * 100).toFixed(0)}%</Text>
+                    <Text style={{ color: TERM.green }}>{(base.feePct * 100).toFixed(0)}%</Text>
                     <Text style={{ color: TERM.muted }}>→</Text>
                     <Text style={{ color: TERM.green }}>{(eff.feePct * 100).toFixed(1)}%</Text>
                     <Text style={{ color: TERM.muted }}>{'  delay '}</Text>
-                    <Text style={{ color: TERM.text }}>{base.delayWeeks}w</Text>
+                    <Text style={{ color: TERM.green }}>{base.delayWeeks}w</Text>
                     <Text style={{ color: TERM.muted }}>→</Text>
                     <Text style={{ color: TERM.green }}>{eff.delayWeeks}w</Text>
                     <Text style={{ color: TERM.muted }}>{'  fail '}</Text>
-                    <Text style={{ color: base.failProbability > 0.1 ? accent.danger : accent.warning }}>
+                    <Text style={{ color: base.failProbability > 0.1 ? RISK : TERM.greenDim }}>
                       {(base.failProbability * 100).toFixed(1)}%
                     </Text>
                   </Text>
@@ -1171,7 +1344,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             })}
             <PromptRow>
               <Text style={{ color: TERM.greenDim }}>launder</Text>
-              <Text style={{ color: TERM.text }}> Lv{launderLvl}</Text>
+              <Text style={{ color: TERM.green }}> Lv{launderLvl}</Text>
               <Text style={{ color: TERM.muted }}>{'  fronts='}</Text>
               <Text style={{ color: fronts > 0 ? TERM.green : TERM.muted }}>{fronts}</Text>
               <Text style={{ color: TERM.muted }}>/4</Text>
@@ -1181,25 +1354,25 @@ function OnionAppInner({ onBack }: OnionAppProps) {
 
         {/* New identity - the one loud CTA of this view. */}
         <TerminalPanel darkMode={darkMode} tone="danger">
-          <TermTitleBar title="identity.burn" accentColor={accent.danger} />
+          <TermTitleBar title="identity.burn" />
           <Text style={styles.mono}>
-            <Text style={{ color: accent.danger }}>! </Text>
-            <Text style={{ color: TERM.text }}>Burn this persona. The trade-off is permanent.</Text>
+            <Text style={{ color: RISK }}>! </Text>
+            <Text style={{ color: TERM.green }}>Burn this persona. The trade-off is permanent.</Text>
           </Text>
           <View style={styles.hexBlock}>
             <Text style={styles.hexLine} numberOfLines={1}>
               <Text style={{ color: TERM.muted }}>{'cost_base   '}</Text>
-              <Text style={{ color: TERM.text }}>{NEW_IDENTITY_COST_BTC.toFixed(2)} ₿</Text>
+              <Text style={{ color: TERM.green }}>{NEW_IDENTITY_COST_BTC.toFixed(2)} ₿</Text>
             </Text>
             {idInfo.principal > 0 ? (
               <Text style={styles.hexLine} numberOfLines={1}>
                 <Text style={{ color: TERM.muted }}>{'debt_settle '}</Text>
-                <Text style={{ color: accent.warning }}>{`≈ ${idInfo.settle.toFixed(4)} ₿ (${idInfo.dropped} loans, ${idInfo.cards} cards)`}</Text>
+                <Text style={{ color: TERM.greenDim }}>{`≈ ${idInfo.settle.toFixed(4)} ₿ (${idInfo.dropped} loans, ${idInfo.cards} cards)`}</Text>
               </Text>
             ) : null}
             <Text style={styles.hexLine} numberOfLines={1}>
               <Text style={{ color: TERM.muted }}>{'total_est   '}</Text>
-              <Text style={{ color: btcOwned >= idInfo.total ? TERM.green : accent.danger, fontWeight: '600' }}>
+              <Text style={{ color: TERM.green, fontWeight: '600' }}>
                 {idInfo.total.toFixed(4)} ₿
               </Text>
             </Text>
@@ -1209,12 +1382,12 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             </Text>
             <Text style={styles.hexLine} numberOfLines={1}>
               <Text style={{ color: TERM.muted }}>{'jobs_drop   '}</Text>
-              <Text style={{ color: accent.warning }}>{(dw.activeJobs ?? []).length}</Text>
+              <Text style={{ color: TERM.greenDim }}>{(dw.activeJobs ?? []).length}</Text>
             </Text>
           </View>
           <BracketButton
             label={canId ? 'ACQUIRE NEW IDENTITY' : `NEED ${idInfo.total.toFixed(2)} BTC`}
-            tone="solid"
+            tone="danger"
             loud
             full
             disabled={!canId}
@@ -1268,12 +1441,12 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             {listing.title}
           </Text>
           <Text style={styles.mono}>
-            <Text style={{ color: TERM.text }}>{listing.description}</Text>
+            <Text style={{ color: TERM.green }}>{listing.description}</Text>
           </Text>
           <View style={styles.hexBlock}>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'price   '}</Text>
-              <Text style={{ color: TERM.text, fontWeight: '600' }}>{listing.costBtc.toFixed(4)} ₿</Text>
+              <Text style={{ color: TERM.green, fontWeight: '600' }}>{listing.costBtc.toFixed(4)} ₿</Text>
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'tier    '}</Text>
@@ -1283,33 +1456,33 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'heat    '}</Text>
-              <Text style={{ color: accent.warning }}>+{listing.heatCost}</Text>
+              <Text style={{ color: TERM.greenDim }}>+{listing.heatCost}</Text>
               <Text style={{ color: TERM.muted }}>{'   rep_gate '}</Text>
-              <Text style={{ color: meetsRep ? TERM.green : accent.danger }}>{listing.minBuyerRep}</Text>
+              <Text style={{ color: meetsRep ? TERM.green : TERM.muted }}>{listing.minBuyerRep}</Text>
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'expires '}</Text>
-              <Text style={{ color: expiresIn <= 1 ? accent.danger : TERM.text }}>{expiresIn}w</Text>
+              <Text style={{ color: TERM.green }}>{expiresIn}w</Text>
               {listing.xpReward ? (
-                <Text style={{ color: TERM.purple }}>{`   xp+${listing.xpReward.amount} ${listing.xpReward.skill}`}</Text>
+                <Text style={{ color: TERM.greenDim }}>{`   xp+${listing.xpReward.amount} ${listing.xpReward.skill}`}</Text>
               ) : null}
             </Text>
           </View>
           <PromptRow>
             <Text style={{ color: TERM.greenDim }}>vendor </Text>
-            <Text style={{ color: TERM.text }}>{vendor.handle}</Text>
-            {vendor.flaggedScam ? <Text style={{ color: accent.danger }}>{'  [SCAM]'}</Text> : null}
+            <Text style={{ color: TERM.green }}>{vendor.handle}</Text>
+            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [SCAM]'}</Text> : null}
           </PromptRow>
           <Text style={styles.monoXs} numberOfLines={1}>
             <Text style={{ color: TERM.muted }}>rep </Text>
-            <Text style={{ color: repColor(vendor.reputation) }}>{vendor.reputation}/100 </Text>
-            <Text style={{ color: repColor(vendor.reputation) }}>{asciiBar(vendor.reputation / 100, 10)}</Text>
+            <Text style={{ color: TERM.green }}>{vendor.reputation}/100 </Text>
+            <Text style={{ color: TERM.green }}>{asciiBar(vendor.reputation / 100, 10)}</Text>
           </Text>
           <Text style={styles.monoXs} numberOfLines={1}>
             <Text style={{ color: TERM.muted }}>reviews=</Text>
             <Text style={{ color: TERM.greenDim }}>{vendor.reviewCount}</Text>
             <Text style={{ color: TERM.muted }}>{'  scam_risk='}</Text>
-            <Text style={{ color: scamPct > 20 ? accent.danger : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
+            <Text style={{ color: scamPct > 20 ? RISK : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
           </Text>
           <BracketButton
             label={affordable && meetsRep ? 'BUY' : !affordable ? 'INSUFFICIENT FUNDS' : 'REP LOCKED'}
@@ -1322,7 +1495,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           />
           <BracketButton
             label="VENDOR PROFILE"
-            tone="purple"
+            tone="neutral"
             full
             onPress={() => setView({ kind: 'vendor', id: vendor.id })}
             accessibilityLabel={`View vendor ${vendor.handle}`}
@@ -1354,26 +1527,26 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                       {vendor.handle}
                     </Text>
                     {vendor.flaggedScam ? (
-                      <Text style={[styles.scamTag, { color: accent.danger }]}>[SCAM]</Text>
+                      <Text style={[styles.scamTag, { color: RISK }]}>[SCAM]</Text>
                     ) : null}
                   </View>
                   <Text style={styles.mono} numberOfLines={1}>
                     <Text style={{ color: TERM.muted }}>rep </Text>
-                    <Text style={{ color: repColor(vendor.reputation) }}>{`${vendor.reputation}/100 `}</Text>
-                    <Text style={{ color: repColor(vendor.reputation) }}>{asciiBar(vendor.reputation / 100, 10)}</Text>
+                    <Text style={{ color: TERM.green }}>{`${vendor.reputation}/100 `}</Text>
+                    <Text style={{ color: TERM.green }}>{asciiBar(vendor.reputation / 100, 10)}</Text>
                   </Text>
                   <Text style={styles.monoXs} numberOfLines={1}>
                     <Text style={{ color: TERM.muted }}>reviews=</Text>
                     <Text style={{ color: TERM.greenDim }}>{vendor.reviewCount}</Text>
                     <Text style={{ color: TERM.muted }}>{'  scam='}</Text>
-                    <Text style={{ color: scamPct > 20 ? accent.danger : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
+                    <Text style={{ color: scamPct > 20 ? RISK : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
                     <Text style={{ color: TERM.muted }}>{'  listings='}</Text>
-                    <Text style={{ color: TERM.text }}>{listingCount}</Text>
+                    <Text style={{ color: TERM.green }}>{listingCount}</Text>
                   </Text>
                   <View style={styles.actionRow}>
                     <BracketButton
                       label="VIEW"
-                      tone="purple"
+                      tone="neutral"
                       onPress={() => setView({ kind: 'vendor', id: vendor.id })}
                       accessibilityLabel={`View vendor ${vendor.handle}`}
                     />
@@ -1405,18 +1578,18 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <TermTitleBar title={`vendor://${vendor.handle}`} />
           <Text style={[styles.detailTitle, { color: TERM.green }]}>
             {vendor.handle}
-            {vendor.flaggedScam ? <Text style={{ color: accent.danger }}>{'  [SCAM]'}</Text> : null}
+            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [SCAM]'}</Text> : null}
           </Text>
           <Text style={styles.mono} numberOfLines={1}>
             <Text style={{ color: TERM.muted }}>rep </Text>
-            <Text style={{ color: repColor(vendor.reputation) }}>{`${vendor.reputation}/100 `}</Text>
-            <Text style={{ color: repColor(vendor.reputation) }}>{asciiBar(vendor.reputation / 100, 14)}</Text>
+            <Text style={{ color: TERM.green }}>{`${vendor.reputation}/100 `}</Text>
+            <Text style={{ color: TERM.green }}>{asciiBar(vendor.reputation / 100, 14)}</Text>
           </Text>
           <PromptRow>
             <Text style={{ color: TERM.muted }}>reviews = </Text>
             <Text style={{ color: TERM.greenDim }}>{vendor.reviewCount}</Text>
             <Text style={{ color: TERM.muted }}>{'   scam_risk = '}</Text>
-            <Text style={{ color: scamPct > 20 ? accent.danger : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
+            <Text style={{ color: scamPct > 20 ? RISK : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
           </PromptRow>
         </TerminalPanel>
 
@@ -1449,11 +1622,11 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const weeksLeft = Math.max(0, job.expiresWeek - gameState.weeksLived);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title={`op://${template.id}`} />
-          <Text style={[styles.detailTitle, { color: TERM.text }]}>{template.name}</Text>
+          <Text style={[styles.detailTitle, { color: TERM.green }]}>{template.name}</Text>
           <Text style={styles.mono}>
-            <Text style={{ color: TERM.text }}>{template.description}</Text>
+            <Text style={{ color: TERM.green }}>{template.description}</Text>
           </Text>
           <View style={styles.hexBlock}>
             <Text style={styles.hexLine}>
@@ -1462,9 +1635,9 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'progress '}</Text>
-              <Text style={{ color: accent.info }}>{job.currentStage}/{totalStages}</Text>
+              <Text style={{ color: TERM.green }}>{job.currentStage}/{totalStages}</Text>
               <Text style={{ color: TERM.muted }}>{'   expires '}</Text>
-              <Text style={{ color: weeksLeft <= 1 ? accent.danger : TERM.text }}>{weeksLeft}w</Text>
+              <Text style={{ color: TERM.green }}>{weeksLeft}w</Text>
             </Text>
           </View>
         </TerminalPanel>
@@ -1478,24 +1651,24 @@ function OnionAppInner({ onBack }: OnionAppProps) {
               const lvl = dw.skills[st.skill]?.level ?? 1;
               const p = Math.round(stageSuccessProbability(lvl, st.difficulty) * 100);
               const glyph = done ? '[x]' : cur ? '[>]' : '[ ]';
-              const glyphColor = done ? TERM.green : cur ? TERM.purple : TERM.faint;
+              const glyphColor = done ? TERM.green : cur ? TERM.greenDim : TERM.faint;
               return (
                 <React.Fragment key={idx}>
                   <Text style={styles.mono} numberOfLines={1}>
                     <Text style={{ color: glyphColor }}>{glyph} </Text>
-                    <Text style={{ color: done ? TERM.greenDim : TERM.text }}>{`#${idx + 1} ${STAGE_LABEL[st.kind] ?? st.kind}`}</Text>
+                    <Text style={{ color: done ? TERM.greenDim : TERM.green }}>{`#${idx + 1} ${STAGE_LABEL[st.kind] ?? st.kind}`}</Text>
                   </Text>
                   <Text style={styles.monoXs} numberOfLines={1}>
                     <Text style={{ color: TERM.muted }}>skill=</Text>
                     <Text style={{ color: TERM.greenDim }}>{`${st.skill} Lv${lvl}`}</Text>
                     <Text style={{ color: TERM.muted }}>{'  diff='}</Text>
-                    <Text style={{ color: TERM.text }}>{st.difficulty}</Text>
+                    <Text style={{ color: TERM.green }}>{st.difficulty}</Text>
                     <Text style={{ color: TERM.muted }}>{'  p='}</Text>
-                    <Text style={{ color: p >= 60 ? TERM.green : p >= 35 ? accent.warning : accent.danger }}>{p}%</Text>
+                    <Text style={{ color: p >= 35 ? TERM.green : RISK }}>{p}%</Text>
                     <Text style={{ color: TERM.muted }}>{'  en='}</Text>
-                    <Text style={{ color: accent.info }}>{st.energyCost}</Text>
+                    <Text style={{ color: TERM.greenDim }}>{st.energyCost}</Text>
                     <Text style={{ color: TERM.muted }}>{'  heat+'}</Text>
-                    <Text style={{ color: accent.warning }}>{st.heatOnFail}</Text>
+                    <Text style={{ color: TERM.greenDim }}>{st.heatOnFail}</Text>
                   </Text>
                 </React.Fragment>
               );
@@ -1510,10 +1683,10 @@ function OnionAppInner({ onBack }: OnionAppProps) {
               {job.completedStages.map((cs, i) => (
                 <React.Fragment key={`${cs.stage}-${cs.week}-${i}`}>
                   <Text style={styles.monoXs} numberOfLines={1}>
-                    <Text style={{ color: TERM.purple }}>{'> '}</Text>
+                    <Text style={{ color: TERM.greenDim }}>{'> '}</Text>
                     <Text style={{ color: TERM.faint }}>{`w${cs.week} `}</Text>
                     <Text style={{ color: TERM.greenDim }}>{`stage#${cs.stage + 1} `}</Text>
-                    <Text style={{ color: cs.outcome === 'success' ? TERM.green : accent.danger }}>{cs.outcome}</Text>
+                    <Text style={{ color: cs.outcome === 'success' ? TERM.green : RISK }}>{cs.outcome}</Text>
                   </Text>
                 </React.Fragment>
               ))}
@@ -1548,7 +1721,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <View style={styles.hexBlock}>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'total_in  '}</Text>
-              <Text style={{ color: accent.warning, fontWeight: '600' }}>{totalIn.toFixed(4)} ₿</Text>
+              <Text style={{ color: TERM.green, fontWeight: '600' }}>{totalIn.toFixed(4)} ₿</Text>
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'total_out '}</Text>
@@ -1556,9 +1729,9 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             </Text>
             <Text style={styles.hexLine}>
               <Text style={{ color: TERM.muted }}>{'runs      '}</Text>
-              <Text style={{ color: TERM.text }}>{all.length}</Text>
+              <Text style={{ color: TERM.green }}>{all.length}</Text>
               <Text style={{ color: TERM.muted }}>{'   failed '}</Text>
-              <Text style={{ color: failed > 0 ? accent.danger : TERM.greenDim }}>{failed}</Text>
+              <Text style={{ color: failed > 0 ? RISK : TERM.greenDim }}>{failed}</Text>
             </Text>
           </View>
         </TerminalPanel>
@@ -1596,7 +1769,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.background, paddingTop: 0 }]}>
+    <Animated.View testID="onion-root" style={[styles.root, { backgroundColor: theme.background, paddingTop: 0, opacity: flicker }]}>
       {/* The terminal path IS the title: `onion:~/market/listing` says both which
           app this is and where in it you are. Heat keeps its BAND colour - it is
           a risk readout, not the app's identity tint. */}
@@ -1614,7 +1787,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           segments={TABS.map((t) => ({ key: t.id, label: t.label.toLowerCase(), icon: t.icon }))}
           value={activeTab}
           onChange={selectTab}
-          activeColor={TERM.purple}
+          activeColor={TERM.green}
           style={styles.tabs}
         />
       )}
@@ -1626,19 +1799,36 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom) }}
       >
         {/* The app stage (S3 §1.2), on the four command tabs only: the wallet
-            as the one number, on the identity-purple pool. A terminal has no
-            hero object (S3 B4), so it is number-only. */}
+            as the one number, in phosphor, on the green pool (the terminal's
+            one hue). A terminal has no hero object (S3 B4), so it is
+            number-only; under it the prompt line carries the one cursor. */}
         {view === null ? (
+          <View style={styles.stageWell} testID="onion-stage-well">
           <AppStage
             testID="onion-stage"
-            hue={TERM.purple}
-            number={{ value: btcOwned, label: 'BALANCE', format: (n) => `${n.toFixed(4)} ₿` }}
+            hue={TERM.green}
+            number={{ value: btcOwned, label: 'BALANCE', format: (n) => `${n.toFixed(4)} ₿`, tint: TERM.green }}
             style={styles.stage}
           >
-            <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
-              {`dirty ${(dw.dirtyBtc ?? 0).toFixed(4)} ₿ · clean ${(dw.cleanBtc ?? 0).toFixed(4)} ₿ · rep ${dw.playerReputation ?? 0}/100`}
-            </Text>
+            <View style={styles.promptLine}>
+              <Text style={styles.stageLine} numberOfLines={1}>
+                <Text style={{ color: TERM.muted }}>{'$ '}</Text>
+                {`dirty ${(dw.dirtyBtc ?? 0).toFixed(4)} ₿ · clean ${(dw.cleanBtc ?? 0).toFixed(4)} ₿ · rep ${dw.playerReputation ?? 0}/100`}
+              </Text>
+              <BlinkingCursor testID="onion-cursor" />
+            </View>
           </AppStage>
+          </View>
+        ) : null}
+        {txLines ? (
+          <TerminalPanel darkMode={darkMode} style={styles.txPanel}>
+            <TermTitleBar title="tx.log" />
+            {txLines.slice(0, txShown).map((line, i) => (
+              <Text key={`${i}-${line.text}`} testID="onion-tx-line" style={styles.logLine} numberOfLines={2}>
+                {line.text}
+              </Text>
+            ))}
+          </TerminalPanel>
         ) : null}
         {renderBody()}
       </ScrollView>
@@ -1688,7 +1878,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           setShowCashOut(false);
         }}
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -1699,6 +1889,16 @@ export default function OnionApp(props: OnionAppProps) {
     </ErrorBoundary>
   );
 }
+
+/**
+ * The phosphor bloom: a very low glow around the green glyphs, one shared
+ * style spread into every terminal text style (S3 §B4 "depth").
+ */
+const PHOSPHOR_GLOW: TextStyle = {
+  textShadowColor: TERM.glow,
+  textShadowOffset: { width: 0, height: 0 },
+  textShadowRadius: scale(3),
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -1724,24 +1924,31 @@ const styles = StyleSheet.create({
   },
 
   // The app stage: full-bleed (undoes the scroll's inset), one mono line.
-  stage: { marginHorizontal: -responsiveSpacing.md, marginTop: -responsiveSpacing.md, marginBottom: responsiveSpacing.sm },
-  stageLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
+  // The terminal's own near-black, in both themes: phosphor green on the light
+  // canvas measured about 2.2:1 (Stage 7D review S3).
+  // The well spans the full width (the stage sizes its own box narrower).
+  stageWell: { marginHorizontal: -responsiveSpacing.md, marginTop: -responsiveSpacing.md, marginBottom: responsiveSpacing.sm, backgroundColor: TERM.bg },
+  stage: {},
+  promptLine: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
+  stageLine: { flexShrink: 1, fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, ...PHOSPHOR_GLOW },
+  cursor: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.green, marginLeft: scale(2), ...PHOSPHOR_GLOW },
+  txPanel: { marginBottom: responsiveSpacing.lg },
 
-  titleBarText: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, letterSpacing: 0.3, marginLeft: scale(4) },
+  titleBarText: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, letterSpacing: 0.3, marginLeft: scale(4), ...PHOSPHOR_GLOW },
 
 
   // Mono text
-  mono: { fontFamily: MONO, fontSize: responsiveFontSize.sm, lineHeight: scale(18), color: TERM.text },
-  monoXs: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(15), color: TERM.muted },
-  cmdLine: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', paddingHorizontal: scale(2) },
-  emptyLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted },
-  logLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16) },
+  mono: { fontFamily: MONO, fontSize: responsiveFontSize.sm, lineHeight: scale(18), color: TERM.green, ...PHOSPHOR_GLOW },
+  monoXs: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(15), color: TERM.muted, ...PHOSPHOR_GLOW },
+  cmdLine: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', paddingHorizontal: scale(2), color: TERM.green, ...PHOSPHOR_GLOW },
+  emptyLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted, ...PHOSPHOR_GLOW },
+  logLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green, ...PHOSPHOR_GLOW },
 
   // Entry rows
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
-  entryTitle: { flex: 1, fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600' },
-  entryPrice: { fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.text, fontVariant: ['tabular-nums'] },
-  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  entryTitle: { flex: 1, fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, ...PHOSPHOR_GLOW },
+  entryPrice: { fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, fontVariant: ['tabular-nums'], ...PHOSPHOR_GLOW },
+  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: '700', color: TERM.green, ...PHOSPHOR_GLOW },
   scamTag: { fontFamily: MONO, fontSize: responsiveFontSize.xs, fontWeight: '600' },
 
   // Actions
@@ -1763,12 +1970,12 @@ const styles = StyleSheet.create({
   },
   bracketBtnFull: { alignSelf: 'stretch' },
   bracketBtnDisabled: { opacity: 0.5 },
-  bracketLabel: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', letterSpacing: 0.3 },
-  gate: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: accent.danger },
+  bracketLabel: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', letterSpacing: 0.3, ...PHOSPHOR_GLOW },
+  gate: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted },
 
   // Threat monitor
   threatRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
+  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'], ...PHOSPHOR_GLOW },
 
   // Hex-dump block
   hexBlock: {
@@ -1779,10 +1986,10 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.sm,
     gap: scale(3),
   },
-  hexLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16) },
+  hexLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green, ...PHOSPHOR_GLOW },
 
   // Skills / stages / laundering
   stageWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: scale(6) },
-  stageTok: { fontFamily: MONO, fontSize: responsiveFontSize.xs },
+  stageTok: { fontFamily: MONO, fontSize: responsiveFontSize.xs, ...PHOSPHOR_GLOW },
   launderRow: { gap: scale(2) },
 });

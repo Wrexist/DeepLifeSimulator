@@ -103,9 +103,12 @@ describe('the app grid', () => {
   const catalog = read('components/launcher/appCatalog.ts');
 
   it('sizes tiles to their content instead of a fixed height', () => {
-    const card = launcher.slice(launcher.indexOf('  appCard: {'), launcher.indexOf('  appCardInner: {'));
-    expect(card).toContain('minHeight');
-    expect(card).not.toMatch(/^\s*height:/m);
+    // Stage 7 wave D (S3 §L1): the card is gone - a tile is the icon on the
+    // canvas and its name, sized by its content.
+    const tile = launcher.slice(launcher.indexOf('  appTile: {'), launcher.indexOf('  iconSlot: {'));
+    expect(tile.length).toBeGreaterThan(0);
+    expect(tile).not.toMatch(/^\s*(?:min)?[hH]eight:/m);
+    expect(launcher).not.toMatch(/appCardInner/);
   });
 
   it('lets an art-less app declare a brand tint', () => {
@@ -113,13 +116,10 @@ describe('the app grid', () => {
     expect(launcher).toContain('app.tint');
   });
 
-  it('gives DeepMail one, since it has no icon asset', () => {
-    const assets = read('components/ui/appIconAssets.ts');
-    // If mail ever gets real artwork this test should be deleted, not relaxed:
-    // `tint` is only consulted when no PNG exists.
-    expect(assets).not.toMatch(/^\s*mail:/m);
-    expect(catalog).toMatch(/id: 'mail'[^}]*tint: '#/);
-  });
+  // DeepMail used to be pinned here as the one art-less app carrying a tint.
+  // It has a generated tile now (scripts/generate-app-icons.mjs, Stage 7D), so
+  // that test was deleted as its own comment asked; every catalogue id
+  // resolving to a tile is pinned in __tests__/launcher/appIconsWaveD.test.ts.
 });
 
 /**
