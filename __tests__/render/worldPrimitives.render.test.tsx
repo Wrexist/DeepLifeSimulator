@@ -131,16 +131,16 @@ describe('Glow', () => {
     const c = centreStop(r);
     expect(c.props.stopColor).toBe(HUE);
     expect(c.props.stopOpacity).toBeCloseTo(tokenAlpha(glow.ambient(HUE).center));
-    expect(c.props.stopOpacity).toBeCloseTo(0.22);
+    expect(c.props.stopOpacity).toBeCloseTo(0.1);
     const box = flat(byId(r, 'g').props.style);
     expect(box.width).toBe(200);
     expect(box.height).toBe(200);
   });
 
   it.each([
-    ['quiet', HUE, 0.12],
-    ['active', HUE, 0.45],
-    ['critical', accent.danger, 0.35],
+    ['quiet', HUE, 0.05],
+    ['active', HUE, 0.22],
+    ['critical', accent.danger, 0.2],
   ] as const)('intensity %s reads its token (colour %s, alpha %s)', (intensity, color, alpha) => {
     expect(glowStop(intensity, HUE)).toEqual({ color, alpha });
     const r = render(<Glow size={100} hue={HUE} intensity={intensity} />);
@@ -153,7 +153,7 @@ describe('Glow', () => {
   it('a ring is dark at the centre and peaks on the rim', () => {
     const r = render(<Glow size={100} shape="ring" intensity="active" />);
     expect(centreStop(r).props.stopOpacity).toBe(0);
-    expect(Math.max(...stops(r).map((s) => s.props.stopOpacity as number))).toBeCloseTo(0.45);
+    expect(Math.max(...stops(r).map((s) => s.props.stopOpacity as number))).toBeCloseTo(0.22);
   });
 
   it('is decorative: hidden from screen readers and never a touch target', () => {
@@ -167,9 +167,9 @@ describe('Glow', () => {
   it('Reduce Transparency drops ambient to quiet but keeps a state glow', () => {
     transparencyMock.mockReturnValue(true);
     const r = render(<Glow size={100} hue={HUE} />);
-    expect(centreStop(r).props.stopOpacity).toBeCloseTo(0.12);
+    expect(centreStop(r).props.stopOpacity).toBeCloseTo(0.05);
     const a = render(<Glow size={100} hue={HUE} intensity="active" shape="radial" />);
-    expect(centreStop(a).props.stopOpacity).toBeCloseTo(0.45);
+    expect(centreStop(a).props.stopOpacity).toBeCloseTo(0.22);
   });
 
   it('renders nothing at size 0', () => {
@@ -187,7 +187,7 @@ describe('Glow', () => {
         expect(cfg.duration).toBe(duration.ambientCycle);
       });
       expect(legs[0].toValue).toBeCloseTo(BREATH_LOW);
-      expect(BREATH_LOW).toBeCloseTo(0.12 / 0.22);
+      expect(BREATH_LOW).toBeCloseTo(0.05 / 0.1);
       const loop = loopMock.mock.results[0].value;
       act(() => r.unmount());
       expect(loop.stop).toHaveBeenCalled();
@@ -433,7 +433,7 @@ describe('HeroStage', () => {
   it('Reduce Transparency: the pool reads quiet', () => {
     transparencyMock.mockReturnValue(true);
     const r = render(<HeroStage source={room.base} testID="s" />);
-    expect(centreStop(byId(r, 's-pool')).props.stopOpacity).toBeCloseTo(0.12);
+    expect(centreStop(byId(r, 's-pool')).props.stopOpacity).toBeCloseTo(0.05);
   });
 });
 

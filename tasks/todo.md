@@ -1,3 +1,18 @@
+# Plain pass: take the AI look out of the whole app - 12 December 2026
+
+Owner: "Make it less ai look and feeling, make it structured and clean looking, remove all ai style". Scope answer: the whole app. Tells named: glows and gradients, centred stacks, tiny caps labels, generic copy. Branch `claude/plain-pass` (stacked on `claude/immersive-stage-8`, PR #302). Presentation only.
+
+- [x] Moment frame (PR #302): left-aligned, sentence case, facts as a grouped list, no land glow, "Done".
+- [x] Tokens: `kicker` is sentence case with no tracking; `glow.*` strengths halved (the halo becomes a faint warmth; lit art parts carry the meaning).
+- [ ] Sweep by directory, the same four rules everywhere: no caps labels or tracking; no decorative gradients or glows (flat token fills, glow only for state); left-aligned headers and bodies; plain copy (no emoji or "!" in chrome, verbs on buttons).
+  - [ ] `components/ui` + `components/stage` (shared primitives first)
+  - [ ] `components/computer`
+  - [ ] `components/mobile`
+  - [ ] `app` + the tab components (home, work, family, profile, settings, health, market, banking, hud, launcher, ...)
+  - [ ] root `components/*.tsx` except the files Stage 8B rewrites (DeathPopup, death/, PrestigeModal, ObituaryShareCard, ShareLifeCard)
+- [ ] Ratchets lowered (gradients, letter spacing, caps), full suite, both type-checks, gates.
+- [ ] Before/after screenshots of the main screens; report.
+
 # Immersive Stage 8 wave A: the moments on MilestoneSheet - 12 December 2026
 
 Owner: "Merga och fortsätt", then "Fix the art budget". Branch `claude/immersive-stage-8`. Spec: `tasks/immersive/audit/S2.md` §6 (M-kit, interrupt budget, M5, M6, M8, M9, M10).
