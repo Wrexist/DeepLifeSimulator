@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { TouchableOpacity, Modal } from 'react-native';
+import { Modal } from 'react-native';
 import PrestigeModal from '@/components/PrestigeModal';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { haptic } from '@/utils/haptics';
@@ -22,7 +22,8 @@ it('waits for durability and retries saving without invoking prestige again', as
   const close = jest.fn();
   let renderer!: TestRenderer.ReactTestRenderer;
   act(() => { renderer = TestRenderer.create(<PrestigeModal visible onClose={close} />); });
-  const action = () => renderer.root.findAllByType(TouchableOpacity).find(n => n.props.accessibilityState?.busy !== undefined)!;
+  // The one primary (a Pressable inside Button, carrying `busy` while saving).
+  const action = () => renderer.root.findAll(n => n.props.testID === 'prestige-primary' && typeof n.props.onPress === 'function' && n.props.accessibilityState !== undefined)[0];
   act(() => action().props.onPress());
   act(() => { action().props.onPress(); action().props.onPress(); });
   expect(mockExecute).toHaveBeenCalledTimes(1);
@@ -38,6 +39,9 @@ it('waits for durability and retries saving without invoking prestige again', as
   expect(mockExecute).toHaveBeenCalledTimes(1);
   expect(mockSave).toHaveBeenCalledTimes(2);
   expect(mockSave).toHaveBeenCalledWith(true);
-  expect(haptic.success).toHaveBeenCalledTimes(1);
+  // The durable save landed: the sheet closes (the root GenerationHandover
+  // celebrates the prestige with its own cue, so no haptic fires here).
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(haptic.success).not.toHaveBeenCalled();
   act(() => renderer.unmount());
 });

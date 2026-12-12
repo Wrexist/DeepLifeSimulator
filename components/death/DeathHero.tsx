@@ -1,238 +1,264 @@
 /**
- * The illustration at the top of the death screen.
+ * The death screen's stage: the life's own home at night, going dark
+ * (immersive Stage 8, S2 M1 "the empty room", tone `solemn`).
  *
- * ## Why this is drawn and not an image
+ *   scene    the Home scene `resolveHomeScene` picks for the life (the same
+ *            art and mask parts HomeStage draws), or `memorial` when there is
+ *            no home (homeless) or no scene is given.
+ *   lights   the regions that were lit when the life ended turn OFF one by
+ *            one, laptop then lamp then window, `duration.reveal` apart, on
+ *            the solemn timeline `momentTimeline('solemn')` defines. A candle
+ *            stays lit wherever the scene has one, in the life's mood hue.
+ *   figure   the avatar at its final age stands on the plinth in front,
+ *            dimmed, not breathing.
+ *   cue      `cue('death')` (a heavy haptic, no sound) fires ONCE, when the
+ *            last light goes out. No motes, no loop, no drift.
  *
- * The design calls for a painted gravestone - lit headstone, purple wisp, moss,
- * a flower, drifting embers. That asset does not exist yet, and Metro resolves
- * `require()` at BUILD time, so a component that reaches for a file which is
- * not there does not degrade, it fails to bundle. "Ship the layout now, add the
- * art later" is therefore not a thing you can do by leaving a require in place
- * and hoping.
+ * Reduce Motion: the end state at once (lights already off); the cue still
+ * fires, because a haptic is not motion.
  *
- * So the hero is composed from views: a headstone silhouette, a skull glyph, a
- * radial bloom behind it, a ground mound and scattered embers. It reads as the
- * intended image at the intended size, and it costs no download.
+ * `source` is kept for any caller with a painted image: given one, the band
+ * shows that image and nothing else, exactly as before.
  *
- * When the painted asset lands, `source` takes it and the drawing steps aside -
- * one prop, no other change. The prompts for generating it are in
- * `docs/DEATH_SCREEN_ASSETS.md`.
- *
- * Nothing here is interactive and nothing reads game state; it is given a mood
- * and it draws. That keeps the most crash-sensitive screen in the game free of
- * one more thing that can throw.
+ * Nothing here reads game state; it is given a scene, lights, a mood and a
+ * face. That keeps the most crash-sensitive screen free of one more thing
+ * that can throw.
  */
 
-import React from 'react';
-import { View, Image, StyleSheet, type ImageSourcePropType } from 'react-native';
-import { Skull } from 'lucide-react-native';
-import { scale } from '@/utils/scaling';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { accent, colors } from '@/lib/config/theme';
+import { easing } from '@/lib/config/motion';
+import { HOME_SCENE_PARTS, type HomeSceneId } from '@/lib/home/homeScene';
+import type { WeekGlowRegion } from '@/utils/weekPulse';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useCue } from '@/hooks/useCue';
+import { responsiveSpacing, scale } from '@/utils/scaling';
+import HeroStage from '@/components/stage/HeroStage';
+import type { GlowMaskPart } from '@/components/stage/GlowMask';
+import { momentTimeline } from '@/components/stage/MomentSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
-interface Props {
-  /**
-   * The painted illustration, once it exists. Omit and the drawn hero is used.
-   * Wiring it is deliberately a single prop so adding the asset is a one-line
-   * change in the screen rather than an edit in here.
-   */
-  source?: ImageSourcePropType;
-  /** Height of the whole band. The screen sizes this to the device. */
-  height: number;
-  /** Drives the glow colour - a bleak life gets a colder light. */
-  mood?: 'bleak' | 'poor' | 'fair' | 'good' | 'great';
-}
+export type DeathMood = 'bleak' | 'poor' | 'fair' | 'good' | 'great';
+export type DeathSceneId = HomeSceneId | 'memorial';
 
-const GLOW: Record<NonNullable<Props['mood']>, string> = {
-  bleak: '#4C1D95',
-  poor: '#5B21B6',
-  fair: '#6D28D9',
-  good: '#7C3AED',
-  great: '#8B5CF6',
+/** The candle's hue per mood: a good life ends in warm light, a bleak one cold. */
+export const MOOD_HUE: Record<DeathMood, string> = {
+  great: accent.gold,
+  good: accent.warning,
+  fair: colors.palette.warningLight,
+  poor: colors.dark.textMuted,
+  bleak: accent.muted,
 };
 
-/** Embers, at fixed positions - a death screen must not roll dice to render. */
-const EMBERS: { left: string; top: string; size: number; opacity: number }[] = [
-  { left: '18%', top: '22%', size: 3, opacity: 0.5 },
-  { left: '27%', top: '58%', size: 2, opacity: 0.35 },
-  { left: '35%', top: '12%', size: 2, opacity: 0.45 },
-  { left: '62%', top: '18%', size: 3, opacity: 0.55 },
-  { left: '71%', top: '42%', size: 2, opacity: 0.4 },
-  { left: '78%', top: '26%', size: 4, opacity: 0.6 },
-  { left: '84%', top: '62%', size: 2, opacity: 0.3 },
-  { left: '12%', top: '44%', size: 2, opacity: 0.3 },
-];
+/** The order the lights go out: the laptop, then the lamp, then the window. */
+export const LIGHTS_OUT_ORDER: readonly WeekGlowRegion[] = ['screen', 'lamp', 'window'];
 
-function DeathHero({ source, height, mood = 'poor' }: Props) {
-  const glow = GLOW[mood];
-  const s = makeStyles(height, glow);
+/** The household hue a light had while the life was lived (HomeStage's LIGHT_HUE). */
+const LIGHT_HUE: Record<WeekGlowRegion, string> = {
+  window: accent.warning,
+  screen: accent.brand,
+  lamp: accent.warning,
+};
+
+/** The candle part; it never goes out. */
+const CANDLE = 'candle';
+
+/** The dead are drawn dimmed, never as a silhouette. */
+export const FIGURE_OPACITY = 0.72;
+
+interface DeathFigure {
+  source?: React.ComponentProps<typeof CharacterAvatar>['source'];
+  seed?: string;
+  sex?: string;
+  age: number;
+}
+
+interface Props {
+  /** A painted illustration. Given one, the band shows it and nothing else. */
+  source?: ImageSourcePropType;
+  /** Height of the painted band (only used with `source`). */
+  height?: number;
+  /** Drives the candle hue. */
+  mood?: DeathMood;
+  /** The home the life ended in. Omitted or `memorial`: the stone memorial. */
+  scene?: DeathSceneId;
+  /** Which regions were lit at the end of the life; they go out in order. */
+  lit?: Partial<Record<WeekGlowRegion, boolean>>;
+  /** The avatar at its final age, standing on the plinth. */
+  figure?: DeathFigure;
+  /** Says the scene in words (the lights are never colour-only). */
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+/** The mask parts of `scene` that go out, in order, given what was lit. */
+export function lightsToTurnOff(
+  scene: DeathSceneId,
+  lit: Partial<Record<WeekGlowRegion, boolean>> | undefined,
+): { region: WeekGlowRegion; part: string; source: ImageSourcePropType }[] {
+  if (scene === 'memorial') return [];
+  const masks = studioNightArt[scene].masks as Record<string, ImageSourcePropType>;
+  const parts = HOME_SCENE_PARTS[scene];
+  const out: { region: WeekGlowRegion; part: string; source: ImageSourcePropType }[] = [];
+  for (const region of LIGHTS_OUT_ORDER) {
+    const part = parts[region];
+    // The candle stands in for the lamp in `home`; it is the one light kept.
+    if (!part || part === CANDLE || !masks[part] || !lit?.[region]) continue;
+    out.push({ region, part, source: masks[part] });
+  }
+  return out;
+}
+
+const AVATAR_SIZE = scale(72);
+const PLINTH_SIZE = scale(104);
+/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
+const PLINTH_FACE = 0.45;
+const PLINTH_BASE = 0.7;
+const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
+
+function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memorial', lit, figure, accessibilityLabel, testID }: Props) {
+  const reduced = useReducedMotion();
+  const fire = useCue();
+  const timeline = momentTimeline('solemn');
+
+  const art = studioNightArt[scene];
+  const masks = art.masks as Record<string, ImageSourcePropType>;
+  const toTurnOff = lightsToTurnOff(scene, lit);
+  const count = toTurnOff.length;
+
+  const [offCount, setOffCount] = useState(0);
+  const opacity = useRef(new Animated.Value(0)).current;
+  const cued = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const live = useRef({ fire });
+  live.current = { fire };
+
+  const fireOnce = () => {
+    if (cued.current) return;
+    cued.current = true;
+    live.current.fire('death');
+  };
+
+  /** The end state at once: every light out, the cue fired (Reduce Motion). */
+  const settle = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    opacity.stopAnimation();
+    opacity.setValue(1);
+    setOffCount(count);
+    fireOnce();
+  };
+
+  // One run per mount: fade the stage in, then put the lights out one by one
+  // and fire the cue with the last. A death screen is mounted once per death.
+  useEffect(() => {
+    if (source) return undefined;
+    if (reduced) {
+      settle();
+      return undefined;
+    }
+    const fade = Animated.timing(opacity, {
+      toValue: 1,
+      delay: timeline.stageDelay,
+      duration: timeline.stageDuration,
+      easing: easing.emphasized,
+      useNativeDriver: true,
+    });
+    fade.start();
+    const every = timeline.offEvery ?? 0;
+    for (let i = 1; i <= count; i += 1) {
+      timers.current.push(
+        setTimeout(() => {
+          setOffCount(i);
+          if (i === count) fireOnce();
+        }, timeline.landAt + every * (i - 1)),
+      );
+    }
+    if (count === 0) timers.current.push(setTimeout(fireOnce, timeline.landAt));
+    return () => {
+      fade.stop();
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    };
+    // Mount-only: the lights are the life's last state and do not change while it is up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The OS setting resolves asynchronously: turning Reduce Motion on mid-run
+  // jumps to the end state.
+  useEffect(() => {
+    if (reduced && !source) settle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
 
   if (source) {
     return (
-      <View style={s.band}>
-        <Image source={source} style={s.art} resizeMode="contain" />
+      <View style={[styles.band, { height }]} testID={testID}>
+        <Image source={source} style={styles.fill} resizeMode="contain" />
       </View>
     );
   }
 
-  const stoneHeight = height * 0.6;
-  const stoneWidth = stoneHeight * 0.74;
+  const parts: GlowMaskPart[] = toTurnOff.map((l, i) => ({
+    part: l.part,
+    source: l.source,
+    active: offCount <= i,
+    hue: LIGHT_HUE[l.region],
+  }));
+  if (masks[CANDLE]) {
+    parts.push({ part: CANDLE, source: masks[CANDLE], active: true, hue: MOOD_HUE[mood] });
+  }
 
   return (
-    <View style={s.band} accessibilityRole="image" accessibilityLabel="A lit gravestone">
-      {/* Bloom behind the stone. Three stacked circles rather than a gradient:
-          RN's radial support is inconsistent across platforms and this reads
-          the same everywhere. */}
-      <View style={[s.bloom, { width: height * 1.1, height: height * 1.1, borderRadius: height }]} />
-      <View style={[s.bloom, s.bloomMid, { width: height * 0.7, height: height * 0.7, borderRadius: height }]} />
-      <View style={[s.bloom, s.bloomCore, { width: height * 0.38, height: height * 0.38, borderRadius: height }]} />
-
-      {EMBERS.map((e, i) => (
-        <View
-          key={i}
-          style={[
-            s.ember,
-            {
-              left: e.left as never,
-              top: e.top as never,
-              width: scale(e.size),
-              height: scale(e.size),
-              borderRadius: scale(e.size),
-              opacity: e.opacity,
-            },
-          ]}
-        />
-      ))}
-
-      {/* The wisp - three tapering columns, widest at the base, so it reads as
-          flame rising rather than as a bar of light. */}
-      <View style={[s.wisp, { height: stoneHeight * 0.86, width: scale(13), right: '25%' }]} />
-      <View style={[s.wisp, { height: stoneHeight * 0.62, width: scale(8), right: '26.4%', opacity: 0.5 }]} />
-      <View style={[s.wisp, s.wispInner, { height: stoneHeight * 0.36, right: '27.6%' }]} />
-
-      {/* Headstone: a rounded-top slab, with a lighter inner face so the edge
-          reads as carved depth instead of a flat rectangle. */}
-      <View
-        style={[
-          s.stone,
-          {
-            width: stoneWidth,
-            height: stoneHeight,
-            borderTopLeftRadius: stoneWidth / 2,
-            borderTopRightRadius: stoneWidth / 2,
-          },
-        ]}
+    <Animated.View style={{ opacity }} testID={testID}>
+      <HeroStage
+        testID={testID ? `${testID}-stage` : undefined}
+        source={art.base}
+        masks={parts}
+        size="hero"
+        glow="none"
+        idle="none"
+        scrimEdges={false}
+        accessibilityLabel={accessibilityLabel}
       >
-        <View
-          style={[
-            s.stoneFace,
-            {
-              width: stoneWidth * 0.82,
-              height: stoneHeight * 0.88,
-              borderTopLeftRadius: stoneWidth / 2,
-              borderTopRightRadius: stoneWidth / 2,
-            },
-          ]}
-        />
-        {/* Hairline crack down the right shoulder. */}
-        <View style={[s.crack, { height: stoneHeight * 0.3, right: stoneWidth * 0.22, top: stoneHeight * 0.34 }]} />
-        <Skull size={stoneWidth * 0.44} color="#0A0E15" strokeWidth={1.6} />
-      </View>
-
-      {/* Ground mound the stone sits in. */}
-      <View style={[s.mound, { width: height * 1.5, height: height * 0.34, borderTopLeftRadius: height, borderTopRightRadius: height }]} />
-
-      {/* Moss tufts along the mound, and the one small flower catching the
-          light. Fixed offsets - nothing here rolls dice. */}
-      {[-0.30, -0.18, -0.07, 0.09, 0.2, 0.31].map((offset, i) => (
-        <View
-          key={offset}
-          style={[
-            s.tuft,
-            {
-              left: `${50 + offset * 100}%` as never,
-              bottom: height * (0.11 + (i % 3) * 0.025),
-              width: scale(3),
-              height: scale(7 + (i % 3) * 3),
-            },
-          ]}
-        />
-      ))}
-      <View style={[s.flower, { bottom: height * 0.15, left: '61%' }]} />
-      <View style={[s.flowerCore, { bottom: height * 0.163, left: '62.1%' }]} />
-    </View>
+        {figure ? (
+          <View style={styles.figureSlot} pointerEvents="none" testID={testID ? `${testID}-figure` : undefined}>
+            <View style={styles.plinth}>
+              <Image
+                source={studioNightArt.plinth.base}
+                style={styles.plinthArt}
+                resizeMode="contain"
+                resizeMethod="resize"
+                fadeDuration={0}
+                accessible={false}
+              />
+              <View style={[styles.avatar, { opacity: FIGURE_OPACITY }]}>
+                <CharacterAvatar
+                  source={figure.source}
+                  seed={figure.seed}
+                  sex={figure.sex}
+                  age={figure.age}
+                  size={AVATAR_SIZE}
+                  backdrop={false}
+                />
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </HeroStage>
+    </Animated.View>
   );
 }
 
-const makeStyles = (height: number, glow: string) =>
-  StyleSheet.create({
-    band: {
-      width: '100%',
-      height,
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      overflow: 'hidden',
-    },
-    art: { width: '100%', height: '100%' },
-    bloom: {
-      position: 'absolute',
-      bottom: -height * 0.28,
-      backgroundColor: glow,
-      opacity: 0.1,
-    },
-    bloomMid: { opacity: 0.14, bottom: -height * 0.1 },
-    bloomCore: { opacity: 0.2, bottom: height * 0.06 },
-    ember: { position: 'absolute', backgroundColor: '#C4B5FD' },
-    wisp: {
-      position: 'absolute',
-      bottom: height * 0.22,
-      width: scale(10),
-      borderRadius: scale(10),
-      backgroundColor: glow,
-      opacity: 0.35,
-    },
-    wispInner: { width: scale(4), backgroundColor: '#EDE9FE', opacity: 0.65 },
-    stone: {
-      backgroundColor: '#2E3644',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingTop: '14%',
-      marginBottom: height * 0.16,
-      // Full four-sided border - Hard Rule #7 bans the one-sided kind, and a
-      // slab needs its edge to read as carved rather than as a flat rectangle.
-      borderWidth: 1,
-      borderColor: '#4C5567',
-    },
-    /** Lighter inset face, so the rim reads as thickness rather than outline. */
-    stoneFace: {
-      position: 'absolute',
-      top: 0,
-      backgroundColor: '#3F4959',
-    },
-    crack: { position: 'absolute', width: 1, backgroundColor: '#232A36' },
-    mound: {
-      position: 'absolute',
-      bottom: 0,
-      backgroundColor: '#161B24',
-    },
-    tuft: {
-      position: 'absolute',
-      backgroundColor: '#243027',
-      borderTopLeftRadius: scale(3),
-      borderTopRightRadius: scale(3),
-    },
-    flower: {
-      position: 'absolute',
-      width: scale(7),
-      height: scale(7),
-      borderRadius: scale(4),
-      backgroundColor: '#E8E6F5',
-    },
-    flowerCore: {
-      position: 'absolute',
-      width: scale(3),
-      height: scale(3),
-      borderRadius: scale(2),
-      backgroundColor: '#C4B5FD',
-    },
-  });
+const styles = StyleSheet.create({
+  band: { width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  fill: { width: '100%', height: '100%' },
+  figureSlot: { position: 'absolute', left: responsiveSpacing.sm, bottom: 0 },
+  plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
+  plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },
+  avatar: { position: 'absolute', top: 0 },
+});
 
 export default React.memo(DeathHero);
