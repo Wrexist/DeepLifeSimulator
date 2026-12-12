@@ -291,6 +291,19 @@ export const studioNightArt = {
       lamp: require('@/assets/images/studio-night/lamp.mask.lamp.webp'),
     },
   } as StudioNightAsset<'lamp'>,
+  // ---- Stage 7 wave A: the finance apps. The coin is Crypto's row glyph and
+  // detail hero; the server rack is the Mine tab's stage, one LED strip lit
+  // while rigs run.
+  coin: {
+    base: require('@/assets/images/studio-night/coin.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  serverRack: {
+    base: require('@/assets/images/studio-night/server-rack.webp'),
+    masks: {
+      led: require('@/assets/images/studio-night/server-rack.mask.led.webp'),
+    },
+  } as StudioNightAsset<'led'>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

@@ -10,7 +10,11 @@ import { createTestGameState } from '../helpers/createTestGameState';
 Object.assign(jest.requireMock('react-native'), { PanResponder: { create: () => ({ panHandlers: {} }) } });
 
 jest.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
-const button = (t: TestRenderer.ReactTestRenderer, label: string) => t.root.findAllByType(TouchableOpacity).find(n => n.props.accessibilityLabel === label)!;
+// Any pressable, not only TouchableOpacity: the stock sheet's Execute is the
+// shared `Button` (Pressable) since immersive Stage 7 (S3 A5).
+const button = (t: TestRenderer.ReactTestRenderer, label: string) =>
+  t.root.findAllByType(TouchableOpacity).find(n => n.props.accessibilityLabel === label)
+  ?? t.root.findAll(n => typeof n.props.onPress === 'function' && (n.props.accessibilityLabel ?? n.props.label) === label)[0];
 const input = (t: TestRenderer.ReactTestRenderer, label: string) => t.root.findAllByType(AmountSlider).find(n => n.props.accessibilityLabel === label)!;
 
 it.each(['stock', 'crypto'])('%s keeps full amounts and checks pending commitments without blocking market trades', kind => {

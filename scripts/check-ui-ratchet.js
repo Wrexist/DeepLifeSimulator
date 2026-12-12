@@ -118,7 +118,8 @@ const METRICS = {
     // 627 -> 618 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 618 -> 589 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 589,
+    // 589 -> 566 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 566,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -150,7 +151,8 @@ const METRICS = {
     // 1276 -> 1237 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 1237 -> 1132 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 1132,
+    // 1132 -> 1099 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 1099,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -162,7 +164,8 @@ const METRICS = {
     // 68 -> 65 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 65 -> 61 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 61,
+    // 61 -> 57 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 57,
     goal: 0,
     pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
   },
@@ -194,7 +197,8 @@ const METRICS = {
     // 613 -> 603 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 603 -> 590 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 590,
+    // 590 -> 572 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 572,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -234,7 +238,8 @@ const METRICS = {
     // 142 -> 135 on 2026-12-11 (immersive Stage 5). Measured 134; +1 holds
     // ConfettiBurst's constants (Stage 4 review nit 6), which hide a literal
     // without removing it.
-    max: 135,
+    // 135 -> 134 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 134,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
@@ -256,7 +261,8 @@ const METRICS = {
     // 218 -> 213 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 213 -> 202 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 202,
+    // 202 -> 201 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 201,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -296,7 +302,8 @@ const METRICS = {
     // 169 -> 167 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 167 -> 161 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 161,
+    // 161 -> 153 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
+    max: 153,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

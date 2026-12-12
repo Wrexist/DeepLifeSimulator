@@ -1,5 +1,4 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
-import FinanceOverview from '@/components/finance/FinanceOverview';
 /**
  * BankApp - mobile (phone-style) banking screen.
  *
@@ -16,7 +15,7 @@ import FinanceOverview from '@/components/finance/FinanceOverview';
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { displayedDepositAPR, depositAPRNote } from '@/lib/banking/displayRates';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import {
   TrendingUp,
@@ -27,6 +26,7 @@ import {
   FileText,
   ChevronRight,
   Gift,
+  Wallet,
   Landmark,
   CreditCard as CreditCardIcon,
   Target,
@@ -36,14 +36,18 @@ import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
-import { kicker, rhythm, tier1Title } from '@/lib/config/hierarchy';
-import { getGlassCard, getGlassButton, getGlassIconContainer } from '@/utils/glassmorphismStyles';
+import { getThemeColors, accent, elevation, radius } from '@/lib/config/theme';
+import { appStageHue } from '@/lib/config/appIdentity';
+import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { netWorth } from '@/lib/progress/achievements';
+import { bandLabel } from '@/lib/banking/creditScore';
+import { kicker, tier1Title } from '@/lib/config/hierarchy';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { initialGameState } from '@/contexts/game/initialState';
 import { isReadOnlyMirror, canCloseAccount, withLiveMirrorBalances } from '@/lib/banking/operations';
 
 import CreditScoreGauge from '@/components/banking/CreditScoreGauge';
-import AccountRow, { accountPalette, accountTypeLabel, accountTypeShortLabel } from '@/components/banking/AccountRow';
+import AccountRow, { accountTypeLabel, accountTypeShortLabel } from '@/components/banking/AccountRow';
 import LoanRow from '@/components/banking/LoanRow';
 import CreditCardRow from '@/components/banking/CreditCardRow';
 import BillPayRow from '@/components/banking/BillPayRow';
@@ -79,12 +83,19 @@ import {
 } from '@/contexts/game/actions/BankingActions';
 import { acceptLoan, prepayLoan } from '@/contexts/game/actions/LoanActions';
 import WatchAdRewardButton from '@/components/WatchAdRewardButton';
+import { WealthHistory } from '@/components/finance/FinanceOverview';
 import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
-import AppHeader, { HeaderChip } from '@/components/ui/AppHeader';
+import AppHeader, { AppBackButton } from '@/components/ui/AppHeader';
+import Button from '@/components/ui/Button';
+import DepthCard from '@/components/ui/DepthCard';
+import AppScaffold from '@/components/stage/AppScaffold';
+import AppStage from '@/components/stage/AppStage';
+import WalletDeck, { walletCardsFor, resolveFrontKey, type WalletCardModel } from '@/components/bank/WalletDeck';
+import NetWorthBreakdownModal from '@/components/NetWorthBreakdownModal';
 import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
@@ -161,6 +172,10 @@ function BankAppInner({ onBack }: BankAppProps) {
   const [withdrawGoalId, setWithdrawGoalId] = useState<string | null>(null);
   const [prepayLoanId, setPrepayLoanId] = useState<string | null>(null);
   const [payCardId, setPayCardId] = useState<string | null>(null);
+  // The Wallet deck's front card (presentation state only).
+  const [frontKeyRequest, setFrontKey] = useState<string | null>(null);
+  const [showNetWorth, setShowNetWorth] = useState(false);
+  const netWorthValue = useGameSelector(netWorth);
 
   const cash = gameState.stats?.money ?? 0;
   const loans = gameState.loans ?? [];
@@ -171,6 +186,24 @@ function BankAppInner({ onBack }: BankAppProps) {
   // advertise a number the grant does not honour.
   const adCashBonus = getAdCashBonusAmount(gameState);
   const adBonusReady = canClaimAdCashBonus(gameState);
+  /** The deck: every account, card and owing loan the save holds (derived, nothing invented). */
+  const deckCards = useMemo(
+    () => walletCardsFor(banking.accounts, banking.creditCards, gameState.loans ?? []),
+    [banking.accounts, banking.creditCards, gameState.loans],
+  );
+  // Until the player picks a card, the front card is the first account money
+  // can actually move in and out of. The Primary checking mirrors cash and is
+  // read-only, so leading with it greyed out Deposit and Withdraw on a fresh
+  // life, where the old screen offered Deposit on the savings card at once.
+  const movableKey = useMemo(
+    () => deckCards.find((c) => {
+      if (c.source !== 'account' || isReadOnlyMirror(c.id)) return false;
+      const acct = banking.accounts.find((a) => a.id === c.id);
+      return !acct || acct.lockUntilWeek == null || gameState.weeksLived >= acct.lockUntilWeek;
+    })?.key ?? null,
+    [deckCards, banking.accounts, gameState.weeksLived],
+  );
+  const frontKey = resolveFrontKey(deckCards, frontKeyRequest ?? movableKey);
   /**
    * The one thing due NOW, if anything is - the Bank's lead slot. At most one,
    * by severity: an overdrawn account (money already gone) > a loan draw that
@@ -274,6 +307,13 @@ function BankAppInner({ onBack }: BankAppProps) {
   );
 
 
+  /** The front card was tapped: an account opens its detail page; a card or loan its payment sheet. */
+  const openDeckCard = useCallback((card: WalletCardModel) => {
+    if (card.source === 'account') setSubView({ kind: 'account', id: card.id });
+    else if (card.source === 'card') { if (card.amount > 0) setPayCardId(card.id); }
+    else setPrepayLoanId(card.id);
+  }, []);
+
   // ───────────────────────────── Account detail page ───────────────────────
   /**
    * Stable transfer handler for the account the detail view currently has open.
@@ -295,7 +335,6 @@ function BankAppInner({ onBack }: BankAppProps) {
   );
 
   const renderAccountDetail = (account: BankAccount) => {
-    const pal = accountPalette(account.type);
     // Only `checking-default` is read-only now. `savings-default` deposits and
     // withdraws through `bankSavings` - see LEGACY_SAVINGS_ACCOUNT_ID.
     const isMirrored =
@@ -315,41 +354,34 @@ function BankAppInner({ onBack }: BankAppProps) {
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom), gap: responsiveSpacing.md }}
         >
-          {/* Hero card face */}
-          <View
-            style={[
-              getGlassCard(darkMode, 12),
-              { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'] },
-            ]}
+          {/* The account's number on the Bank's stage (S3 A6): a number-only
+              AppStage replaces the per-type identity wash ("Recipe B"). The
+              hue lives in the pool; the balance is white. */}
+          <AppStage
+            hue={appStageHue('bank')}
+            number={{ value: account.balance, label: accountTypeLabel(account.type), format: formatMoneyExact, countUp: true }}
+            testID="bank-account-stage"
           >
-            <View style={styles.detailHeroInner}>
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(pal.hex, darkMode ? 0.14 : 0.1) }]} />
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>{accountTypeLabel(account.type).toUpperCase()}</Text>
-              <Text style={[styles.detailBalance, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-                {formatMoneyExact(account.balance)}
-              </Text>
-              <View style={styles.detailChipRow}>
-                {account.baseAPR > 0 && (
-                  <Chip
-                    label={`${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}% APR`}
-                    tint={pal.hex}
-                    icon={<TrendingUp size={scale(11)} color={pal.hex} />}
-                  />
-                )}
-                {/* Attribute a moved rate to the economy. Without this a reduced
-                    number reads as the bank changing its offer, and the
-                    "savings yields drift down" event banner looks cosmetic. */}
-                {account.baseAPR > 0 && depositAPRNote(banking.rateEnvironment) ? (
-                  <Chip label={depositAPRNote(banking.rateEnvironment) ?? ''} tint={pal.hex} />
-                ) : null}
+            <View style={styles.detailChipRow}>
+              {account.baseAPR > 0 && (
                 <Chip
-                  label={isLocked ? `Locked · ${formatLifeWeek(account.lockUntilWeek, gameState.lifeStartWeek)}` : 'Active'}
-                  tone={isLocked ? 'warning' : 'success'}
-                  icon={<Lock size={scale(10)} color={isLocked ? accent.warning : accent.success} />}
+                  label={`${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}% APR`}
+                  icon={<TrendingUp size={scale(11)} color={theme.textMuted} />}
                 />
-              </View>
+              )}
+              {/* Attribute a moved rate to the economy. Without this a reduced
+                  number reads as the bank changing its offer, and the
+                  "savings yields drift down" event banner looks cosmetic. */}
+              {account.baseAPR > 0 && depositAPRNote(banking.rateEnvironment) ? (
+                <Chip label={depositAPRNote(banking.rateEnvironment) ?? ''} />
+              ) : null}
+              <Chip
+                label={isLocked ? `Locked · ${formatLifeWeek(account.lockUntilWeek, gameState.lifeStartWeek)}` : 'Active'}
+                tone={isLocked ? 'warning' : undefined}
+                icon={<Lock size={scale(10)} color={isLocked ? accent.warning : theme.textMuted} />}
+              />
             </View>
-          </View>
+          </AppStage>
 
           {/* Actions - one loud CTA (Deposit) for non-mirrored accounts */}
           {isMirrored ? (
@@ -370,7 +402,7 @@ function BankAppInner({ onBack }: BankAppProps) {
                 cashAvailable={cash}
                 accountBalance={account.balance}
                 minimumBalance={account.minBalance}
-                tint={pal.hex}
+                tint={accent.brand}
                 darkMode={darkMode}
                 withdrawDisabled={isLocked}
                 withdrawDisabledReason={isLocked ? `Locked until week ${account.lockUntilWeek}` : undefined}
@@ -384,16 +416,14 @@ function BankAppInner({ onBack }: BankAppProps) {
                   separate component and needed the same guard. Caught by
                   driving the real app, not by the suite. */}
               {canCloseAccount(account.id) && (
-                <TouchableOpacity
+                <Button
+                  label="Close account"
+                  emphasis="destructive"
                   onPress={() => confirmCloseAccount(account)}
                   disabled={isLocked}
-                  accessibilityRole="button"
                   accessibilityLabel={`Close ${account.name}`}
-                  accessibilityState={{ disabled: isLocked }}
-                  style={[getGlassButton(darkMode), styles.secondaryBtn, isLocked && styles.disabled]}
-                >
-                  <Text style={[styles.secondaryText, { color: accent.danger }]}>Close account</Text>
-                </TouchableOpacity>
+                  fullWidth
+                />
               )}
             </View>
           )}
@@ -403,7 +433,7 @@ function BankAppInner({ onBack }: BankAppProps) {
           <View style={[getGlassCard(darkMode, 6), styles.groupCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <StatStrip
               items={[
-                { label: 'Type', value: accountTypeShortLabel(account.type), tint: pal.hex },
+                { label: 'Type', value: accountTypeShortLabel(account.type) },
                 {
                   label: 'Interest APR',
                   value: `${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}%`,
@@ -432,8 +462,8 @@ function BankAppInner({ onBack }: BankAppProps) {
                 const dueText = due <= 0 ? 'Due now' : due === 1 ? 'Due next week' : `Due in ${due} weeks`;
                 return (
                   <View key={bill.id} style={[styles.activityRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                    <View style={[getGlassIconContainer(darkMode, 34), { backgroundColor: withAlpha(accent.info, 0.15), borderWidth: 1, borderColor: withAlpha(accent.info, 0.3) }]}>
-                      <Receipt size={scale(16)} color={accent.info} />
+                    <View style={[styles.iconWell, { backgroundColor: elevation.inset.fill }]}>
+                      <Receipt size={scale(16)} color={theme.textMuted} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.activityLabel, { color: theme.text }]} numberOfLines={1}>{bill.label}</Text>
@@ -482,17 +512,19 @@ function BankAppInner({ onBack }: BankAppProps) {
         <View style={[getGlassCard(darkMode, 6), styles.groupCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <StatStrip
             items={[
-              { label: 'Income', value: formatMoney(weeklyIncome), sub: 'per week', tint: accent.success },
-              { label: 'Interest earned', value: formatMoney(banking.totalInterestEarned), tint: accent.success },
-              { label: 'Interest paid', value: formatMoney(banking.totalInterestPaid), tint: accent.danger },
+              { label: 'Income', value: formatMoney(weeklyIncome), sub: 'per week' },
+              { label: 'Interest earned', value: formatMoney(banking.totalInterestEarned) },
+              { label: 'Interest paid', value: formatMoney(banking.totalInterestPaid) },
             ]}
           />
           <StatStrip
             items={[
-              { label: 'Late fees', value: formatMoney(banking.totalLateFeesPaid), tint: accent.warning },
+              // Numbers are white; a late fee above zero is the one problem
+              // worth colour here (AA-safe red text).
+              { label: 'Late fees', value: formatMoney(banking.totalLateFeesPaid), tint: banking.totalLateFeesPaid > 0 ? accent.dangerText : undefined },
               // The number is tax already PAID this game year, not a bill
               // waiting to be settled.
-              { label: 'Tax paid', value: formatMoney(banking.taxDueThisYear), tint: accent.warning },
+              { label: 'Tax paid', value: formatMoney(banking.taxDueThisYear) },
             ]}
           />
         </View>
@@ -562,7 +594,7 @@ function BankAppInner({ onBack }: BankAppProps) {
                           })
                           .join(' ')}
                         fill="none"
-                        stroke={accent.info}
+                        stroke={accent.brand}
                         strokeWidth={scale(2)}
                         strokeLinejoin="round"
                         strokeLinecap="round"
@@ -612,8 +644,8 @@ function BankAppInner({ onBack }: BankAppProps) {
                 const agoText = ago <= 0 ? 'this week' : ago === 1 ? '1 week ago' : `${ago} weeks ago`;
                 return (
                   <View key={`${inq.weeksLived}-${i}`} style={[styles.activityRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                    <View style={[getGlassIconContainer(darkMode, 34), { backgroundColor: withAlpha(accent.info, 0.15), borderWidth: 1, borderColor: withAlpha(accent.info, 0.3) }]}>
-                      <FileText size={scale(15)} color={accent.info} />
+                    <View style={[styles.iconWell, { backgroundColor: elevation.inset.fill }]}>
+                      <FileText size={scale(15)} color={theme.textMuted} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.activityLabel, { color: theme.text }]} numberOfLines={1}>{inquiryLabel(inq.type)}</Text>
@@ -630,51 +662,94 @@ function BankAppInner({ onBack }: BankAppProps) {
   };
 
   // ───────────────────────────── Main list (Wallet deck) ───────────────────
-  const renderMainList = () => (
-    <>
-      <AppHeader
+  // S3 A6: the accounts are a Wallet deck on the Bank's stage (number-only
+  // AppStage, the deck as its children, the identity hue in the pool only),
+  // under it the front card's money actions as equal secondary buttons, then
+  // the grouped rows. Net worth and the credit score are rows now: the
+  // separate net-worth card and the floating "Credit 650" header chip are gone,
+  // their targets (the assets & debts breakdown, the credit report) kept.
+  const renderMainList = () => {
+    const front = deckCards.find((c) => c.key === frontKey) ?? null;
+    const frontAccount = front?.source === 'account' ? banking.accounts.find((a) => a.id === front.id) ?? null : null;
+    const frontLocked = !!frontAccount && frontAccount.lockUntilWeek != null && gameState.weeksLived < frontAccount.lockUntilWeek;
+    const frontMirror = !!frontAccount && isReadOnlyMirror(frontAccount.id);
+    return (
+      <AppScaffold
         title="Bank"
-        onBack={onBack}
-        right={
-          <HeaderChip
-            label="Credit score"
-            // HeaderChip shows only its value, so "630" alone read as an
-            // unlabeled number in a circle (VIS-14).
-            value={`Credit ${banking.creditScore.score}`}
-            tint={accent.info}
-            onPress={() => setSubView({ kind: 'credit' })}
+        subtitle={`${banking.accounts.length} ${banking.accounts.length === 1 ? 'account' : 'accounts'}`}
+        topBar={<AppBackButton onBack={onBack} label="Back to apps" />}
+        stage={{ hue: appStageHue('bank'), children: (
+          <WalletDeck
+            cards={deckCards}
+            frontKey={frontKey}
+            onSelect={setFrontKey}
+            onOpen={openDeckCard}
+            style={styles.deck}
           />
-        }
-      />
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          padding: responsiveSpacing.md,
-          // Reserve space for the floating glass tab bar (cb5e306 sweep --
-          // BankApp was the one sub-app still computing its own padding).
-          paddingBottom: getAppScreenBottomPadding(insets.bottom),
-          gap: responsiveSpacing.sm,
-        }}
+        ) }}
+        contentContainerStyle={{ paddingBottom: getAppScreenBottomPadding(insets.bottom) }}
+        testID="bank"
       >
+        {/* The front card's money actions: equal secondary buttons, no filled
+            primary (no single action dominates the Bank). Each is the action
+            that card already had: Deposit / Withdraw on an account (dropped
+            while a CD is locked, as the account row did), Pay on a card,
+            Prepay on a loan. Open account is the section action it was. */}
+        <View style={styles.actionRow}>
+          {front?.source === 'card' ? (
+            <Button label="Pay card" emphasis="secondary" disabled={!(front.amount > 0)} onPress={() => setPayCardId(front.id)} style={styles.actionBtn} accessibilityLabel={`Pay ${front.name}`} />
+          ) : front?.source === 'loan' ? (
+            <Button label="Prepay" emphasis="secondary" onPress={() => setPrepayLoanId(front.id)} style={styles.actionBtn} accessibilityLabel={`Prepay ${front.name}`} />
+          ) : (
+            <>
+              <Button
+                label="Deposit"
+                emphasis="secondary"
+                onPress={() => frontAccount && setDepositTarget(frontAccount)}
+                disabled={!frontAccount || frontMirror || frontLocked}
+                style={styles.actionBtn}
+                accessibilityLabel={frontAccount ? `Deposit to ${frontAccount.name}` : 'Deposit'}
+              />
+              <Button
+                label="Withdraw"
+                emphasis="secondary"
+                onPress={() => frontAccount && setWithdrawTarget(frontAccount)}
+                disabled={!frontAccount || frontMirror || frontLocked}
+                style={styles.actionBtn}
+                accessibilityLabel={frontAccount ? `Withdraw from ${frontAccount.name}` : 'Withdraw'}
+              />
+            </>
+          )}
+          <Button
+            label="Open account"
+            emphasis="secondary"
+            onPress={() => setShowOpenAccount(true)}
+            style={styles.actionBtn}
+            accessibilityLabel="Open an account"
+          />
+        </View>
+        {frontMirror ? (
+          <Text style={[styles.actionNote, { color: theme.textMuted }]}>
+            Your primary checking mirrors your cash. Pick another card to move money.
+          </Text>
+        ) : frontLocked && frontAccount ? (
+          <Text style={[styles.actionNote, { color: theme.textMuted }]}>
+            Locked until {formatLifeWeek(frontAccount.lockUntilWeek, gameState.lifeStartWeek).toLowerCase()}.
+          </Text>
+        ) : null}
+
         {/* The lead slot. Renders nothing when nothing is due, so the layout
             below is untouched for the player whose bank is quiet. The row is
             the SAME component with the SAME handlers as its section below -
             the lead adds position and a headline, never a new action. */}
         {dueLead && (
-          <View
-            style={[
-              getGlassCard(darkMode, 12),
-              styles.leadCard,
-              { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-            ]}
-          >
+          <DepthCard level="e2" testID="bank-lead">
             <View style={styles.leadInner}>
               <Text style={[styles.leadKicker, { color: theme.textMuted }]}>Due now</Text>
               {/* Semantic colour, not decoration: danger where money is already
                   gone or about to bounce, warning for a bill that is simply due. */}
               <Text
-                style={[styles.leadTitle, { color: dueLead.kind === 'bill' ? accent.warning : accent.danger }]}
+                style={[styles.leadTitle, { color: dueLead.kind === 'bill' ? accent.warning : accent.dangerText }]}
                 numberOfLines={2}
                 maxFontSizeMultiplier={1.3}
               >
@@ -690,8 +765,6 @@ function BankAppInner({ onBack }: BankAppProps) {
                   currentWeek={gameState.weeksLived}
                   lifeStartWeek={gameState.lifeStartWeek}
                   darkMode={darkMode}
-                  variant="card"
-                  onDetail={() => setSubView({ kind: 'account', id: dueLead.account.id })}
                   onPress={() => setDepositTarget(dueLead.account)}
                   onWithdraw={() => setWithdrawTarget(dueLead.account)}
                   onClose={() => confirmCloseAccount(dueLead.account)}
@@ -714,43 +787,59 @@ function BankAppInner({ onBack }: BankAppProps) {
                 />
               )}
             </View>
-          </View>
+          </DepthCard>
         )}
 
-        <FinanceOverview />
-
-        <SectionTitle
-          title="Accounts"
-          subtitle={`${banking.accounts.length} ${banking.accounts.length === 1 ? 'account' : 'accounts'} · tap for details`}
-          right={<Chip label="Open account" tone="info" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
-        />
-        {banking.accounts.map((acct) => (
-          <AccountRow
-            key={acct.id}
-            account={acct}
-            currentWeek={gameState.weeksLived}
-            lifeStartWeek={gameState.lifeStartWeek}
-            darkMode={darkMode}
-            variant="card"
-            onDetail={() => setSubView({ kind: 'account', id: acct.id })}
-            onPress={() => setDepositTarget(acct)}
-            onWithdraw={() => setWithdrawTarget(acct)}
-            onClose={() => confirmCloseAccount(acct)}
+        {/* One grouped list (VIS-14): net worth, tax and the credit score share
+            a container with hairline dividers and one muted icon tone. The tax
+            row is offered always, not gated on having paid any yet: a week-1
+            player who has paid nothing is exactly the one who benefits from
+            seeing the bands before they cross one. */}
+        <DepthCard level="e1" padding="none" style={styles.linkGroup}>
+          <LinkRow
+            icon={Wallet}
+            label="Net worth"
+            value={formatMoney(netWorthValue)}
+            onPress={() => setShowNetWorth(true)}
+            accessibilityLabel={`Net worth ${formatMoney(netWorthValue)}. View assets and debts`}
+            theme={theme}
           />
-        ))}
+          <LinkRow
+            icon={Percent}
+            onPress={() => setSubView({ kind: 'tax' })}
+            accessibilityLabel="View tax breakdown"
+            label="Income &amp; tax"
+            divider
+            theme={theme}
+          />
+          <LinkRow
+            icon={FileText}
+            label="Credit score"
+            value={`${banking.creditScore.score} · ${bandLabel(banking.creditScore.band)}`}
+            onPress={() => setSubView({ kind: 'credit' })}
+            accessibilityLabel={`Credit score ${banking.creditScore.score}, ${bandLabel(banking.creditScore.band)}. View full credit report`}
+            divider
+            theme={theme}
+          />
+        </DepthCard>
+
+        {/* Net worth moved into the rows above; its history fold stays here. */}
+        <WealthHistory />
 
         {/* The bank's weekly sponsored bonus. Ad-free players see it as a perk (BAL-2).
             Gated to one claim per in-game week (econ-4): it was the only ad
             reward paying CASH and had no cooldown at all, so it could be watched
             on repeat (it then paid a share of the balance each time; today it is
             0.2% of net worth, $300 to $25,000). The cooldown is stated on the
-            pill rather than discovered by tapping into a refusal.
-            S3 A6: a plain grouped row on the neutral surface, not a full
-            accent fill. It was the brightest object in the bank, outranking
-            Deposit, so the screen's primary was an advert. */}
+            row rather than discovered by tapping into a refusal.
+            S3 A6: a plain row with a gift glyph on the neutral surface, never a
+            fill. It was the brightest object in the bank, outranking Deposit,
+            so the screen's primary was an advert. */}
         <WatchAdRewardButton
           variant="row"
-          label={adBonusReady ? 'Watch ad → cash bonus' : 'Sponsored bonus claimed'}
+          // The label says it plays an ad: a rewarded ad must be an explicit
+          // opt-in (and the ad-free branch strips the "Watch ad" prefix).
+          label={adBonusReady ? 'Watch ad → cash bonus' : 'Cash bonus claimed'}
           sublabel={
             adBonusReady
               ? `+${formatMoney(adCashBonus)} to your wallet · once a week`
@@ -760,46 +849,12 @@ function BankAppInner({ onBack }: BankAppProps) {
           disabled={!adBonusReady}
           disabledLabel="Available next week"
           placement="bank_bonus"
-          // No modal on success: the pill flips to its claimed state, the button
+          // No modal on success: the row flips to its claimed state, the button
           // fires its own success haptic, and the wallet updates in place - a
           // confirmation dialog for a small bonus is interruption, not feedback.
           onReward={() => { claimAdCashBonus(setGameState, gameState); }}
           onGranted={queueSave}
         />
-
-        {/* Tax breakdown - always offered, not gated on having paid any yet.
-            A week-1 player who has paid nothing is exactly the one who benefits
-            from seeing the bands before they cross one. */}
-        {/* One grouped list (VIS-14): the two report links share a container
-            with a hairline divider, and every row icon in this screen is the
-            same muted tone instead of four different section colours. */}
-        <View style={[styles.linkGroup, { borderColor: theme.border, backgroundColor: theme.surface }]}>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setSubView({ kind: 'tax' })}
-          accessibilityRole="button"
-          accessibilityLabel="View tax breakdown"
-          style={styles.linkRow}
-        >
-          <Percent size={scale(15)} color={theme.textMuted} />
-          <Text style={[styles.linkRowText, { color: theme.text }]}>
-            Income &amp; tax
-          </Text>
-          <ChevronRight size={scale(16)} color={theme.textMuted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setSubView({ kind: 'credit' })}
-          accessibilityRole="button"
-          accessibilityLabel="View full credit report"
-          style={[styles.linkRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
-        >
-          <FileText size={scale(15)} color={theme.textMuted} />
-          <Text style={[styles.linkRowText, { color: theme.text }]}>View full credit report</Text>
-          <ChevronRight size={scale(16)} color={theme.textMuted} />
-        </TouchableOpacity>
-        </View>
 
         <CollapsibleSection
           id="bank-loans"
@@ -810,7 +865,7 @@ function BankAppInner({ onBack }: BankAppProps) {
           // section is where the whole ledger sits.
           defaultCollapsed={loans.length === 0 && dueLead?.kind !== 'loan'}
         >
-          <Chip label="Apply" tone="info" size="md" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" style={styles.addChip} />
+          <Chip label="Apply" size="md" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" style={styles.addChip} />
           {loans.length === 0 ? (
             <EmptyText theme={theme} darkMode={darkMode}>No active loans.</EmptyText>
           ) : (
@@ -831,7 +886,7 @@ function BankAppInner({ onBack }: BankAppProps) {
           }
           defaultCollapsed={banking.creditCards.length === 0}
         >
-          <Chip label="Apply" tone="info" size="md" onPress={() => setShowApplyCard(true)} accessibilityLabel="Apply for a credit card" style={styles.addChip} />
+          <Chip label="Apply" size="md" onPress={() => setShowApplyCard(true)} accessibilityLabel="Apply for a credit card" style={styles.addChip} />
           {banking.creditCards.length === 0 ? (
             <EmptyText theme={theme} darkMode={darkMode}>No cards yet.</EmptyText>
           ) : (
@@ -852,7 +907,7 @@ function BankAppInner({ onBack }: BankAppProps) {
           }
           defaultCollapsed={banking.savingsGoals.length === 0}
         >
-          <Chip label="New" tone="info" size="md" onPress={pickSavingsGoal} accessibilityLabel="Create a savings goal" style={styles.addChip} />
+          <Chip label="New" size="md" onPress={pickSavingsGoal} accessibilityLabel="Create a savings goal" style={styles.addChip} />
           {banking.savingsGoals.length === 0 ? (
             <EmptyText theme={theme} darkMode={darkMode}>No goals yet.</EmptyText>
           ) : (
@@ -875,7 +930,7 @@ function BankAppInner({ onBack }: BankAppProps) {
           summary={banking.billPayRules.length === 0 ? 'None' : `${banking.billPayRules.length} set up`}
           defaultCollapsed={banking.billPayRules.length === 0 && dueLead?.kind !== 'bill'}
         >
-          <Chip label="Add" tone="info" size="md" onPress={() => setShowAddBill(true)} accessibilityLabel="Add an auto-pay rule" style={styles.addChip} />
+          <Chip label="Add" size="md" onPress={() => setShowAddBill(true)} accessibilityLabel="Add an auto-pay rule" style={styles.addChip} />
           {banking.billPayRules.length === 0 ? (
             <EmptyText theme={theme} darkMode={darkMode}>No bills set up.</EmptyText>
           ) : (
@@ -897,9 +952,9 @@ function BankAppInner({ onBack }: BankAppProps) {
             ))
           )}
         </CollapsibleSection>
-      </ScrollView>
-    </>
-  );
+      </AppScaffold>
+    );
+  };
 
   const detailAccount =
     subView?.kind === 'account' ? banking.accounts.find((a) => a.id === subView.id) ?? null : null;
@@ -913,6 +968,8 @@ function BankAppInner({ onBack }: BankAppProps) {
           : detailAccount
             ? renderAccountDetail(detailAccount)
             : renderMainList()}
+
+      {showNetWorth && <NetWorthBreakdownModal visible onClose={() => setShowNetWorth(false)} />}
 
       <AmountInputModal
         visible={!!depositTarget}
@@ -1163,6 +1220,46 @@ function BankAppInner({ onBack }: BankAppProps) {
   );
 }
 
+/**
+ * One row of the Bank's grouped list: a muted glyph, a label, an optional
+ * white value, a chevron. Navigation, not an offer, so it has no fill.
+ */
+function LinkRow({
+  icon: Icon,
+  label,
+  value,
+  onPress,
+  accessibilityLabel,
+  divider,
+  theme,
+}: {
+  icon: React.ComponentType<{ size?: number; color?: string }>;
+  label: string;
+  value?: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+  divider?: boolean;
+  theme: ReturnType<typeof getThemeColors>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [
+        styles.linkRow,
+        divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
+        pressed && styles.linkRowPressed,
+      ]}
+    >
+      <Icon size={scale(15)} color={theme.textMuted} />
+      <Text style={[styles.linkRowText, { color: theme.text }]} numberOfLines={1}>{label}</Text>
+      {value ? <Text style={[styles.linkRowValue, { color: theme.text }]} numberOfLines={1}>{value}</Text> : null}
+      <ChevronRight size={scale(16)} color={theme.textMuted} />
+    </Pressable>
+  );
+}
+
 export default function BankApp(props: BankAppProps) {
   return (
     <ErrorBoundary>
@@ -1173,19 +1270,14 @@ export default function BankApp(props: BankAppProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  heroEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    marginBottom: responsiveSpacing.sm,
-  },
-  // The two report links that used to be tinted CTA banners above the account
-  // deck. They are navigation, not offers, so they read as rows.
-  linkGroup: {
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
+  // The deck sits on the stage with room under it before the action row.
+  deck: { marginTop: responsiveSpacing.xs, marginBottom: responsiveSpacing.sm, marginHorizontal: responsiveSpacing.md },
+  actionRow: { flexDirection: 'row', gap: responsiveSpacing.sm },
+  actionBtn: { flex: 1 },
+  actionNote: { fontSize: responsiveFontSize.xs, lineHeight: responsiveFontSize.sm * 1.4, marginTop: -responsiveSpacing.xs },
+  // The grouped rows (net worth, tax, credit score). They are navigation, not
+  // offers, so they read as rows on one e1 group.
+  linkGroup: { overflow: 'hidden' },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1193,55 +1285,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.md,
     minHeight: touchTargets.minimum,
   },
+  linkRowPressed: { opacity: 0.86 },
   linkRowText: { flex: 1, fontSize: responsiveFontSize.sm, fontWeight: '600' },
+  linkRowValue: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
   addChip: { alignSelf: 'flex-start' },
 
-  // The lead slot above the strip. `rhythm.major` below it is the hierarchy
-  // change (the ScrollView's own `sm` gap adds to it); the rows inside keep
-  // their own card faces, so the slot is a surface plus a headline, no more.
-  leadCard: {
-    borderWidth: 1,
-    borderRadius: responsiveBorderRadius['2xl'],
-    marginBottom: rhythm.major,
-  },
+  // The lead slot: a surface plus a headline; the rows inside keep their own
+  // faces.
   leadInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.md,
     gap: responsiveSpacing.sm,
   },
   leadKicker: { ...kicker },
   leadTitle: { ...tier1Title },
 
-  // ── Detail: hero card face ─────────────────────────────────────────────────
-  detailHeroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.sm,
+  iconWell: {
+    width: scale(34),
+    height: scale(34),
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  detailBalance: {
-    fontSize: responsiveFontSize['4xl'],
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+
   detailChipRow: {
+    paddingHorizontal: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.sm,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: responsiveSpacing.xs,
   },
 
-  // ── Detail: secondary actions ──────────────────────────────────────────────
-  secondaryBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: touchTargets.minimum,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  secondaryText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  disabled: { opacity: 0.4 },
   roCard: {
     flexDirection: 'row',
     alignItems: 'center',

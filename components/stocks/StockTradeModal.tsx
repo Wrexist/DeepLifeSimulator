@@ -4,19 +4,17 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useState, useEffect, useMemo, useCallback, useContext, useSyncExternalStore } from 'react';
 import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { X } from 'lucide-react-native';
-import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
+import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getThemeColors, accent } from '@/lib/config/theme';
-import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
-import Gradient from '@/components/ui/Gradient';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
+import Button from '@/components/ui/Button';
 import { StockOrderSide, StockOrderType, marketFillPrice, askPrice, bidPrice } from '@/lib/stocks/orderBook';
 import { priorWeekVolume } from '@/lib/markets/orderBook';
 import { GameStoreContext } from '@/contexts/game/useGameSelector';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { STOCK_CAPITAL_GAINS_TAX_RATE } from '@/lib/stocks/weeklyTick';
-
-const LinearGradient = Gradient;
 
 // 2% commission - MUST match STOCK_FEE in contexts/game/actions/StockActions.ts
 // (buy validation here mirrors buyStockMarket's gross-cost check).
@@ -149,7 +147,7 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
 
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, { backgroundColor: theme.overlay }]}>
         <TouchableOpacity
           style={styles.backdropTouch}
           activeOpacity={1}
@@ -173,8 +171,8 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
             <SegRow
               theme={theme}
               options={[
-                { key: 'buy', label: 'Buy', color: accent.success },
-                { key: 'sell', label: 'Sell', color: accent.danger },
+                { key: 'buy', label: 'Buy' },
+                { key: 'sell', label: 'Sell' },
               ]}
               value={side}
               onChange={(v) => setSide(v as StockOrderSide)}
@@ -223,7 +221,7 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
               </Text>
             )}
             {amountText.trim() !== '' && parseAmount(amountText) === null && (
-              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.danger }]}>Enter a complete amount, such as 1,000.50.</Text>
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.dangerText }]}>Enter a complete amount, such as 1,000.50.</Text>
             )}
             {type !== 'market' && (
               <Text style={[styles.estimate, { color: theme.textSecondary }]}>
@@ -231,18 +229,21 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
               </Text>
             )}
             {amount > 0 && !valid && (
-              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.danger }]}>
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.dangerText }]}>
                 Check the amount, available funds or units, and a valid trigger price. Buys require 2% commission.
               </Text>
             )}
           </ScrollView>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={`${type === 'market' ? 'Execute' : 'Place'} ${side === 'buy' ? 'Buy' : 'Sell'}`}
-            accessibilityState={{ disabled: !valid }}
+          {/* The ONE primary of the sheet (S3 A5): the global accent fill.
+              Buy/Sell and the order type above are neutral segments. */}
+          <Button
+            testID="stock-trade-execute"
+            label={`${type === 'market' ? 'Execute' : 'Place'} ${side === 'buy' ? 'Buy' : 'Sell'}`}
+            emphasis="primary"
+            size="lg"
+            fullWidth
             disabled={!valid}
-            activeOpacity={0.7}
             onPress={() => {
               if (!valid || !symbol) return;
               onSubmit({
@@ -253,25 +254,21 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
                 stopPrice: type === 'stop' ? stop : undefined,
               });
             }}
-            style={[styles.confirm, valid && getPlatformShadows(5, 0.3, 2, 8)]}
-          >
-            <LinearGradient
-              colors={valid ? [accent.purple, '#9333EA'] : [theme.surfaceElevated, theme.surfaceElevated]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.confirmFill}
-            >
-              <Text style={[styles.confirmText, { color: valid ? 'white' : theme.textMuted }]}>
-                {type === 'market' ? 'Execute' : 'Place'} {side === 'buy' ? 'Buy' : 'Sell'}
-              </Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          />
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
+/**
+ * Neutral segmented row (the `SegmentedControl` look: inset track, raised
+ * neutral active pill, white active label). No colour per option: Buy is not
+ * green and Sell is not red - the Execute label says which side is armed.
+ * Kept local rather than `SegmentedControl` because the sheet also renders
+ * outside a game provider (isolated tests), and that control reads the theme
+ * from the store.
+ */
 function SegRow({
   theme,
   options,
@@ -279,15 +276,14 @@ function SegRow({
   onChange,
 }: {
   theme: ReturnType<typeof getThemeColors>;
-  options: { key: string; label: string; color?: string }[];
+  options: { key: string; label: string }[];
   value: string;
   onChange: (v: string) => void;
 }) {
   return (
-    <View style={styles.segRow}>
+    <View style={[styles.segRow, { backgroundColor: theme.surfaceInset, borderColor: theme.border }]}>
       {options.map((o) => {
         const active = o.key === value;
-        const activeColor = o.color ?? accent.purple;
         return (
           <TouchableOpacity
             key={o.key}
@@ -295,14 +291,9 @@ function SegRow({
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.key)}
-            style={[
-              styles.seg,
-              active
-                ? { backgroundColor: `${activeColor}24`, borderColor: `${activeColor}59` }
-                : { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
+            style={[styles.seg, active && { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
           >
-            <Text style={[styles.segText, { color: active ? activeColor : theme.textSecondary }]}>{o.label}</Text>
+            <Text style={[styles.segText, { color: active ? theme.text : theme.textSecondary }]}>{o.label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -320,26 +311,16 @@ function Field({ theme, label, children }: { theme: ReturnType<typeof getThemeCo
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: responsiveSpacing.lg },
+  backdrop: { flex: 1, justifyContent: 'center', padding: responsiveSpacing.lg },
   backdropTouch: { ...StyleSheet.absoluteFillObject },
   sheet: { borderRadius: responsiveBorderRadius['2xl'], borderWidth: 1, padding: responsiveSpacing.lg, gap: responsiveSpacing.md, maxHeight: '90%' },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
   subtitle: { fontSize: responsiveFontSize.sm },
-  segRow: { flexDirection: 'row', gap: responsiveSpacing.xs },
-  seg: { minHeight: scale(44), justifyContent: 'center', flex: 1, paddingVertical: responsiveSpacing.sm, borderRadius: responsiveBorderRadius.lg, borderWidth: 1, alignItems: 'center' },
-  segText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  segRow: { flexDirection: 'row', gap: scale(2), padding: scale(2), borderRadius: responsiveBorderRadius.lg, borderWidth: 1 },
+  seg: { minHeight: scale(44), justifyContent: 'center', flex: 1, paddingVertical: responsiveSpacing.sm, borderRadius: responsiveBorderRadius.md, borderWidth: 1, borderColor: 'transparent', alignItems: 'center' },
+  segText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   fieldLabel: { fontSize: responsiveFontSize.sm, fontWeight: '600', marginBottom: responsiveSpacing.xs },
   fieldRow: { borderWidth: 1, borderRadius: responsiveBorderRadius.lg, paddingHorizontal: responsiveSpacing.md },
-  input: { fontSize: responsiveFontSize.lg, fontWeight: '700', paddingVertical: responsiveSpacing.md },
   estimate: { fontSize: responsiveFontSize.xs, fontStyle: 'italic' },
-  confirm: { borderRadius: responsiveBorderRadius.full },
-  confirmFill: {
-    borderRadius: responsiveBorderRadius.full,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: responsiveSpacing.md,
-  },
-  confirmText: { fontSize: responsiveFontSize.md, fontWeight: '700' },
 });

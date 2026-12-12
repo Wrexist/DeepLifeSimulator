@@ -98,6 +98,8 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import KeyValueRow from '@/components/ui/KeyValueRow';
 import EmptyState from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { useToast } from '@/contexts/ToastContext';
 import { Pet } from '@/contexts/game/types';
@@ -105,13 +107,15 @@ import { gameAlert } from '@/utils/gameAlert';
 
 const WEEKS_PER_YEAR = 52; // display constant only - mirrors lib/pets/lifecycle
 
-// Identity accent - the shared gold token. The twelve private GOLD_*/DANGER_*
-// constants this file used to carry were one colour at a dozen slightly
-// different opacities; `withAlpha` derives them from the one token instead.
-const GOLD = accent.gold;
-const GOLD_FILL = withAlpha(GOLD, 0.15);
-const GOLD_FILL_SOFT = withAlpha(GOLD, 0.12);
-const GOLD_RIM = withAlpha(GOLD, 0.3);
+// Identity (S3 §1.1, Stage 7): the oak hue from APP_IDENTITY lives ONLY in
+// the AppStage pool and the active segment icon. The app used to wear
+// `accent.gold` as a wash on every button, bubble, chip and the stage mat
+// (the olive cards the screenshot review rejected). Buttons are now the one
+// global accent's secondary skin; bubbles and chips are neutral. Gold stays
+// only on the bond stars, where it means a rating.
+const HUE = appStageHue('pet');
+const SECONDARY_FILL = accent.tint;
+const SECONDARY_RIM = accent.tintBorder;
 
 const clampPct = (n: number): number => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 0));
 
@@ -322,7 +326,7 @@ export default function PetApp({ onBack }: PetAppProps) {
     const sick = p.isSick && p.sickness ? findSickness(p.sickness) : null;
     return (
       <View style={styles.chipWrap}>
-        <Chip label={stage} tint={GOLD} />
+        <Chip label={stage} />
         {p.vaccinated ? (
           <Chip label="Vaccinated" tone="success" icon={<Shield size={scale(11)} color={accent.success} />} />
         ) : (
@@ -336,27 +340,24 @@ export default function PetApp({ onBack }: PetAppProps) {
     );
   };
 
-  // Recipe B hero - the ONE focal gold surface of the Pets tab: the STAGE.
+  // The Pets tab's stage (Stage 7 wave A): an AppStage whose pool is the oak
+  // hue, holding the pet and its two vital rings (drawn in code, as the Bank
+  // deck is) until wave B's plinth. Replaces the Recipe B gold card.
   const renderPetStage = (p: Pet) => {
     const breed = findBreed(p.type);
     const stage = lifeStage(p, breed);
     const health = p.health ?? 0;
     const happiness = p.happiness ?? 0;
     return (
-      <View
-        key={p.id}
-        style={[
-          getGlassCard(darkMode, 12),
-          styles.heroCard,
-          { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-        ]}
-      >
+      <View key={p.id}>
         {/* Six elements, not fifteen. The bond stars, the four status chips and
             the two mini-meters moved to the profile page, which already repeats
             every vital in full - they are what you read when you go looking,
             not what you decide the next tap on. */}
         <View style={styles.heroInner}>
-          <StageCore health={health} happiness={happiness} breedId={p.type} theme={theme} darkMode={darkMode} />
+          <AppStage testID="pet-stage" hue={HUE} accessibilityLabel={`${p.name} on the stage`}>
+            <StageCore health={health} happiness={happiness} breedId={p.type} theme={theme} darkMode={darkMode} />
+          </AppStage>
 
           <Text style={[styles.stageName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
           <Text style={[styles.stageSub, { color: theme.textSecondary }]}>
@@ -366,14 +367,14 @@ export default function PetApp({ onBack }: PetAppProps) {
           {renderCarePad(p)}
 
           <TouchableOpacity
-            style={[styles.profileBtn, { borderColor: GOLD_RIM }]}
+            style={[styles.profileBtn, { borderColor: SECONDARY_RIM }]}
             onPress={() => setDetailPetId(p.id)}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={`View ${p.name}'s full profile`}
           >
             <Text style={[styles.profileBtnText, { color: theme.text }]}>View full profile</Text>
-            <ChevronRight size={scale(16)} color={GOLD} />
+            <ChevronRight size={scale(16)} color={accent.brandText} />
           </TouchableOpacity>
         </View>
       </View>
@@ -383,7 +384,7 @@ export default function PetApp({ onBack }: PetAppProps) {
   // "No pets yet" - the shared empty-state primitive.
   const renderAdoptHero = () => (
     <EmptyState
-      icon={<PawPrint size={scale(26)} color={GOLD} />}
+      icon={<PawPrint size={scale(26)} color={theme.textSecondary} />}
       observation="You don't have a companion yet"
       nudge="Adopt one in the Shop - a healthy pet lifts your happiness and health every week."
       ctaLabel="Browse the shop"
@@ -409,7 +410,7 @@ export default function PetApp({ onBack }: PetAppProps) {
             {bonding.hasCriticalPet ? (
               <View style={[styles.warningBanner, { backgroundColor: withAlpha(accent.danger, 0.12), borderColor: withAlpha(accent.danger, 0.3) }]}>
                 <Skull size={scale(14)} color={accent.danger} />
-                <Text style={[styles.warningText, { color: accent.danger }]}>
+                <Text style={[styles.warningText, { color: accent.dangerText }]}>
                   {criticalPet ? `${criticalPet.name} is` : 'A pet is'} in critical condition - feed or visit the vet.
                 </Text>
               </View>
@@ -443,8 +444,8 @@ export default function PetApp({ onBack }: PetAppProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Adopt a pet"
               >
-                <View style={[getGlassIconContainer(darkMode, 56), styles.railAdopt]}>
-                  <PawPrint size={scale(22)} color={GOLD} />
+                <View style={getGlassIconContainer(darkMode, 56)}>
+                  <PawPrint size={scale(22)} color={theme.textSecondary} />
                 </View>
                 <Text style={[styles.railName, { color: theme.textSecondary }]} numberOfLines={1}>Adopt</Text>
               </TouchableOpacity>
@@ -466,7 +467,7 @@ export default function PetApp({ onBack }: PetAppProps) {
             ]}
           />
           <View style={styles.chipWrap}>
-            <Chip label={`${pets.length} companions`} tint={GOLD} icon={<PawPrint size={scale(11)} color={GOLD} />} />
+            <Chip label={`${pets.length} companions`} icon={<PawPrint size={scale(11)} color={theme.textSecondary} />} />
             <Chip label={sickPetCount ? `${sickPetCount} sick` : 'No sick pets'} tone={sickPetCount ? 'danger' : 'neutral'} icon={<Skull size={scale(11)} color={sickPetCount ? accent.danger : theme.textSecondary} />} />
             <Chip label={`${vaccinatedPetCount} vaccinated`} tone={vaccinatedPetCount ? 'success' : 'neutral'} icon={<Shield size={scale(11)} color={vaccinatedPetCount ? accent.success : theme.textSecondary} />} />
           </View>
@@ -481,7 +482,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                 key={p.id}
                 style={[getGlassCard(darkMode, 6), styles.memoryCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
               >
-                <View style={[getGlassIconContainer(darkMode, 40), styles.goldBubbleSoft]}>
+                <View style={getGlassIconContainer(darkMode, 40)}>
                   <CatalogArt family="pets" id={p.type} style={styles.memoryPortrait} />
                 </View>
                 <View style={styles.headerText}>
@@ -519,16 +520,12 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Identity hero */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
-        >
+        {/* Identity: the same stage as the Pets tab (Stage 7 wave A). */}
+        <View>
           <View style={styles.heroInner}>
-            <StageCore health={p.health ?? 0} happiness={p.happiness ?? 0} breedId={p.type} theme={theme} darkMode={darkMode} />
+            <AppStage testID="pet-stage" hue={HUE} accessibilityLabel={`${p.name} on the stage`}>
+              <StageCore health={p.health ?? 0} happiness={p.happiness ?? 0} breedId={p.type} theme={theme} darkMode={darkMode} />
+            </AppStage>
             <Text style={[styles.stageName, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
             <Text style={[styles.stageSub, { color: theme.textSecondary }]}>
               {breed?.name ?? 'Unknown'} · {stage} · {ageInYears(p)}y ({ageW}w)
@@ -546,8 +543,8 @@ export default function PetApp({ onBack }: PetAppProps) {
                 <Star
                   key={i}
                   size={scale(15)}
-                  color={i < bond ? GOLD : theme.textMuted}
-                  fill={i < bond ? GOLD : 'transparent'}
+                  color={i < bond ? accent.gold : theme.textMuted}
+                  fill={i < bond ? accent.gold : 'transparent'}
                 />
               ))}
               <Text style={[styles.bondLabelInline, { color: theme.textSecondary }]}>Bond</Text>
@@ -572,9 +569,9 @@ export default function PetApp({ onBack }: PetAppProps) {
         {/* Life stage */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Life stage" />
-          <StatBar label="Lifespan" value={lifeProgress} color={GOLD} theme={theme} />
+          <StatBar label="Lifespan" value={lifeProgress} color={accent.brand} theme={theme} />
           <View style={styles.chipWrap}>
-            <Chip label={stage} tint={GOLD} />
+            <Chip label={stage} />
             <Chip label={`${ageInYears(p)} / ${breed?.lifespan ?? '?'} yrs`} tone="info" />
             <Chip label={`${Math.round(lifeProgress)}% of life`} tone="success" />
             {past ? <Chip label="Living on borrowed time" tone="danger" icon={<Skull size={scale(11)} color={accent.danger} />} /> : null}
@@ -630,7 +627,7 @@ export default function PetApp({ onBack }: PetAppProps) {
           {ownedToys.length > 0 ? (
             <View style={styles.chipWrap}>
               {ownedToys.map((t) => (
-                <Chip key={t.id} label={`${t.name} +${t.fun}`} tint={GOLD} />
+                <Chip key={t.id} label={`${t.name} +${t.fun}`} />
               ))}
             </View>
           ) : (
@@ -654,14 +651,26 @@ export default function PetApp({ onBack }: PetAppProps) {
       style={styles.flex1}
       contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
     >
-      <TabHero
-        theme={theme}
-        darkMode={darkMode}
-        eyebrow="PET SHOP"
-        title={selectedPet ? `Shopping for ${selectedPet.name}` : 'Browse & adopt'}
-        sub={selectedPet ? 'Stock up on food and toys, or adopt a new friend.' : 'Adopt a companion to start caring for it.'}
-        Icon={ShoppingBag}
-      />
+      {/* The shop's stage (Stage 7 wave A): companions against the cap as
+          the one number, number-only; who you are shopping for is the muted
+          line. Replaces the Recipe B context card. */}
+      <View style={styles.heroInner}>
+        <AppStage
+          testID="pet-stage"
+          hue={HUE}
+          number={{
+            value: pets.length,
+            label: 'Pet shop · companions',
+            format: (n) => `${n} / ${MAX_PETS_OWNED}`,
+            testID: 'pet-stage-companions',
+          }}
+        />
+        <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
+          {selectedPet
+            ? `Shopping for ${selectedPet.name}. Stock up on food and toys, or adopt a new friend.`
+            : 'Adopt a companion to start caring for it.'}
+        </Text>
+      </View>
 
       <View style={styles.section}>
         <SectionTitle title="Feed your pets" />
@@ -674,7 +683,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                 style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
               >
                 <View style={styles.tileTop}>
-                  <View style={[getGlassIconContainer(darkMode, 44), styles.goldBubbleSoft]}>
+                  <View style={getGlassIconContainer(darkMode, 44)}>
                     <Text style={styles.shopEmoji}>{f.emoji}</Text>
                   </View>
                   <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(f.price)}</Text>
@@ -686,7 +695,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                 <Text style={[styles.cardMeta, { color: theme.textMuted }]}>In pantry: {owned}</Text>
                 <View style={styles.tileBtns}>
                   <TouchableOpacity
-                    style={[styles.tileBtn, styles.goldChip]}
+                    style={[styles.tileBtn, styles.secondaryBtn]}
                     onPress={() => handleBuyFood(f.id)}
                     accessibilityRole="button"
                     accessibilityLabel={`Buy ${f.name}`}
@@ -695,7 +704,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                   </TouchableOpacity>
                   {selectedPet && owned > 0 ? (
                     <TouchableOpacity
-                      style={[styles.tileBtn, styles.goldChip]}
+                      style={[styles.tileBtn, styles.secondaryBtn]}
                       onPress={() => handleFeed(selectedPet.id, f.id)}
                       accessibilityRole="button"
                       accessibilityLabel={`Feed ${f.name} to ${selectedPet.name}`}
@@ -723,7 +732,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                   style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
                 >
                   <View style={styles.tileTop}>
-                    <View style={[getGlassIconContainer(darkMode, 44), styles.goldBubbleSoft]}>
+                    <View style={getGlassIconContainer(darkMode, 44)}>
                       <Text style={styles.shopEmoji}>{toy.emoji}</Text>
                     </View>
                     <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(toy.price)}</Text>
@@ -733,7 +742,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                   <View style={styles.tileBtns}>
                     <TouchableOpacity
                       disabled={owned}
-                      style={[styles.tileBtn, owned ? { backgroundColor: theme.surfaceElevated } : styles.goldChip]}
+                      style={[styles.tileBtn, owned ? { backgroundColor: theme.surfaceElevated } : styles.secondaryBtn]}
                       onPress={() => handleBuyToy(selectedPet.id, toy.id)}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: owned }}
@@ -768,7 +777,7 @@ export default function PetApp({ onBack }: PetAppProps) {
               style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
             >
               <View style={styles.tileTop}>
-                <View style={[getGlassIconContainer(darkMode, 44), styles.goldBubbleSoft]}>
+                <View style={getGlassIconContainer(darkMode, 44)}>
                   <CatalogArt family="pets" id={b.id} style={styles.shopPortrait} />
                 </View>
                 <Text style={[styles.tilePrice, { color: theme.text }]}>{formatMoney(b.price)}</Text>
@@ -780,7 +789,7 @@ export default function PetApp({ onBack }: PetAppProps) {
               </Text>
               <View style={styles.tileBtns}>
                 <TouchableOpacity
-                  style={[styles.tileBtn, atPetCap ? { backgroundColor: theme.surfaceElevated } : styles.goldChip]}
+                  style={[styles.tileBtn, atPetCap ? { backgroundColor: theme.surfaceElevated } : styles.secondaryBtn]}
                   // At the cap the tap explains why instead of opening a name
                   // prompt `buyPet` would refuse.
                   onPress={() =>
@@ -791,7 +800,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                   accessibilityLabel={`Adopt ${b.name}`}
                   accessibilityHint={atPetCap ? `You can keep up to ${MAX_PETS_OWNED} pets at a time.` : undefined}
                 >
-                  <PawPrint size={scale(13)} color={atPetCap ? theme.textMuted : GOLD} />
+                  <PawPrint size={scale(13)} color={atPetCap ? theme.textMuted : accent.brandText} />
                   <Text style={[styles.chipText, { color: atPetCap ? theme.textMuted : theme.text }]}>Adopt</Text>
                 </TouchableOpacity>
               </View>
@@ -812,49 +821,46 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Clinic patient chart (distinct hero: Health ring + status chips) */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
-        >
+        {/* The clinic's stage (Stage 7 wave A): the patient's health as the
+            one number, number-only; the patient line and the status chips
+            sit under it. Replaces the Recipe B patient-chart card. */}
+        {p ? (
           <View style={styles.heroInner}>
-            {p ? (
-              <View style={styles.clinicRow}>
-                <VitalRing value={p.health ?? 0} color={HEALTH_C} Icon={HeartPulse} label="HEALTH" theme={theme} darkMode={darkMode} size={72} />
-                <View style={styles.clinicInfo}>
-                  <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>VET CLINIC</Text>
-                  <Text style={[styles.heroTitle, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
-                  <Text style={[styles.heroSub, { color: theme.textSecondary }]}>{breed?.name ?? 'Unknown'} · {stage}</Text>
-                  <View style={styles.chipWrap}>
-                    {p.vaccinated ? (
-                      <Chip label="Vaccinated" tone="success" icon={<Shield size={scale(11)} color={accent.success} />} />
-                    ) : (
-                      <Chip label="Unvaccinated" tone="warning" icon={<Shield size={scale(11)} color={accent.warning} />} />
-                    )}
-                    {p.isSick ? (
-                      <Chip label={sick ? `${sick.name} (${sick.severity})` : 'Sick'} tone="danger" icon={<Skull size={scale(11)} color={accent.danger} />} />
-                    ) : (
-                      <Chip label="No illness" tone="success" />
-                    )}
-                    <Chip label={`Visit ${fmtWeek(p.lastVetVisit)}`} tone="info" icon={<Stethoscope size={scale(11)} color={ENERGY_C} />} />
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <EmptyState
-                compact
-                icon={<Stethoscope size={scale(22)} color={GOLD} />}
-                observation="The clinic has no patient"
-                nudge="Adopt a companion first - vaccinations and treatment are what keep it alive."
-                ctaLabel="Browse the shop"
-                onCtaPress={() => goTab('shop')}
-              />
-            )}
+            <AppStage
+              testID="pet-stage"
+              hue={HUE}
+              number={{
+                value: Math.round(clampPct(p.health ?? 0)),
+                label: 'Vet clinic · patient health',
+                format: (n) => `${n}%`,
+                testID: 'pet-stage-health',
+              }}
+            />
+            <Text style={[styles.heroSub, { color: theme.textSecondary }]}>{p.name} · {breed?.name ?? 'Unknown'} · {stage}</Text>
+            <View style={styles.chipWrap}>
+              {p.vaccinated ? (
+                <Chip label="Vaccinated" tone="success" icon={<Shield size={scale(11)} color={accent.success} />} />
+              ) : (
+                <Chip label="Unvaccinated" tone="warning" icon={<Shield size={scale(11)} color={accent.warning} />} />
+              )}
+              {p.isSick ? (
+                <Chip label={sick ? `${sick.name} (${sick.severity})` : 'Sick'} tone="danger" icon={<Skull size={scale(11)} color={accent.danger} />} />
+              ) : (
+                <Chip label="No illness" tone="success" />
+              )}
+              <Chip label={`Visit ${fmtWeek(p.lastVetVisit)}`} icon={<Stethoscope size={scale(11)} color={theme.textSecondary} />} />
+            </View>
           </View>
-        </View>
+        ) : (
+          <EmptyState
+            compact
+            icon={<Stethoscope size={scale(22)} color={theme.textSecondary} />}
+            observation="The clinic has no patient"
+            nudge="Adopt a companion first - vaccinations and treatment are what keep it alive."
+            ctaLabel="Browse the shop"
+            onCtaPress={() => goTab('shop')}
+          />
+        )}
 
         {p ? (
           <View style={styles.section}>
@@ -871,7 +877,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                 style={[getGlassCard(darkMode, 6), styles.svcCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
               >
                 <View style={styles.svcHead}>
-                  <View style={[getGlassIconContainer(darkMode, 44), styles.goldBubbleSoft]}>
+                  <View style={getGlassIconContainer(darkMode, 44)}>
                     <Text style={styles.shopEmoji}>{s.emoji}</Text>
                   </View>
                   <View style={styles.headerText}>
@@ -879,7 +885,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                     <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{s.description}</Text>
                   </View>
                   <TouchableOpacity
-                    style={[styles.tileBtn, styles.svcBtn, styles.goldChip]}
+                    style={[styles.tileBtn, styles.svcBtn, styles.secondaryBtn]}
                     onPress={() => handleVet(p.id, s.id)}
                     accessibilityRole="button"
                     accessibilityLabel={`Book ${s.name} for ${formatMoney(price)}`}
@@ -910,55 +916,48 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Arena hero (distinct: wins medallion + gating-stat chips) */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
-        >
+        {/* The arena's stage (Stage 7 wave A): show wins as the one number,
+            number-only; the gating stats sit under it. Replaces the Recipe B
+            medallion card. */}
+        {p ? (
           <View style={styles.heroInner}>
-            {p ? (
-              <>
-                <View style={styles.heroContent}>
-                  <View style={[getGlassIconContainer(darkMode, 56), styles.goldBubble]}>
-                    <Medal size={scale(26)} color={GOLD} />
-                  </View>
-                  <View style={styles.headerText}>
-                    <Text style={[styles.heroTitle, { color: theme.text }]} numberOfLines={1}>{p.name}</Text>
-                    <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
-                      Your pets get one show entry a week between them.
-                    </Text>
-                  </View>
-                </View>
-                <StatStrip
-                  items={[
-                    { label: 'Wins', value: p.competitionWins ?? 0, tint: GOLD },
-                    { label: 'Happiness', value: p.happiness ?? 0, tint: HAPPY_C },
-                    { label: 'Health', value: p.health ?? 0, tint: HEALTH_C },
-                    { label: 'Energy', value: p.energy ?? 0, tint: ENERGY_C },
-                  ]}
-                />
-                {enteredThisWeek ? (
-                  <View style={styles.chipWrap}>
-                    <Chip label={`${enteredThisWeek.name} competed this week`} tone="warning" />
-                    <Chip label="Next entry next week" tone="info" />
-                  </View>
-                ) : null}
-              </>
-            ) : (
-              <EmptyState
-                compact
-                icon={<Medal size={scale(22)} color={GOLD} />}
-                observation="You have no competitor"
-                nudge="Adopt a companion first - shows pay prize money on top of the bond bonus."
-                ctaLabel="Browse the shop"
-                onCtaPress={() => goTab('shop')}
-              />
-            )}
+            <AppStage
+              testID="pet-stage"
+              hue={HUE}
+              number={{
+                value: p.competitionWins ?? 0,
+                label: `${p.name} · show wins`,
+                format: (n) => `${n}`,
+                testID: 'pet-stage-wins',
+              }}
+            />
+            <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
+              Your pets get one show entry a week between them.
+            </Text>
+            <StatStrip
+              items={[
+                { label: 'Happiness', value: p.happiness ?? 0, tint: HAPPY_C },
+                { label: 'Health', value: p.health ?? 0, tint: HEALTH_C },
+                { label: 'Energy', value: p.energy ?? 0, tint: ENERGY_C },
+              ]}
+            />
+            {enteredThisWeek ? (
+              <View style={styles.chipWrap}>
+                <Chip label={`${enteredThisWeek.name} competed this week`} tone="warning" />
+                <Chip label="Next entry next week" />
+              </View>
+            ) : null}
           </View>
-        </View>
+        ) : (
+          <EmptyState
+            compact
+            icon={<Medal size={scale(22)} color={theme.textSecondary} />}
+            observation="You have no competitor"
+            nudge="Adopt a companion first - shows pay prize money on top of the bond bonus."
+            ctaLabel="Browse the shop"
+            onCtaPress={() => goTab('shop')}
+          />
+        )}
 
         {p ? (
           <View style={styles.section}>
@@ -983,7 +982,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                     value={winPct}
                     size={56}
                     strokeWidth={6}
-                    accentColor={eligible ? GOLD : accent.warning}
+                    accentColor={eligible ? accent.brand : accent.warning}
                     trackColor={darkMode ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.20)'}
                     surfaceColor={theme.surface}
                     borderColor={theme.border}
@@ -1011,7 +1010,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                     </Text>
                   </View>
                   <TouchableOpacity
-                    style={[styles.tileBtn, styles.svcBtn, eligible ? styles.goldChip : { backgroundColor: theme.surfaceElevated }]}
+                    style={[styles.tileBtn, styles.svcBtn, eligible ? styles.secondaryBtn : { backgroundColor: theme.surfaceElevated }]}
                     onPress={() => handleCompete(p.id, c.id)}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !eligible }}
@@ -1046,7 +1045,7 @@ export default function PetApp({ onBack }: PetAppProps) {
         segments={TABS}
         value={activeTab}
         onChange={goTab}
-        activeColor={GOLD}
+        activeColor={HUE}
         style={styles.tabBar}
       />
 
@@ -1115,7 +1114,7 @@ function StageCore({
   return (
     <View style={styles.stageRow}>
       <VitalRing value={health} color={HEALTH_C} Icon={HeartPulse} label="HEALTH" theme={theme} darkMode={darkMode} />
-      <View style={styles.stageMat}>
+      <View style={[styles.stageMat, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
         <CatalogArt family="pets" id={breedId} style={styles.stagePortrait} />
       </View>
       <VitalRing value={happiness} color={HAPPY_C} Icon={Smile} label="HAPPY" theme={theme} darkMode={darkMode} />
@@ -1247,7 +1246,7 @@ function RailAvatar({
       accessibilityLabel={`Select ${pet.name}`}
       accessibilityState={{ selected: active }}
     >
-      <View style={[getGlassIconContainer(darkMode, 56), styles.goldBubbleSoft, active && styles.railActive]}>
+      <View style={[getGlassIconContainer(darkMode, 56), active && styles.railActive]}>
         <CatalogArt family="pets" id={pet.type} style={styles.railPortrait} />
         <View style={[styles.railDot, { backgroundColor: dot, borderColor: theme.surface }]} />
         {pet.isSick ? <View style={[styles.railSick, { borderColor: theme.surface }]} /> : null}
@@ -1259,48 +1258,6 @@ function RailAvatar({
   );
 }
 
-// Recipe B context hero for the Shop tab - one gold focal surface carrying the
-// active-pet context.
-function TabHero({
-  theme,
-  darkMode,
-  eyebrow,
-  title,
-  sub,
-  Icon,
-}: {
-  theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-  eyebrow: string;
-  title: string;
-  sub: string;
-  Icon: React.ComponentType<{ size: number; color: string }>;
-}) {
-  return (
-    <View
-      style={[
-        getGlassCard(darkMode, 12),
-        styles.heroCard,
-        { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-      ]}
-    >
-      <View style={styles.heroInner}>
-        <View style={styles.heroContent}>
-          <View style={[getGlassIconContainer(darkMode, 48), styles.goldBubble]}>
-            <Icon size={scale(22)} color={GOLD} />
-          </View>
-          <View style={styles.headerText}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>{eyebrow}</Text>
-            <Text style={[styles.heroTitle, { color: theme.text }]} numberOfLines={1}>
-              {title}
-            </Text>
-            {sub ? <Text style={[styles.heroSub, { color: theme.textSecondary }]}>{sub}</Text> : null}
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
 
 function StatBar({
   label,
@@ -1338,18 +1295,9 @@ const styles = StyleSheet.create({
     marginBottom: sp.sm,
   },
 
-  // Hero (Recipe B) anatomy: outer carries shadow+radius+border+fill (no clip);
-  // heroInner clips the gold wash / glow / hairline to the radius.
-  heroCard: { borderWidth: 1, borderRadius: br['2xl'] },
-  heroInner: {
-    borderRadius: br['2xl'],
-    overflow: 'hidden',
-    padding: sp.md,
-    gap: sp.xs,
-  },
-  heroContent: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
-  heroEyebrow: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.8, marginBottom: 2 },
-  heroTitle: { fontSize: fs['2xl'], fontWeight: '600' },
+  // The stage block: an AppStage, then its muted line and controls. No card
+  // (the Recipe B shell is retired, Stage 7 wave A).
+  heroInner: { gap: sp.xs },
   heroSub: { fontSize: fs.sm, marginTop: 2 },
 
   // Stage - dual rings flanking the portrait.
@@ -1360,9 +1308,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(48),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: GOLD_FILL_SOFT,
     borderWidth: 1,
-    borderColor: GOLD_RIM,
   },
   stagePortrait: { width: '100%', height: '100%', borderRadius: scale(48) },
   shopPortrait: { width: scale(44), height: scale(44), borderRadius: br.md },
@@ -1393,9 +1339,9 @@ const styles = StyleSheet.create({
     paddingVertical: sp.sm,
     minHeight: scale(58),
     borderRadius: br.md,
-    backgroundColor: GOLD_FILL_SOFT,
+    backgroundColor: SECONDARY_FILL,
     borderWidth: 1,
-    borderColor: GOLD_RIM,
+    borderColor: SECONDARY_RIM,
   },
   careBtnText: { fontSize: fs.xs, fontWeight: '600' },
 
@@ -1409,20 +1355,16 @@ const styles = StyleSheet.create({
     minHeight: scale(40),
     borderRadius: br.md,
     borderWidth: 1,
-    backgroundColor: GOLD_FILL_SOFT,
+    backgroundColor: SECONDARY_FILL,
   },
   profileBtnText: { fontSize: fs.sm, fontWeight: '600' },
 
-  // Tinted icon bubbles (Recipe C).
-  goldBubble: { backgroundColor: GOLD_FILL, borderWidth: 1, borderColor: GOLD_RIM },
-  goldBubbleSoft: { backgroundColor: GOLD_FILL_SOFT, borderWidth: 1, borderColor: GOLD_RIM },
 
   // Roster rail.
   railScroll: { gap: sp.md, paddingVertical: sp.xs, paddingRight: sp.sm },
   railItem: { alignItems: 'center', width: scale(64), gap: 4 },
   railEmoji: { fontSize: scale(26) },
-  railActive: { borderWidth: 2, borderColor: GOLD },
-  railAdopt: { backgroundColor: GOLD_FILL, borderWidth: 1, borderColor: GOLD_RIM },
+  railActive: { borderWidth: 2, borderColor: accent.brand },
   railDot: { position: 'absolute', bottom: 0, right: scale(2), width: scale(12), height: scale(12), borderRadius: scale(6), borderWidth: 2 },
   railSick: { position: 'absolute', top: 0, right: scale(2), width: scale(10), height: scale(10), borderRadius: scale(5), borderWidth: 2, backgroundColor: '#EF4444' },
   railName: { fontSize: fs.xs, textAlign: 'center', fontWeight: '600' },
@@ -1470,8 +1412,6 @@ const styles = StyleSheet.create({
   shopEmoji: { fontSize: scale(22) },
 
   // Vet clinic.
-  clinicRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
-  clinicInfo: { flex: 1 },
   svcCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
   svcHead: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   svcBtn: { paddingHorizontal: sp.md, alignSelf: 'center' },
@@ -1493,7 +1433,7 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.minimum,
     justifyContent: 'center',
   },
-  goldChip: { backgroundColor: GOLD_FILL_SOFT, borderWidth: 1, borderColor: GOLD_RIM },
+  secondaryBtn: { backgroundColor: SECONDARY_FILL, borderWidth: 1, borderColor: SECONDARY_RIM },
   chipText: { fontSize: fs.sm, fontWeight: '600' },
   // One accent: the confirm CTA is the shared flat primary (VIS2-7); gold
   // stays on the app's icons and chips.

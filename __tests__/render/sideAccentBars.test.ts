@@ -89,12 +89,13 @@ describe('the swept card surfaces have no side accent bar', () => {
     expect(code(read('components/crypto/OrderRow.tsx'))).toMatch(/borderColor: sideColor/);
     // Travel's 17 per-destination hues collapsed to the one identity tint - a
     // categorical palette where nothing about Paris is rose was decoration, not
-    // meaning - but the colour still lives on the full border, never a stripe.
-    expect(code(read('components/computer/TravelApp.tsx'))).toMatch(/borderColor: IDENTITY/);
-    // Crypto's private seven-value `amber` object collapsed to the one shared
-    // identity tint (`AMBER = accent.amber`); the tainted-BTC notice still
-    // carries it on all four sides.
-    expect(code(read('components/computer/BitcoinMiningApp.tsx'))).toMatch(/borderColor: AMBER/);
+    // meaning. Stage 7 wave A took the identity off the tile too (it made all
+    // 17 look selected, S3 B7): the tile keeps a full four-sided NEUTRAL
+    // border, never a stripe (the StockRow precedent below).
+    expect(code(read('components/computer/TravelApp.tsx'))).toMatch(/styles\.tile, \{ backgroundColor: theme\.surface, borderColor: theme\.border \}/);
+    // Crypto's amber identity is gone (Stage 7 wave A, S3 B2); the tainted-BTC
+    // notice is a real warning and carries `WARNING` on all four sides.
+    expect(code(read('components/computer/BitcoinMiningApp.tsx'))).toMatch(/borderColor: WARNING/);
     // StockRow's sector moved off the border entirely (S3 A5, neutral rows);
     // the card keeps its full four-sided neutral border.
     expect(code(read('components/stocks/StockRow.tsx'))).toMatch(/borderColor: theme\.border \}\]\}/);

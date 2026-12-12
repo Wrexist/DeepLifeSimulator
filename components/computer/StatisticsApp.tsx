@@ -95,6 +95,8 @@ import {
 } from '@/utils/scaling';
 import AppHeader, { HeaderChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 import StatStrip, { StatTile } from '@/components/ui/StatStrip';
 import { formatMoney } from '@/utils/moneyFormatting';
 import SectionTitle from '@/components/ui/SectionTitle';
@@ -121,6 +123,12 @@ type DetailView =
   | { kind: 'life'; index: number };
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
+
+/**
+ * Statistics has no hue of its own (APP_IDENTITY: per category instead), so
+ * the stage pool and the active segment take the global-accent fallback.
+ */
+const STATS_HUE = appStageHue('statistics');
 type Theme = ReturnType<typeof getThemeColors>;
 
 interface Props {
@@ -231,17 +239,17 @@ export default function StatisticsApp({ onBack }: Props) {
       });
     }
     if (s.highestSalary > 0) {
-      list.push({ id: 'salary', Icon: Briefcase, color: accent.info, label: 'Top salary', value: formatMoney(s.highestSalary), sub: 'per week' });
+      list.push({ id: 'salary', Icon: Briefcase, color: STAT_IDENTITY.money.color, label: 'Top salary', value: formatMoney(s.highestSalary), sub: 'per week' });
     }
     const bestWeek = s.weeklyEarningsHistory.reduce<{ week: number; value: number } | null>(
       (m, x) => (m === null || x.value > m.value ? x : m),
       null
     );
     if (bestWeek && bestWeek.value > 0) {
-      list.push({ id: 'bestweek', Icon: Flame, color: accent.success, label: 'Best week', value: formatMoney(bestWeek.value), sub: formatLifeWeek(bestWeek.week, gameState.lifeStartWeek) });
+      list.push({ id: 'bestweek', Icon: Flame, color: STAT_IDENTITY.money.color, label: 'Best week', value: formatMoney(bestWeek.value), sub: formatLifeWeek(bestWeek.week, gameState.lifeStartWeek) });
     }
     if (s.totalMoneyEarned > 0) {
-      list.push({ id: 'earned', Icon: TrendingUp, color: accent.success, label: 'Lifetime earned', value: formatMoney(s.totalMoneyEarned) });
+      list.push({ id: 'earned', Icon: TrendingUp, color: STAT_IDENTITY.money.color, label: 'Lifetime earned', value: formatMoney(s.totalMoneyEarned) });
     }
     if (careerSummary.longestJob) {
       list.push({ id: 'longest', Icon: Clock, color: accent.purple, label: 'Longest role', value: `${careerSummary.longestJob.weeks}w`, sub: prettyJob(careerSummary.longestJob.job) });
@@ -289,27 +297,32 @@ export default function StatisticsApp({ onBack }: Props) {
         onPress={() => setDetail({ kind: 'metric', id: 'networth' })}
         accessibilityRole="button"
         accessibilityLabel="Net worth detail"
-        style={[getGlassCard(darkMode, 12), { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] }]}
+        style={styles.stage}
       >
-        <View style={styles.heroInner}>
-          <Text style={[styles.heroLabel, { color: theme.textMuted }]}>NET WORTH</Text>
-          <Text style={[styles.heroValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            ${Math.round(netWorth).toLocaleString('en-US')}
-          </Text>
-          <View style={styles.trendRow}>
-            <TrendChip trend={netWorthTrend} label="vs prior weeks" />
-          </View>
-          {netWorthSeries.length >= 2 ? (
-            <View style={styles.heroSpark} pointerEvents="none">
-              <Sparkline data={netWorthSeries} color={accent.info} width={scale(300)} height={scale(38)} />
+        {/* The app stage (S3 §1.2 / B9): net worth as the one number on a
+            quiet pool, the trend, the line and the peak under it. White
+            numbers; the chart is the one accent line. */}
+        <AppStage
+          testID="statistics-stage"
+          hue={STATS_HUE}
+          number={{ value: Math.round(netWorth), label: 'NET WORTH' }}
+        >
+          <View style={styles.stageBody}>
+            <View style={styles.trendRow}>
+              <TrendChip trend={netWorthTrend} label="vs prior weeks" />
             </View>
-          ) : null}
-          <View style={styles.peakRow}>
-            <Text style={[styles.peakLabel, { color: theme.textMuted }]}>Peak</Text>
-            <Text style={[styles.peakValue, { color: theme.text }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
-            {peakWeekLabel ? <Text style={[styles.peakLabel, { color: theme.textMuted }]}>{peakWeekLabel}</Text> : null}
+            {netWorthSeries.length >= 2 ? (
+              <View style={styles.heroSpark} pointerEvents="none">
+                <Sparkline data={netWorthSeries} color={accent.brand} width={scale(300)} height={scale(38)} />
+              </View>
+            ) : null}
+            <View style={styles.peakRow}>
+              <Text style={[styles.peakLabel, { color: theme.textMuted }]}>Peak</Text>
+              <Text style={[styles.peakValue, { color: theme.text }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
+              {peakWeekLabel ? <Text style={[styles.peakLabel, { color: theme.textMuted }]}>{peakWeekLabel}</Text> : null}
+            </View>
           </View>
-        </View>
+        </AppStage>
       </TouchableOpacity>
 
       {/* Vitals ring cluster - the signature silhouette, second to the number. */}
@@ -451,15 +464,15 @@ export default function StatisticsApp({ onBack }: Props) {
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       {summary.cards.length === 0 ? (
         <EmptyState
-          icon={<Layers size={scale(26)} color={accent.info} />}
+          icon={<Layers size={scale(26)} color={theme.textMuted} />}
           observation="No system data yet."
           nudge="Play through the other apps and their metrics land here."
         />
       ) : (
         <>
           <View style={[getGlassCard(darkMode, 6), styles.summaryStrip, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <View style={[getGlassIconContainer(darkMode, 36), styles.tintBubble, { backgroundColor: withAlpha(accent.info, 0.15), borderColor: withAlpha(accent.info, 0.3) }]}>
-              <Layers size={scale(18)} color={accent.info} />
+            <View style={[getGlassIconContainer(darkMode, 36), styles.tintBubble, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+              <Layers size={scale(18)} color={theme.textSecondary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.summaryStripValue, { color: theme.text }]}>{summary.cards.length} systems tracked</Text>
@@ -486,7 +499,7 @@ export default function StatisticsApp({ onBack }: Props) {
       <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
         {milestones.length === 0 ? (
           <EmptyState
-            icon={<Trophy size={scale(26)} color={accent.info} />}
+            icon={<Trophy size={scale(26)} color={theme.textMuted} />}
             observation="No milestones yet."
             nudge="Cross a wealth, career or family threshold and it is recorded here."
           />
@@ -495,7 +508,7 @@ export default function StatisticsApp({ onBack }: Props) {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
               <Chip
                 label={`All ${milestones.length}`}
-                tint={accent.info}
+                tint={accent.brand}
                 size="md"
                 selected={milestoneCat === 'all'}
                 onPress={() => setMilestoneCat('all')}
@@ -566,7 +579,7 @@ export default function StatisticsApp({ onBack }: Props) {
               <Text key={i} style={[styles.recItem, { color: theme.textSecondary }]}>• {r}</Text>
             ))}
             <View style={styles.chipRow}>
-              <Chip label="Vitals" tint={accent.info} size="md" onPress={() => setDetail({ kind: 'vitals' })} />
+              <Chip label="Vitals" tint={accent.brand} size="md" onPress={() => setDetail({ kind: 'vitals' })} />
             </View>
           </View>
         </CollapsibleSection>
@@ -757,7 +770,7 @@ export default function StatisticsApp({ onBack }: Props) {
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       {records.length === 0 ? (
         <EmptyState
-          icon={<Medal size={scale(26)} color={accent.info} />}
+          icon={<Medal size={scale(26)} color={theme.textMuted} />}
           observation="No records yet."
           nudge="Every personal best you set is kept here."
         />
@@ -796,7 +809,7 @@ export default function StatisticsApp({ onBack }: Props) {
         </View>
         {history.length === 0 ? (
           <EmptyState
-            icon={<Briefcase size={scale(26)} color={accent.info} />}
+            icon={<Briefcase size={scale(26)} color={theme.textMuted} />}
             observation="No roles tracked."
             nudge="Take a job and your career history builds here."
           />
@@ -833,19 +846,25 @@ export default function StatisticsApp({ onBack }: Props) {
     const snaps = isNW ? s.netWorthHistory : s.weeklyEarningsHistory;
     const series = isNW ? netWorthSeries : earningsSeries;
     const trend = isNW ? netWorthTrend : earningsTrend;
-    const color = isNW ? accent.info : accent.success;
+    // One accent line for both charts; amounts stay white (S3 §1.5).
+    const color = accent.brand;
     const rows = snaps
       .map((snap, i) => ({ ...snap, delta: i > 0 ? snap.value - snaps[i - 1].value : 0, isFirst: i === 0 }))
       .reverse();
     return (
       <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {/* Big chart hero (Recipe B) */}
-        <View style={[getGlassCard(darkMode, 12), { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border, borderWidth: 1, borderRadius: br['2xl'] }]}>
-          <View style={styles.heroInner}>
-            <Text style={[styles.heroLabel, { color: theme.textMuted }]}>{isNW ? 'NET WORTH' : 'WEEKLY EARNINGS'}</Text>
-            <Text style={[styles.heroValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {isNW ? formatMoney(Math.round(netWorth)) : `${formatMoney(earningsTrend.recentAverage)}/wk`}
-            </Text>
+        {/* The metric stage: the number on the quiet pool, the chart under it. */}
+        <AppStage
+          testID="statistics-stage"
+          hue={STATS_HUE}
+          number={{
+            value: isNW ? Math.round(netWorth) : earningsTrend.recentAverage,
+            label: isNW ? 'NET WORTH' : 'WEEKLY EARNINGS',
+            format: isNW ? undefined : (n) => `${formatMoney(n)}/wk`,
+          }}
+          style={styles.stage}
+        >
+          <View style={styles.stageBody}>
             <View style={styles.trendRow}>
               <TrendChip trend={trend} label={isNW ? 'vs prior weeks' : 'weekly earnings'} />
             </View>
@@ -857,13 +876,13 @@ export default function StatisticsApp({ onBack }: Props) {
               <Text style={[styles.cardSub, { color: theme.textSecondary, marginTop: sp.sm }]}>Not enough history sampled yet.</Text>
             )}
           </View>
-        </View>
+        </AppStage>
 
         {/* Stats strip */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <StatStrip
             items={[
-              ...metricRange(series, !isNW).map((f) => ({ label: f.label, value: f.value, tint: color })),
+              ...metricRange(series, !isNW).map((f) => ({ label: f.label, value: f.value })),
               { label: 'Samples', value: series.length },
             ]}
           />
@@ -971,7 +990,7 @@ export default function StatisticsApp({ onBack }: Props) {
         title={headerTitle}
         onBack={handleBack}
         backLabel={detail ? 'Back to statistics' : 'Back'}
-        right={<HeaderChip label="Week" value={formatLifeWeek(week, gameState.lifeStartWeek)} tint={accent.info} />}
+        right={<HeaderChip label="Week" value={formatLifeWeek(week, gameState.lifeStartWeek)} />}
       />
 
       {detail ? (
@@ -982,7 +1001,7 @@ export default function StatisticsApp({ onBack }: Props) {
             segments={TABS}
             value={activeTab}
             onChange={setActiveTab}
-            activeColor={accent.info}
+            activeColor={STATS_HUE}
             style={styles.tabs}
           />
 
@@ -1301,8 +1320,9 @@ const styles = StyleSheet.create({
   tintBubble: { borderWidth: 1 },
 
   // Hero
-  heroInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.xs },
-  heroLabel: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.8 },
+  // The app stage: full-bleed (undoes scrollPad's inset), its body under the number.
+  stage: { marginHorizontal: -sp.md },
+  stageBody: { paddingHorizontal: sp.md, paddingBottom: sp.sm, gap: sp.xs },
   heroValue: { fontSize: fs['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
   heroSpark: { marginTop: sp.sm, marginHorizontal: -scale(4) },
   detailSpark: { marginTop: sp.md, alignItems: 'center' },

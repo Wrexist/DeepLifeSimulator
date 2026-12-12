@@ -15,7 +15,7 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
  * for the upgrade economy - Hustle layers premium systems on top.
  */
 import React, { useCallback, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   AlertTriangle, Award, Building2, ChevronRight, Crown,
   FileText, FlaskConical, Gem, History, Megaphone, Package, Rocket, Star,
@@ -28,13 +28,13 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import KeyValueRow from '@/components/ui/KeyValueRow';
 import ProgressBar from '@/components/ui/ProgressBar';
 import ProgressRing from '@/components/ui/ProgressRing';
-import StatStrip, { StatTile } from '@/components/ui/StatStrip';
+import StatStrip from '@/components/ui/StatStrip';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
 import { getGlassCard, getGlassButton, getPlatformShadows } from '@/utils/glassmorphismStyles';
-import { HUSTLE_COLORS, industryColor } from '../styles/hustleTheme';
+import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { addWorker, removeWorker, quoteCompanySaleValue, sellCompany } from '@/contexts/game/company';
 import { useCompanyActions } from '@/contexts/game/CompanyActionsContext';
@@ -55,6 +55,11 @@ import { companyWeeklyIncomeFor } from '@/lib/economy/passiveIncome';
 import { companyStaffWage, companyWeeklyPayroll, STAFF_WAGE_MIN_SHARE_OF_BASE } from '@/lib/business/hustleTick';
 import type { HustleCompanyOverlay, HustleIndustry } from '@/contexts/game/types';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import AppScaffold from '@/components/stage/AppScaffold';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { workStageParts } from '@/components/work/WorkStage';
+import type { WorkArtKey } from '@/lib/config/workArtwork';
+import { appStageHue } from '@/lib/config/appIdentity';
 import { gameAlert } from '@/utils/gameAlert';
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -63,6 +68,16 @@ const CAMPAIGN_LABEL: Record<string, string> = {
 };
 const BOARD_ROLE: Record<string, string> = {
   chair: 'Chair', cfo: 'CFO', cto: 'CTO', cmo: 'CMO', lead_investor: 'Lead investor', independent: 'Independent',
+};
+/**
+ * The baked business interior per industry (`business(type)` in the bake).
+ * The factory has none yet: it gets a number-only stage, never a borrowed one.
+ */
+const HQ_ART: Partial<Record<HustleIndustry, WorkArtKey>> = {
+  ai: 'businessAi',
+  bank: 'businessBank',
+  realestate: 'businessRealestate',
+  restaurant: 'businessRestaurant',
 };
 const scandalKindLabel = (k: string) => k.split('_').map(cap).join(' ');
 const meterColor = (v: number) => (v >= 70 ? HUSTLE_COLORS.success : v >= 45 ? HUSTLE_COLORS.warning : HUSTLE_COLORS.danger);
@@ -246,7 +261,6 @@ export default function CompanyDetailScreen({
     );
   }
 
-  const accent = industryColor(company.type);
   const brand = overlay?.brand?.score ?? 50;
   const share = overlay?.marketSharePercent ?? 5;
   const scandal = overlay?.activeScandal;
@@ -294,8 +308,6 @@ export default function CompanyDetailScreen({
   const payroll = companyWeeklyPayroll(company, namedHires).total;
   const base = company.baseWeeklyIncome ?? 0;
   const lift = Math.max(0, weekly - base);
-  const revTotal = Math.max(weekly, base, 1);
-  const basePct = Math.max(0, Math.min(100, (Math.min(base, weekly) / revTotal) * 100));
 
   // Staff + upgrade derived state
   const money = gameState.stats?.money ?? 0;
@@ -342,71 +354,69 @@ export default function CompanyDetailScreen({
       )
     : [];
 
+  // The HQ (S3 A8): the business interior for the company's industry, its
+  // working lights on while the company out-earns its payroll. The factory
+  // has no baked interior yet, so it is a number-only stage.
+  const hqArt = HQ_ART[company.type as HustleIndustry];
+  const hqLit = weekly > payroll;
+
   return (
-    <View style={[styles.root, { backgroundColor: theme.background }]}>
-      <AppHeader
-        title={company.name}
-        onBack={onBack}
-        backLabel="Back to portfolio"
+    <AppScaffold
+      testID="company-detail"
+      style={{ backgroundColor: theme.background }}
+      title={company.name}
+      kicker={`${cap(company.type)}${isPublic ? ' · public' : ''}`}
+      contentContainerStyle={{ paddingBottom: getAppScreenBottomPadding(insets.bottom) }}
+      topBar={
+        <>
+          <AppHeader
+            title="Company"
+            onBack={onBack}
+            backLabel="Back to portfolio"
+            right={<CashChip value={formatMoney(money)} />}
+          />
 
-        right={<CashChip value={formatMoney(money)} />}
-      />
-
-      {/* Sticky scandal banner */}
-      {scandal ? (
-        <Pressable
-          onPress={() => {
-            hustleHaptics.tap();
-            onOpenScandal();
-          }}
-          accessibilityRole="alert"
-          accessibilityLabel={`Active scandal: ${scandal.headline}, severity ${scandal.severity}, tap to respond`}
-          style={[styles.scandalBanner, { backgroundColor: withAlpha(HUSTLE_COLORS.danger, 0.15), borderColor: HUSTLE_COLORS.danger }]}
-        >
-          <AlertTriangle size={fontScale(16)} color={HUSTLE_COLORS.danger} />
-          <View style={styles.scandalText}>
-            <Text style={[styles.scandalTitle, { color: HUSTLE_COLORS.danger }]}>Active scandal · severity {scandal.severity}</Text>
-            <Text style={[styles.scandalHead, { color: theme.text }]}>{scandal.headline}</Text>
-          </View>
-          <ChevronRight size={fontScale(16)} color={theme.textMuted} />
-        </Pressable>
-      ) : null}
-
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]} showsVerticalScrollIndicator={false}>
-        {/* Hero - Recipe B (industry-tinted, translucent) */}
-        <View
-          style={[
-            getGlassCard(isDark, 12),
-            styles.hero,
-            {
-              backgroundColor: theme.surface,
-              borderColor: isDark ? theme.glassBorder : theme.border,
-              borderWidth: 1,
-            },
-          ]}
-        >
-          <View style={styles.heroInner}>
-            <StatTile
-              hero
-              align="left"
-              label={`${cap(company.type)}${isPublic ? ' · public' : ''} · per week`}
-              value={`$${weekly.toLocaleString('en-US')}`}
-              /* employees already INCLUDES named hires - do not sum them */
-              sub={`${company.employees} employees${namedHires.length > 0 ? ` (incl. ${namedHires.length} key ${namedHires.length === 1 ? 'hire' : 'hires'})` : ''} · ×${factors.multiplier.toFixed(2)}`}
-            />
-
-            {/* Revenue composition - base vs lift from staff/upgrades */}
-            <View style={styles.compBar} pointerEvents="none">
-              <View style={[styles.compTrack, { backgroundColor: withAlpha(theme.textMuted, 0.2) }]}>
-                <View style={[styles.compBase, { width: `${basePct}%`, backgroundColor: theme.textMuted }]} />
-                <View style={[styles.compLift, { flex: 1, backgroundColor: accent }]} />
+          {/* Sticky scandal banner */}
+          {scandal ? (
+            <Pressable
+              onPress={() => {
+                hustleHaptics.tap();
+                onOpenScandal();
+              }}
+              accessibilityRole="alert"
+              accessibilityLabel={`Active scandal: ${scandal.headline}, severity ${scandal.severity}, tap to respond`}
+              style={[styles.scandalBanner, { backgroundColor: withAlpha(HUSTLE_COLORS.danger, 0.15), borderColor: HUSTLE_COLORS.danger }]}
+            >
+              <AlertTriangle size={fontScale(16)} color={HUSTLE_COLORS.danger} />
+              <View style={styles.scandalText}>
+                <Text style={[styles.scandalTitle, { color: HUSTLE_COLORS.danger }]}>Active scandal · severity {scandal.severity}</Text>
+                <Text style={[styles.scandalHead, { color: theme.text }]}>{scandal.headline}</Text>
               </View>
-            </View>
-            <Text style={[styles.compCaption, { color: theme.textMuted }]}>
-              Base ${base.toLocaleString('en-US')}{lift > 0 ? ` + $${lift.toLocaleString('en-US')} lift` : ''}
-              {isPublic && overlay?.ipo ? ` · you own ${overlay.ipo.ownershipPercent.toFixed(0)}%` : ''}
-            </Text>
-          </View>
+              <ChevronRight size={fontScale(16)} color={theme.textMuted} />
+            </Pressable>
+          ) : null}
+        </>
+      }
+      stage={{
+        testID: 'company-stage',
+        hue: appStageHue('company'),
+        source: hqArt ? studioNightArt[hqArt].base : undefined,
+        masks: hqArt ? workStageParts(hqArt, hqLit) : undefined,
+        accessibilityLabel: hqArt ? `${company.name} headquarters, ${hqLit ? 'lights on' : 'lights off'}` : undefined,
+        number: { value: weekly, label: 'PER WEEK' },
+      }}
+    >
+        {/* The stage's two caption lines sit under the art, never on it: the
+            art branch of AppStage overlays its children on the image. */}
+        <View style={styles.stageBody}>
+          {/* employees already INCLUDES named hires - do not sum them */}
+          <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+            {`${company.employees} employees${namedHires.length > 0 ? ` (incl. ${namedHires.length} key ${namedHires.length === 1 ? 'hire' : 'hires'})` : ''} · ×${factors.multiplier.toFixed(2)}`}
+          </Text>
+          <Text style={[styles.stageLine, { color: theme.textMuted }]}>
+            Base ${base.toLocaleString('en-US')}{lift > 0 ? ` + $${lift.toLocaleString('en-US')} lift` : ''}
+            {isPublic && overlay?.ipo ? ` · you own ${overlay.ipo.ownershipPercent.toFixed(0)}%` : ''}
+          </Text>
         </View>
 
         {/* The three numbers this screen is steered on. Brand's trend and the
@@ -414,7 +424,7 @@ export default function CompanyDetailScreen({
         <StatStrip
           items={[
             { label: 'Brand', value: brand, sub: overlay?.brand?.trend ?? 'flat' },
-            { label: 'Market share', value: `${share}%`, tint: HUSTLE_COLORS.accentSecondary },
+            { label: 'Market share', value: `${share}%` },
             /* Was "Cash", reading `company.money` - a field nothing ever writes,
                so it displayed $0 for every company forever. Payroll is real and
                it is the cost side of the hires that lift the multiplier. */
@@ -1239,8 +1249,7 @@ export default function CompanyDetailScreen({
             </View>
           </CollapsibleSection>
         ) : null}
-      </ScrollView>
-    </View>
+    </AppScaffold>
   );
 }
 
@@ -1327,38 +1336,13 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     marginTop: 2,
   },
-  scroll: {
+  stageBody: {
     paddingHorizontal: responsiveSpacing.md,
-    paddingTop: responsiveSpacing.md,
-    paddingBottom: scale(40),
+    paddingBottom: responsiveSpacing.sm,
+    gap: 2,
   },
-  hero: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    marginBottom: responsiveSpacing.md,
-  },
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-  },
-  compBar: {
-    marginTop: responsiveSpacing.sm,
-  },
-  compTrack: {
-    flexDirection: 'row',
-    height: 7,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  compBase: {
-    height: '100%',
-  },
-  compLift: {
-    height: '100%',
-  },
-  compCaption: {
+  stageLine: {
     ...textStyles.caption,
-    marginTop: 4,
     fontVariant: ['tabular-nums'],
   },
   deptCard: {

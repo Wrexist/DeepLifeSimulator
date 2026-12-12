@@ -47,6 +47,7 @@ import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, t
 import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
 import AppHeader, { HeaderChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import AppStage from '@/components/stage/AppStage';
 import { initialGameState } from '@/contexts/game/initialState';
 import {
   DarkWebMixerTier,
@@ -100,8 +101,7 @@ const TERM = {
   text: '#CFE3D6',        // soft terminal foreground
   muted: 'rgba(207,227,214,0.55)',
   faint: 'rgba(207,227,214,0.32)',
-  purple: '#A855F7',      // identity - cursor / accent glints only
-  purpleGlow: 'rgba(168,85,247,0.12)',
+  purple: '#A855F7',      // identity - cursor / accent glints, and the stage pool
 } as const;
 
 type BtnTone = 'phosphor' | 'purple' | 'solid' | 'danger' | 'neutral';
@@ -271,7 +271,6 @@ function TerminalPanel({
   darkMode,
   children,
   elevation = 6,
-  glow = false,
   tone = 'green',
   onPress,
   accessibilityLabel,
@@ -280,7 +279,6 @@ function TerminalPanel({
   darkMode: boolean;
   children: React.ReactNode;
   elevation?: number;
-  glow?: boolean;
   tone?: 'green' | 'purple' | 'danger';
   /** Makes the whole panel the row's navigation target (listing / op rows). */
   onPress?: () => void;
@@ -297,7 +295,6 @@ function TerminalPanel({
   ];
   const inner = (
     <View style={styles.panelInner}>
-      {glow && <View pointerEvents="none" style={styles.glowBlob} />}
       {children}
     </View>
   );
@@ -720,7 +717,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     // Console header - buyer standing / balance / vendors (EconomyEventBanner
     // is this screen's colour moment, so this panel stays flat).
     const consolePanel = (
-      <TerminalPanel darkMode={darkMode} elevation={critical ? 6 : 12} glow={!critical}>
+      <TerminalPanel darkMode={darkMode} elevation={critical ? 6 : 12}>
         <TermTitleBar title="market@onion" />
         {consoleFolded ? null : (
           <>
@@ -770,7 +767,6 @@ function OnionAppInner({ onBack }: OnionAppProps) {
       <TerminalPanel
         darkMode={darkMode}
         elevation={critical ? 12 : 6}
-        glow
         tone={critical ? 'danger' : 'green'}
       >
         <TermTitleBar title="threat.monitor" accentColor={heatColor} />
@@ -932,7 +928,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow>
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title="gear@onion" />
           <PromptRow prompt="$" promptColor={TERM.greenDim}>
             ls ~/kit
@@ -985,7 +981,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const energy = Math.round(gameState.stats?.energy ?? 0);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
           <TermTitleBar title="jobs@onion" />
           <PromptRow>
             <Text style={{ color: TERM.muted }}>ops = </Text>
@@ -1114,7 +1110,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
         {/* Hex-dump wallet block. */}
-        <TerminalPanel darkMode={darkMode} elevation={12} glow tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
           <TermTitleBar title="wallet@onion" />
           <View style={styles.hexBlock}>
             {hexRow('0x00', 'DIRTY', `${(dw.dirtyBtc ?? 0).toFixed(4)} ₿`, 'unlaundered', accent.warning)}
@@ -1265,7 +1261,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const expiresIn = Math.max(0, listing.postedWeek + listing.lifetimeWeeks - gameState.weeksLived);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow>
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title={`listing://${listing.id}`} accentColor={tm.color} />
           <Text style={[styles.detailTitle, { color: tm.color }]}>
             <Text style={{ color: TERM.faint }}>[{tm.glyph}] </Text>
@@ -1405,7 +1401,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const vendorListings = (dw.listings ?? []).filter((l) => l.vendorId === vendor.id);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow>
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title={`vendor://${vendor.handle}`} />
           <Text style={[styles.detailTitle, { color: TERM.green }]}>
             {vendor.handle}
@@ -1453,7 +1449,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const weeksLeft = Math.max(0, job.expiresWeek - gameState.weeksLived);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow tone="purple">
+        <TerminalPanel darkMode={darkMode} elevation={12} tone="purple">
           <TermTitleBar title={`op://${template.id}`} />
           <Text style={[styles.detailTitle, { color: TERM.text }]}>{template.name}</Text>
           <Text style={styles.mono}>
@@ -1547,7 +1543,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const failed = all.filter((t) => t.status === 'failed').length;
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        <TerminalPanel darkMode={darkMode} elevation={12} glow>
+        <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title="ledger.full" />
           <View style={styles.hexBlock}>
             <Text style={styles.hexLine}>
@@ -1629,6 +1625,21 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         // buttons (Run Stage, cash-out) untappable underneath it.
         contentContainerStyle={{ padding: responsiveSpacing.md, paddingBottom: getAppScreenBottomPadding(insets.bottom) }}
       >
+        {/* The app stage (S3 §1.2), on the four command tabs only: the wallet
+            as the one number, on the identity-purple pool. A terminal has no
+            hero object (S3 B4), so it is number-only. */}
+        {view === null ? (
+          <AppStage
+            testID="onion-stage"
+            hue={TERM.purple}
+            number={{ value: btcOwned, label: 'BALANCE', format: (n) => `${n.toFixed(4)} ₿` }}
+            style={styles.stage}
+          >
+            <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+              {`dirty ${(dw.dirtyBtc ?? 0).toFixed(4)} ₿ · clean ${(dw.cleanBtc ?? 0).toFixed(4)} ₿ · rep ${dw.playerReputation ?? 0}/100`}
+            </Text>
+          </AppStage>
+        ) : null}
         {renderBody()}
       </ScrollView>
 
@@ -1711,15 +1722,10 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.md,
     gap: responsiveSpacing.sm,
   },
-  glowBlob: {
-    position: 'absolute',
-    top: -scale(40),
-    right: -scale(30),
-    width: scale(130),
-    height: scale(130),
-    borderRadius: scale(65),
-    backgroundColor: TERM.purpleGlow,
-  },
+
+  // The app stage: full-bleed (undoes the scroll's inset), one mono line.
+  stage: { marginHorizontal: -responsiveSpacing.md, marginTop: -responsiveSpacing.md, marginBottom: responsiveSpacing.sm },
+  stageLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
 
   titleBarText: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, letterSpacing: 0.3, marginLeft: scale(4) },
 

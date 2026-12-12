@@ -58,6 +58,7 @@ import {
   Music,
   ShoppingBag,
   CheckCircle2,
+  Lock,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,6 +95,8 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 import {
@@ -124,7 +127,13 @@ import { gameAlert } from '@/utils/gameAlert';
  * passport missing = warning, milestones = gold) is kept, because that colour
  * IS the information. `withAlpha` is the one tint helper.
  */
-const IDENTITY = accent.info;
+//
+// Stage 7 wave A (S3 §1.1): the sky hue from APP_IDENTITY now lives ONLY in
+// the AppStage pool and the active segment icon. It was `accent.info`, which
+// put a blue border on all 17 destination tiles (so every one read as
+// selected), blue airport codes as card text (fails AA) and a blue Book
+// button. Actions use the one global accent; glyphs and codes are neutral.
+const HUE = appStageHue('travel');
 
 const HOME_CODE = 'HOM';
 
@@ -166,7 +175,7 @@ const ACTIVITY_META: Record<
   culture: { Icon: Landmark, hue: accent.purple },
   nightlife: { Icon: Music, hue: accent.danger },
   shopping: { Icon: ShoppingBag, hue: accent.amber },
-  relaxation: { Icon: Sparkles, hue: IDENTITY },
+  relaxation: { Icon: Sparkles, hue: accent.purple },
 };
 
 // The flight number, gate, seat, booking reference and barcode were all hashes
@@ -380,8 +389,8 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     return (
       <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.edgeTitleRow}>
-          <View style={[getGlassIconContainer(darkMode, 30), styles.edgeGlyph, { backgroundColor: withAlpha(IDENTITY, 0.15), borderColor: withAlpha(IDENTITY, 0.3) }]}>
-            <Sparkles size={scale(14)} color={IDENTITY} />
+          <View style={[getGlassIconContainer(darkMode, 30), styles.edgeGlyph]}>
+            <Sparkles size={scale(14)} color={theme.textSecondary} />
           </View>
           <Text style={[styles.edgeTitle, { color: theme.text }]}>
             Things to do{dest ? ` in ${dest.name}` : ''}
@@ -415,8 +424,8 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               : null;
           return (
             <View key={a.id} style={[styles.actRow, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}>
-              <View style={[styles.actGlyph, { backgroundColor: withAlpha(IDENTITY, 0.15), borderColor: withAlpha(IDENTITY, 0.3) }]}>
-                <meta.Icon size={scale(16)} color={IDENTITY} />
+              <View style={[styles.actGlyph, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <meta.Icon size={scale(16)} color={theme.textSecondary} />
               </View>
               <View style={styles.actBody}>
                 <Text style={[styles.actName, { color: theme.text }]} numberOfLines={1}>{a.name}</Text>
@@ -448,7 +457,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                   done
                     ? { backgroundColor: withAlpha(accent.success, 0.15), borderColor: withAlpha(accent.success, 0.3) }
                     : q.ok
-                    ? { backgroundColor: withAlpha(IDENTITY, 0.16), borderColor: withAlpha(IDENTITY, 0.3) }
+                    ? { backgroundColor: accent.tint, borderColor: accent.tintBorder }
                     : { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}
               >
@@ -458,7 +467,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                     <Text style={[styles.actBtnText, { color: accent.success }]}>Done</Text>
                   </>
                 ) : q.ok ? (
-                  <Text style={[styles.actBtnText, { color: IDENTITY }]}>Do it</Text>
+                  <Text style={[styles.actBtnText, { color: accent.brandText }]}>Do it</Text>
                 ) : (
                   <Text style={[styles.actBtnText, { color: theme.textMuted }]}>{blockedLabel}</Text>
                 )}
@@ -483,8 +492,8 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     return (
       <View style={[getGlassCard(darkMode, 6), styles.edgeCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.edgeTitleRow}>
-          <View style={[getGlassIconContainer(darkMode, 30), styles.edgeGlyph, { backgroundColor: withAlpha(IDENTITY, 0.15), borderColor: withAlpha(IDENTITY, 0.3) }]}>
-            <TrendingUp size={scale(14)} color={IDENTITY} />
+          <View style={[getGlassIconContainer(darkMode, 30), styles.edgeGlyph]}>
+            <TrendingUp size={scale(14)} color={theme.textSecondary} />
           </View>
           <Text style={[styles.edgeTitle, { color: theme.text }]}>Your travel edge</Text>
         </View>
@@ -496,10 +505,10 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               {farePct > 0 ? `${farePct}% off` : 'Standard'}
             </Text>
           </View>
-          <View style={[styles.edgeChip, { backgroundColor: speedPct > 0 ? withAlpha(IDENTITY, 0.16) : theme.surfaceElevated, borderColor: speedPct > 0 ? withAlpha(IDENTITY, 0.3) : theme.border }]}>
-            <Clock size={scale(12)} color={speedPct > 0 ? IDENTITY : theme.textMuted} />
+          <View style={[styles.edgeChip, { backgroundColor: speedPct > 0 ? withAlpha(accent.success, 0.15) : theme.surfaceElevated, borderColor: speedPct > 0 ? withAlpha(accent.success, 0.3) : theme.border }]}>
+            <Clock size={scale(12)} color={speedPct > 0 ? accent.success : theme.textMuted} />
             <Text style={[styles.edgeChipLabel, { color: theme.textSecondary }]}>Trip speed</Text>
-            <Text style={[styles.edgeChipValue, { color: speedPct > 0 ? IDENTITY : theme.text }]}>
+            <Text style={[styles.edgeChipValue, { color: speedPct > 0 ? accent.success : theme.text }]}>
               {speedPct > 0 ? `${speedPct}% faster` : 'Standard'}
             </Text>
           </View>
@@ -545,20 +554,23 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       <EconomyEventBanner context="travel" />
 
-      {/* Departures board - plain Recipe A (EconomyEventBanner owns the screen's
-          color moment, so no gradient hero here). */}
-      <View style={[getGlassCard(darkMode, 6), styles.boardCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={styles.boardHead}>
-          <Compass size={scale(15)} color={IDENTITY} />
-          <Text style={[styles.boardEyebrow, { color: theme.textMuted }]}>DEPARTURES</Text>
-        </View>
-        <StatStrip
-          items={[
-            { label: 'Destinations', value: DESTINATIONS.length },
-            { label: 'Visited', value: visitedCount, tint: IDENTITY },
-            { label: 'Trips taken', value: historyCount },
-          ]}
+      {/* The stage (Stage 7 wave A): number-only until wave B, destinations
+          visited as the one number, trips taken as the muted line. It
+          replaces the departures-board card (same three facts). */}
+      <View style={styles.stageBlock}>
+        <AppStage
+          testID="travel-stage"
+          hue={HUE}
+          number={{
+            value: visitedCount,
+            label: 'Destinations visited',
+            format: (n) => `${n} / ${DESTINATIONS.length}`,
+            testID: 'travel-stage-visited',
+          }}
         />
+        <Text style={[styles.stageLine, { color: theme.textMuted }]}>
+          {historyCount} trip{historyCount === 1 ? '' : 's'} taken
+        </Text>
         <View style={styles.chipRow}>
           <Chip
             label={ownsPassport ? 'Passport active' : 'No passport · domestic only'}
@@ -578,14 +590,14 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           accessibilityLabel={`Purchase passport for ${formatMoney(passportPrice)}`}
           style={[getGlassCard(darkMode, 6), styles.passportCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
-          <View style={[getGlassIconContainer(darkMode, 44), { backgroundColor: withAlpha(IDENTITY, 0.15), borderColor: withAlpha(IDENTITY, 0.3), borderWidth: 1 }]}>
-            <Globe size={scale(22)} color={IDENTITY} />
+          <View style={getGlassIconContainer(darkMode, 44)}>
+            <Globe size={scale(22)} color={theme.textSecondary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.passportTitle, { color: theme.text }]}>Buy a passport</Text>
             <Text style={[styles.passportSub, { color: theme.textSecondary }]}>{formatMoney(passportPrice)} for a passport · international destinations</Text>
           </View>
-          <View style={[styles.passportBadge, { backgroundColor: IDENTITY }]}>
+          <View style={[styles.passportBadge, { backgroundColor: accent.fill }]}>
             <Sparkles size={scale(14)} color="white" />
           </View>
         </TouchableOpacity>
@@ -617,14 +629,13 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               // moves onto the full border. The hue was already carried by the
               // tile wash and the airport-code chip, so this is the third place
               // it appears, not the only one.
-              style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: IDENTITY }]}
+              style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
             >
-              <View pointerEvents="none" style={[styles.tileWash, { backgroundColor: withAlpha(IDENTITY, darkMode ? 0.1 : 0.07) }]} />
 
               <View style={styles.tileTop}>
                 <CatalogArt family="travel" id={dest.id} style={styles.destinationArt} />
-                <View style={[styles.tileCode, { backgroundColor: withAlpha(IDENTITY, 0.16), borderColor: withAlpha(IDENTITY, 0.32) }]}>
-                  <Text style={[styles.tileCodeText, { color: IDENTITY }]}>{meta.code}</Text>
+                <View style={[styles.tileCode, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+                  <Text style={[styles.tileCodeText, { color: theme.text }]}>{meta.code}</Text>
                 </View>
               </View>
 
@@ -639,7 +650,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                   <Chip label="Visited" tone="success" icon={<CheckCircle size={scale(10)} color={accent.success} />} />
                 )}
                 {locked && (
-                  <Chip label="Passport" tone="warning" icon={<Globe size={scale(10)} color={accent.warning} />} />
+                  <Chip label="Passport" icon={<Lock size={scale(10)} color={theme.textSecondary} />} />
                 )}
               </View>
 
@@ -703,11 +714,16 @@ export default function TravelApp({ onBack }: TravelAppProps) {
 
     return (
       <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {/* Detail hero - ticket-style route header, vibe hue is this screen's one focal gradient. */}
-        <View style={[getGlassCard(darkMode, 12), styles.heroCard, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
+        {/* The stage (Stage 7 wave A): the fare you pay as the one number,
+            number-only. The route header below is a flat card now (the
+            Recipe B wash + corner disc are retired). */}
+        <AppStage
+          testID="travel-stage"
+          hue={HUE}
+          number={{ value: adjustedCost, label: `Fare to ${meta.code}`, testID: 'travel-stage-fare' }}
+        />
+        <View style={[getGlassCard(darkMode, 6), styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.heroInner}>
-            <View pointerEvents="none" style={[styles.detailBlob, { backgroundColor: withAlpha(IDENTITY, 0.1) }]} />
-            {darkMode && <View pointerEvents="none" style={styles.heroHairline} />}
 
             <View style={styles.detailRouteRow}>
               <View style={styles.routeEnd}>
@@ -716,7 +732,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               </View>
               <View style={styles.routeMid}>
                 <CatalogArt family="travel" id={dest.id} style={styles.destinationArt} />
-                <ArrowRight size={scale(18)} color={IDENTITY} />
+                <ArrowRight size={scale(18)} color={theme.textSecondary} />
               </View>
               <View style={[styles.routeEnd, { alignItems: 'flex-end' }]}>
                 <Text style={[styles.routeCode, { color: theme.text }]}>{meta.code}</Text>
@@ -725,7 +741,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             </View>
             <Text style={[styles.detailName, { color: theme.text }]}>{dest.name}</Text>
             <View style={styles.detailTagRow}>
-              <Chip label={classForCost(baseCost)} tint={IDENTITY} />
+              <Chip label={classForCost(baseCost)} />
               {visited && (
                 <Chip label={`Visited ${visits.length}×`} tone="success" icon={<CheckCircle size={scale(10)} color={accent.success} />} />
               )}
@@ -765,7 +781,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           )}
           <View style={styles.fareRow}>
             <Text style={[styles.fareLabel, { color: theme.text, fontWeight: '600' }]}>You pay</Text>
-            <Text style={[styles.fareValue, { color: IDENTITY, fontWeight: '600' }]}>{formatMoney(adjustedCost)}</Text>
+            <Text style={[styles.fareValue, { color: theme.text, fontWeight: '600' }]}>{formatMoney(adjustedCost)}</Text>
           </View>
           <View style={[styles.fareDivider, { backgroundColor: theme.border }]} />
           <View style={styles.fareRow}>
@@ -813,7 +829,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle
             title="Your record"
-            right={<Chip label={`${visits.length} visit${visits.length === 1 ? '' : 's'}`} tint={IDENTITY} icon={<Stamp size={scale(11)} color={IDENTITY} />} />}
+            right={<Chip label={`${visits.length} visit${visits.length === 1 ? '' : 's'}`} icon={<Stamp size={scale(11)} color={theme.textSecondary} />} />}
           />
           <Text style={[styles.cardHint, { color: theme.textSecondary }]}>
             {lastVisit
@@ -839,7 +855,6 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               weeklyIncome={businessOpportunityWeeklyIncome(opp)}
               cost={opp.cost}
               invested={!!opp.invested}
-              hue={IDENTITY}
               theme={theme}
               onInvest={() => handleInvest(opp.id)}
             />
@@ -856,7 +871,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           accessibilityState={{ disabled: !quote.ok }}
           style={[
             styles.bookCta,
-            { backgroundColor: quote.ok ? IDENTITY : theme.surfaceElevated },
+            { backgroundColor: quote.ok ? accent.fill : theme.surfaceElevated },
             quote.ok && getPlatformShadows(5, 0.3, 2, 8),
           ]}
         >
@@ -873,7 +888,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
       return (
         <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
           <EmptyState
-            icon={<Ticket size={scale(28)} color={IDENTITY} />}
+            icon={<Ticket size={scale(28)} color={theme.textSecondary} />}
             observation="You are not on a trip."
             nudge="Book a destination and this becomes your trip card."
             ctaLabel="Browse destinations"
@@ -904,10 +919,21 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             destination id - stable-looking noise that no action could change.
             What a player on a trip actually needs is where they are, when they
             get back, and the button home. */}
-        <View style={[getGlassCard(darkMode, 12), styles.passCard, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
+        {/* The stage (Stage 7 wave A): weeks until home as the one number,
+            number-only until wave B's boarding pass. The trip card below is
+            flat (the Recipe B wash + corner disc are retired). */}
+        <AppStage
+          testID="travel-stage"
+          hue={HUE}
+          number={{
+            value: remaining,
+            label: `Your trip · ${dest.name}`,
+            format: (n) => (canReturn ? 'Ready to return' : `${n} wk to go`),
+            testID: 'travel-stage-remaining',
+          }}
+        />
+        <View style={[getGlassCard(darkMode, 6), styles.passCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.passInner}>
-            <View pointerEvents="none" style={styles.passBlob} />
-            {darkMode && <View pointerEvents="none" style={styles.heroHairline} />}
 
             <View style={styles.passRouteRow}>
               <View style={styles.routeEnd}>
@@ -915,7 +941,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 <Text style={[styles.routeCity, { color: theme.textMuted }]}>Home</Text>
               </View>
               <View style={styles.passRouteMid}>
-                <Plane size={scale(15)} color={IDENTITY} />
+                <Plane size={scale(15)} color={theme.textSecondary} />
               </View>
               <View style={[styles.routeEnd, { alignItems: 'flex-end' }]}>
                 <Text style={[styles.routeCode, { color: theme.text }]}>{meta.code}</Text>
@@ -939,14 +965,14 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 strokeWidth={6}
                 ambient={false}
                 state={canReturn ? 'done' : 'active'}
-                accentColor={IDENTITY}
+                accentColor={accent.brand}
                 positiveColor={accent.success}
                 surfaceColor={theme.surface}
                 borderColor={theme.border}
                 inkColor={theme.text}
                 label="Trip progress"
               >
-                <Plane size={scale(16)} color={canReturn ? accent.success : IDENTITY} />
+                <Plane size={scale(16)} color={canReturn ? accent.success : theme.textSecondary} />
               </ProgressRing>
               <View style={styles.passProgressText}>
                 <Text style={[styles.passStatLabel, { color: theme.textMuted }]}>{classForCost(dest.cost)} · {dest.country}</Text>
@@ -969,7 +995,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               accessibilityState={{ disabled: remaining > 0 }}
               style={[
                 styles.returnBtn,
-                { backgroundColor: canReturn ? IDENTITY : theme.surfaceElevated },
+                { backgroundColor: canReturn ? accent.fill : theme.surfaceElevated },
                 canReturn && getPlatformShadows(5, 0.3, 2, 8),
               ]}
             >
@@ -996,7 +1022,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
       return (
         <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
           <EmptyState
-            icon={<Store size={scale(28)} color={IDENTITY} />}
+            icon={<Store size={scale(28)} color={theme.textSecondary} />}
             observation="You have no businesses abroad."
             nudge="The first visit to a destination unlocks a local deal you can buy into."
             ctaLabel="Browse destinations"
@@ -1027,11 +1053,11 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           return (
             <View key={opp.id} style={[getGlassCard(darkMode, 6), styles.storeCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               {/* Awning */}
-              <View style={[styles.storeAwning, { backgroundColor: withAlpha(IDENTITY, darkMode ? 0.18 : 0.14) }]}>
-                <Store size={scale(14)} color={IDENTITY} />
+              <View style={[styles.storeAwning, { backgroundColor: theme.surfaceElevated }]}>
+                <Store size={scale(14)} color={theme.textSecondary} />
                 <Text style={[styles.storeAwningText, { color: theme.text }]} numberOfLines={1}>{destName}</Text>
-                <View style={[styles.storeCode, { backgroundColor: withAlpha(IDENTITY, 0.2) }]}>
-                  <Text style={[styles.storeCodeText, { color: IDENTITY }]}>{meta.code}</Text>
+                <View style={[styles.storeCode, { backgroundColor: theme.surface }]}>
+                  <Text style={[styles.storeCodeText, { color: theme.text }]}>{meta.code}</Text>
                 </View>
               </View>
               <View style={styles.storeBodyWrap}>
@@ -1042,7 +1068,6 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                   weeklyIncome={businessOpportunityWeeklyIncome(opp)}
                   cost={opp.cost}
                   invested={!!opp.invested}
-                  hue={IDENTITY}
                   theme={theme}
                   onInvest={() => handleInvest(opp.id)}
                 />
@@ -1061,7 +1086,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
       return (
         <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
           <EmptyState
-            icon={<Stamp size={scale(28)} color={IDENTITY} />}
+            icon={<Stamp size={scale(28)} color={theme.textSecondary} />}
             observation="Your passport has no stamps."
             nudge="Every trip you come back from is recorded here."
             ctaLabel="Browse destinations"
@@ -1076,12 +1101,12 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         {/* Passport cover */}
         <View style={[getGlassCard(darkMode, 6), styles.coverCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.coverHead}>
-            <Stamp size={scale(15)} color={IDENTITY} />
+            <Stamp size={scale(15)} color={theme.textSecondary} />
             <Text style={[styles.boardEyebrow, { color: theme.textMuted }]}>PASSPORT</Text>
           </View>
           <StatStrip
             items={[
-              { label: 'Stamps', value: history.length, tint: IDENTITY },
+              { label: 'Stamps', value: history.length },
               { label: 'Countries', value: visitedCount },
               { label: 'Passport', value: ownsPassport ? 'Yes' : 'No', tint: ownsPassport ? accent.success : accent.warning },
             ]}
@@ -1091,7 +1116,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         {/* Frequent-flyer milestones - a bounded one-off progression to aim for.
             Tiers are earned by distinct destinations visited; rewards apply on return. */}
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SectionTitle title="Frequent flyer" right={<Chip label={`${visitedCount} visited`} tint={IDENTITY} />} />
+          <SectionTitle title="Frequent flyer" right={<Chip label={`${visitedCount} visited`} />} />
           <View style={styles.milestoneRow}>
             {TRAVEL_MILESTONE_TIERS.map((t) => {
               const earned = visitedCount >= t.threshold;
@@ -1134,11 +1159,10 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 accessibilityLabel={`${dest.name} stamp, Week ${entry.week} Year ${entry.year}. View details`}
                 style={styles.stamp}
               >
-                <View style={[styles.stampInner, { borderColor: withAlpha(IDENTITY, 0.55) }]}>
-                  <View pointerEvents="none" style={[styles.stampWash, { backgroundColor: withAlpha(IDENTITY, darkMode ? 0.12 : 0.08) }]} />
-                  <Text style={[styles.stampCode, { color: IDENTITY }]}>{meta.code}</Text>
+                <View style={[styles.stampInner, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}>
+                  <Text style={[styles.stampCode, { color: theme.text }]}>{meta.code}</Text>
                   <Text style={[styles.stampName, { color: theme.text }]} numberOfLines={1}>{dest.name}</Text>
-                  <View style={[styles.stampDivider, { backgroundColor: withAlpha(IDENTITY, 0.4) }]} />
+                  <View style={[styles.stampDivider, { backgroundColor: theme.border }]} />
                   <Text style={[styles.stampMeta, { color: theme.textSecondary }]}>WK {entry.week} · YR {entry.year}</Text>
                 </View>
               </TouchableOpacity>
@@ -1172,7 +1196,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             segments={TABS}
             value={activeTab}
             onChange={setActiveTab}
-            activeColor={IDENTITY}
+            activeColor={HUE}
             style={styles.tabs}
           />
 
@@ -1204,7 +1228,6 @@ function StorefrontBody({
   weeklyIncome,
   cost,
   invested,
-  hue,
   theme,
   onInvest,
 }: {
@@ -1214,7 +1237,6 @@ function StorefrontBody({
   weeklyIncome: number;
   cost: number;
   invested: boolean;
-  hue: string;
   theme: ReturnType<typeof getThemeColors>;
   onInvest: () => void;
 }) {
@@ -1222,7 +1244,7 @@ function StorefrontBody({
     <View>
       <Text style={[styles.storeName, { color: theme.text }]}>{name}</Text>
       <View style={styles.tileRow}>
-        <MapPin size={scale(10)} color={hue} />
+        <MapPin size={scale(10)} color={theme.textMuted} />
         <Text style={[styles.storeLoc, { color: theme.textSecondary }]} numberOfLines={1}>{locLabel}</Text>
       </View>
       <Text style={[styles.storeDesc, { color: theme.textSecondary }]} numberOfLines={2}>{description}</Text>
@@ -1237,10 +1259,10 @@ function StorefrontBody({
         accessibilityRole="button"
         accessibilityLabel={invested ? 'Already invested' : `Invest ${formatMoney(cost)}`}
         accessibilityState={{ disabled: invested }}
-        style={[styles.investBtn, { backgroundColor: invested ? withAlpha(accent.success, 0.15) : withAlpha(IDENTITY, 0.16), borderColor: invested ? withAlpha(accent.success, 0.3) : withAlpha(IDENTITY, 0.3) }]}
+        style={[styles.investBtn, { backgroundColor: invested ? withAlpha(accent.success, 0.15) : accent.tint, borderColor: invested ? withAlpha(accent.success, 0.3) : accent.tintBorder }]}
       >
-        {invested ? <CheckCircle size={scale(14)} color={accent.success} /> : <Store size={scale(14)} color={IDENTITY} />}
-        <Text style={[styles.investBtnText, { color: invested ? accent.success : IDENTITY }]}>{invested ? 'Invested - earning' : 'Invest'}</Text>
+        {invested ? <CheckCircle size={scale(14)} color={accent.success} /> : <Store size={scale(14)} color={accent.brandText} />}
+        <Text style={[styles.investBtnText, { color: invested ? accent.success : accent.brandText }]}>{invested ? 'Invested - earning' : 'Invest'}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -1297,7 +1319,7 @@ function TripReturnModal({
           activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel="Done"
-          style={[styles.modalBtn, { backgroundColor: IDENTITY }]}
+          style={[styles.modalBtn, { backgroundColor: accent.fill }]}
         >
           <Text style={styles.modalBtnText}>Done</Text>
         </TouchableOpacity>
@@ -1378,8 +1400,8 @@ const styles = StyleSheet.create({
   emptyPad: { flexGrow: 1, justifyContent: 'center' },
 
   // Departures board / passport cover
-  boardCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
-  boardHead: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
+  stageBlock: { gap: sp.xs },
+  stageLine: { fontSize: fs.xs, fontVariant: ['tabular-nums'], paddingHorizontal: sp.md },
   boardEyebrow: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1.2 },
 
   // Travel edge
@@ -1406,7 +1428,6 @@ const styles = StyleSheet.create({
   // Vibe grid
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm },
   tile: { flexGrow: 1, flexBasis: '46%', minWidth: scale(150), padding: sp.md, borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },
-  tileWash: { ...StyleSheet.absoluteFillObject },
   tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp.xs },
   destinationArt: { width: scale(72), height: scale(72), borderRadius: br.md },
   tileCode: { paddingHorizontal: sp.xs, paddingVertical: 2, borderRadius: br.sm, borderWidth: 1 },
@@ -1422,8 +1443,6 @@ const styles = StyleSheet.create({
   // Detail hero
   heroCard: { borderRadius: br['2xl'], borderWidth: 1 },
   heroInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.sm },
-  heroHairline: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  detailBlob: { position: 'absolute', top: -scale(48), right: -scale(36), width: scale(150), height: scale(150), borderRadius: scale(75) },
   detailRouteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   routeEnd: { minWidth: scale(64) },
   routeCode: { fontSize: fs['3xl'], fontWeight: '700', letterSpacing: 1 },
@@ -1464,7 +1483,6 @@ const styles = StyleSheet.create({
   // Boarding pass
   passCard: { borderRadius: br['2xl'], borderWidth: 1 },
   passInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.md },
-  passBlob: { position: 'absolute', top: -scale(48), right: -scale(36), width: scale(150), height: scale(150), borderRadius: scale(75), backgroundColor: 'rgba(20, 184, 166, 0.10)' },
   passRouteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   passRouteMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.sm },
   passProgressRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md, paddingRight: sp.xs },
@@ -1501,7 +1519,6 @@ const styles = StyleSheet.create({
   stampsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.md, paddingVertical: sp.xs },
   stamp: { flexGrow: 1, flexBasis: '44%', minWidth: scale(140) },
   stampInner: { borderRadius: br.lg, borderWidth: 2, borderStyle: 'dashed', padding: sp.sm, alignItems: 'center', gap: 2, overflow: 'hidden' },
-  stampWash: { ...StyleSheet.absoluteFillObject },
   stampCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 2 },
   stampName: { fontSize: fs.xs, fontWeight: '600' },
   stampDivider: { width: '60%', height: 1, marginVertical: 2 },

@@ -1,11 +1,11 @@
 import { uiPalette , getThemeColors, accent, colors } from '@/lib/config/theme';
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { illustrativeStockTrend } from '@/lib/stocks/illustrativeTrend';
 import { ChevronRight, Star } from 'lucide-react-native';
 import { Sector, sectorForSymbol } from '@/lib/stocks/sectors';
-import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
+import { fontScale, responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 
@@ -126,12 +126,30 @@ export function Sparkline({
   );
 }
 
+/** Signed per-share price change: "+$1.23" / "-$0.50" / "$0.00" (cents matter). */
+export function formatPriceChange(n: number): string {
+  if (!isFinite(n) || Math.abs(n) < 0.005) return '$0.00';
+  return `${n > 0 ? '+' : '-'}${formatPrice(Math.abs(n))}`;
+}
+
 /**
- * Apple-style signed change pill: filled green/red with white text.
- * Renders nothing when there is no change to show (no prior price yet):
- * a bare "-" pill is noise (VIS2-25), and every caller wants that rule.
+ * Apple-style signed change pill: filled green/red with white text, neutral
+ * grey at exactly 0. Renders nothing when there is no change to show (no
+ * prior price yet): a bare "-" pill is noise (VIS2-25), and every caller wants
+ * that rule. `label` overrides the percent text (the row's price-change mode);
+ * the colour always follows the sign of `changePct`.
  */
-export function ChangeChip({ changePct, darkMode, size = 'sm' }: { changePct?: number; darkMode: boolean; size?: 'sm' | 'md' }) {
+export function ChangeChip({
+  changePct,
+  darkMode,
+  size = 'sm',
+  label: labelOverride,
+}: {
+  changePct?: number;
+  darkMode: boolean;
+  size?: 'sm' | 'md';
+  label?: string;
+}) {
   const theme = getThemeColors(darkMode);
   const has = changePct != null && isFinite(changePct);
   if (!has) return null;
@@ -139,7 +157,7 @@ export function ChangeChip({ changePct, darkMode, size = 'sm' }: { changePct?: n
   const down = (changePct ?? 0) < 0;
   const bg = up ? accent.success : down ? accent.danger : theme.surfaceElevated;
   const fg = up || down ? uiPalette.white : theme.textMuted;
-  const label = `${up ? '+' : ''}${((changePct as number) * 100).toFixed(2)}%`;
+  const label = labelOverride ?? `${up ? '+' : ''}${((changePct as number) * 100).toFixed(2)}%`;
   return (
     <View style={[size === 'md' ? styles.changeChipMd : styles.changeChipSm, { backgroundColor: bg }]}>
       <Text style={[size === 'md' ? styles.changeTextMd : styles.changeTextSm, { color: fg }]} numberOfLines={1}>
@@ -148,6 +166,13 @@ export function ChangeChip({ changePct, darkMode, size = 'sm' }: { changePct?: n
     </View>
   );
 }
+
+/**
+ * What the row's pill shows. Apple Stocks cycles percent / price change /
+ * market cap on tap; this game has no market cap, so the cycle is the two
+ * values the row actually has. Local UI state only.
+ */
+export type PillMode = 'pct' | 'price';
 
 export default function StockRow({
   symbol,
@@ -165,6 +190,7 @@ export default function StockRow({
   onToggleWatch,
 }: Props) {
   const theme = getThemeColors(darkMode);
+  const [pillMode, setPillMode] = useState<PillMode>('pct');
   const sector = sectorForSymbol(symbol);
   const owned = (shares ?? 0) > 0;
   const up = (changePct ?? 0) > 0;
@@ -176,6 +202,9 @@ export default function StockRow({
   const hasChange = changePct != null && isFinite(changePct);
   const prevClose = hasChange && (changePct as number) > -1 ? price / (1 + (changePct as number)) : null;
   const stateSuffix = sectorState && sectorState !== 'neutral' ? ` · ${STATE_SUFFIX[sectorState]}` : '';
+  // The pill cycles only when there is a second value to show.
+  const canCycle = prevClose != null;
+  const pillLabel = pillMode === 'price' && prevClose != null ? formatPriceChange(price - prevClose) : undefined;
 
   const a11yLabel =
     `${symbol}, ${formatPrice(price)}` +
@@ -183,6 +212,18 @@ export default function StockRow({
       ? `, ${up ? 'up' : down ? 'down' : 'flat'} ${(Math.abs(changePct) * 100).toFixed(2)} percent this week`
       : '') +
     (owned ? `, you own ${shares?.toFixed(2)} shares` : '') + ', illustrative trend chart';
+
+  // Second line, Apple Stocks style: one muted line, the sector first
+  // ("Tech · 0.60% yield"). VIS2-33: the fallback is never the sector again.
+  const detail = owned
+    ? ` · ${shares?.toFixed(2)} sh · avg ${formatPrice(averagePrice ?? 0)}`
+    : ` · ${
+        dividendYield
+          ? `${(dividendYield * 100).toFixed(2)}% yield`
+          : prevClose != null
+            ? `Prev ${formatPrice(prevClose)}`
+            : 'No dividend'
+      }`;
 
   const content = (
     <View style={styles.rowContent}>
@@ -192,36 +233,22 @@ export default function StockRow({
           <Text style={[styles.symbol, { color: theme.text }]} numberOfLines={1}>
             {symbol}
           </Text>
+        </View>
+        <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>
           {/* Apple Stocks rows are neutral: the sector is muted text, not a
               coloured chip. Only the signed change pill carries colour. */}
-          <Text style={[styles.sectorText, { color: theme.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.sectorText, { color: theme.textMuted }]}>
             {SECTOR_LABEL[sector]}
             {stateSuffix}
           </Text>
-        </View>
-        {owned ? (
-          <View style={styles.metaRow}>
-            <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>
-              {shares?.toFixed(2)} sh · avg {formatPrice(averagePrice ?? 0)}
+          {detail}
+          {pnlPct != null && (
+            <Text style={[styles.metaPnl, { color: theme.textMuted }]}>
+              {' '}· P/L {pnlPct >= 0 ? '+' : ''}
+              {(pnlPct * 100).toFixed(1)}%
             </Text>
-            {pnlPct != null && (
-              <Text style={[styles.metaPnl, { color: theme.textMuted }]} numberOfLines={1}>
-                {' '}· P/L {pnlPct >= 0 ? '+' : ''}
-                {(pnlPct * 100).toFixed(1)}%
-              </Text>
-            )}
-          </View>
-        ) : (
-          <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>
-            {/* VIS2-33: the last fallback was the sector name, which the chip
-                beside the symbol already shows ("Tech" twice). */}
-            {dividendYield
-              ? `${(dividendYield * 100).toFixed(2)}% yield`
-              : prevClose != null
-                ? `Prev ${formatPrice(prevClose)}`
-                : 'No dividend'}
-          </Text>
-        )}
+          )}
+        </Text>
       </View>
 
       <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={scale(44)} height={scale(26)} />
@@ -232,7 +259,21 @@ export default function StockRow({
         </Text>
         {/* VIS2-25: no prior price yet means no change to show. A bare "-"
             pill on every row of a fresh market was noise. */}
-        {hasChange ? <ChangeChip changePct={changePct} darkMode={darkMode} /> : null}
+        {hasChange ? (
+          canCycle ? (
+            <TouchableOpacity
+              testID={`stock-pill-${symbol}`}
+              onPress={() => setPillMode((m) => (m === 'pct' ? 'price' : 'pct'))}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={pillMode === 'pct' ? 'Show price change' : 'Show percent change'}
+            >
+              <ChangeChip changePct={changePct} darkMode={darkMode} label={pillLabel} />
+            </TouchableOpacity>
+          ) : (
+            <ChangeChip changePct={changePct} darkMode={darkMode} />
+          )
+        ) : null}
       </View>
 
       {onToggleWatch && (
@@ -295,12 +336,12 @@ export default function StockRow({
 const styles = StyleSheet.create({
   // Grouped list-group row: no card, hairline separators handled by the caller/isLast.
   groupRow: { flexDirection: 'row', alignItems: 'stretch' },
-  // Standalone card anatomy: outer carries shadow + radius + border; inner clips the stripe.
+  // Standalone card anatomy: outer carries shadow + radius + neutral border; inner clips.
   cardOuter: { borderRadius: responsiveBorderRadius.xl, borderWidth: 1 },
   cardInner: { flexDirection: 'row', alignItems: 'stretch', borderRadius: responsiveBorderRadius.xl, overflow: 'hidden' },
-  // (The scale(3) `stripe` that lived here is gone - Hard Rule #7. The
-  // standalone card carries the sector on its full border, the grouped row on a
-  // faint background tint.)
+  // (The scale(3) side bar that lived here is gone - Hard Rule #7, and so are
+  // the sector border and row tint that replaced it: both variants are neutral,
+  // the sector is the muted label on the second line.)
   rowContent: {
     flex: 1,
     flexDirection: 'row',
@@ -312,14 +353,14 @@ const styles = StyleSheet.create({
   leftCol: { flex: 1, gap: scale(2) },
   symbolRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
   ownedDot: { width: scale(6), height: scale(6), borderRadius: scale(3), backgroundColor: colors.palette.primary },
-  symbol: { fontSize: responsiveFontSize.md, fontWeight: '700', flexShrink: 0 },
-  sectorText: { fontSize: responsiveFontSize.xs, fontWeight: '500', flexShrink: 1 },
-  metaRow: { flexDirection: 'row', alignItems: 'center' },
+  // Apple Stocks ticker: 17 pt, semibold.
+  symbol: { fontSize: fontScale(17), fontWeight: '600', flexShrink: 0 },
+  sectorText: { fontSize: responsiveFontSize.xs, fontWeight: '500' },
   meta: { fontSize: responsiveFontSize.xs },
-  metaPnl: { fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  metaPnl: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
   rightCol: { alignItems: 'flex-end', gap: scale(3), minWidth: scale(56) },
   starBtn: { width: scale(32), height: scale(32), alignItems: 'center', justifyContent: 'center' },
-  price: { fontSize: responsiveFontSize.md, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  price: { fontSize: fontScale(17), fontWeight: '600', fontVariant: ['tabular-nums'] },
   changeChipSm: {
     paddingHorizontal: responsiveSpacing.xs,
     paddingVertical: 2,
@@ -327,12 +368,12 @@ const styles = StyleSheet.create({
     minWidth: scale(52),
     alignItems: 'center',
   },
-  changeTextSm: { fontSize: responsiveFontSize.xs, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  changeTextSm: { fontSize: responsiveFontSize.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
   changeChipMd: {
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: scale(4),
     borderRadius: responsiveBorderRadius.md,
     alignItems: 'center',
   },
-  changeTextMd: { fontSize: responsiveFontSize.sm, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  changeTextMd: { fontSize: responsiveFontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

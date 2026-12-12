@@ -43,7 +43,6 @@ import {
   Play,
   Clock,
   ChevronRight,
-  Award,
   Gauge,
   Heart,
   MessageCircle,
@@ -97,7 +96,6 @@ import {
   getGlassCard,
   getGlassIconContainer,
 } from '@/utils/glassmorphismStyles';
-import ProgressRing from '@/components/ui/ProgressRing';
 import ImageScrim from '@/components/ui/ImageScrim';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -105,9 +103,10 @@ import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
-import ProgressBar from '@/components/ui/ProgressBar';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import KeyValueRow from '@/components/ui/KeyValueRow';
+import DepthCard from '@/components/ui/DepthCard';
+import AppStage from '@/components/stage/AppStage';
 import { useToast } from '@/contexts/ToastContext';
 import { GamingStreamingState, Video } from '@/contexts/game/types';
 import VideoSummaryModal, { type VideoSummary } from './VideoSummaryModal';
@@ -165,6 +164,12 @@ const GAME_OPTIONS = [
   'Top 10 List',
   'Reaction',
 ];
+
+// YouVideo is a BRANDED app (S3 §1.1): its stage pool is the brand red.
+const STAGE_HUE = creatorBrand.video.accent;
+
+/** Whole-number counts on the stage ("12,345"), not money. */
+const formatCount = (n: number) => Math.round(n).toLocaleString('en-US');
 
 function videoThumb(v: Video): ImageSourcePropType {
   return MEDIA_ART[videoArtKey(v)];
@@ -379,59 +384,18 @@ export default function GamingApp({ onBack }: Props) {
   // ── Channel tab (YouTube channel page) ─────────────────────────────────────
   const renderChannel = () => (
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-      {/* Recipe B hero - the channel header. */}
-      <View
-        style={[
-          getGlassCard(darkMode, 12),
-          styles.heroCard,
-          { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-        ]}
+      {/* The channel stage (S3 §1.2): subscribers on the brand-red pool, the
+          rest of the old channel header as one muted line. */}
+      <AppStage
+        testID="youvideo-stage"
+        hue={STAGE_HUE}
+        number={{ value: subscribers, label: 'SUBSCRIBERS', format: formatCount }}
+        style={styles.stage}
       >
-        <View style={styles.heroInner}>
-
-          <View style={styles.chIdentityRow}>
-            <View style={[styles.chAvatar, { backgroundColor: withAlpha(creatorBrand.video.accent, 0.18), borderColor: withAlpha(creatorBrand.video.accent, 0.35) }]}>
-              <Play size={scale(22)} color={creatorBrand.video.accent} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>YOUVIDEO CHANNEL</Text>
-              <Text style={[styles.chName, { color: theme.text }]} numberOfLines={1}>
-                Your Channel
-              </Text>
-              <View style={styles.chMetaLine}>
-                <Text style={[styles.chMetaText, { color: theme.textSecondary }]}>
-                  {compact(subscribers)} subs
-                </Text>
-                <View style={[styles.chDot, { backgroundColor: theme.textMuted }]} />
-                <Text style={[styles.chMetaText, { color: theme.textSecondary }]}>
-                  {videos.length} videos
-                </Text>
-                <View style={[styles.chDot, { backgroundColor: theme.textMuted }]} />
-                <Text style={[styles.chMetaText, { color: theme.textSecondary }]}>
-                  {streamHours.toFixed(streamHours >= 100 ? 0 : 1)} watch hrs
-                </Text>
-              </View>
-            </View>
-            <Chip label={`Lv ${level}`} icon={<Award size={scale(12)} color={creatorBrand.video.accent} />} tint={creatorBrand.video.accent} accessibilityLabel={`Channel level ${level}`} />
-          </View>
-
-          <View style={styles.heroRow}>
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Subscribers</Text>
-              <Text style={[styles.heroValue, { color: theme.text }]}>{subscribers.toLocaleString('en-US')}</Text>
-            </View>
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Total views</Text>
-              <Text style={[styles.heroValue, { color: theme.text }]}>{totalViews.toLocaleString('en-US')}</Text>
-            </View>
-          </View>
-
-          <ProgressBar value={quality.total / 100} color={qualityColor(quality.tier)} height={scale(8)} label="Gear score" style={styles.qualityBar} />
-          <Text style={[styles.qualityLabel, { color: qualityColor(quality.tier) }]}>
-            Gear: {quality.total}/100 · {quality.tier.toUpperCase()}
-          </Text>
-        </View>
-      </View>
+        <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+          {totalViews.toLocaleString('en-US')} views · {videos.length} videos · {streamHours.toFixed(streamHours >= 100 ? 0 : 1)} watch hrs · Lv {level} · Gear {quality.total}/100 {quality.tier.toUpperCase()}
+        </Text>
+      </AppStage>
 
       {videos.length === 0 ? (
         <EmptyState
@@ -469,7 +433,7 @@ export default function GamingApp({ onBack }: Props) {
       <StatStrip
         items={[
           { label: 'Followers', value: compact(followers) },
-          { label: 'Total $', value: formatMoney(totalEarnings), tint: accent.success },
+          { label: 'Total $', value: formatMoney(totalEarnings) },
           { label: 'RPM', value: `$${monetization.rpm}` },
         ]}
       />
@@ -517,15 +481,20 @@ export default function GamingApp({ onBack }: Props) {
     const previewVideo: Video = { id: `preview_${selectedGame}`, title: title.trim() || 'Untitled video', game: selectedGame, views: 0, earnings: 0 };
     return (
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {/* Recipe B hero - the composer. */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
+        <AppStage
+          testID="youvideo-stage"
+          hue={STAGE_HUE}
+          number={{ value: uploadsThisWeek, label: 'UPLOADS THIS WEEK', format: (n) => `${n}/${WEEKLY_VIDEO_CAP}` }}
+          style={styles.stage}
         >
-          <View style={[styles.heroInner, styles.composerInner]}>
+          <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+            {subscribers.toLocaleString('en-US')} subscribers · Lv {level}
+          </Text>
+        </AppStage>
+
+        {/* The composer: the tab's one tier-1 card, holding its one primary. */}
+        <DepthCard level="e2" padding="compact">
+          <View style={styles.composerInner}>
 
             <View style={styles.composerHeadRow}>
               <Text style={[styles.composerTitle, { color: theme.text }]}>Create a video</Text>
@@ -595,7 +564,7 @@ export default function GamingApp({ onBack }: Props) {
               {!title.trim() ? 'Add a title to record. ' : ''}Costs 15 energy · {Math.round(energy)} available
             </Text>
           </View>
-        </View>
+        </DepthCard>
 
         <CollapsibleSection
           id="youvideo-reach-details"
@@ -629,26 +598,16 @@ export default function GamingApp({ onBack }: Props) {
         />
       ) : (
         <>
-          {/* Recipe B hero - catalog summary. */}
-          <View style={[getGlassCard(darkMode, 12), styles.heroCard, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
-            <View style={[styles.heroInner, { gap: sp.md }]}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>YOUR CATALOG</Text>
-              <View style={styles.heroRow}>
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Videos</Text>
-                  <Text style={[styles.heroValue, { color: theme.text }]}>{videos.length}</Text>
-                </View>
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Total views</Text>
-                  <Text style={[styles.heroValue, { color: theme.text }]}>{compact(totalViews)}</Text>
-                </View>
-                <View style={styles.heroStat}>
-                  <Text style={[styles.heroLabel, { color: theme.textSecondary }]}>Earned</Text>
-                  <Text style={[styles.heroValue, { color: accent.success }]}>${compact(totalEarnings)}</Text>
-                </View>
-              </View>
-            </View>
-          </View>
+          <AppStage
+            testID="youvideo-stage"
+            hue={STAGE_HUE}
+            number={{ value: totalViews, label: 'CATALOG VIEWS', format: formatCount }}
+            style={styles.stage}
+          >
+            <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+              {videos.length} {videos.length === 1 ? 'video' : 'videos'} · ${compact(totalEarnings)} earned
+            </Text>
+          </AppStage>
 
           {/* Sort chips. */}
           <View style={styles.sortRow}>
@@ -699,7 +658,7 @@ export default function GamingApp({ onBack }: Props) {
           <Text style={[styles.cardTitle, { color: theme.text }]}>Performance</Text>
           <View style={styles.aGrid}>
             <AnalyticStat Icon={Eye} label="Views" value={v.views.toLocaleString('en-US')} theme={theme} darkMode={darkMode} />
-            <AnalyticStat Icon={TrendingUp} label="Earned" value={formatMoney(v.earnings)} valueColor={accent.success} theme={theme} darkMode={darkMode} />
+            <AnalyticStat Icon={TrendingUp} label="Earned" value={formatMoney(v.earnings)} theme={theme} darkMode={darkMode} />
             <AnalyticStat Icon={Users} label="Subs" value={`+${(v.subscribersGained ?? 0).toLocaleString('en-US')}`} theme={theme} darkMode={darkMode} />
             {v.rpm != null ? <AnalyticStat Icon={Coins} label="RPM ×" value={`${v.rpm}`} theme={theme} darkMode={darkMode} /> : null}
             {v.likes != null ? <AnalyticStat Icon={Heart} label="Likes" value={compact(v.likes)} theme={theme} darkMode={darkMode} /> : null}
@@ -729,33 +688,16 @@ export default function GamingApp({ onBack }: Props) {
   // ── Studio tab (gear grid) ─────────────────────────────────────────────────
   const renderStudio = () => (
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-      {/* Recipe B hero - gear score ring + breakdown. */}
-      <View style={[getGlassCard(darkMode, 12), styles.heroCard, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
-        <View style={[styles.heroInner, styles.studioHeroInner]}>
-          <ProgressRing
-            value={quality.total}
-            size={96}
-            strokeWidth={8}
-            accentColor={creatorBrand.video.accent}
-            trackColor={darkMode ? 'rgba(255,255,255,0.10)' : 'rgba(148,163,184,0.25)'}
-            surfaceColor={theme.surface}
-            borderColor={darkMode ? theme.glassBorder : theme.border}
-            inkColor={theme.text}
-            ambient={false}
-            label={`Gear score ${quality.total} of 100`}
-          >
-            <Gauge size={scale(22)} color={creatorBrand.video.accent} />
-          </ProgressRing>
-          <View style={styles.studioHeroBody}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>GEAR SCORE</Text>
-            <Text style={[styles.chName, { color: qualityColor(quality.tier) }]}>{quality.tier.toUpperCase()} rig</Text>
-            <View style={styles.studioBreakdown}>
-              <Chip label={`Accessories ${ownedAccessories}/5`} />
-              <Chip label={`PC tiers ${pcTierSum}`} />
-            </View>
-          </View>
-        </View>
-      </View>
+      <AppStage
+        testID="youvideo-stage"
+        hue={STAGE_HUE}
+        number={{ value: quality.total, label: 'GEAR SCORE', format: (n) => `${n}/100` }}
+        style={styles.stage}
+      >
+        <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+          {quality.tier.toUpperCase()} rig · Accessories {ownedAccessories}/5 · PC tiers {pcTierSum}
+        </Text>
+      </AppStage>
 
       <SectionTitle title="Studio kit" subtitle="One-time buys that lift your gear score." />
       <View style={styles.gearList}>
@@ -1108,24 +1050,9 @@ const styles = StyleSheet.create({
   scrollPad: { padding: sp.md, gap: sp.md, paddingBottom: sp['3xl'] },
   tabs: { marginHorizontal: sp.md, marginBottom: sp.sm },
 
-  // Recipe B hero.
-  heroCard: { borderRadius: br['2xl'], borderWidth: 1 },
-  heroInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.sm },
-  heroEyebrow: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.8 },
-  heroRow: { flexDirection: 'row', justifyContent: 'space-between', gap: sp.md },
-  heroStat: { gap: scale(2) },
-  heroLabel: { fontSize: fs.xs },
-  heroValue: { fontSize: fs['2xl'], fontWeight: '800', fontVariant: ['tabular-nums'] },
-  qualityBar: { marginTop: sp.xs },
-  qualityLabel: { fontSize: fs.xs, fontWeight: '600' },
-
-  // Channel header identity.
-  chIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
-  chAvatar: { width: scale(52), height: scale(52), borderRadius: br.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  chName: { fontSize: fs.lg, fontWeight: '600' },
-  chMetaLine: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, flexWrap: 'wrap', marginTop: scale(2) },
-  chMetaText: { fontSize: fs.xs, fontWeight: '600' },
-  chDot: { width: scale(3), height: scale(3), borderRadius: scale(1.5) },
+  // The app stage: full-bleed (undoes scrollPad's inset), with one muted line.
+  stage: { marginHorizontal: -sp.md },
+  stageLine: { fontSize: fs.sm, paddingHorizontal: sp.md, paddingBottom: sp.sm },
 
   // Section headers with an action chip.
 
@@ -1186,7 +1113,7 @@ const styles = StyleSheet.create({
   composerTitle: { flex: 1, fontSize: fs.md, fontWeight: '600', letterSpacing: 0.2 },
   cardTitle: { fontSize: fs.md, fontWeight: '600', letterSpacing: 0.2 },
   composerHeadRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
-  composerInner: { padding: sp.sm },
+  composerInner: { gap: sp.sm },
   topicRail: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
   topicOption: { minHeight: 44, borderRadius: br.md, flexBasis: '47%', flexGrow: 1, justifyContent: 'center' },
   previewThumb: { width: '100%', height: scale(112), borderRadius: br.lg, overflow: 'hidden', marginTop: sp.xs },
@@ -1225,10 +1152,7 @@ const styles = StyleSheet.create({
 
   // Key/value rows behind "All channel stats".
 
-  // Studio hero + gear rows.
-  studioHeroInner: { flexDirection: 'row', alignItems: 'center', gap: sp.lg },
-  studioHeroBody: { flex: 1, gap: scale(3) },
-  studioBreakdown: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs, marginTop: sp.xs },
+  // Gear rows.
   gearList: { gap: sp.sm },
   gearRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, padding: sp.sm, borderRadius: br.xl, borderWidth: 1, minHeight: touchTargets.minimum },
   gearRowBody: { flex: 1, gap: scale(2) },

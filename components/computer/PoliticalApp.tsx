@@ -36,7 +36,6 @@ import {
   Scale,
   ThumbsUp,
   ThumbsDown,
-  DollarSign,
   Landmark,
   Banknote,
   ShieldAlert,
@@ -53,9 +52,10 @@ import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import ScandalRow from '@/components/politics/ScandalRow';
 import PACCard from '@/components/politics/PACCard';
 import AmountInputModal from '@/components/banking/AmountInputModal';
-import ProgressRing from '@/components/ui/ProgressRing';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import AppStage from '@/components/stage/AppStage';
+import { appStageHue } from '@/lib/config/appIdentity';
 import StatStrip from '@/components/ui/StatStrip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
@@ -119,7 +119,12 @@ import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 
 // One identity colour, from the shared palette: politics reads as INFO.
 // Tints go through withAlpha rather than a private rgba() helper.
-const SKY = accent.info;
+// The one global accent (S3 §1.1, Stage 7): Politics is a SYSTEM app, so its
+// links, icons and quiet actions wear the accent's text tone, and its fills
+// are `actionColors.primary`. It used to borrow the semantic `accent.info`
+// blue as its identity, which also failed AA as text on a card (4.4:1). The
+// politics hue itself lives only in the stage pool and the active segment.
+const LINK = accent.brandText;
 
 // Office rank (careerLevel) → the office you run for NEXT. careerLevel is the
 // 1-based rank (0=Citizen … 6=President); index N is the next step up.
@@ -205,13 +210,7 @@ interface Rung {
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-// Approval band → color + label (mirrors components/politics/ApprovalGauge).
-function bandColor(a: number): string {
-  if (a >= 75) return accent.success;
-  if (a >= 55) return accent.info;
-  if (a >= 35) return accent.warning;
-  return accent.danger;
-}
+// Approval band label (mirrors components/politics/ApprovalGauge).
 function bandLabel(a: number): string {
   if (a >= 75) return 'Beloved';
   if (a >= 55) return 'Popular';
@@ -516,45 +515,25 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
     <View style={{ gap: responsiveSpacing.lg }}>
       <EconomyEventBanner context="generic" />
 
-      {/* Recipe B hero - the campaign-HQ masthead: approval gauge RING beside
-          the current-office identity. This is the app's signature surface. */}
-      <View
-        style={[
-          getGlassCard(darkMode, 12),
-          styles.heroCard,
-          { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-        ]}
+      {/* The office stage (S3 §1.2 / B8): approval as the one number on the
+          politics pool; the old masthead (office, party, pay, wins) as one
+          muted line under it. */}
+      <AppStage
+        testID="political-stage"
+        hue={appStageHue('political')}
+        number={{ value: Math.round(politics.approvalRating ?? 50), label: 'APPROVAL', format: (n) => `${n}%` }}
+        style={styles.stage}
       >
-        <View style={styles.heroInner}>
-          <View style={styles.heroTopRow}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>CAMPAIGN HEADQUARTERS</Text>
-            {politics.party && (
-              <Chip label={politics.party.charAt(0).toUpperCase() + politics.party.slice(1)} tint={SKY} />
-            )}
-          </View>
-
-          <View style={styles.heroMainRow}>
-            <ApprovalRing approval={politics.approvalRating ?? 50} theme={theme} darkMode={darkMode} />
-            <View style={styles.identityCol}>
-              <Text style={[styles.miniEyebrow, { color: theme.textMuted }]}>CURRENT OFFICE</Text>
-              <Text style={[styles.heroName, { color: theme.text }]} numberOfLines={2} adjustsFontSizeToFit>
-                {officeName}
-              </Text>
-              <View style={styles.heroChipRow}>
-                {salaryWeekly > 0 && (
-                  <Chip label={`${formatMoney(salaryWeekly)}/wk`} icon={<DollarSign size={scale(11)} color={SKY} />} tint={SKY} />
-                )}
-                <Chip
-                  label={`${politics.electionsWon ?? 0} won`}
-                  icon={<Trophy size={scale(11)} color={SKY} />}
-                  tint={SKY}
-                  accessibilityLabel={`${politics.electionsWon ?? 0} elections won`}
-                />
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
+        <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+          {[
+            bandLabel(politics.approvalRating ?? 50),
+            officeName,
+            politics.party ? politics.party.charAt(0).toUpperCase() + politics.party.slice(1) : null,
+            salaryWeekly > 0 ? `${formatMoney(salaryWeekly)}/wk` : null,
+            `${politics.electionsWon ?? 0} won`,
+          ].filter(Boolean).join(' · ')}
+        </Text>
+      </AppStage>
 
       {weeksToElection != null && (
         <View style={[getGlassCard(darkMode, 6), styles.electionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -570,12 +549,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
       {/* Signature office timeline: held → current → next, with a drill-down. */}
       <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.cardHeadRow}>
-          <Landmark size={scale(15)} color={SKY} />
+          <Landmark size={scale(15)} color={LINK} />
           <Text style={[styles.cardHeadText, { color: theme.text }]}>Career ladder</Text>
         </View>
         <OfficeTimeline rungs={compactRungs} theme={theme} renderContent={(r) => (
           <View>
-            <Text style={[styles.rungName, { color: r.status === 'current' ? SKY : theme.text }]} numberOfLines={1}>
+            <Text style={[styles.rungName, { color: theme.text }]} numberOfLines={1}>
               {r.name}
             </Text>
             <Text style={[styles.rungMeta, { color: theme.textMuted }]} numberOfLines={1}>
@@ -593,9 +572,9 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           accessibilityRole="button"
           accessibilityLabel="View the full career ladder"
         >
-          <Landmark size={scale(14)} color={SKY} />
-          <Text style={[styles.linkBtnText, { color: SKY }]}>View full career ladder</Text>
-          <ChevronRight size={scale(15)} color={SKY} />
+          <Landmark size={scale(14)} color={LINK} />
+          <Text style={[styles.linkBtnText, { color: LINK }]}>View full career ladder</Text>
+          <ChevronRight size={scale(15)} color={LINK} />
         </TouchableOpacity>
       </View>
 
@@ -645,16 +624,16 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           <Chip
             label="Fund a campaign push"
             size="md"
-            icon={<TrendingUp size={scale(13)} color={SKY} />}
-            tint={SKY}
+            icon={<TrendingUp size={scale(13)} color={LINK} />}
+            tint={LINK}
             onPress={() => setShowCampaign(true)}
             accessibilityLabel="Fund a campaign push to raise approval"
           />
           <Chip
             label={politics.party ? `${findParty(politics.party)?.name ?? politics.party} Party` : 'Join a party'}
             size="md"
-            icon={<Landmark size={scale(13)} color={SKY} />}
-            tint={SKY}
+            icon={<Landmark size={scale(13)} color={LINK} />}
+            tint={LINK}
             onPress={() => setActiveTab('career')}
             accessibilityLabel="Open your political career: party, appointments and retirement"
           />
@@ -711,7 +690,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <CollapsibleSection
           id="politics-party"
           title={party ? 'Your party' : 'Choose a party'}
-          tint={SKY}
+          tint={LINK}
           defaultCollapsed={liveSection !== 'party'}
           summary={party ? `${partyDef?.name ?? party} · standing ${support}/100` : 'No party backing you'}
         >
@@ -730,7 +709,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                     </Text>
                     <ProgressBar
                       value={support / 100}
-                      color={endorsed ? accent.success : challenged ? accent.danger : SKY}
+                      color={endorsed ? accent.success : challenged ? accent.danger : LINK}
                       height={scale(6)}
                       label="Party standing"
                     />
@@ -779,7 +758,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <CollapsibleSection
           id="politics-appointments"
           title="Appointed positions"
-          tint={SKY}
+          tint={LINK}
           defaultCollapsed={liveSection !== 'appointments'}
           summary={
             appointment
@@ -837,7 +816,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 >
                   <View style={styles.lifeCardHeader}>
                     <Text style={[styles.lifeCardTitle, { color: theme.text }]}>{offer.title}</Text>
-                    <Text style={[styles.lifeCardPay, { color: accent.success }]}>{formatMoney(offer.weeklySalary)}/wk</Text>
+                    <Text style={[styles.lifeCardPay, { color: theme.text }]}>{formatMoney(offer.weeklySalary)}/wk</Text>
                   </View>
                   <Text style={[styles.lifeCardMeta, { color: theme.textSecondary }]}>{offer.blurb}</Text>
                   {price ? (
@@ -856,7 +835,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <CollapsibleSection
           id="politics-warchest"
           title="The war chest"
-          tint={SKY}
+          tint={LINK}
           defaultCollapsed={liveSection !== 'warchest'}
           summary={`${formatMoney(pot)} · exposure ${embezzlement.heat}%`}
         >
@@ -905,7 +884,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <CollapsibleSection
           id="politics-retirement"
           title="Retirement"
-          tint={SKY}
+          tint={LINK}
           defaultCollapsed={liveSection !== 'retirement'}
           summary={
             retired
@@ -953,39 +932,18 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
     const agg = calculatePolicyEffects(enacted);
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
-        {/* Recipe B hero - legislative record with aggregate policy effects. */}
-        <View
-          style={[
-            getGlassCard(darkMode, 12),
-            styles.heroCard,
-            { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border },
-          ]}
+        {/* The legislative stage: bills passed as the number, the summed
+            effects as one muted line (signed, never coloured). */}
+        <AppStage
+          testID="political-stage"
+          hue={appStageHue('political')}
+          number={{ value: enacted.length, label: 'BILLS PASSED', format: (n) => `${n}` }}
+          style={styles.stage}
         >
-          <View style={styles.heroInner}>
-            <View style={styles.heroCountRow}>
-              <View
-                style={[
-                  getGlassIconContainer(darkMode, 44),
-                  styles.heroBubble,
-                  { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) },
-                ]}
-              >
-                <Scale size={scale(22)} color={SKY} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>LEGISLATIVE RECORD</Text>
-                <Text style={[styles.heroName, { color: theme.text }]}>{enacted.length} bills passed</Text>
-              </View>
-            </View>
-            <StatStrip
-              items={[
-                { label: 'One-time cash', value: `${agg.money > 0 ? '+' : ''}${formatMoney(agg.money)}` },
-                { label: 'Reputation', value: `${agg.reputation > 0 ? '+' : ''}${agg.reputation}` },
-                { label: 'Happiness', value: `${agg.happiness > 0 ? '+' : ''}${agg.happiness}` },
-              ]}
-            />
-          </View>
-        </View>
+          <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
+            {`${agg.money > 0 ? '+' : ''}${formatMoney(agg.money)} one-time cash · ${agg.reputation > 0 ? '+' : ''}${agg.reputation} reputation · ${agg.happiness > 0 ? '+' : ''}${agg.happiness} happiness`}
+          </Text>
+        </AppStage>
 
         {/* Primary action: enact a new policy (gate explained at level 0). */}
         <TouchableOpacity
@@ -997,7 +955,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           accessibilityState={{ disabled: careerLevel === 0 }}
           accessibilityLabel={careerLevel === 0 ? 'Win an election to enact policies' : 'Enact a policy'}
         >
-          <View style={[styles.ctaFill, { backgroundColor: careerLevel === 0 ? theme.surfaceElevated : SKY }]}>
+          <View style={[styles.ctaFill, { backgroundColor: careerLevel === 0 ? theme.surfaceElevated : actionColors.primary }]}>
             {careerLevel !== 0 && <ClipboardList size={scale(16)} color="white" />}
             <Text style={[styles.enactCtaText, careerLevel === 0 && { color: theme.textMuted }]}>
               {careerLevel === 0 ? 'Win an election to enact policies' : 'Enact a policy'}
@@ -1043,7 +1001,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <View style={styles.rosterHeadRow}>
           <SectionTitle title="Lobbyist roster" />
           {lobbyists.length > 0 && (
-            <Chip label={`+${lobbyistInfluence} influence`} tint={SKY} />
+            <Chip label={`+${lobbyistInfluence} influence`} />
           )}
         </View>
         {lobbyists.length === 0 ? (
@@ -1066,8 +1024,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           accessibilityRole="button"
           accessibilityLabel="Hire a lobbyist from the catalog"
         >
-          <Handshake size={scale(15)} color={SKY} />
-          <Text style={[styles.secondaryCtaText, { color: SKY }]}>Hire a lobbyist</Text>
+          <Handshake size={scale(15)} color={LINK} />
+          <Text style={[styles.secondaryCtaText, { color: LINK }]}>Hire a lobbyist</Text>
         </TouchableOpacity>
       </View>
 
@@ -1085,8 +1043,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           accessibilityRole="button"
           accessibilityLabel="Form a political alliance"
         >
-          <Users size={scale(15)} color={SKY} />
-          <Text style={[styles.secondaryCtaText, { color: SKY }]}>Form an alliance</Text>
+          <Users size={scale(15)} color={LINK} />
+          <Text style={[styles.secondaryCtaText, { color: LINK }]}>Form an alliance</Text>
         </TouchableOpacity>
       </View>
 
@@ -1122,7 +1080,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
     <View style={{ gap: responsiveSpacing.lg }}>
       <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.cardHeadRow}>
-          <Landmark size={scale(15)} color={SKY} />
+          <Landmark size={scale(15)} color={LINK} />
           <Text style={[styles.cardHeadText, { color: theme.text }]}>The full ladder</Text>
         </View>
         <Text style={[styles.cardSubText, { color: theme.textMuted }]}>
@@ -1133,12 +1091,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           return (
             <View style={{ gap: responsiveSpacing.xs }}>
               <View style={styles.ladderTitleRow}>
-                <Text style={[styles.rungName, { color: r.status === 'current' ? SKY : theme.text }]} numberOfLines={1}>
+                <Text style={[styles.rungName, { color: theme.text }]} numberOfLines={1}>
                   {r.name}
                 </Text>
                 <Chip
                   label={r.status === 'held' ? 'Held' : r.status === 'current' ? 'In office' : r.status === 'next' ? 'Next' : 'Locked'}
-                  tint={r.status === 'current' ? SKY : r.status === 'held' ? accent.success : undefined}
+                  tint={r.status === 'current' ? LINK : r.status === 'held' ? accent.success : undefined}
                 />
               </View>
               <View style={styles.reqChipRow}>
@@ -1158,7 +1116,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                   accessibilityRole="button"
                   accessibilityLabel={`Run for ${OFFICE_TITLE[r.key]}`}
                 >
-                  <View style={[styles.ctaFill, { backgroundColor: SKY }]}>
+                  <View style={[styles.ctaFill, { backgroundColor: actionColors.primary }]}>
                     <Vote size={scale(15)} color="white" />
                     <Text style={styles.enactCtaText}>Run for {OFFICE_TITLE[r.key]}</Text>
                   </View>
@@ -1199,8 +1157,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         {/* Bill header */}
         <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeadRow}>
-            <View style={[getGlassIconContainer(darkMode, 40), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-              <Scale size={scale(18)} color={SKY} />
+            <View style={[getGlassIconContainer(darkMode, 40), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+              <Scale size={scale(18)} color={LINK} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.detailTitle, { color: theme.text }]}>{policy.name}</Text>
@@ -1271,8 +1229,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
       <View style={{ gap: responsiveSpacing.lg }}>
         <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeadRow}>
-            <View style={[getGlassIconContainer(darkMode, 40), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-              <Handshake size={scale(18)} color={SKY} />
+            <View style={[getGlassIconContainer(darkMode, 40), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+              <Handshake size={scale(18)} color={LINK} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.detailTitle, { color: theme.text }]}>{name}</Text>
@@ -1312,7 +1270,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
       <View style={{ gap: responsiveSpacing.lg }}>
         <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeadRow}>
-            <Handshake size={scale(15)} color={SKY} />
+            <Handshake size={scale(15)} color={LINK} />
             <Text style={[styles.cardHeadText, { color: theme.text }]}>Hire a lobbyist</Text>
           </View>
           <Text style={[styles.cardSubText, { color: theme.textMuted }]}>
@@ -1326,12 +1284,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
             const affordable = cash >= lob.cost;
             return (
               <View key={lob.id} style={[getGlassCard(darkMode, 6), styles.rosterRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-                  <Handshake size={scale(17)} color={SKY} />
+                <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+                  <Handshake size={scale(17)} color={LINK} />
                 </View>
                 <View style={styles.pickerRowText}>
                   <Text style={[styles.rosterName, { color: theme.text }]} numberOfLines={1}>{lob.name}</Text>
-                  <Text style={[styles.rosterMeta, { color: SKY }]} numberOfLines={1}>{describeSpecialties(lob.specialties)} · +{lob.influence} influence</Text>
+                  <Text style={[styles.rosterMeta, { color: theme.textSecondary }]} numberOfLines={1}>{describeSpecialties(lob.specialties)} · +{lob.influence} influence</Text>
                   <Text style={[styles.cardSubText, { color: theme.textMuted }]} numberOfLines={2}>{lob.description}</Text>
                 </View>
                 <TouchableOpacity
@@ -1341,14 +1299,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                   style={[
                     styles.pickerBtn,
                     affordable
-                      ? { backgroundColor: withAlpha(SKY, 0.16), borderColor: withAlpha(SKY, 0.3) }
+                      ? { backgroundColor: withAlpha(LINK, 0.16), borderColor: withAlpha(LINK, 0.3) }
                       : { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Hire ${lob.name} for ${formatMoney(lob.cost)}`}
                   accessibilityState={{ disabled: !affordable }}
                 >
-                  <Text style={[styles.pickerBtnText, { color: affordable ? SKY : theme.textMuted }]}>{formatMoney(lob.cost)}</Text>
+                  <Text style={[styles.pickerBtnText, { color: affordable ? LINK : theme.textMuted }]}>{formatMoney(lob.cost)}</Text>
                 </TouchableOpacity>
               </View>
             );
@@ -1367,7 +1325,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
       <View style={{ gap: responsiveSpacing.lg }}>
         <View style={[getGlassCard(darkMode, 6), styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeadRow}>
-            <Users size={scale(15)} color={SKY} />
+            <Users size={scale(15)} color={LINK} />
             <Text style={[styles.cardHeadText, { color: theme.text }]}>Form an alliance</Text>
           </View>
           <Text style={[styles.cardSubText, { color: theme.textMuted }]}>
@@ -1379,22 +1337,22 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         ) : (
           available.map((t) => (
             <View key={t.id} style={[getGlassCard(darkMode, 6), styles.rosterRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-                <Users size={scale(17)} color={SKY} />
+              <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+                <Users size={scale(17)} color={LINK} />
               </View>
               <View style={styles.pickerRowText}>
                 <Text style={[styles.rosterName, { color: theme.text }]} numberOfLines={1}>{t.name}</Text>
-                <Text style={[styles.rosterMeta, { color: SKY }]} numberOfLines={1}>{t.role} · +{ALLIANCE_INFLUENCE} influence</Text>
+                <Text style={[styles.rosterMeta, { color: theme.textSecondary }]} numberOfLines={1}>{t.role} · +{ALLIANCE_INFLUENCE} influence</Text>
                 <Text style={[styles.cardSubText, { color: theme.textMuted }]} numberOfLines={2}>{t.description}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => handleFormAlliance(t.id, t.name)}
                 activeOpacity={0.85}
-                style={[styles.pickerBtn, { backgroundColor: withAlpha(SKY, 0.16), borderColor: withAlpha(SKY, 0.3) }]}
+                style={[styles.pickerBtn, { backgroundColor: withAlpha(LINK, 0.16), borderColor: withAlpha(LINK, 0.3) }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Form an alliance with ${t.name}`}
               >
-                <Text style={[styles.pickerBtnText, { color: SKY }]}>Ally</Text>
+                <Text style={[styles.pickerBtnText, { color: LINK }]}>Ally</Text>
               </TouchableOpacity>
             </View>
           ))
@@ -1435,7 +1393,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           segments={TABS}
           value={activeTab}
           onChange={setActiveTab}
-          activeColor={SKY}
+          activeColor={appStageHue('political')}
           style={styles.tabs}
         />
       )}
@@ -1593,31 +1551,6 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
 // Presentational sub-components
 // ---------------------------------------------------------------------------
 
-// Approval gauge RING - the signature campaign-HQ metric. Uses the shared
-// ProgressRing (react-native-svg), color-banded by approval level, with the
-// band label in the center and the NN% pill on the ring's edge.
-function ApprovalRing({ approval, theme, darkMode }: { approval: number; theme: ReturnType<typeof getThemeColors>; darkMode: boolean }) {
-  const color = bandColor(approval);
-  return (
-    <ProgressRing
-      value={approval}
-      size={110}
-      strokeWidth={9}
-      accentColor={color}
-      surfaceColor={theme.surface}
-      borderColor={theme.border}
-      inkColor={theme.text}
-      trackColor={darkMode ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.30)'}
-      label={`Approval rating ${Math.round(approval)} percent`}
-    >
-      <View style={{ alignItems: 'center' }}>
-        <Text style={[styles.ringEyebrow, { color: theme.textMuted }]}>APPROVAL</Text>
-        <Text style={[styles.ringBand, { color }]} numberOfLines={1}>{bandLabel(approval)}</Text>
-      </View>
-    </ProgressRing>
-  );
-}
-
 // Vertical office timeline with node dots + auto-connecting segments. The
 // `renderContent` prop lets the same skeleton drive both the compact Office
 // card and the full ladder detail page.
@@ -1640,14 +1573,14 @@ function OfficeTimeline({
         return (
           <View key={r.index} style={styles.rungRow}>
             <View style={styles.nodeCol}>
-              <View style={[styles.connector, { backgroundColor: topReached ? withAlpha(SKY, 0.5) : theme.border }, isFirst && styles.connectorHidden]} />
+              <View style={[styles.connector, { backgroundColor: topReached ? withAlpha(LINK, 0.5) : theme.border }, isFirst && styles.connectorHidden]} />
               <View style={[styles.node, nodeStyle(r.status, theme)]}>
                 {r.status === 'held' && <Check size={scale(13)} color={uiPalette.white} />}
                 {r.status === 'current' && <Landmark size={scale(13)} color={uiPalette.white} />}
-                {r.status === 'next' && <Vote size={scale(12)} color={SKY} />}
+                {r.status === 'next' && <Vote size={scale(12)} color={LINK} />}
                 {r.status === 'locked' && <Lock size={scale(12)} color={theme.textMuted} />}
               </View>
-              <View style={[styles.connector, { backgroundColor: bottomReached ? withAlpha(SKY, 0.5) : theme.border }, isLast && styles.connectorHidden]} />
+              <View style={[styles.connector, { backgroundColor: bottomReached ? withAlpha(LINK, 0.5) : theme.border }, isLast && styles.connectorHidden]} />
             </View>
             <View style={styles.rungContent}>{renderContent(r)}</View>
           </View>
@@ -1658,9 +1591,9 @@ function OfficeTimeline({
 }
 
 function nodeStyle(status: Rung['status'], theme: ReturnType<typeof getThemeColors>) {
-  if (status === 'held') return { backgroundColor: withAlpha(SKY, 0.85), borderColor: withAlpha(SKY, 0.85) };
-  if (status === 'current') return { backgroundColor: SKY, borderColor: withAlpha(SKY, 0.4) };
-  if (status === 'next') return { backgroundColor: 'transparent', borderColor: SKY };
+  if (status === 'held') return { backgroundColor: withAlpha(LINK, 0.85), borderColor: withAlpha(LINK, 0.85) };
+  if (status === 'current') return { backgroundColor: LINK, borderColor: withAlpha(LINK, 0.4) };
+  if (status === 'next') return { backgroundColor: 'transparent', borderColor: LINK };
   return { backgroundColor: theme.surfaceElevated, borderColor: theme.border };
 }
 
@@ -1689,8 +1622,8 @@ function VoteCard({
       accessibilityLabel={`View ${name} details`}
     >
       <View style={styles.voteHeadRow}>
-        <View style={[getGlassIconContainer(darkMode, 34), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-          <Scale size={scale(15)} color={SKY} />
+        <View style={[getGlassIconContainer(darkMode, 34), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+          <Scale size={scale(15)} color={LINK} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.voteName, { color: theme.text }]} numberOfLines={1}>{name}</Text>
@@ -1749,8 +1682,8 @@ function LobbyistRow({
       accessibilityRole="button"
       accessibilityLabel={`View ${lobbyist.name}`}
     >
-      <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-        <Handshake size={scale(17)} color={SKY} />
+      <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+        <Handshake size={scale(17)} color={LINK} />
       </View>
       <View style={{ flex: 1, gap: scale(4) }}>
         <View style={styles.rosterNameRow}>
@@ -1760,10 +1693,10 @@ function LobbyistRow({
         <Text style={[styles.rosterMeta, { color: theme.textMuted }]} numberOfLines={1}>
           {describeSpecialties(cat?.specialties)} · {formatMoney(lobbyist.cost)}
         </Text>
-        <ProgressBar value={meterPct / 100} color={SKY} height={scale(5)} label="Influence" style={styles.meterBar} />
+        <ProgressBar value={meterPct / 100} color={LINK} height={scale(5)} label="Influence" style={styles.meterBar} />
       </View>
       <View style={styles.rosterRight}>
-        <Text style={[styles.rosterInfluence, { color: SKY }]}>+{lobbyist.influence}</Text>
+        <Text style={[styles.rosterInfluence, { color: theme.text }]}>+{lobbyist.influence}</Text>
         <Text style={[styles.rosterInfluenceLabel, { color: theme.textMuted }]}>infl.</Text>
         <ChevronRight size={scale(16)} color={theme.textMuted} />
       </View>
@@ -1784,18 +1717,18 @@ function AllyRow({
   const meterPct = clamp((ally.influence / 50) * 100, 6, 100);
   return (
     <View style={[getGlassCard(darkMode, 6), styles.rosterRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(SKY, 0.15), borderColor: withAlpha(SKY, 0.3) }]}>
-        <Users size={scale(17)} color={SKY} />
+      <View style={[getGlassIconContainer(darkMode, 38), styles.inlineBubble, { backgroundColor: withAlpha(LINK, 0.15), borderColor: withAlpha(LINK, 0.3) }]}>
+        <Users size={scale(17)} color={LINK} />
       </View>
       <View style={{ flex: 1, gap: scale(4) }}>
         <Text style={[styles.rosterName, { color: theme.text }]} numberOfLines={1}>{ally.name}</Text>
         <Text style={[styles.rosterMeta, { color: theme.textMuted }]} numberOfLines={1}>
           Ally since week {ally.formedWeek}
         </Text>
-        <ProgressBar value={meterPct / 100} color={SKY} height={scale(5)} label="Influence" style={styles.meterBar} />
+        <ProgressBar value={meterPct / 100} color={LINK} height={scale(5)} label="Influence" style={styles.meterBar} />
       </View>
       <View style={styles.rosterRight}>
-        <Text style={[styles.rosterInfluence, { color: SKY }]}>+{ally.influence}</Text>
+        <Text style={[styles.rosterInfluence, { color: theme.text }]}>+{ally.influence}</Text>
         <Text style={[styles.rosterInfluenceLabel, { color: theme.textMuted }]}>infl.</Text>
       </View>
     </View>
@@ -1816,75 +1749,16 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.sm },
   meterBar: { marginTop: 2 },
 
-  // --- Hero (Recipe B) ---------------------------------------------------
-  heroCard: {
-    borderWidth: 1,
-    borderRadius: responsiveBorderRadius['2xl'],
-  },
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.md,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: responsiveSpacing.sm,
-  },
-  heroMainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.lg,
-  },
-  identityCol: { flex: 1, gap: responsiveSpacing.xs },
-  heroCountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-  },
-  heroBubble: { borderWidth: 1 },
-  heroEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-  },
-  miniEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-  },
-  heroName: {
-    fontSize: responsiveFontSize['3xl'],
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  heroChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: responsiveSpacing.xs,
-    marginTop: 2,
-  },
-
-  // --- Approval ring center ----------------------------------------------
-  ringEyebrow: {
-    fontSize: responsiveFontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-  },
-  ringBand: {
-    fontSize: responsiveFontSize.md,
-    fontWeight: '600',
-    marginTop: 1,
-  },
+  // --- The app stage (full-bleed: undoes the scroll's inset) ------------
+  stage: { marginHorizontal: -responsiveSpacing.md },
+  stageLine: { fontSize: responsiveFontSize.sm, paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
 
   // --- Aggregate policy effect strip -------------------------------------
 
   // --- Primary CTA (Recipe D) --------------------------------------------
   ctaShadow: {
     borderRadius: responsiveBorderRadius.full,
-    backgroundColor: SKY,
+    backgroundColor: actionColors.primary,
   },
   ctaFill: {
     flexDirection: 'row',

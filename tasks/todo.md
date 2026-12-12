@@ -1,3 +1,16 @@
+# Immersive Stage 7 wave A: identity rule and the finance apps - 11 December 2026
+
+Owner: "Merga och börja nästa". Branch `claude/immersive-stage-7a`. Spec: `tasks/immersive/audit/S3.md` §1, A5, A6, B1, B2.
+
+- [x] `APP_IDENTITY` table (`lib/config/appIdentity.ts`) with a saturation and distance test; coin and server-rack art shipped.
+- [x] Recipe B retired in all 17 files that had it; every app opens on an `AppStage` in its identity hue.
+- [x] Bank and Bank Pro on a Wallet deck (`components/bank/WalletDeck.tsx`); ad bonus a plain row that still says it is an ad.
+- [x] Stocks as Apple Stocks rows; Crypto as Coinbase rows, coin and rig stages, AcquireSheet on a big rig buy.
+- [x] Review fixes (text over art, ad disclosure, per-coin regime, Bank front card, wealth history, $0 Pay card).
+- [x] Full suite in-band, both type-checks, 6 gates, ratchets lowered, before/after shots, report.
+- [ ] Owner: identity hues, Dark Web monochrome, coin tints, factory art - see `tasks/immersive/stage-7a-report.md`.
+- [ ] Next: wave B (Real Estate house kit, Garage turntable, Luxury cabinet, Pets stage, AcquireSheet purchases).
+
 # Immersive Stage 6: the tabs - 11 December 2026
 
 Owner: "Kör steg 6, men gör de mer rich och depth make it smart and clean". Branch `claude/immersive-stage-6`. Spec: `tasks/immersive/audit/S2.md` §1-§4, §10 #3 #4.

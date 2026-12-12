@@ -6175,3 +6175,14 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
   `__tests__/economy`, so CI caught it instead.
 - Rule: a fix that edits a screen's source after the full run is a new change. Re-run every suite
   that reads that file's text (`grep -rl "<file name>" __tests__`), not only the folders the fix touched.
+
+## 2026-12-11: A primitive's first real adopters find its layout bugs
+
+- What went wrong: `AppStage`'s number-only branch centred a round glow pool sized to the stage's WIDTH
+  inside a stage ~110 pt tall and clipped it. In the gallery it looked fine; on 12 real apps it drew a
+  lit band with hard top and bottom edges. Unit tests checked hue and intensity, never geometry.
+- Rule: when a primitive gets its first wave of adopters, screenshot several of them before review, and
+  test the geometry that matters (the pool's rim lands inside the box), not only its props.
+- Second rule from the same wave: a "make it quieter" restyle can delete meaning. The rewarded-ad row
+  lost the word "ad" and a per-coin regime line was relabelled "Market:". Re-read every changed label
+  for what it now claims.
