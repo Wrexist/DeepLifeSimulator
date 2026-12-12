@@ -350,7 +350,9 @@ const CASES: Case[] = [
   // ---- batch 2 -------------------------------------------------------------
   {
     name: 'YouthPillModal',
-    surface: 'theme',
+    // Stage 9: the Youth Pill is drawn light-on-dark (studio-night stage), so
+    // it takes the dark panel in both themes.
+    surface: 'dark',
     open: (d) => mount(<YouthPillModal visible onClose={jest.fn()} />, d),
     texts: ['Youth Pill', 'Using a Youth Pill will instantly reset'],
   },

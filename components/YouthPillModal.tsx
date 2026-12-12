@@ -1,32 +1,62 @@
-import { uiPalette } from '@/lib/config/theme';
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+/**
+ * YouthPillModal - spend one Youth Pill (immersive Stage 9, S2 G5).
+ *
+ * A centred Sheet with the pill capsule on a still stage, the two facts that
+ * matter (pills left, current age), one primary Use. No gradients, no cartoon
+ * art. The spend itself is unchanged: `applyYouthPill` in ONE updater, then a
+ * save (CMP-10).
+ *
+ * After the spend lands, the sheet shows what it did instead of closing at
+ * once: "-N years" as a NumberHero, where N is the current age minus
+ * `youthPillTargetAge` (the age the handler resets to). The result is shown
+ * only once the pill count has actually dropped, so a refused spend never
+ * claims an effect it did not have. Done (or back, or the X) closes.
+ */
+import React, { useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
-import { X } from 'lucide-react-native';
-import { useGameSelector, useSetGameState, shallowEqual } from '@/contexts/game/useGameSelector';
+import Button from '@/components/ui/Button';
+import NumberHero from '@/components/ui/NumberHero';
+import HeroStage from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { applyYouthPill, youthPillTargetAge, YOUTH_PILL_AGE } from '@/lib/progress/youthPill';
-import { safeSettings } from "@/utils/safeGameState";
-import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
+import { colors } from '@/lib/config/theme';
+import { textCaps, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
+import { responsiveSpacing, scale } from '@/utils/scaling';
 
 interface YouthPillModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
+/** Years a pill takes off: the current age down to the age the handler resets to. */
+export function youthPillYearsBack(currentAge: number, targetAge: number): number {
+  if (!Number.isFinite(currentAge) || !Number.isFinite(targetAge)) return 0;
+  return Math.max(0, Math.floor(currentAge) - Math.floor(targetAge));
+}
+
 export default function YouthPillModal({ visible, onClose }: YouthPillModalProps) {
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
-  const settings = useGameSelector((s) => safeSettings(s), shallowEqual); // R3-D: defensive - see utils/safeGameState.ts
   const youthPills = useGameSelector((s) => s.youthPills || 0);
   const currentAge = useGameSelector((s) => s.date?.age ?? 18);
   // 18, or 18 plus the years an active Long Road Trial holds (D8) - the age
   // `applyYouthPill` actually resets to.
   const targetAge = useGameSelector((s) => youthPillTargetAge(s));
+  // Set by a Use tap: the count before the spend and the years it takes off.
+  const [spent, setSpent] = useState<{ pillsBefore: number; years: number } | null>(null);
+  const landed = spent !== null && youthPills < spent.pillsBefore;
+
+  const close = () => {
+    setSpent(null);
+    onClose();
+  };
 
   const handleUseYouthPill = () => {
-    if (youthPills <= 0) return;
+    if (youthPills <= 0 || spent !== null) return;
+    setSpent({ pillsBefore: youthPills, years: youthPillYearsBack(currentAge, targetAge) });
 
     // One updater that re-checks the pill count against `prev` (see
     // `applyYouthPill`), then a save: spending a PAID consumable must not be
@@ -34,295 +64,101 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
     // waits for the pending commit itself, so it persists the post-pill state.
     setGameState(applyYouthPill);
     void saveGame();
-
-    onClose();
   };
 
+  const footer = landed ? (
+    <Button label="Done" onPress={close} fullWidth testID="youth-pill-done" />
+  ) : (
+    <View style={styles.actions}>
+      <Button label="Cancel" emphasis="plain" onPress={close} style={styles.action} fullWidth />
+      <Button
+        label="Use"
+        onPress={handleUseYouthPill}
+        disabled={youthPills <= 0 || spent !== null}
+        style={styles.action}
+        fullWidth
+        accessibilityLabel={`Use a Youth Pill, reset your age to ${targetAge}`}
+        testID="youth-pill-use"
+      />
+    </View>
+  );
+
   return (
-    // Sheet owns scrim, surface and motion (Stage 2 S2D). Back and the X
-    // close; a tap outside never did.
+    // Sheet owns scrim, surface and motion. Back and the X close; a tap
+    // outside never did. Dark panel: the content is drawn light-on-dark.
     <Sheet
       visible={visible}
-      onClose={onClose}
+      onClose={close}
       variant="center"
-      hideCloseButton
+      title="Youth Pill"
+      subtitle={`Reset your age to ${targetAge}`}
       dismissOnScrim={false}
-      flush
-      containerStyle={styles.modal}
+      surface="dark"
+      footer={footer}
       testID="youth-pill-sheet"
+      hero={
+        <HeroStage
+          source={studioNightArt.pill.base}
+          size="card"
+          glow="none"
+          idle="none"
+          scrimEdges={false}
+          testID="youth-pill-stage"
+        />
+      }
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <View style={styles.iconContainer}>
-            <Image 
-              source={require('@/assets/images/iap/items/youth_pill_single.webp')} 
-              style={styles.headerIcon}
-              resizeMode="contain"
-            />
-          </View>
-          <View>
-            <Text style={[styles.title, settings.darkMode && styles.titleDark]}>Youth Pill</Text>
-            <Text style={[styles.subtitle, settings.darkMode && styles.subtitleDark]}>
-              Reset your age to {targetAge}
-            </Text>
-          </View>
+      {landed && spent ? (
+        <View style={styles.result} testID="youth-pill-result">
+          <NumberHero
+            size="hero"
+            label="Age"
+            value={spent.years}
+            format={(n) => `-${Math.round(n)} years`}
+            accessibilityLabel={`${spent.years} years younger`}
+          />
+          <Text style={styles.body} maxFontSizeMultiplier={textCaps.body}>
+            You are {targetAge} again.
+          </Text>
         </View>
-        <TouchableOpacity onPress={onClose} style={styles.closeButton} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)}>
-          <X size={24} color={settings.darkMode ? uiPalette.secondary : uiPalette.lightMuted} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Content */}
-      <View style={styles.content}>
-        <View style={styles.infoCard}>
-          <View style={[styles.infoCardGradient, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
-            <View style={styles.infoRow}>
-              <Text style={[styles.infoLabel, settings.darkMode && styles.infoLabelDark]}>
-                Youth Pills Available:
-              </Text>
-              <View style={styles.pillCountContainer}>
-                <Image 
-                  source={require('@/assets/images/iap/items/youth_pill_single.webp')} 
-                  style={styles.countIcon}
-                  resizeMode="contain"
-                />
-                <Text style={[styles.pillCount, { color: youthPills > 0 ? '#8B5CF6' : '#EF4444' }]}>
-                  {youthPills}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={[styles.infoLabel, settings.darkMode && styles.infoLabelDark]}>
-                Current Age:
-              </Text>
-              <Text style={[styles.infoValue, settings.darkMode && styles.infoValueDark]}>
-                {currentAge} years
-              </Text>
-            </View>
+      ) : (
+        <View style={styles.content}>
+          <View style={styles.factRow}>
+            <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.body}>Youth Pills</Text>
+            <Text style={styles.factValue} maxFontSizeMultiplier={textCaps.number}>{youthPills}</Text>
           </View>
-        </View>
-
-        <View style={styles.description}>
-          <Text style={[styles.descriptionText, settings.darkMode && styles.descriptionTextDark]}>
+          <View style={styles.factRow}>
+            <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.body}>Current age</Text>
+            <Text style={styles.factValue} maxFontSizeMultiplier={textCaps.number}>{currentAge} years</Text>
+          </View>
+          <Text style={styles.body} maxFontSizeMultiplier={textCaps.body}>
             Using a Youth Pill will instantly reset your age to {targetAge} years old, giving you a fresh start with extended lifespan.
             {targetAge > YOUTH_PILL_AGE ? ' The years The Long Road took stay taken while you carry the Trial.' : ''}
           </Text>
+          {youthPills <= 0 ? (
+            <Text style={styles.note} maxFontSizeMultiplier={textCaps.body}>
+              You have no Youth Pills. Buy them in the store.
+            </Text>
+          ) : null}
         </View>
-
-        {youthPills <= 0 && (
-          <View style={styles.warningCard}>
-            <View style={[styles.warningCardGradient, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
-              <Text style={styles.warningText}>
-                You don't have any Youth Pills. Buy them in the Gem Shop.
-              </Text>
-            </View>
-          </View>
-        )}
-      </View>
-
-      {/* Actions */}
-      <View style={styles.actions}>
-        <TouchableOpacity accessibilityRole="button"
-          style={[styles.cancelButton, settings.darkMode && styles.cancelButtonDark]}
-          onPress={onClose}
-        >
-          <Text style={[styles.cancelButtonText, settings.darkMode && styles.cancelButtonTextDark]}>
-            Cancel
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button"
-          style={[styles.useButton, youthPills <= 0 && styles.useButtonDisabled]}
-          onPress={handleUseYouthPill}
-          disabled={youthPills <= 0}
-        >
-          <View style={[styles.useButtonGradient, { backgroundColor: youthPills > 0 ? '#8B5CF6' : uiPalette.muted }]}>
-            <Image 
-              source={require('@/assets/images/iap/items/youth_pill_single.webp')} 
-              style={styles.buttonIcon}
-              resizeMode="contain"
-            />
-            <Text style={styles.useButtonText}>Use</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
+      )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  // Layout only: the Sheet owns fill, border, radius and shadow.
-  modal: {
-    width: '90%',
-    maxWidth: scale(400),
-    padding: responsiveSpacing.lg,
-  },
-  header: {
+  content: { gap: responsiveSpacing.sm },
+  factRow: {
     flexDirection: 'row',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: responsiveSpacing.lg,
+    gap: responsiveSpacing.compact,
+    minHeight: scale(28),
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(139, 92, 246, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: responsiveSpacing.md,
-  },
-  title: {
-    fontSize: responsiveFontSize.xl,
-    fontWeight: '700',
-    color: uiPalette.surface,
-  },
-  titleDark: {
-    color: uiPalette.white,
-  },
-  subtitle: {
-    fontSize: responsiveFontSize.sm,
-    color: uiPalette.lightMuted,
-    marginTop: 2,
-  },
-  subtitleDark: {
-    color: uiPalette.muted,
-  },
-  closeButton: {
-    padding: responsiveSpacing.sm,
-  },
-  content: {
-    marginBottom: responsiveSpacing.lg,
-  },
-  infoCard: {
-    borderRadius: responsiveBorderRadius.md,
-    overflow: 'hidden',
-    marginBottom: responsiveSpacing.md,
-  },
-  infoCardGradient: {
-    padding: responsiveSpacing.md,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: responsiveSpacing.sm,
-  },
-  infoLabel: {
-    fontSize: responsiveFontSize.base,
-    color: uiPalette.lightMuted,
-    fontWeight: '600',
-  },
-  infoLabelDark: {
-    color: uiPalette.muted,
-  },
-  pillCountContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(139, 92, 246, 0.1)',
-    paddingHorizontal: responsiveSpacing.sm,
-    paddingVertical: 4,
-    borderRadius: responsiveBorderRadius.sm,
-  },
-  pillCount: {
-    fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
-    marginLeft: responsiveSpacing.xs,
-  },
-  infoValue: {
-    fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
-    color: uiPalette.surface,
-  },
-  infoValueDark: {
-    color: uiPalette.white,
-  },
-  description: {
-    marginBottom: responsiveSpacing.md,
-  },
-  descriptionText: {
-    fontSize: responsiveFontSize.sm,
-    color: uiPalette.lightMuted,
-    lineHeight: responsiveFontSize.sm * 1.5,
-  },
-  descriptionTextDark: {
-    color: uiPalette.muted,
-  },
-  warningCard: {
-    borderRadius: responsiveBorderRadius.md,
-    overflow: 'hidden',
-  },
-  warningCardGradient: {
-    padding: responsiveSpacing.md,
-  },
-  warningText: {
-    fontSize: responsiveFontSize.sm,
-    color: '#EF4444',
-    fontWeight: '600',
-    textAlign: 'left',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.md,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.md,
-    borderWidth: 2,
-    borderColor: uiPalette.line,
-    alignItems: 'center',
-  },
-  cancelButtonDark: {
-    borderColor: uiPalette.slate,
-  },
-  cancelButtonText: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '600',
-    color: uiPalette.lightMuted,
-  },
-  cancelButtonTextDark: {
-    color: uiPalette.muted,
-  },
-  useButton: {
-    flex: 1,
-    borderRadius: responsiveBorderRadius.md,
-    overflow: 'hidden',
-    marginRight: responsiveSpacing.sm,
-    marginBottom: responsiveSpacing.sm,
-  },
-  useButtonDisabled: {
-    opacity: 0.5,
-  },
-  useButtonGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: responsiveSpacing.md,
-    gap: responsiveSpacing.xs,
-  },
-  useButtonText: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '600',
-    color: uiPalette.white,
-  },
-  headerIcon: {
-    width: 24,
-    height: 24,
-  },
-  buttonIcon: {
-    width: 20,
-    height: 20,
-  },
-  countIcon: {
-    width: 20,
-    height: 20,
-  },
+  factLabel: { ...tier3, color: colors.dark.textSecondary },
+  factValue: { ...tier2, color: colors.dark.text, fontVariant: ['tabular-nums'] },
+  body: { ...tier3, color: colors.dark.textSecondary, marginTop: responsiveSpacing.xs },
+  note: { ...tier4, color: colors.dark.textSecondary },
+  result: { gap: responsiveSpacing.sm },
+  actions: { flexDirection: 'row', gap: responsiveSpacing.compact },
+  action: { flex: 1 },
 });
-
-

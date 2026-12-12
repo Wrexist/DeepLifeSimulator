@@ -114,6 +114,23 @@ export const studioNightArt = {
       gem: require('@/assets/images/studio-night/gem.mask.gem.webp'),
     },
   } as StudioNightAsset<'gem'>,
+  /** Stage 9: the store's gem ladder and the Youth Pill capsule. */
+  gemPileSmall: {
+    base: require('@/assets/images/studio-night/gem-pile-small.webp'),
+    masks: {
+      gem: require('@/assets/images/studio-night/gem-pile-small.mask.gem.webp'),
+    },
+  } as StudioNightAsset<'gem'>,
+  gemPileLarge: {
+    base: require('@/assets/images/studio-night/gem-pile-large.webp'),
+    masks: {
+      gem: require('@/assets/images/studio-night/gem-pile-large.mask.gem.webp'),
+    },
+  } as StudioNightAsset<'gem'>,
+  pill: {
+    base: require('@/assets/images/studio-night/pill.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
   pillBottle: {
     base: require('@/assets/images/studio-night/pill-bottle.webp'),
     masks: {},

@@ -50,12 +50,15 @@ const path = require('path');
  *            cash-phone, ring-light, safe, suitcase, key-tag, stroller,
  *            stethoscope, duffel, rent-sign, hourglass, crown, dice,
  *            gift-box, headphones, frame; 14-29 KB each, masks <= 2 KB)
+ *            plus the store's gem-pile-small, gem-pile-large and
+ *            pill capsule (baked in Stage 3, shipped now) + 2 masks   65 KB
  *                                                   -------
  *                                                   1,626 KB  -> 1,800 kept
  *
  * The planned Stage 9 rows (gem pile 32 + perk objects 320 + hobby props
  * 192 = 544 KB) became the 20 objects above at 420 KB. The family measured
- * 1,487 KB on disk once they were registered (2026-12-12).
+ * 1,487 KB on disk once they were registered, 1,552 KB with the gem piles
+ * and pill (2026-12-12).
  *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
