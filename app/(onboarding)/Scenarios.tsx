@@ -182,9 +182,6 @@ export default function Scenarios() {
         description,
         bonus: `Rewards: ${rewardGems} gems`,
         start: challengeStartFromConditions(challengeId, challenge.startingConditions),
-        // The draft's `icon` field is a placeholder for a challenge; give it
-        // the challenge's own studio-night object rather than a cartoon.
-        icon: challengeArt(challengeId).base,
         isChallenge: true,
         difficultyKey,
         iconEmoji: challengeIcon,
@@ -234,7 +231,7 @@ export default function Scenarios() {
       setSelectedId(scenario.id);
       if (isChallengeCard(scenario)) {
         setState((prev) =>
-          applyChallengeSelectionToOnboardingState(prev, scenario, challengeArt(scenario.id).base)
+          applyChallengeSelectionToOnboardingState(prev, scenario)
         );
       } else {
         setState((prev) => applyLifePathSelectionToOnboardingState(prev, scenario));

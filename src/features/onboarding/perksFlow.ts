@@ -23,7 +23,6 @@ export interface PerkDefinition {
   effects: PerkEffects;
   rarity: string;
   unlock?: { type: 'achievement'; achievementId: string };
-  icon: any;
   requirement: string;
 }
 

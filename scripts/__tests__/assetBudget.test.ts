@@ -45,7 +45,7 @@ describe('evaluateAssetBudget', () => {
     // over a problem that does not apply to them.
     //
     // Asserted on `blocksThisPlatform` rather than on `ok`. Since the WebP
-    // conversion the ratchet sits at 30 MB, far under the 200 MB Play limit, so
+    // conversion the ratchet sits at 24 MB, far under the 200 MB Play limit, so
     // any payload big enough to breach the limit ALSO breaches the ratchet and
     // `ok` is false on both platforms. The platform distinction is still real and
     // still worth keeping — it is the backstop if someone ever raises the ratchet

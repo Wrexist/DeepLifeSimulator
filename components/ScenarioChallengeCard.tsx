@@ -20,7 +20,9 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Check, Flag, Gem, Trophy } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
-import { Card, IconBubble } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
+import EntryObject from '@/components/onboarding/EntryObject';
+import { challengeArt } from '@/components/onboarding/entryArt';
 import { getActiveScenarioProgress } from '@/lib/scenarios/progress';
 import { getDifficultyColor, getDifficultyLabel } from '@/lib/scenarios/scenarioDefinitions';
 import { fontScale, scale } from '@/utils/scaling';
@@ -41,9 +43,14 @@ function ScenarioChallengeCard() {
   return (
     <Card style={view.complete && styles.cardDone}>
       <View style={styles.header}>
-        <IconBubble color="#38BDF8">
-          <Text style={styles.crestEmoji}>{view.icon || '🏁'}</Text>
-        </IconBubble>
+        {/* The challenge's own studio-night object (Stage 9, the same one
+            Choose Scenario shows), lit once every condition is met. */}
+        <EntryObject
+          art={challengeArt(view.scenarioId)}
+          size={scale(44)}
+          lit={view.complete}
+          testID="scenario-challenge-object"
+        />
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Flag size={scale(13)} color="#38BDF8" />
@@ -111,11 +118,10 @@ function ScenarioChallengeCard() {
 }
 
 const styles = StyleSheet.create({
-  // Container from components/ui/Card; crest from IconBubble. The amber
+  // Container from components/ui/Card; crest = the challenge object. The amber
   // cardDone border is a STATE (all conditions met), not an identity hue.
   cardDone: { borderColor: 'rgba(251, 191, 36, 0.35)' },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  crestEmoji: { fontSize: fontScale(20) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
   kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800' },
   difficultyChip: {

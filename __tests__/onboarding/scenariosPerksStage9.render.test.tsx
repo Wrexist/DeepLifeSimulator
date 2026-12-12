@@ -38,6 +38,13 @@ import { scenarios } from '@/src/features/onboarding/scenarioData';
 import { perks } from '@/src/features/onboarding/perksData';
 import { MINDSET_TRAITS } from '@/lib/mindset/config';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import ScenarioChallengeCard from '@/components/ScenarioChallengeCard';
+
+let mockChallengeView: unknown = null;
+jest.mock('@/lib/scenarios/progress', () => ({
+  ...jest.requireActual<typeof import('@/lib/scenarios/progress')>('@/lib/scenarios/progress'),
+  getActiveScenarioProgress: () => mockChallengeView,
+}));
 
 const lifePath = (id: string) => scenarios.find((s) => s.id === id)!;
 const perk = (id: string) => perks.find((p) => p.id === id)!;
@@ -48,8 +55,33 @@ const flatten = (style: unknown): Record<string, unknown> => {
   if (Array.isArray(style)) return style.reduce((acc, s) => ({ ...acc, ...flatten(s) }), {});
   return typeof style === 'object' ? (style as Record<string, unknown>) : {};
 };
-const textOf = (root: ReactTestInstance) =>
-  root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children as string);
+/** Every host Text's string content (a Text whose children are ['+ ', line] reads as one string). */
+const textOf = (root: ReactTestInstance): string[] =>
+  root
+    .findAll((n) => (n.type as unknown) === 'Text')
+    .map((n) => {
+      const kids = ([] as unknown[]).concat(n.props.children);
+      return kids.every((k) => typeof k === 'string' || typeof k === 'number') ? kids.join('') : '';
+    })
+    .filter(Boolean);
+
+/** React.memo components appear in the test tree as their inner function. */
+const memoInner = (component: unknown) => (component as { type: React.ElementType }).type;
+
+/** Render `Component` inside the providers with props a test can change later. */
+function controlled<P extends object>(Component: React.ComponentType<P>, initial: P) {
+  let setProps!: (p: P) => void;
+  function Harness() {
+    const [props, set] = React.useState(initial);
+    setProps = set;
+    return <Component {...props} />;
+  }
+  const result = renderWithProviders(<Harness />);
+  return { ...result, update: (p: P) => act(() => setProps(p)) };
+}
+
+const hostById = (root: ReactTestInstance, testID: string) =>
+  root.find((n) => typeof n.type === 'string' && n.props.testID === testID);
 
 describe('O4 - the scenario card', () => {
   it('is a DepthCard with the object on a HeroStage and Age / Cash / Study as a StatStrip', () => {
@@ -70,21 +102,19 @@ describe('O4 - the scenario card', () => {
 
   it('selecting lights the object\'s own glow part and lifts the card', () => {
     const onSelect = jest.fn();
-    const { renderer, unmount } = renderWithProviders(
-      <ScenarioOptionCard scenario={lifePath('tech_prodigy')} isSelected={false} onSelect={onSelect} />,
-    );
+    const { renderer, unmount, update } = controlled(ScenarioOptionCard, {
+      scenario: lifePath('tech_prodigy'),
+      isSelected: false,
+      onSelect,
+    });
     const parts = () => renderer.root.findByType(GlowMask).props.parts;
     expect(parts()).toEqual([expect.objectContaining({ part: 'screen', active: false })]);
     expect(renderer.root.findByType(DepthCard).props.selected).toBe(false);
 
-    act(() => renderer.root.findByProps({ testID: 'scenario-card-tech_prodigy' }).props.onPress());
+    act(() => hostById(renderer.root, 'scenario-card-tech_prodigy').props.onPress());
     expect(onSelect).toHaveBeenCalledWith(lifePath('tech_prodigy'));
 
-    act(() =>
-      renderer.update(
-        <ScenarioOptionCard scenario={lifePath('tech_prodigy')} isSelected onSelect={onSelect} />,
-      ),
-    );
+    update({ scenario: lifePath('tech_prodigy'), isSelected: true, onSelect });
     expect(parts()).toEqual([expect.objectContaining({ part: 'screen', active: true })]);
     expect(renderer.root.findByType(DepthCard).props.selected).toBe(true);
     unmount();
@@ -102,12 +132,11 @@ describe('O4 - the scenario card', () => {
 
   it('details and tags open only while selected', () => {
     const scenario = lifePath('food_courier');
-    const { renderer, unmount } = renderWithProviders(
-      <ScenarioOptionCard scenario={scenario} isSelected={false} onSelect={() => undefined} />,
-    );
+    const onSelect = () => undefined;
+    const { renderer, unmount, update } = controlled(ScenarioOptionCard, { scenario, isSelected: false, onSelect });
     expect(renderer.root.findAllByProps({ testID: 'scenario-details-food_courier' })).toHaveLength(0);
-    act(() => renderer.update(<ScenarioOptionCard scenario={scenario} isSelected onSelect={() => undefined} />));
-    const details = renderer.root.findByProps({ testID: 'scenario-details-food_courier' });
+    update({ scenario, isSelected: true, onSelect });
+    const details = hostById(renderer.root, 'scenario-details-food_courier');
     expect(textOf(details)).toContain(scenario.description);
     unmount();
   });
@@ -150,7 +179,7 @@ describe('O4 - the Choose Scenario screen', () => {
   it('renders one card per life path, the recommended one selected and first', () => {
     const { renderer, unmount } = renderWithProviders(<Scenarios />);
     const cards = renderer.root
-      .findAllByType(ScenarioOptionCard)
+      .findAllByType(memoInner(ScenarioOptionCard))
       .map((n) => n.props as { scenario: { id: string }; isSelected: boolean; isRecommended: boolean });
     expect(cards).toHaveLength(scenarios.length);
     expect(cards[0].scenario.id).toBe('food_courier');
@@ -187,7 +216,8 @@ describe('O6 - Mindsets', () => {
     expect(words).toContain(`+ ${upside}`);
     expect(words).toContain(`− ${downside}`);
     expect(words).not.toMatch(/Personality|Financial/);
-    expect(renderer.root.findAll((n) => n.type === 'Image')).toHaveLength(0);
+    expect(renderer.root.findAll((n) => (n.type as unknown) === 'Image')).toHaveLength(0);
+    expect(renderer.root.findAllByType(GlowMask)).toHaveLength(0);
     unmount();
   });
 
@@ -195,7 +225,7 @@ describe('O6 - Mindsets', () => {
     const { renderer, unmount } = renderWithProviders(
       <MindsetStage hue={null} avatarId="p1" sex="female" age={22} caption="No mindset picked." />,
     );
-    const avatar = renderer.root.findByType(CharacterAvatar);
+    const avatar = renderer.root.findByType(memoInner(CharacterAvatar));
     expect(avatar.props.size).toBe(MINDSET_AVATAR_SIZE);
     expect(avatar.props.source).toEqual({ avatar: undefined, avatarId: 'p1' });
     expect(avatar.props.age).toBe(22);
@@ -205,11 +235,12 @@ describe('O6 - Mindsets', () => {
   });
 
   it('choosing a Mindset relights the stage in its hue, crossfading from the old light', () => {
-    const { renderer, unmount } = renderWithProviders(
-      <MindsetStage hue={MINDSET_HUES.frugal} caption="Frugal mindset" />,
-    );
+    const { renderer, unmount, update } = controlled(MindsetStage, {
+      hue: MINDSET_HUES.frugal as string | null,
+      caption: 'Frugal mindset',
+    });
     expect(renderer.root.findAllByType(Glow).map((g) => g.props.hue)).toEqual([MINDSET_HUES.frugal]);
-    act(() => renderer.update(<MindsetStage hue={MINDSET_HUES.gambler} caption="Gambler mindset" />));
+    update({ hue: MINDSET_HUES.gambler, caption: 'Gambler mindset' });
     // Old light behind, new light in front while the 400 ms crossfade runs.
     expect(renderer.root.findAllByType(Glow).map((g) => g.props.hue)).toEqual([
       MINDSET_HUES.frugal,
@@ -225,7 +256,7 @@ describe('O6 - Mindsets', () => {
       .find((n) => typeof n.props.onPress === 'function')!;
     act(() => mindsetTab.props.onPress());
     expect(renderer.root.findAllByType(MindsetStage)).toHaveLength(1);
-    expect(renderer.root.findAllByType(MindsetRow)).toHaveLength(MINDSET_TRAITS.length);
+    expect(renderer.root.findAllByType(memoInner(MindsetRow))).toHaveLength(MINDSET_TRAITS.length);
     unmount();
   });
 });
@@ -259,18 +290,18 @@ describe('O6 - perks: lit when earned, a silhouette when locked', () => {
     const root = renderer.root;
     expect(root.findAllByType(GlowMask)).toHaveLength(0);
     for (const p of locked) {
-      const silhouette = root.findByProps({ testID: `locked-perk-object-${p.id}-silhouette` });
+      const silhouette = hostById(root, `locked-perk-object-${p.id}-silhouette`);
       expect(flatten(silhouette.props.style).tintColor).toBe(ENTRY_SILHOUETTE);
-      const box = root.findByProps({ testID: `locked-perk-object-${p.id}` });
+      const box = hostById(root, `locked-perk-object-${p.id}`);
       expect(flatten(box.props.style)).toEqual(expect.objectContaining({ width: LOCKED_PERK_SIZE, height: LOCKED_PERK_SIZE }));
     }
     expect(silhouetteSource(root, 'star_quality')).toBe(studioNightArt.crown.base);
     // The requirement is one muted line under the grid for the tapped perk.
-    const detail = () => textOf(root.findByProps({ testID: 'locked-perk-detail' }));
+    const detail = () => textOf(hostById(root, 'locked-perk-detail'));
     expect(detail()).toContain(perk('longevity').requirement);
-    act(() => root.findByProps({ testID: 'locked-perk-landlord' }).props.onPress());
+    act(() => hostById(root, 'locked-perk-landlord').props.onPress());
     expect(detail()).toContain(perk('landlord').requirement);
-    expect(root.findByProps({ testID: 'locked-perk-landlord' }).props.accessibilityLabel).toContain(perk('landlord').requirement);
+    expect(hostById(root, 'locked-perk-landlord').props.accessibilityLabel).toContain(perk('landlord').requirement);
     unmount();
   });
 
@@ -278,12 +309,42 @@ describe('O6 - perks: lit when earned, a silhouette when locked', () => {
     const { renderer, unmount } = renderWithProviders(<Perks />);
     const root = renderer.root;
     expect(root.findAllByType(LockedPerkGrid)).toHaveLength(0);
-    act(() => root.findByProps({ testID: 'locked-perks-shelf' }).props.onPress());
+    act(() => hostById(root, 'locked-perks-shelf').props.onPress());
     expect(root.findAllByType(LockedPerkGrid)).toHaveLength(1);
     unmount();
   });
 });
 
+describe('Home: the life-challenge card shows the challenge\'s object, not an emoji', () => {
+  const view = (complete: boolean) => ({
+    scenarioId: 'tech_mogul',
+    name: 'Tech Mogul',
+    icon: 'x',
+    difficulty: 'hard',
+    gems: 40,
+    rows: [{ description: 'Build a company', met: complete, progress: complete ? 1 : 0.2 }],
+    metCount: complete ? 1 : 0,
+    total: 1,
+    complete,
+  });
+  afterEach(() => {
+    mockChallengeView = null;
+  });
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])('complete=%s lights the object: %s', (complete, lit) => {
+    mockChallengeView = view(complete);
+    const { renderer, unmount } = renderWithProviders(<ScenarioChallengeCard />);
+    const mask = renderer.root.findByType(GlowMask);
+    expect(mask.props.base).toBe(studioNightArt.serverRack.base);
+    expect(mask.props.parts).toEqual([expect.objectContaining({ part: 'led', active: lit })]);
+    expect(textOf(renderer.root)).not.toContain('x');
+    unmount();
+  });
+});
+
 function silhouetteSource(root: ReactTestInstance, id: string) {
-  return root.findByProps({ testID: `locked-perk-object-${id}-silhouette` }).props.source;
+  return hostById(root, `locked-perk-object-${id}-silhouette`).props.source;
 }

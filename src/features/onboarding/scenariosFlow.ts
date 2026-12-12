@@ -1,4 +1,3 @@
-import type { ImageSourcePropType } from 'react-native';
 import type { Scenario as OnboardingScenario } from '@/src/features/onboarding/scenarioData';
 import type { Scenario as ChallengeScenarioDefinition } from '@/lib/scenarios/scenarioDefinitions';
 
@@ -34,8 +33,7 @@ export const applyLifePathSelectionToOnboardingState = <T extends OnboardingScen
 };
 
 export const buildOnboardingScenarioFromChallenge = (
-  selection: ChallengeScenarioSelection,
-  fallbackIcon: ImageSourcePropType
+  selection: ChallengeScenarioSelection
 ): OnboardingScenario => {
   return {
     id: selection.id,
@@ -45,18 +43,16 @@ export const buildOnboardingScenarioFromChallenge = (
     description: selection.description,
     bonus: selection.bonus,
     start: selection.start,
-    icon: fallbackIcon,
   };
 };
 
 export const applyChallengeSelectionToOnboardingState = <T extends OnboardingScenarioStateShape>(
   previousState: T,
-  selection: ChallengeScenarioSelection,
-  fallbackIcon: ImageSourcePropType
+  selection: ChallengeScenarioSelection
 ): T => {
   return {
     ...previousState,
-    scenario: buildOnboardingScenarioFromChallenge(selection, fallbackIcon),
+    scenario: buildOnboardingScenarioFromChallenge(selection),
     challengeScenarioId: selection.id,
   };
 };

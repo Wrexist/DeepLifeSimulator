@@ -7,7 +7,6 @@ import {
 } from '@/src/features/onboarding/scenariosFlow';
 import { scenarios as LIFE_PATH_SCENARIOS } from '@/src/features/onboarding/scenarioData';
 
-const FALLBACK_ICON = { uri: 'fallback-icon' } as const;
 type ScenarioDraftState = {
   slot: number;
   perks: string[];
@@ -60,15 +59,15 @@ describe('Scenarios flow checks', () => {
       },
     };
 
-    const nextState = applyChallengeSelectionToOnboardingState(previousState, challengeSelection, FALLBACK_ICON);
+    const nextState = applyChallengeSelectionToOnboardingState(previousState, challengeSelection);
 
     expect(nextState.challengeScenarioId).toBe('entrepreneur');
     expect(nextState.scenario?.id).toBe('entrepreneur');
-    expect(nextState.scenario?.icon).toEqual(FALLBACK_ICON);
+    expect(nextState.scenario).not.toHaveProperty('icon');
     expect(nextState.slot).toBe(2);
   });
 
-  it('builds challenge scenario payload with fallback icon', () => {
+  it('builds challenge scenario payload without an image field', () => {
     const challengeSelection = {
       id: 'academic_excellence',
       title: 'Academic Excellence',
@@ -85,9 +84,9 @@ describe('Scenarios flow checks', () => {
       },
     };
 
-    const scenario = buildOnboardingScenarioFromChallenge(challengeSelection, FALLBACK_ICON);
+    const scenario = buildOnboardingScenarioFromChallenge(challengeSelection);
     expect(scenario.id).toBe('academic_excellence');
-    expect(scenario.icon).toEqual(FALLBACK_ICON);
+    expect(scenario).not.toHaveProperty('icon');
     expect(scenario.start.cash).toBe(5000);
   });
 

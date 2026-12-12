@@ -56,8 +56,13 @@ const PLAY_BASE_AAB_LIMIT_MB = 200;
  * cutouts were re-encoded to 512, achievement-v2 to 384 (largest display is
  * 96pt), taking the payload from 33.7 MB to 18.8 MB. 30 keeps the same ~11 MB
  * of headroom the old ceiling had, which is the room the re-bakes need.
+ *
+ * 30 -> 24 on 2026-12-12 (immersive Stage 9): the cartoon Scenarios, Perks,
+ * Mindsets, iap and portraits families and the scenes/entry-* props left the
+ * bundle for studio-night objects, taking the shipped payload from 18.2 MB to
+ * 12.9 MB. 24 keeps the same ~11 MB of headroom for the generated-art batch.
  */
-const ASSET_BUDGET_MB = 30;
+const ASSET_BUDGET_MB = 24;
 
 /**
  * What to do if this check ever fires again. The conversion is repeatable and

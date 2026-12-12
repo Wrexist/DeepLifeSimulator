@@ -4,7 +4,7 @@
  * Every life path, challenge and perk names ONE studio-night object, plus the
  * glow part that lights when the option is chosen (a life path or challenge)
  * or earned (a perk). It used to be `lib/config/entryArtwork.ts`, which mapped
- * ids to the grey Blender `scenes/entry-*` props and shared them (one office
+ * ids to the grey Blender entry props and shared them (one office
  * still for three life paths), with the cartoon `assets/images/Scenarios`
  * paintings as fallbacks. It lives on the components side now because the art
  * table it reads (`components/stage/studioNightArt.ts`) does: `lib/` may not
@@ -103,7 +103,7 @@ export const PERK_ART: Readonly<Record<string, EntryArtSpec>> = {
   fast_learner: { object: 'bookStack' },
   financial_guru: { object: 'coinStack' },
   lucky_charm: { object: 'dice' },
-  longevity: { object: 'pillBottle' },
+  longevity: { object: 'pill' },
   optimist: { object: 'lamp' },
   trust_fund: { object: 'safe' },
   family_first: { object: 'stroller' },

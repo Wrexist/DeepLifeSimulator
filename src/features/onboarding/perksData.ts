@@ -1,4 +1,3 @@
-import { ImageSourcePropType } from 'react-native';
 import { describePerkDecayShield } from '@/lib/economy/perkDecayShield';
 
 export interface Perk {
@@ -9,7 +8,6 @@ export interface Perk {
   effects: { incomeMultiplier?: number; statBoosts?: { [key: string]: number } };
   unlock?: { type: 'achievement'; achievementId: string };
   rarity: string;
-  icon: ImageSourcePropType;
 }
 
 /**
@@ -45,7 +43,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.05, statBoosts: { energy: 10 } },
     unlock: { type: 'achievement', achievementId: 'career_summit' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Astute Planner.webp'),
   },
   {
     id: 'legacy_builder',
@@ -55,7 +52,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { money: 5000, reputation: 5 }, incomeMultiplier: 1.0 },
     unlock: { type: 'achievement', achievementId: 'prestige_generations' },
     rarity: 'Legendary',
-    icon: require('@/assets/images/Perks/Legacy Builder.webp'),
   },
   {
     id: 'iron_will',
@@ -68,7 +64,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { health: 20, energy: 5 } },
     unlock: { type: 'achievement', achievementId: 'fitness_deity' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Iron Will.webp'),
   },
   {
     id: 'social_butterfly',
@@ -79,7 +74,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { reputation: 10 }, incomeMultiplier: 1.05 },
     unlock: { type: 'achievement', achievementId: 'social_butterfly' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Social Butterfly.webp'),
   },
   {
     id: 'fast_learner',
@@ -90,7 +84,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { energy: 10, fitness: 10 } },
     unlock: { type: 'achievement', achievementId: 'scholar' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Fast Learner.webp'),
   },
   {
     id: 'financial_guru',
@@ -103,7 +96,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.07, statBoosts: {} },
     unlock: { type: 'achievement', achievementId: 'wealth_1m' },
     rarity: 'Legendary',
-    icon: require('@/assets/images/Perks/Financial Guru.webp'),
   },
   {
     id: 'lucky_charm',
@@ -114,7 +106,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.05, statBoosts: { happiness: 5 } },
     unlock: { type: 'achievement', achievementId: 'beginner_five_k' },
     rarity: 'Uncommon',
-    icon: require('@/assets/images/Perks/Lucky Charm.webp'),
   },
   {
     id: 'longevity',
@@ -124,7 +115,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { health: 20 } },
     unlock: { type: 'achievement', achievementId: 'longevity_100' },
     rarity: 'Legendary',
-    icon: require('@/assets/images/Perks/Longevity.webp'),
   },
   {
     id: 'optimist',
@@ -134,7 +124,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { happiness: 15 } },
     unlock: { type: 'achievement', achievementId: 'joyful_life' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Optimist.webp'),
   },
   {
     id: 'trust_fund',
@@ -144,7 +133,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { money: 15000, reputation: 3 } },
     unlock: { type: 'achievement', achievementId: 'savings_million' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Trust Fund.webp'),
   },
   {
     id: 'family_first',
@@ -154,7 +142,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { reputation: 10 } },
     unlock: { type: 'achievement', achievementId: 'get_married' },
     rarity: 'Uncommon',
-    icon: require('@/assets/images/Perks/Family First.webp'),
   },
   {
     id: 'crime_boss',
@@ -167,7 +154,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.1, statBoosts: {} },
     unlock: { type: 'achievement', achievementId: 'street_grinder' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Crime Boss.webp'),
   },
   {
     id: 'escape_master',
@@ -179,7 +165,6 @@ const perkList: Perk[] = [
     rarity: 'Rare',
     // Had Crime Boss's artwork. No dedicated portrait exists, so it uses the
     // same keys scene the Perks screen already shows for it (perkArtwork).
-    icon: require('@/assets/images/scenes/entry-keys.webp'),
   },
   {
     id: 'legacy_guardian',
@@ -189,7 +174,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { reputation: 10, happiness: 10 } },
     unlock: { type: 'achievement', achievementId: 'family_builder' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Legacy Guardian.webp'),
   },
   {
     id: 'innovator',
@@ -199,7 +183,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.05, statBoosts: { money: 2000 } },
     unlock: { type: 'achievement', achievementId: 'company_owner' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Innovator.webp'),
   },
   {
     id: 'landlord',
@@ -212,7 +195,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.07, statBoosts: {} },
     unlock: { type: 'achievement', achievementId: 'real_estate_tycoon' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Landlord.webp'),
   },
   {
     id: 'blockchain_believer',
@@ -222,7 +204,6 @@ const perkList: Perk[] = [
     effects: { incomeMultiplier: 1.02, statBoosts: { money: 3000 } },
     unlock: { type: 'achievement', achievementId: 'crypto_trader' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Blockchain Believer.webp'),
   },
   {
     id: 'collector_spirit',
@@ -232,7 +213,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { happiness: 5, reputation: 5 } },
     unlock: { type: 'achievement', achievementId: 'collector_supreme' },
     rarity: 'Uncommon',
-    icon: require('@/assets/images/Perks/Collector Spirit.webp'),
   },
   {
     id: 'star_quality',
@@ -242,7 +222,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { reputation: 12 } },
     unlock: { type: 'achievement', achievementId: 'celebrity_icon' },
     rarity: 'Epic',
-    icon: require('@/assets/images/Perks/Star Quality.webp'),
   },
   {
     id: 'inner_peace',
@@ -252,7 +231,6 @@ const perkList: Perk[] = [
     effects: { statBoosts: { happiness: 20, health: 5 } },
     unlock: { type: 'achievement', achievementId: 'health_peak_condition' },
     rarity: 'Rare',
-    icon: require('@/assets/images/Perks/Inner Peace.webp'),
   },
 ];
 

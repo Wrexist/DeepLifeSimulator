@@ -19,8 +19,12 @@ it('retains perk and mindset choices when the Perks screen remounts and clears t
     return <Perks key={visit} />;
   }
   const rendered = renderWithProviders(<Journey />);
+  // The DEEPEST pressable with the label: since Stage 9 the perk and Mindset
+  // options are `DepthCard`s, whose composite carries the label and onPress
+  // while the host Pressable under it carries `accessibilityState`.
   const control = (label: string) => rendered.renderer.root.findAllByProps({ accessibilityLabel: label })
-    .find(node => typeof node.props.onPress === 'function')!;
+    .filter(node => typeof node.props.onPress === 'function')
+    .pop()!;
   act(() => control('Astute Planner, Epic perk').props.onPress());
   act(() => control('Mindset').props.onPress());
   act(() => control('Frugal mindset').props.onPress());
