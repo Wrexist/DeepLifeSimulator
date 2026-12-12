@@ -111,10 +111,10 @@ describe('hqStage rules (pure)', () => {
 
   it('the lit rule reads the effective paycheck: portfolio efficiency applied from four companies up', () => {
     expect(companyCountEfficiency(4)).toBeLessThan(1);
-    const base = createTestGameState();
-    const one = { id: 'c1', name: 'A', type: 'factory' } as unknown as NonNullable<typeof base.companies>[number];
-    const many = [1, 2, 3, 4].map((i) => ({ ...one, id: `c${i}` }));
-    const state = createTestGameState({ companies: many as typeof base.companies });
+    type Companies = NonNullable<GameState['companies']>;
+    const one = { id: 'c1', name: 'A', type: 'factory' } as unknown as Companies[number];
+    const many: Companies = [1, 2, 3, 4].map((i) => ({ ...one, id: `c${i}` }));
+    const state = createTestGameState({ companies: many });
     const hq = companyHq(state, many[0]);
     expect(hq.weekly).toBe(companyWeeklyIncomeFor(state, many[0], companyCountEfficiency(4)));
   });
