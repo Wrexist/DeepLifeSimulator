@@ -192,7 +192,7 @@ Fix what would be wrong to animate, and the free wins.
   in-band without `--forceExit` (that is how the coverage job runs).
 - Ratchets lowered to the new measured counts in the same commit.
 - A before/after screenshot set for every changed screen, at 375x667 and 393x852.
-- Image payload measured against the 45 MB ratchet; per-asset budgets from ASSETS 4.6.
+- Image payload measured against the payload ratchet (`ASSET_BUDGET_MB`, 30 MB); per-asset budgets from ASSETS 4.6. Studio-night art is held per file to its size class and as a family to the planned ceiling in `scripts/lib/studioNightBudget.js` (1,800 KB, sized from the Stage 8-9 art plan); a stage that adds art the plan did not foresee adds it to that table.
 - Reduce Motion: every new animation has an instant path. No loop runs off-screen.
 
 ## 6. Decisions only the owner can make

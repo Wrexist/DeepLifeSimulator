@@ -28,6 +28,7 @@ import HeroStage, { PARALLAX_GLOW, PARALLAX_OBJECT, STAGE_HEIGHT } from '@/compo
 import AppStage from '@/components/stage/AppStage';
 import AppScaffold from '@/components/stage/AppScaffold';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import { STUDIO_NIGHT_BUDGET_KB, evaluateStudioNight } from '../../scripts/lib/studioNightBudget';
 import NumberHero from '@/components/ui/NumberHero';
 import SceneHeader from '@/components/ui/SceneHeader';
 import { accent, elevation, glow } from '@/lib/config/theme';
@@ -560,14 +561,14 @@ describe('studio-night sample art', () => {
       });
   });
 
-  // Stage 4 shipped 7 files (~50 KB); Stage 5 added Home's scene tiers, the
-  // plinth and the lead-card / event objects (42 files, ~450 KB); Stage 6 adds
-  // the workplaces, clinic, wide plinth and possessions (94 files, ~1.0 MB).
-  // The cap is a tripwire for an accidental bulk copy, not a target: raise it
-  // only in the commit that adds registered art, and say why.
-  it('stays inside the shipped studio-night budget (<= 100 files, <= 1,100 KB)', () => {
-    const bytes = required.reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0);
-    expect(required.length).toBeLessThanOrEqual(100);
-    expect(bytes).toBeLessThanOrEqual(1100 * 1024);
+  // The budget is per file against the art bible's size classes, plus a
+  // family ceiling sized from the program plan (scripts/lib/studioNightBudget.js
+  // has the derivation). It replaced a flat 100-file / 1,100 KB tripwire that
+  // Stage 7D filled exactly, which blocked the art Stages 8-9 are planned on.
+  it('every file fits its size class and the family fits the planned ceiling', async () => {
+    const { SIZE_CLASSES } = await import('../../scripts/lib/artQa.mjs');
+    const result = evaluateStudioNight(dir, required, SIZE_CLASSES);
+    expect(result.violations).toEqual([]);
+    expect(result.totalBytes).toBeLessThanOrEqual(STUDIO_NIGHT_BUDGET_KB * 1024);
   });
 });
