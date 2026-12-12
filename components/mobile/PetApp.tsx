@@ -27,6 +27,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
  */
 
 import { useTimerManager } from '@/hooks/useTimerManager';
+import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import {
@@ -251,6 +252,8 @@ export default function PetApp({ onBack }: PetAppProps) {
           });
           scheduleHandoff(() => setAdoptedOpen(true), MODAL_HANDOFF_MS);
         } else {
+          // A small charge still gets the money-out cue (S3 §1.3).
+          if (breed && breed.price > 0) cue('moneyOut', { amount: breed.price, cash: cashBefore, initiated: 'player', key: `buy:pet:${breedId}` });
           setWelcomeLine(r.message);
         }
         return;

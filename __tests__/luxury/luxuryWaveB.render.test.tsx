@@ -20,6 +20,7 @@ import LuxuryApp, {
   luxuryBuyGetsSheet,
 } from '@/components/computer/LuxuryApp';
 import AcquireSheet from '@/components/stage/AcquireSheet';
+import * as cueModule from '@/utils/cue';
 import AppStage from '@/components/stage/AppStage';
 import EmptyState from '@/components/ui/EmptyState';
 import Glow from '@/components/stage/Glow';
@@ -207,11 +208,14 @@ describe('Buying: the AcquireSheet after a large buy only', () => {
     view.unmount();
   });
 
-  it('a small buy keeps the toast: no sheet', async () => {
+  it('a small buy keeps the toast and fires the money-out cue: no sheet', async () => {
+    const spy = jest.spyOn(cueModule, 'cue');
     const view = render(withState(ENTRY.price * 100));
     await buy(view);
     expect(getState().luxuryItems).toContain(ENTRY.id);
     expect(view.renderer.root.findAllByType(AcquireSheet)).toHaveLength(0);
+    expect(spy).toHaveBeenCalledWith('moneyOut', expect.objectContaining({ amount: ENTRY.price, initiated: 'player' }));
+    spy.mockRestore();
     view.unmount();
   });
 });

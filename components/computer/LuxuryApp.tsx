@@ -22,6 +22,7 @@ import { uiPalette, getThemeColors, accent } from '@/lib/config/theme';
  * balance). This component never mutates money directly.
  */
 
+import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -440,6 +441,8 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         setAcquired({ item, before, after: Math.max(0, before - item.price) });
         timers.setTimeout(() => setAcquiredOpen(true), MODAL_SETTLE_MS);
       } else {
+        // A small charge still gets the money-out cue (S3 §1.3).
+        cue('moneyOut', { amount: item.price, cash: before, initiated: 'player', key: `buy:luxury:${item.id}` });
         showToast(`Bought the ${item.name}.`);
       }
     } else {

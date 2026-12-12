@@ -32,6 +32,7 @@ import { getThemeColors, accent } from '@/lib/config/theme';
  */
 
 import { useTimerManager } from '@/hooks/useTimerManager';
+import { cue } from '@/utils/cue';
 import React, { useState, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import Svg, { Polyline, Circle } from 'react-native-svg';
@@ -739,6 +740,8 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         });
         scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
       } else {
+        // A small charge still gets the money-out cue (S3 §1.3).
+        if (before - after > 0) cue('moneyOut', { amount: before - after, cash: before, initiated: 'player', key: `rent:${tierId}:${gameState.weeksLived}` });
         gameAlert('Moved in', result.message);
       }
     };
@@ -1178,6 +1181,8 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                 });
                 scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
               } else {
+                // A small charge still gets the money-out cue (S3 §1.3).
+                if (charged > 0) cue('moneyOut', { amount: charged, cash, initiated: 'player', key: `buy:property:${buyTarget.id}` });
                 gameAlert('Keys are yours', result.message);
               }
               // On success the catalog detail would still read "For sale" with a
