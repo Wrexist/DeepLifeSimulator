@@ -67,7 +67,7 @@ import AppStage from '@/components/stage/AppStage';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { appStageHue } from '@/lib/config/appIdentity';
-import { MONEY_OUT_LARGE_SHARE } from '@/lib/config/motion';
+import { purchaseGetsMoment } from '@/lib/config/motion';
 import { useToast } from '@/contexts/ToastContext';
 import { initialGameState } from '@/contexts/game/initialState';
 import { MINER_PRICES } from '@/lib/economy/constants';
@@ -137,9 +137,7 @@ export function rigLedMasks(running: boolean) {
 
 /** S3 §1.3: a buy worth this share of cash or more gets the AcquireSheet. */
 export function rigBuyGetsSheet(price: number, cashBefore: number): boolean {
-  if (!isFinite(price) || price <= 0) return false;
-  if (!isFinite(cashBefore) || cashBefore <= 0) return true;
-  return price >= cashBefore * MONEY_OUT_LARGE_SHARE;
+  return purchaseGetsMoment(price, cashBefore);
 }
 
 interface BitcoinMiningAppProps {

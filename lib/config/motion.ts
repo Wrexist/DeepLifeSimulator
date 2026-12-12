@@ -224,6 +224,27 @@ export const MONEY_IN_SOUND_SHARE = 0.01;
 export const RECURRING_MONEY_SOUND_SHARE = 0.05;
 /** `moneyOut` is "large" (count-down + haptic) at or above this share of cash. */
 export const MONEY_OUT_LARGE_SHARE = 0.05;
+
+/**
+ * The one rule for the purchase moment (audit/S3.md §1.3): a buy opens the
+ * `AcquireSheet` when the CASH IT CHARGES now (the down payment on a financed
+ * buy, not the sticker price) is at least `MONEY_OUT_LARGE_SHARE` of cash
+ * before the buy. Same yardstick as the `moneyOut` cue. A zero or negative
+ * charge never does; with no positive cash before, any real charge does.
+ * Every app calls this, so "big" means one thing everywhere (Stage 7B review).
+ */
+export function purchaseGetsMoment(cashCharged: number, cashBefore: number): boolean {
+  if (!Number.isFinite(cashCharged) || cashCharged <= 0) return false;
+  if (!Number.isFinite(cashBefore) || cashBefore <= 0) return true;
+  return cashCharged >= cashBefore * MONEY_OUT_LARGE_SHARE;
+}
+/**
+ * How long to wait after closing one RN Modal before opening the next (the
+ * purchase moment after a buy sheet or confirm). Swapping two modals in one
+ * commit strands the closing layer on iOS and freezes the screen
+ * (tasks/lessons.md 2026-09-25); jest's instant mocks never show it.
+ */
+export const MODAL_HANDOFF_MS = 450;
 /** The `refuse` shake: distance in pt, repetitions, total ms. */
 export const REFUSE_SHAKE = { distance: 6, repeats: 2, totalMs: 240 } as const;
 /** The `press` scale target. */

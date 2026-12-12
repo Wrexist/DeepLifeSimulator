@@ -202,7 +202,8 @@ describe('VIS2-21 Store card copy has room', () => {
 describe('VIS2-25 empty collections show no all-zero stat card', () => {
   it('Pets with no companion: no Companion bonus card', () => {
     const { json, unmount } = renderWithProviders(<PetApp onBack={() => {}} />);
-    expect(json).toContain("You don't have a companion yet");
+    // Wave B: the empty Pets tab is the empty plinth (EmptyStage).
+    expect(json).toContain('Your companion will live here');
     expect(json).not.toContain('Companion bonus');
     expect(json).not.toContain('0 vaccinated');
     unmount();
@@ -210,7 +211,9 @@ describe('VIS2-25 empty collections show no all-zero stat card', () => {
 
   it('Real Estate with no property: no Weekly rent / Appreciation strip', () => {
     const { json, unmount } = renderWithProviders(<RealEstateApp onBack={() => {}} />);
-    expect(json).toContain("You don't own any property yet.");
+    // Wave B: nothing owned is the empty plinth, with no $0 stage above it.
+    expect(json).toContain('Your first place goes here');
+    expect(json).not.toContain('Portfolio equity');
     expect(json).not.toContain('Weekly rent');
     expect(json).not.toContain('+$0');
     unmount();

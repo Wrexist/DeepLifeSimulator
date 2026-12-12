@@ -25,6 +25,8 @@ import { PROPERTY_CATALOG } from '@/lib/realEstate/catalog';
 import { createVehicleFromTemplate, getVehicleTemplate } from '@/lib/vehicles/vehicles';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import AppStage from '@/components/stage/AppStage';
+import HeroStage from '@/components/stage/HeroStage';
+import EmptyStage from '@/components/stage/EmptyStage';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
 import RealEstateApp from '@/components/computer/RealEstateApp';
@@ -178,11 +180,16 @@ describe('Real Estate: the portfolio stage is the most valuable home, lit while 
     unmount();
   });
 
-  it('with nothing owned the stage is number-only and the browse Buy buttons are not green', () => {
+  it('with nothing owned the empty plinth stands alone (no $0 stage) and nothing is green', () => {
     const { root, unmount } = mount(<RealEstateApp onBack={() => {}} />, createTestGameState());
-    const stage = stages(root)[0];
-    expect(stage.props.source).toBeUndefined();
-    expectIdentity(root, 'realestate');
+    // Wave B: the EmptyStage is the whole first view; a $0 equity stage above
+    // it would be two glows for one meaning.
+    expect(stages(root).filter((s) => s.props.testID === 'realestate-stage')).toHaveLength(0);
+    const empty = root.findAllByType(EmptyStage);
+    expect(empty).toHaveLength(1);
+    expect(empty[0].props.hue).toBe(appStageHue('realestate'));
+    expect(activeSegmentIconColor(root)).toBe(appStageHue('realestate'));
+    expect(semanticButtonFills(root)).toEqual([]);
     tab(root, /Browse|Buy/i);
     expect(semanticButtonFills(root)).toEqual([]);
     unmount();
@@ -231,11 +238,15 @@ describe('Travel: a number-only stage on the sky pool, no blue borders', () => {
   });
 });
 
-describe('Pets: the pet stands on an AppStage with the oak pool', () => {
-  it('with a companion the stage holds the pet; every tab leads with an oak stage', () => {
+describe('Pets: the pet stands on its plinth stage with the oak pool', () => {
+  it('with a companion the hero stage holds the pet; every other tab leads with an oak stage', () => {
     const { root, unmount } = mount(<PetApp onBack={() => {}} />, petState());
-    expect(stages(root).find((s) => s.props.testID === 'pet-stage')).toBeTruthy();
-    expectIdentity(root, 'pet');
+    // Wave B: the Pets tab is the pet on its plinth (HeroStage, components/pets/PetStage).
+    const petStage = root.findAllByType(HeroStage).find((s) => s.props.testID === 'pet-stage');
+    expect(petStage).toBeTruthy();
+    expect(petStage!.props.hue).toBe(appStageHue('pet'));
+    expect(activeSegmentIconColor(root)).toBe(appStageHue('pet'));
+    expect(semanticButtonFills(root)).toEqual([]);
     for (const name of [/Shop/, /Vet/, /Compete/]) {
       tab(root, name);
       expectIdentity(root, 'pet');
