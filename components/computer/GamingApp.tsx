@@ -422,7 +422,7 @@ export default function GamingApp({ onBack }: Props) {
           age={getAge(gameState)}
         />
         <Text style={[styles.stageLine, styles.bannerLine, { color: theme.textSecondary }]}>
-          {totalViews.toLocaleString('en-US')} views · {videos.length} videos · {streamHours.toFixed(streamHours >= 100 ? 0 : 1)} watch hrs · Lv {level} · Gear {quality.total}/100 {quality.tier.toUpperCase()}
+          {totalViews.toLocaleString('en-US')} views · {videos.length} videos · {streamHours.toFixed(streamHours >= 100 ? 0 : 1)} watch hrs · Lv {level} · Gear {quality.total}/100 {quality.tier.charAt(0).toUpperCase()}{quality.tier.slice(1)}
         </Text>
       </View>
 
@@ -513,7 +513,7 @@ export default function GamingApp({ onBack }: Props) {
         <AppStage
           testID="youvideo-stage"
           hue={STAGE_HUE}
-          number={{ value: uploadsThisWeek, label: 'UPLOADS THIS WEEK', format: (n) => `${n}/${WEEKLY_VIDEO_CAP}` }}
+          number={{ value: uploadsThisWeek, label: 'Uploads this week', format: (n) => `${n}/${WEEKLY_VIDEO_CAP}` }}
           style={styles.stage}
         >
           <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
@@ -532,7 +532,7 @@ export default function GamingApp({ onBack }: Props) {
             <VideoThumb
               v={previewVideo}
               style={styles.previewThumb}
-              badge={uploading ? 'UPLOADING' : 'DRAFT'}
+              badge={uploading ? 'Uploading' : 'Draft'}
               footer={upload ? (
                 <UploadProgressBar
                   key={upload.video.id}
@@ -626,7 +626,7 @@ export default function GamingApp({ onBack }: Props) {
         >
           <KeyValueRow label="Estimated views" value={`${compact(projectedRange.lowViews)}–${compact(projectedRange.highViews)}`} />
           <KeyValueRow label="New subscribers" value={`+${compact(projectedRange.lowSubs)}–${compact(projectedRange.highSubs)}`} />
-          <KeyValueRow label="Gear tier" value={quality.tier.toUpperCase()} />
+          <KeyValueRow label="Gear tier" value={quality.tier.charAt(0).toUpperCase() + quality.tier.slice(1)} />
           <Text style={[styles.recordHint, { color: theme.textSecondary }]}>
             Estimates vary with your topic and gear. Viral uploads can exceed this range.
           </Text>
@@ -652,7 +652,7 @@ export default function GamingApp({ onBack }: Props) {
           <AppStage
             testID="youvideo-stage"
             hue={STAGE_HUE}
-            number={{ value: totalViews, label: 'CATALOG VIEWS', format: formatCount }}
+            number={{ value: totalViews, label: 'Catalog views', format: formatCount }}
             style={styles.stage}
           >
             <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
@@ -741,11 +741,11 @@ export default function GamingApp({ onBack }: Props) {
       <AppStage
         testID="youvideo-stage"
         hue={STAGE_HUE}
-        number={{ value: quality.total, label: 'GEAR SCORE', format: (n) => `${n}/100` }}
+        number={{ value: quality.total, label: 'Gear score', format: (n) => `${n}/100` }}
         style={styles.stage}
       >
         <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
-          {quality.tier.toUpperCase()} rig · Accessories {ownedAccessories}/5 · PC tiers {pcTierSum}
+          {quality.tier.charAt(0).toUpperCase()}{quality.tier.slice(1)} rig · Accessories {ownedAccessories}/5 · PC tiers {pcTierSum}
         </Text>
       </AppStage>
 
@@ -1087,7 +1087,7 @@ const styles = StyleSheet.create({
   },
   thumbChipText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
   thumbBadge: { position: 'absolute', top: sp.sm, left: sp.sm },
-  thumbBadgeText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.6 },
+  thumbBadgeText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600' },
   thumbTitleWrap: { padding: sp.md },
   thumbTitleText: { color: uiPalette.white, fontSize: fs.md, fontWeight: '700' },
 
@@ -1120,7 +1120,7 @@ const styles = StyleSheet.create({
   titleInput: { flex: 1 },
   shuffleBtn: { width: 44, height: 44, borderWidth: 1, borderRadius: br.lg, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 44, borderWidth: 1, borderRadius: br.lg, paddingHorizontal: sp.md, paddingVertical: sp.sm, fontSize: fs.md },
-  label: { fontSize: fs.xs, fontWeight: '600', textTransform: 'uppercase' },
+  label: { fontSize: fs.xs, fontWeight: '600' },
   topicHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: sp.xs, marginTop: sp.sm },
   recordHint: { fontSize: fs.sm },
 

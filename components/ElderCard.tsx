@@ -125,7 +125,7 @@ function ElderCard() {
           <View style={{ flex: 1 }}>
             <View style={styles.titleRow}>
               <Clock size={scale(12)} color="#FACC15" />
-              <Text style={styles.kicker}>ELDER CHAPTER</Text>
+              <Text style={styles.kicker}>Elder chapter</Text>
             </View>
             <Text style={styles.title}>Retirement</Text>
             <Text style={styles.sub}>
@@ -191,7 +191,7 @@ function ElderCard() {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Sparkles size={scale(12)} color="#FACC15" />
-            <Text style={styles.kicker}>ELDER CHAPTER</Text>
+            <Text style={styles.kicker}>Elder chapter</Text>
           </View>
           <Text style={styles.title}>Retirement</Text>
           <Text style={styles.sub}>
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(250, 204, 21, 0.15)',
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: '#FACC15', letterSpacing: 0.6 },
+  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: '#FACC15' },
   title: { fontSize: fontScale(15.5), fontWeight: '800', color: uiPalette.paper, marginTop: scale(1) },
   sub: { fontSize: fontScale(11.5), color: uiPalette.muted, marginTop: scale(2) },
 

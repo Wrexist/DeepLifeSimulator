@@ -207,9 +207,9 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  </View>
  </View>
 
- <Text style={[styles.title, { color: palette.title }]}>Daily Reward</Text>
+ <Text style={[styles.title, { color: palette.title }]}>Daily reward</Text>
  <Text style={[styles.subtitle, { color: palette.subtitle }]}>
- Day {loginStreak} streak - keep it going!
+ Day {loginStreak} streak
  </Text>
 
  <View style={styles.rewards}>
@@ -232,7 +232,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  <View style={styles.infoRow}>
  <Zap size={scale(14)} color={palette.subtitle} />
  <Text style={[styles.infoText, { color: palette.infoText }]}>
- {loginStreak >= 7 ? 'Max streak reached!': `${7 - loginStreak} days to max streak bonus`}
+ {loginStreak >= 7 ? 'Max streak reached': `${7 - loginStreak} days to max streak bonus`}
  </Text>
  </View>
  </View>
@@ -271,7 +271,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  // already happened (VIS-26).
  accessibilityLabel="Close daily reward. Your gems are already in your wallet"
  >
- <Text style={styles.claimButtonText}>Nice!</Text>
+ <Text style={styles.claimButtonText}>Done</Text>
  </TouchableOpacity>
  </Animated.View>
  </View>
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
  alignItems: 'stretch',
  },
  iconWrap: {
- alignItems: 'center',
+ alignItems: 'flex-start',
  marginBottom: responsiveSpacing.sm,
  },
  iconCircle: {
@@ -311,11 +311,11 @@ const styles = StyleSheet.create({
  title: {
  fontSize: responsiveFontSize.xl,
  fontWeight: '700',
- textAlign: 'center',
+ textAlign: 'left',
  },
  subtitle: {
  fontSize: responsiveFontSize.sm,
- textAlign: 'center',
+ textAlign: 'left',
  marginTop: scale(2),
  marginBottom: responsiveSpacing.md,
  },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
  },
  adNote: {
  fontSize: responsiveFontSize.xs,
- textAlign: 'center',
+ textAlign: 'left',
  marginBottom: responsiveSpacing.sm,
  },
  claimButton: {

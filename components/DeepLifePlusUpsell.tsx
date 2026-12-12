@@ -12,12 +12,10 @@ import { uiPalette } from '@/lib/config/theme';
  * RevenueCat paywall isn't available), so you can drop it anywhere.
  */
 import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing, Image, ImageBackground, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Image, ImageBackground, StyleProp, ViewStyle } from 'react-native';
 import { Crown, ChevronRight, Sparkles } from 'lucide-react-native';
-import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useDeepLifePlusUpsell } from '@/hooks/useDeepLifePlusUpsell';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useEntryPointTrialDays } from '@/hooks/useEntryPointTrialDays';
 import { scale, fontScale } from '@/utils/scaling';
 
@@ -31,9 +29,6 @@ const BANNER_ART = require('@/assets/images/deeplife-plus-banner.webp');
 // a door to the paywall rather than as a separate gold pip.
 const CREST_ART = require('@/assets/images/deeplife-plus-crest.webp');
 
-// Unique gradient id per badge instance so two badges on one screen cannot
-// collide on web, where SVG defs share a document-level namespace.
-let _glowGradSeq = 0;
 
 const GOLD = '#FACC15';
 const GOLD_SOFT = '#FDE68A';
@@ -57,7 +52,6 @@ interface Props {
 
 export default function DeepLifePlusUpsell({ variant = 'banner', surface, style }: Props) {
   const { active, open, present, close } = useDeepLifePlusUpsell(surface);
-  const ambient = useAmbientActive();
   // MON-10: 0 (show "PREMIUM") while subscription health is unknown, once a
   // current/prior subscription is observed (the intro offer is used), and when
   // the loaded store product reports no intro offer. Never inferred from the
@@ -66,60 +60,22 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   const pulse = useRef(new Animated.Value(0)).current;     // glow halo breathe
   const breathe = useRef(new Animated.Value(0)).current;   // coin scale breathe
   const twinkle = useRef(new Animated.Value(0)).current;   // periodic sparkle
-  const glowGradId = useRef(`dlpGlow${_glowGradSeq++}`).current;
 
   // A member normally hides every surface - unless the force flag is on (QA).
   const memberHidden = active && !FORCE_UPSELL;
 
+  // The badge is still: its glow pulse, breathing scale and glint were removed
+  // in the plain pass (owner, 2026-12-12: "less AI look"). The values stay at
+  // rest so the styles that read them keep their shape.
   useEffect(() => {
-    // Only the badge animates; the banner uses baked-in art and the inline pill
-    // is static.
-    // !ambient covers Reduce Motion, a blurred screen and a backgrounded app.
-    if (!ambient || memberHidden || variant !== 'badge') {
-      // Leave a calm, visible glow when motion is off (0 would read as "off").
-      pulse.setValue(memberHidden ? 0 : 0.35);
-      breathe.setValue(0);
-      twinkle.setValue(0);
-      return;
-    }
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    const breatheLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathe, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(breathe, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    // A quick glint every ~2.5s: pause, flash in, fade out, long pause.
-    const twinkleLoop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(700),
-        Animated.timing(twinkle, { toValue: 1, duration: 340, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(twinkle, { toValue: 0, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.delay(1700),
-      ]),
-    );
-    glowLoop.start();
-    breatheLoop.start();
-    twinkleLoop.start();
-    return () => {
-      glowLoop.stop();
-      breatheLoop.stop();
-      twinkleLoop.stop();
-    };
-  }, [ambient, memberHidden, pulse, breathe, twinkle, variant]);
+    pulse.setValue(memberHidden ? 0 : 0.35);
+  }, [memberHidden, pulse]);
 
   // Never upsell an existing member (unless the QA force flag is on).
   if (memberHidden) return null;
 
   const showTrial = trialDays > 0;
-  const trialText = showTrial ? `${trialDays}-DAY FREE` : 'PREMIUM';
-  const glowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.75] });
-  const glowScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.25] });
+  const trialText = showTrial ? `${trialDays}-day free` : 'Premium';
   const breatheScale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
   const twinkleScale = twinkle.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.05] });
   const modal = <SubscriptionModal visible={open} onClose={close} />;
@@ -146,28 +102,6 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
           accessibilityLabel={`Open DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}`}
           style={[styles.badgeWrap, style]}
         >
-          {/* A flat `backgroundColor` circle was fine behind the old GOLD coin -
-              its hard edge was hidden under the coin and only peeked as a rim.
-              Behind the crest, whose plate is dark, that same disc read as a
-              solid yellow blob with a visible edge. This is a true radial
-              gradient (react-native-svg; the app's LinearGradient is a flat
-              fallback since expo-linear-gradient crashes on New Arch), so the
-              halo actually falls off to nothing. */}
-          <Animated.View
-            style={[styles.badgeGlow, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]}
-            pointerEvents="none"
-          >
-            <Svg width="100%" height="100%" viewBox="0 0 100 100">
-              <Defs>
-                <RadialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
-                  <Stop offset="0%" stopColor={GOLD} stopOpacity="0.5" />
-                  <Stop offset="45%" stopColor={GOLD} stopOpacity="0.28" />
-                  <Stop offset="100%" stopColor={GOLD} stopOpacity="0" />
-                </RadialGradient>
-              </Defs>
-              <Circle cx="50" cy="50" r="50" fill={`url(#${glowGradId})`} />
-            </Svg>
-          </Animated.View>
           <Animated.View style={[styles.badgeCrest, { transform: [{ scale: breatheScale }] }]}>
             <Image source={CREST_ART} style={styles.badgeCrestArt} resizeMode="contain" />
           </Animated.View>
@@ -255,14 +189,6 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
 const styles = StyleSheet.create({
   // Avatar badge
   badgeWrap: { width: scale(46), height: scale(46), alignItems: 'center', justifyContent: 'center' },
-  badgeGlow: {
-    // Comfortably larger than the crest: a radial falloff needs room to fade, so
-    // sizing it tight to the art would reintroduce the hard edge it exists to
-    // avoid.
-    position: 'absolute',
-    width: scale(64),
-    height: scale(64),
-  },
   badgeCrest: {
     // Sized generously: the crest carries its own frame and inner margin, so the
     // crown inside it renders a good deal smaller than a bare glyph would at the
@@ -284,7 +210,7 @@ const styles = StyleSheet.create({
     //
     // Matching `borderRadius` to the art would only approximate its silhouette
     // and still bleed at the corners. The art does not need the help - it ships
-    // with a luminous gold frame - and `badgeGlow` below supplies the depth.
+    // with a luminous gold frame - and the crest art supplies the depth.
   },
   badgeCrestArt: { width: '100%', height: '100%' },
   badgeSparkle: {

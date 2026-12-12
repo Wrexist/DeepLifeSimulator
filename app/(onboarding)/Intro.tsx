@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   dot: { width: scale(6), height: scale(6), borderRadius: responsiveBorderRadius.full, backgroundColor: colors.dark.borderStrong },
   dotActive: { width: scale(18), backgroundColor: colors.palette.primary },
   scroll: { padding: responsiveSpacing.lg, paddingTop: 8, paddingBottom: 30, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  eyebrow: { fontSize: fontScale(11), letterSpacing: 1.5, fontWeight: '600', color: uiPalette.blue, marginBottom: 10 },
+  eyebrow: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.blue, marginBottom: 10 },
   title: { fontSize: fontScale(32), fontWeight: '600', letterSpacing: -1, color: uiPalette.paper },
   intro: { fontSize: fontScale(16), lineHeight: fontScale(24), color: uiPalette.muted, marginTop: 12 },
   hero: { marginVertical: 18 },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 4 },
   rowDetail: { fontSize: fontScale(14), lineHeight: fontScale(21), color: uiPalette.muted },
   beat: { marginTop: 14, gap: 4 },
-  optionText: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.paper, textAlign: 'center' },
+  optionText: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.paper },
   detail: { fontSize: fontScale(15), lineHeight: fontScale(23), color: uiPalette.muted, marginVertical: 14 },
   story: { backgroundColor: uiPalette.surface, padding: 18, borderRadius: responsiveBorderRadius.lg, borderWidth: 1, borderColor: uiPalette.raised, marginTop: 24 },
   storyArt: { width: '100%', height: 145 },
@@ -180,5 +180,5 @@ const styles = StyleSheet.create({
   portrait: { width: '100%', height: '100%', borderRadius: responsiveBorderRadius.md },
   // The shared onboarding CTA, so the intro and the wizard share one button.
   primary: { marginTop: 24 },
-  footnote: { fontSize: fontScale(12), lineHeight: fontScale(18), color: uiPalette.muted, textAlign: 'center', marginTop: 12 },
+  footnote: { fontSize: fontScale(12), lineHeight: fontScale(18), color: uiPalette.muted, marginTop: 12 },
 });

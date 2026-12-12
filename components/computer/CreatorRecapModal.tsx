@@ -58,7 +58,7 @@ export interface CreatorRecap {
   art: ImageSourcePropType;
   /** Name shown over the artwork (game, video title). */
   subject: string;
-  /** Pill over the artwork, e.g. "STREAM ENDED" / "UPLOADED". */
+  /** Pill over the artwork, e.g. "Stream ended" / "Uploaded". */
   badge: string;
   /** The app's brand ACTION colour: the one primary fill (and a hot badge). */
   tint: string;
@@ -128,7 +128,7 @@ export default function CreatorRecapModal({ recap, onClose, secondaryLabel, onSe
         accessibilityLabel="Done"
         testID="creator-recap-primary"
       >
-        <Text style={styles.primaryText}>Nice!</Text>
+        <Text style={styles.primaryText}>Done</Text>
       </MotionPressable>
       </View>
     </View>
@@ -156,7 +156,7 @@ export default function CreatorRecapModal({ recap, onClose, secondaryLabel, onSe
           {recap.newBest ? (
             <View style={[styles.pill, styles.pillQuiet]}>
               <Trophy size={scale(11)} color={WHITE} />
-              <Text style={styles.pillText}>NEW BEST</Text>
+              <Text style={styles.pillText}>New best</Text>
             </View>
           ) : null}
         </View>
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(999),
   },
   pillQuiet: { backgroundColor: withAlpha(elevation.inset.fill, 0.78) },
-  pillText: { color: uiPalette.white, fontSize: fontScale(10), fontWeight: '600', letterSpacing: 0.6 },
+  pillText: { color: uiPalette.white, fontSize: fontScale(10), fontWeight: '600' },
   heroSubject: {
     color: uiPalette.white,
     fontSize: fontScale(18),
@@ -234,9 +234,9 @@ const styles = StyleSheet.create({
     paddingBottom: scale(10),
   },
   body: { padding: scale(18), gap: scale(12) },
-  title: { color: WHITE, fontSize: fontScale(24), fontWeight: '600', textAlign: 'center' },
-  line: { color: MUTED, fontSize: fontScale(14), textAlign: 'center', lineHeight: fontScale(20) },
-  heroNumber: { alignSelf: 'center', alignItems: 'center' },
+  title: { color: WHITE, fontSize: fontScale(24), fontWeight: '600' },
+  line: { color: MUTED, fontSize: fontScale(14), lineHeight: fontScale(20) },
+  heroNumber: { alignSelf: 'flex-start' },
   earnedBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   tileValue: { color: WHITE, fontSize: fontScale(16), fontWeight: '600' },
   tileLabel: { color: MUTED, fontSize: fontScale(10) },
-  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(6) },
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   levelText: { color: WHITE, fontSize: fontScale(13), fontWeight: '600' },
   actions: { flexDirection: 'row', gap: scale(10) },
   buttonSlot: { flex: 1 },

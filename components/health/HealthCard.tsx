@@ -233,11 +233,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#34D399',
   },
   activeLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '700',
+    fontSize: fontScale(12),
+    fontWeight: '600',
     color: '#34D399',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   body: {
     padding: responsiveSpacing.md,

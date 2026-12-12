@@ -567,7 +567,7 @@ function MailAppInner({ onBack }: Props) {
               source={studioNightArt.phone.base}
               size="thumb"
               hue={pal.linkStrong}
-              glow={darkMode ? 'quiet' : 'none'}
+              glow="none"
               idle="none"
               style={s.emptyStage}
             />

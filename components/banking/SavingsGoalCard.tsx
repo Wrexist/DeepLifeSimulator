@@ -129,7 +129,7 @@ export default function SavingsGoalCard({ goal, darkMode, onContribute, onWithdr
         <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
       </View>
       <Text style={[styles.pctText, { color: complete ? color : theme.textMuted }]}>
-        {complete ? 'Goal reached!' : `${Math.round(pct * 100)}% complete`}
+        {complete ? 'Goal reached' : `${Math.round(pct * 100)}% complete`}
       </Text>
     </View>
   );

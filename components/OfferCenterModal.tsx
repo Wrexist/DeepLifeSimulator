@@ -171,7 +171,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.kicker}>OFFER CENTER</Text>
+              <Text style={styles.kicker}>Offer center</Text>
               <Text style={styles.heading}>This week&apos;s offer</Text>
             </View>
             <TouchableOpacity
@@ -292,7 +292,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
             </View>
 
             {/* ── The rotation, so it reads as a schedule rather than a surprise ── */}
-            <Text style={styles.sectionLabel}>THE ROTATION</Text>
+            <Text style={styles.sectionLabel}>Rotation</Text>
 
             <View style={styles.historyRow}>
               <Text style={styles.historyWhen}>Last week</Text>
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
     paddingBottom: scale(8),
     gap: scale(10),
   },
-  kicker: { color: '#FBBF24', fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.7 },
+  kicker: { color: '#FBBF24', fontSize: fontScale(10), fontWeight: '800' },
   heading: { color: uiPalette.paper, fontSize: fontScale(18), fontWeight: '800', marginTop: scale(2) },
   closeBtn: {
     width: scale(34),
@@ -407,7 +407,6 @@ const styles = StyleSheet.create({
     color: uiPalette.lightMuted,
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: 0.7,
     marginTop: scale(6),
   },
   historyRow: {

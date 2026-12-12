@@ -236,7 +236,6 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     ...textStyles.caption,
-    letterSpacing: 0.4,
     marginBottom: 2,
   },
   metricValue: {

@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 /**
  * DM System Component for Social App
  * 
@@ -23,7 +23,6 @@ import {
  KeyboardAvoidingView,
  Platform,
 } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { MS_PER_HOUR, MS_PER_DAY, MS_PER_WEEK } from '@/lib/config/gameConstants';
 import {
  ArrowLeft,
@@ -48,7 +47,6 @@ import { useTimerManager } from '@/hooks/useTimerManager';
 import { scale, fontScale } from '@/utils/scaling';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import type { DMConversation, DMMessage } from '@/contexts/game/types';
-const LinearGradient = Gradient;
 
 // DMConversation & DMMessage are shared with game state and imported from
 // contexts/game/types so the persisted inbox + threads share one definition.
@@ -751,13 +749,10 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  style={styles.revealClueButton}
  onPress={() => handleRevealClue(message)}
  >
- <LinearGradient
- colors={['#F59E0B','#D97706']}
- style={styles.revealClueButtonGradient}
- >
+ <View style={styles.revealClueButtonGradient}>
  <Eye size={14} color={uiPalette.white}/>
- <Text style={styles.revealClueButtonText}>Reveal Clue</Text>
- </LinearGradient>
+ <Text style={styles.revealClueButtonText}>Reveal clue</Text>
+ </View>
  </TouchableOpacity>
  )}
  
@@ -822,10 +817,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  >
  <View style={styles.modalOverlay}>
  <View style={styles.clueModal}>
- <LinearGradient
- colors={[`${clueInfo.color}40`,uiPalette.surface]}
- style={styles.clueModalGradient}
- >
+ <View style={styles.clueModalGradient}>
  {/* Header */}
  <View style={styles.clueModalHeader}>
  <View style={[styles.clueModalIcon, { backgroundColor: `${clueInfo.color}30`}]}>
@@ -860,9 +852,9 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  style={styles.clueModalButton}
  onPress={() => setShowClueModal(false)}
  >
- <Text style={styles.clueModalButtonText}>Got it!</Text>
+ <Text style={styles.clueModalButtonText}>Close</Text>
  </TouchableOpacity>
- </LinearGradient>
+ </View>
  </View>
  </View>
  </Modal>
@@ -1031,9 +1023,9 @@ const styles = StyleSheet.create({
  fontWeight: 'bold',
  },
  emptyState: {
- alignItems: 'center',
+ alignItems: 'flex-start',
  justifyContent: 'center',
- padding: scale(40),
+ padding: scale(24),
  },
  emptyStateText: {
  fontSize: fontScale(18),
@@ -1044,7 +1036,6 @@ const styles = StyleSheet.create({
  emptyStateSubtext: {
  fontSize: fontScale(14),
  color: uiPalette.muted,
- textAlign: 'center',
  marginTop: scale(8),
  },
 
@@ -1135,6 +1126,7 @@ const styles = StyleSheet.create({
  overflow: 'hidden',
  },
  revealClueButtonGradient: {
+ backgroundColor: accent.fill,
  flexDirection: 'row',
  alignItems: 'center',
  justifyContent: 'center',
@@ -1203,10 +1195,11 @@ const styles = StyleSheet.create({
  overflow: 'hidden',
  },
  clueModalGradient: {
+ backgroundColor: uiPalette.surface,
  padding: scale(24),
  },
  clueModalHeader: {
- alignItems: 'center',
+ alignItems: 'flex-start',
  marginBottom: scale(20),
  },
  clueModalIcon: {

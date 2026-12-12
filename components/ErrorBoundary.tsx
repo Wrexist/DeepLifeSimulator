@@ -2,7 +2,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Share, Linking } from 'react-native';
 // CRITICAL: Use fallback instead of direct expo-linear-gradient import to prevent crashes
-import Gradient from '@/components/ui/Gradient';
 import { RefreshCw, AlertTriangle, Home, Download, MessageCircle, FileText } from 'lucide-react-native';
 import { logger } from '@/utils/logger';
 import { remoteLogger } from '@/services/RemoteLoggingService';
@@ -16,7 +15,6 @@ import {
 import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { DISCORD_URL } from '@/lib/config/appConfig';
 import { router } from 'expo-router';
-const LinearGradient = Gradient;
 
 /**
  * `readSaveSlot` returns the persisted ENVELOPE (`{v, data, checksum, hmac}`),
@@ -392,7 +390,7 @@ class ErrorBoundary extends Component<Props, State> {
 
       Alert.alert(
         'Bug Report',
-        'Thanks! The details were added to your crash log. Tap Export Crash Log and share it in our Discord so we can look into it.'
+        'Thanks. The details were added to your crash log. Tap Export Crash Log and share it in our Discord so we can look into it.'
       );
     }
   };
@@ -642,7 +640,7 @@ ${crashReport.errorLogs.length > 0
 
 === END OF REPORT ===
 
-Please share this report in our Discord server to help us fix this issue!
+Please share this report in our Discord server to help us fix this issue.
 Discord: ${DISCORD_URL}`;
 
       // Also create JSON version for technical analysis (focused, no verbose logs)
@@ -657,8 +655,8 @@ Discord: ${DISCORD_URL}`;
 
         if (result.action === Share.sharedAction) {
           Alert.alert(
-            'Report Exported!',
-            `Thank you for helping us improve the game! Please share this report in our Discord server.\n\nDiscord: ${DISCORD_URL}`,
+            'Report exported',
+            `Please share this report in our Discord server.\n\nDiscord: ${DISCORD_URL}`,
             [
               { text: 'Open Discord', onPress: () => this.handleOpenDiscord() },
               { text: 'OK', style: 'default' },
@@ -735,12 +733,7 @@ Discord: ${DISCORD_URL}`;
       // Default error UI
       return (
         <View style={styles.container}>
-          <LinearGradient
-            colors={['#FEF2F2', '#FEE2E2']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.gradient}
-          >
+          <View style={[styles.gradient, { backgroundColor: '#FEF2F2' }]}>
             <ScrollView
               style={{ flex: 1 }}
               contentContainerStyle={styles.content}
@@ -767,7 +760,7 @@ Discord: ${DISCORD_URL}`;
               <View style={styles.bugReportContainer}>
                 <View style={styles.bugReportHeader}>
                   <FileText size={20} color="#3B82F6" />
-                  <Text style={styles.bugReportTitle}>Help Us Fix This!</Text>
+                  <Text style={styles.bugReportTitle}>Help us fix this</Text>
                 </View>
                 <Text style={styles.bugReportText}>
                   Exporting your crash log helps us identify and fix bugs faster. Your report includes error details, system info, and recent logs (no personal data).
@@ -830,14 +823,14 @@ Discord: ${DISCORD_URL}`;
               </View>
 
               <Text style={styles.helpText}>
-                Export your crash log and share it in our Discord server to help us debug this issue!
+                Export your crash log and share it in our Discord server to help us debug this issue.
               </Text>
 
               <Text style={styles.retryInfo}>
                 Retry attempt: {this.state.retryCount + 1} of {this.maxRetries + 1}
               </Text>
             </ScrollView>
-          </LinearGradient>
+          </View>
         </View>
       );
     }
@@ -862,7 +855,7 @@ const styles = StyleSheet.create({
     // cards - scrolls instead of overflowing off-screen.
     flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     padding: 20,
   },
   iconContainer: {
@@ -873,12 +866,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#DC2626',
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   subtitle: {
     fontSize: 16,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: 30,
     lineHeight: 22,
   },
@@ -933,7 +926,7 @@ const styles = StyleSheet.create({
   retryInfo: {
     fontSize: 12,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   recoveryContainer: {
     backgroundColor: '#FEF3C7',
@@ -999,7 +992,7 @@ const styles = StyleSheet.create({
   helpText: {
     fontSize: 13,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: 12,
     paddingHorizontal: 20,
     lineHeight: 18,

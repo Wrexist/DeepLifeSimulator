@@ -1,5 +1,5 @@
 import AmountSlider, { plainAmountText } from '@/components/ui/AmountSlider';
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent } from '@/lib/config/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
@@ -8,10 +8,8 @@ import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, t
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
-import Gradient from '@/components/ui/Gradient';
 import { parseAmount } from '@/utils/parseAmount';
 
-const LinearGradient = Gradient;
 
 interface Props {
   visible: boolean;
@@ -143,14 +141,9 @@ export default function AmountInputModal({
           activeOpacity={0.7}
           style={[styles.confirmWrap, valid && getPlatformShadows(5, 0.3, 2, 8)]}
         >
-          <LinearGradient
-            colors={valid ? [accent.info, uiPalette.blue] : [theme.surfaceElevated, theme.surfaceElevated]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.confirm}
-          >
+          <View style={[styles.confirm, { backgroundColor: valid ? accent.fill : theme.surfaceElevated }]}>
             <Text style={[styles.confirmText, !valid && { color: theme.textMuted }]}>{valid && amount !== null ? `${confirmLabel} ${formatAmount(amount)}` : confirmLabel}</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       </View>
     </Sheet>

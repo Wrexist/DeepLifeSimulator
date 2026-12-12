@@ -262,7 +262,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   const payrollTotal = useMemo(() => hqEntries.reduce((sum, e) => sum + e.payroll, 0), [hqEntries]);
   const takeHome = {
     value: empire.paid,
-    label: 'TAKE-HOME PER WEEK',
+    label: 'Take-home per week',
     delta: { value: empire.paid - payrollTotal, caption: 'after payroll' },
     testID: 'hustle-take-home',
   };
@@ -480,7 +480,6 @@ const styles = StyleSheet.create({
   },
   dragLine: {
     fontSize: fontScale(12),
-    textAlign: 'center',
     marginTop: responsiveSpacing.sm,
     marginBottom: responsiveSpacing.md,
   },

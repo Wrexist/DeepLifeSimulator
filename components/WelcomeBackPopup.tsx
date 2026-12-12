@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette } from '@/lib/config/theme';
 import { playStreakBonusPercent } from '@/lib/economy/playStreak';
 import React, { useEffect, useRef } from 'react';
 import { Platform, Modal,
@@ -9,13 +9,11 @@ import { Platform, Modal,
   StyleSheet,
   Animated,
   Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { MS_PER_DAY } from '@/lib/config/gameConstants';
 import {
   Home,
   TrendingUp,
   Clock,
-  Sparkles,
   ArrowRight,
   Heart,
   DollarSign,
@@ -36,8 +34,6 @@ import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { track } from '@/lib/analytics';
 import { useRouter } from 'expo-router';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
-const LinearGradient = Gradient;
 
 const { width: _screenWidth } = Dimensions.get('window');
 
@@ -53,7 +49,6 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
   const { gameState } = useGameState();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const ambient = useAmbientActive();
   const nextGoal = primaryGoal(gameState);
   const settings = safeSettings(gameState); // R3-D: defensive - see utils/safeGameState.ts
   const isDarkMode = settings.darkMode;
@@ -127,52 +122,6 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
     }
   }, [visible, reducedMotion]);
 
-  // Ambient glow + icon pulse: only while visible, focused and foregrounded
-  // (useAmbientActive also folds in Reduce Motion). Kept apart from the
-  // entrance so a refocus restarts the loops without replaying the entrance.
-  useEffect(() => {
-    if (!visible || !ambient) return;
-    // Glow pulse animation
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    glowLoop.start();
-
-    // Pulse animation for icon
-    const pulseLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    pulseLoop.start();
-
-    return () => {
-      glowLoop.stop();
-      pulseLoop.stop();
-      glowAnim.setValue(0);
-      pulseAnim.setValue(1);
-    };
-  }, [visible, ambient, glowAnim, pulseAnim]);
 
   const close = (afterClose?: () => void) => {
     if (closingRef.current) return;
@@ -213,11 +162,6 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
       ? `${nextGoal.route}&ts=${Date.now()}` : nextGoal.route) as never);
   });
 
-  const glowOpacity = glowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.12, 0.28],
-  });
-
   const getTimeAwayText = () => {
     if (daysAway === 0) {
       if (hoursAway < 1) return 'Just now';
@@ -233,12 +177,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
     return `${monthsAway} months ago`;
   };
 
-  const getWelcomeMessage = () => {
-    if (daysAway === 0) return "Welcome back!";
-    if (daysAway < 7) return "Welcome back!";
-    if (weeksAway < 4) return "Long time no see!";
-    return "Welcome back, traveler!";
-  };
+  const getWelcomeMessage = () => 'Welcome back';
 
   return (
     <Modal
@@ -260,25 +199,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
             },
           ]}
         >
-          {/* Animated background glow */}
-          <Animated.View
-            style={[
-              styles.glowCircle,
-              {
-                opacity: glowOpacity,
-              },
-            ]}
-          />
-
-          <LinearGradient
-            colors={isDarkMode
-              ? [uiPalette.surface, uiPalette.navy, uiPalette.navy]
-              : [uiPalette.white, uiPalette.paper, '#EFF6FF']
-            }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.content}
-          >
+          <View style={[styles.content, { backgroundColor: isDarkMode ? uiPalette.surface : uiPalette.white }]}>
             {/* ── The scroll surface ───────────────────────────────────────
                 Everything from the home crest down to the "what's waiting"
                 rows scrolls; the Continue button stays pinned below it.
@@ -312,19 +233,8 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                     },
                   ]}
                 >
-                  <LinearGradient
-                    colors={['#3B82F6', '#2563EB', '#1D4ED8']}
-                    style={styles.iconGradient}
-                  >
-                    <Home size={scale(40)} color={uiPalette.white} strokeWidth={2.5} />
-                  </LinearGradient>
-
-                  {/* Sparkle accents */}
-                  <View style={[styles.sparkleAccent, styles.sparkleTopLeft]}>
-                    <Sparkles size={scale(14)} color={uiPalette.blue} fill={uiPalette.blue} />
-                  </View>
-                  <View style={[styles.sparkleAccent, styles.sparkleTopRight]}>
-                    <Sparkles size={scale(12)} color="#93C5FD" fill="#93C5FD" />
+                  <View style={[styles.iconGradient, { backgroundColor: accent.fill }]}>
+                    <Home size={scale(24)} color={uiPalette.white} strokeWidth={2.5} />
                   </View>
                 </Animated.View>
               </View>
@@ -521,17 +431,12 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
               accessibilityHint="Closes the summary and opens your next goal"
               activeOpacity={0.8}
             >
-              <LinearGradient
-                colors={['#3B82F6', '#2563EB', '#1D4ED8']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.continueButtonGradient}
-              >
-                <Text style={styles.continueButtonText}>{nextGoal ? nextGoal.title : 'Continue Playing'}</Text>
+              <View style={[styles.continueButtonGradient, { backgroundColor: accent.fill }]}>
+                <Text style={styles.continueButtonText}>{nextGoal ? nextGoal.title : 'Continue'}</Text>
                 <ArrowRight size={scale(20)} color={uiPalette.white} />
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
-          </LinearGradient>
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -554,27 +459,6 @@ const styles = StyleSheet.create({
     // above it `flexShrink` is a no-op and the card just grows off-screen
     // again. '100%' is the overlay's height minus its padding.
     maxHeight: '100%',
-  },
-  glowCircle: {
-    position: 'absolute',
-    top: -60,
-    left: '50%',
-    marginLeft: -100,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: '#3B82F6',
-    boxShadow: '0px 0px 40px rgba(59, 130, 246, 0.6)',
-    ...Platform.select({
-      web: { boxShadow: '0px 0px 40px rgba(59, 130, 246, 0.6)' } as any,
-      default: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.6,
-        shadowRadius: 40,
-      },
-    }),
-    elevation: 10,
   },
   content: {
     borderRadius: responsiveBorderRadius.xl,
@@ -601,56 +485,35 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   scrollContent: {
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   header: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: responsiveSpacing.lg,
   },
   iconContainer: {
     position: 'relative',
-    width: scale(88),
-    height: scale(88),
+    width: scale(48),
+    height: scale(48),
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconGradient: {
-    width: scale(88),
-    height: scale(88),
-    borderRadius: scale(44),
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
     justifyContent: 'center',
     alignItems: 'center',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 12px rgba(59, 130, 246, 0.4)' } as any,
-      default: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
-      },
-    }),
-    elevation: 8,
-  },
-  sparkleAccent: {
-    position: 'absolute',
-  },
-  sparkleTopLeft: {
-    top: scale(-4),
-    left: scale(-4),
-  },
-  sparkleTopRight: {
-    top: scale(-2),
-    right: scale(-2),
   },
   titleContainer: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: responsiveSpacing.xl,
   },
   title: {
     fontSize: responsiveFontSize['2xl'],
     fontWeight: '700',
     color: uiPalette.surface,
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
   },
   titleDark: {
@@ -664,7 +527,7 @@ const styles = StyleSheet.create({
   timeAway: {
     fontSize: responsiveFontSize.sm,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     fontWeight: '500',
   },
   timeAwayDark: {
@@ -753,16 +616,6 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: responsiveBorderRadius.lg,
     overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 6px 12px rgba(59, 130, 246, 0.4)' } as any,
-      default: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
-      },
-    }),
-    elevation: 10,
   },
   continueButtonGradient: {
     flexDirection: 'row',

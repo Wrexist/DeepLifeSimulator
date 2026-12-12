@@ -23,7 +23,7 @@ export default function FinanceOverview() {
     <Card style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
       <View style={styles.headline}>
         <View style={styles.balance}>
-          <View style={styles.row}><Wallet size={18} color={financeColors.cash} /><Text style={[styles.label, { color: theme.textSecondary }]}>NET WORTH</Text></View>
+          <View style={styles.row}><Wallet size={18} color={financeColors.cash} /><Text style={[styles.label, { color: theme.textSecondary }]}>Net worth</Text></View>
           <Text style={[styles.amount, { color: theme.text }]}>{formatMoney(value)}</Text>
         </View>
         <MotionPressable onPress={() => setDetails(true)} accessibilityLabel="View assets and debts" style={[styles.details, { backgroundColor: theme.surfaceInteractive }]}>

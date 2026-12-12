@@ -339,7 +339,7 @@ export default function PrestigeInfoModal({ visible, onClose }: PrestigeInfoModa
         {activeBonuses.length === 0 && (
           <View style={styles.emptyState}>
             <Text style={[styles.emptyText, darkMode && styles.emptyTextDark]}>
-              No bonuses unlocked yet. Visit the Shop to purchase bonuses!
+              No bonuses unlocked yet. Buy bonuses in the Shop.
             </Text>
           </View>
         )}
@@ -466,12 +466,12 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     padding: 40,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   emptyText: {
     fontSize: fontScale(16),
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   emptyTextDark: {
     color: uiPalette.muted,

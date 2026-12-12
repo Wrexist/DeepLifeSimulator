@@ -30,14 +30,14 @@ describe('LockedAppSheet', () => {
   it('lists all three routes for a chapter-gated app and marks the closest', () => {
     const guide = unlockGuide(createTestGameState({ completedChapters: [], weeksLived: 0, lifeStartWeek: 0 }), 'app:onion');
     const json = render({ name: 'Dark Web', guide });
-    for (const s of ['Dark Web', 'LOCKED', 'Any ONE of these unlocks it:', 'Chapter 5', '$200K', '120 weeks', 'CLOSEST']) {
+    for (const s of ['Dark Web', 'Locked', 'Any one of these unlocks it:', 'Chapter 5', '$200K', '120 weeks', 'Closest']) {
       expect(json).toContain(s);
     }
   });
 
   it('points a player without a computer at the Market', () => {
     const json = render({ name: 'Streaming', needsComputer: true }, () => {});
-    expect(json).toContain('Buy a Computer');
+    expect(json).toContain('Buy a computer');
     expect(json).toContain('Go to Market');
   });
 });

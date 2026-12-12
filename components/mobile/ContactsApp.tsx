@@ -637,7 +637,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
       });
       if (r.success) saveGame();
       if (r.accepted) {
-        gameAlert('Congratulations!', `${r.message}\n\nNext step: plan the wedding!`);
+        gameAlert('Engaged', `${r.message}\n\nNext step: plan the wedding.`);
       } else {
         flash(r.message, contactId);
       }
@@ -1161,7 +1161,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
         ? loanLocked ? ` · repayable ${formatLifeWeek(repayableWeek, gameState.lifeStartWeek)}` : ' · repayable now'
         : dueWeek !== null
           ? nowWeek > dueWeek
-            ? ' · OVERDUE'
+            ? ' · overdue'
             : nowWeek === dueWeek
               ? ' · due this week'
               : ` · due ${formatLifeWeek(dueWeek, gameState.lifeStartWeek)}`
@@ -1810,7 +1810,7 @@ const styles = StyleSheet.create({
   // The catch-up "+3": white text on a raised chip, never green.
   deltaChip: { paddingHorizontal: sp.sm, paddingVertical: scale(2), borderRadius: br.full },
   deltaText: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  emptyNudge: { fontSize: fs.sm, textAlign: 'center', paddingHorizontal: sp.lg },
+  emptyNudge: { fontSize: fs.sm },
   cardBtn: { marginTop: sp.sm },
   wideBtn: { flexBasis: '100%' },
   // Number that sits inside a compact strength ring (row/tile/triage).
@@ -1858,7 +1858,7 @@ const styles = StyleSheet.create({
   // hierarchy change, not another card in the band.
   leadWrap: { gap: rhythm.tight },
   leadKicker: { ...kicker, marginBottom: rhythm.micro },
-  statsTitle: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: sp.sm },
+  statsTitle: { fontSize: fs.xs, fontWeight: '600', marginBottom: sp.sm },
   // Network badge-tile grid.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.md },
   tile: { flexBasis: '47%', flexGrow: 1, minWidth: scale(150), gap: sp.xs },

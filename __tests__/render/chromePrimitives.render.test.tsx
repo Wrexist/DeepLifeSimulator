@@ -315,7 +315,7 @@ describe('DepthCard', () => {
   it('glow adds glow.active (outer boxShadow + inner tint); none without it', () => {
     const lit = render(<DepthCard level="e2" glow={accent.brand} testID="card"><></></DepthCard>);
     const s = flat(lit.root.find((n) => isHost(n, 'View') && n.props.testID === 'card').props.style);
-    expect(String(s.boxShadow)).toContain('0px 0px 20px 2px');
+    expect(String(s.boxShadow)).toContain('0px 0px 12px 1px');
     const plain = render(<DepthCard level="e2" testID="card"><></></DepthCard>);
     expect(flat(plain.root.find((n) => isHost(n, 'View') && n.props.testID === 'card').props.style).boxShadow).toBeUndefined();
   });

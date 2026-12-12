@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 /**
  * Ring selection for marriage proposals.
  *
@@ -8,7 +8,6 @@ import { uiPalette } from '@/lib/config/theme';
  */
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { X, Gem, Heart } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from '@/utils/safeGameState';
@@ -16,13 +15,10 @@ import {
   ENGAGEMENT_RINGS,
   calculateProposalSuccessRate,
   getTierColor,
-  getTierGradient,
 } from '@/lib/dating/engagementRings';
 import { scale, fontScale } from '@/utils/scaling';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
-
-const LinearGradient = Gradient;
 
 interface RingSelectionModalProps {
   visible: boolean;
@@ -70,7 +66,7 @@ export default function RingSelectionModal({
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <Gem size={22} color="#8B5CF6" />
-              <Text style={[styles.title, darkMode && styles.textDark]}>Choose a Ring</Text>
+              <Text style={[styles.title, darkMode && styles.textDark]}>Choose a ring</Text>
             </View>
             <TouchableOpacity onPress={onClose} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)}>
               <X size={24} color={darkMode ? uiPalette.paper : uiPalette.navy} />
@@ -124,19 +120,14 @@ export default function RingSelectionModal({
             }}
             style={[styles.proposeButton, !selected && { opacity: 0.5 }]}
           >
-            <LinearGradient
-              colors={selected ? getTierGradient(selected.ring.qualityTier) : [uiPalette.lightMuted, uiPalette.lightSecondary]}
-              style={styles.proposeGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
+            <View style={[styles.proposeGradient, { backgroundColor: selected ? accent.fill : uiPalette.lightMuted }]}>
               <Gem size={18} color={uiPalette.white} />
               <Text style={styles.proposeText}>
                 {selected
                   ? `Propose with ${selected.ring.name} ($${selected.ring.price.toLocaleString('en-US')})`
                   : 'Select a ring'}
               </Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </View>
       </View>

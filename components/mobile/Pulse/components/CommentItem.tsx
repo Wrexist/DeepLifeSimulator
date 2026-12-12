@@ -64,7 +64,7 @@ export default function CommentItem({ comment, currentWeeksLived, depth = 0 }: C
             </Text>
             {comment.isPlayerComment ? (
               <View style={[styles.youBadge, { backgroundColor: accentColor }]}>
-                <Text style={styles.youBadgeText}>YOU</Text>
+                <Text style={styles.youBadgeText}>You</Text>
               </View>
             ) : null}
             <Text style={[styles.timeAgo, { color: theme.textSecondary }]}>
@@ -121,7 +121,6 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
     fontSize: fontScale(10),
     fontWeight: '600',
-    letterSpacing: 0.4,
   },
   timeAgo: {
     fontSize: fontScale(10),

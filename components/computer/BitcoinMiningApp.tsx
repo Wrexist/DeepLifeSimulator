@@ -772,7 +772,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
         number={{
           value: mineEstimate.usdPerWeek,
           format: (n) => `${formatMoneyCompact(n)}/wk`,
-          label: 'MINING YIELD',
+          label: 'Mining yield',
         }}
         accessibilityLabel={totalMiners > 0 ? `Server rack, ${totalMiners} rig${totalMiners === 1 ? '' : 's'} running` : 'Server rack, no rigs running'}
         testID="crypto-rig-stage"
@@ -1301,7 +1301,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
         number={{
           value: portfolioTotalValue,
           format: formatMoneyCompact,
-          label: 'PORTFOLIO VALUE',
+          label: 'Portfolio value',
           delta: { value: portfolioUnrealizedPL, caption: 'unrealized' },
         }}
         testID="crypto-portfolio-stage"
@@ -1435,7 +1435,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           source={studioNightArt.serverRack.base}
           masks={rigLedMasks(owned > 0)}
           hue={HUE}
-          number={{ value: tier.hashrate, format: formatHashrate, label: 'MINING RIG' }}
+          number={{ value: tier.hashrate, format: formatHashrate, label: 'Mining rig' }}
           accessibilityLabel={owned > 0 ? `${tier.label}, ${owned} running` : `${tier.label}, not deployed`}
           testID="crypto-rig-detail-stage"
         />
@@ -1728,7 +1728,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           masks={rigLedMasks(true)}
           assetLabel={`${acquiredRig.label} server rack`}
           hue={HUE}
-          kicker="NEW RIG"
+          kicker="New rig"
           title={acquiredRig.label}
           accentLine="Racked and mining from next week."
           cash={{ before: acquiredRig.before, after: acquiredRig.after }}
@@ -1841,7 +1841,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: responsiveFontSize.sm,
-    textAlign: 'center',
     opacity: 0.6,
   },
   pillRow: {

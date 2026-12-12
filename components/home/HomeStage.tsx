@@ -246,7 +246,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
     <>
       <NumberHero
         size="large"
-        label="NET WORTH"
+        label="Net worth"
         value={view.netWorth}
         delta={view.weekCash !== null ? { value: view.weekCash, caption: RECAP_CASH_LABEL.toLowerCase() } : undefined}
       />

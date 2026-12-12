@@ -373,7 +373,7 @@ export default function SmartNotificationCenter({
             </Text>
             <Text style={[styles.emptyStateSubtext, gameState.settings.darkMode && styles.emptyStateSubtextDark]}>
               {selectedFilter === 'all' 
-                ? 'You\'re all caught up!' 
+                ? 'You\'re all caught up' 
                 : `No ${selectedFilter} notifications`}
             </Text>
           </View>
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingVertical: 60,
   },
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     color: uiPalette.lightMuted,
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   emptyStateSubtextDark: {
     color: uiPalette.muted,

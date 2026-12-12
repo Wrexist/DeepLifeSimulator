@@ -151,7 +151,7 @@ describe('Stage 2 S2D batch 1: surfaces now present through Sheet', () => {
     mockGameState = createTestGameState({ week: 3, showCureSuccessModal: true, curedDiseases: ['Flu'] });
     const r = render(<CureSuccessModal />);
     const { sheet, modal, scrimPress } = sheetOf(r);
-    expect(textIn(sheet)).toContain('Treatment Successful!');
+    expect(textIn(sheet)).toContain('Treatment successful');
     expect(textIn(sheet)).toContain('Flu');
     tapScrim(scrimPress);
     expect(mockDismissCure).not.toHaveBeenCalled();

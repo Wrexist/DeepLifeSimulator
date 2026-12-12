@@ -53,7 +53,7 @@ function FamilyRecordsCard() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowLabel, !darkMode && styles.rowLabelLight]}>{row.label}</Text>
             <Text style={styles.rowHolder} numberOfLines={1}>
-              {row.currentLeads ? 'This life - new record!' : row.bestHolder}
+              {row.currentLeads ? 'This life - new record' : row.bestHolder}
             </Text>
           </View>
           <View style={styles.rowValues}>

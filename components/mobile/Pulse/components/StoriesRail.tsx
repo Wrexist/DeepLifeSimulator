@@ -120,7 +120,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
           {isLive ? (
             <View style={styles.liveTag}>
               <Radio size={fontScale(10)} color={uiPalette.white} strokeWidth={3} />
-              <Text style={styles.liveTagText}>LIVE</Text>
+              <Text style={styles.liveTagText}>Live</Text>
             </View>
           ) : (
             <Text style={[styles.label, { color: theme.text }]} numberOfLines={1}>
@@ -251,6 +251,5 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
     fontSize: fontScale(10),
     fontWeight: '600',
-    letterSpacing: 0.5,
   },
 });

@@ -94,14 +94,6 @@ const styles = StyleSheet.create({
       ios: { fontFamily: 'AvenirNext-Heavy' },
       default: { fontWeight: '900' as const },
     }),
-    ...Platform.select({
-      web: { textShadow: '1px 1px 3px rgba(0, 0, 0, 0.5)' } as any,
-      default: {
-        textShadowColor: 'rgba(0, 0, 0, 0.5)',
-        textShadowOffset: { width: 1, height: 1 },
-        textShadowRadius: 3,
-      },
-    }),
   },
   placeholder: {
     width: 48,

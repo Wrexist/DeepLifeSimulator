@@ -210,7 +210,7 @@ export function AchievementToastCard({
     <View style={[styles.card, style]} testID={testID}>
       <ToastThumb data={data} />
       <View style={styles.textContainer}>
-        <Text style={styles.label}>{isLevelUp ? 'LEVEL UP!' : 'ACHIEVEMENT UNLOCKED!'}</Text>
+        <Text style={styles.label}>{isLevelUp ? 'Level up' : 'Achievement unlocked'}</Text>
         <Text style={styles.title} numberOfLines={2}>
           {data.title}
         </Text>

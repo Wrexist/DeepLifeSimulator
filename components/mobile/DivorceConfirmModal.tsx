@@ -1,7 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useMemo, useState } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { X, AlertTriangle, DollarSign, Heart, Gem, Scale, TrendingDown, Shield, Star } from 'lucide-react-native';
 import { scale, fontScale } from '@/utils/scaling';
 import { getShadow } from '@/utils/shadow';
@@ -16,7 +15,6 @@ import {
   type DivorceLiquidity,
 } from '@/contexts/game/actions/DatingActions';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 interface DivorceConfirmModalProps {
   visible: boolean;
@@ -101,7 +99,7 @@ export default function DivorceConfirmModal({
           <View style={styles.header}>
             <View style={styles.headerContent}>
               <AlertTriangle size={scale(24)} color="#EF4444" />
-              <Text style={[styles.title, isDarkMode && styles.titleDark]}>Confirm Divorce</Text>
+              <Text style={[styles.title, isDarkMode && styles.titleDark]}>Confirm divorce</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={hitSlopToMinTarget(scale(24) + 8)} {...CLOSE_BUTTON_A11Y}>
               <X size={scale(24)} color={isDarkMode ? uiPalette.white : '#000'} />
@@ -112,7 +110,7 @@ export default function DivorceConfirmModal({
             {/* Warning Message */}
             <View style={[styles.warningBox, isDarkMode && styles.warningBoxDark]}>
               <Text style={[styles.warningText, isDarkMode && styles.warningTextDark]}>
-                This action cannot be undone!
+                This cannot be undone.
               </Text>
               <Text style={[styles.warningSubtext, isDarkMode && styles.warningSubtextDark]}>
                 You are about to divorce {spouseName}. This will permanently end your marriage.
@@ -122,14 +120,14 @@ export default function DivorceConfirmModal({
             {/* Base Divorce Costs */}
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-                Base Divorce Costs
+                Base divorce costs
               </Text>
               
               <View style={[styles.infoCard, isDarkMode && styles.infoCardDark]}>
                 <View style={styles.infoRow}>
                   <DollarSign size={scale(18)} color="#10B981" />
                   <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                    Estimated Settlement:
+                    Estimated settlement
                   </Text>
                   <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                     {formatMoney(estimatedSettlement)}
@@ -144,7 +142,7 @@ export default function DivorceConfirmModal({
                 <View style={styles.infoRow}>
                   <DollarSign size={scale(18)} color="#F59E0B" />
                   <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                    Base Lawyer Fees:
+                    Base lawyer fees
                   </Text>
                   <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                     ${lawyerFees.toLocaleString('en-US')}
@@ -155,7 +153,7 @@ export default function DivorceConfirmModal({
                 
                 <View style={[styles.infoRow, styles.totalRow]}>
                   <Text style={[styles.totalLabel, isDarkMode && styles.totalLabelDark]}>
-                    Base Total Cost:
+                    Base total cost
                   </Text>
                   <Text style={[styles.totalValue, isDarkMode && styles.totalValueDark]}>
                     {formatMoney(baseTotalCost)}
@@ -169,7 +167,7 @@ export default function DivorceConfirmModal({
               <View style={styles.sectionHeader}>
                 <Scale size={scale(20)} color="#8B5CF6" />
                 <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-                  Fight the Settlement
+                  Fight the settlement
                 </Text>
               </View>
               <Text style={[styles.sectionDescription, isDarkMode && styles.sectionDescriptionDark]}>
@@ -180,13 +178,6 @@ export default function DivorceConfirmModal({
               <View style={styles.lawyerContainer}>
                 {lawyerOutcomes.map((outcome) => {
                   const isSelected = selectedLawyer === outcome.lawyer.id;
-                  const tierColors = {
-                    budget: ['#FEF3C7', '#FDE68A'],
-                    standard: ['#DBEAFE', '#BFDBFE'],
-                    premium: ['#FCE7F3', '#FBCFE8'],
-                  };
-                  const tierColor = tierColors[outcome.lawyer.tier];
-                  
                   return (
                     <TouchableOpacity
                       key={outcome.lawyer.id}
@@ -199,12 +190,15 @@ export default function DivorceConfirmModal({
                         selectedLawyer === outcome.lawyer.id ? null : outcome.lawyer.id
                       )}
                     >
-                      <LinearGradient
-                        colors={isSelected 
-                          ? (isDarkMode ? [uiPalette.lightSecondary, uiPalette.slate] : tierColor)
-                          : (isDarkMode ? [uiPalette.slate, uiPalette.surface] : [uiPalette.paper, uiPalette.lightSurface])
-                        }
-                        style={styles.lawyerCardGradient}
+                      <View
+                        style={[
+                          styles.lawyerCardGradient,
+                          {
+                            backgroundColor: isSelected
+                              ? (isDarkMode ? uiPalette.slate : uiPalette.lightSurface)
+                              : (isDarkMode ? uiPalette.surface : uiPalette.paper),
+                          },
+                        ]}
                       >
                         {/* Lawyer Header */}
                         <View style={styles.lawyerHeader}>
@@ -248,7 +242,7 @@ export default function DivorceConfirmModal({
                           <View style={styles.lawyerStatRow}>
                             <Shield size={scale(14)} color="#10B981" />
                             <Text style={[styles.lawyerStatLabel, isDarkMode && styles.lawyerStatLabelDark]}>
-                              Success Rate:
+                              Success rate
                             </Text>
                             <Text style={[styles.lawyerStatValue, isDarkMode && styles.lawyerStatValueDark]}>
                               {(outcome.lawyer.successRate * 100).toFixed(0)}%
@@ -257,7 +251,7 @@ export default function DivorceConfirmModal({
                           <View style={styles.lawyerStatRow}>
                             <TrendingDown size={scale(14)} color="#8B5CF6" />
                             <Text style={[styles.lawyerStatLabel, isDarkMode && styles.lawyerStatLabelDark]}>
-                              Reduction:
+                              Reduction
                             </Text>
                             <Text style={[styles.lawyerStatValue, isDarkMode && styles.lawyerStatValueDark]}>
                               {(outcome.lawyer.minReduction * 100).toFixed(0)}-{(outcome.lawyer.maxReduction * 100).toFixed(0)}%
@@ -268,11 +262,11 @@ export default function DivorceConfirmModal({
                         {/* Expected Outcome */}
                         <View style={[styles.lawyerOutcome, isDarkMode && styles.lawyerOutcomeDark]}>
                           <Text style={[styles.lawyerOutcomeTitle, isDarkMode && styles.lawyerOutcomeTitleDark]}>
-                            Expected Outcome:
+                            Expected outcome
                           </Text>
                           <View style={styles.lawyerOutcomeRow}>
                             <Text style={[styles.lawyerOutcomeLabel, isDarkMode && styles.lawyerOutcomeLabelDark]}>
-                              Expected Settlement:
+                              Expected settlement
                             </Text>
                             <Text style={[styles.lawyerOutcomeValue, isDarkMode && styles.lawyerOutcomeValueDark]}>
                               ${Math.round(outcome.expected.expectedSettlement).toLocaleString('en-US')}
@@ -280,7 +274,7 @@ export default function DivorceConfirmModal({
                           </View>
                           <View style={styles.lawyerOutcomeRow}>
                             <Text style={[styles.lawyerOutcomeLabel, isDarkMode && styles.lawyerOutcomeLabelDark]}>
-                              Net Savings:
+                              Net savings
                             </Text>
                             <Text style={[
                               styles.lawyerOutcomeValue,
@@ -299,14 +293,14 @@ export default function DivorceConfirmModal({
                         {/* Cost */}
                         <View style={styles.lawyerCostRow}>
                           <Text style={[styles.lawyerCostLabel, isDarkMode && styles.lawyerCostLabelDark]}>
-                            Lawyer Cost:
+                            Lawyer cost
                           </Text>
                           <Text style={[styles.lawyerCostValue, isDarkMode && styles.lawyerCostValueDark]}>
                             ${outcome.lawyerCost.toLocaleString('en-US')}
                           </Text>
                         </View>
 
-                      </LinearGradient>
+                      </View>
                     </TouchableOpacity>
                   );
                 })}
@@ -335,13 +329,13 @@ export default function DivorceConfirmModal({
             {selectedLawyerData && (
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-                  Final Costs (with Lawyer)
+                  Final costs with a lawyer
                 </Text>
                 
                 <View style={[styles.infoCard, styles.finalCostCard, isDarkMode && styles.infoCardDark]}>
                   <View style={styles.infoRow}>
                     <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                      Expected Settlement:
+                      Expected settlement
                     </Text>
                     <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                       ${Math.round(selectedLawyerData.expected.expectedSettlement).toLocaleString('en-US')}
@@ -349,7 +343,7 @@ export default function DivorceConfirmModal({
                   </View>
                   <View style={styles.infoRow}>
                     <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                      Base Fees:
+                      Base fees
                     </Text>
                     <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                       ${lawyerFees.toLocaleString('en-US')}
@@ -357,7 +351,7 @@ export default function DivorceConfirmModal({
                   </View>
                   <View style={styles.infoRow}>
                     <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                      Lawyer Cost:
+                      Lawyer cost
                     </Text>
                     <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                       ${selectedLawyerData.lawyerCost.toLocaleString('en-US')}
@@ -366,7 +360,7 @@ export default function DivorceConfirmModal({
                   <View style={styles.divider} />
                   <View style={[styles.infoRow, styles.totalRow]}>
                     <Text style={[styles.totalLabel, isDarkMode && styles.totalLabelDark]}>
-                      Expected Total:
+                      Expected total
                     </Text>
                     <Text style={[styles.totalValue, styles.finalTotalValue, isDarkMode && styles.totalValueDark]}>
                       ${Math.round(selectedLawyerData.finalCost).toLocaleString('en-US')}
@@ -375,7 +369,7 @@ export default function DivorceConfirmModal({
                   {selectedLawyerData.netSavings > 0 && (
                     <View style={styles.savingsHighlight}>
                       <Text style={styles.savingsText}>
-                        Expected Savings: ${Math.round(selectedLawyerData.netSavings).toLocaleString('en-US')}
+                        Expected savings: ${Math.round(selectedLawyerData.netSavings).toLocaleString('en-US')}
                       </Text>
                     </View>
                   )}
@@ -386,14 +380,14 @@ export default function DivorceConfirmModal({
             {/* What You Keep */}
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-                What You Keep
+                What you keep
               </Text>
               
               <View style={[styles.infoCard, isDarkMode && styles.infoCardDark]}>
                 <View style={styles.infoRow}>
                   <DollarSign size={scale(18)} color="#10B981" />
                   <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                    Money After Divorce:
+                    Money after divorce
                   </Text>
                   <Text style={[styles.infoValue, isDarkMode && styles.infoValueDark]}>
                     {formatMoney(finalMoneyAfter)}
@@ -408,7 +402,7 @@ export default function DivorceConfirmModal({
                 <View style={styles.infoRow}>
                   <Gem size={scale(18)} color="#FFD700" />
                   <Text style={[styles.infoLabel, isDarkMode && styles.infoLabelDark]}>
-                    Your Gems:
+                    Your gems
                   </Text>
                   <Text style={[styles.infoValue, styles.gemValue]}>
                     {currentGems.toLocaleString('en-US')}
@@ -423,19 +417,19 @@ export default function DivorceConfirmModal({
             {/* Other Effects */}
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-                Other Effects
+                Other effects
               </Text>
               
               <View style={[styles.effectsList, isDarkMode && styles.effectsListDark]}>
                 <View style={styles.effectItem}>
                   <Heart size={scale(16)} color="#EF4444" />
                   <Text style={[styles.effectText, isDarkMode && styles.effectTextDark]}>
-                    -40 Happiness
+                    -40 happiness
                   </Text>
                 </View>
                 <View style={styles.effectItem}>
                   <Text style={[styles.effectText, isDarkMode && styles.effectTextDark]}>
-                    -10 Reputation
+                    -10 reputation
                   </Text>
                 </View>
                 <View style={styles.effectItem}>
@@ -481,14 +475,11 @@ export default function DivorceConfirmModal({
               style={styles.confirmButton}
               onPress={() => onConfirm(selectedLawyer || undefined)}
             >
-              <LinearGradient
-                colors={['#EF4444', '#DC2626']}
-                style={styles.confirmButtonGradient}
-              >
+              <View style={[styles.confirmButtonGradient, { backgroundColor: accent.danger }]}>
                 <Text style={styles.confirmButtonText}>
-                  {selectedLawyer ? `Divorce (with Lawyer)` : 'Confirm Divorce'}
+                  {selectedLawyer ? 'Divorce with lawyer' : 'Divorce'}
                 </Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -697,7 +688,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     fontWeight: 'bold',
     color: '#059669',
-    textAlign: 'center',
   },
   lawyerContainer: {
     gap: scale(12),
@@ -939,14 +929,12 @@ const styles = StyleSheet.create({
     fontSize: fontScale(16),
     color: '#DC2626',
     fontWeight: '600',
-    textAlign: 'center',
     marginBottom: scale(6),
   },
   errorText: {
     fontSize: fontScale(14),
     color: '#DC2626',
     fontWeight: '500',
-    textAlign: 'center',
     marginTop: scale(4),
   },
   footer: {

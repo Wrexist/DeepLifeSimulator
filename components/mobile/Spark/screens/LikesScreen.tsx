@@ -11,7 +11,6 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
 import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Heart, Star, X, Crown } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -22,10 +21,9 @@ import { DATING_PROFILES } from '@/lib/dating/datingProfiles';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { likeBackFromLikedYou, dismissLikedYou } from '@/contexts/game/actions/SparkActions';
 import EmptyState from '../components/EmptyState';
-import { SPARK_GRADIENT, SPARK_COLORS } from '../styles/sparkTheme';
+import { SPARK_COLORS } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
 
-const LinearGradient = Gradient;
 
 interface LikesScreenProps {
   onOpenChat: (matchId: string) => void;
@@ -127,15 +125,10 @@ export default function LikesScreen({ onOpenChat, onOpenPremium }: LikesScreenPr
               accessibilityLabel="Upgrade to Spark Ultra"
               style={styles.upsellCta}
             >
-              <LinearGradient
-                colors={SPARK_GRADIENT as unknown as string[]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.upsellFill}
-              >
+              <View style={[styles.upsellFill, { backgroundColor: SPARK_COLORS.accent }]}>
                 <Crown size={fontScale(16)} color={uiPalette.white} fill={uiPalette.white} />
                 <Text style={styles.upsellText}>See who liked you</Text>
-              </LinearGradient>
+              </View>
             </Pressable>
           </View>
         </View>
@@ -292,7 +285,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
     padding: responsiveSpacing.lg,
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   lockedBadge: {
     width: scale(64),
@@ -306,11 +299,9 @@ const styles = StyleSheet.create({
   lockedCount: {
     fontSize: fontScale(20),
     fontWeight: '700',
-    textAlign: 'center',
   },
   lockedSub: {
     fontSize: fontScale(13),
-    textAlign: 'center',
     marginTop: 6,
     marginBottom: responsiveSpacing.md,
     lineHeight: fontScale(19),

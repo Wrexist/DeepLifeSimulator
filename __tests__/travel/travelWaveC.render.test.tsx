@@ -210,7 +210,7 @@ describe('Booking: the moment after a big booking only; refusals unchanged', () 
     expect(gameAlert).toHaveBeenCalledTimes(1);
     const [title, , buttons] = (gameAlert as jest.Mock).mock.calls[0];
     expect(title).toBe('Travel to Local Resort?');
-    expect(buttons.map((b: { text: string }) => b.text)).toEqual(['Cancel', "Let's go"]);
+    expect(buttons.map((b: { text: string }) => b.text)).toEqual(['Cancel', 'Book trip']);
     return buttons as { text: string; onPress?: () => void }[];
   }
 

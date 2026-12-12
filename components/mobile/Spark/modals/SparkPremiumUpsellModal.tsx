@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
   },
   legal: {
     fontSize: fontScale(10),
-    textAlign: 'center',
     marginTop: responsiveSpacing.sm,
   },
 });

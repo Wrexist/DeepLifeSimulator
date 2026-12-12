@@ -889,7 +889,7 @@ export default function MainMenu() {
                       <Text style={styles.savedBadgeText}>
                         {(() => {
                           const played = lastPlayedLabel(saveSummary?.updatedAt);
-                          return played ? `PLAYED ${played}` : 'SAVED PROGRESS';
+                          return played ? `Played ${played.toLowerCase()}` : 'Saved progress';
                         })()}
                       </Text>
                     </View>
@@ -1037,8 +1037,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: uiPalette.blue,
     fontSize: fontScale(12),
-    fontWeight: '700',
-    letterSpacing: scale(3),
+    fontWeight: '600',
     marginBottom: layoutSpace.compact,
   },
   // Poster-grade brand type WITHOUT bundling font files: Avenir Next Heavy
@@ -1125,8 +1124,7 @@ const styles = StyleSheet.create({
   savedBadgeText: {
     color: 'rgba(255, 255, 255, 0.85)',
     fontSize: fontScale(10),
-    fontWeight: '700',
-    letterSpacing: scale(1),
+    fontWeight: '600',
   },
   primaryTitle: {
     color: uiPalette.white,
@@ -1237,8 +1235,7 @@ const styles = StyleSheet.create({
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
     color: colors.dark.textMuted,
     fontSize: fontScale(10),
-    fontWeight: '700',
-    letterSpacing: scale(2),
+    fontWeight: '500',
     textAlign: 'center',
   },
 });

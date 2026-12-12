@@ -81,7 +81,7 @@ function AmbitionPickerCard() {
           <Compass size={scale(18)} color={uiPalette.blue} />
         </IconBubble>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>LIFE AMBITION</Text>
+          <Text style={styles.kicker}>Life ambition</Text>
           <Text style={styles.title}>Choose what this life is for</Text>
           <Text style={styles.sub}>
             A lifelong goal in four stages, with a one-time payoff when you finish it.
@@ -147,7 +147,7 @@ function AmbitionPickerCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: uiPalette.blue, fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.6 },
+  kicker: { color: uiPalette.blue, fontSize: fontScale(10), fontWeight: '800' },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2), lineHeight: fontScale(15) },
   cta: {

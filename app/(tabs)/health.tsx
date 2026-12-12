@@ -578,7 +578,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(11),
     color: 'rgba(52, 211, 153, 0.75)',
     fontWeight: '600',
-    textAlign: 'center',
     marginTop: layoutSpace.xs,
     fontVariant: ['tabular-nums'],
   },});

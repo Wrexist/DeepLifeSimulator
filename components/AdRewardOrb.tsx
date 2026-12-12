@@ -23,7 +23,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Play, Gift, DollarSign, Heart, Smile, Zap, Sparkles } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import DeepLifePlusUpsell from '@/components/DeepLifePlusUpsell';
 import { useGameSelector, useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game';
@@ -45,7 +44,6 @@ import type { GameState } from '@/contexts/game/types';
 import { noFillOnCooldown, stampNoFillGrant } from '@/lib/ads/noFillCourtesy';
 import { AD_FREE_PERK_LABEL, rewardOrbUnlocked } from '@/lib/ads/orbGates';
 
-const LinearGradient = Gradient;
 const MONEY_GRADIENT = ['#059669', '#34D399'] as const;
 const VITALITY_GRADIENT = ['#E11D48', '#FB7185'] as const;
 
@@ -632,7 +630,7 @@ function AdRewardOrb() {
   const sheetTitle = claimBlocked
     ? 'Already collected this week'
     : granted
-      ? 'Reward added!'
+      ? 'Reward added'
       : adsRemoved
         ? `${AD_FREE_PERK_LABEL} → ${isCash ? 'cash' : 'vitality'}`
         : isCash ? 'Watch ad → cash' : 'Watch ad → vitality';
@@ -674,9 +672,9 @@ function AdRewardOrb() {
               }}
               style={[styles.orb, isCash ? styles.orbCash : styles.orbVitality, orbCollapsed && styles.orbCollapsed]}
             >
-              <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orbCircle}>
+              <View style={[styles.orbCircle, { backgroundColor: gradient[0] }]}>
                 <OrbIcon size={scale(20)} color={uiPalette.white} strokeWidth={2.3} />
-              </LinearGradient>
+              </View>
               {orbCollapsed ? null : (
                 <View style={styles.orbLabel}>
                   <Text style={styles.orbAmount} numberOfLines={1}>{orbAmount}</Text>
@@ -707,13 +705,13 @@ function AdRewardOrb() {
               </Pressable>
             </View>
 
-            <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroBadge}>
+            <View style={[styles.heroBadge, { backgroundColor: gradient[0] }]}>
               {claimBlocked
                 ? <Gift size={scale(34)} color={uiPalette.white} strokeWidth={2.4} />
                 : granted
                   ? <GrantedIcon size={scale(34)} color={uiPalette.white} strokeWidth={2.6} />
                   : <Play size={scale(34)} color={uiPalette.white} strokeWidth={2.4} fill={uiPalette.white} />}
-            </LinearGradient>
+            </View>
 
             <Text style={[styles.title, { color: theme.text }]}>{sheetTitle}</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{sheetSubtitle}</Text>
@@ -755,15 +753,15 @@ function AdRewardOrb() {
 
             {!granted && !claimBlocked ? (
               <Pressable onPress={handleWatch} accessibilityRole="button" accessibilityLabel={ctaLabel} style={styles.cta}>
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ctaFill}>
+                <View style={[styles.ctaFill, { backgroundColor: gradient[0] }]}>
                   <Text style={styles.ctaText}>{`${ctaLabel} ▶`}</Text>
-                </LinearGradient>
+                </View>
               </Pressable>
             ) : (
               <Pressable onPress={dismissAd} accessibilityRole="button" accessibilityLabel="Done" style={styles.cta}>
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ctaFill}>
-                  <Text style={styles.ctaText}>{claimBlocked ? 'Got it' : 'Nice!'}</Text>
-                </LinearGradient>
+                <View style={[styles.ctaFill, { backgroundColor: gradient[0] }]}>
+                  <Text style={styles.ctaText}>{claimBlocked ? 'Close' : 'Done'}</Text>
+                </View>
               </Pressable>
             )}
 
@@ -868,7 +866,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroBadge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(72),
     height: scale(72),
     borderRadius: scale(36),
@@ -877,12 +875,12 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.md,
   },
   title: {
-    textAlign: 'center',
+    textAlign: 'left',
     fontSize: fontScale(22),
     fontWeight: '800',
   },
   subtitle: {
-    textAlign: 'center',
+    textAlign: 'left',
     fontSize: fontScale(13),
     marginTop: responsiveSpacing.xs,
     marginBottom: responsiveSpacing.lg,
@@ -891,7 +889,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(14),
     borderWidth: StyleSheet.hairlineWidth,
     padding: responsiveSpacing.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: responsiveSpacing.lg,
     gap: 4,
   },
@@ -930,7 +928,7 @@ const styles = StyleSheet.create({
   note: {
     fontSize: fontScale(11),
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   cta: {
     borderRadius: scale(14),

@@ -119,7 +119,7 @@ function WeekAheadCard() {
           <CalendarClock size={scale(18)} color="#A78BFA" />
         </IconBubble>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>THE WEEKS AHEAD</Text>
+          <Text style={styles.kicker}>Weeks ahead</Text>
           <Text style={styles.title}>What is coming</Text>
         </View>
       </View>
@@ -135,7 +135,7 @@ function WeekAheadCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: '#A78BFA', fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.6 },
+  kicker: { color: '#A78BFA', fontSize: fontScale(10), fontWeight: '800' },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },

@@ -1733,7 +1733,7 @@ function IdentityCard({
             edge (the net-worth row is full width), so there is no column the
             line art could sit in without running behind the numbers. */}
         {!compact && <View style={styles.recordHeader}>
-          <Text style={styles.recordLabel}>DEEP LIFE</Text>
+          <Text style={styles.recordLabel}>DeepLife</Text>
           <Text style={styles.recordLabel}>Week {weeksInThisLife(gameState) + 1}</Text>
         </View>}
         <View style={styles.stripAvatar}>

@@ -302,7 +302,7 @@ function TopStatsBarComponent() {
  case 'exercise': {
  if ((s.energy ?? 0) < 12) { haptic('warning'); info('Too tired to work out right now.'); return; }
  const workout = Math.round(fitnessGainAfterSkills(readStateForQuickAction(), 6));
- apply({ energy: -12, fitness: 6, health: 5 }, `Great workout - +${room(stats?.fitness, workout)} fitness, +${room(stats?.health, 5)} health.`);
+ apply({ energy: -12, fitness: 6, health: 5 }, `Workout - +${room(stats?.fitness, workout)} fitness, +${room(stats?.health, 5)} health.`);
  break;
  }
  }

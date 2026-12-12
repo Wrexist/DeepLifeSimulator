@@ -997,7 +997,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
           asset={lotSource(acquired.item)}
           assetLabel={acquired.item.name}
           hue={HUE}
-          kicker={lotKicker(acquired.item).toUpperCase()}
+          kicker={lotKicker(acquired.item)}
           title="Added to your collection"
           accentLine={acquired.item.name}
           cash={{ before: acquired.before, after: acquired.after }}
@@ -1037,7 +1037,7 @@ const styles = StyleSheet.create({
   lotArt: { width: '100%', aspectRatio: 2, backgroundColor: uiPalette.artCanvas, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
   cardBody: { padding: responsiveSpacing.md, gap: scale(4) },
-  kicker: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.6 },
+  kicker: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
   cardName: { fontSize: responsiveFontSize.md, fontWeight: '600', lineHeight: responsiveFontSize.md * 1.3 },
   lotPrice: { fontSize: responsiveFontSize.xl, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: scale(2) },
   mutedLine: { fontSize: responsiveFontSize.sm, fontVariant: ['tabular-nums'] },
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  tierChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600', letterSpacing: 0.8 },
+  tierChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
 
   // The cabinet: two columns of plinth bays.
   vitrine: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: responsiveSpacing.md },

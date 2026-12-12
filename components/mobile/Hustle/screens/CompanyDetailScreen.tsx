@@ -392,7 +392,7 @@ export default function CompanyDetailScreen({
         source: hqArt ? hqSource(hqArt) : undefined,
         masks: hqArt ? hqStageParts(hqArt, hqLit) : undefined,
         accessibilityLabel: hqArt ? `${company.name} headquarters, ${hqLit ? 'lights on' : 'lights off'}` : undefined,
-        number: { value: weekly, label: 'PER WEEK' },
+        number: { value: weekly, label: 'Per week' },
       }}
     >
         {/* The stage's two caption lines sit under the art, never on it: the
@@ -867,7 +867,7 @@ export default function CompanyDetailScreen({
                       },
                     ]}
                   >
-                    <Text style={[styles.upgradeBuyText, { color: maxed ? theme.textMuted : accentTokens.brandText }]}>{maxed ? 'MAX' : `$${cost.toLocaleString('en-US')}`}</Text>
+                    <Text style={[styles.upgradeBuyText, { color: maxed ? theme.textMuted : accentTokens.brandText }]}>{maxed ? 'Max' : `$${cost.toLocaleString('en-US')}`}</Text>
                   </Pressable>
                 </View>
               );
@@ -1289,13 +1289,11 @@ const styles = StyleSheet.create({
   researchBar: { marginTop: 5 },
   missingWrap: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: responsiveSpacing.xl,
+    paddingHorizontal: responsiveSpacing.lg,
+    paddingTop: responsiveSpacing.lg,
   },
   missingText: {
     ...textStyles.body,
-    textAlign: 'center',
   },
   scandalBanner: {
     flexDirection: 'row',
@@ -1314,7 +1312,6 @@ const styles = StyleSheet.create({
   scandalText: { flex: 1 },
   scandalTitle: {
     ...textStyles.caption,
-    letterSpacing: 0.4,
   },
   scandalHead: {
     ...textStyles.body,
@@ -1337,7 +1334,6 @@ const styles = StyleSheet.create({
   },
   deptSubhead: {
     ...textStyles.caption,
-    letterSpacing: 0.5,
     marginTop: responsiveSpacing.sm,
     marginBottom: 2,
   },

@@ -60,14 +60,14 @@ describe('LastWeekRecap variant="compact"', () => {
     expect(row.props.level ?? 'e1').toBe('e1');
     const json = () => JSON.stringify(tree.toJSON());
     expect(json()).toContain('+$30 cash · each week -5 happiness, -3 health');
-    expect(json()).not.toContain('YOUR WEEK, LIVED');
+    expect(json()).not.toContain('Last week');
 
     const toggle = tree.root.find((n) => n.props.accessibilityLabel === 'Your week: +$30 cash · each week -5 happiness, -3 health' && typeof n.props.onPress === 'function');
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
     act(() => toggle.props.onPress());
-    expect(json()).toContain('YOUR WEEK, LIVED');
+    expect(json()).toContain('Last week');
     act(() => toggle.props.onPress());
-    expect(json()).not.toContain('YOUR WEEK, LIVED');
+    expect(json()).not.toContain('Last week');
     act(() => tree.unmount());
   });
 
@@ -80,7 +80,7 @@ describe('LastWeekRecap variant="compact"', () => {
 
   it('the default is still the full card', () => {
     const tree = render(<LastWeekRecap />);
-    expect(JSON.stringify(tree.toJSON())).toContain('YOUR WEEK, LIVED');
+    expect(JSON.stringify(tree.toJSON())).toContain('Last week');
     expect(tree.root.findAllByType(DepthCard)).toHaveLength(0);
     act(() => tree.unmount());
   });

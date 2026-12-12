@@ -165,7 +165,7 @@ function LiveEventsCard(): React.ReactElement | null {
     <View style={styles.card}>
       <View style={styles.header}>
         <Sparkles size={scale(14)} color="#38BDF8" />
-        <Text style={styles.kicker}>HAPPENING NOW</Text>
+        <Text style={styles.kicker}>Happening now</Text>
       </View>
 
       {visible.map((event) => {
@@ -295,7 +295,6 @@ const styles = StyleSheet.create({
   kicker: {
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: 1,
     color: '#38BDF8',
   },
   event: {

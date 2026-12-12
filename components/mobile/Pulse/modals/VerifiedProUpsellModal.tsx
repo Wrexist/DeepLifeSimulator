@@ -207,7 +207,7 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
               { backgroundColor: PULSE_COLORS.accent, opacity: canAffordAnnual ? 1 : 0.5 },
             ]}
           >
-            <Text style={styles.planLabelPrimary}>Annual · Save 17%</Text>
+            <Text style={styles.planLabelPrimary}>Annual · save 17%</Text>
             <Text style={styles.planPricePrimary}>${VERIFIED_PRO_ANNUAL_PRICE.toLocaleString('en-US')}/yr</Text>
           </Pressable>
         </View>
@@ -218,7 +218,7 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
 
 const styles = StyleSheet.create({
   badge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),
@@ -323,6 +323,5 @@ const styles = StyleSheet.create({
   },
   legal: {
     fontSize: fontScale(10),
-    textAlign: 'center',
   },
 });

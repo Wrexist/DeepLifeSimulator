@@ -204,7 +204,7 @@ describe('the caption', () => {
   it('is household mood as the one number, with bond, children and ANNUAL income', () => {
     mount(<FamilyTab embedded />);
     const text = json();
-    expect(text).toContain('HOUSEHOLD MOOD');
+    expect(text).toContain('Household mood');
     const annual = householdPartnerIncome(mockGameState.relationships) * WEEKS_PER_YEAR;
     expect(annual).toBeGreaterThan(0);
     expect(text).toContain(formatMoney(annual));

@@ -302,7 +302,7 @@ function WorkScreenContent() {
             // effect is now inside performStreetJob's single updater (via
             // getStreetJobTerms), and the result message already names it.
             if ('inJail' in result && result.inJail) {
-                showError(result.message || 'You were caught!');
+                showError(result.message || 'You were caught.');
             } else if (result.success) {
                 showSuccess(result.message ?? '');
             } else {

@@ -573,7 +573,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <AppStage
           testID="streaming-stage"
           hue={IDENTITY}
-          number={{ value: channel?.followers ?? 0, label: 'FOLLOWERS', format: formatCount }}
+          number={{ value: channel?.followers ?? 0, label: 'Followers', format: formatCount }}
           style={styles.stage}
         >
           <View style={styles.stagePreview}>
@@ -642,7 +642,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
                 inkColor={theme.text}
                 label={`Setup quality ${quality.total} of 100`}
               >
-                <Text style={[styles.ringTier, { color: theme.text }]}>{quality.tier.toUpperCase()}</Text>
+                <Text style={[styles.ringTier, { color: theme.text }]}>{quality.tier.charAt(0).toUpperCase()}{quality.tier.slice(1)}</Text>
                 <Text style={[styles.ringTierSub, { color: theme.textMuted }]}>setup</Text>
               </ProgressRing>
               <View style={styles.healthMeta}>
@@ -791,14 +791,14 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <ChannelPreview
           art={liveSession ? gameArtFor(liveSession.game) : MEDIA_ART[STREAM_ART_KEYS[selectedGame.id]]}
           live={!!liveSession}
-          offlineLabel="PREVIEW"
+          offlineLabel="Preview"
           title={liveSession?.game ?? selectedGame.name}
           viewers={liveSession?.viewers ?? 0}
           hue={IDENTITY}
           topRight={liveSession ? null : (
             <View style={styles.monitorTierChip}>
               <Cpu size={scale(11)} color={colors.dark.textSecondary} />
-              <Text style={styles.monitorTierText}>{quality.tier.toUpperCase()} · {quality.total}</Text>
+              <Text style={styles.monitorTierText}>{quality.tier.charAt(0).toUpperCase()}{quality.tier.slice(1)} · {quality.total}</Text>
             </View>
           )}
           meta={liveSession ? renderLiveMeta(liveSession) : (
@@ -960,7 +960,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
             <Cpu size={scale(20)} color={theme.textSecondary} />
           </View>
           <View style={styles.flex1}>
-            <Text style={[styles.bestTitle, { color: theme.text }]}>{quality.tier.toUpperCase()} setup · {quality.total}/100</Text>
+            <Text style={[styles.bestTitle, { color: theme.text }]}>{quality.tier.charAt(0).toUpperCase()}{quality.tier.slice(1)} setup · {quality.total}/100</Text>
             <Text style={[styles.bestSub, { color: theme.textSecondary }]}>{ownedAccessories}/5 gear owned · rig {quality.pc} pts</Text>
           </View>
         </View>
@@ -1066,7 +1066,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <ChannelPreview
           art={MEDIA_ART[STREAM_ART_KEYS[g.id]]}
           live={false}
-          offlineLabel="CATEGORY"
+          offlineLabel="Category"
           title={g.name}
           hue={IDENTITY}
           topRight={(
@@ -1127,7 +1127,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
         <ChannelPreview
           art={gameArtFor(s.game)}
           live={false}
-          offlineLabel="BROADCAST"
+          offlineLabel="Broadcast"
           title={s.game}
           hue={IDENTITY}
           topRight={s.uploadedAt != null ? (
@@ -1288,7 +1288,7 @@ const styles = StyleSheet.create({
 
   // ── Go Live monitor ──
   monitorTierChip: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
-  monitorTierText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, letterSpacing: 0.4 },
+  monitorTierText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white },
   monitorMetaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sp.md, marginTop: 2 },
   monitorMeta: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
   monitorMetaText: { fontSize: fs.sm, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },

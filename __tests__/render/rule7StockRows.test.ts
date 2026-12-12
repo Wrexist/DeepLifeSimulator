@@ -76,7 +76,7 @@ describe('StocksApp - order rows', () => {
   it('and the side is still stated in text, not only in colour (the control)', () => {
     // This is what lets the tint stay faint: colour alone would fail anyone who
     // cannot distinguish the two, and the row already says which it is.
-    expect(STOCKS_APP).toMatch(/\{o\.side\.toUpperCase\(\)\} \{o\.symbol\}/);
+    expect(STOCKS_APP).toMatch(/\{o\.side === 'buy' \? 'Buy' : 'Sell'\} \{o\.symbol\}/);
   });
 
   it('keeps the hairline row divider (the control)', () => {

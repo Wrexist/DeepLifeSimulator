@@ -136,7 +136,7 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
           <View style={[styles.fieldRow, { borderColor: theme.border }]}>
             <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Amount" maxAmount={dirtyBtc} unit={'BTC '} precision={8} darkMode={darkMode} />
             <TouchableOpacity accessibilityRole="button" onPress={() => setAmountText(String(dirtyBtc))} style={styles.maxBtn}>
-              <Text style={[styles.maxText, { color: theme.textSecondary }]}>MAX</Text>
+              <Text style={[styles.maxText, { color: theme.textSecondary }]}>Max</Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -2,11 +2,9 @@ import { uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Gradient from '@/components/ui/Gradient';
 import { MotiView } from '@/components/anim/MotiStub';
 import { X, RefreshCw, Info, AlertCircle, AlertOctagon, XCircle, FileText } from 'lucide-react-native';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 interface ErrorMessageProps {
  visible: boolean;
@@ -98,12 +96,7 @@ export default function ErrorMessage({
  { marginTop: insets.top + 8 + stackIndex * 96 },
  ]}
  >
- <LinearGradient
- colors={colors as [string, string]}
- start={{ x: 0, y: 0 }}
- end={{ x: 1, y: 1 }}
- style={styles.gradient}
- >
+ <View style={[styles.gradient, { backgroundColor: (colors as [string, string])[0] }]}>
  <View style={styles.content}>
  <View style={styles.header}>
  <IconComponent size={24} color={uiPalette.white} strokeWidth={2.4} />
@@ -135,7 +128,7 @@ export default function ErrorMessage({
  </View>
  )}
  </View>
- </LinearGradient>
+ </View>
  </MotiView>
  );
 }

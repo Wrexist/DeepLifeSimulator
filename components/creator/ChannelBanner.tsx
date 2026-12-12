@@ -94,7 +94,7 @@ export default function ChannelBanner({
           <AppStage
             testID={stageTestID}
             hue={hue}
-            number={{ value: subscribers, label: 'SUBSCRIBERS', format: formatCount, testID: `${testID}-subscribers` }}
+            number={{ value: subscribers, label: 'Subscribers', format: formatCount, testID: `${testID}-subscribers` }}
             style={styles.stage}
           />
         </View>

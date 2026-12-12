@@ -97,7 +97,7 @@ export default function BoostPostModal({ visible, postId, onDismiss }: BoostPost
 
 const styles = StyleSheet.create({
   badge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),

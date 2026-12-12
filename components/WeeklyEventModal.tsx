@@ -330,7 +330,7 @@ export default function WeeklyEventModal() {
                 { color: event.rarity === 'legendary' ? accent.gold : accent.premiumText },
               ]}
             >
-              {event.rarity === 'legendary' ? 'LEGENDARY EVENT' : 'RARE EVENT'}
+              {event.rarity === 'legendary' ? 'Legendary event' : 'Rare event'}
             </Text>
           </View>
         )}
@@ -594,7 +594,6 @@ const styles = StyleSheet.create({
   rarityText: {
     fontSize: fontScale(10),
     fontWeight: '600',
-    letterSpacing: 0.6,
   },
   notificationDescription: {
     fontSize: fontScale(16),
@@ -631,7 +630,7 @@ const styles = StyleSheet.create({
     color: uiPalette.secondary,
   },
   petText: {
-    textAlign: 'center',
+    textAlign: 'left',
     color: uiPalette.lightSurface,
     fontSize: fontScale(14),
   },

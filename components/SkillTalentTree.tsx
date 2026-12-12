@@ -13,7 +13,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import {
   AlertCircle,
   Brain,
@@ -42,7 +41,6 @@ import {
   spentCrimeTalentPoints,
 } from '@/contexts/game/actions/JobActions';
 // expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
-const LinearGradient = Gradient;
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 // The close button is 32pt; this takes its touch target to 48pt (UX-8).
@@ -368,7 +366,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
 
                   <View style={styles.talentRight}>
                     {status === 'unlocked' ? (
-                      <Text style={[styles.talentTier, { color: accentPrimary }]}>OWNED</Text>
+                      <Text style={[styles.talentTier, { color: accentPrimary }]}>Owned</Text>
                     ) : status === 'available' ? (
                       <Text style={[styles.talentTier, { color: accentPrimary }]}>{node.pointsCost} pt</Text>
                     ) : (
@@ -392,12 +390,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
             <View style={[styles.stickyCta, { paddingBottom: verticalScale(12) + Math.max(insets.bottom, verticalScale(8)) }]}>
               <BlurViewFallback intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
               <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={handleUnlock} style={styles.unlockBtnWrap}>
-                <LinearGradient
-                  colors={[tree.accent[0], tree.accent[1]]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.unlockBtn}
-                >
+                <View style={[styles.unlockBtn, { backgroundColor: tree.accent[0] }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.unlockBtnTitle}>Unlock {selectedNode.name}</Text>
                     <Text style={styles.unlockBtnMeta}>
@@ -405,7 +398,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                     </Text>
                   </View>
                   <ChevronDown size={scale(18)} color={uiPalette.white} style={{ transform: [{ rotate: '-90deg' }] }} />
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -507,8 +500,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(10),
     color: 'rgba(226, 232, 240, 0.55)',
     marginTop: 2,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     fontWeight: '600',
   },
   statDivider: {
@@ -608,8 +599,6 @@ const styles = StyleSheet.create({
   talentTier: {
     fontSize: fontScale(10),
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   talentTierLocked: {
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.

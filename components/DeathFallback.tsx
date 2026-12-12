@@ -113,20 +113,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     padding: scale(24),
   },
   title: {
     fontSize: fontScale(24),
     fontWeight: '700',
     marginBottom: scale(12),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   body: {
     fontSize: fontScale(15),
     lineHeight: fontScale(21),
     marginBottom: scale(24),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   button: {
     width: '100%',

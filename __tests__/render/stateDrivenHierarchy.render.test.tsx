@@ -230,7 +230,7 @@ describe('quiet state - identity, direction, progress, no invented urgency', () 
     // stage's caption now, the door to its breakdown.
     expect(json).toContain('home-stage-networth');
     // ...and the player can read it (review N8: a testID alone is not text).
-    expect(json).toContain('NET WORTH');
+    expect(json).toContain('Net worth');
     unmount();
   });
 

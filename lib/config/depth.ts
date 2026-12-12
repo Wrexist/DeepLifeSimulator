@@ -391,9 +391,9 @@ const radialGlow = (hue: string, alpha: number): RadialGlow => ({
 
 const activeGlow = (hue: string, outerAlpha: number): ActiveGlow => ({
   kind: 'active',
-  outer: `0px 0px 20px 2px ${withAlpha(hue, outerAlpha)}`,
-  innerTop: withAlpha(hue, 0.28),
-  innerBottom: withAlpha(hue, 0.1),
+  outer: `0px 0px 12px 1px ${withAlpha(hue, outerAlpha)}`,
+  innerTop: withAlpha(hue, 0.14),
+  innerBottom: withAlpha(hue, 0.05),
 });
 
 /**
@@ -401,14 +401,24 @@ const activeGlow = (hue: string, outerAlpha: number): ActiveGlow => ({
  * `hue` defaults to `accent.brand`; a scene may pass its identity hue.
  * Light mode: glows are off (callers render nothing when `darkMode` is false).
  */
+/*
+ * Strengths halved on 2026-12-12 (owner: "less AI look"): the coloured halo
+ * behind every object was the loudest generic tell in the app. The light that
+ * carries meaning lives in the art (`GlowMask` lit parts); the pool behind it
+ * is now a faint warmth, not a halo.
+ */
 export const glow = {
   /** The soft pool behind a hero object. */
-  ambient: (hue: string = BRAND): RadialGlow => radialGlow(hue, 0.22),
+  ambient: (hue: string = BRAND): RadialGlow => radialGlow(hue, 0.1),
   /** Secondary stages, and the default under Reduce Transparency. */
-  ambientQuiet: (hue: string = BRAND): RadialGlow => radialGlow(hue, 0.12),
+  ambientQuiet: (hue: string = BRAND): RadialGlow => radialGlow(hue, 0.05),
   /** The Atlas active state. Masked asset regions use the same hue via `GlowMask`. */
-  active: (hue: string = BRAND): ActiveGlow => activeGlow(hue, 0.45),
-  /** `active` in danger red at 0.35: replaces the HUD's hand-rolled vital glow. */
+  active: (hue: string = BRAND): ActiveGlow => activeGlow(hue, 0.22),
+  /**
+   * `active` in danger red at 0.35: replaces the HUD's hand-rolled vital glow.
+   * NOT halved with the others: it carries state (a vital below 30), and the
+   * plain pass keeps every glow that means something.
+   */
   critical: (): ActiveGlow => activeGlow(DANGER, 0.35),
 } as const;
 

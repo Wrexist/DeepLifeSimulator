@@ -123,7 +123,7 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
         </ScrollView>
 
         {weekFull && (
-          <Text style={[styles.tplMeta, { color: theme.textMuted, textAlign: 'center' }]}>
+          <Text style={[styles.tplMeta, { color: theme.textMuted }]}>
             You can take on one job a week. Come back next week.
           </Text>
         )}

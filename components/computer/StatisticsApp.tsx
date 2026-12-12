@@ -310,7 +310,7 @@ export default function StatisticsApp({ onBack }: Props) {
         <AppStage
           testID="statistics-stage"
           hue={STATS_HUE}
-          number={{ value: Math.round(netWorth), label: 'NET WORTH' }}
+          number={{ value: Math.round(netWorth), label: 'Net worth' }}
         >
           <View style={styles.stageBody}>
             <View style={styles.trendRow}>
@@ -885,7 +885,7 @@ export default function StatisticsApp({ onBack }: Props) {
           hue={STATS_HUE}
           number={{
             value: isNW ? Math.round(netWorth) : earningsTrend.recentAverage,
-            label: isNW ? 'NET WORTH' : 'WEEKLY EARNINGS',
+            label: isNW ? 'Net worth' : 'Weekly earnings',
             format: isNW ? undefined : (n) => `${formatMoney(n)}/wk`,
           }}
           style={styles.stage}

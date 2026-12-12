@@ -162,7 +162,7 @@ describe('YouVideo: Studio layout', () => {
     const stages = root.findAllByType(AppStage);
     expect(stages).toHaveLength(1);
     expect(banner.findAllByType(AppStage)).toHaveLength(1);
-    expect(stages[0].props.number.label).toBe('SUBSCRIBERS');
+    expect(stages[0].props.number.label).toBe('Subscribers');
     unmount();
   });
 
@@ -241,7 +241,7 @@ describe('YouVideo: the upload moment', () => {
     expect(root.findAllByType(UploadProgressBar)).toHaveLength(1);
     expect(root.findByType(VideoSummaryModal).props.summary).toBeNull();
     expect(pressable(root, 'Record and upload').props.disabled).toBe(true);
-    expect(JSON.stringify(root.findAll((n) => (n.type as unknown) === 'Text').map((t) => t.props.children))).toContain('UPLOADING');
+    expect(JSON.stringify(root.findAll((n) => (n.type as unknown) === 'Text').map((t) => t.props.children))).toContain('Uploading');
 
     act(() => held[0]({ finished: true }));
     expect(root.findAllByType(UploadProgressBar)).toHaveLength(0);
@@ -340,7 +340,7 @@ describe('recaps: a viral video is a MilestoneSheet, every other recap a Sheet',
     const r = renderModal(<StreamSummaryModal summary={stream} onClose={onClose} onGoAgain={onGoAgain} />);
     expect(r.renderer.root.findByType(Sheet).props.onClose).toBe(onClose);
     const hero = r.renderer.root.findAll((n) => n.props.testID === 'creator-recap-hero' && n.props.countUp)[0];
-    expect(hero.props).toMatchObject({ value: 1234, from: 0, label: 'PEAK VIEWERS' });
+    expect(hero.props).toMatchObject({ value: 1234, from: 0, label: 'Peak viewers' });
     act(() => pressable(r.renderer.root, 'Done').props.onPress());
     act(() => pressable(r.renderer.root, 'Go live again').props.onPress());
     expect(onClose).toHaveBeenCalledTimes(1);

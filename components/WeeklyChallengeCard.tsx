@@ -88,7 +88,7 @@ function WeeklyChallengeCard() {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Swords size={scale(13)} color="#F472B6" />
-            <Text style={styles.kicker}>WEEKLY CHALLENGE</Text>
+            <Text style={styles.kicker}>Weekly challenge</Text>
           </View>
           <Text style={styles.title} numberOfLines={1}>
             {definition.name}
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   crestEmoji: { fontSize: fontScale(20) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: '#F472B6', fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.6 },
+  kicker: { color: '#F472B6', fontSize: fontScale(10), fontWeight: '800' },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
   doneBadge: {

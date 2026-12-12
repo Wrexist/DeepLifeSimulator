@@ -13,12 +13,10 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AlertTriangle, AlertCircle, CheckCircle, HelpCircle } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import Sheet from '@/components/ui/Sheet';
 
-const LinearGradient = Gradient;
 
 type DialogType = 'default' | 'warning' | 'danger' | 'success';
 
@@ -119,14 +117,9 @@ export default function ConfirmDialog({
       testID="confirm-dialog"
     >
       {showIcon && (
-        <LinearGradient
-          colors={accent}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.badge}
-        >
+        <View style={[styles.badge, { backgroundColor: accent[0] }]}>
           {icon ?? <BadgeIcon size={scale(28)} color={uiPalette.white} strokeWidth={2.2} />}
-        </LinearGradient>
+        </View>
       )}
 
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
@@ -149,14 +142,9 @@ export default function ConfirmDialog({
           activeOpacity={0.85}
           style={styles.confirmBtn}
         >
-          <LinearGradient
-            colors={accent}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.confirmFill}
-          >
+          <View style={[styles.confirmFill, { backgroundColor: accent[0] }]}>
             <Text style={styles.confirmText}>{confirmText}</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       </View>
     </Sheet>
@@ -171,7 +159,7 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.lg,
   },
   badge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(60),
     height: scale(60),
     borderRadius: scale(30),
@@ -182,13 +170,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontScale(20),
     fontWeight: '800',
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
   },
   message: {
     fontSize: fontScale(14),
     lineHeight: fontScale(20),
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: responsiveSpacing.lg,
   },
   actions: {

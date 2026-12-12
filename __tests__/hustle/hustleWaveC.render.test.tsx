@@ -146,7 +146,7 @@ describe('Hustle dashboard: the HQ stage', () => {
     expect(stage.props.source).toBe(studioNightArt.businessRestaurant.base);
     expect(stage.props.masks.length).toBeGreaterThan(0);
     expect(stage.props.masks.every((m: { active: boolean }) => m.active)).toBe(true);
-    expect(stage.props.number.label).toBe('TAKE-HOME PER WEEK');
+    expect(stage.props.number.label).toBe('Take-home per week');
     expect(typeof stage.props.number.delta.value).toBe('number');
     unmount();
   });

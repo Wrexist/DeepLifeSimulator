@@ -7,7 +7,7 @@ import { responsiveSpacing as layoutSpace ,
   scale,
   verticalScale,
 } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { accent, elevation, uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, type ImageSourcePropType } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -26,7 +26,6 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import OnboardingScreenShellV2 from '@/components/onboarding/OnboardingScreenShellV2';
@@ -56,7 +55,6 @@ import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 
 import { gameAlert } from '@/utils/gameAlert';
-const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
 type TabType = 'life_paths' | 'challenges';
@@ -180,7 +178,7 @@ interface ScenarioCardViewProps {
 }
 
 // R-perf: memoized so selecting a scenario only re-renders the affected cards
-// instead of the whole list (each card is a BlurView + LinearGradient).
+// instead of the whole list (each card is a BlurView + flat card).
 const ScenarioCardView = React.memo(function ScenarioCardView({
   scenario,
   isSelected,
@@ -203,15 +201,12 @@ const ScenarioCardView = React.memo(function ScenarioCardView({
       accessibilityLabel={`${scenario.title}, ${scenario.difficulty} difficulty${isSelected ? ', selected' : ''}`}
     >
       <BlurView intensity={20} style={styles.cardBlur}>
-        <LinearGradient
-          colors={
-            isSelected
-              ? ['rgba(59, 130, 246,0.2)', 'rgba(37, 99, 235,0.2)']
-              : ['rgba(30, 41, 59, 0.9)', 'rgba(15, 23, 42, 0.8)']
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.card, isSelected && styles.cardSelected]}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: isSelected ? accent.tint : elevation.e1.fill },
+            isSelected && styles.cardSelected,
+          ]}
         >
           {/* Hero artwork - the scenario's own painting, full-bleed, under a
               bottom FADE so the title and difficulty read cleanly without
@@ -231,7 +226,7 @@ const ScenarioCardView = React.memo(function ScenarioCardView({
             {isRecommended ? (
               <View style={styles.recommendedPill}>
                 <Star size={11} color={uiPalette.blue} />
-                <Text style={styles.recommendedPillText}>RECOMMENDED</Text>
+                <Text style={styles.recommendedPillText}>Recommended</Text>
               </View>
             ) : null}
             {isSelected ? (
@@ -327,7 +322,7 @@ const ScenarioCardView = React.memo(function ScenarioCardView({
               </View>
             ) : null}
           </View>
-        </LinearGradient>
+        </View>
       </BlurView>
     </TouchableOpacity>
   );
@@ -556,7 +551,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(13),
     fontWeight: '500',
     color: uiPalette.muted,
-    textAlign: 'center',
+    textAlign: 'left',
     paddingHorizontal: responsivePadding.large,
     paddingBottom: responsiveSpacing.xs,
   },
@@ -578,7 +573,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(10),
     fontWeight: '800',
     color: uiPalette.blue,
-    letterSpacing: 0.6,
   },
   scrollContainer: {
     flex: 1,

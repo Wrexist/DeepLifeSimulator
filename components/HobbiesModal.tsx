@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   name: { fontSize: fontScale(16), fontWeight: '700' },
   tagline: { fontSize: fontScale(12), marginTop: scale(2) },
   tierBadge: { paddingHorizontal: scale(8), paddingVertical: scale(3), borderRadius: scale(999), borderWidth: 1 },
-  tierText: { fontSize: fontScale(10.5), fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  tierText: { fontSize: fontScale(10.5), fontWeight: '700' },
   barBg: { height: scale(6), borderRadius: scale(3), backgroundColor: 'rgba(148,163,184,0.2)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: scale(3) },
   perk: { fontSize: fontScale(12), fontWeight: '600' },

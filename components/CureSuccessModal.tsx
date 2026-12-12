@@ -1,7 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette } from '@/lib/config/theme';
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { X, CheckCircle, Check } from 'lucide-react-native';
 import { useGame } from '@/contexts/game';
 import { safeSettings } from '@/utils/safeGameState';
@@ -10,11 +9,9 @@ import Sheet from '@/components/ui/Sheet';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
 
-const LinearGradient = Gradient;
 
 // Success accent - the whole card means "cured", so it's always green.
 const ACCENT = '#34D399';
-const ACCENT_DEEP = '#059669';
 
 export default function CureSuccessModal() {
   const { gameState, dismissCureSuccessModal } = useGame();
@@ -69,9 +66,6 @@ export default function CureSuccessModal() {
       surface="dark"
       testID="cure-success-sheet"
     >
-      {/* Soft green glow from the top edge. */}
-      <View style={styles.accentGlow} pointerEvents="none" />
-
       <TouchableOpacity
         onPress={dismiss}
         style={styles.close}
@@ -88,7 +82,7 @@ export default function CureSuccessModal() {
         <View style={styles.iconChip}>
           <CheckCircle size={scale(26)} color={ACCENT} />
         </View>
-        <Text style={styles.title}>Treatment Successful!</Text>
+        <Text style={styles.title}>Treatment successful</Text>
         <Text style={styles.subtitle}>
           {count > 1 ? 'Your conditions have been cured.' : 'Your condition has been cured.'}
         </Text>
@@ -117,15 +111,10 @@ export default function CureSuccessModal() {
       </ScrollView>
 
       {/* Action (fixed) */}
-      <TouchableOpacity style={styles.button} onPress={dismiss} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Great">
-        <LinearGradient
-          colors={['#10B981', ACCENT_DEEP]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.buttonInner}
-        >
-          <Text style={styles.buttonText}>Great!</Text>
-        </LinearGradient>
+      <TouchableOpacity style={styles.button} onPress={dismiss} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Done">
+        <View style={[styles.buttonInner, { backgroundColor: accent.fill }]}>
+          <Text style={styles.buttonText}>Done</Text>
+        </View>
       </TouchableOpacity>
     </Sheet>
   );
@@ -136,14 +125,6 @@ const styles = StyleSheet.create({
   card: {
     maxWidth: scale(380),
     padding: responsiveSpacing.lg,
-  },
-  accentGlow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: verticalScale(104),
-    backgroundColor: `${ACCENT_DEEP}1F`,
   },
   close: {
     position: 'absolute',
@@ -160,7 +141,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   header: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingTop: verticalScale(6),
     marginBottom: verticalScale(16),
   },
@@ -179,13 +160,13 @@ const styles = StyleSheet.create({
     fontSize: fontScale(21),
     fontWeight: '800',
     color: uiPalette.paper,
-    textAlign: 'center',
+    textAlign: 'left',
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: fontScale(14),
     color: 'rgba(226, 232, 240, 0.7)',
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: verticalScale(4),
   },
   scroll: {
@@ -204,8 +185,6 @@ const styles = StyleSheet.create({
   panelTitle: {
     fontSize: fontScale(12),
     fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     color: `${ACCENT}`,
     marginBottom: verticalScale(10),
   },
@@ -225,7 +204,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(12.5),
     color: 'rgba(148, 163, 184, 0.9)',
     lineHeight: fontScale(18),
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: verticalScale(12),
     paddingHorizontal: scale(4),
   },

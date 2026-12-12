@@ -115,10 +115,8 @@ const styles = StyleSheet.create({
     gap: scale(4),
   },
   caption: {
-    fontSize: fontScale(10),
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: fontScale(0.5),
+    fontSize: fontScale(12),
+    fontWeight: '500',
   },
   captionDark: {
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.

@@ -2,7 +2,7 @@
  * ProfileScreen - player's own Pulse profile.
  *
  * Header (Stage 7 wave C, S3 §A4): name and handle ABOVE the art, the
- * player's face standing on the studio-night plinth over one quiet rose pool,
+ * player's face standing on the studio-night plinth (no halo),
  * and the follower count UNDER it as a `NumberHero` (it counts up when it
  * changes while the profile is open). Nothing is drawn over the art. Then the
  * bio, Following / Posts, the InfluenceMeter and a compact SegmentedControl
@@ -30,7 +30,6 @@ import EmptyState from '../components/EmptyState';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import ImageScrim from '@/components/ui/ImageScrim';
 import NumberHero from '@/components/ui/NumberHero';
-import Glow from '@/components/stage/Glow';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { duration } from '@/lib/config/motion';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
@@ -152,9 +151,8 @@ export default function ProfileScreen({
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>@{String(handle ?? '').replace(/^@+/, '')}</Text>
 
-        {/* The player on the plinth, one quiet rose pool behind. Static. */}
+        {/* The player on the plinth. Static, no halo behind. */}
         <View style={styles.stage} testID="pulse-profile-stage">
-          <Glow size={STAGE_POOL} hue={PULSE_COLORS.accent} intensity="quiet" style={styles.pool} />
           <View style={styles.plinth}>
             <Image
               testID="pulse-profile-plinth"
@@ -352,7 +350,6 @@ const PLINTH_FACE = 0.45;
 const PLINTH_BASE = 0.7;
 const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
 const STAGE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE + scale(8);
-const STAGE_POOL = STAGE_HEIGHT * 1.6;
 
 const styles = StyleSheet.create({
   scroll: {
@@ -377,10 +374,6 @@ const styles = StyleSheet.create({
     marginTop: responsiveSpacing.md,
     alignItems: 'center',
     justifyContent: 'flex-end',
-  },
-  pool: {
-    position: 'absolute',
-    top: (STAGE_HEIGHT - STAGE_POOL) / 2,
   },
   plinth: {
     width: PLINTH_SIZE,
@@ -410,13 +403,12 @@ const styles = StyleSheet.create({
     borderRadius: AVATAR_SIZE / 2,
   },
   followersHero: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: responsiveSpacing.sm,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: responsiveSpacing.xs,
   },
   displayName: {
@@ -426,7 +418,6 @@ const styles = StyleSheet.create({
   handle: {
     fontSize: fontScale(13),
     marginTop: 2,
-    textAlign: 'center',
   },
   bio: {
     fontSize: fontScale(14),

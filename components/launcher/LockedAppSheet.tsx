@@ -11,10 +11,9 @@
  * the app, so the sheet can never promise something the game does not honour.
  *
  * Built on the primitives (Stage 7 wave D): a bottom `Sheet`; the hero is the
- * app icon at 72 pt on a quiet `Glow` in the app's identity hue (`lockedAppHue`:
- * `appStageHue` for a system app, the brand tint or the one accent for a
- * branded app), padlock badge kept; the routes are `DepthCard` rows, the
- * CLOSEST on e2 with an `accent.brand` bar and the others muted; "Got it" is a
+ * app icon at 72 pt, left-aligned with no glow behind it (the plain pass),
+ * padlock badge kept; the routes are `DepthCard` rows, the
+ * CLOSEST on e2 with an `accent.brand` bar and the others muted; "Close" is a
  * secondary `Button`, and the closest route gets a plain "Show me" when the
  * game has a place for it (`routeDestination`).
  */
@@ -29,12 +28,10 @@ import Sheet from '@/components/ui/Sheet';
 import Button from '@/components/ui/Button';
 import DepthCard from '@/components/ui/DepthCard';
 import ProgressBar from '@/components/ui/ProgressBar';
-import Glow from '@/components/stage/Glow';
 
 /** The hero icon, in pt (S3 §L2). */
 export const HERO_ICON = scale(72);
 const HERO_RADIUS = HERO_ICON * 0.225;
-const HERO_POOL = HERO_ICON * 2.4;
 
 const MUTED = colors.dark.textMuted;
 
@@ -43,7 +40,7 @@ export interface LockedAppInfo {
   icon?: ImageSourcePropType;
   /** Fallback glyph when the app has no icon image. */
   Glyph?: React.ComponentType<{ size?: number; color?: string }>;
-  /** The hero pool's hue (`lockedAppHue`). Default the one accent. */
+  /** The app's identity hue (`lockedAppHue`). No longer drawn: the hero has no glow. */
   hue?: string;
   /** A chapter / wealth / weeks gate. */
   guide?: UnlockGuide | null;
@@ -108,17 +105,9 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket, onShowRoute
 
   if (!shown) return null;
   const Glyph = shown.Glyph;
-  const hue = shown.hue ?? accent.brand;
 
   const hero = (
     <View style={styles.heroBox} testID="locked-app-hero">
-      <Glow
-        testID="locked-app-hero-glow"
-        size={HERO_POOL}
-        hue={hue}
-        intensity="quiet"
-        style={styles.heroPool}
-      />
       <View style={styles.iconWrap}>
         {shown.icon ? (
           <Image testID="locked-app-hero-icon" source={shown.icon} style={styles.icon} resizeMode="cover" accessible={false} />
@@ -142,10 +131,10 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket, onShowRoute
       surface="dark"
       hero={hero}
       testID="locked-app-sheet"
-      footer={<Button label="Got it" emphasis="secondary" onPress={onClose} fullWidth />}
+      footer={<Button label="Close" emphasis="secondary" onPress={onClose} fullWidth />}
     >
       <View style={styles.body}>
-        <Text style={styles.eyebrow}>LOCKED</Text>
+        <Text style={styles.eyebrow}>Locked</Text>
         <Text style={styles.title} accessibilityRole="header">{shown.name}</Text>
 
         {shown.needsComputer ? (
@@ -155,7 +144,7 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket, onShowRoute
               <View style={styles.routeRow}>
                 <Monitor size={scale(18)} color={accent.brand} />
                 <View style={styles.routeBody}>
-                  <Text style={styles.routeLabel}>Buy a Computer</Text>
+                  <Text style={styles.routeLabel}>Buy a computer</Text>
                   <Text style={styles.routeDetail}>Life → Market · about $5,000</Text>
                 </View>
               </View>
@@ -166,7 +155,7 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket, onShowRoute
           </>
         ) : shown.guide ? (
           <>
-            <Text style={styles.lead}>Any ONE of these unlocks it:</Text>
+            <Text style={styles.lead}>Any one of these unlocks it:</Text>
             {shown.guide.routes.map((r, i) => {
               const Icon = ROUTE_ICONS[i] ?? BookOpen;
               const best = i === closest;
@@ -189,7 +178,7 @@ export default function LockedAppSheet({ app, onClose, onGoToMarket, onShowRoute
                     <View style={styles.routeBody}>
                       <View style={styles.routeTop}>
                         <Text style={styles.routeLabel} numberOfLines={2}>{r.label}</Text>
-                        {best ? <Text style={styles.closest}>CLOSEST</Text> : null}
+                        {best ? <Text style={styles.closest}>Closest</Text> : null}
                       </View>
                       <Text style={styles.routeDetail}>{r.detail}</Text>
                       <ProgressBar value={r.progress} color={best ? accent.brand : MUTED} label={r.label} style={styles.bar} />
@@ -235,11 +224,11 @@ const styles = StyleSheet.create({
   heroBox: {
     width: '100%',
     height: HERO_ICON + responsiveSpacing.xl * 2,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
+    paddingHorizontal: responsiveSpacing.md,
     overflow: 'hidden',
   },
-  heroPool: { position: 'absolute', top: (HERO_ICON + responsiveSpacing.xl * 2 - HERO_POOL) / 2 },
   iconWrap: { width: HERO_ICON, height: HERO_ICON },
   icon: { width: '100%', height: '100%', borderRadius: HERO_RADIUS },
   iconFallback: { backgroundColor: uiPalette.surface, alignItems: 'center', justifyContent: 'center' },
@@ -256,21 +245,21 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: uiPalette.navy,
   },
-  body: { alignItems: 'center', gap: responsiveSpacing.sm },
-  eyebrow: { fontSize: fontScale(11), letterSpacing: 2, fontWeight: '600', color: accent.brandText },
-  title: { fontSize: fontScale(24), fontWeight: '600', color: uiPalette.paper, textAlign: 'center' },
-  lead: { fontSize: fontScale(14), color: uiPalette.muted, textAlign: 'center', marginBottom: scale(2) },
+  body: { alignItems: 'flex-start', gap: responsiveSpacing.sm },
+  eyebrow: { fontSize: fontScale(13), fontWeight: '600', color: accent.brandText },
+  title: { fontSize: fontScale(24), fontWeight: '600', color: uiPalette.paper },
+  lead: { fontSize: fontScale(14), color: uiPalette.muted, marginBottom: scale(2) },
   route: { alignSelf: 'stretch' },
   routeRow: { flexDirection: 'row', gap: scale(12) },
   routeBody: { flex: 1, gap: scale(4) },
   routeTop: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   routeLabel: { flex: 1, fontSize: fontScale(14), fontWeight: '600', color: uiPalette.paper },
-  closest: { fontSize: fontScale(9), fontWeight: '600', letterSpacing: 1, color: accent.brandText },
+  closest: { fontSize: fontScale(11), fontWeight: '600', color: accent.brandText },
   routeDetail: { fontSize: fontScale(12), color: uiPalette.muted },
   bar: { marginTop: scale(2) },
   showMe: { alignSelf: 'flex-end', marginTop: responsiveSpacing.xs },
   goals: { alignSelf: 'stretch', gap: scale(6), marginTop: scale(4) },
-  goalsTitle: { fontSize: fontScale(12), fontWeight: '600', color: uiPalette.secondary, letterSpacing: 0.5 },
+  goalsTitle: { fontSize: fontScale(12), fontWeight: '600', color: uiPalette.secondary },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   goalText: { flex: 1, fontSize: fontScale(13), color: uiPalette.paper },
   goalsHint: { fontSize: fontScale(11), color: uiPalette.muted },

@@ -461,7 +461,6 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     threadHead: {
       fontSize: fontScale(10.5),
-      letterSpacing: 0.8,
       fontWeight: '600',
       color: theme.textSecondary,
     },
@@ -479,7 +478,6 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     deadline: {
       fontSize: fontScale(11),
-      letterSpacing: 0.8,
       fontWeight: '600',
       color: pal.warn,
     },
@@ -522,7 +520,6 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     tellsHead: {
       marginTop: responsiveSpacing.sm,
       fontSize: fontScale(11),
-      letterSpacing: 0.8,
       fontWeight: '600',
       color: theme.textSecondary,
     },

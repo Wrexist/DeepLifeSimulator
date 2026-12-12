@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingHorizontal: responsivePadding.xlarge,
     backgroundColor: uiPalette.white,
   },
@@ -72,7 +72,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: uiPalette.navy,
     marginBottom: responsiveSpacing.md,
-    textAlign: 'center',
   },
   titleDark: {
     color: uiPalette.paper,
@@ -80,7 +79,6 @@ const styles = StyleSheet.create({
   message: {
     fontSize: responsiveFontSize.base,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
     lineHeight: responsiveFontSize.base * 1.4,
   },
   messageDark: {

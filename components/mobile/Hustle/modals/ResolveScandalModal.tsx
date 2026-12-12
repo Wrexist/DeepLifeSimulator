@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
   resultMsg: {
     fontSize: fontScale(12),
     fontWeight: '500',
-    textAlign: 'center',
     marginTop: responsiveSpacing.sm,
   },
   severityRow: {

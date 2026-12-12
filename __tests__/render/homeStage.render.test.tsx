@@ -195,7 +195,7 @@ describe('caption and taps', () => {
     const json = JSON.stringify(r.toJSON());
     expect(json).toContain(formatMoney(netWorth(state)));
     expect(json).toContain('Ana Lind · Age');
-    expect(json).toContain('NET WORTH');
+    expect(json).toContain('Net worth');
     r.unmount();
   });
 

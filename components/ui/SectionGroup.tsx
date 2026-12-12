@@ -175,10 +175,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   label: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
+    fontSize: fontScale(13),
+    fontWeight: '600',
   },
   /** Hairline that carries the label's line across the feed's width. */
   rule: {

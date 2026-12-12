@@ -189,7 +189,7 @@ const MAX_ERRORS = 0;
 // Modal->Sheet migration and the HUD/primitive rewrites).
 // 642 -> 628 on 2026-12-11 (immersive Stage 6: the tab rewrites dropped unused
 // imports and legacy styles). Lowered to the measured count per the rule.
-const MAX_WARNINGS = 623; // 624 -> 623 on 2026-12-12 (immersive Stage 8 wave A); 627 -> 624 on 2026-12-12 (immersive Stage 7 wave C); 628 -> 627 on 2026-12-11 (wave A)
+const MAX_WARNINGS = 619; // 623 -> 619 on 2026-12-12 (plain pass); 624 -> 623 on 2026-12-12 (immersive Stage 8 wave A); 627 -> 624 on 2026-12-12 (immersive Stage 7 wave C); 628 -> 627 on 2026-12-11 (wave A)
 
 /** Where the count should end up. Not enforced — stated, like COVERAGE_GOAL. */
 const WARNING_GOAL = 0;

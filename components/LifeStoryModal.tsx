@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: 60,
     paddingHorizontal: 32,
   },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: fontScale(14),
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: 8,
     lineHeight: fontScale(20),
   },
@@ -252,8 +252,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.dark.textMuted,
     marginBottom: scale(6),
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   chapterTitleRow: {
     flexDirection: 'row',
@@ -294,6 +292,6 @@ const styles = StyleSheet.create({
     lineHeight: fontScale(22),
     color: uiPalette.secondary,
     fontStyle: 'italic',
-    textAlign: 'center',
+    textAlign: 'left',
   },
 });

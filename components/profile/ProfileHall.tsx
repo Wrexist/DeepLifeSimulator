@@ -3,7 +3,7 @@
  *
  *   The caption (name in `tier1Title`, "Generation 2 · Age 45 · Engineering
  *   Manager") sits ABOVE the portrait, then the character standing 120 pt
- *   tall on the slate plinth over one quiet warm pool. No house behind it:
+ *   tall on the slate plinth, no decorative pool behind it. No house behind it:
  *   Home owns the home, and with its bake here the roof rose out of the
  *   head (Stage 6 screenshots). The portrait is the subject of this tab.
  *
@@ -17,7 +17,7 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
-import { accent, colors } from '@/lib/config/theme';
+import { colors } from '@/lib/config/theme';
 import { tier1Title, tier3, textCaps } from '@/lib/config/hierarchy';
 import { profileIdentityLine } from '@/lib/profile/profileHall';
 import { getCosmetic } from '@/lib/cosmetics/cosmetics';
@@ -35,7 +35,6 @@ const PLINTH_BASE = 0.7;
 const PLINTH_TOP = HALL_AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
 const THEME_POOL = HALL_AVATAR_SIZE * 1.6;
 const STAGE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE + scale(16);
-const STAGE_POOL = STAGE_HEIGHT * 1.6;
 
 interface HallView {
   name: string;
@@ -118,8 +117,8 @@ export default function ProfileHall({ onOpenPortrait }: ProfileHallProps) {
 
   return (
     <View testID="profile-hall">
-      {/* The portrait IS the subject here: a quiet warm pool and the face on
-          its plinth, no house behind it. With Home's bake as the art, the
+      {/* The portrait IS the subject here: the face on its plinth, no pool
+          behind it, no house behind it. With Home's bake as the art, the
           120 pt figure stood in front of the building and the roof read as
           rising out of the head (Stage 6 screenshots). Home owns the home. */}
       {header}
@@ -130,7 +129,6 @@ export default function ProfileHall({ onOpenPortrait }: ProfileHallProps) {
         accessibilityRole="image"
         accessibilityLabel={`Portrait of ${view.name}`}
       >
-        <Glow size={STAGE_POOL} hue={accent.warning} intensity="quiet" style={styles.pool} />
         <View style={styles.slot} pointerEvents="box-none">
           {onOpenPortrait ? (
             <MotionPressable
@@ -155,7 +153,6 @@ const styles = StyleSheet.create({
   name: { ...tier1Title, color: colors.dark.text },
   line: { ...tier3, color: colors.dark.textSecondary },
   stage: { height: STAGE_HEIGHT, marginTop: responsiveSpacing.md, alignItems: 'center', justifyContent: 'flex-end' },
-  pool: { position: 'absolute', top: (STAGE_HEIGHT - STAGE_POOL) / 2 },
   slot: { alignItems: 'center' },
   plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
   plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },

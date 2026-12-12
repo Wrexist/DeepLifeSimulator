@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import Sheet from '@/components/ui/Sheet';
 import { X, Crown, Calendar, DollarSign, TrendingUp, Users, RotateCcw } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -18,7 +17,6 @@ import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
 
-const LinearGradient = Gradient;
 
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -105,18 +103,11 @@ export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHisto
                   darkMode && styles.historyCardDark,
                 ]}
               >
-                <LinearGradient
-                  colors={
-                    index === 0
+                <View style={[styles.historyGradient, { backgroundColor: (index === 0
                       ? ['#F59E0B', '#D97706']
                       : darkMode
                       ? [uiPalette.slate, uiPalette.surface]
-                      : [uiPalette.lightSurface, uiPalette.line]
-                  }
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.historyGradient}
-                >
+                      : [uiPalette.lightSurface, uiPalette.line])[0] }]}>
                   <View style={styles.historyHeader}>
                     <View style={styles.historyHeaderLeft}>
                       <View style={styles.prestigeNumberBadge}>
@@ -241,7 +232,7 @@ export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHisto
                       </View>
                     </View>
                   )}
-                </LinearGradient>
+                </View>
               </View>
             ))
         )}
@@ -297,7 +288,7 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     padding: 60,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   emptyText: {
     ...tier2,
@@ -311,7 +302,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     color: uiPalette.muted,
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   emptySubtextDark: {
     color: uiPalette.lightMuted,

@@ -199,7 +199,7 @@ const signedColor = (n: number, muted: string) =>
 // of the destination id: stable-looking noise that carried no state, could not
 // change, and told the player nothing. They are gone, and the FNV-1a hash that
 // generated them with them.
-const classForCost = (c: number) => (c >= 5000 ? 'FIRST' : c >= 2500 ? 'BUSINESS' : 'ECONOMY');
+const classForCost = (c: number) => (c >= 5000 ? 'First' : c >= 2500 ? 'Business' : 'Economy');
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -319,7 +319,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         [
           { text: 'Cancel', style: 'cancel' },
           {
-            text: "Let's go",
+            text: 'Book trip',
             onPress: () => {
               // Read-only preview for the moment (cash before / after). It
               // decides nothing: travelTo charges and books exactly as before.
@@ -437,7 +437,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               });
               if (r.success) {
                 saveGame();
-                if (r.souvenir) gameAlert(r.activityName || 'Nice!', r.souvenir);
+                if (r.souvenir) gameAlert(r.activityName || 'Souvenir', r.souvenir);
               } else {
                 gameAlert('Error', r.message);
               }
@@ -994,7 +994,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         <AppStage testID="travel-stage" hue={HUE}>
           <DepthCard level="e2" padding="none" testID="travel-pass" style={styles.passCard}>
             <View style={styles.passTop}>
-              <Text style={[styles.passKicker, { color: theme.textMuted }]}>BOARDING PASS · {classForCost(dest.cost)}</Text>
+              <Text style={[styles.passKicker, { color: theme.textMuted }]}>Boarding pass · {classForCost(dest.cost)}</Text>
               <View style={styles.passRouteRow}>
                 <View style={styles.routeEnd}>
                   <Text style={[styles.passFromCode, { color: theme.textSecondary }]}>{HOME_CODE}</Text>
@@ -1173,7 +1173,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         <View style={[getGlassCard(darkMode, 6), styles.coverCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.coverHead}>
             <Stamp size={scale(15)} color={theme.textSecondary} />
-            <Text style={[styles.boardEyebrow, { color: theme.textMuted }]}>PASSPORT</Text>
+            <Text style={[styles.boardEyebrow, { color: theme.textMuted }]}>Passport</Text>
           </View>
           <StatStrip
             items={[
@@ -1492,7 +1492,7 @@ const styles = StyleSheet.create({
   // Departures board / passport cover
   stageBlock: { gap: sp.xs },
   stageLine: { fontSize: fs.xs, fontVariant: ['tabular-nums'], paddingHorizontal: sp.md },
-  boardEyebrow: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1.2 },
+  boardEyebrow: { fontSize: fs.xs, fontWeight: '600' },
 
   // Travel edge
   edgeCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
@@ -1528,7 +1528,7 @@ const styles = StyleSheet.create({
   tileBody: { padding: sp.sm, gap: 2 },
   tileTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: sp.xs },
   destinationArt: { width: scale(72), height: scale(72), borderRadius: br.md },
-  tileCodeText: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1 },
+  tileCodeText: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.3 },
   tileName: { fontSize: fs.md, fontWeight: '600', flexShrink: 1 },
   tileRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
   tileCountry: { fontSize: fs.xs },
@@ -1575,7 +1575,7 @@ const styles = StyleSheet.create({
   // Boarding pass (on the stage's pool, like Bank's deck)
   passCard: { marginHorizontal: sp.md, marginVertical: sp.sm },
   passTop: { padding: sp.md, gap: sp.sm },
-  passKicker: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1.2 },
+  passKicker: { fontSize: fs.xs, fontWeight: '600' },
   passRouteRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   passFromCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 1 },
   passRouteMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.sm, paddingBottom: sp.md },
@@ -1598,7 +1598,7 @@ const styles = StyleSheet.create({
   storeAwning: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.md, paddingVertical: sp.sm },
   storeAwningText: { fontSize: fs.sm, fontWeight: '600', flex: 1 },
   storeCode: { paddingHorizontal: sp.xs, paddingVertical: 2, borderRadius: br.sm },
-  storeCodeText: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1 },
+  storeCodeText: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.3 },
   storeBodyWrap: { padding: sp.md, gap: sp.xs },
   storeName: { fontSize: fs.md, fontWeight: '600' },
   storeLoc: { fontSize: fs.xs },
@@ -1619,10 +1619,10 @@ const styles = StyleSheet.create({
   stampCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 2 },
   stampName: { fontSize: fs.xs, fontWeight: '600' },
   stampDivider: { width: '60%', height: 1, marginVertical: 2 },
-  stampMeta: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
+  stampMeta: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
 
   // Return modal
-  modalSub: { fontSize: fs.sm, textAlign: 'center', marginBottom: sp.sm },
+  modalSub: { fontSize: fs.sm, marginBottom: sp.sm },
   eventRow: { flexDirection: 'row', gap: sp.sm, padding: sp.sm, borderRadius: br.lg, marginBottom: sp.xs },
   eventIcon: { width: scale(30), height: scale(30), borderRadius: scale(15), alignItems: 'center', justifyContent: 'center' },
   eventHeadline: { fontSize: fs.sm, fontWeight: '600' },

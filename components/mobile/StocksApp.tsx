@@ -966,7 +966,7 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
         <View style={{ flex: 1 }}>
           <View style={styles.orderTitleRow}>
             <Text style={[styles.orderTitle, { color: theme.text }]} numberOfLines={1}>
-              {o.side.toUpperCase()} {o.symbol}
+              {o.side === 'buy' ? 'Buy' : 'Sell'} {o.symbol}
             </Text>
             <View style={[styles.typeChip, { backgroundColor: theme.surfaceElevated }]}>
               <Text style={[styles.typeChipText, { color: theme.textSecondary }]}>{o.type}</Text>

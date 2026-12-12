@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
     padding: responsiveSpacing.lg,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   avatarRing: {
     width: scale(112),

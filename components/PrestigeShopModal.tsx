@@ -397,7 +397,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                   {LEGACY_BRANCHES.map((branch) => (
                     <View key={branch.id} style={{ marginBottom: scale(14) }}>
                       <Text style={[styles.categoryTabText, isDarkMode && styles.categoryTabTextDark, { marginBottom: scale(6) }]}>
-                        {branch.name.toUpperCase()} · {branch.blurb}
+                        {branch.name} · {branch.blurb}
                       </Text>
 
                       {upgradesForBranch(branch.id).map((node) => {
@@ -538,7 +538,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                                     { backgroundColor: getRarityColor(bonus.rarity) + '40' },
                                   ]}
                                 >
-                                  <Text style={styles.rarityText}>{bonus.rarity.toUpperCase()}</Text>
+                                  <Text style={styles.rarityText}>{bonus.rarity.charAt(0).toUpperCase() + bonus.rarity.slice(1)}</Text>
                                 </View>
                               )}
                             </View>
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     padding: scale(40),
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   emptyText: {
     fontSize: fontScale(16),
@@ -855,7 +855,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(9),
     fontWeight: '800',
     color: uiPalette.white,
-    letterSpacing: 0.5,
   },
   bonusDescription: {
     fontSize: fontScale(14),

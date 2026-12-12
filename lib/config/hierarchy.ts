@@ -67,13 +67,18 @@ export const tier4: TextStyle = {
   fontWeight: '500',
 };
 
-/** Tier 4 kicker - the small-caps label above a tier-1 or tier-2 title. */
+/**
+ * Tier 4 kicker - the small label above a tier-1 or tier-2 title.
+ *
+ * Sentence case, no tracking (owner, 2026-12-12: "less AI look"). It used to
+ * be 10 pt tracked caps, the generic dashboard label every template ships;
+ * now it reads as a quiet line of text, the way Apple and Linear set it. The
+ * label is shown as written, so write it in sentence case.
+ */
 export const kicker: TextStyle = {
-  fontSize: fontScale(10),
-  lineHeight: fontScale(14),
-  fontWeight: '600',
-  letterSpacing: 0.8,
-  textTransform: 'uppercase',
+  fontSize: fontScale(12),
+  lineHeight: fontScale(16),
+  fontWeight: '500',
 };
 
 /**

@@ -39,9 +39,9 @@ describe('render - CureSuccessModal (Liquid Glass)', () => {
     });
     const json = JSON.stringify(renderer!.toJSON());
     expect(renderer!.toJSON()).not.toBeNull();
-    expect(json).toContain('Treatment Successful!');
+    expect(json).toContain('Treatment successful');
     expect(json).toContain('Depression');
-    expect(json).toContain('Great!');
+    expect(json).toContain('Done');
     act(() => {
       renderer!.unmount();
     });

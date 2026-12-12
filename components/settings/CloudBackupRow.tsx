@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { elevation, uiPalette } from '@/lib/config/theme';
 /**
  * Settings → "Cloud backup".
  *
@@ -21,7 +21,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CloudUpload, CloudDownload, Smartphone, KeyRound, Trash2 } from 'lucide-react-native';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import Gradient from '@/components/ui/Gradient';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import {
   formatLastBackupLabel,
@@ -35,7 +34,6 @@ import { resolveDeviceId } from '@/utils/deviceIdentity';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 
-const LinearGradient = Gradient;
 
 /**
  * Alert title for a restore verdict. Exported so the wording is testable
@@ -125,16 +123,8 @@ export default function CloudBackupRow() {
 
   return (
     <>
-      {/* Same dark-glass surface the sibling Settings rows use
-          (`SettingsActionButton` in components/SettingsModal.tsx): the identical
-          two-stop gradient, radius and hairline border, so this row reads as
-          part of the list instead of a flat patch pasted into it. */}
-      <LinearGradient
-        colors={['rgba(31, 41, 55, 0.85)', 'rgba(17, 24, 39, 0.85)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.card}
-      >
+      {/* A flat e1 surface with a hairline border, like a grouped list row. */}
+      <View style={[styles.card, { backgroundColor: elevation.e1.fill }]}>
         <Text style={styles.title}>Cloud backup</Text>
         <Text style={styles.status}>{formatLastBackupLabel(lastBackupAt)}</Text>
         <Text style={styles.hint}>
@@ -205,11 +195,11 @@ export default function CloudBackupRow() {
             </Text>
           </TouchableOpacity>
         </View>
-      </LinearGradient>
+      </View>
 
       <ConfirmDialog
         visible={confirmRestore}
-        title="Restore From Cloud?"
+        title="Restore from cloud?"
         message="This replaces the game you are playing right now with the cloud backup. It cannot be undone."
         confirmText="Restore"
         cancelText="Cancel"
@@ -224,7 +214,7 @@ export default function CloudBackupRow() {
 
       <ConfirmDialog
         visible={confirmDelete}
-        title="Delete Cloud Backup?"
+        title="Delete cloud backup?"
         message="This permanently erases this device's cloud backup and any leaderboard entries it has. Your local save stays on this phone. This cannot be undone."
         confirmText="Delete"
         cancelText="Cancel"

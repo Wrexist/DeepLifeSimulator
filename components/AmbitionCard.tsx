@@ -56,7 +56,7 @@ function AmbitionCard() {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Target size={scale(13)} color={uiPalette.blue} />
-            <Text style={styles.kicker}>LIFE AMBITION</Text>
+            <Text style={styles.kicker}>Life ambition</Text>
           </View>
           <Text style={styles.title}>{ambition.name}</Text>
           <Text style={styles.sub}>
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   crestEmoji: { fontSize: fontScale(24) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: uiPalette.blue, letterSpacing: 0.6 },
+  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: uiPalette.blue },
   title: { fontSize: fontScale(15.5), fontWeight: '800', color: uiPalette.paper, marginTop: scale(1) },
   sub: { fontSize: fontScale(11.5), color: uiPalette.muted, marginTop: scale(2) },
   doneBadge: {

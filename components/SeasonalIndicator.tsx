@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   },
   holidayDescription: {
     fontSize: fontScale(14),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   infoSection: {
     gap: responsiveSpacing.md,

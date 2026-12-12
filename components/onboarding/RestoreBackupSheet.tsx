@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette } from '@/lib/config/theme';
 /**
  * RestoreBackupSheet - the recovery surface the app never had.
  *
@@ -26,7 +26,6 @@ import {
   View,
 } from 'react-native';
 import { Clock, History, RotateCcw, ShieldCheck, X } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { listBackups, restoreFromBackup, type BackupMetadata } from '@/utils/saveBackup';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
@@ -34,7 +33,6 @@ import { logger } from '@/utils/logger';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { fontScale, scale, verticalScale } from '@/utils/scaling';
 
-const LinearGradient = Gradient;
 const log = logger.scope('RestoreBackupSheet');
 
 interface Props {
@@ -177,12 +175,12 @@ function RestoreBackupSheet({ visible, slot, onClose, onRestored }: Props) {
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerIcon}>
-              <LinearGradient colors={['#0EA5E9', '#38BDF8']} style={styles.headerIconFill}>
-                <History size={scale(18)} color={uiPalette.white} />
-              </LinearGradient>
+              <View style={[styles.headerIconFill, { backgroundColor: accent.tint }]}>
+                <History size={scale(18)} color={accent.brand} />
+              </View>
             </View>
             <View style={styles.headerText}>
-              <Text style={styles.title}>Restore Slot {slot ?? ''}</Text>
+              <Text style={styles.title}>Restore slot {slot ?? ''}</Text>
               <Text style={styles.subtitle}>Pick the moment you want to go back to.</Text>
             </View>
             <TouchableOpacity
@@ -317,22 +315,20 @@ const styles = StyleSheet.create({
   entryTitle: { color: uiPalette.line, fontSize: fontScale(13), fontWeight: '600' },
   entryMeta: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: verticalScale(2) },
   stateBlock: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: verticalScale(10),
     paddingVertical: verticalScale(30),
   },
   stateText: {
     color: uiPalette.muted,
     fontSize: fontScale(12),
-    textAlign: 'center',
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(4),
     lineHeight: fontScale(17),
   },
   error: {
     marginTop: verticalScale(12),
     color: '#FCA5A5',
     fontSize: fontScale(12),
-    textAlign: 'center',
   },
 });
 

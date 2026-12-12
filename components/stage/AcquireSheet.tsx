@@ -39,7 +39,7 @@ export interface AcquireCash {
   before: number;
   /** Cash after it. */
   after: number;
-  /** Kicker over the number. Default "CASH". */
+  /** Kicker over the number. Default "Cash". */
   label?: string;
 }
 
@@ -55,7 +55,7 @@ export interface AcquireSheetProps {
   assetLabel?: string;
   /** Identity hue of the object's stage. Default `accent.brand`. */
   hue?: string;
-  /** What happened, small ("NEW HOME"). */
+  /** What happened, small ("New home"). */
   kicker?: string;
   /** One noun line ("Keys are yours"). */
   title: string;
@@ -99,7 +99,7 @@ export default function AcquireSheet({
       kicker={kicker}
       number={
         cash
-          ? { value: cash.after, from: cash.before, format: formatMoney, label: cash.label ?? 'CASH' }
+          ? { value: cash.after, from: cash.before, format: formatMoney, label: cash.label ?? 'Cash' }
           : undefined
       }
       title={title}

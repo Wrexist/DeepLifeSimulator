@@ -314,8 +314,7 @@ const loadingStyles = StyleSheet.create({
   eyebrow: {
     color: uiPalette.blue,
     fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 3,
+    fontWeight: '600',
     marginBottom: 12,
   },
   brandTop: {
@@ -359,7 +358,6 @@ const loadingStyles = StyleSheet.create({
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
     color: colors.dark.textMuted,
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 3,
+    fontWeight: '500',
   },
 });

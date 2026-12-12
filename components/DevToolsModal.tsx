@@ -901,7 +901,7 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
                 <View style={styles.runAllRow}>
                   <TouchableOpacity style={styles.runAllBtn} onPress={runAll} disabled={runningAll} activeOpacity={0.85}>
                     {runningAll ? <ActivityIndicator size="small" color={uiPalette.white} /> : <Play size={16} color={uiPalette.white} />}
-                    <Text style={styles.runAllText}>{runningAll ? 'Running…' : 'RUN ALL'}</Text>
+                    <Text style={styles.runAllText}>{runningAll ? 'Running…' : 'Run all'}</Text>
                   </TouchableOpacity>
                   {simSummary.ran > 0 && (
                     <View style={styles.summaryPills}>
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: `${C.accent}44` },
   title: { fontSize: responsiveFontSize.lg, fontWeight: '700', color: C.text },
-  subtitle: { fontSize: 10, fontWeight: '600', color: C.textFaint, letterSpacing: 0.5, marginTop: 1 },
+  subtitle: { fontSize: 10, fontWeight: '600', color: C.textFaint, marginTop: 1 },
   closeBtn: { padding: 6, borderRadius: 8 },
   tabBar: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 12, gap: 8 },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 10, backgroundColor: C.card, borderWidth: 1, borderColor: C.borderSoft },
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: C.text, fontSize: 14, padding: 0 },
   content: { paddingHorizontal: 12, paddingTop: 12 },
   inputCard: { backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 12 },
-  inputCardTitle: { fontSize: 11, fontWeight: '700', color: C.textDim, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
+  inputCardTitle: { fontSize: 11, fontWeight: '700', color: C.textDim, marginBottom: 8 },
   inputRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   input: { flex: 1, backgroundColor: C.cardSolid, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 10 : 6, color: C.text, fontSize: 14 },
   inputBtn: { backgroundColor: C.accent, borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
@@ -981,16 +981,16 @@ const styles = StyleSheet.create({
   skipText: { color: C.text, fontSize: 12, fontWeight: '600' },
   group: { marginBottom: 14 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginLeft: 2 },
-  groupTitle: { fontSize: 11, fontWeight: '700', color: C.textDim, textTransform: 'uppercase', letterSpacing: 0.6 },
+  groupTitle: { fontSize: 11, fontWeight: '700', color: C.textDim },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
   chipIcon: { width: 26, height: 26, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   chipLabel: { flex: 1, color: C.text, fontSize: 12, fontWeight: '600' },
   sectionBlurb: { color: C.textDim, fontSize: 12, lineHeight: 17, marginBottom: 14 },
-  emptyText: { color: C.textFaint, fontSize: 13, textAlign: 'center', marginTop: 20 },
+  emptyText: { color: C.textFaint, fontSize: 13, textAlign: 'left', marginTop: 20 },
   runAllRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   runAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accent, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 10 },
-  runAllText: { color: uiPalette.white, fontWeight: '800', fontSize: 14, letterSpacing: 0.4 },
+  runAllText: { color: uiPalette.white, fontWeight: '800', fontSize: 14 },
   summaryPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
   pillText: { fontSize: 13, fontWeight: '700' },

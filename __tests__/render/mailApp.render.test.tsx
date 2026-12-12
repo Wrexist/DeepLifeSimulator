@@ -91,7 +91,7 @@ describe('render - DeepMail', () => {
     });
     const text = JSON.stringify(tree!.toJSON());
 
-    expect(text).toContain('PAYSLIP');
+    expect(text).toContain('Payslip');
     expect(text).toContain('PAY-4417-22');
     // Exact figures, cents included — not abbreviated.
     expect(text).toContain('$7,200.00');

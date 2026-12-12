@@ -644,9 +644,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
           visible={true}
           title={`Purchase ${showPurchaseConfirm.itemName}?`}
           message={`This will cost ${formatMoney(showPurchaseConfirm.price)}. You'll have ${formatExactDollars(gameState.stats.money - showPurchaseConfirm.price)} remaining.${showPurchaseConfirm.itemId === 'computer'
-            ? '\n\nThis will unlock computer apps including Crypto, Real Estate and YouVideo!'
+            ? '\n\nThis unlocks the computer apps: Crypto, Real Estate and YouVideo.'
             : showPurchaseConfirm.itemId === 'smartphone'
-              ? '\n\nThis will unlock mobile apps including Bank, Spark and Pulse!'
+              ? '\n\nThis unlocks the phone apps: Bank, Spark and Pulse.'
               : ''
             }`}
           confirmText="Buy"
@@ -670,7 +670,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
           masks={sceneWindowMasks(newHomeScene, true)}
           assetLabel={newHome.name}
           hue={WINDOW_HUE}
-          kicker="NEW HOME"
+          kicker="New home"
           title={newHome.name}
           accentLine="First week's rent paid. Keys are yours."
           cash={{ before: newHome.before, after: newHome.after }}

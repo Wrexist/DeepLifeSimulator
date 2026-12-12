@@ -1,5 +1,5 @@
 /**
- * EmptyStage (audit/S3.md §1.4): the empty plinth, one line under it, one primary.
+ * EmptyStage (audit/S3.md §1.4): the empty plinth, one line under it, one primary, no glow.
  */
 import React from 'react';
 import { Text } from 'react-native';
@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import { renderWithProviders } from '../render/helpers/renderWithProviders';
 
 describe('EmptyStage', () => {
-  it('shows the plinth at 40%, the line under it and one primary', () => {
+  it('shows the plinth at 40%, the line under it and one primary, with no pool', () => {
     const onPress = jest.fn();
     const view = renderWithProviders(
       <EmptyStage line="Your companion will live here" action={{ label: 'Adopt', onPress }} hue="#C99A5B" testID="e" />,
@@ -18,8 +18,8 @@ describe('EmptyStage', () => {
     const plinth = root.findAll((n) => n.props.testID === 'e-plinth' && n.props.source)[0];
     const flat = [plinth.props.style].flat(Infinity).reduce((a: object, s: object) => ({ ...a, ...s }), {});
     expect((flat as { opacity: number }).opacity).toBe(0.4);
-    expect(root.findByType(Glow).props.intensity).toBe('quiet');
-    expect(root.findByType(Glow).props.hue).toBe('#C99A5B');
+    // Plain pass: no decorative pool under the empty plinth.
+    expect(root.findAllByType(Glow)).toHaveLength(0);
     const buttons = root.findAllByType(Button);
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.emphasis).toBe('primary');

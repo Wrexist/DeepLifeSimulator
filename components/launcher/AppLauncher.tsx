@@ -467,8 +467,6 @@ const styles = StyleSheet.create({
   appSectionTitle: {
     fontSize: responsiveFontSize.sm,
     fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     color: uiPalette.lightMuted,
     paddingHorizontal: responsiveSpacing.xs,
   },

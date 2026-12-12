@@ -16,11 +16,11 @@ import type { PulseNotification, PulseNotificationType } from '@/contexts/game/t
 
 // Priority-ordered groups for display
 const GROUP_ORDER: { key: string; label: string; types: PulseNotificationType[] }[] = [
-  { key: 'scandal', label: 'Scandal Alerts', types: ['scandal_update'] },
-  { key: 'brand', label: 'Brand Deals', types: ['brand_offer'] },
+  { key: 'scandal', label: 'Scandal alerts', types: ['scandal_update'] },
+  { key: 'brand', label: 'Brand deals', types: ['brand_offer'] },
   { key: 'mentions', label: 'Mentions', types: ['mention'] },
   { key: 'follows', label: 'Follows', types: ['follow'] },
-  { key: 'likes', label: 'Likes & Reposts', types: ['like', 'repost'] },
+  { key: 'likes', label: 'Likes and reposts', types: ['like', 'repost'] },
   { key: 'comments', label: 'Comments', types: ['comment'] },
   { key: 'pro', label: 'Pulse Pro', types: ['verified_pro_renewal'] },
   { key: 'milestones', label: 'Milestones', types: ['milestone'] },
@@ -278,8 +278,6 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: fontScale(11),
     fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     paddingHorizontal: responsiveSpacing.md,
     paddingVertical: responsiveSpacing.xs,
   },

@@ -347,7 +347,7 @@ export default function PetApp({ onBack }: PetAppProps) {
       const r = enterCompetition(gameState, setGameState, petId, compId);
       if (r.success) {
         saveGame();
-        gameAlert(r.won ? 'Victory!' : 'Better luck next time', r.message);
+        gameAlert(r.won ? 'You won' : 'You did not place', r.message);
       } else {
         flash(r.message);
       }
@@ -1126,7 +1126,7 @@ export default function PetApp({ onBack }: PetAppProps) {
           asset={petArtSource(adopted.breedId) ?? studioNightArt.plinth.base}
           assetLabel={`${adopted.name} the ${adopted.breedName}`}
           hue={HUE}
-          kicker="NEW COMPANION"
+          kicker="New companion"
           title="Welcome home"
           accentLine={`${adopted.name} the ${adopted.breedName}`}
           cash={{ before: adopted.before, after: adopted.after }}
@@ -1180,20 +1180,20 @@ const styles = StyleSheet.create({
   heroSub: { fontSize: fs.sm, marginTop: 2 },
 
   // The stage caption (above the art).
-  stageName: { fontSize: fs['2xl'], fontWeight: '600', textAlign: 'center', marginTop: sp.xs },
-  stageSub: { fontSize: fs.sm, textAlign: 'center', marginTop: 2 },
+  stageName: { fontSize: fs['2xl'], fontWeight: '600', marginTop: sp.xs },
+  stageSub: { fontSize: fs.sm, marginTop: 2 },
 
 
-  bondRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(3), marginTop: sp.xs },
+  bondRow: { flexDirection: 'row', alignItems: 'center', gap: scale(3), marginTop: sp.xs },
   bondLabelInline: { fontSize: fs.xs, fontWeight: '600', marginLeft: sp.xs },
 
   // Care buttons: equal widths (Button owns the colours).
   carePad: { flexDirection: 'row', gap: sp.xs, marginTop: sp.sm },
   careBtn: { flex: 1 },
-  profileBtn: { alignSelf: 'center' },
+  profileBtn: { alignSelf: 'flex-start' },
   // The Tamagotchi meters, one row.
   meters: { flexDirection: 'row', gap: sp.md, marginTop: sp.xs },
-  welcome: { fontSize: fs.sm, textAlign: 'center' },
+  welcome: { fontSize: fs.sm },
 
   // Shop: flat rows (food, toys) in one grouped card; dividers between rows
   // are structural (Hard Rule #7's allowed exception).

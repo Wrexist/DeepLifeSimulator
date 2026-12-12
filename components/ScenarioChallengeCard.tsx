@@ -47,10 +47,10 @@ function ScenarioChallengeCard() {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Flag size={scale(13)} color="#38BDF8" />
-            <Text style={styles.kicker}>LIFE CHALLENGE</Text>
+            <Text style={styles.kicker}>Life challenge</Text>
             <View style={[styles.difficultyChip, { borderColor: difficultyColor }]}>
               <Text style={[styles.difficultyText, { color: difficultyColor }]}>
-                {getDifficultyLabel(view.difficulty).toUpperCase()}
+                {getDifficultyLabel(view.difficulty)}
               </Text>
             </View>
           </View>
@@ -117,14 +117,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   crestEmoji: { fontSize: fontScale(20) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.6 },
+  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800' },
   difficultyChip: {
     paddingHorizontal: scale(6),
     paddingVertical: scale(1),
     borderRadius: scale(6),
     borderWidth: 1,
   },
-  difficultyText: { fontSize: fontScale(8.5), fontWeight: '800', letterSpacing: 0.4 },
+  difficultyText: { fontSize: fontScale(8.5), fontWeight: '800' },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
   doneBadge: {

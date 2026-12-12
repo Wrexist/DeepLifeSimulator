@@ -159,7 +159,7 @@ export default function AccountRow({
       <View
         // Recipe-B anatomy: outer view carries shadow + radius + border + solid
         // fill (no overflow here or the shadow clips on iOS); inner view clips the
-        // tint wash + glow blob. Elevation 10 lifts the deck above the L1 rows.
+        // tint wash. Elevation 10 lifts the deck above the L1 rows.
         style={[
           getGlassCard(darkMode, 10),
           {
@@ -175,19 +175,6 @@ export default function AccountRow({
           <View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${pal.rgb}, ${darkMode ? 0.14 : 0.1})` }]}
-          />
-          {/* one soft glow blob */}
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: -scale(40),
-              right: -scale(30),
-              width: scale(140),
-              height: scale(140),
-              borderRadius: scale(70),
-              backgroundColor: `rgba(${pal.rgb}, 0.10)`,
-            }}
           />
           {darkMode && (
             <View
@@ -222,7 +209,7 @@ export default function AccountRow({
             </View>
             <View style={styles.cardHeadText}>
               <Text style={[styles.cardType, { color: theme.textMuted }]} numberOfLines={1}>
-                {accountTypeLabel(account.type).toUpperCase()}
+                {accountTypeLabel(account.type)}
               </Text>
               <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>
                 {account.name}
@@ -505,7 +492,6 @@ const styles = StyleSheet.create({
   cardType: {
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
-    letterSpacing: 0.8,
   },
   cardName: {
     fontSize: responsiveFontSize.lg,

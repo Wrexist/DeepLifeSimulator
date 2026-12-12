@@ -434,7 +434,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
           subtitle={`${banking.accounts.length} open · ${formatMoney(totalBank)} on deposit`}
           right={<Chip label="Open" onPress={() => setShowOpenAccount(true)} accessibilityLabel="Open an account" />}
         />
-        <StatementSection theme={theme} darkMode={darkMode} columns={['ACCOUNT', 'BALANCE']}>
+        <StatementSection theme={theme} darkMode={darkMode} columns={['Account', 'Balance']}>
           {banking.accounts.map((acct, i) => {
             const locked = acct.lockUntilWeek != null && gameState.weeksLived < acct.lockUntilWeek;
             const acctAPR = displayedDepositAPR(acct.baseAPR, banking.rateEnvironment);
@@ -517,7 +517,7 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               subtitle={`${loans.length} · ${formatMoney(totalLoanDebt)} owed`}
               right={<Chip label="Apply" onPress={() => setShowLoanQuote(true)} accessibilityLabel="Apply for a loan" />}
             />
-            <StatementSection theme={theme} darkMode={darkMode} columns={['LOAN', 'REMAINING']}>
+            <StatementSection theme={theme} darkMode={darkMode} columns={['Loan', 'Remaining']}>
               {loans.map((loan, i) => (
                 <LedgerRow
                   key={loan.id}
@@ -1608,9 +1608,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   colHeadText: {
-    fontSize: scale(9),
+    fontSize: responsiveFontSize.xs,
     fontWeight: '600',
-    letterSpacing: 0.8,
   },
   ledgerRow: {
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-import { actionColors, uiPalette } from '@/lib/config/theme';
+import { accent, actionColors, colors, uiPalette } from '@/lib/config/theme';
 /**
  * Skill Tree Modal Component
  * 
@@ -16,7 +16,6 @@ import { Platform, View,
   Dimensions } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
-import Gradient from '@/components/ui/Gradient';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
 import {
   X,
@@ -50,7 +49,6 @@ import AlertHost from '@/components/ui/AlertHost';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
 import { playSound } from '@/utils/soundManager';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-const LinearGradient = Gradient;
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -623,10 +621,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
             accessibilityState={{ selected: isActive }}
             accessibilityLabel={`${category.name}, ${unlockedCount} of ${category.nodes.length} unlocked`}
           >
-            <LinearGradient
-              colors={(isActive ? category.color : ['transparent', 'transparent']) as unknown as readonly [string, string, ...string[]]}
-              style={styles.categoryTabGradient}
-            >
+            <View style={[styles.categoryTabGradient, { backgroundColor: isActive ? category.color[0] : 'transparent' }]}>
               <CategoryIcon size={scale(18)} color={isActive ? uiPalette.white : settings.darkMode ? uiPalette.muted : uiPalette.lightMuted} />
               <Text
                 style={[
@@ -648,7 +643,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               >
                 {unlockedCount}/{category.nodes.length}
               </Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         );
       })}
@@ -698,18 +693,13 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
         // where a skill is bought.
         onPress={() => setSelectedNode(node)}
       >
-        <LinearGradient
-          colors={
-            (status === 'unlocked' ? node.color :
-            status === 'available' ? [uiPalette.slate, uiPalette.surface] :
-            [uiPalette.surface, uiPalette.navy]) as unknown as readonly [string, string, ...string[]]
-          }
-          style={[
+        <View style={[[
             styles.node,
             status === 'locked' && styles.nodeLocked,
             isSelected && styles.nodeSelected,
-          ]}
-        >
+          ], { backgroundColor: ((status === 'unlocked' ? node.color :
+            status === 'available' ? [uiPalette.slate, uiPalette.surface] :
+            [uiPalette.surface, uiPalette.navy]) as unknown as readonly [string, string, ...string[]])[0] }]}>
           {status === 'locked' && (
             <View style={styles.lockOverlay}>
               <Lock size={16} color={uiPalette.lightMuted} />
@@ -724,7 +714,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
             size={24}
             color={status === 'unlocked' ? uiPalette.white : status === 'available' ? uiPalette.blue : uiPalette.lightMuted}
           />
-        </LinearGradient>
+        </View>
         <Text
           style={[
             styles.nodeName,
@@ -781,10 +771,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
 
     return (
       <View style={[styles.detailsPanel, settings.darkMode && styles.detailsPanelDark]}>
-        <LinearGradient
-          colors={selectedNode.color as unknown as readonly [string, string, ...string[]]}
-          style={styles.detailsHeader}
-        >
+        <View style={[styles.detailsHeader, { backgroundColor: selectedNode.color[0] }]}>
           <NodeIcon size={32} color={uiPalette.white} />
           <View style={styles.detailsHeaderText}>
             <Text style={styles.detailsTitle}>{selectedNode.name}</Text>
@@ -795,7 +782,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           {status === 'unlocked' && (
             <CheckCircle size={24} color="#10B981" />
           )}
-        </LinearGradient>
+        </View>
 
         {/*
           The body scrolls and the action does NOT.
@@ -870,16 +857,12 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               onPress={() => handleUnlockNode(selectedNode)}
               accessibilityRole="button"
             >
-              <LinearGradient
-                // White label needs >= 4.5:1; #10B981 was 2.5:1.
-                colors={['#059669', actionColors.success]}
-                style={styles.unlockButtonGradient}
-              >
+              <View style={[styles.unlockButtonGradient, { backgroundColor: actionColors.success }]}>
                 <Zap size={18} color={uiPalette.white} />
                 <Text style={styles.unlockButtonText}>
                   Unlock · ${selectedNode.cost.toLocaleString('en-US')} · {lifeSkillPointCost(selectedNode.id)} {lifeSkillPointCost(selectedNode.id) === 1 ? 'pt' : 'pts'}
                 </Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         )}
@@ -1001,12 +984,10 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               style={[styles.celebrateCard, { opacity: celebrateAnim, transform: [{ scale: ring }] }]}
               accessibilityViewIsModal
             >
-              <View style={[styles.celebrateHalo, { backgroundColor: `${celebrated.color[0]}33`, borderColor: `${celebrated.color[0]}66` }]}>
-                <View style={[styles.celebrateIcon, { backgroundColor: celebrated.color[0] }]}>
-                  <CelebratedIcon size={scale(40)} color={uiPalette.white} />
-                </View>
+              <View style={[styles.celebrateIcon, { backgroundColor: celebrated.color[0] }]}>
+                <CelebratedIcon size={scale(24)} color={uiPalette.white} />
               </View>
-              <Text style={styles.celebrateEyebrow}>SKILL UNLOCKED</Text>
+              <Text style={styles.celebrateEyebrow}>Skill unlocked</Text>
               <Text style={styles.celebrateName} accessibilityRole="header">{celebrated.name}</Text>
               <Text style={styles.celebrateCategory}>{currentCategory.name}</Text>
               <View style={[styles.celebrateEffect, { borderColor: `${celebrated.color[0]}55`, backgroundColor: `${celebrated.color[0]}1F` }]}>
@@ -1017,11 +998,11 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               <TouchableOpacity
                 onPress={() => setCelebrated(null)}
                 accessibilityRole="button"
-                accessibilityLabel="Awesome"
+                accessibilityLabel="Done"
                 style={styles.celebrateButtonWrap}
               >
-                <View style={[styles.celebrateButton, { backgroundColor: celebrated.color[0] }]}>
-                  <Text style={styles.celebrateButtonText}>Awesome</Text>
+                <View style={[styles.celebrateButton, { backgroundColor: accent.fill }]}>
+                  <Text style={styles.celebrateButtonText}>Done</Text>
                 </View>
               </TouchableOpacity>
             </Animated.View>
@@ -1341,40 +1322,31 @@ const styles = StyleSheet.create({
   celebrateCard: {
     width: '100%',
     maxWidth: scale(340),
-    alignItems: 'center',
+    alignItems: 'flex-start',
     padding: scale(24),
     borderRadius: scale(24),
     backgroundColor: uiPalette.navy,
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.35)',
+    borderColor: colors.dark.border,
   },
-  celebrateHalo: {
-    width: scale(112),
-    height: scale(112),
-    borderRadius: scale(56),
-    borderWidth: 2,
+  celebrateIcon: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: scale(16),
   },
-  celebrateIcon: {
-    width: scale(84),
-    height: scale(84),
-    borderRadius: scale(42),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   celebrateEyebrow: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    letterSpacing: 2,
     color: '#FBBF24',
   },
   celebrateName: {
     fontSize: fontScale(26),
     fontWeight: '600',
     color: uiPalette.paper,
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: scale(4),
   },
   celebrateCategory: {
@@ -1401,7 +1373,7 @@ const styles = StyleSheet.create({
   celebrateDesc: {
     fontSize: fontScale(13),
     color: uiPalette.muted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: scale(10),
   },
   celebrateButtonWrap: {

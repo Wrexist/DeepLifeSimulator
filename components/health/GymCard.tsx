@@ -137,8 +137,8 @@ export default function GymCard() {
       gymGains.happiness > 0 ? `+${Math.round(gymGains.happiness)} happiness` : null,
     ].filter(Boolean).join(', ');
     showSuccess(gymGainsAllZero
-      ? '💪 Workout done! Fitness routine maintained.'
-      : `💪 Workout done! ${gained}`);
+      ? 'Workout done. Fitness routine maintained.'
+      : `Workout done: ${gained}`);
   }, [hasMembership, gymGains, gymGainsAllZero, gymTimerStale, gameState.stats.money, gameState.stats.energy, setGameState, saveGame, showSuccess]);
 
   return (
@@ -315,6 +315,5 @@ const styles = StyleSheet.create({
     fontSize: fontScale(11.5),
     color: TEXT_MUTED,
     lineHeight: fontScale(16),
-    textAlign: 'center',
   },
 });
