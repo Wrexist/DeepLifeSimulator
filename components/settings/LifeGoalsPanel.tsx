@@ -32,9 +32,11 @@ import { uiPalette } from '@/lib/config/theme';
  */
 
 import React, { useMemo } from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Target, Check, Lock } from 'lucide-react-native';
 import { perks, type Perk } from '@/src/features/onboarding/perksData';
+import EntryObject from '@/components/onboarding/EntryObject';
+import { perkArt } from '@/components/onboarding/entryArt';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { getSatisfiedAchievementIds } from '@/lib/progress/earnedAchievements';
 import { safeSettings } from '@/utils/safeGameState';
@@ -76,11 +78,8 @@ function PerkRow({ perk, unlocked, darkMode }: RowProps) {
       }`}
     >
       <View style={[styles.iconBubble, { borderColor: `${accent}55` }]}>
-        {typeof perk.icon === 'string' ? (
-          <Text style={styles.iconGlyph}>{perk.icon}</Text>
-        ) : (
-          <Image source={perk.icon} style={styles.iconImage} resizeMode="contain" />
-        )}
+        {/* The perk object: lit when unlocked, a silhouette until then. */}
+        <EntryObject art={perkArt(perk.id)} size={scale(30)} lit={unlocked} silhouette={!unlocked} />
       </View>
 
       <View style={styles.rowBody}>
@@ -280,8 +279,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  iconImage: { width: scale(30), height: scale(30) },
-  iconGlyph: { fontSize: scale(20) },
 
   rowBody: { flex: 1, minWidth: 0 },
   title: { fontSize: fontScale(13.5), fontWeight: '700', letterSpacing: -0.2 },

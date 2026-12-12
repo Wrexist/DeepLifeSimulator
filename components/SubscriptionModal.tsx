@@ -1,4 +1,3 @@
-import { uiPalette } from '@/lib/config/theme';
 /**
  * SubscriptionModal - the DeepLife+ premium paywall.
  *
@@ -13,8 +12,15 @@ import { uiPalette } from '@/lib/config/theme';
  *     "Plus..." line so the list reads in a glance.
  *   • The plan selector (annual pre-selected, BEST VALUE badge) and the CTA are
  *     PINNED below the scroll area - the price is on screen in every state.
- *   • Gold is reserved for what matters: the brand mark, the selected plan and
- *     the CTA. Everything else is dark navy, white type and muted secondaries.
+ *   • Gold lives only in the owner's crest and the "+" of the wordmark.
+ *
+ * LOOK (immersive Stage 9, S2 G2): the crest on a still stage beside the
+ * wordmark; the three numeric benefits as numbers ("+25%", the daily gems,
+ * "0" ads) read from the constants the game applies (`plusBenefits.ts`); the
+ * other benefits as plain lines; the plans as two DepthCards, the chosen one
+ * `selected`, "Best value" as a kicker; ONE primary Button in the accent fill
+ * (the gold CTA fill is retired, an owner call). Legal links and disclosure
+ * text are unchanged.
  *
  * Marketing choices (all App Store compliant - NO countdown timers, fake
  * scarcity, or strike-through "was" prices, per the app's review notes):
@@ -48,17 +54,23 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
-  Image,
   Platform,
   Linking,
   type ImageSourcePropType,
 } from 'react-native';
-import { X, Crown, Check, Ban, Palette, Gift, ShieldCheck, TrendingUp, ChevronRight } from 'lucide-react-native';
+import { X, Check, ShieldCheck } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
-import { scale, fontScale } from '@/utils/scaling';
+import { scale, responsiveSpacing } from '@/utils/scaling';
+import { colors, financeColors, glassOpaque, radius, scrim } from '@/lib/config/theme';
+import { kicker as kickerStyle, numberStyles, textCaps, tier1Title, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
+import HeroStage from '@/components/stage/HeroStage';
+import PlusBenefitStrip from '@/components/store/PlusBenefitStrip';
+import { PLUS_NUMBER_BENEFIT_IDS } from '@/components/store/plusBenefits';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { revenueCatService } from '@/services/RevenueCatService';
 import { track } from '@/lib/analytics';
@@ -89,45 +101,21 @@ interface Props {
   onClose: () => void;
 }
 
-// Luxe dark + gold palette. Fixed (not theme-driven) so the paywall keeps its
-// premium look in every theme. Flat colors only - the app's LinearGradient
-// fallback renders just the first color, so we never rely on gradients.
-// Gold is deliberately scarce: brand mark, selected plan, BEST VALUE badge and
-// the CTA. If everything is gold, nothing is.
-const GOLD = '#FACC15';
-const GOLD_SOFT = '#FDE68A';
-const SHEET_BG = '#0B1120';
-const CARD_BG = '#111A2E';
-const CARD_BORDER = 'rgba(255, 255, 255, 0.08)';
-const ICON_BG = 'rgba(255, 255, 255, 0.06)';
-const TEXT = uiPalette.paper;
-const TEXT_MUTED = uiPalette.muted;
-const TEXT_DIM = uiPalette.lightMuted;
-
-const BENEFIT_ICON: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
-  no_ads: Ban,
-  daily_gems: Gift,
-  income_boost: TrendingUp,
-  legacy_premium: Crown,
-  cosmetics: Palette,
-};
-
-// The five benefits that sell the membership in a glance. Welcome gems and VIP
-// support are real perks but weak headliners - they collapse into the single
-// "Plus..." line below the list so the stack stays scannable. All seven still
-// appear on the post-purchase welcome panel, where completeness matters.
+// The five benefits that sell the membership in a glance. Three are numbers
+// and render as the number strip (`PLUS_NUMBER_BENEFIT_IDS`); the other two are
+// plain lines. Welcome gems and VIP support are real perks but weak headliners
+// - they collapse into the single "Plus..." line below the list. All seven
+// still appear on the post-purchase welcome panel, where completeness matters.
 const PRIMARY_BENEFIT_IDS = ['no_ads', 'daily_gems', 'income_boost', 'legacy_premium', 'cosmetics'];
+const LINE_BENEFIT_IDS = PRIMARY_BENEFIT_IDS.filter(
+  (id) => !(PLUS_NUMBER_BENEFIT_IDS as readonly string[]).includes(id),
+);
 
-// The DeepLife+ crest - the illustrated gold crown on its dark gold-framed
-// plate. The same file backs the avatar badge in `DeepLifePlusUpsell`, so the
-// mark a player taps on the player card is the mark that greets them here.
-// Rendered small on purpose: the headline sells, the crest just signs it.
+// The DeepLife+ crest - the owner's illustrated gold crown on its dark
+// gold-framed plate. The same file backs the avatar badge in
+// `DeepLifePlusUpsell`, so the mark a player taps on the player card is the
+// mark that greets them here.
 const CREST_ART: ImageSourcePropType = require('@/assets/images/deeplife-plus-crest.webp');
-
-const BENEFIT_ART: Record<string, ImageSourcePropType> = {
-  no_ads: require('@/assets/images/iap/premium/remove_ads.webp'),
-  income_boost: require('@/assets/images/iap/perks/work_pay_boost.webp'),
-};
 
 export default function SubscriptionModal({ visible, onClose }: Props) {
   const reducedMotion = useReducedMotion();
@@ -444,7 +432,7 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
     trackPlan(DEEP_LIFE_PLUS_LIFETIME.productId, 'lifetime');
   }, [trackPlan]);
 
-  const primaryBenefits = DEEP_LIFE_PLUS_BENEFITS.filter((b) => PRIMARY_BENEFIT_IDS.includes(b.id));
+  const lineBenefits = DEEP_LIFE_PLUS_BENEFITS.filter((b) => LINE_BENEFIT_IDS.includes(b.id));
 
   // ── Primary CTA ───────────────────────────────────────────────────────────
   // A four-state machine, because "we could not load the price" and "the store
@@ -527,6 +515,9 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
       ? prices.reload
       : handleSubscribe;
 
+  const yearlySelected = !lifetime && selected.period === 'yearly';
+  const monthlySelected = !lifetime && selected.period === 'monthly';
+
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={handleClose}>
       <View style={styles.overlay}>
@@ -539,29 +530,37 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
             accessibilityLabel="Close DeepLife Plus"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <X size={scale(20)} color={TEXT_MUTED} />
+            <X size={scale(20)} color={colors.dark.textSecondary} />
           </TouchableOpacity>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-            {/* Hero - the 2-second value proposition. The crest signs it small;
-                the headline does the selling. */}
+            {/* Hero - the crest on a still stage, the wordmark and the
+                2-second value proposition beside it. Left-aligned. */}
             <View style={styles.hero}>
-              <View style={styles.crownWrap}>
-                <Image source={CREST_ART} style={styles.crest} resizeMode="contain" />
+              <View style={styles.crestStage}>
+                <HeroStage
+                  source={CREST_ART}
+                  size="thumb"
+                  glow="none"
+                  idle="none"
+                  scrimEdges={false}
+                  testID="plus-crest-stage"
+                />
               </View>
-              <Text style={styles.brand}>
-                DeepLife<Text style={styles.brandPlus}>+</Text>
-              </Text>
-              <Text style={styles.tagline}>
-                {purchased
-                  ? "You're in. Here's everything you just unlocked."
-                  : active
-                    ? 'Your premium benefits are ready to use.'
-                    : 'Make every life better.'}
-              </Text>
+              <View style={styles.heroCopy}>
+                <Text style={styles.brand} accessibilityRole="header" maxFontSizeMultiplier={textCaps.chrome}>
+                  DeepLife<Text style={styles.brandPlus}>+</Text>
+                </Text>
+                <Text style={styles.tagline} maxFontSizeMultiplier={textCaps.body}>
+                  {purchased
+                    ? "You're in. Here's everything you just unlocked."
+                    : active
+                      ? 'Your premium benefits are ready to use.'
+                      : 'Make every life better.'}
+                </Text>
+              </View>
             </View>
 
-            {/* Value stack - five rows, one glance. */}
             {active || purchased ? (
               <Text style={styles.plusLine}>
                 {included === 'mega_pack' && !purchased
@@ -569,27 +568,18 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
                   : 'Included during an active trial or subscription. Lifetime premium does not expire.'}
               </Text>
             ) : null}
-            <View style={styles.benefits}>
-              {primaryBenefits.map((b, i) => {
-                const Icon = BENEFIT_ICON[b.id] ?? Check;
-                const Art = BENEFIT_ART[b.id];
-                return (
-                  <View key={b.id} style={[styles.benefitRow, i > 0 && styles.benefitRowDivider]}>
-                    <View style={styles.benefitIcon}>
-                      {Art ? (
-                        <Image source={Art} style={styles.benefitArt} resizeMode="contain" />
-                      ) : (
-                        <Icon size={scale(15)} color={GOLD} />
-                      )}
-                    </View>
-                    <View style={styles.benefitText}>
-                      <Text style={styles.benefitTitle}>{b.title}</Text>
-                      <Text style={styles.benefitDesc}>{b.description}</Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
+
+            {/* The three numeric benefits as numbers, then the other two as
+                plain lines. */}
+            <DepthCard level="e1" padding="compact" style={styles.benefits}>
+              <PlusBenefitStrip />
+              {lineBenefits.map((b) => (
+                <View key={b.id} style={styles.benefitLine}>
+                  <Text style={styles.benefitTitle} maxFontSizeMultiplier={textCaps.body}>{b.title}</Text>
+                  <Text style={styles.benefitDesc} maxFontSizeMultiplier={textCaps.body}>{b.description}</Text>
+                </View>
+              ))}
+            </DepthCard>
 
             {/* The rest of the value, in one quiet line - real perks, weak
                 headliners. Kept truthful: both are granted on join. */}
@@ -601,21 +591,24 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
 
             {/* Pay-once alternative - a secondary path, styled quiet. */}
             {!active && !purchased ? (
-              <TouchableOpacity
-                style={[styles.lifetimeCard, lifetime && styles.lifetimeCardSelected]}
+              <DepthCard
+                level="e1"
+                padding="compact"
+                selected={lifetime}
                 onPress={selectLifetime}
-                activeOpacity={0.9}
-                accessibilityRole="button"
                 accessibilityLabel={`Unlock forever, one-time ${priceLabel(lifetimePrice, DEEP_LIFE_PLUS_LIFETIME.price)}`}
+                testID="plus-plan-lifetime"
               >
-                <View style={styles.lifetimeLeft}>
-                  <Text style={styles.lifetimeTitle}>Prefer to pay once?</Text>
-                  <Text style={styles.lifetimeSub}>Unlock forever · no subscription, never renews</Text>
+                <View style={styles.lifetimeRow}>
+                  <View style={styles.lifetimeLeft}>
+                    <Text style={styles.lifetimeTitle}>Prefer to pay once?</Text>
+                    <Text style={styles.lifetimeSub}>Unlock forever · no subscription, never renews</Text>
+                  </View>
+                  <Text style={styles.lifetimePrice} maxFontSizeMultiplier={textCaps.number}>
+                    {priceLabel(lifetimePrice, DEEP_LIFE_PLUS_LIFETIME.price)}
+                  </Text>
                 </View>
-                <Text style={styles.lifetimePrice}>
-                  {priceLabel(lifetimePrice, DEEP_LIFE_PLUS_LIFETIME.price)}
-                </Text>
-              </TouchableOpacity>
+              </DepthCard>
             ) : null}
 
             {/* ── The activation moment ──────────────────────────────────
@@ -630,7 +623,7 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
                 feel - the welcome gems are already in their balance, granted by
                 `applyDeepLifePlusBenefits` in the same handler. */}
             {purchased ? (
-              <View style={styles.welcome}>
+              <DepthCard level="e1" padding="md" style={styles.welcome}>
                 <Text style={styles.welcomeTitle}>
                   {purchased.lifetime ? 'Premium unlocked - forever' : 'Welcome to DeepLife+'}
                 </Text>
@@ -640,11 +633,11 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
                 </Text>
                 {DEEP_LIFE_PLUS_BENEFITS.map((b) => (
                   <View key={b.id} style={styles.welcomeRow}>
-                    <Check size={scale(14)} color={GOLD} />
+                    <Check size={scale(14)} color={colors.dark.textSecondary} />
                     <Text style={styles.welcomeRowText}>{b.title}</Text>
                   </View>
                 ))}
-              </View>
+              </DepthCard>
             ) : null}
 
             {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -655,83 +648,78 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
           {!active && !purchased ? (
             <View style={styles.plansRow}>
               {/* Annual */}
-              <TouchableOpacity
-                style={[styles.planCard, !lifetime && selected.period === 'yearly' && styles.planCardSelected]}
+              <DepthCard
+                level="e1"
+                padding="compact"
+                selected={yearlySelected}
                 onPress={selectYearly}
-                activeOpacity={0.9}
-                accessibilityRole="button"
+                style={styles.planCard}
                 accessibilityLabel={`Annual plan, best value, ${priceLabel(yearlyPrice, yearlyPlan.price)} per year${savingsPct ? `, save ${savingsPct} percent` : ''}`}
+                testID="plus-plan-yearly"
               >
-                {/* "SAVE n%" only when provable from two real, same-currency
-                    store prices - never from config USD. "BEST VALUE" is the
-                    plan's own standing badge. */}
-                <View style={styles.saveBadge}>
-                  <Text style={styles.saveBadgeText}>
-                    {savingsPct ? `Best value · save ${savingsPct}%` : 'Best value'}
-                  </Text>
-                </View>
+                {/* "save n%" only when provable from two real, same-currency
+                    store prices - never from config USD. "Best value" is the
+                    plan's own standing word. */}
+                <Text style={styles.planKicker} maxFontSizeMultiplier={textCaps.kicker}>
+                  {savingsPct ? `Best value · save ${savingsPct}%` : 'Best value'}
+                </Text>
                 <Text style={styles.planPeriod}>Annual</Text>
-                <Text style={styles.planPrice} numberOfLines={1} adjustsFontSizeToFit>
+                <Text style={styles.planPrice} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={textCaps.number}>
                   {priceLabel(yearlyPrice, yearlyPlan.price)}
                 </Text>
                 <Text style={styles.planUnit}>per year</Text>
-                {perWeek ? <Text style={styles.planPerWeek}>just {perWeek}/week</Text> : null}
-              </TouchableOpacity>
+                {perWeek ? <Text style={styles.planPerWeek}>{perWeek} a week</Text> : null}
+              </DepthCard>
 
               {/* Monthly */}
               {DEEP_LIFE_PLUS_PLANS.filter((p) => p.period === 'monthly').map((plan) => (
-                <TouchableOpacity
+                <DepthCard
                   key={plan.period}
-                  style={[styles.planCard, !lifetime && selected.period === 'monthly' && styles.planCardSelected]}
+                  level="e1"
+                  padding="compact"
+                  selected={monthlySelected}
                   onPress={() => selectPlan(plan)}
-                  activeOpacity={0.9}
-                  accessibilityRole="button"
+                  style={styles.planCard}
                   accessibilityLabel={`Monthly plan, ${priceLabel(monthlyPrice, plan.price)} per month`}
+                  testID="plus-plan-monthly"
                 >
+                  {/* Keeps the two cards' rows aligned under the annual kicker. */}
+                  <Text style={styles.planKicker} maxFontSizeMultiplier={textCaps.kicker}> </Text>
                   <Text style={styles.planPeriod}>Monthly</Text>
-                  <Text style={styles.planPrice} numberOfLines={1} adjustsFontSizeToFit>
+                  <Text style={styles.planPrice} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={textCaps.number}>
                     {priceLabel(monthlyPrice, plan.price)}
                   </Text>
                   <Text style={styles.planUnit}>per month</Text>
-                  <Text style={styles.planPerWeekMuted}>billed monthly</Text>
-                </TouchableOpacity>
+                  <Text style={styles.planPerWeek}>billed monthly</Text>
+                </DepthCard>
               ))}
             </View>
           ) : null}
 
-          {/* Primary CTA - the one element allowed to dominate. After a
-              purchase it becomes the way OUT of the sheet, so a new subscriber
-              is never left tapping a buy button for something they already own. */}
-          <TouchableOpacity
-            style={[styles.cta, (ctaDisabled || busy) && styles.ctaDisabled]}
+          {/* Primary CTA - the one primary on the sheet. After a purchase it
+              becomes the way OUT of the sheet, so a new subscriber is never
+              left tapping a buy button for something they already own. */}
+          <Button
+            label={purchased ? 'Start playing' : ctaTitle}
             onPress={purchased ? handleClose : onCtaPress}
             disabled={!purchased && ctaDisabled}
-            activeOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !purchased && ctaDisabled, busy }}
+            loading={busy}
+            size="lg"
+            fullWidth
+            style={styles.cta}
             accessibilityLabel={purchased ? 'Start playing with DeepLife Plus' : ctaTitle}
-          >
-            {busy ? (
-              <ActivityIndicator color="#1A1206" />
-            ) : (
-              <>
-                <Text style={styles.ctaText}>{purchased ? 'Start playing' : ctaTitle}</Text>
-                {purchased ? (
-                  <Text style={styles.ctaSub}>Your perks are active from this week on</Text>
-                ) : ctaSub ? (
-                  <Text style={styles.ctaSub}>{ctaSub}</Text>
-                ) : null}
-                <View style={styles.ctaChevronWrap} pointerEvents="none">
-                  <ChevronRight size={scale(20)} color="#1A1206" />
-                </View>
-              </>
-            )}
-          </TouchableOpacity>
+            testID="plus-cta"
+          />
+          {purchased ? (
+            <Text style={styles.ctaSub}>Your perks are active from this week on</Text>
+          ) : ctaSub ? (
+            <Text style={styles.ctaSub}>{ctaSub}</Text>
+          ) : null}
 
           {/* Compact reassurance line */}
           {!active && !purchased ? (
             <View style={styles.trustRow}>
-              <ShieldCheck size={scale(13)} color={TEXT_MUTED} />
+              <ShieldCheck size={scale(13)} color={colors.dark.textMuted} />
               <Text style={styles.trustText}>
                 Cancel anytime ·{' '}
                 {Platform.select({ ios: 'Secure via App Store', android: 'Secure via Google Play', default: 'Secure payment' })}
@@ -741,19 +729,19 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
 
           {/* Footer links */}
           <View style={styles.footerRow}>
-            <TouchableOpacity onPress={handleRestore} disabled={busy} accessibilityRole="button" accessibilityLabel="Restore purchases">
+            <TouchableOpacity onPress={handleRestore} disabled={busy} accessibilityRole="button" accessibilityLabel="Restore purchases" style={styles.footerHit}>
               <Text style={styles.footerLink}>Restore</Text>
             </TouchableOpacity>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={handleManage} accessibilityRole="button" accessibilityLabel="Manage subscription">
+            <TouchableOpacity onPress={handleManage} accessibilityRole="button" accessibilityLabel="Manage subscription" style={styles.footerHit}>
               <Text style={styles.footerLink}>Manage</Text>
             </TouchableOpacity>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={openTerms} accessibilityRole="link" accessibilityLabel="Terms of Use">
+            <TouchableOpacity onPress={openTerms} accessibilityRole="link" accessibilityLabel="Terms of Use" style={styles.footerHit}>
               <Text style={styles.footerLink}>Terms of Use</Text>
             </TouchableOpacity>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={openPrivacy} accessibilityRole="link" accessibilityLabel="Privacy Policy">
+            <TouchableOpacity onPress={openPrivacy} accessibilityRole="link" accessibilityLabel="Privacy Policy" style={styles.footerHit}>
               <Text style={styles.footerLink}>Privacy</Text>
             </TouchableOpacity>
           </View>
@@ -797,17 +785,17 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.72)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: scrim.modal },
   sheet: {
     maxHeight: '94%',
-    backgroundColor: SHEET_BG,
-    borderTopLeftRadius: scale(26),
-    borderTopRightRadius: scale(26),
+    backgroundColor: glassOpaque.sheet,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     borderWidth: 1,
-    borderColor: CARD_BORDER,
-    paddingHorizontal: scale(18),
-    paddingTop: scale(16),
-    paddingBottom: scale(16),
+    borderColor: colors.dark.border,
+    paddingHorizontal: responsiveSpacing.md,
+    paddingTop: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.md,
   },
   closeBtn: {
     position: 'absolute',
@@ -816,10 +804,10 @@ const styles = StyleSheet.create({
     zIndex: 5,
     width: scale(34),
     height: scale(34),
-    borderRadius: scale(17),
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(148,163,184,0.14)',
+    backgroundColor: colors.dark.surfaceInset,
   },
   // flexShrink lets the scroll area shrink within the maxHeight-clamped sheet so
   // the PINNED region below it (plan selector, CTA, trust, footer, legal) stays
@@ -827,184 +815,82 @@ const styles = StyleSheet.create({
   // That pinning is the redesign's core conversion move: the price is on screen
   // in every state, on every device height.
   scroll: { flexShrink: 1 },
-  scrollContent: { paddingBottom: scale(4) },
+  scrollContent: { paddingBottom: scale(4), gap: responsiveSpacing.sm },
 
-  // Hero. Crest deliberately small (~half its old 84pt) - it signs the
-  // headline instead of pushing the price below the fold.
-  hero: { alignItems: 'flex-start', paddingTop: scale(6), paddingBottom: scale(12) },
-  crownWrap: { alignItems: 'flex-start', justifyContent: 'center', marginBottom: scale(8) },
-  crest: {
-    width: scale(46),
-    height: scale(46),
-  },
-  brand: { fontSize: fontScale(30), fontWeight: '800', color: TEXT, letterSpacing: -0.4 },
-  brandPlus: { color: GOLD },
-  tagline: { fontSize: fontScale(15), fontWeight: '600', color: TEXT_MUTED, marginTop: scale(3), textAlign: 'left' },
-
-  // Benefits - a quiet card: neutral icon plates, hairline dividers, no chips,
-  // no gold borders. Gold appears only in the small icons themselves.
-  benefits: {
-    backgroundColor: CARD_BG,
-    borderRadius: scale(18),
-    borderWidth: 1,
-    borderColor: CARD_BORDER,
-    paddingVertical: scale(4),
-    paddingHorizontal: scale(12),
-    marginBottom: scale(10),
-  },
-  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: scale(11), paddingVertical: scale(8) },
-  benefitRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.05)' },
-  benefitIcon: {
-    width: scale(30),
-    height: scale(30),
-    borderRadius: scale(10),
+  // Hero: crest stage left, wordmark and tagline right. Left-aligned.
+  hero: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ICON_BG,
+    gap: responsiveSpacing.compact,
+    paddingTop: scale(6),
+    paddingRight: scale(40),
+    paddingBottom: responsiveSpacing.xs,
   },
-  benefitArt: { width: scale(22), height: scale(22) },
-  benefitText: { flex: 1 },
-  benefitTitle: { fontSize: fontScale(14.5), fontWeight: '700', color: TEXT },
-  benefitDesc: { fontSize: fontScale(12), color: TEXT_MUTED, marginTop: scale(1) },
-  plusLine: {
-    fontSize: fontScale(12),
-    color: TEXT_MUTED,
-    textAlign: 'left',
-    marginBottom: scale(10),
-  },
+  crestStage: { width: scale(64), height: scale(56) },
+  heroCopy: { flex: 1, gap: scale(2) },
+  brand: { ...tier1Title, color: colors.dark.text },
+  brandPlus: { color: financeColors.premium },
+  tagline: { ...tier3, color: colors.dark.textSecondary },
+
+  benefits: { gap: responsiveSpacing.sm },
+  benefitLine: { gap: scale(2), paddingHorizontal: responsiveSpacing.sm },
+  benefitTitle: { ...tier2, color: colors.dark.text },
+  benefitDesc: { ...tier4, color: colors.dark.textSecondary },
+  plusLine: { ...tier4, color: colors.dark.textSecondary },
 
   // Pay-once row - present but quiet; the subscription is the primary path.
-  lifetimeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: CARD_BG,
-    borderRadius: scale(14),
-    borderWidth: 1,
-    borderColor: CARD_BORDER,
-    paddingVertical: scale(10),
-    paddingHorizontal: scale(14),
-  },
-  lifetimeCardSelected: { borderColor: GOLD, backgroundColor: 'rgba(250,204,21,0.07)' },
+  lifetimeRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.compact },
   lifetimeLeft: { flex: 1 },
-  lifetimeTitle: { fontSize: fontScale(13.5), fontWeight: '700', color: TEXT },
-  lifetimeSub: { fontSize: fontScale(11), color: TEXT_MUTED, marginTop: scale(1) },
-  lifetimePrice: { fontSize: fontScale(16), fontWeight: '800', color: TEXT },
+  lifetimeTitle: { ...tier2, color: colors.dark.text },
+  lifetimeSub: { ...tier4, color: colors.dark.textSecondary, marginTop: scale(1) },
+  lifetimePrice: { ...tier2, color: colors.dark.text, fontVariant: ['tabular-nums'] },
 
-  message: { fontSize: fontScale(13), fontWeight: '700', color: TEXT, textAlign: 'left', marginTop: scale(12) },
+  message: { ...tier2, color: colors.dark.text, marginTop: responsiveSpacing.sm },
 
-  // Activation moment. Full four-sided border (Hard Rule #7 - no one-sided
-  // accent stripes anywhere in the app).
-  welcome: {
-    marginTop: scale(4),
-    backgroundColor: 'rgba(250, 204, 21, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(250, 204, 21, 0.38)',
-    borderRadius: scale(16),
-    padding: scale(14),
-  },
-  welcomeTitle: {
-    fontSize: fontScale(16),
-    fontWeight: '900',
-    color: GOLD,
-    textAlign: 'left',
-  },
-  welcomeSub: {
-    fontSize: fontScale(12),
-    color: TEXT_MUTED,
-    textAlign: 'left',
-    marginTop: scale(4),
-    marginBottom: scale(10),
-    lineHeight: fontScale(17),
-  },
-  welcomeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(8),
-    paddingVertical: scale(3),
-  },
-  welcomeRowText: {
-    fontSize: fontScale(13),
-    fontWeight: '700',
-    color: TEXT,
-    flexShrink: 1,
-  },
+  // Activation moment: one e1 card, full four-sided border (Hard Rule #7).
+  welcome: { gap: scale(2) },
+  welcomeTitle: { ...tier2, color: colors.dark.text },
+  welcomeSub: { ...tier4, color: colors.dark.textSecondary, marginTop: scale(2), marginBottom: responsiveSpacing.sm },
+  welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm, paddingVertical: scale(3) },
+  welcomeRowText: { ...tier3, color: colors.dark.text, flexShrink: 1 },
 
   // Plans - pinned. The price is the largest number on the sheet.
-  plansRow: { flexDirection: 'row', gap: scale(10), marginTop: scale(10) },
-  planCard: {
-    flex: 1,
-    backgroundColor: CARD_BG,
-    borderRadius: scale(16),
-    borderWidth: 1.5,
-    borderColor: CARD_BORDER,
-    paddingTop: scale(14),
-    paddingBottom: scale(12),
-    paddingHorizontal: scale(8),
-    alignItems: 'center',
+  // A structural hairline (a section divider, allowed by Hard Rule #7): the
+  // plans are pinned under the scroll, and without it the last scrolled card
+  // read as clipped by the plans instead of continuing under a footer.
+  plansRow: {
+    flexDirection: 'row',
+    gap: responsiveSpacing.compact,
+    marginTop: responsiveSpacing.compact,
+    paddingTop: responsiveSpacing.compact,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.dark.border,
   },
-  planCardSelected: { borderColor: GOLD, backgroundColor: 'rgba(250,204,21,0.07)' },
-  saveBadge: {
-    position: 'absolute',
-    top: -scale(10),
-    backgroundColor: GOLD,
-    borderRadius: scale(10),
-    paddingHorizontal: scale(9),
-    paddingVertical: scale(2),
-  },
-  saveBadgeText: { color: '#1A1206', fontSize: fontScale(10), fontWeight: '900', letterSpacing: 0.3 },
-  planPeriod: { fontSize: fontScale(12.5), fontWeight: '700', color: TEXT_MUTED, marginTop: scale(2) },
-  planPrice: { fontSize: fontScale(26), fontWeight: '900', color: TEXT, marginTop: scale(3) },
-  planUnit: { fontSize: fontScale(11), color: TEXT_MUTED, marginTop: scale(1) },
-  planPerWeek: { fontSize: fontScale(12), fontWeight: '800', color: GOLD_SOFT, marginTop: scale(5) },
-  planPerWeekMuted: { fontSize: fontScale(11), color: TEXT_DIM, marginTop: scale(5) },
+  planCard: { flex: 1, gap: scale(2) },
+  planKicker: { ...kickerStyle, color: colors.dark.textSecondary },
+  planPeriod: { ...tier4, color: colors.dark.textSecondary },
+  planPrice: { ...numberStyles.large, color: colors.dark.text },
+  planUnit: { ...tier4, color: colors.dark.textMuted },
+  planPerWeek: { ...tier4, color: colors.dark.textSecondary, marginTop: scale(2) },
 
-  // CTA - the strongest visual element on the sheet, by design.
-  cta: {
-    marginTop: scale(12),
-    backgroundColor: GOLD,
-    borderRadius: scale(16),
-    paddingVertical: scale(15),
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: scale(6) },
-    shadowOpacity: 0.4,
-    shadowRadius: scale(14),
-    elevation: 8,
-  },
-  ctaShine: {
-    position: 'absolute',
-    top: -scale(20),
-    bottom: -scale(20),
-    width: scale(70),
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
-  },
-  ctaDisabled: { opacity: 0.6 },
-  // Symmetric horizontal padding keeps the centered title/subtitle clear of the
-  // absolutely-positioned chevron on the right (which occupies ~scale(34) of edge
-  // space) on every screen width, so they never overlap.
-  ctaText: { color: '#1A1206', fontSize: fontScale(18), fontWeight: '900', letterSpacing: 0.2, textAlign: 'center', paddingHorizontal: scale(34) },
-  ctaSub: { color: 'rgba(26,18,6,0.72)', fontSize: fontScale(11.5), fontWeight: '700', marginTop: scale(2), textAlign: 'center', paddingHorizontal: scale(38) },
-  ctaChevronWrap: { position: 'absolute', right: scale(14), top: 0, bottom: 0, justifyContent: 'center' },
+  cta: { marginTop: responsiveSpacing.compact },
+  ctaSub: { ...tier4, color: colors.dark.textSecondary, textAlign: 'left', marginTop: responsiveSpacing.xs },
 
   // Trust + footer - one quiet reassurance line, then the required links.
-  trustRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: scale(5), marginTop: scale(10) },
-  trustText: { fontSize: fontScale(11.5), fontWeight: '600', color: TEXT_MUTED },
-  // flexWrap + horizontal padding: on narrow phones the four links ("Restore ·
-  // Manage · Terms of Use · Privacy") overflow a single 390pt row and clip at
-  // the sheet edges - wrapping to a second centred line keeps every link
+  trustRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5), marginTop: responsiveSpacing.sm },
+  trustText: { ...tier4, color: colors.dark.textMuted },
+  // flexWrap: on narrow phones the four links ("Restore · Manage · Terms of
+  // Use · Privacy") overflow a single 390pt row - wrapping keeps every link
   // reachable (Apple reviewers tap these).
   footerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: scale(8),
-    paddingHorizontal: scale(6),
-    marginTop: scale(8),
+    gap: responsiveSpacing.sm,
+    marginTop: responsiveSpacing.xs,
   },
-  footerLink: { fontSize: fontScale(12.5), fontWeight: '700', color: TEXT_MUTED },
-  footerDivider: { fontSize: fontScale(12.5), color: TEXT_DIM },
-  legal: { fontSize: fontScale(10.5), lineHeight: fontScale(14.5), color: TEXT_DIM, textAlign: 'left', marginTop: scale(8) },
+  footerHit: { minHeight: MIN_TARGET, justifyContent: 'center' },
+  footerLink: { ...tier4, color: colors.dark.textSecondary },
+  footerDivider: { ...tier4, color: colors.dark.textMuted },
+  legal: { ...tier4, color: colors.dark.textMuted, textAlign: 'left', marginTop: responsiveSpacing.xs },
 });

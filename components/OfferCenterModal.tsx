@@ -1,4 +1,3 @@
-import { uiPalette } from '@/lib/config/theme';
 /**
  * OfferCenterModal - the weekly rotating offer, shown somewhere the player
  * chose to go.
@@ -17,6 +16,13 @@ import { uiPalette } from '@/lib/config/theme';
  * live price. When the owner has not scheduled a temporary price change in App
  * Store Connect, the correct and expected rendering is a featured offer at its
  * ordinary price with no badge at all.
+ *
+ * LOOK (immersive Stage 9, S2 G4): the offer's studio-night object on a still
+ * stage inside the one lifted card (DepthCard e2), the price in number type,
+ * one primary button; the rotation as rows with "This week" as the selected
+ * row. No amber kicker, border or fill. It stays a sheet nested in the store
+ * sheet: pushing it as a page inside the store would need navigation the
+ * store does not have.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -26,7 +32,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Image,
   } from 'react-native';
 import { Check, Clock, Gift, X } from 'lucide-react-native';
 import { iapService } from '@/services/IAPService';
@@ -42,8 +47,15 @@ import type { OfferDefinition, ResolvedOfferPrice } from '@/lib/offers';
 import { offerBenefits } from '@/lib/offers/benefits';
 import { isNonConsumableOwned } from '@/lib/offers/ownership';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
-import { iapArtFor } from '@/utils/iapArt';
-import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
+import { storeArtFor } from '@/components/store/storeArt';
+import StoreObjectThumb from '@/components/store/StoreObjectThumb';
+import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
+import { colors, glassOpaque, radius, scrim } from '@/lib/config/theme';
+import { kicker as kickerStyle, numberStyles, textCaps, tier1Title, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
+import { scale, responsiveSpacing } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 
@@ -123,7 +135,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
     () => offerBenefits(featured.productId, featuredLiveUSD),
     [featured.productId, featuredLiveUSD],
   );
-  const art = iapArtFor(featured.productId);
+  const art = storeArtFor(featured.productId);
 
   useEffect(() => {
     if (!visible) return;
@@ -165,14 +177,24 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
     }
   };
 
+  const ctaLabel = featuredOwned
+    ? 'Owned'
+    : purchasingId === featured.productId
+      ? 'Processing…'
+      : featuredPrice.purchasable
+        ? 'Buy'
+        : 'Unavailable';
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.kicker}>Offer center</Text>
-              <Text style={styles.heading}>This week&apos;s offer</Text>
+            <View style={styles.headerCopy}>
+              <Text style={styles.kicker} maxFontSizeMultiplier={textCaps.kicker}>Offer center</Text>
+              <Text style={styles.heading} accessibilityRole="header" maxFontSizeMultiplier={textCaps.chrome}>
+                This week&apos;s offer
+              </Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -182,7 +204,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
               accessibilityRole="button"
               accessibilityLabel="Close offers"
             >
-              <X size={scale(18)} color={uiPalette.muted} />
+              <X size={scale(18)} color={colors.dark.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -195,27 +217,30 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
             contentContainerStyle={styles.body}
             showsVerticalScrollIndicator={false}
           >
-            {/* ── This week ── */}
-            <View style={styles.featuredCard}>
-              <View style={styles.featuredHead}>
-                {/* The pack's own artwork, from the shared map. A shop card
-                    without its art is the one thing that makes a real product
-                    look like a placeholder. Falls back to nothing rather than
-                    to a generic icon - a wrong picture is worse than none. */}
-                {art ? (
-                  <Image source={art} style={styles.art} resizeMode="contain" />
-                ) : null}
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.featuredName}>{featured.name}</Text>
-                  <Text style={styles.featuredBlurb}>{featured.blurb}</Text>
-                </View>
-                {featuredPrice.discountPercent !== null && (
-                  <View style={styles.saveBadge}>
-                    <Text style={styles.saveBadgeText}>
-                      SAVE {featuredPrice.discountPercent}%
-                    </Text>
+            {/* ── This week: the one lifted card ── */}
+            <DepthCard level="e2" padding="md" style={styles.featuredCard} testID="offer-featured">
+              {/* The offer's own object, from the shared store art map. Falls
+                  back to nothing rather than to a generic icon - a wrong
+                  picture is worse than none. */}
+              {art ? (
+                art.count === 1 ? (
+                  <HeroStage
+                    source={studioNightArt[art.key].base}
+                    size="card"
+                    glow="none"
+                    idle="none"
+                    scrimEdges={false}
+                    testID="offer-featured-stage"
+                  />
+                ) : (
+                  <View style={styles.pileStage} testID="offer-featured-stage">
+                    <StoreObjectThumb art={art} size={STAGE_HEIGHT.card} />
                   </View>
-                )}
+                )
+              ) : null}
+              <View style={styles.featuredCopy}>
+                <Text style={styles.featuredName} maxFontSizeMultiplier={textCaps.body}>{featured.name}</Text>
+                <Text style={styles.featuredBlurb} maxFontSizeMultiplier={textCaps.body}>{featured.blurb}</Text>
               </View>
 
               {/* What you actually get. Sourced from PRODUCT_DISPLAY_META, whose
@@ -226,8 +251,8 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                 <View style={styles.benefits}>
                   {benefits.bullets.map((line) => (
                     <View key={line} style={styles.benefitRow}>
-                      <Check size={scale(13)} color="#34D399" />
-                      <Text style={styles.benefitText}>{line}</Text>
+                      <Check size={scale(13)} color={colors.dark.textSecondary} />
+                      <Text style={styles.benefitText} maxFontSizeMultiplier={textCaps.body}>{line}</Text>
                     </View>
                   ))}
                 </View>
@@ -237,78 +262,80 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                   gem ladder on the next tab. Omitted when it cannot be computed
                   truthfully. Never a fabricated "worth $X". */}
               {benefits.valueLine && (
-                <Text style={styles.valueLine}>{benefits.valueLine}</Text>
+                <Text style={styles.valueLine} maxFontSizeMultiplier={textCaps.body}>{benefits.valueLine}</Text>
               )}
 
               {/* The price line is omitted entirely when the SKU did not load.
                   It used to read "Unavailable" here AND on the button below it,
                   which said the same thing twice and made the card look broken
                   rather than simply offline. The button carries that state. */}
-              {featuredOwned ? null : featuredPrice.purchasable ? (
-                <View style={styles.priceRow}>
-                  {/* Only ever rendered ALONGSIDE a proven discount - the two are
-                      emitted together or not at all. */}
-                  {featuredPrice.strikethroughPrice && (
-                    <Text style={styles.strikethrough}>{featuredPrice.strikethroughPrice}</Text>
-                  )}
-                  <Text style={styles.price}>{featuredPrice.displayPrice}</Text>
-                </View>
-              ) : (
-                <Text style={styles.unavailableNote}>
-                  Not available from the App Store right now.
-                </Text>
-              )}
-
-              <TouchableOpacity
-                style={[styles.cta, (featuredOwned || !featuredPrice.purchasable) && styles.ctaDisabled]}
-                onPress={() => buy(featured, featuredPrice)}
-                disabled={featuredOwned || !featuredPrice.purchasable || purchasingId === featured.productId}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: featuredOwned || !featuredPrice.purchasable }}
-                accessibilityLabel={
-                  featuredOwned
-                    ? `${featured.name}, already owned`
-                    : featuredPrice.purchasable
-                      ? `Buy ${featured.name} for ${featuredPrice.displayPrice}`
-                      : `${featured.name}, unavailable`
-                }
-              >
-                <Text style={styles.ctaText}>
-                  {featuredOwned
-                    ? 'Owned'
-                    : purchasingId === featured.productId
-                      ? 'Processing…'
+              <View style={styles.footerRow}>
+                {featuredOwned ? <View /> : featuredPrice.purchasable ? (
+                  <View style={styles.priceCol}>
+                    {/* Only ever rendered ALONGSIDE a proven discount - the two
+                        are emitted together or not at all. */}
+                    {featuredPrice.discountPercent !== null && (
+                      <Text style={styles.saveText} maxFontSizeMultiplier={textCaps.kicker}>
+                        Save {featuredPrice.discountPercent}%
+                      </Text>
+                    )}
+                    <View style={styles.priceRow}>
+                      {featuredPrice.strikethroughPrice && (
+                        <Text style={styles.strikethrough}>{featuredPrice.strikethroughPrice}</Text>
+                      )}
+                      <Text style={styles.price} maxFontSizeMultiplier={textCaps.number}>{featuredPrice.displayPrice}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={styles.unavailableNote} maxFontSizeMultiplier={textCaps.body}>
+                    Not available from the App Store right now.
+                  </Text>
+                )}
+                <Button
+                  label={ctaLabel}
+                  onPress={() => buy(featured, featuredPrice)}
+                  disabled={featuredOwned || !featuredPrice.purchasable || purchasingId === featured.productId}
+                  accessibilityLabel={
+                    featuredOwned
+                      ? `${featured.name}, already owned`
                       : featuredPrice.purchasable
-                        ? `Buy · ${featuredPrice.displayPrice}`
-                        : 'Unavailable'}
-                </Text>
-              </TouchableOpacity>
+                        ? `Buy ${featured.name} for ${featuredPrice.displayPrice}`
+                        : `${featured.name}, unavailable`
+                  }
+                  testID="offer-featured-buy"
+                />
+              </View>
 
               <View style={styles.countdownRow}>
-                <Clock size={scale(12)} color={uiPalette.muted} />
-                <Text style={styles.countdownText}>Next rotation in {countdown}</Text>
+                <Clock size={scale(12)} color={colors.dark.textMuted} />
+                <Text style={styles.countdownText} maxFontSizeMultiplier={textCaps.body}>Next rotation in {countdown}</Text>
               </View>
-            </View>
+            </DepthCard>
 
             {/* ── The rotation, so it reads as a schedule rather than a surprise ── */}
-            <Text style={styles.sectionLabel}>Rotation</Text>
+            <Text style={styles.sectionLabel} maxFontSizeMultiplier={textCaps.kicker}>Rotation</Text>
 
-            <View style={styles.historyRow}>
-              <Text style={styles.historyWhen}>Last week</Text>
-              <Text style={styles.historyName}>{window.previous.offer.name}</Text>
-            </View>
-            <View style={[styles.historyRow, styles.historyRowCurrent]}>
-              <Text style={[styles.historyWhen, styles.historyWhenCurrent]}>This week</Text>
-              <Text style={[styles.historyName, styles.historyNameCurrent]}>{featured.name}</Text>
-            </View>
-            <View style={styles.historyRow}>
-              <Text style={styles.historyWhen}>Next week</Text>
-              <Text style={styles.historyName}>{window.next.offer.name}</Text>
-            </View>
+            <DepthCard level="e1" inList padding="compact">
+              <View style={styles.historyRow}>
+                <Text style={styles.historyWhen}>Last week</Text>
+                <Text style={styles.historyName}>{window.previous.offer.name}</Text>
+              </View>
+            </DepthCard>
+            <DepthCard selected inList padding="compact" testID="offer-rotation-current">
+              <View style={styles.historyRow} accessibilityState={{ selected: true }}>
+                <Text style={styles.historyWhenCurrent}>This week</Text>
+                <Text style={styles.historyNameCurrent}>{featured.name}</Text>
+              </View>
+            </DepthCard>
+            <DepthCard level="e1" inList padding="compact">
+              <View style={styles.historyRow}>
+                <Text style={styles.historyWhen}>Next week</Text>
+                <Text style={styles.historyName}>{window.next.offer.name}</Text>
+              </View>
+            </DepthCard>
 
             <View style={styles.footNote}>
-              <Gift size={scale(13)} color={uiPalette.lightMuted} />
+              <Gift size={scale(13)} color={colors.dark.textMuted} />
               <Text style={styles.footNoteText}>
                 Offers rotate every week. Prices are set by the App Store and shown in your own
                 currency - nothing here expires early or changes for you personally.
@@ -328,110 +355,88 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.72)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: scrim.modal, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '88%',
-    backgroundColor: uiPalette.navy,
-    borderTopLeftRadius: responsiveBorderRadius.xl,
-    borderTopRightRadius: responsiveBorderRadius.xl,
-    // Hard Rule #7 structural exception: the hairline wrapping a bottom
-    // sheet's rounded top.
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(148, 163, 184, 0.18)',
-    paddingBottom: scale(20),
+    backgroundColor: glassOpaque.sheet,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    // The e3 border on all four sides, like the Sheet primitive.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.dark.border,
+    paddingBottom: responsiveSpacing.lg,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: scale(18),
-    paddingTop: scale(16),
-    paddingBottom: scale(8),
-    gap: scale(10),
+    paddingHorizontal: responsiveSpacing.md,
+    paddingTop: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.sm,
+    gap: responsiveSpacing.compact,
   },
-  kicker: { color: '#FBBF24', fontSize: fontScale(10), fontWeight: '800' },
-  heading: { color: uiPalette.paper, fontSize: fontScale(18), fontWeight: '800', marginTop: scale(2) },
+  headerCopy: { flex: 1 },
+  kicker: { ...kickerStyle, color: colors.dark.textSecondary },
+  heading: { ...tier1Title, color: colors.dark.text, marginTop: scale(2) },
   closeBtn: {
     width: scale(34),
     height: scale(34),
-    borderRadius: scale(17),
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    backgroundColor: colors.dark.surfaceInset,
   },
   scroll: { flexShrink: 1 },
-  body: { paddingHorizontal: scale(18), paddingBottom: scale(12), gap: scale(10) },
-  featuredCard: {
-    padding: scale(16),
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
-    borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.35)',
-    gap: scale(12),
+  body: { paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.compact, gap: responsiveSpacing.sm },
+  featuredCard: { gap: responsiveSpacing.compact },
+  pileStage: { height: STAGE_HEIGHT.card, alignItems: 'center', justifyContent: 'center' },
+  featuredCopy: { gap: responsiveSpacing.xs },
+  featuredName: { ...tier2, color: colors.dark.text },
+  featuredBlurb: { ...tier4, color: colors.dark.textSecondary },
+  benefits: { gap: responsiveSpacing.xs },
+  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
+  benefitText: { ...tier3, flex: 1, color: colors.dark.textSecondary },
+  valueLine: { ...tier4, color: colors.dark.textMuted, fontVariant: ['tabular-nums'] },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: responsiveSpacing.compact,
   },
-  featuredHead: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  art: { width: scale(58), height: scale(58), borderRadius: scale(12) },
-  benefits: { gap: scale(6) },
-  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: scale(7) },
-  benefitText: { flex: 1, color: uiPalette.line, fontSize: fontScale(12.5), fontWeight: '600' },
-  valueLine: { color: '#FBBF24', fontSize: fontScale(11.5), fontWeight: '700' },
-  featuredName: { color: uiPalette.paper, fontSize: fontScale(16), fontWeight: '800' },
-  featuredBlurb: { color: uiPalette.muted, fontSize: fontScale(11.5), marginTop: scale(3) },
-  saveBadge: {
-    paddingHorizontal: scale(8),
-    paddingVertical: scale(4),
-    borderRadius: scale(8),
-    backgroundColor: 'rgba(52, 211, 153, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.4)',
-  },
-  saveBadgeText: { color: '#34D399', fontSize: fontScale(10), fontWeight: '800' },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: scale(8) },
+  priceCol: { flexShrink: 1, gap: scale(2) },
+  saveText: { ...kickerStyle, color: colors.dark.textSecondary },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: responsiveSpacing.sm },
   strikethrough: {
-    color: uiPalette.lightMuted,
-    fontSize: fontScale(13),
+    ...tier4,
+    color: colors.dark.textMuted,
     textDecorationLine: 'line-through',
   },
-  price: { color: uiPalette.paper, fontSize: fontScale(20), fontWeight: '800' },
-  unavailableNote: { color: uiPalette.muted, fontSize: fontScale(12) },
-  cta: {
-    paddingVertical: scale(12),
-    borderRadius: scale(12),
-    alignItems: 'center',
-    backgroundColor: '#FBBF24',
-  },
-  ctaDisabled: { backgroundColor: 'rgba(148, 163, 184, 0.2)' },
-  ctaText: { color: uiPalette.navy, fontSize: fontScale(14), fontWeight: '800' },
-  countdownRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-  countdownText: { color: uiPalette.muted, fontSize: fontScale(11) },
+  price: { ...numberStyles.medium, color: colors.dark.text },
+  unavailableNote: { ...tier4, flexShrink: 1, color: colors.dark.textSecondary },
+  countdownRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
+  countdownText: { ...tier4, color: colors.dark.textMuted },
   sectionLabel: {
-    color: uiPalette.lightMuted,
-    fontSize: fontScale(10),
-    fontWeight: '800',
-    marginTop: scale(6),
+    ...kickerStyle,
+    color: colors.dark.textSecondary,
+    marginTop: responsiveSpacing.sm,
   },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: scale(10),
-    paddingHorizontal: scale(12),
-    borderRadius: scale(10),
-    backgroundColor: 'rgba(30, 41, 59, 0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.14)',
+    gap: responsiveSpacing.compact,
   },
-  historyRowCurrent: { borderColor: 'rgba(251, 191, 36, 0.35)' },
-  historyWhen: { color: uiPalette.lightMuted, fontSize: fontScale(11), fontWeight: '700' },
-  historyWhenCurrent: { color: '#FBBF24' },
-  historyName: { color: uiPalette.secondary, fontSize: fontScale(12), fontWeight: '600' },
-  historyNameCurrent: { color: uiPalette.paper, fontWeight: '800' },
+  historyWhen: { ...tier4, color: colors.dark.textMuted },
+  historyWhenCurrent: { ...tier4, color: colors.dark.text },
+  historyName: { ...tier3, flexShrink: 1, textAlign: 'right', color: colors.dark.textSecondary },
+  historyNameCurrent: { ...tier2, flexShrink: 1, textAlign: 'right', color: colors.dark.text },
   footNote: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: scale(8),
-    marginTop: scale(8),
+    gap: responsiveSpacing.sm,
+    marginTop: responsiveSpacing.sm,
     paddingHorizontal: scale(2),
   },
-  footNoteText: { flex: 1, color: uiPalette.lightMuted, fontSize: fontScale(10.5), lineHeight: fontScale(15) },});
+  footNoteText: { ...tier4, flex: 1, color: colors.dark.textMuted },
+});
 
 export default React.memo(OfferCenterModal);

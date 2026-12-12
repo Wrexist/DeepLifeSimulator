@@ -128,9 +128,10 @@ const METRICS = {
     // 564 -> 562 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
     // 562 -> 550 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 550 -> 537 on 2026-12-12 (plain pass; goal 540 reached).
-    max: 537,
+    // 537 -> 429 on 2026-12-12 (immersive Stage 9: onboarding, store, Legacy Pass).
+    max: 429,
     // goal 540 reached on 2026-12-12 (plain pass); the goal follows the ceiling down.
-    goal: 537,
+    goal: 429,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
 
@@ -155,7 +156,7 @@ const METRICS = {
     // 1056 -> 1023 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 1023 -> 971 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 971 -> 915 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 915,
+    max: 864,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -174,7 +175,7 @@ const METRICS = {
     // 1024 -> 999 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 999 -> 961 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 961 -> 862 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 862,
+    max: 722,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -188,7 +189,7 @@ const METRICS = {
     // 65 -> 61 on 2026-12-11 (immersive Stage 6: the tabs).
     // 61 -> 57 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 57 -> 52 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
-    max: 52,
+    max: 49,
     goal: 0,
     pattern: /\+ ?'[0-9A-Fa-f]{2}'|\$\{[\w.]+\}[0-9A-Fa-f]{2}`/g,
   },
@@ -211,7 +212,7 @@ const METRICS = {
     // 54 -> 52 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
     // 52 -> 50 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 50 -> 49 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 49,
+    max: 47,
     goal: 3, // Sheet, AlertHost, one system dialog
     pattern: /<Modal\b/g,
   },
@@ -229,7 +230,7 @@ const METRICS = {
     // 539 -> 528 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
     // 528 -> 526 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 526 -> 505 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 505,
+    max: 469,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -245,7 +246,7 @@ const METRICS = {
     // 52 -> 50 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 50 -> 47 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 47 -> 45 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 45,
+    max: 40,
     goal: 0,
     pattern: /shadowColor:/g,
   },
@@ -261,7 +262,7 @@ const METRICS = {
     // 48 -> 46 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 46 -> 43 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 43 -> 41 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 41,
+    max: 36,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
@@ -282,7 +283,7 @@ const METRICS = {
     // 132 -> 113 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 113 -> 96 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 96 -> 88 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 88,
+    max: 81,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
@@ -295,7 +296,7 @@ const METRICS = {
     // 109 -> 107 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 107 -> 104 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 104 -> 100 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 100,
+    max: 72,
     goal: 0,
     pattern: /fontScale\(\d+\.5\)/g,
   },
@@ -313,7 +314,7 @@ const METRICS = {
     // 196 -> 191 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 191 -> 190 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 190 -> 166 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 166,
+    max: 148,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -337,7 +338,7 @@ const METRICS = {
     // 12 -> 11 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 11 -> 10 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
-    max: 10,
+    max: 9,
     goal: 4,
     pattern: /useNativeDriver:\s*false/g,
   },
@@ -359,7 +360,7 @@ const METRICS = {
     // 152 -> 147 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 147 -> 144 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 144 -> 137 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
-    max: 137,
+    max: 93,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

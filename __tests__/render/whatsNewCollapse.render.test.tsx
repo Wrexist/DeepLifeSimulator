@@ -15,8 +15,8 @@
 
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import WhatsNewModal from '@/components/WhatsNewModal';
-import { CHANGELOG, LATEST_VERSION } from '@/lib/config/changelog';
+import WhatsNewModal, { CATEGORY_LABEL, DIGEST_LINES, UPCOMING_LABEL } from '@/components/WhatsNewModal';
+import { CHANGELOG, LATEST_VERSION, UPCOMING } from '@/lib/config/changelog';
 
 const LATEST = CHANGELOG[0];
 const PREVIOUS = CHANGELOG[1];
@@ -40,11 +40,31 @@ describe('the What\'s New feed opens on the latest release', () => {
     expect(PREVIOUS.changes.length).toBeGreaterThan(0);
   });
 
-  it('renders every change in the latest release', () => {
+  // Stage 9 (S1 O2): a section shows at most DIGEST_LINES change titles, and
+  // the rest (with every bullet) sits behind "Full notes". This used to assert
+  // every change of the latest release on open; updated on purpose with that
+  // design change.
+  it('opens the latest release on its first three change titles', () => {
     const tree = render();
+    const text = textOf(tree);
+    LATEST.changes.forEach((change, i) => {
+      if (i < DIGEST_LINES) expect(text).toContain(change.title);
+    });
+    expect(LATEST.changes.length).toBeGreaterThan(DIGEST_LINES);
+    expect(text).not.toContain(LATEST.changes[DIGEST_LINES].title);
+    expect(text).not.toContain(LATEST.changes[0].bullets[0]);
+    act(() => tree.unmount());
+  });
+
+  it('"Full notes" shows every change of the latest release with its bullets', () => {
+    const tree = render();
+    act(() => {
+      (tree.root.findByProps({ testID: `whats-new-full-${LATEST.version}` }).props as { onPress: () => void }).onPress();
+    });
     const text = textOf(tree);
     for (const change of LATEST.changes) {
       expect(text).toContain(change.title);
+      for (const bullet of change.bullets) expect(text).toContain(bullet);
     }
     act(() => tree.unmount());
   });
@@ -67,6 +87,10 @@ describe('the What\'s New feed opens on the latest release', () => {
     act(() => {
       (toggle.props as { onPress: () => void }).onPress();
     });
+    expect(textOf(tree)).toContain(PREVIOUS.changes[0].title);
+    act(() => {
+      (tree.root.findByProps({ testID: `whats-new-full-${PREVIOUS.version}` }).props as { onPress: () => void }).onPress();
+    });
     const text = textOf(tree);
     for (const change of PREVIOUS.changes) {
       expect(text).toContain(change.title);
@@ -79,6 +103,37 @@ describe('the What\'s New feed opens on the latest release', () => {
     expect(tree.root.findAllByProps({ testID: `whats-new-toggle-${LATEST.version}` })).toHaveLength(
       0,
     );
+    act(() => tree.unmount());
+  });
+
+  it('draws every tag in one neutral chip style, the word carrying the meaning', () => {
+    const tree = render();
+    act(() => {
+      (tree.root.findByProps({ testID: `whats-new-full-${LATEST.version}` }).props as { onPress: () => void }).onPress();
+    });
+    const words = new Set<string>([...Object.values(CATEGORY_LABEL), UPCOMING_LABEL]);
+    const tags = tree.root.findAll(
+      (n) => typeof n.type === 'string' && words.has(String(n.props.children)) && n.props.adjustsFontSizeToFit === true,
+    );
+    expect(tags.length).toBeGreaterThan(0);
+    const colorOf = (n: (typeof tags)[number]) => {
+      const st = n.props.style;
+      const flat = Array.isArray(st) ? Object.assign({}, ...st) : st;
+      return (flat as { color?: string }).color;
+    };
+    expect(new Set(tags.map(colorOf)).size).toBe(1);
+    // Sentence case: no ALL-CAPS tag word survives.
+    for (const word of words) expect(word).not.toBe(word.toUpperCase());
+    act(() => tree.unmount());
+  });
+
+  it('keeps Coming next to the same three-line digest', () => {
+    const tree = render();
+    const text = textOf(tree);
+    UPCOMING.forEach((item, i) => {
+      if (i < DIGEST_LINES) expect(text).toContain(item.title);
+      else expect(text).not.toContain(item.title);
+    });
     act(() => tree.unmount());
   });
 });

@@ -1,6 +1,19 @@
 {
   "rig": "studio-night@1",
   "assets": {
+    "backpack": {
+      "model": "backpack",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "backpack.webp": {
+          "bytes": 17174,
+          "sha256": "a97b5763c06911b017d12076a75f1be5bef32ab0a96aec119b9e0f45bfd4481c"
+        }
+      }
+    },
     "bed": {
       "model": "bed",
       "view": "hero",
@@ -233,6 +246,29 @@
         }
       }
     },
+    "cash-phone": {
+      "model": "cash-phone",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "screen"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "cash-phone.webp": {
+          "bytes": 26268,
+          "sha256": "1a194dc9feeb2a0fe99ddff0ffcd666e9983f5fa698fb50f5c3b7654034434e5"
+        },
+        "cash-phone.mask.screen.webp": {
+          "bytes": 1178,
+          "sha256": "ecdbe9d3ab778d2d42cc0bb56564d06e51dd60cd3c46feb3bfc9a966ba8da674"
+        },
+        "cash-phone.mask.webp": {
+          "bytes": 1178,
+          "sha256": "ecdbe9d3ab778d2d42cc0bb56564d06e51dd60cd3c46feb3bfc9a966ba8da674"
+        }
+      }
+    },
     "chair": {
       "model": "chair",
       "view": "hero",
@@ -328,6 +364,52 @@
         "cold-wallet.mask.webp": {
           "bytes": 708,
           "sha256": "de03e8cdca009eeea3b8c37e61be238c37be69b18956178a0328b794767aaedc"
+        }
+      }
+    },
+    "crown": {
+      "model": "crown",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "gem"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "crown.webp": {
+          "bytes": 25926,
+          "sha256": "bb8a7fb6bc5b759d2c1a3ef8ce9f3cf36a841b8d621d64f9482cae0a48383a52"
+        },
+        "crown.mask.gem.webp": {
+          "bytes": 1260,
+          "sha256": "a767d84bc4566ff3ec09c5be8ac0f1ba33bbc5b7577c7ec4ee44c55ff6e4f78c"
+        },
+        "crown.mask.webp": {
+          "bytes": 1260,
+          "sha256": "a767d84bc4566ff3ec09c5be8ac0f1ba33bbc5b7577c7ec4ee44c55ff6e4f78c"
+        }
+      }
+    },
+    "delivery-bag": {
+      "model": "delivery-bag",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "led"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "delivery-bag.webp": {
+          "bytes": 29110,
+          "sha256": "0fca532323fd835fed6adaa06c77deb67e3f9c6ba7522056acc6951102f76fd8"
+        },
+        "delivery-bag.mask.led.webp": {
+          "bytes": 860,
+          "sha256": "fb939e750265803f30864b5e34eee64c154f9e7426175ce8a84d90b4b70569ff"
+        },
+        "delivery-bag.mask.webp": {
+          "bytes": 860,
+          "sha256": "fb939e750265803f30864b5e34eee64c154f9e7426175ce8a84d90b4b70569ff"
         }
       }
     },
@@ -527,6 +609,19 @@
         }
       }
     },
+    "dice": {
+      "model": "dice",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "dice.webp": {
+          "bytes": 19632,
+          "sha256": "9e19e66afa9ecc36ddd9a13d54e73b134e2e5d226bfaa37cea7a740b031497a4"
+        }
+      }
+    },
     "diploma": {
       "model": "diploma",
       "view": "hero",
@@ -547,6 +642,32 @@
         "diploma.mask.webp": {
           "bytes": 984,
           "sha256": "38a5f0fadbfa73b21502faec06dab7ddb85f2938c00f31e7ba03fcfd828139b5"
+        }
+      }
+    },
+    "duffel": {
+      "model": "duffel",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "duffel.webp": {
+          "bytes": 22618,
+          "sha256": "ba10e188e46600646563fe4264150c95b1ee6c7f7f174473f03b2288ec4d93e3"
+        }
+      }
+    },
+    "frame": {
+      "model": "frame",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "frame.webp": {
+          "bytes": 20212,
+          "sha256": "389d9d69d9610adfb8a41a0ab19e3d2f6367c7ebaa490af64911abe548a82a9c"
         }
       }
     },
@@ -619,6 +740,19 @@
         }
       }
     },
+    "gift-box": {
+      "model": "gift-box",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "gift-box.webp": {
+          "bytes": 18194,
+          "sha256": "a2847a627f0a018f19b3f83e86a91e716694b5f9efc822d285c164f90d2f4407"
+        }
+      }
+    },
     "grad-cap": {
       "model": "grad-cap",
       "view": "hero",
@@ -629,6 +763,29 @@
         "grad-cap.webp": {
           "bytes": 15672,
           "sha256": "e6d5cbe60401968981c76f1012b3257b9c82fff56c0abd59a2f5f4708b804b59"
+        }
+      }
+    },
+    "headphones": {
+      "model": "headphones",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "led"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "headphones.webp": {
+          "bytes": 26136,
+          "sha256": "2204b68a6d69854ca113b7b509797d42375902ff0d6a830d35b395448b1fe720"
+        },
+        "headphones.mask.led.webp": {
+          "bytes": 722,
+          "sha256": "7d32895bf654f37c6ddf4543635154c1acc7bce35cd8dcd06ee56b5a53b23bc5"
+        },
+        "headphones.mask.webp": {
+          "bytes": 722,
+          "sha256": "7d32895bf654f37c6ddf4543635154c1acc7bce35cd8dcd06ee56b5a53b23bc5"
         }
       }
     },
@@ -657,6 +814,19 @@
         "home.mask.webp": {
           "bytes": 1268,
           "sha256": "f08a457c0d0514bc50881156a8e8d98ffab7294407c9abfd71b25b1024d4fbbd"
+        }
+      }
+    },
+    "hourglass": {
+      "model": "hourglass",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "hourglass.webp": {
+          "bytes": 17118,
+          "sha256": "8b8ef873c2a287d0efa05f2646aab03519b64a2ee2101d0e69c7dad486eecdd5"
         }
       }
     },
@@ -795,6 +965,55 @@
         "house-townhouse.mask.webp": {
           "bytes": 1566,
           "sha256": "ac9805bc16e60efcf6d611d8374ab6fb85d374394ae1e39d411de70fdb5ac2dc"
+        }
+      }
+    },
+    "id-badge": {
+      "model": "id-badge",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "chip"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "id-badge.webp": {
+          "bytes": 18266,
+          "sha256": "caeb17b3246366decdacdbcd017550af5d05571868dd13917834e65e9bb4b21f"
+        },
+        "id-badge.mask.chip.webp": {
+          "bytes": 822,
+          "sha256": "4c25aebac96eb1b6231bb5daa6a65becf811061da41668fa04b71c2b0f9c8c78"
+        },
+        "id-badge.mask.webp": {
+          "bytes": 822,
+          "sha256": "4c25aebac96eb1b6231bb5daa6a65becf811061da41668fa04b71c2b0f9c8c78"
+        }
+      }
+    },
+    "kettlebell": {
+      "model": "kettlebell",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "kettlebell.webp": {
+          "bytes": 21286,
+          "sha256": "a5f872357e417f44c9e011a017a73aaf1ba3f631653e486dfc199200d3d29960"
+        }
+      }
+    },
+    "key-tag": {
+      "model": "key-tag",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "key-tag.webp": {
+          "bytes": 24742,
+          "sha256": "5939fa92f8062502fde95980c1adcdf48f2851014cc3dc366828766e70f26df9"
         }
       }
     },
@@ -968,6 +1187,42 @@
         }
       }
     },
+    "rent-sign": {
+      "model": "rent-sign",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "rent-sign.webp": {
+          "bytes": 14216,
+          "sha256": "9290d3a4d3abf57c2fc659eaf6f14f5771ccad4e4b3f93c15e5101f2b91553a3"
+        }
+      }
+    },
+    "ring-light": {
+      "model": "ring-light",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "ring-light.webp": {
+          "bytes": 21932,
+          "sha256": "5d7192d28d3bf892e6f10fee94c22a0c6789c5ac8e4a075a13eb44f2ba088449"
+        },
+        "ring-light.mask.lamp.webp": {
+          "bytes": 2024,
+          "sha256": "73f38cbad6749ce0556300ac83e9d12bfa84bf675dc3c3104d36858ed8551f46"
+        },
+        "ring-light.mask.webp": {
+          "bytes": 2024,
+          "sha256": "73f38cbad6749ce0556300ac83e9d12bfa84bf675dc3c3104d36858ed8551f46"
+        }
+      }
+    },
     "room": {
       "model": "room",
       "view": "scene",
@@ -1006,6 +1261,29 @@
         }
       }
     },
+    "safe": {
+      "model": "safe",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "vault"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "safe.webp": {
+          "bytes": 17446,
+          "sha256": "81be6fe509fe4f849ca921ed2c9073e46a7f7d6154aef46718e71193c6900963"
+        },
+        "safe.mask.vault.webp": {
+          "bytes": 1392,
+          "sha256": "fde2677f48f663992276087cd1e46304cdce6964a0064206c53af465cce0e6c9"
+        },
+        "safe.mask.webp": {
+          "bytes": 1392,
+          "sha256": "fde2677f48f663992276087cd1e46304cdce6964a0064206c53af465cce0e6c9"
+        }
+      }
+    },
     "server-rack": {
       "model": "server-rack",
       "view": "hero",
@@ -1029,6 +1307,29 @@
         }
       }
     },
+    "shop-shutter": {
+      "model": "shop-shutter",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "window"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "shop-shutter.webp": {
+          "bytes": 17304,
+          "sha256": "6350b8611c58ee7f83a189c6a8b865ce26fa94f8f283a0c191ae286dc7e88c32"
+        },
+        "shop-shutter.mask.window.webp": {
+          "bytes": 900,
+          "sha256": "e7ff0c0f293b0ff2a709c97a5e49aee7c7c8c0543d5798a7f94f98bbcd4d1f7b"
+        },
+        "shop-shutter.mask.webp": {
+          "bytes": 900,
+          "sha256": "e7ff0c0f293b0ff2a709c97a5e49aee7c7c8c0543d5798a7f94f98bbcd4d1f7b"
+        }
+      }
+    },
     "sofa": {
       "model": "sofa",
       "view": "hero",
@@ -1039,6 +1340,45 @@
         "sofa.webp": {
           "bytes": 19170,
           "sha256": "c25919ed79ee34dccf68bc1c1bc2677288e5bf7f47c8ebfdcd2cddff033c3fd5"
+        }
+      }
+    },
+    "stethoscope": {
+      "model": "stethoscope",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "stethoscope.webp": {
+          "bytes": 18780,
+          "sha256": "499618da23ef5fff58974d99b5a20dbdfd0fb1ad5a423ba00ac521aee35087ff"
+        }
+      }
+    },
+    "stroller": {
+      "model": "stroller",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "stroller.webp": {
+          "bytes": 29348,
+          "sha256": "1a8732d05352780b535db366f0b66b6328bd37a56817fb29daab60ce747e7c31"
+        }
+      }
+    },
+    "suitcase": {
+      "model": "suitcase",
+      "view": "hero",
+      "class": "hero",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "suitcase.webp": {
+          "bytes": 15592,
+          "sha256": "5a29a41aa27788ba0de13b4163b7bc32c42216597e9dc9de8d041a8880cce9d5"
         }
       }
     },

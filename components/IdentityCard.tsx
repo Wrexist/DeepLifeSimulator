@@ -38,6 +38,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { getUpgradeTier, getUpgradeUpkeepBonus } from '@/lib/realEstate/housing';
 import { getReputationStanding } from '@/lib/reputation/reputationTier';
 import { hasRememberedLives, readLifeArchiveCount } from '@/utils/lifeArchive';
+import { studioNightArt } from '@/components/stage/studioNightArt';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip } from '@/lib/mindset/effects';
@@ -659,7 +660,7 @@ function IdentityCard({
                 accessibilityLabel="Use Youth Pill"
               >
                 <Image
-                  source={require('@/assets/images/iap/items/youth_pill_single.webp')}
+                  source={studioNightArt.pill.base}
                   style={styles.youthPillIcon}
                   resizeMode="contain"
                 />

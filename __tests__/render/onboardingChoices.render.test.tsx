@@ -19,11 +19,15 @@ it('retains perk and mindset choices when the Perks screen remounts and clears t
     return <Perks key={visit} />;
   }
   const rendered = renderWithProviders(<Journey />);
+  // The DEEPEST pressable with the label: since Stage 9 the perk and Mindset
+  // options are `DepthCard`s, whose composite carries the label and onPress
+  // while the host Pressable under it carries `accessibilityState`.
   const control = (label: string) => rendered.renderer.root.findAllByProps({ accessibilityLabel: label })
-    .find(node => typeof node.props.onPress === 'function')!;
+    .filter(node => typeof node.props.onPress === 'function')
+    .pop()!;
   act(() => control('Astute Planner, Epic perk').props.onPress());
   act(() => control('Mindset').props.onPress());
-  act(() => control('Frugal, Personality mindset').props.onPress());
+  act(() => control('Frugal mindset').props.onPress());
   expect(draft.state.perks).toEqual(['astute_planner']);
   expect(draft.state.mindset).toBe('frugal');
   act(() => remount());
@@ -32,8 +36,8 @@ it('retains perk and mindset choices when the Perks screen remounts and clears t
   // reads back as 'Perks · 1' / 'Mindset · 1' after the remount.
   expect(control('Perks · 1')).toBeDefined();
   act(() => control('Mindset · 1').props.onPress());
-  expect(control('Frugal, Personality mindset').props.accessibilityState.selected).toBe(true);
-  act(() => control('Frugal, Personality mindset').props.onPress());
+  expect(control('Frugal mindset').props.accessibilityState.selected).toBe(true);
+  act(() => control('Frugal mindset').props.onPress());
   expect(draft.state.mindset).toBeNull();
   await act(async () => { await draft.clearDraft(); });
   expect(draft.state.perks).toEqual([]);

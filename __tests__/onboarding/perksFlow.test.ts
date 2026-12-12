@@ -20,7 +20,6 @@ const makePerk = (overrides: Partial<PerkDefinition> = {}): PerkDefinition => ({
   effects: {},
   rarity: 'Rare',
   requirement: 'Test requirement',
-  icon: null,
   ...overrides,
 });
 

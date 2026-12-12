@@ -4,20 +4,28 @@ import { uiPalette } from '@/lib/config/theme';
  * paywall via the shared `useDeepLifePlusUpsell` hook and all self-hiding for
  * existing members.
  *
- *   variant="banner"  - a fancy full-width gold card for the gem/IAP shop.
+ *   variant="banner"  - the full-width card over the owner's crown art, for the store.
  *   variant="inline"  - a compact "go ad-free" pill for the rewarded-ad sheet.
- *   variant="badge"   - a small glowing crown to pin beside the player avatar.
+ *   variant="badge"   - the crest, pinned beside the player avatar.
+ *
+ * All three are still: nothing on them moves or glints (plain pass, owner
+ * 2026-12-12; Stage 9 removed the last Animated values).
  *
  * Each instance owns its own SubscriptionModal fallback (only shown when the
  * RevenueCat paywall isn't available), so you can drop it anywhere.
  */
-import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Image, ImageBackground, StyleProp, ViewStyle } from 'react-native';
-import { Crown, ChevronRight, Sparkles } from 'lucide-react-native';
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Image, ImageBackground, StyleProp, ViewStyle } from 'react-native';
+import { Crown, ChevronRight } from 'lucide-react-native';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useDeepLifePlusUpsell } from '@/hooks/useDeepLifePlusUpsell';
 import { useEntryPointTrialDays } from '@/hooks/useEntryPointTrialDays';
 import { scale, fontScale } from '@/utils/scaling';
+import { kicker as kickerStyle } from '@/lib/config/hierarchy';
+import { DEEP_LIFE_PLUS_INCOME_MULTIPLIER } from '@/lib/subscription/deepLifePlus';
+
+/** "+25%": the career-income boost, from the constant payroll multiplies by. */
+const INCOME_BOOST_PCT = Math.round((DEEP_LIFE_PLUS_INCOME_MULTIPLIER - 1) * 100);
 
 // Bespoke banner art: a glowing gold crown anchored left over a dark navy field,
 // with a deliberately clean center so the DeepLife+ copy stays legible on top.
@@ -32,8 +40,6 @@ const CREST_ART = require('@/assets/images/deeplife-plus-crest.webp');
 
 const GOLD = '#FACC15';
 const GOLD_SOFT = '#FDE68A';
-const GOLD_HILITE = '#FFFDF0';
-const INK = '#1A1206';
 
 // QA/testing escape hatch: when this build-time env is 'true', the upsell renders
 // even for members (who normally never see it), so the banner/badge/pill can be
@@ -57,27 +63,15 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   // the loaded store product reports no intro offer. Never inferred from the
   // configured constant alone.
   const trialDays = useEntryPointTrialDays();
-  const pulse = useRef(new Animated.Value(0)).current;     // glow halo breathe
-  const breathe = useRef(new Animated.Value(0)).current;   // coin scale breathe
-  const twinkle = useRef(new Animated.Value(0)).current;   // periodic sparkle
 
   // A member normally hides every surface - unless the force flag is on (QA).
   const memberHidden = active && !FORCE_UPSELL;
-
-  // The badge is still: its glow pulse, breathing scale and glint were removed
-  // in the plain pass (owner, 2026-12-12: "less AI look"). The values stay at
-  // rest so the styles that read them keep their shape.
-  useEffect(() => {
-    pulse.setValue(memberHidden ? 0 : 0.35);
-  }, [memberHidden, pulse]);
 
   // Never upsell an existing member (unless the QA force flag is on).
   if (memberHidden) return null;
 
   const showTrial = trialDays > 0;
-  const trialText = showTrial ? `${trialDays}-day free` : 'Premium';
-  const breatheScale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
-  const twinkleScale = twinkle.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.05] });
+  const trialText = showTrial ? `${trialDays}-day free trial` : 'Premium';
   const modal = <SubscriptionModal visible={open} onClose={close} />;
 
   // ── Avatar badge: the DeepLife+ crest, which the parent positions absolutely.
@@ -88,9 +82,8 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   // It is the illustrated crest now - the SAME art as the paywall hero, so the
   // thing a player taps is visibly the thing they arrive at.
   //
-  // The motion is unchanged and still carries the eye: a pulsing glow halo, a
-  // gentle breathe, and a periodic sparkle glint, all disabled under Reduce
-  // Motion. The art brings its own gold frame, so no border is drawn here.
+  // Still: no halo, no breathe, no glint. The art brings its own gold frame, so
+  // no border is drawn here.
   if (variant === 'badge') {
     return (
       <>
@@ -102,15 +95,9 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
           accessibilityLabel={`Open DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}`}
           style={[styles.badgeWrap, style]}
         >
-          <Animated.View style={[styles.badgeCrest, { transform: [{ scale: breatheScale }] }]}>
+          <View style={styles.badgeCrest}>
             <Image source={CREST_ART} style={styles.badgeCrestArt} resizeMode="contain" />
-          </Animated.View>
-          <Animated.View
-            style={[styles.badgeSparkle, { opacity: twinkle, transform: [{ scale: twinkleScale }] }]}
-            pointerEvents="none"
-          >
-            <Sparkles size={scale(9)} color={GOLD_HILITE} fill={GOLD_HILITE} />
-          </Animated.View>
+          </View>
         </TouchableOpacity>
         {modal}
       </>
@@ -139,14 +126,14 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
     );
   }
 
-  // ── Shop banner: the fancy full-width card, over bespoke crown art ──
+  // ── Store banner: the full-width card over the owner's crown art ──
   return (
     <>
       <TouchableOpacity
         onPress={present}
         activeOpacity={0.9}
         accessibilityRole="button"
-        accessibilityLabel={`DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''} - ad-free plus exclusive perks`}
+        accessibilityLabel={`DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}. Ad-free, plus ${INCOME_BOOST_PCT} percent career income and daily gems`}
         style={[styles.banner, style]}
       >
         <ImageBackground
@@ -164,17 +151,13 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
           <View style={styles.bannerCrownSpacer} pointerEvents="none" />
 
           <View style={styles.bannerBody}>
-            <View style={styles.bannerTitleRow}>
-              <Text style={styles.bannerTitle}>
-                DeepLife<Text style={styles.bannerPlus}>+</Text>
-              </Text>
-              <View style={styles.bannerFlag}>
-                <Sparkles size={fontScale(9)} color={INK} />
-                <Text style={styles.bannerFlagText}>{trialText}</Text>
-              </View>
-            </View>
+            {/* The offer word as a sentence-case kicker, not a gold flag. */}
+            <Text style={styles.bannerKicker}>{trialText}</Text>
+            <Text style={styles.bannerTitle}>
+              DeepLife<Text style={styles.bannerPlus}>+</Text>
+            </Text>
             <Text style={styles.bannerSub} numberOfLines={2}>
-              Ad-free · +25% career income · daily gems{showTrial ? ` - ${trialDays} days free` : ''}
+              Ad-free · +{INCOME_BOOST_PCT}% career income · daily gems
             </Text>
           </View>
 
@@ -185,6 +168,13 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
     </>
   );
 }
+
+/** Legibility over the banner art: the kicker and the sub-line share one shadow. */
+const BANNER_TEXT_SHADOW = {
+  textShadowColor: 'rgba(0, 0, 0, 0.7)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 4,
+} as const;
 
 const styles = StyleSheet.create({
   // Avatar badge
@@ -213,11 +203,6 @@ const styles = StyleSheet.create({
     // with a luminous gold frame - and the crest art supplies the depth.
   },
   badgeCrestArt: { width: '100%', height: '100%' },
-  badgeSparkle: {
-    position: 'absolute',
-    top: scale(-1),
-    right: scale(-1),
-  },
 
   // Ad-sheet inline pill
   inline: {
@@ -235,7 +220,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(250, 204, 21, 0.40)',
   },
   inlineText: { flexShrink: 1, color: GOLD_SOFT, fontSize: fontScale(12.5), fontWeight: '700' },
-  inlineBrand: { color: GOLD, fontWeight: '900' },
+  inlineBrand: { color: GOLD, fontWeight: '700' },
 
   // Shop banner
   banner: { borderRadius: scale(18), overflow: 'hidden', marginBottom: scale(14) },
@@ -254,33 +239,24 @@ const styles = StyleSheet.create({
   // Leaves the art's left-anchored crown uncovered; the copy sits on the dark center.
   bannerCrownSpacer: { width: '30%' },
   bannerBody: { flex: 1, gap: scale(3) },
-  bannerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
+  bannerKicker: {
+    ...kickerStyle,
+    color: GOLD_SOFT,
+    ...BANNER_TEXT_SHADOW,
+  },
   bannerTitle: {
     color: uiPalette.white,
     fontSize: fontScale(18),
-    fontWeight: '900',
-    letterSpacing: 0.2,
+    fontWeight: '700',
     textShadowColor: 'rgba(0, 0, 0, 0.7)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
   },
   bannerPlus: { color: GOLD },
-  bannerFlag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(3),
-    backgroundColor: GOLD,
-    borderRadius: scale(7),
-    paddingHorizontal: scale(6),
-    paddingVertical: scale(2),
-  },
-  bannerFlagText: { color: INK, fontSize: fontScale(9), fontWeight: '900', letterSpacing: 0.3 },
   bannerSub: {
     color: 'rgba(253, 230, 138, 0.95)',
     fontSize: fontScale(11.5),
     fontWeight: '600',
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    ...BANNER_TEXT_SHADOW,
   },
 });

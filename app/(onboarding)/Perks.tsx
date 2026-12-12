@@ -1,25 +1,15 @@
-import { responsiveSpacing as layoutSpace ,
+import {
   fontScale,
   responsiveBorderRadius,
-  responsiveFontSize,
   responsivePadding,
   responsiveSpacing,
   scale,
 } from '@/utils/scaling';
-import { accent, colors, elevation, uiPalette } from '@/lib/config/theme';
-import { mindsetEffectLines } from '@/lib/mindset/effects';
+import { colors, uiPalette } from '@/lib/config/theme';
+import { rhythm, tier3 } from '@/lib/config/hierarchy';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Image,
-  Platform,
-  } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useRouter, useNavigation } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,19 +20,17 @@ import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { getSatisfiedAchievementIds } from '@/lib/progress/earnedAchievements';
 import { type MindsetId, type MindsetTrait, MINDSET_TRAITS } from '@/lib/mindset/config';
-import {
-  Lock,
-  Check,
-  Gift,
-  Star,
-} from 'lucide-react-native';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 
 import OnboardingStepBar from '@/components/onboarding/OnboardingStepBar';
 import OnboardingScreenShellV2 from '@/components/onboarding/OnboardingScreenShellV2';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
-import ImageScrim from '@/components/ui/ImageScrim';
-import { perkArtwork, mindsetArtwork } from '@/lib/config/entryArtwork';
 import OnboardingFloatingButton from '@/components/onboarding/OnboardingFloatingButton';
+import PerkOptionCard from '@/components/onboarding/PerkOptionCard';
+import LockedPerkGrid from '@/components/onboarding/LockedPerkGrid';
+import MindsetRow from '@/components/onboarding/MindsetRow';
+import MindsetStage from '@/components/onboarding/MindsetStage';
+import { mindsetHue } from '@/components/onboarding/mindsetHues';
 import { useOnboardingFlowGuard } from '@/hooks/useOnboardingFlowGuard';
 import { useStartLife } from '@/src/features/onboarding/useStartLife';
 
@@ -51,303 +39,30 @@ import {
   sortPerksByUnlockStatus,
   isPerkLocked,
   isPerkPermanent,
-  getPerkBenefits,
   getPerkUnlockRequirementText,
-  getStatColor,
   startablePerkIds,
   type PerkDefinition,
 } from '@/src/features/onboarding/perksFlow';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 
-import { formatMoney } from '@/utils/moneyFormatting';
 import { haptic } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { IAPService } from '@/services/IAPService';
 import { gameAlert } from '@/utils/gameAlert';
-const BlurView = BlurViewFallback;
 
 type TabType = 'perks' | 'mindset';
 
 // Picked for a NEW player, whose early weeks are about getting by: Optimist's
 // good weeks count for more, Frugal makes food and the market cheaper, and
 // Workaholic lifts the first paycheck. Their effects are in MINDSET_EFFECTS
-// (lib/mindset/effects.ts); the card lists them.
+// (lib/mindset/effects.ts); the row lists them.
 const RECOMMENDED_MINDSETS = ['optimist', 'frugal', 'workaholic'];
 
 const log = logger.scope('Perks');
 
-// Lazy-loaded lucide icons for stat display (avoids importing all at top level)
-const getStatIcon = (stat: string) => {
-  switch (stat) {
-    case 'happiness':
-      return require('lucide-react-native').Heart;
-    case 'health':
-      return require('lucide-react-native').Shield;
-    case 'energy':
-      return require('lucide-react-native').Zap;
-    case 'fitness':
-      return require('lucide-react-native').TrendingUp;
-    case 'reputation':
-      return require('lucide-react-native').Users;
-    case 'money':
-    case 'Starting Money':
-      return require('lucide-react-native').DollarSign;
-    case 'Income Boost':
-      return require('lucide-react-native').TrendingUp;
-    default:
-      return require('lucide-react-native').TrendingUp;
-  }
-};
-
-interface PerkCardProps {
-  perk: PerkDefinition;
-  isSelected: boolean;
-  isPermanent: boolean;
-  isLocked: boolean;
-  onToggle: (id: string) => void;
-}
-
-// R-perf: memoized so toggling one perk only re-renders that card, not the whole
-// list. Previously every perk (each a BlurView + card) re-rendered on
-// every selection change. Props are stable per-perk except `isSelected`, so only
-// the toggled card (and the previously-selected one) re-render.
-const PerkCard = React.memo(function PerkCard({
-  perk,
-  isSelected,
-  isPermanent,
-  isLocked,
-  onToggle,
-}: PerkCardProps) {
-  const benefits = getPerkBenefits(perk);
-  const rarityColor =
-    perk.rarity === 'Legendary'
-      ? '#F59E0B'
-      : perk.rarity === 'Epic'
-        ? '#8B5CF6'
-        : perk.rarity === 'Rare'
-          ? '#3B82F6'
-          : '#10B981';
-  return (
-    <TouchableOpacity
-      style={styles.perkContainer}
-      accessibilityRole="button"
-      accessibilityLabel={`${perk.title}, ${perk.rarity} perk${
-        isPermanent ? ', permanently unlocked' : isLocked ? ', locked' : ''
-      }`}
-      accessibilityState={{ disabled: isLocked || isPermanent, selected: isSelected }}
-      onPress={() => !isLocked && !isPermanent && onToggle(perk.id)}
-      disabled={isLocked || isPermanent}
-    >
-      <BlurView intensity={20} style={styles.perkBlur}>
-        <View
-          style={[
-            styles.perkCard,
-            {
-              backgroundColor: isPermanent
-                ? elevation.e2.fill
-                : isSelected
-                  ? accent.tint
-                  : isLocked
-                    ? colors.dark.surfaceInset
-                    : elevation.e1.fill,
-            },
-            isLocked && styles.lockedPerkCard,
-            isPermanent && styles.permanentPerkCard,
-          ]}
-        >
-          {/* Hero artwork - the perk's own painting, full-bleed under a bottom
-              FADE so the title and rarity read cleanly without hiding the art.
-              This used to be one flat 90%-opaque band across the bottom 55%,
-              which blacked out over half of every illustration behind a hard
-              horizontal edge. */}
-          <View style={styles.heroWrap}>
-            {perkArtwork[perk.id] ? <View style={styles.groundedArtwork}><Image source={perkArtwork[perk.id]} style={styles.heroImage} resizeMode="contain" /><ImageScrim height={0.28} strength={0.55} /></View> : <><Image source={perk.icon} style={styles.heroImage} resizeMode="cover" /><ImageScrim height={0.42} strength={0.72} /></>}
-            {isPermanent ? (
-              <View style={styles.permanentPill}>
-                <Text style={styles.permanentPillText}>Permanent</Text>
-              </View>
-            ) : null}
-            {isLocked ? (
-              <View style={styles.statusOverlay}>
-                <Lock size={scale(15)} color={uiPalette.muted} />
-              </View>
-            ) : isPermanent ? (
-              <View style={[styles.statusOverlay, styles.statusOverlayAmber]}>
-                <Check size={scale(15)} color="#F59E0B" />
-              </View>
-            ) : isSelected ? (
-              <View style={[styles.statusOverlay, styles.statusOverlayBlue]}>
-                <Check size={scale(15)} color="#3B82F6" />
-              </View>
-            ) : null}
-            <View style={styles.heroTitleRow}>
-              <Text
-                style={[styles.perkTitle, isLocked && styles.lockedPerkTitle]}
-                numberOfLines={1}
-              >
-                {perk.title}
-              </Text>
-              <View style={styles.glassRarityBadge}>
-                <Text style={[styles.rarityText, { color: rarityColor }]}>{perk.rarity}</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.perkBody}>
-            <Text
-              style={[styles.perkDescription, isLocked && styles.lockedPerkDescription]}
-              numberOfLines={2}
-            >
-              {perk.description}
-            </Text>
-            {perk.unlock && isLocked && (
-              <Text style={styles.requirementText}>
-                {getPerkUnlockRequirementText(perk)}
-              </Text>
-            )}
-
-            {benefits.length > 0 && (
-              <View style={styles.benefitsContainer}>
-                {benefits.map((benefit) => {
-                  const Icon = getStatIcon(benefit.stat);
-                  const displayValue =
-                    benefit.type === 'start'
-                      ? `+${formatMoney(benefit.value)}`
-                      : benefit.type === 'income'
-                        ? `+${benefit.value}%`
-                        : `+${benefit.value}`;
-
-                  const displayStat =
-                    benefit.stat === 'Starting Money'
-                      ? 'Starting Money'
-                      : benefit.stat === 'Income Boost'
-                        ? 'Income Boost'
-                        : benefit.stat;
-
-                  return (
-                    <View key={benefit.stat} style={styles.glassBenefitItem}>
-                      <Icon size={16} color={getStatColor(benefit.stat)} />
-                      <Text
-                        style={[
-                          styles.benefitText,
-                          { color: getStatColor(benefit.stat) },
-                        ]}
-                      >
-                        {displayValue} {displayStat}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          </View>
-        </View>
-      </BlurView>
-    </TouchableOpacity>
-  );
-});
-
-interface MindsetCardProps {
-  trait: MindsetTrait;
-  isSelected: boolean;
-  onSelect: (id: MindsetId) => void;
-}
-
-// R-perf: memoized - selecting a mindset only re-renders the affected cards
-// instead of the whole list.
-const MindsetCard = React.memo(function MindsetCard({
-  trait,
-  isSelected,
-  onSelect,
-}: MindsetCardProps) {
-  const isRecommended = RECOMMENDED_MINDSETS.includes(trait.id);
-  return (
-    <TouchableOpacity
-      style={styles.perkContainer}
-      accessibilityRole="button"
-      accessibilityLabel={`${trait.name}, ${
-        trait.category === 'personality' ? 'Personality' : 'Financial'
-      } mindset`}
-      accessibilityState={{ selected: isSelected }}
-      onPress={() => onSelect(trait.id)}
-    >
-      <BlurView intensity={20} style={styles.perkBlur}>
-        <View
-          style={[
-            styles.perkCard,
-            { backgroundColor: isSelected ? accent.tint : elevation.e1.fill },
-            isSelected && styles.mindsetCardSelected,
-          ]}
-        >
-          {/* Hero symbol - the mindset's glowing icon, full-bleed with a scrim
-              to match the perk cards; the purple accent marks the category. */}
-          <View style={styles.heroWrap}>
-            {mindsetArtwork[trait.id] ? <View style={styles.groundedArtwork}><Image source={mindsetArtwork[trait.id]} style={styles.heroImage} resizeMode="contain" /><ImageScrim height={0.28} strength={0.55} /></View> : <><Image source={trait.icon} style={styles.heroImage} resizeMode="cover" /><ImageScrim height={0.42} strength={0.72} /></>}
-            {isRecommended ? (
-              <View style={[styles.recommendedPill, styles.recommendedPillPurple]}>
-                <Star size={11} color="#A78BFA" />
-                <Text style={[styles.recommendedPillText, styles.recommendedPillTextPurple]}>
-                  Recommended
-                </Text>
-              </View>
-            ) : null}
-            {isSelected ? (
-              <View style={[styles.statusOverlay, styles.statusOverlayPurple]}>
-                <Check size={scale(15)} color="#8B5CF6" />
-              </View>
-            ) : null}
-            <View style={styles.heroTitleRow}>
-              <Text
-                style={[styles.perkTitle, isSelected && styles.mindsetNameSelected]}
-                numberOfLines={1}
-              >
-                {trait.name}
-              </Text>
-              <View
-                style={[
-                  styles.glassRarityBadge,
-                  {
-                    backgroundColor:
-                      trait.category === 'personality'
-                        ? 'rgba(139, 92, 246, 0.2)'
-                        : 'rgba(59, 130, 246,0.2)',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.rarityText,
-                    { color: trait.category === 'personality' ? '#A78BFA' : uiPalette.blue },
-                  ]}
-                >
-                  {trait.category === 'personality' ? 'Personality' : 'Financial'}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.perkBody}>
-            <Text style={[styles.perkDescription, isSelected && styles.mindsetDescSelected]}>
-              {trait.tagline}
-            </Text>
-            {/* Every effect, generated from the Mindset table - the numbers the
-                game applies, upsides first. Colour and sign carry the meaning. */}
-            <View style={styles.mindsetEffects}>
-              {mindsetEffectLines(trait.id).map((line) => (
-                <Text
-                  key={line.text}
-                  style={[styles.mindsetEffect, { color: line.upside ? accent.success : accent.warning }]}
-                >
-                  {line.upside ? '+ ' : '− '}{line.text}
-                </Text>
-              ))}
-            </View>
-          </View>
-        </View>
-      </BlurView>
-    </TouchableOpacity>
-  );
-});
+/** The muted line under a locked perk: the achievement that unlocks it. */
+const lockedRequirement = (perk: PerkDefinition): string =>
+  getPerkUnlockRequirementText(perk) || perk.requirement;
 
 export default function Perks() {
   const { state, setState } = useOnboarding();
@@ -377,6 +92,10 @@ export default function Perks() {
   const [permanentPerks, setPermanentPerks] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('perks');
   const selectedMindset = state.mindset ?? null;
+  const selectedTrait = useMemo(
+    () => MINDSET_TRAITS.find((trait) => trait.id === selectedMindset) ?? null,
+    [selectedMindset]
+  );
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) {
@@ -504,7 +223,7 @@ export default function Perks() {
 
         <ScrollView
           style={styles.scrollContainer}
-          contentContainerStyle={{ paddingTop: 8 }}
+          contentContainerStyle={{ paddingTop: responsiveSpacing.sm }}
           showsVerticalScrollIndicator={true}
         >
           <View style={styles.scrollContent}>
@@ -523,8 +242,7 @@ export default function Perks() {
                     that skipping it is the normal path. */}
                 {unlockedPerks.length === 0 ? (
                   <View style={styles.noPerksCard}>
-                    <Gift size={28} color={uiPalette.blue} />
-                    <Text style={styles.noPerksTitle}>No perks yet - and that's fine</Text>
+                    <Text style={styles.noPerksTitle}>No perks yet, and that's fine</Text>
                     <Text style={styles.noPerksBody}>
                       Perks are starting bonuses you unlock by earning achievements. Play your first life,
                       and the next one can start stronger. Tap "Start your life" to begin.
@@ -532,19 +250,18 @@ export default function Perks() {
                   </View>
                 ) : null}
                 {unlockedPerks.map((perk) => (
-                  <PerkCard
+                  <PerkOptionCard
                     key={perk.id}
                     perk={perk}
                     isSelected={selected.includes(perk.id)}
                     isPermanent={isPerkPermanent(perk.id, permanentPerks)}
-                    isLocked={false}
                     onToggle={toggle}
                   />
                 ))}
                 {lockedPerks.length > 0 ? (
                   <>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
+                    <Pressable
+                      testID="locked-perks-shelf"
                       onPress={() => { haptic.light(); setShowLockedPerks((v) => !v); }}
                       style={styles.lockedShelf}
                       accessibilityRole="button"
@@ -552,54 +269,67 @@ export default function Perks() {
                       accessibilityHint="Shows perks you have not unlocked yet, and how to unlock them"
                       accessibilityState={{ expanded: showLockedPerks }}
                     >
-                      <Lock size={16} color={uiPalette.muted} />
                       <Text style={styles.lockedShelfLabel}>
                         Locked ({lockedPerks.length})
                       </Text>
                       <Text style={styles.lockedShelfAction}>
                         {showLockedPerks ? 'Hide' : 'Show'}
                       </Text>
-                    </TouchableOpacity>
-                    {showLockedPerks
-                      ? lockedPerks.map((perk) => (
-                          <PerkCard
-                            key={perk.id}
-                            perk={perk}
-                            isSelected={false}
-                            isPermanent={isPerkPermanent(perk.id, permanentPerks)}
-                            isLocked
-                            onToggle={toggle}
-                          />
-                        ))
-                      : null}
+                      {showLockedPerks ? (
+                        <ChevronUp size={scale(16)} color={colors.dark.textSecondary} />
+                      ) : (
+                        <ChevronDown size={scale(16)} color={colors.dark.textSecondary} />
+                      )}
+                    </Pressable>
+                    {showLockedPerks ? (
+                      <LockedPerkGrid perks={lockedPerks} requirementFor={lockedRequirement} />
+                    ) : null}
                   </>
                 ) : null}
               </View>
             ) : (
               <View style={styles.perksContainer}>
-                {MINDSET_TRAITS.map((trait: MindsetTrait) => (
-                  <MindsetCard
-                    key={trait.id}
-                    trait={trait}
-                    isSelected={selectedMindset === trait.id}
-                    onSelect={selectMindset}
-                  />
-                ))}
+                {/* The one stage: the player's own character, lit by the
+                    chosen Mindset (S1 O6). */}
+                <MindsetStage
+                  hue={mindsetHue(selectedMindset)}
+                  avatar={state.avatar}
+                  avatarId={state.avatarId}
+                  sex={state.sex === 'random' ? undefined : state.sex}
+                  age={state.scenario?.start.age}
+                  caption={
+                    selectedTrait
+                      ? `${selectedTrait.name} mindset`
+                      : 'No mindset picked. Each one lights your life a little differently.'
+                  }
+                />
+                <View style={styles.mindsetList}>
+                  {MINDSET_TRAITS.map((trait: MindsetTrait) => (
+                    <MindsetRow
+                      key={trait.id}
+                      trait={trait}
+                      isSelected={selectedMindset === trait.id}
+                      isRecommended={RECOMMENDED_MINDSETS.includes(trait.id)}
+                      onSelect={selectMindset}
+                    />
+                  ))}
+                </View>
 
                 {selectedMindset && (
-                  <TouchableOpacity
+                  <Pressable
                     style={styles.clearButton}
+                    accessibilityRole="button"
                     onPress={() => setState(prev => ({ ...prev, mindset: null }))}
                   >
                     <Text style={styles.clearButtonText}>
                       Clear mindset
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 )}
               </View>
             )}
 
-            <View style={{ height: 140 + insets.bottom }} />
+            <View style={{ height: scale(140) + insets.bottom }} />
           </View>
         </ScrollView>
 
@@ -616,43 +346,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsivePadding.large,
     paddingBottom: responsiveSpacing.xs,
   },
-  recommendedPill: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(15, 23, 42, 0.78)',
-    borderWidth: 1,
-    borderColor: 'rgba(96, 165, 250, 0.6)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: responsiveBorderRadius.full,
-  },
-  recommendedPillPurple: {
-    borderColor: 'rgba(167, 139, 250, 0.6)',
-  },
-  recommendedPillText: {
-    fontSize: fontScale(10),
-    fontWeight: '800',
-    color: uiPalette.blue,
-  },
-  recommendedPillTextPurple: {
-    color: '#A78BFA',
-  },
   scrollContainer: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
+  scrollContent: { paddingBottom: responsiveSpacing.xl },
 
   noPerksCard: {
     alignItems: 'flex-start',
-    gap: 8,
-    padding: 20,
-    marginBottom: 12,
-    borderRadius: 16,
+    gap: rhythm.tight,
+    padding: responsiveSpacing.md,
+    borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    borderColor: colors.dark.border,
+    backgroundColor: colors.dark.surface,
   },
   noPerksTitle: {
     fontSize: fontScale(16),
@@ -667,200 +371,46 @@ const styles = StyleSheet.create({
   lockedShelf: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: layoutSpace.sm,
+    gap: rhythm.tight,
+    minHeight: scale(44),
     paddingVertical: responsiveSpacing.sm,
     paddingHorizontal: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(30, 41, 59, 0.75)',
+    borderColor: colors.dark.border,
+    backgroundColor: colors.dark.surface,
   },
   lockedShelfLabel: {
+    ...tier3,
     flex: 1,
-    fontSize: fontScale(14),
-    fontWeight: '600',
-    color: uiPalette.line,
+    color: colors.dark.text,
   },
   lockedShelfAction: {
-    fontSize: fontScale(13),
-    fontWeight: '600',
-    color: uiPalette.blue,
+    ...tier3,
+    color: colors.dark.textSecondary,
   },
   perksContainer: {
-    gap: responsiveSpacing.lg,
+    gap: responsiveSpacing.sm,
     paddingHorizontal: responsivePadding.large,
     paddingBottom: responsiveSpacing.lg,
   },
-  perkContainer: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 16,
-      },
-    }),
-    elevation: 12,
-  },
-  perkBlur: { borderRadius: 16, overflow: 'hidden' },
-  perkCard: {
-    // Hero image is full-bleed, so the card clips its children to the rounded
-    // corners and the body supplies its own padding (no card-level padding).
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    overflow: 'hidden',
-  },
-  heroWrap: {
-    position: 'relative',
-    width: '100%',
-    height: scale(132),
-    backgroundColor: uiPalette.navy,
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-  },
-  groundedArtwork: {
-    position: 'absolute', top: 8, bottom: 40, left: 16, right: 16, overflow: 'hidden',
-  },
-  // (the flat `heroScrim` band is gone - see ImageScrim in the heroes above)
-  heroTitleRow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: responsiveSpacing.xs,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  perkBody: {
-    padding: 16,
+  mindsetList: {
     gap: responsiveSpacing.sm,
-  },
-  statusOverlay: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: scale(28),
-    height: scale(28),
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderWidth: 2,
-    borderColor: 'rgba(148, 163, 184, 0.6)',
-  },
-  statusOverlayBlue: { borderColor: 'rgba(96, 165, 250, 0.85)' },
-  statusOverlayAmber: { borderColor: 'rgba(245, 158, 11, 0.85)' },
-  statusOverlayPurple: { borderColor: 'rgba(167, 139, 250, 0.85)' },
-  permanentPill: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: 'rgba(245, 158, 11, 0.9)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: responsiveBorderRadius.full,
-    zIndex: 10,
-  },
-  permanentPillText: {
-    color: uiPalette.white,
-    fontSize: fontScale(10),
-    fontWeight: '800',
-  },
-  perkTitle: {
-    flex: 1,
-    fontSize: responsiveFontSize.xl,
-    fontWeight: '800',
-    color: uiPalette.white,
-    textShadowColor: 'rgba(0, 0, 0, 0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  glassRarityBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  rarityText: { fontSize: responsiveFontSize.xs, fontWeight: 'bold' },
-
-  perkDescription: {
-    fontSize: responsiveFontSize.base,
-    fontWeight: '500',
-    color: uiPalette.secondary,
-    lineHeight: fontScale(16),
-  },
-  lockedPerkCard: { opacity: 1 },
-  lockedPerkTitle: { color: uiPalette.muted },
-  lockedPerkDescription: { color: uiPalette.muted },
-
-  permanentPerkCard: { borderWidth: 2, borderColor: '#F59E0B' },
-
-  requirementText: {
-    fontSize: responsiveFontSize.sm,
-    color: uiPalette.muted,
-    fontStyle: 'italic',
-  },
-
-  benefitsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  benefitText: {
-    fontSize: responsiveFontSize.sm,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-
-  glassBenefitItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   tabContainer: {
     marginHorizontal: responsivePadding.large,
     marginTop: responsiveSpacing.sm,
     marginBottom: responsiveSpacing.md,
   },
-  mindsetCardSelected: {
-    borderColor: 'rgba(96, 165, 250, 0.85)',
-    borderWidth: 2,
-  },
-  mindsetNameSelected: {
-    color: '#A78BFA',
-  },
-  mindsetDescSelected: {
-    color: '#C4B5FD',
-  },
-  mindsetEffects: {
-    marginTop: scale(6),
-    gap: scale(2),
-  },
-  mindsetEffect: {
-    fontSize: responsiveFontSize.sm,
-    fontWeight: '600',
-    lineHeight: fontScale(15),
-  },
   clearButton: {
-    alignSelf: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    marginTop: responsiveSpacing.md,
+    alignSelf: 'flex-start',
+    minHeight: scale(44),
+    justifyContent: 'center',
+    paddingHorizontal: responsiveSpacing.md,
+    marginTop: responsiveSpacing.xs,
   },
   clearButtonText: {
-    fontSize: responsiveFontSize.base,
-    color: uiPalette.muted,
-    fontWeight: '500',
+    ...tier3,
+    color: colors.dark.textSecondary,
   },
 });

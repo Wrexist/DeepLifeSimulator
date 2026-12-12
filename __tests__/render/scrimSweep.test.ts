@@ -116,9 +116,10 @@ describe('no hard-edged partial-cover scrims', () => {
 });
 
 describe('every former offender now uses the shared fade', () => {
+  // Scenarios and Perks left this list in Stage 9: their full-bleed heroes
+  // are gone (the object sits beside the text, nothing is laid over it), and
+  // the shape sweep above still covers both files.
   it.each([
-    'app/(onboarding)/Scenarios.tsx',
-    'app/(onboarding)/Perks.tsx',
     'components/mobile/Pulse/screens/ProfileScreen.tsx',
     'components/computer/GamingApp.tsx',
   ])('%s renders ImageScrim', (rel) => {
