@@ -14,6 +14,7 @@ import { createTestGameState } from '../helpers/createTestGameState';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import WeddingPopup, { findSpouse, weddingAccentLine, weddingStats } from '@/components/WeddingPopup';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import { accent } from '@/lib/config/theme';
 import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -175,18 +176,61 @@ describe('render - the wedding moment', () => {
     unmount();
   });
 
-  it('Keep going clears BOTH wedding fields in one updater, once', () => {
-    const { renderer, unmount } = mount(married);
-    const primary = renderer.root.find(
-      (n) => n.props.testID === 'wedding-moment-primary' && typeof n.props.onPress === 'function',
-    );
-    act(() => {
-      primary.props.onPress();
-      primary.props.onPress();
-    });
-    expect(latest.showWeddingPopup).toBe(false);
-    expect(latest.weddingPartnerName).toBeUndefined();
-    unmount();
+  it('Keep going hides the sheet at once, then clears BOTH fields in one updater after its exit', () => {
+    jest.useFakeTimers();
+    try {
+      const { renderer, unmount } = mount(married);
+      const primary = renderer.root.find(
+        (n) => n.props.testID === 'wedding-moment-primary' && typeof n.props.onPress === 'function',
+      );
+      act(() => {
+        primary.props.onPress();
+        primary.props.onPress();
+      });
+      // The sheet animates out while still mounted (Codex review, PR 302).
+      expect(sheetOf(renderer.root).props.visible).toBe(false);
+      expect(latest.showWeddingPopup).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(MODAL_HANDOFF_MS);
+      });
+      expect(latest.showWeddingPopup).toBe(false);
+      expect(latest.weddingPartnerName).toBeUndefined();
+      unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('unmounted inside the exit window (death takes the screen), the flag is still cleared', () => {
+    jest.useFakeTimers();
+    try {
+      let hide: () => void = () => undefined;
+      function Host() {
+        const [shown, setShown] = React.useState(true);
+        hide = () => setShown(false);
+        return shown ? <WeddingPopup /> : null;
+      }
+      const { renderer, unmount } = renderWithProviders(
+        <>
+          <Seed patch={married} />
+          <Host />
+          <Probe />
+        </>,
+      );
+      act(() => {});
+      const primary = renderer.root.find(
+        (n) => n.props.testID === 'wedding-moment-primary' && typeof n.props.onPress === 'function',
+      );
+      act(() => primary.props.onPress());
+      expect(latest.showWeddingPopup).toBe(true);
+      // The death popup takes the screen: only the wedding leaves the tree.
+      act(() => hide());
+      expect(latest.showWeddingPopup).toBe(false);
+      expect(latest.weddingPartnerName).toBeUndefined();
+      unmount();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('the moment adds no Animated.loop of its own', () => {

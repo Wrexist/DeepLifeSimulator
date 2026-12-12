@@ -20,6 +20,7 @@ import { StyleSheet, View } from 'react-native';
 import { accent } from '@/lib/config/theme';
 import { responsiveSpacing } from '@/utils/scaling';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
 import MilestoneSheet from '@/components/stage/MilestoneSheet';
@@ -145,15 +146,39 @@ export default function WeddingPopup() {
     );
   }, [unrenderable, setGameState]);
 
-  // Both fields in ONE updater: a close that left the flag up would reopen
-  // the sheet on the next render. The sheet's latch makes it once per open.
-  const closePopup = React.useCallback(() => {
-    setGameState((prev) => ({
-      ...prev,
-      showWeddingPopup: false,
-      weddingPartnerName: undefined,
-    }));
+  // The close runs in two steps so the Sheet can animate out: the sheet hides
+  // at once (`closing`), and the flag + name are cleared in ONE updater once
+  // its exit has finished. The root layout mounts this component only while
+  // the flag is up, so clearing it first would unmount the Modal mid-exit
+  // (Codex review, PR 302). Both fields in one updater: a close that left the flag
+  // up would reopen the sheet. If the component unmounts inside the window
+  // (the death popup takes the screen), the cleanup still clears the flag, so
+  // it can never be left up with nothing to lower it.
+  const [closing, setClosing] = React.useState(false);
+  const clearFlag = React.useCallback(() => {
+    setGameState((prev) =>
+      prev.showWeddingPopup || prev.weddingPartnerName
+        ? { ...prev, showWeddingPopup: false, weddingPartnerName: undefined }
+        : prev,
+    );
   }, [setGameState]);
+  React.useEffect(() => {
+    if (!closing) return undefined;
+    let done = false;
+    const id = setTimeout(() => {
+      done = true;
+      clearFlag();
+    }, MODAL_HANDOFF_MS);
+    return () => {
+      clearTimeout(id);
+      if (!done) clearFlag();
+    };
+  }, [closing, clearFlag]);
+  // A new wedding (the flag raised again) opens fresh.
+  React.useEffect(() => {
+    if (!showWeddingPopup) setClosing(false);
+  }, [showWeddingPopup]);
+  const closePopup = React.useCallback(() => setClosing(true), []);
 
   // The name is cleared with the flag; keep the last one for the exit.
   const lastName = React.useRef(weddingPartnerName);
@@ -177,7 +202,7 @@ export default function WeddingPopup() {
   return (
     <MilestoneSheet
       id="wedding"
-      visible={!!showWeddingPopup && !!weddingPartnerName}
+      visible={!!showWeddingPopup && !!weddingPartnerName && !closing}
       onClose={closePopup}
       tone="celebrate"
       interrupt={false}
