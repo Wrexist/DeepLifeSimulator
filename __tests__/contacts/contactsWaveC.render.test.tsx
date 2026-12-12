@@ -116,6 +116,20 @@ describe('the stage: "Closest to you"', () => {
     rel({ id: 'dee', relationshipScore: 40 }),
   ];
 
+  it('stands the same people the caption counts: children stay off the plinth', () => {
+    const state = withPeople([
+      rel({ id: 'kid', type: 'child', relationshipScore: 95 }),
+      rel({ id: 'ana', relationshipScore: 70 }),
+    ]);
+    const { root, unmount } = mount(state);
+    const onStage = root
+      .findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('contacts-stage-person-') && (n.type as unknown) === 'View')
+      .map((n) => String(n.props.testID).replace('contacts-stage-person-', ''));
+    expect(onStage).toEqual(['ana']);
+    expect(stageOf(root)!.props.number.value).toBe(closeCircle(state).length);
+    unmount();
+  });
+
   it('stands the top three bonds on the plinth, the closest centred and larger', () => {
     const state = withPeople(people);
     const { root, unmount } = mount(state);

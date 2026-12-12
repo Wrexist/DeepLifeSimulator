@@ -268,6 +268,15 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
     : 0;
   // The ladder's own counts (§4.7): who is `close` or better, and who is
   // `trusted`. Read from closeness.ts, never a threshold restated here.
+  // The stage stands the same people the caption counts: `closeCircle` leaves
+  // children out (their bond supports a life differently), so the plinth does
+  // too, or a life of only children read "0 close" under their faces (Codex, #300).
+  const stagePeople = useMemo(() => {
+    const childIds = new Set(
+      (gameState.relationships ?? []).filter((r) => r?.type === 'child').map((r) => r.id)
+    );
+    return personalContacts.filter((c) => !childIds.has(c.id));
+  }, [personalContacts, gameState.relationships]);
   const closeCount = useMemo(
     () => closeCircle(gameState).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1387,7 +1396,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
                 on the plinth, captioned with the ladder's "N close". Replaces
                 the two-mugs SceneCard strip, which said nothing about anyone. */}
             <ClosestStage
-              people={personalContacts}
+              people={stagePeople}
               closeCount={closeCount}
               hue={HUE}
               parentSources={parentSources}

@@ -41,7 +41,8 @@ import HireEmployeeModal from '@/components/mobile/Hustle/modals/HireEmployeeMod
 import IPOModal from '@/components/mobile/Hustle/modals/IPOModal';
 import LaunchCampaignModal from '@/components/mobile/Hustle/modals/LaunchCampaignModal';
 import ResolveScandalModal from '@/components/mobile/Hustle/modals/ResolveScandalModal';
-import { HQ_ART, hqIsLit, hqStageParts } from '@/components/mobile/Hustle/utils/hqStage';
+import { HQ_ART, companyHq, hqIsLit, hqStageParts } from '@/components/mobile/Hustle/utils/hqStage';
+import { companyCountEfficiency, companyWeeklyIncomeFor } from '@/lib/economy/passiveIncome';
 
 jest.mock('@/hooks/useReducedMotion', () => ({
   __esModule: true,
@@ -106,6 +107,16 @@ describe('hqStage rules (pure)', () => {
     expect(hqIsLit(5_000, 5_000)).toBe(false);
     expect(hqIsLit(100, 5_000)).toBe(false);
     expect(hqIsLit(Number.NaN, 0)).toBe(false);
+  });
+
+  it('the lit rule reads the effective paycheck: portfolio efficiency applied from four companies up', () => {
+    expect(companyCountEfficiency(4)).toBeLessThan(1);
+    const base = createTestGameState();
+    const one = { id: 'c1', name: 'A', type: 'factory' } as unknown as NonNullable<typeof base.companies>[number];
+    const many = [1, 2, 3, 4].map((i) => ({ ...one, id: `c${i}` }));
+    const state = createTestGameState({ companies: many as typeof base.companies });
+    const hq = companyHq(state, many[0]);
+    expect(hq.weekly).toBe(companyWeeklyIncomeFor(state, many[0], companyCountEfficiency(4)));
   });
 
   it('every industry has a baked HQ; the factory lights its window and screen', () => {
