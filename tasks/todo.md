@@ -2,13 +2,14 @@
 
 Owner: "Merga och starta nästa". Branch `claude/immersive-stage-9`. Spec: `audit/S1.md` O1-O8, `audit/S2.md` G1-G5, `audit/ASSETS.md` §4.8-4.9, read through the plain rules (no caps, no decorative glow or gradient, left-aligned, plain copy). Presentation only: prices, SKUs, offer order and purchase code untouched.
 
-- [ ] Art: ~20 new studio-night hero objects (one per life path, plus hourglass, crown, dice, gift box, headphones, frame) baked under the rig, QA'd, registered. Inside the 1,800 KB family ceiling.
-- [ ] Scenarios, challenges, perks: one lit object each (locked = silhouette); compact cards; selected lights the object. Mindsets: rows, and choosing one relights the player's avatar on the plinth.
-- [ ] Main menu (room stage, one primary), save slots (a slot is a place), What's New, Customize (portrait stage, age scrubber), Intro (one stage across three chapters), onboarding footer.
-- [ ] Store, DeepLife+ paywall, Offer Center, Youth Pill, Legacy Pass (road of reward objects): object language, numbers as heroes, one primary.
-- [ ] Delete the cartoon families once nothing requires them (Scenarios, Mindsets, Perks, iap, portraits, entry-* props no longer used); payload before/after.
-- [ ] Review, full suite (also in-band), both type-checks, gates, ratchets lowered, before/after shots, `stage-9-report.md`, PR.
-- [ ] Owner: the generated-art batch (pets, cars, luxury, destinations) needs an image generator; not done here.
+- [x] Art: ~20 new studio-night hero objects (one per life path, plus hourglass, crown, dice, gift box, headphones, frame) baked under the rig, QA'd, registered. Inside the 1,800 KB family ceiling.
+- [x] Scenarios, challenges, perks: one lit object each (locked = silhouette); compact cards; selected lights the object. Mindsets: rows, and choosing one relights the player's avatar on the plinth.
+- [x] Main menu (room stage, one primary), save slots (a slot is a place), What's New, Customize (portrait stage, age scrubber), Intro (one stage across three chapters), onboarding footer.
+- [x] Store, DeepLife+ paywall, Offer Center, Youth Pill, Legacy Pass (road of reward objects): object language, numbers as heroes, one primary.
+- [x] Delete the cartoon families once nothing requires them (Scenarios, Mindsets, Perks, iap, portraits, entry-* props no longer used); payload before/after.
+- [x] Review, full suite (also in-band), both type-checks, gates, ratchets lowered, before/after shots, `stage-9-report.md`, PR.
+- [ ] Owner: see `tasks/immersive/stage-9-report.md` (home tier on slots, paywall CTA colour, generated-art batch, and five more).
+- [ ] Next: Stage 10 (sweeps and acceptance).
 
 # Immersive Stage 8 wave B: death, heir, next life, prestige, share card - 12 December 2026
 

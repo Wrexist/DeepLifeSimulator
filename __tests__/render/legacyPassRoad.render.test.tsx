@@ -140,16 +140,18 @@ describe('G3 road', () => {
     if (reward.kind === 'gems') expect(mockState.stats.gems).toBe(gemsBefore + (reward.amount ?? 0));
   });
 
-  it('a locked tier has no padlock and renders the dark silhouette at half opacity', () => {
+  it('a locked tier has no padlock and shows the object unlit and faded', () => {
     const tree = renderModal(stateWith({ xp: 0 }));
     const cell = byID(tree.root, 'legacy-road-free-5').find((n) => typeof n.type === 'string');
     expect(cell).toBeDefined();
     expect(cell!.props.accessibilityLabel).toMatch(/, locked$/);
-    const silhouette = byID(cell!, 'legacy-road-free-5-silhouette').find((n) => typeof n.type === 'string');
-    expect(silhouette).toBeDefined();
-    const style = flat(silhouette!.props.style);
+    const locked = byID(cell!, 'legacy-road-free-5-locked').find((n) => typeof n.type === 'string');
+    expect(locked).toBeDefined();
+    const style = flat(locked!.props.style);
     expect(style.opacity).toBe(LOCKED_OPACITY);
-    expect(style.tintColor).toBeTruthy();
+    expect(LOCKED_OPACITY).toBeLessThan(0.5);
+    // Unlit: the base art only, no glow part over it.
+    expect(byID(cell!, 'legacy-road-free-5-art')).toHaveLength(0);
     expect(byID(cell!, 'legacy-road-free-5-claim')).toHaveLength(0);
     // No padlock anywhere in the modal or the road.
     expect(read('components/LegacyPassModal.tsx')).not.toMatch(/\bLock\b/);
@@ -162,9 +164,9 @@ describe('G3 road', () => {
     expect(claimedArt).toBeDefined();
     const parts = claimedArt!.props.parts as { active: boolean }[];
     if (parts.length) expect(parts.every((p) => p.active)).toBe(true);
-    // Reached but no premium track: silhouette, no Claim.
+    // Reached but no premium track: unlit and faded, no Claim.
     expect(byID(tree.root, 'legacy-road-premium-1-claim')).toHaveLength(0);
-    expect(byID(tree.root, 'legacy-road-premium-1-silhouette').length).toBeGreaterThan(0);
+    expect(byID(tree.root, 'legacy-road-premium-1-locked').length).toBeGreaterThan(0);
   });
 
   it('every premium reward sits inside a gold hairline rim with no fill', () => {

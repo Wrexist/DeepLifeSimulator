@@ -129,19 +129,21 @@ function ScenarioOptionCard({ scenario, isSelected, isRecommended = false, onSel
         <View style={styles.textColumn}>
           {isRecommended ? <Text style={styles.kicker}>Good first life</Text> : null}
           <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={styles.title} numberOfLines={2}>
               {scenario.title}
             </Text>
             <View style={styles.chip}>
               <Text style={styles.chipText}>{difficulty}</Text>
             </View>
           </View>
-          <Text style={styles.oneLiner} numberOfLines={1}>
+          <Text style={styles.oneLiner} numberOfLines={2}>
             {scenarioOneLiner(scenario)}
           </Text>
-          <StatStrip items={stats} />
         </View>
       </View>
+      {/* Full card width so every value fits whole ("$1,500", "High School"):
+          squeezed into the text column they truncated to "$1,..." and "N...". */}
+      <StatStrip items={stats} style={styles.stats} />
 
       {isSelected ? (
         <View style={styles.expanded} testID={`scenario-details-${scenario.id}`}>
@@ -175,6 +177,7 @@ function ScenarioOptionCard({ scenario, isSelected, isRecommended = false, onSel
 export default React.memo(ScenarioOptionCard);
 
 const styles = StyleSheet.create({
+  stats: { marginTop: responsiveSpacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

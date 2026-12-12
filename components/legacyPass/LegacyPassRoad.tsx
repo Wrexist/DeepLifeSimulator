@@ -11,7 +11,8 @@
  *   claimed    lit: full opacity, the object's glow part on (GlowMask)
  *   claimable  a selected DepthCard and a tonal "Claim" button that calls the
  *              caller's EXISTING claim handler with (track, tier)
- *   locked     the object as a dark silhouette at 50% opacity, no padlock
+ *   locked     the object unlit at 45% opacity, no padlock (a slate-tinted
+ *              silhouette read as an indistinct blob at 52 pt on the dark road)
  *
  * A premium reward the player has reached without the premium track reads as
  * locked: the upsell row under the road says how to unlock it.
@@ -30,7 +31,7 @@ import Button from '@/components/ui/Button';
 import GlowMask from '@/components/stage/GlowMask';
 import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { accent, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, withAlpha } from '@/lib/config/theme';
 import { radius } from '@/lib/config/depth';
 import { tier4, textCapProps } from '@/lib/config/hierarchy';
 import { scale, responsiveSpacing } from '@/utils/scaling';
@@ -43,8 +44,8 @@ export type LegacyRewardState = 'claimed' | 'claimable' | 'locked';
 export const ROAD_COLUMN_WIDTH = scale(88);
 export const ROAD_COLUMN_GAP = scale(8);
 const THUMB = scale(52);
-/** A locked object is a silhouette at half opacity (G3). */
-export const LOCKED_OPACITY = 0.5;
+/** A locked object is shown unlit and faded (G3: mask off, about half opacity). */
+export const LOCKED_OPACITY = 0.45;
 
 /** Where the road scrolls so `tier`'s column sits in the middle of the viewport. */
 export function roadScrollX(tier: number, viewportWidth: number): number {
@@ -112,12 +113,12 @@ export default function LegacyPassRoad({
     const thumb =
       state === 'locked' ? (
         <Image
-          testID={`${testID}-silhouette`}
+          testID={`${testID}-locked`}
           source={art.base}
           resizeMode="contain"
           resizeMethod="resize"
           fadeDuration={0}
-          style={[styles.thumb, { tintColor: uiPalette.slate, opacity: LOCKED_OPACITY }]}
+          style={[styles.thumb, { opacity: LOCKED_OPACITY }]}
         />
       ) : (
         <GlowMask

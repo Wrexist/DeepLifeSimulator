@@ -6210,3 +6210,9 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
   with the lint ratchet failing. The pipeline's exit code is `tail`'s, which is always 0.
 - Rule: never pipe a gate before `&&`. Run it on its own (`npm run -s lint:ratchet > /tmp/x.txt; echo
   $?`) or use `set -o pipefail`, and push only after reading the exit code.
+
+## 2026-12-12 - A constant placed between imports works in the app and kills the tests
+- What went wrong: in Stage 9 I inserted `const ICON_SIZE = scale(30);` right after one import line, above the `@/utils/scaling` import further down. Metro/Babel hoists imports, so the shipped app was fine; ts-jest (`module: commonjs`) emits the requires in source order, so every suite that loaded the file (via SettingsModal) died with "Cannot access 'scaling_1' before initialization". Seven suites, caught only by the full run.
+- The pattern: a module-level expression that calls an import is order-sensitive under ts-jest even though the bundler forgives it.
+- The rule: never put code between import lines; module-level constants go after the last import. When adding an import plus a constant by script, insert the constant after the import block, or compute it inline.
+
