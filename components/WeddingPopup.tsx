@@ -69,11 +69,13 @@ export function firstName(name: string | undefined): string {
   return first || 'Spouse';
 }
 
-/** Bond, the spouse's own income (annual, omitted when unknown), and the age. */
+/**
+ * The spouse's own income (annual, omitted when unknown) and the age. The bond
+ * is the hero number, so it is not repeated here.
+ */
 export function weddingStats(spouse: Relationship | null, age: number): MomentStat[] {
   const stats: MomentStat[] = [];
   if (spouse) {
-    stats.push({ label: 'Bond', value: `${Math.round(spouse.relationshipScore)}%` });
     if (typeof spouse.income === 'number' && Number.isFinite(spouse.income)) {
       stats.push({ label: `${firstName(spouse.name)} earns`, value: `${formatMoney(spouse.income)}/yr` });
     }

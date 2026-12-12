@@ -61,15 +61,14 @@ describe('weddingAccentLine', () => {
 });
 
 describe('weddingStats', () => {
-  it('bond, the spouse income per YEAR (income is annual, CLAUDE.md 4.8), and the age', () => {
+  it('the spouse income per YEAR (the bond is the hero number, not repeated) (income is annual, CLAUDE.md 4.8), and the age', () => {
     expect(weddingStats(person({ income: 52000 }), 29.6)).toEqual([
-      { label: 'Bond', value: '88%' },
       { label: 'Alex earns', value: `${formatMoney(52000)}/yr` },
       { label: 'Married at', value: '29' },
     ]);
   });
   it('omits income when the spouse has none recorded', () => {
-    expect(weddingStats(person(), 30).map((s) => s.label)).toEqual(['Bond', 'Married at']);
+    expect(weddingStats(person(), 30).map((s) => s.label)).toEqual(['Married at']);
   });
   it('without a spouse record, only the age', () => {
     expect(weddingStats(null, 30)).toEqual([{ label: 'Married at', value: '30' }]);
@@ -150,7 +149,6 @@ describe('render - the wedding moment', () => {
     expect(s.props.number.format(88)).toBe('88%');
     expect(s.props.accentLine).toBe(`You met at work, ${weeksInThisLife(latest) - 9} weeks ago`);
     expect(s.props.stats).toEqual([
-      { label: 'Bond', value: '88%' },
       { label: 'Alex earns', value: `${formatMoney(52000)}/yr` },
       { label: 'Married at', value: `${Math.floor(getAge(latest))}` },
     ]);
