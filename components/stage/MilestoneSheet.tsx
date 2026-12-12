@@ -61,7 +61,7 @@ export const MILESTONE_HUE: Record<MilestoneTone, string> = {
 
 /** Default primary label per tone. */
 export const MILESTONE_CTA: Record<MilestoneTone, string> = {
-  celebrate: 'Keep going',
+  celebrate: 'Done',
   solemn: 'Continue',
   decision: 'Confirm',
 };
@@ -83,6 +83,10 @@ export interface MilestoneSheetProps {
   masks?: readonly GlowMaskPart[];
   /** Set when the object is content; decorative otherwise. */
   assetLabel?: string;
+  /** People standing on the stage art (the couple, the newborn). See `MomentSheet`. */
+  figures?: React.ReactNode;
+  /** Celebrate: the art starts as its silhouette and lights at 400 ms (S2 M8). */
+  silhouette?: boolean;
   /** Identity hue. Default per tone (`MILESTONE_HUE`). */
   hue?: string;
   /** What kind of moment ("PROMOTED"). */
@@ -135,6 +139,8 @@ export default function MilestoneSheet({
   asset,
   masks,
   assetLabel,
+  figures,
+  silhouette,
   hue,
   kicker,
   number,
@@ -174,6 +180,8 @@ export default function MilestoneSheet({
       asset={asset}
       masks={masks}
       assetLabel={assetLabel}
+      figures={figures}
+      silhouette={silhouette}
       hue={hue ?? MILESTONE_HUE[tone]}
       kicker={kicker}
       number={number}

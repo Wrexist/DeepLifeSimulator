@@ -44,11 +44,6 @@ const read = (rel: string) => {
  */
 const POPUPS: readonly { file: string; bound: RegExp; label: string }[] = [
   {
-    file: 'components/WeddingPopup.tsx',
-    bound: /maxHeight: height \* 0\.85/,
-    label: 'WeddingPopup (the reported bug)',
-  },
-  {
     file: 'components/WelcomeBackPopup.tsx',
     bound: /maxHeight: '100%'/,
     label: 'WelcomeBackPopup',
@@ -90,17 +85,28 @@ describe.each(POPUPS)('$label - a blocking popup must be escapable', ({ file, bo
 });
 
 describe('WeddingPopup - the dismiss control stays pinned and reachable', () => {
+  // Since immersive Stage 8 (S2 M5) the wedding is a `MilestoneSheet`: the
+  // shared moment frame on `Sheet`, whose body is a bounded `flexShrink`
+  // scroller and whose footer (the ONE primary) is pinned outside it. So the
+  // contract moves from the popup's own markup to "it uses the frame", and
+  // the frame's half is asserted on `Sheet` itself.
   const CODE = read('components/WeddingPopup.tsx');
+  const SHEET = read('components/ui/Sheet.tsx');
 
-  it('the Continue button is a sibling of the scroller, not inside it', () => {
-    // Pinned on purpose: the button is the only way out of the popup, so it
-    // must be on screen the moment it opens rather than waiting at the end of
-    // a scroll the player has no reason to expect.
-    const scrollEnd = CODE.indexOf('</ScrollView>');
-    const button = CODE.indexOf('Continue Your Love Story');
+  it('renders through the moment frame, not a hand-rolled card', () => {
+    expect(CODE).toMatch(/<MilestoneSheet/);
+    expect(CODE).not.toMatch(/<Modal\b/);
+    // The CTA is the frame's plain default ("Done"), not a bespoke label.
+    expect(CODE).not.toMatch(/ctaLabel=/);
+  });
 
+  it("the frame's footer is a sibling of its scroller, not inside it", () => {
+    const scrollEnd = SHEET.indexOf('</ScrollView>');
+    const footer = SHEET.indexOf('shown.footer ?');
     expect(scrollEnd).toBeGreaterThan(0);
-    expect(button).toBeGreaterThan(scrollEnd);
+    expect(footer).toBeGreaterThan(scrollEnd);
+    // ...and the sheet is bounded, so the scroller has a height to shrink in.
+    expect(SHEET).toMatch(/maxHeight !== undefined && \{ maxHeight \}/);
   });
 
   it('closing the popup clears both wedding fields (the control)', () => {

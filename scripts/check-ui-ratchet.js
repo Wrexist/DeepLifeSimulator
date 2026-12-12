@@ -73,7 +73,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 93 -> 87 on 2026-12-11 (immersive Stage 6: the tabs).
     // 87 -> 86 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
-    max: 86,
+    // 86 -> 81 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 81,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -90,7 +91,8 @@ const METRICS = {
     // the tab-bar label keep their raw values on purpose (documented there).
     // 94 -> 93 on 2026-10-10: locked in at the measured count.
     // 93 -> 91 on 2026-12-09 (swarm pass 2): Perks tab badge and Legacy rank title.
-    max: 91,
+    // 91 -> 87 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 87,
     goal: 0,
     pattern: /fontSize:\s*\d/g,
   },
@@ -122,7 +124,8 @@ const METRICS = {
     // 589 -> 566 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 566 -> 564 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 564 -> 562 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 562,
+    // 562 -> 550 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 550,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -145,7 +148,8 @@ const METRICS = {
     // 1068 -> 1067 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 1067 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 1064 -> 1056 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 1056,
+    // 1056 -> 1023 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 1023,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -161,7 +165,8 @@ const METRICS = {
     // 1099 -> 1087 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 1087 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 1064 -> 1024 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 1024,
+    // 1024 -> 999 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 999,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -195,7 +200,8 @@ const METRICS = {
     // StartJobModal; crypto DCAModal.
     // 55 -> 54 on 2026-12-11 (immersive Stage 6: the tabs).
     // 54 -> 52 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 52,
+    // 52 -> 50 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 50,
     goal: 3, // Sheet, AlertHost, one system dialog
     pattern: /<Modal\b/g,
   },
@@ -211,7 +217,8 @@ const METRICS = {
     // 572 -> 554 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
     // 554 -> 539 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 539 -> 528 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 528,
+    // 528 -> 526 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 526,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -224,7 +231,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 55 -> 53 on 2026-12-11 (immersive Stage 6: the tabs).
     // 53 -> 52 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 52,
+    // 52 -> 50 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 50,
     goal: 0,
     pattern: /shadowColor:/g,
   },
@@ -237,7 +245,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 51 -> 49 on 2026-12-11 (immersive Stage 6: the tabs).
     // 49 -> 48 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 48,
+    // 48 -> 46 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 46,
     goal: 0,
     pattern: /elevation:\s*\d/g,
   },
@@ -255,7 +264,8 @@ const METRICS = {
     // without removing it.
     // 135 -> 134 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 134 -> 132 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 132,
+    // 132 -> 113 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 113,
     goal: 20,
     pattern: /duration:\s*\d/g,
   },
@@ -281,7 +291,8 @@ const METRICS = {
     // 202 -> 201 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 201 -> 200 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 200 -> 196 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 196,
+    // 196 -> 191 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 191,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },
@@ -304,7 +315,8 @@ const METRICS = {
     // 12 on 2026-12-10 (S1C). SYSTEM: 12.
     // 12 -> 11 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
-    max: 11,
+    // 11 -> 10 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 10,
     goal: 4,
     pattern: /useNativeDriver:\s*false/g,
   },
@@ -323,7 +335,8 @@ const METRICS = {
     // 167 -> 161 on 2026-12-11 (immersive Stage 6: the tabs).
     // 161 -> 153 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 153 -> 152 on 2026-12-12 (immersive Stage 7 wave D: launcher, icons, Mail, Statistics, Dark Web, Politics, YouVideo, Streaming).
-    max: 152,
+    // 152 -> 147 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
+    max: 147,
     goal: 0,
     pattern: /fontWeight:\s*'(?:800|900)'/g,
   },

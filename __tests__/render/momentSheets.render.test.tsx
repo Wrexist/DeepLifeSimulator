@@ -168,8 +168,8 @@ describe('MilestoneSheet renders each tone', () => {
     const images = stage.findAll((n) => isHost(n, 'Image'));
     expect(images.length).toBeGreaterThan(0);
     images.forEach((img) => expect(hiddenFromA11y(img)).toBe(true));
-    // The breath glow and the decision ring are decoration too.
-    if (tone === 'celebrate') expect(hiddenFromA11y(byId(r, 'milestone-birth-breath'))).toBe(true);
+    // No glow breath at the land (Stage 8 owner pass); the decision ring is decoration.
+    expect(hasId(r, 'milestone-birth-breath')).toBe(false);
     if (tone === 'decision') expect(hiddenFromA11y(byId(r, 'milestone-birth-ring'))).toBe(true);
     // The number block is one element whose label is the FINAL value.
     // ...from frame 0, before the count has run.

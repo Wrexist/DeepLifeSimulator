@@ -1,0 +1,151 @@
+/**
+ * The shipped studio-night art budget (assets/images/studio-night).
+ *
+ * WHY THIS REPLACED THE OLD CAP
+ * -----------------------------
+ * The family used to be held by one flat tripwire in
+ * `__tests__/render/worldPrimitives.render.test.tsx`: <= 100 files and
+ * <= 1,100 KB. Stage 7 wave D left it at exactly 100 files and 1,066 KB, so
+ * the next registered object failed it, while every remaining stage of the
+ * immersive program (the wedding rings, the birth rattle, the candle on each
+ * home for the death scene, the store's gem pile and perk objects) is planned
+ * as studio-night art. The cap was blocking the plan it was written to guard.
+ *
+ * It was also measuring the wrong things. A file COUNT is not a cost: a glow
+ * mask is about 1 KB, so "100 files" charged a mask the same as a scene.
+ * And the total said nothing about whether any one file was the size the art
+ * bible allows, which is the failure that actually bloats a bundle (a 1024
+ * master shipped by mistake).
+ *
+ * WHAT IS CHECKED NOW
+ * -------------------
+ * 1. Per file, against the size classes the bake and the art QA gate already
+ *    share (`scripts/lib/artQa.mjs` SIZE_CLASSES, ASSETS.md §4.6): a base
+ *    must be exactly one class's dimensions and within that class's byte
+ *    budget; a mask must match its base's dimensions and stay within the
+ *    class's mask budget. This is what stops a master or a bulk copy.
+ * 2. The family total, against a ceiling sized from the PLAN, not from
+ *    today: what ships now plus the program's remaining studio-night art at
+ *    its class budget (below). It is a brake on drift past the plan; the real
+ *    payload ceiling is `ASSET_BUDGET_MB` in `assetBudget.js` (30 MB, 18.3 MB
+ *    used on 2026-12-12), which this family sits well inside.
+ *
+ * The registry-equals-disk check stays in the render test: nothing ships
+ * unless `components/stage/studioNightArt.ts` names it.
+ */
+const fs = require('fs');
+const path = require('path');
+
+/**
+ * Family ceiling, KB. Derivation (2026-12-12, S2 §7 + README §4 Stages 8-9,
+ * every new file at its class budget: hero 30 KB + one 2 KB mask):
+ *
+ *   shipped after Stage 7D                         1,066 KB  (100 files)
+ *   Stage 8: rings, rattle, stone+candle plinth,
+ *            pill capsule (4 heroes + masks)          128 KB
+ *   Stage 8: a candle mask on the six home tiers       12 KB
+ *   Stage 9: gem pile (1 hero + mask)                  32 KB
+ *   Stage 9: perk / upgrade objects (10)              320 KB
+ *   Stage 9: hobby props (6)                          192 KB
+ *                                                   -------
+ *                                                   1,750 KB  -> 1,800 with rounding
+ *
+ * Lower it when a stage lands under its share. Raise it only in a commit that
+ * adds art the plan did not foresee, and add that art to the table above.
+ */
+const STUDIO_NIGHT_BUDGET_KB = 1800;
+
+const MASK_RE = /^([a-z0-9-]+)\.mask\.([a-z]+)\.webp$/;
+
+/**
+ * Pixel size of a WebP from its header (VP8X extended, VP8L lossless, or VP8
+ * lossy). Returns null for anything that is not a WebP.
+ */
+function webpSize(buf) {
+  if (buf.length < 30) return null;
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') {
+    return {
+      width: 1 + buf.readUIntLE(24, 3),
+      height: 1 + buf.readUIntLE(27, 3),
+    };
+  }
+  if (chunk === 'VP8L') {
+    const b = buf.readUInt32LE(21);
+    return { width: 1 + (b & 0x3fff), height: 1 + ((b >> 14) & 0x3fff) };
+  }
+  if (chunk === 'VP8 ') {
+    return {
+      width: buf.readUInt16LE(26) & 0x3fff,
+      height: buf.readUInt16LE(28) & 0x3fff,
+    };
+  }
+  return null;
+}
+
+/** The size class whose dimensions match, or null. */
+function classFor(size, sizeClasses) {
+  if (!size) return null;
+  const hit = Object.entries(sizeClasses).find(
+    ([, c]) => c.width === size.width && c.height === size.height,
+  );
+  return hit ? hit[0] : null;
+}
+
+/**
+ * Evaluate the registered files in `dir`.
+ *
+ * @param {string} dir  the shipped folder
+ * @param {string[]} files  registered file names (the registry's requires)
+ * @param {Record<string, {width:number,height:number,maxBytes:number,maskMaxBytes:number}>} sizeClasses
+ * @returns {{ totalBytes: number, ceilingBytes: number, violations: string[] }}
+ */
+function evaluateStudioNight(dir, files, sizeClasses) {
+  const violations = [];
+  const info = new Map();
+  let totalBytes = 0;
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(dir, f));
+    totalBytes += buf.length;
+    info.set(f, { bytes: buf.length, size: webpSize(buf) });
+  }
+  for (const f of files) {
+    const { bytes, size } = info.get(f);
+    const mask = MASK_RE.exec(f);
+    if (!size) {
+      violations.push(`${f}: not a WebP`);
+      continue;
+    }
+    if (mask) {
+      const base = info.get(`${mask[1]}.webp`);
+      const cls = base ? classFor(base.size, sizeClasses) : null;
+      if (!base || !cls) {
+        violations.push(`${f}: no base in a known size class`);
+        continue;
+      }
+      if (size.width !== base.size.width || size.height !== base.size.height) {
+        violations.push(`${f}: ${size.width}x${size.height}, base is ${base.size.width}x${base.size.height}`);
+      }
+      if (bytes > sizeClasses[cls].maskMaxBytes) {
+        violations.push(`${f}: ${(bytes / 1024).toFixed(1)} KB > ${sizeClasses[cls].maskMaxBytes / 1024} KB mask budget`);
+      }
+      continue;
+    }
+    const cls = classFor(size, sizeClasses);
+    if (!cls) {
+      violations.push(`${f}: ${size.width}x${size.height} is not a size class (${Object.keys(sizeClasses).join(', ')})`);
+      continue;
+    }
+    if (bytes > sizeClasses[cls].maxBytes) {
+      violations.push(`${f}: ${(bytes / 1024).toFixed(1)} KB > ${sizeClasses[cls].maxBytes / 1024} KB ${cls} budget`);
+    }
+  }
+  const ceilingBytes = STUDIO_NIGHT_BUDGET_KB * 1024;
+  if (totalBytes > ceilingBytes) {
+    violations.push(`family total ${(totalBytes / 1024).toFixed(0)} KB > ${STUDIO_NIGHT_BUDGET_KB} KB ceiling`);
+  }
+  return { totalBytes, ceilingBytes, violations };
+}
+
+module.exports = { STUDIO_NIGHT_BUDGET_KB, webpSize, classFor, evaluateStudioNight };

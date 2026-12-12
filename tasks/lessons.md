@@ -1,5 +1,14 @@
 # Lessons Learned
 
+## 2026-12-12 — A budget sized from today blocks the plan it guards
+
+The studio-night cap (<= 100 files, <= 1,100 KB) was set to "today plus a bit"
+and Stage 7D filled it exactly, while Stages 8-9 are planned on more of the
+same art. It also measured a count, which charges a 1 KB mask like a 27 KB
+scene, and a total, which cannot see one oversized file. Rule: budget each file
+against its class (the art bible already defines them) and size the family
+ceiling from the written plan, with the derivation next to the number.
+
 ## 2026-12-11 — A create action with a random id has nothing to re-check
 
 `acceptLoan`, `applyForCard`, `addBill`, `addCryptoDCA` and `submitMixerTransaction`

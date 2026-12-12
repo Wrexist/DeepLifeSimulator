@@ -162,7 +162,7 @@ module.exports = [
       "lib/karma/**/*.{ts,tsx}",
       "lib/legacy/**/*.{ts,tsx}", "lib/legacyPass/**/*.{ts,tsx}", "lib/lifeMoments/**/*.{ts,tsx}",
       "lib/luxury/**/*.{ts,tsx}", "lib/mail/**/*.{ts,tsx}", "lib/markets/**/*.{ts,tsx}",
-      "lib/mindset/**/*.{ts,tsx}",
+      "lib/mindset/**/*.{ts,tsx}", "lib/moments/**/*.{ts,tsx}",
       "lib/notifications/**/*.{ts,tsx}", "lib/parenting/**/*.{ts,tsx}", "lib/pets/**/*.{ts,tsx}",
       "lib/politics/**/*.{ts,tsx}", "lib/prestige/**/*.{ts,tsx}",
       "lib/progress/**/*.{ts,tsx}", "lib/pursuits/**/*.{ts,tsx}",

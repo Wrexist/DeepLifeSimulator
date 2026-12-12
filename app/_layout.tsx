@@ -39,6 +39,8 @@ import { View, StyleSheet, Platform, TouchableOpacity, Text, ScrollView, Interac
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
+import { useTrailingFlag } from '@/hooks/useTrailingFlag';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import { useGameSelector, useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { initializeDebugContext, setStateGetter } from '@/src/debug/aiDebugConfig';
 import { STATE_VERSION } from '@/contexts/game/initialState';
@@ -653,6 +655,9 @@ const SicknessModal = lazy(() => import('@/components/SicknessModal'));
 const CureSuccessModal = lazy(() => import('@/components/CureSuccessModal'));
 const DeathPopup = lazy(() => import('@/components/DeathPopup'));
 const WeddingPopup = lazy(() => import('@/components/WeddingPopup'));
+// Stage 8 (S2 M6 / M10): the birth and new-home moments. Presentation only:
+// each watches game state and shows the shared MilestoneSheet.
+const BirthMilestone = lazy(() => import('@/components/moments/BirthMilestone'));
 // ZeroStatPopup removed from the week-advance flow - low health/happiness is now
 // surfaced passively in the player card "Health Issues" section instead of as a
 // popup, so it is no longer rendered here.
@@ -1573,6 +1578,7 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
   const hasStats = useGameSelector((s) => !!s?.stats);
   const showDeathPopup = useGameSelector((s) => !!s?.showDeathPopup);
   const showWeddingPopup = useGameSelector((s) => !!s?.showWeddingPopup);
+  const weddingUp = useTrailingFlag(showWeddingPopup, MODAL_HANDOFF_MS);
   // The two health modals below subscribe to the WHOLE state (`useGame()`), and
   // they used to be mounted for the entire session - re-rendering on every
   // mutation to decide they had nothing to show. Mounted only while their own
@@ -1686,6 +1692,20 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
         <ErrorBoundary fallback={null} onError={dismissPopupOnError('showWeddingPopup')}>
           <Suspense fallback={null}>
             <WeddingPopup />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      {/* Stage 8 birth moment (S2 M6). Mounted for the whole game session so
+          it sees each life's baseline on load (nothing already in the save
+          ever replays); never while the death popup is up. The wedding is
+          gated by its own flag, not the queue, so the birth is held while it
+          is up AND while its Modal is still dismissing (`weddingUp`). The
+          birth sheet also waits in the interruption queue. (M10, the new
+          home, is the Market's own AcquireSheet.) */}
+      {hasStats && !showDeathPopup && (
+        <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] BirthMilestone failed:', { error: error?.message })}>
+          <Suspense fallback={null}>
+            <BirthMilestone held={weddingUp} />
           </Suspense>
         </ErrorBoundary>
       )}

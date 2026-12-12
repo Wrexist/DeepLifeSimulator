@@ -9,7 +9,15 @@ export const setAchievementToastRef = (ref: any) => {
   achievementToastRef = ref;
 };
 
-export const showAchievementToast = (title: string, category: string, reward: number) => {
+/** Optional identity for the toast's thumb: the id (art lookup), the art, the rarity hue. */
+export type AchievementToastExtra = Pick<AchievementData, 'id' | 'art' | 'rarity'>;
+
+export const showAchievementToast = (
+  title: string,
+  category: string,
+  reward: number,
+  extra?: AchievementToastExtra,
+) => {
   // The AchievementToast is a hard-branded "ACHIEVEMENT UNLOCKED!" popup with a gem
   // reward chip. Only GENUINE achievements may use it, and every real catalog
   // achievement carries a positive gem reward. Tips, warnings, celebrations,
@@ -22,6 +30,7 @@ export const showAchievementToast = (title: string, category: string, reward: nu
       title,
       category,
       reward,
+      ...(extra ?? {}),
     };
     achievementToastRef.show(achievementData);
   }

@@ -17,13 +17,14 @@
  *   cue      ONE moment cue per open, at the land, through `useCue`
  *            (haptic + sound from the cue map). Decision tone: `select` on
  *            every choice, and the optional commit cue on the primary.
- *   motion   native driver only: the stage enter (opacity + translateY), the
- *            one-shot glow breath (a finite sequence, no loop), the decision
- *            ring's light-up. The idle drift is `HeroStage`'s own loop, gated
+ *   motion   native driver only: the stage enter (opacity + translateY) and
+ *            the decision ring's light-up. There is no glow breath at the
+ *            land any more (Stage 8 owner pass: "less AI look"); the light
+ *            stays in the art. The idle drift is `HeroStage`'s own loop, gated
  *            on `useAmbientActive`. The money count is `NumberHero`'s (the one
  *            sanctioned JS-driven animation). Nothing here loops.
  *   reduce   Reduce Motion: the end state at once (lit masks, settled number,
- *            solemn regions off, ring on), no breath, no motes, no ticks; the
+ *            solemn regions off, ring on), no motes, no ticks; the
  *            cue still fires on open (haptic and sound are not motion).
  *            Reduce Transparency: the panel is opaque already; the glows drop
  *            to quiet inside `Glow` / `GlowMask`.
@@ -43,9 +44,10 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 import { colors } from '@/lib/config/theme';
-import { duration, easing, nextWeek, MOTES, type CueEvent } from '@/lib/config/motion';
-import { kicker as kickerStyle, textCaps, textStyles, tier3, tier4 } from '@/lib/config/hierarchy';
-import { responsiveSpacing } from '@/utils/scaling';
+import { radius } from '@/lib/config/depth';
+import { duration, easing, MOTES, type CueEvent } from '@/lib/config/motion';
+import { textCaps, textStyles, tier3, tier4 } from '@/lib/config/hierarchy';
+import { responsiveSpacing, scale } from '@/utils/scaling';
 import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { beginCelebration, endCelebration } from '@/utils/celebrationGate';
@@ -76,6 +78,25 @@ export const MOMENT_TRAVEL: Record<MomentMode, number> = {
 export const MOMENT_COUNT_TICKS = 6;
 /** The shared one-shot "motes" (S2 M-kit): 12 particles, hue + white, 900 ms, no loop. */
 export const MOMENT_MOTE_COUNT = MOTES.count;
+/**
+ * The silhouette's fill: the canvas' raised surface, so an unlit object reads
+ * as a dark cut-out on the stage, the same shape the browse list uses for a
+ * locked achievement (S2 P2).
+ */
+export const SILHOUETTE = colors.dark.surfaceElevated;
+
+/**
+ * Labels are set in sentence case: "NEW HOME" reads as a shouted banner, "New
+ * home" as a line in the life's record. A label written in caps is lowered
+ * (first letter kept); a label already in mixed case is left as written, so
+ * names and acronyms inside it survive.
+ */
+export function sentenceCase(label: string): string {
+  const t = label.trim();
+  if (!t || t !== t.toUpperCase() || t === t.toLowerCase()) return t;
+  const lower = t.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
 /** S2: "NumberHero counts over `duration.celebrate`" (700 ms) in every moment. */
 export const MOMENT_COUNT_DURATION = duration.celebrate;
 /** Most stats a moment shows (S2: "StatStrip of 3 real numbers"). */
@@ -92,7 +113,7 @@ export interface MomentTimeline {
   countAt: number | null;
   /** How long the count runs (ms); passed to `NumberHero countDuration`. */
   countDuration: number;
-  /** When the moment lands: the cue, the breath, the motes. */
+  /** When the moment lands: the cue and the motes. */
   landAt: number;
   /** Solemn: interval between regions turning off, from the land. */
   offEvery: number | null;
@@ -103,7 +124,7 @@ export interface MomentTimeline {
  *
  *   celebrate  S2: stage enters at 80 over `reveal`; masks ON and the count
  *              starts at 400; the count (`celebrate`, 700 ms) lands at 1100,
- *              where the cue, the breath and the motes fire.
+ *              where the cue and the motes fire.
  *   acquire    S3: the object enters (24 pt) over `reveal`, then its masks
  *              light over `reveal`; the cue fires when the glow lands (880),
  *              then the cash counts down over S3's `reveal` (880 -> 1280): a
@@ -217,6 +238,18 @@ export interface MomentSheetProps {
   masks?: readonly GlowMaskPart[];
   /** Read the object out when it is content ("A briefcase"). Decorative otherwise. */
   assetLabel?: string;
+  /**
+   * People or objects standing on the stage art (the couple on the plinth, the
+   * newborn). Drawn above the art, never text (S1 "never text over art").
+   * Decorative: the title and accent line say who they are.
+   */
+  figures?: React.ReactNode;
+  /**
+   * Stage 8 (S2 M8): the art starts as its own silhouette and lights to full
+   * colour at the light-up (`lightAt`), over `duration.reveal`. Reduce Motion
+   * and a settle show it lit.
+   */
+  silhouette?: boolean;
   hue: string;
   kicker?: string;
   number?: MomentNumber;
@@ -276,6 +309,8 @@ export default function MomentSheet({
   asset,
   masks,
   assetLabel,
+  figures,
+  silhouette = false,
   hue,
   kicker,
   number,
@@ -298,8 +333,9 @@ export default function MomentSheet({
 
   const stageOpacity = useRef(new Animated.Value(0)).current;
   const stageOffset = useRef(new Animated.Value(timeline.travel)).current;
-  const breath = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(selectedId ? 1 : 0)).current;
+  /** The silhouette veil over the art: 1 = dark shape, 0 = lit. */
+  const veil = useRef(new Animated.Value(1)).current;
 
   const [lit, setLit] = useState(false);
   const [counted, setCounted] = useState(false);
@@ -333,16 +369,14 @@ export default function MomentSheet({
     clearTimers();
     stageOpacity.stopAnimation();
     stageOffset.stopAnimation();
-    breath.stopAnimation();
     stageOpacity.setValue(1);
     stageOffset.setValue(0);
-    breath.setValue(0);
     setLit(true);
     setCounted(true);
     setLanded(true);
     setOffCount(mode === 'solemn' ? litCount : 0);
     fireMomentCue();
-  }, [stageOpacity, stageOffset, breath, mode, litCount, fireMomentCue]);
+  }, [stageOpacity, stageOffset, mode, litCount, fireMomentCue]);
 
   // The open: reset the per-open guards, then run the timeline (or settle).
   useEffect(() => {
@@ -362,7 +396,6 @@ export default function MomentSheet({
     setLanded(false);
     stageOpacity.setValue(0);
     stageOffset.setValue(timeline.travel);
-    breath.setValue(0);
     Animated.parallel([
       Animated.timing(stageOpacity, {
         toValue: 1,
@@ -402,23 +435,6 @@ export default function MomentSheet({
     at(timeline.landAt, () => {
       setLanded(true);
       fireMomentCue();
-      if (mode === 'celebrate') {
-        // ONE glow breath at the land (S2): finite, so no ambient gate.
-        Animated.sequence([
-          Animated.timing(breath, {
-            toValue: 1,
-            duration: nextWeek.stageBreath.duration / 2,
-            easing: easing.ambient,
-            useNativeDriver: true,
-          }),
-          Animated.timing(breath, {
-            toValue: 0,
-            duration: nextWeek.stageBreath.duration / 2,
-            easing: easing.ambient,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      }
     });
     if (timeline.offEvery !== null) {
       const every = timeline.offEvery;
@@ -430,6 +446,31 @@ export default function MomentSheet({
     // One run per open; Reduce Motion turning on mid-open is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
+
+  // The silhouette lights up with the masks (S2 M8 "watch it light up").
+  // Only the light-up modes have a light-up; elsewhere the art shows lit.
+  const veiled = silhouette && (mode === 'celebrate' || mode === 'acquire');
+  useEffect(() => {
+    veil.stopAnimation();
+    if (!veiled || !shown) {
+      veil.setValue(veiled ? 1 : 0);
+      return;
+    }
+    if (!lit) {
+      veil.setValue(1);
+      return;
+    }
+    if (reduced) {
+      veil.setValue(0);
+      return;
+    }
+    Animated.timing(veil, {
+      toValue: 0,
+      duration: duration.reveal,
+      easing: easing.emphasized,
+      useNativeDriver: true,
+    }).start();
+  }, [veiled, shown, lit, reduced, veil]);
 
   // Reduce Motion switched on while open: land on the end state.
   useEffect(() => {
@@ -502,17 +543,6 @@ export default function MomentSheet({
 
   const hero = (
     <View style={styles.heroWrap} testID={testID ? `${testID}-hero` : undefined}>
-      {mode === 'celebrate' && !reduced ? (
-        <Animated.View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID={testID ? `${testID}-breath` : undefined}
-          style={[styles.breath, { opacity: breath }]}
-        >
-          <Glow size={STAGE_HEIGHT.hero * 1.6} hue={hue} intensity="quiet" />
-        </Animated.View>
-      ) : null}
       <Animated.View style={stageMotion} testID={testID ? `${testID}-stage` : undefined}>
         <HeroStage
           source={asset}
@@ -523,6 +553,28 @@ export default function MomentSheet({
           accessibilityLabel={assetLabel}
           testID={testID ? `${testID}-art` : undefined}
         >
+          {veiled ? (
+            <Animated.Image
+              source={asset}
+              resizeMode="contain"
+              fadeDuration={0}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID={testID ? `${testID}-silhouette` : undefined}
+              style={[styles.silhouette, { opacity: veil, tintColor: SILHOUETTE }]}
+            />
+          ) : null}
+          {figures ? (
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID={testID ? `${testID}-figures` : undefined}
+              style={styles.figures}
+            >
+              {figures}
+            </View>
+          ) : null}
           {mode === 'decision' ? (
             <Animated.View
               pointerEvents="none"
@@ -590,43 +642,30 @@ export default function MomentSheet({
       testID={testID}
     >
       <View style={styles.body}>
-        {kicker ? (
-          <Text style={styles.kicker} maxFontSizeMultiplier={textCaps.kicker} numberOfLines={1}>
-            {kicker}
+        {/* The header: what kind of moment, then who or what, then where and
+            when. Left-aligned and in sentence case: a moment reads like a
+            line in the life's record, not a banner. */}
+        <View style={styles.header}>
+          {kicker ? (
+            <Text style={styles.kicker} maxFontSizeMultiplier={textCaps.chrome} numberOfLines={1}>
+              {sentenceCase(kicker)}
+            </Text>
+          ) : null}
+          <Text
+            style={styles.title}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={textCaps.chrome}
+            numberOfLines={2}
+            testID={testID ? `${testID}-title` : undefined}
+          >
+            {title}
           </Text>
-        ) : null}
-        {number ? (
-          <NumberHero
-            value={settledNumber || counted ? number.value : (number.from ?? number.value)}
-            from={settledNumber ? undefined : number.from}
-            countUp={!settledNumber && !reduced}
-            countDuration={timeline.countDuration}
-            format={number.format}
-            label={number.label}
-            // The moment's FINAL number from frame 0: a screen reader must not
-            // hear the starting value of a count that has not run yet.
-            accessibilityLabel={[number.label, (number.format ?? formatMoney)(number.value)]
-              .filter((part): part is string => !!part)
-              .join(', ')}
-            size="hero"
-            style={styles.number}
-            testID={testID ? `${testID}-number` : undefined}
-          />
-        ) : null}
-        <Text
-          style={styles.title}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={textCaps.chrome}
-          numberOfLines={2}
-          testID={testID ? `${testID}-title` : undefined}
-        >
-          {title}
-        </Text>
-        {accentLine ? (
-          <Text style={styles.accentLine} maxFontSizeMultiplier={textCaps.chrome} numberOfLines={2}>
-            {accentLine}
-          </Text>
-        ) : null}
+          {accentLine ? (
+            <Text style={styles.accentLine} maxFontSizeMultiplier={textCaps.chrome} numberOfLines={2}>
+              {accentLine}
+            </Text>
+          ) : null}
+        </View>
         {mode === 'decision' && choices && choices.length > 0 ? (
           <View style={styles.choices} accessibilityRole="radiogroup">
             {choices.map((c) => (
@@ -650,21 +689,58 @@ export default function MomentSheet({
             ))}
           </View>
         ) : null}
-        {shownStats.length > 0 ? (
-          <View style={styles.stats} testID={testID ? `${testID}-stats` : undefined}>
-            {shownStats.map((s, i) => (
-              <React.Fragment key={`${s.label}-${i}`}>
-                {i > 0 ? <View style={styles.divider} /> : null}
-                <View style={styles.stat} accessible accessibilityRole="text" accessibilityLabel={`${s.label} ${s.value}`}>
-                  <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                    {s.value}
-                  </Text>
-                  <Text style={styles.statLabel} maxFontSizeMultiplier={textCaps.chrome}>
-                    {s.label}
-                  </Text>
-                </View>
-              </React.Fragment>
-            ))}
+        {/* The facts: one grouped list. The moment's number is its first row
+            (it still counts), the stats follow, label left, value right. */}
+        {number || shownStats.length > 0 ? (
+          <View style={styles.facts}>
+            {number ? (
+              <View style={styles.factRow} testID={testID ? `${testID}-number-row` : undefined}>
+                <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.chrome} numberOfLines={1}>
+                  {number.label ? sentenceCase(number.label) : title}
+                </Text>
+                <NumberHero
+                  value={settledNumber || counted ? number.value : (number.from ?? number.value)}
+                  from={settledNumber ? undefined : number.from}
+                  countUp={!settledNumber && !reduced}
+                  countDuration={timeline.countDuration}
+                  format={number.format}
+                  // The moment's FINAL number from frame 0: a screen reader must not
+                  // hear the starting value of a count that has not run yet.
+                  accessibilityLabel={[number.label, (number.format ?? formatMoney)(number.value)]
+                    .filter((part): part is string => !!part)
+                    .join(', ')}
+                  size="large"
+                  style={styles.number}
+                  testID={testID ? `${testID}-number` : undefined}
+                />
+              </View>
+            ) : null}
+            {shownStats.length > 0 ? (
+              <View testID={testID ? `${testID}-stats` : undefined}>
+                {shownStats.map((s, i) => (
+                  <View
+                    key={`${s.label}-${i}`}
+                    style={[styles.factRow, (i > 0 || number) && styles.factRowDivided]}
+                    accessible
+                    accessibilityRole="text"
+                    accessibilityLabel={`${s.label} ${s.value}`}
+                  >
+                    <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.chrome} numberOfLines={1}>
+                      {s.label}
+                    </Text>
+                    <Text
+                      style={styles.factValue}
+                      maxFontSizeMultiplier={textCaps.chrome}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                    >
+                      {s.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -676,31 +752,36 @@ const ABSOLUTE = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } 
 
 const styles = StyleSheet.create({
   heroWrap: { alignSelf: 'stretch', paddingTop: responsiveSpacing.md },
-  breath: { ...ABSOLUTE, alignItems: 'center', justifyContent: 'center' },
   ring: { ...ABSOLUTE, alignItems: 'center', justifyContent: 'center' },
+  silhouette: { ...ABSOLUTE, width: '100%', height: '100%' },
+  figures: { ...ABSOLUTE },
   motes: { ...ABSOLUTE, overflow: 'hidden' },
-  body: { alignItems: 'center', gap: responsiveSpacing.sm, paddingTop: responsiveSpacing.sm },
-  kicker: { ...kickerStyle, color: colors.dark.textMuted, textAlign: 'center' },
-  number: { alignItems: 'center' },
-  title: { ...textStyles.h1, color: colors.dark.text, textAlign: 'center' },
-  accentLine: { ...tier3, color: colors.dark.textSecondary, textAlign: 'center' },
-  choices: { alignSelf: 'stretch', gap: responsiveSpacing.sm, marginTop: responsiveSpacing.xs },
+  body: { gap: responsiveSpacing.md, paddingTop: responsiveSpacing.sm },
+  header: { gap: responsiveSpacing.xs },
+  kicker: { ...tier4, color: colors.dark.textSecondary },
+  title: { ...textStyles.h1, color: colors.dark.text },
+  accentLine: { ...tier3, color: colors.dark.textSecondary },
+  choices: { alignSelf: 'stretch', gap: responsiveSpacing.sm },
   choiceLabel: { ...textStyles.h3, color: colors.dark.text },
   choiceDetail: { ...tier4, color: colors.dark.textMuted, marginTop: responsiveSpacing.xs },
-  stats: {
-    flexDirection: 'row',
+  facts: {
     alignSelf: 'stretch',
-    alignItems: 'stretch',
-    marginTop: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.xs,
+    borderRadius: radius.card,
+    backgroundColor: colors.dark.surfaceInset,
+    paddingHorizontal: responsiveSpacing.md,
   },
-  stat: { flex: 1, alignItems: 'center', gap: responsiveSpacing.xs, paddingHorizontal: responsiveSpacing.xs },
-  statValue: { ...textStyles.h2, color: colors.dark.text, fontVariant: ['tabular-nums'] },
-  statLabel: { ...tier4, color: colors.dark.textMuted, textAlign: 'center' },
-  divider: {
-    width: StyleSheet.hairlineWidth,
-    marginVertical: responsiveSpacing.xs,
-    backgroundColor: colors.dark.border,
+  factRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: responsiveSpacing.md,
+    minHeight: scale(44),
+    paddingVertical: responsiveSpacing.sm,
   },
+  // A row divider (structural, Hard Rule #7's allowed exception).
+  factRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.dark.border },
+  factLabel: { ...tier3, color: colors.dark.textSecondary, flexShrink: 1 },
+  factValue: { ...textStyles.h3, color: colors.dark.text, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' },
+  number: { alignItems: 'flex-end' },
   footer: { gap: responsiveSpacing.xs, paddingBottom: responsiveSpacing.md },
 });
