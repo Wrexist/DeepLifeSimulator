@@ -6,15 +6,25 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
  * and an engagement row (like / repost / comment / bookmark counts). Tap on
  * like, repost or bookmark calls into `PulseActions` and gives haptic feedback.
  *
- * Viral posts get a subtle tinted rim - no gradient frame, no shimmer sweep.
+ * Viral posts get a subtle tinted rim - no gradient frame, no shimmer sweep -
+ * and their likes as a `NumberHero`, which counts up once when the post goes
+ * viral in front of the player (`celebrate`, owned by PulseApp).
+ *
+ * One people style (Stage 7 wave C): the author is always a generated face.
+ * An initials-disc URL counts as no photo (`pulseAuthorPhoto`), and there is
+ * always a seed, so `ImageWithFallback` never reaches its letter placeholder.
+ * About one post in four carries a studio-night picture (`pulsePostMedia`),
+ * full-bleed at the card's width.
  *
  * Discriminated-union access (CLAUDE.md hard rule §2): `'photo' in post` etc.
  */
 
 import React, { useCallback, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bookmark, Heart, MessageCircle, Repeat2, Zap } from 'lucide-react-native';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
+import NumberHero from '@/components/ui/NumberHero';
+import { duration } from '@/lib/config/motion';
 import { useGameActions } from '@/contexts/GameContext';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
 import { useTheme } from '@/hooks/useTheme';
@@ -25,6 +35,12 @@ import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { formatRelativeWeek } from '../utils/formatRelativeTime';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { PULSE_COLORS } from '../styles/pulseTheme';
+import {
+  normalizePulseHandle,
+  pulseAuthorPhoto,
+  pulseMediaSource,
+  pulsePostMedia,
+} from '../utils/pulsePresentation';
 
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import type { PulseRecentPost } from '@/contexts/game/types';
@@ -37,6 +53,10 @@ interface PostCardProps {
   authorPhoto?: string;
   authorSource?: AvatarSource;
   authorAge?: number;
+  /** Face seed (`pulseAuthorSeed`). Default: the normalised handle. */
+  authorSeed?: string;
+  /** The post just went viral in front of the player: count its likes up. */
+  celebrate?: boolean;
   /** Current weeksLived for relative-time rendering. */
   currentWeeksLived: number;
   /** Tap on the comment icon → open PostDetailScreen with this post's id. */
@@ -70,8 +90,8 @@ interface PostCardProps {
  * 2026-07-30 audit PERF-2.
  */
 function PostCard({
-  post, authorHandle, authorPhoto, authorSource, authorAge, currentWeeksLived, onOpenDetail, onBoost, isPlayerPost,
-  onLike: onLikeOverride, onRepost: onRepostOverride,
+  post, authorHandle, authorPhoto, authorSource, authorAge, authorSeed, celebrate, currentWeeksLived, onOpenDetail, onBoost,
+  isPlayerPost, onLike: onLikeOverride, onRepost: onRepostOverride,
 }: PostCardProps) {
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
@@ -112,6 +132,9 @@ function PostCard({
     void saveGame?.();
   }, [setGameState, saveGame, post.id]);
 
+  const faceSeed = authorSeed || normalizePulseHandle(authorHandle) || 'pulse-anon';
+  const media = pulsePostMedia(post);
+
   // A viral post is marked by its rim and its pill, not by a gradient frame
   // with a shimmer sweep animating over it on every mount.
   const card = (
@@ -124,17 +147,13 @@ function PostCard({
     >
       {/* Author row */}
       <View style={styles.authorRow}>
-        {/* R4-B: avatar uses ImageWithFallback so a 404 URI degrades to the
-            initial-letter placeholder instead of leaving a transparent gap. */}
+        {/* A 404 or an initials-disc URL degrades to the author's generated
+            face; the seed is always set, so there is no letter placeholder. */}
         <ImageWithFallback
-          uri={authorPhoto}
+          uri={pulseAuthorPhoto(authorPhoto)}
           fallback={authorHandle}
-          // Seeded from the handle so the same author keeps one face down the
-          // whole feed. Without this the feed is a column of grey letters.
-          face={{ source: authorSource, age: authorAge, seed: authorHandle, size: scale(34) }}
+          face={{ source: authorSource, age: authorAge, seed: faceSeed, size: scale(34) }}
           style={styles.avatar}
-          placeholderColor={PULSE_COLORS.tierCelebrity}
-          placeholderTextColor={uiPalette.white}
         />
         <View style={styles.authorMeta}>
           <Text style={[styles.handle, { color: theme.text }]} numberOfLines={1}>
@@ -157,6 +176,36 @@ function PostCard({
       {/* Optional photo. R4-B: failure leaves no transparent gap. */}
       {'photo' in post && post.photo ? (
         <ImageWithFallback uri={post.photo} style={styles.photo} />
+      ) : null}
+
+      {/* Media card: content, so full-bleed and without a glow. */}
+      {media ? (
+        <View style={[styles.media, { backgroundColor: theme.surfaceElevated }]} testID={`pulse-post-media-${media}`}>
+          <Image
+            source={pulseMediaSource(media)}
+            style={styles.mediaImage}
+            resizeMode="contain"
+            resizeMethod="resize"
+            fadeDuration={0}
+            accessible={false}
+          />
+        </View>
+      ) : null}
+
+      {/* A viral post's likes are its number. Counts up once, on the moment. */}
+      {post.isViral ? (
+        <NumberHero
+          testID="pulse-post-viral-likes"
+          size="medium"
+          label="Likes"
+          value={post.likes}
+          format={formatPulseNumber}
+          countUp={!!celebrate}
+          from={celebrate ? 0 : undefined}
+          countDuration={duration.celebrate}
+          tint={theme.text}
+          style={styles.viralLikes}
+        />
       ) : null}
 
       {/* Engagement row */}
@@ -369,6 +418,20 @@ const styles = StyleSheet.create({
     width: '100%',
     height: scale(180),
     borderRadius: scale(10),
+    marginTop: responsiveSpacing.sm,
+  },
+  media: {
+    // Full-bleed: out through the card's padding to its edges.
+    marginHorizontal: -responsiveSpacing.md,
+    marginTop: responsiveSpacing.sm,
+    aspectRatio: 4 / 3,
+    overflow: 'hidden',
+  },
+  mediaImage: {
+    width: '100%',
+    height: '100%',
+  },
+  viralLikes: {
     marginTop: responsiveSpacing.sm,
   },
   engagementRow: {

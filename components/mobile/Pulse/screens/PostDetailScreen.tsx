@@ -135,14 +135,12 @@ export default function PostDetailScreen({ postId, onClose }: PostDetailScreenPr
               fallback={handle}
               face={{
                 source: gameState.userProfile,
-                seed: gameState.userProfile?.name ?? handle,
+                seed: gameState.userProfile?.name || handle,
                 sex: gameState.userProfile?.sex,
                 age: gameState.date?.age,
                 size: scale(42),
               }}
               style={styles.avatar}
-              placeholderColor={PULSE_COLORS.tierCelebrity}
-              placeholderTextColor={uiPalette.white}
             />
             <View style={styles.authorMeta}>
               <Text style={[styles.handle, { color: theme.text }]}>@{String(handle ?? '').replace(/^@+/, '')}</Text>

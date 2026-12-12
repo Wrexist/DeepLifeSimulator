@@ -9,7 +9,12 @@
  *   - create              - found a new company
  *
  * Modals route through PulseApp-style state machine in this component:
- * hire, campaign, scandal, IPO, acquisition.
+ * hire, campaign, scandal, IPO, acquisition. Each is a `Sheet`.
+ *
+ * Founding a company big enough for the purchase moment (S3 §1.3) hands over
+ * here with a `FoundingMoment`: the company page mounts at once and the
+ * `AcquireSheet` rises over it after `MODAL_HANDOFF_MS` - the new HQ, its
+ * windows lit, "Open for business", the real cash counting down.
  */
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -17,9 +22,14 @@ import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { useTimerManager } from '@/hooks/useTimerManager';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
+import { appStageHue } from '@/lib/config/appIdentity';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import { HQ_ART, hqSource, hqStageParts } from './utils/hqStage';
 import DashboardScreen from './screens/DashboardScreen';
 import CompanyDetailScreen from './screens/CompanyDetailScreen';
-import CreateCompanyScreen from './screens/CreateCompanyScreen';
+import CreateCompanyScreen, { type FoundingMoment } from './screens/CreateCompanyScreen';
 import HireEmployeeModal from './modals/HireEmployeeModal';
 import LaunchCampaignModal from './modals/LaunchCampaignModal';
 import ResolveScandalModal from './modals/ResolveScandalModal';
@@ -52,6 +62,17 @@ export default function HustleApp({ onBack }: HustleAppProps) {
   const openCreate = useCallback(() => setRoute({ kind: 'create' }), []);
   const backToDashboard = useCallback(() => setRoute({ kind: 'dashboard' }), []);
 
+  const [founded, setFounded] = useState<FoundingMoment | null>(null);
+  const [foundedOpen, setFoundedOpen] = useState(false);
+  const { setTimeout: scheduleHandoff } = useTimerManager();
+  const handleCreated = useCallback((id: string, moment?: FoundingMoment) => {
+    setRoute({ kind: 'detail', companyId: id });
+    if (moment) {
+      setFounded(moment);
+      scheduleHandoff(() => setFoundedOpen(true), MODAL_HANDOFF_MS);
+    }
+  }, [scheduleHandoff]);
+
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       {route.kind === 'dashboard' && (
@@ -69,7 +90,7 @@ export default function HustleApp({ onBack }: HustleAppProps) {
       {route.kind === 'create' && (
         <CreateCompanyScreen
           onBack={backToDashboard}
-          onCreated={(id) => setRoute({ kind: 'detail', companyId: id })}
+          onCreated={handleCreated}
         />
       )}
 
@@ -101,6 +122,24 @@ export default function HustleApp({ onBack }: HustleAppProps) {
       {modal?.kind === 'acquire' && (
         <AcquireModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} />
       )}
+
+      {/* A big founding: the HQ rises, its windows light, the cash counts down. */}
+      {founded ? (
+        <AcquireSheet
+          visible={foundedOpen}
+          onDone={() => setFoundedOpen(false)}
+          asset={hqSource(HQ_ART[founded.industry])}
+          masks={hqStageParts(HQ_ART[founded.industry], true)}
+          assetLabel={`${founded.name} headquarters, lights on`}
+          hue={appStageHue('company')}
+          kicker="NEW COMPANY"
+          title="Open for business"
+          accentLine={founded.name}
+          cash={{ before: founded.before, after: founded.after }}
+          stats={[{ label: 'Founding cost', value: formatMoney(Math.max(0, founded.before - founded.after)) }]}
+          testID="company-founded"
+        />
+      ) : null}
     </View>
   );
 }

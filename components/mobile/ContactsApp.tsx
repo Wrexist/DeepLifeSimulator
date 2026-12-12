@@ -1,28 +1,28 @@
 import PersonalContactActions, { CONTACT_INTERACTIONS } from '@/components/contacts/PersonalContactActions';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { formatMoney } from '@/utils/moneyFormatting';
-import SceneCard from '@/components/ui/SceneCard';
 /**
- * ContactsApp - Social-CRM remake (Remake 11, on top of Slate Glass).
+ * ContactsApp - iOS Contacts as a personal CRM (immersive Stage 7 wave C,
+ * audit/S3.md §A2, on top of Remake 11).
  *
- * The network spine, now with a personal-CRM body instead of uniform rows:
- *   - Personal → contact rows with an AVATAR + strength RING + last-contact
- *     recency dot, a "relationship portfolio" hero (inner-circle avatar stack +
- *     summary), and a densified expanded profile (job, income, dates, gifts,
- *     milestones, goals, gift tastes/dislikes, borrowing streak, life events).
- *   - Network  → company-badge TILES (2-up grid) + a read-only detail page
- *     (list → detail) surfacing every ContactView field.
- *   - Favors   → a LEDGER: signed +/- transaction rows in one grouped card,
- *     plus a settled-history section.
- *   - Attention→ TRIAGE cards, each with one clear primary action (Call to
- *     reconnect for personal, View profile for network allies).
+ *   - Personal → the "Closest to you" stage (`ClosestStage`: the three
+ *     strongest bonds on the slate plinth, the caption "N close" from the
+ *     §4.7 ladder in `lib/social/closeness.ts`), a "Needs attention" section
+ *     (what the old Attention tab held), then flat iOS-Contacts rows: avatar,
+ *     name, relation line, the bond as a small ring with its ladder word.
+ *     Tapping a row opens the profile (job, income, dates, gifts, milestones,
+ *     goals, gift tastes, borrowing streak, life events, every action).
+ *   - Network  → company-badge TILES (2-up grid) + a read-only detail page.
+ *   - Favors   → a LEDGER: signed +/- rows in one grouped card, plus history.
  *
- * Slate Glass tokens stay binding: amber identity, Recipe A/B/C/D, crash-safe
- * `Gradient` (react-native-svg) + getPlatformShadows only. ZERO REMOVAL - every action
- * and readout the old file had is still reachable.
+ * Colour (S3 §1.1): the lavender identity hue lives only in the stage pool and
+ * the active segment icon. Bond rings are the global accent; red only for
+ * `estranged`, amber only when contact is overdue. Summary numbers are white;
+ * only a signed change (the favour Net) is coloured. ZERO REMOVAL - every
+ * action and readout the old file had is still reachable.
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, FlatList } from 'react-native';
 import {
   ArrowLeft,
@@ -102,15 +102,17 @@ import { mindsetEffects, mindsetPrice } from '@/lib/mindset/effects';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { childParentSources } from '@/lib/avatar/family';
 import { getMoodLabel } from '@/lib/social/npcDepth';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, colors } from '@/lib/config/theme';
 import { kicker, rhythm } from '@/lib/config/hierarchy';
-import {
-  getGlassCard,
-  getGlassButton,
-  getPlatformShadows,
-} from '@/utils/glassmorphismStyles';
-import Gradient from '@/components/ui/Gradient';
+import { getGlassCard, getGlassButton } from '@/utils/glassmorphismStyles';
 import ProgressRing from '@/components/ui/ProgressRing';
+import Button from '@/components/ui/Button';
+import { appStageHue } from '@/lib/config/appIdentity';
+import { closeCircle, supportCircle } from '@/lib/social/closeness';
+import { cue } from '@/utils/cue';
+import ClosestStage from '@/components/contacts/ClosestStage';
+import BondRing from '@/components/contacts/BondRing';
+import { bondRingColor, bondWord, crossedUp, isContactOverdue } from '@/components/contacts/bondPresentation';
 import {
   responsiveFontSize as fs,
   responsiveSpacing as sp,
@@ -130,10 +132,12 @@ import EmptyState from '@/components/ui/EmptyState';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { IconBubble } from '@/components/ui/Card';
 import { useToast } from '@/contexts/ToastContext';
+import { useTheme } from '@/hooks/useTheme';
 
-const LinearGradient = Gradient;
+/** The identity hue: the stage pool and the active segment icon, nowhere else. */
+const HUE = appStageHue('contacts');
 
-type TabType = 'personal' | 'network' | 'favors' | 'attention';
+type TabType = 'personal' | 'network' | 'favors';
 
 // Date sheet metadata - icon + one-line vibe per tier. Prices are read from
 // DATE_CONFIGS (the single source of truth in DatingActions) so the sheet can
@@ -144,15 +148,14 @@ const DATE_TIER_META: {
   label: string;
   vibe: string;
   Icon: React.ComponentType<{ size: number; color: string }>;
-  color: string;
 }[] = [
-  { type: 'chat', label: 'Chat', vibe: 'Free catch-up to keep things warm', Icon: MessageCircle, color: accent.muted },
-  { type: 'casual', label: 'Casual hangout', vibe: 'Low-key time together', Icon: Coffee, color: accent.info },
-  { type: 'coffee', label: 'Coffee', vibe: 'Quick, cheap and easy', Icon: Coffee, color: accent.info },
-  { type: 'dinner', label: 'Dinner', vibe: 'A proper sit-down date', Icon: Heart, color: accent.danger },
-  { type: 'romantic', label: 'Romantic', vibe: 'Candlelight and full attention', Icon: Heart, color: accent.purple },
-  { type: 'adventure', label: 'Adventure', vibe: 'A big day out to remember', Icon: Sparkles, color: accent.success },
-  { type: 'luxury', label: 'Luxury', vibe: 'Spare no expense', Icon: Star, color: accent.gold },
+  { type: 'chat', label: 'Chat', vibe: 'Free catch-up to keep things warm', Icon: MessageCircle },
+  { type: 'casual', label: 'Casual hangout', vibe: 'Low-key time together', Icon: Coffee },
+  { type: 'coffee', label: 'Coffee', vibe: 'Quick, cheap and easy', Icon: Coffee },
+  { type: 'dinner', label: 'Dinner', vibe: 'A proper sit-down date', Icon: Heart },
+  { type: 'romantic', label: 'Romantic', vibe: 'Candlelight and full attention', Icon: Heart },
+  { type: 'adventure', label: 'Adventure', vibe: 'A big day out to remember', Icon: Sparkles },
+  { type: 'luxury', label: 'Luxury', vibe: 'Spare no expense', Icon: Star },
 ];
 
 interface ContactsAppProps {
@@ -259,28 +262,74 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   );
   const needAttention = useMemo(() => contactsNeedingAttention(allContacts), [allContacts]);
 
-  // Top of the personal book by bond strength - powers the hero avatar stack.
-  const topPersonal = useMemo(
-    () => [...personalContacts].sort((a, b) => b.strength - a.strength).slice(0, 4),
-    [personalContacts]
-  );
   const personalCount = personalContacts.length;
   const avgStrength = personalCount
     ? Math.round(personalContacts.reduce((s, c) => s + c.strength, 0) / personalCount)
     : 0;
-  const strongCount = personalContacts.filter((c) => c.strength >= 70).length;
-  // The at-risk contacts the Personal tab can actually act on (a network
-  // contact's triage action is "View profile", which belongs on Attention).
-  // Sorted worst-first - weakest bond, then longest silence - because the tab
-  // promotes exactly ONE of them to its lead slot: the one closest to being lost.
-  const personalAtRisk = useMemo(
+  // The ladder's own counts (§4.7): who is `close` or better, and who is
+  // `trusted`. Read from closeness.ts, never a threshold restated here.
+  const closeCount = useMemo(
+    () => closeCircle(gameState).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameState.relationships]
+  );
+  const trustedCount = useMemo(
+    () => supportCircle(gameState).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameState.relationships]
+  );
+  // "Needs attention" (the old Attention tab, now the top of Personal), sorted
+  // worst-first - weakest bond, then longest silence - so the one closest to
+  // being lost leads and the rest fold under it.
+  const attentionQueue = useMemo(
     () =>
-      needAttention
-        .filter((c) => c.kind === 'family' || c.kind === 'partner' || c.kind === 'friend')
-        .sort((a, b) => a.strength - b.strength || (b.weeksSinceContact ?? 0) - (a.weeksSinceContact ?? 0)),
+      [...needAttention].sort(
+        (a, b) => a.strength - b.strength || (b.weeksSinceContact ?? 0) - (a.weeksSinceContact ?? 0)
+      ),
     [needAttention]
   );
-  const worstAtRisk = personalAtRisk[0];
+
+  // ---- The catch-up moment (S3 §A2) -----------------------------------------
+  // A Call / Hang out / gesture that SUCCEEDED arms a watch on that contact;
+  // when the committed bond moves, the row's ring sweeps from the old value to
+  // the new one with a white "+N" chip and a light haptic, and crossing a rung
+  // of the ladder breathes that person's glow on the stage once. Presentation
+  // only: it reads committed state and changes nothing.
+  const pendingCatchUp = useRef<{ id: string; before: number } | null>(null);
+  const [catchUp, setCatchUp] = useState<{ id: string; from: number; delta: number } | null>(null);
+  const [stageBreath, setStageBreath] = useState<{ id: string; key: number } | null>(null);
+  const watchCatchUp = useCallback(
+    (contactId: string) => {
+      const c = personalContacts.find((x) => x.id === contactId);
+      if (!c) return;
+      pendingCatchUp.current = { id: contactId, before: c.strength };
+      // A call that changes nothing (bond already at 100, a no-op) must not
+      // stay armed and fire later on weekly decay or a gift (Stage 7C review S1).
+      timers.setTimeout(() => {
+        if (pendingCatchUp.current?.id === contactId) pendingCatchUp.current = null;
+      }, 1000);
+    },
+    [personalContacts, timers]
+  );
+  useEffect(() => {
+    const pending = pendingCatchUp.current;
+    if (!pending) return;
+    const now = personalContacts.find((x) => x.id === pending.id);
+    // The first commit after the action decides: moved, or nothing to show.
+    pendingCatchUp.current = null;
+    if (!now || now.strength === pending.before) return;
+    const delta = Math.round(now.strength - pending.before);
+    setCatchUp({ id: pending.id, from: pending.before, delta });
+    timers.setTimeout(() => setCatchUp(null), 2800);
+    const key = `contacts:catchup:${pending.id}:${gameState.weeksLived ?? 0}`;
+    if (crossedUp(pending.before, now.strength)) {
+      setStageBreath({ id: pending.id, key: Date.now() });
+      cue('levelUp', { key });
+    } else {
+      cue('confirm', { key, soundEnabled: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personalContacts]);
 
   /**
    * Who is around to meet this week, and why not if nobody is.
@@ -387,9 +436,10 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   const handleSimple = useCallback(
     (contactId: string, action: string, cost: number, bonus: number) => {
       const r = recordInteraction(gameState, setGameState, contactId, action, cost, bonus);
+      if (r.success) watchCatchUp(contactId);
       flash(r.message, contactId);
     },
-    [gameState, setGameState, flash]
+    [gameState, setGameState, flash, watchCatchUp]
   );
 
   // Bond / Remove - PLAYER REPORT (BBQ, 2026-08-21): "there needs to be a way
@@ -400,9 +450,10 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   const handleBond = useCallback(
     (contactId: string) => {
       const r = raiseRelationshipAction(gameState, setGameState, contactId);
+      if (r.success) watchCatchUp(contactId);
       flash(r.message, contactId);
     },
-    [gameState, setGameState, flash]
+    [gameState, setGameState, flash, watchCatchUp]
   );
 
   /**
@@ -603,20 +654,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
     [divorceTargetId, fileDivorce, saveGame, flash]
   );
 
-  // ---- Personal: CRM row (avatar + recency dot + strength ring) --------------
-/**
- * A ContactView carries only an opaque `raw` reference, so the face has to be
- * read out of it defensively - `raw` is genuinely `unknown` and may be any of
- * the source systems' records. Guarded rather than cast (Hard Rule #2); a
- * contact with no usable shape still gets a stable face seeded from its id.
- */
-function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
-  if (!raw || typeof raw !== 'object') return {};
-  const sex = 'gender' in raw && typeof raw.gender === 'string' ? raw.gender : undefined;
-  const age = 'age' in raw && typeof raw.age === 'number' ? raw.age : undefined;
-  return { sex, age };
-}
-
+  // ---- Personal: an iOS Contacts row (avatar, name, relation, bond ring) ----
   const renderPersonalCard = (c: ContactView) => {
     const r = c.raw as Relationship;
     const expanded = expandedId === c.id;
@@ -628,8 +666,10 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
     // "Partner not found." (SOC-1).
     const isRomance = c.kind === 'partner';
     const isPartner = r.type === 'partner';
-    const rec = recencyMeta(c.weeksSinceContact, theme);
-    const sColor = strengthColor(c.strength);
+    const rec = recencyMeta(c.weeksSinceContact);
+    const word = bondWord(c.strength);
+    const ringColor = bondRingColor(c.strength, rec.overdue);
+    const sweep = catchUp?.id === c.id ? catchUp : null;
     const innerLine = [styles.innerLifeLine, { color: theme.textSecondary }];
     // Every stamp below is absolute `weeksLived`, which starts at
     // (age - 18) * 52, so an age-25 life read "Married since wk 412" beside
@@ -644,30 +684,34 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
           ? `Engaged since ${formatLifeWeek(r.engagementWeek, lifeStart)}`
           : null;
     return (
-      <View key={c.id} style={cardSurface}>
+      <View
+        key={c.id}
+        style={[styles.row, expanded && { backgroundColor: theme.surface, borderRadius: br.xl }]}
+        testID={`contact-row-${c.id}`}
+      >
+        {/* iOS Contacts: the whole row is the tap into the profile (the
+            chevron it replaces toggled the same panel). */}
         <TouchableOpacity
           style={styles.cardHeader}
           onPress={() => setExpandedId(expanded ? null : c.id)}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${expanded ? 'collapse' : 'expand'} profile`}
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`${c.name}, ${expanded ? 'close' : 'open'} profile`}
         >
-          <View style={styles.avatarWrap}>
-            <View style={[styles.avatar, { borderColor: theme.glassBorder }]}>
-              <CharacterAvatar
-                seed={r.id}
-                sex={r.gender || 'male'}
-                age={r.age || 25}
-                // A child's face is INHERITED, and this screen was resolving it
-                // from the seed alone - so the same child had one face here and
-                // a different one on the Family tab, which passes this. One
-                // person with two faces depending on the screen is the exact
-                // defect the parameterised avatar exists to remove.
-                parents={r.type === 'child' ? parentSources : undefined}
-                size={scale(46)}
-              />
-            </View>
-            <View style={[styles.recencyDot, { backgroundColor: rec.color, borderColor: theme.surface }]} />
+          <View style={[styles.avatar, { borderColor: theme.glassBorder }]}>
+            <CharacterAvatar
+              seed={r.id}
+              sex={r.gender || 'male'}
+              age={r.age || 25}
+              // A child's face is INHERITED, and this screen was resolving it
+              // from the seed alone - so the same child had one face here and
+              // a different one on the Family tab, which passes this. One
+              // person with two faces depending on the screen is the exact
+              // defect the parameterised avatar exists to remove.
+              parents={r.type === 'child' ? parentSources : undefined}
+              size={scale(46)}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{c.name}</Text>
@@ -675,39 +719,44 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
               {c.subtitle}{r.personality ? ` · ${r.personality}` : ''}
               {r.npcMood ? ` · ${getMoodLabel(r.npcMood)}` : ''}
             </Text>
-            <View style={styles.recencyRow}>
-              <View style={[styles.recencyDotInline, { backgroundColor: rec.color }]} />
-              <Text style={[styles.recencyText, { color: theme.textMuted }]} numberOfLines={1}>{rec.label}</Text>
-            </View>
+            <Text
+              style={[styles.recencyText, { color: rec.overdue ? accent.warning : theme.textMuted }]}
+              numberOfLines={1}
+              testID={`contact-recency-${c.id}`}
+            >
+              {rec.label}
+            </Text>
             {c.tags && c.tags.length > 0 ? (
               <View style={styles.tagRow}>
                 {c.tags.slice(0, 3).map((t) => (
-                  <Chip key={t} label={contactTagLabel(t)} tint={accent.amber} />
+                  <Chip key={t} label={contactTagLabel(t)} />
                 ))}
               </View>
             ) : null}
           </View>
-          <ProgressRing
+          {sweep && sweep.delta !== 0 ? (
+            <View
+              style={[styles.deltaChip, { backgroundColor: theme.surfaceElevated }]}
+              testID={`contact-delta-${c.id}`}
+            >
+              <Text style={[styles.deltaText, { color: theme.text }]}>
+                {sweep.delta > 0 ? `+${sweep.delta}` : `−${Math.abs(sweep.delta)}`}
+              </Text>
+            </View>
+          ) : null}
+          <BondRing
             value={c.strength}
-            size={46}
-            strokeWidth={5}
-            ambient={false}
-            showPill={false}
-            accentColor={sColor}
-            trackColor={theme.surfaceElevated}
-            label={`${c.name} relationship strength`}
-          >
-            <Text style={[styles.ringNum, { color: sColor }]}>{Math.round(c.strength)}</Text>
-          </ProgressRing>
-          <ChevronDown
-            size={scale(18)}
-            color={theme.textSecondary}
-            style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
+            from={sweep?.from}
+            color={ringColor}
+            word={word}
+            wordColor={word === 'estranged' ? accent.dangerText : undefined}
+            accessibilityLabel={`${c.name}: bond ${Math.round(c.strength)}, ${word}${rec.overdue ? ', overdue' : ''}`}
+            testID={`contact-ring-${c.id}`}
           />
         </TouchableOpacity>
 
         {feedback?.id === c.id ? (
-          <Text style={[styles.feedback, { color: accent.amber }]}>{feedback.message}</Text>
+          <Text style={[styles.feedback, { color: theme.textSecondary }]}>{feedback.message}</Text>
         ) : null}
 
         {expanded && (
@@ -743,7 +792,6 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
                   // `metAt.week` is already life-relative (weeksInThisLife), so
                   // it is rebased onto the life start for the shared formatter.
                   label={`Met ${r.metAt.label} · ${formatLifeWeek((lifeStart ?? 0) + r.metAt.week, lifeStart)}`}
-                  tint={accent.success}
                 />
               ) : null}
               {r.job ? <Chip label={`Job · ${r.job}`} /> : null}
@@ -844,7 +892,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             ) : null}
             {r.npcMemories && r.npcMemories.length > 0 ? (
               <Text
-                style={{ fontSize: fontScale(11.5), color: theme.textSecondary, fontStyle: 'italic', marginBottom: scale(8) }}
+                style={{ fontSize: fontScale(12), color: theme.textSecondary, fontStyle: 'italic', marginBottom: scale(8) }}
                 numberOfLines={2}
               >
                 Remembers: {r.npcMemories[r.npcMemories.length - 1].description}
@@ -868,8 +916,8 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
                         accessibilityRole="button"
                         accessibilityLabel={`${t.label} date, ${cost === 0 ? 'free' : `$${cost}`} - ${t.vibe}`}
                       >
-                        <IconBubble color={t.color} style={styles.bubble34}>
-                          <DIcon size={scale(16)} color={t.color} />
+                        <IconBubble color={accent.brand} style={styles.bubble34}>
+                          <DIcon size={scale(16)} color={accent.brand} />
                         </IconBubble>
                         <View style={styles.dateRowBody}>
                           <Text style={[styles.dateRowName, { color: theme.text }]} numberOfLines={1}>{t.label}</Text>
@@ -878,7 +926,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
                         <Text
                           style={[
                             styles.dateRowPrice,
-                            { color: cost === 0 ? accent.success : canAfford ? theme.textSecondary : accent.warning },
+                            { color: canAfford ? theme.textSecondary : accent.warning },
                           ]}
                         >
                           {cost === 0 ? 'Free' : `$${cost}`}
@@ -906,32 +954,32 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
                   )}
                   {isRomance && !isPlayerJailed(gameState) && (
                     <View style={styles.actionsRow}>
-                      <ActionBtn label={`Flowers · ${formatMoney(mindsetPrice(GIFT_CONFIGS.flowers.cost, mindsetEffects(gameState).socialCost))}`} Icon={Gift} color={accent.danger} onPress={() => handleGift(c.id, 'flowers')} darkMode={darkMode} />
-                      <ActionBtn label={`Jewelry · ${formatMoney(mindsetPrice(GIFT_CONFIGS.jewelry.cost, mindsetEffects(gameState).socialCost))}`} Icon={Gift} color={accent.purple} onPress={() => handleGift(c.id, 'jewelry')} darkMode={darkMode} />
+                      <ActionBtn label={`Flowers · ${formatMoney(mindsetPrice(GIFT_CONFIGS.flowers.cost, mindsetEffects(gameState).socialCost))}`} Icon={Gift} onPress={() => handleGift(c.id, 'flowers')} />
+                      <ActionBtn label={`Jewelry · ${formatMoney(mindsetPrice(GIFT_CONFIGS.jewelry.cost, mindsetEffects(gameState).socialCost))}`} Icon={Gift} onPress={() => handleGift(c.id, 'jewelry')} />
                     </View>
                   )}
                   {isPartner && (
                     <>
                       {!r.livingTogether && (
-                        <ActionBtn label="Move in together" Icon={Handshake} color={accent.success} onPress={() => handleSpecial(c.id, 'movein')} darkMode={darkMode} wide />
+                        <ActionBtn label="Move in together" Icon={Handshake} onPress={() => handleSpecial(c.id, 'movein')} wide />
                       )}
                       {r.engagementWeek == null && r.livingTogether && (
-                        <ActionBtn label="Propose" Icon={Heart} color={accent.gold} onPress={() => handleSpecial(c.id, 'propose')} darkMode={darkMode} wide />
+                        <ActionBtn label="Propose" Icon={Heart} onPress={() => handleSpecial(c.id, 'propose')} wide />
                       )}
                       {r.engagementWeek != null && !r.weddingPlanned && (
-                        <ActionBtn label="Plan Wedding" Icon={Heart} color={accent.purple} onPress={() => setWeddingTargetId(c.id)} darkMode={darkMode} wide />
+                        <ActionBtn label="Plan Wedding" Icon={Heart} onPress={() => setWeddingTargetId(c.id)} wide />
                       )}
-                      <ActionBtn label="Break up" Icon={XIcon} color={accent.danger} onPress={() => handleSpecial(c.id, 'breakup')} darkMode={darkMode} wide subtle />
+                      <ActionBtn label="Break up" Icon={XIcon} onPress={() => handleSpecial(c.id, 'breakup')} wide subtle />
                     </>
                   )}
                   {r.type === 'spouse' && (
-                    <ActionBtn label="File for divorce" Icon={XIcon} color={accent.danger} onPress={() => handleSpecial(c.id, 'divorce')} darkMode={darkMode} wide subtle />
+                    <ActionBtn label="File for divorce" Icon={XIcon} onPress={() => handleSpecial(c.id, 'divorce')} wide subtle />
                   )}
                   {/* A partner leaves through Break up, which carries the
                       happiness cost and ends the Spark match. "Remove contact"
                       beside it was a free breakup (SOC-7). */}
                   {!isFamilyRelationship(r) && !isPartner && (
-                    <ActionBtn label="Remove contact" Icon={UserMinus} color={accent.danger} onPress={() => handleRemoveContact(r)} darkMode={darkMode} wide subtle />
+                    <ActionBtn label="Remove contact" Icon={UserMinus} onPress={() => handleRemoveContact(r)} wide subtle />
                   )}
                 </View>
               </CollapsibleSection>
@@ -964,11 +1012,11 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             strokeWidth={5}
             ambient={false}
             showPill={false}
-            accentColor={color}
+            accentColor={accent.brand}
             trackColor={theme.surfaceElevated}
             label={`${c.name} strength`}
           >
-            <Text style={[styles.ringNum, { color }]}>{Math.round(c.strength)}</Text>
+            <Text style={[styles.ringNum, { color: theme.text }]}>{Math.round(c.strength)}</Text>
           </ProgressRing>
         </View>
         <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{c.name}</Text>
@@ -977,15 +1025,15 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
         ) : null}
         <View style={styles.tagRow}>
           {c.tags.slice(0, 2).map((t) => (
-            <Chip key={t} label={contactTagLabel(t)} tint={color} />
+            <Chip key={t} label={contactTagLabel(t)} />
           ))}
           {c.costPerWeek ? (
-            <Chip label={`$${c.costPerWeek.toLocaleString('en-US')}/wk`} tone="warning" />
+            <Chip label={`$${c.costPerWeek.toLocaleString('en-US')}/wk`} />
           ) : null}
         </View>
         <View style={styles.tileFooter}>
-          <Text style={[styles.viewLink, { color: accent.amber }]}>View</Text>
-          <ChevronRight size={scale(14)} color={accent.amber} />
+          <Text style={[styles.viewLink, { color: theme.textSecondary }]}>View</Text>
+          <ChevronRight size={scale(14)} color={theme.textSecondary} />
         </View>
       </TouchableOpacity>
     );
@@ -1021,7 +1069,8 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
               value={c.strength}
               size={64}
               strokeWidth={7}
-              accentColor={color}
+              ambient={false}
+              accentColor={accent.brand}
               trackColor={theme.surfaceElevated}
               surfaceColor={theme.surface}
               borderColor={theme.border}
@@ -1043,7 +1092,7 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             <SectionTitle title="Tags" />
             <View style={styles.tagRow}>
               {c.tags.map((t) => (
-                <Chip key={t} label={contactTagLabel(t)} tint={color} />
+                <Chip key={t} label={contactTagLabel(t)} />
               ))}
             </View>
           </View>
@@ -1061,32 +1110,25 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
                   ? `Needs ${NETWORK_FAVOR_MIN_STRENGTH} standing - you are at ${Math.round(c.strength)}.`
                   : `${c.name} can owe you ${favorPhrase(favorKind)}. One at a time.`}
             </Text>
-            <TouchableOpacity
-              style={[styles.triageBtn, getGlassButton(darkMode), askDisabled && { opacity: 0.5 }]}
+            <Button
+              label={owedFavor ? 'Favor outstanding' : `Ask for ${favorPhrase(favorKind)}`}
               onPress={onAskFavor}
               disabled={askDisabled}
-              activeOpacity={0.7}
-              accessibilityRole="button"
+              emphasis="secondary"
+              fullWidth
+              icon={<Handshake size={scale(15)} color={accent.brandText} />}
               accessibilityLabel={`Ask ${c.name} for ${favorPhrase(favorKind)}`}
-              accessibilityState={{ disabled: askDisabled }}
-            >
-              <Handshake size={scale(15)} color={theme.text} />
-              <Text style={[styles.triageBtnText, { color: theme.text }]}>
-                {owedFavor ? 'Favor outstanding' : `Ask for ${favorPhrase(favorKind)}`}
-              </Text>
-            </TouchableOpacity>
+              style={styles.cardBtn}
+            />
           </View>
         ) : null}
-        <TouchableOpacity
-          style={[styles.triageBtn, getGlassButton(darkMode)]}
+        <Button
+          label="Back to network"
           onPress={handleBack}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Back to network"
-        >
-          <ArrowLeft size={scale(15)} color={theme.text} />
-          <Text style={[styles.triageBtnText, { color: theme.text }]}>Back to network</Text>
-        </TouchableOpacity>
+          emphasis="plain"
+          fullWidth
+          icon={<ArrowLeft size={scale(15)} color={accent.brandText} />}
+        />
       </ScrollView>
     );
   };
@@ -1117,8 +1159,8 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
           : isCashOwedByPlayer(f) ? ' · repay any time' : '';
     return (
       <View style={styles.ledgerRow}>
-        <IconBubble color={favorColor(f.kind)} style={styles.bubble36}>
-          <Handshake size={scale(16)} color={favorColor(f.kind)} />
+        <IconBubble color={accent.brand} style={styles.bubble36}>
+          <Handshake size={scale(16)} color={accent.brand} />
         </IconBubble>
         <View style={{ flex: 1 }}>
           <Text style={[styles.ledgerTitle, { color: isSettled ? theme.textSecondary : theme.text }]}>
@@ -1138,23 +1180,19 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
           ) : loanLocked ? (
             <Chip label="Not yet" />
           ) : f.direction === 'owed-to-player' ? (
-            <TouchableOpacity
-              style={[styles.redeemBtn, { backgroundColor: withAlpha(accent.success, 0.16) }]}
+            <Button
+              label="Redeem"
               onPress={() => handleRedeemFavor(f.id)}
-              accessibilityRole="button"
+              emphasis="secondary"
               accessibilityLabel="Redeem favor"
-            >
-              <Text style={[styles.redeemText, { color: accent.success }]}>Redeem</Text>
-            </TouchableOpacity>
+            />
           ) : f.kind === 'money' ? (
-            <TouchableOpacity
-              style={[styles.redeemBtn, { backgroundColor: withAlpha(accent.warning, 0.16) }]}
+            <Button
+              label="Repay"
               onPress={() => handleRepayFavor(f.id)}
-              accessibilityRole="button"
+              emphasis="secondary"
               accessibilityLabel="Repay debt"
-            >
-              <Text style={[styles.redeemText, { color: accent.warning }]}>Repay</Text>
-            </TouchableOpacity>
+            />
           ) : null}
         </View>
       </View>
@@ -1177,8 +1215,8 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
     return (
       <View style={cardSurface}>
         <View style={styles.cardHeader}>
-          <IconBubble color={accent.success} style={styles.bubble44}>
-            <UserPlus size={scale(20)} color={accent.success} />
+          <IconBubble color={accent.brand} style={styles.bubble44}>
+            <UserPlus size={scale(20)} color={accent.brand} />
           </IconBubble>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={2}>
@@ -1189,95 +1227,116 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
             </Text>
           </View>
         </View>
-        <TouchableOpacity
-          style={[
-            styles.triageBtn,
-            {
-              backgroundColor: withAlpha(disabled ? theme.textMuted : accent.success, 0.16),
-              borderColor: withAlpha(disabled ? theme.textMuted : accent.success, 0.34),
-            },
-          ]}
+        {/* The one primary on the Personal tab: the only tier-1 door in. */}
+        <Button
+          label={
+            disabled
+              ? (meetBlocked ?? 'Cannot say hello right now')
+              : `Say hello · ${MEET_ENERGY_COST} energy${introduction.venue.cost > 0 ? ` · $${introduction.venue.cost}` : ''}`
+          }
           onPress={handleMeet}
           disabled={disabled}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityState={{ disabled }}
+          emphasis="primary"
+          fullWidth
+          icon={<UserPlus size={scale(15)} color={disabled ? theme.textMuted : colors.dark.text} />}
           accessibilityLabel={
             disabled ? (meetBlocked ?? 'Cannot say hello right now') : `Say hello to ${introduction.name}`
           }
-        >
-          <UserPlus size={scale(15)} color={disabled ? theme.textMuted : accent.success} />
-          <Text style={[styles.triageBtnText, { color: disabled ? theme.textMuted : accent.success }]} numberOfLines={2}>
-            {disabled
-              ? meetBlocked
-              : `Say hello · ${MEET_ENERGY_COST} energy${introduction.venue.cost > 0 ? ` · $${introduction.venue.cost}` : ''}`}
-          </Text>
-        </TouchableOpacity>
+          style={styles.cardBtn}
+          testID="contacts-meet"
+        />
       </View>
     );
   };
 
   const renderTriageCard = (c: ContactView) => {
-    const rec = recencyMeta(c.weeksSinceContact, theme);
+    const rec = recencyMeta(c.weeksSinceContact);
     const isPersonal = c.kind === 'family' || c.kind === 'partner' || c.kind === 'friend';
-    const sColor = strengthColor(c.strength);
+    const word = bondWord(c.strength);
+    const calledThisWeek = isPersonal && (c.raw as Relationship).actions?.call === (gameState.weeksLived ?? 0);
+    const sweep = catchUp?.id === c.id ? catchUp : null;
     return (
-      <View key={c.id} style={cardSurface}>
+      <View key={c.id} style={cardSurface} testID={`contact-triage-${c.id}`}>
         <View style={styles.cardHeader}>
-          <IconBubble color={rec.color} style={styles.bubble44}>
-            <AlertTriangle size={scale(20)} color={rec.color} />
+          <IconBubble color={accent.warning} style={styles.bubble44}>
+            <AlertTriangle size={scale(20)} color={accent.warning} />
           </IconBubble>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{c.name}</Text>
             <Text style={[styles.cardSub, { color: theme.textSecondary }]} numberOfLines={2}>{c.subtitle}</Text>
-            <View style={styles.recencyRow}>
-              <View style={[styles.recencyDotInline, { backgroundColor: rec.color }]} />
-              <Text style={[styles.recencyText, { color: rec.color }]} numberOfLines={1}>
-                {rec.label} · strength {Math.round(c.strength)}
-              </Text>
-            </View>
+            <Text
+              style={[styles.recencyText, { color: rec.overdue ? accent.warning : theme.textMuted }]}
+              numberOfLines={1}
+            >
+              {rec.label} · strength {Math.round(c.strength)}
+            </Text>
           </View>
-          <ProgressRing
+          <BondRing
             value={c.strength}
-            size={44}
-            strokeWidth={5}
-            ambient={false}
-            showPill={false}
-            accentColor={sColor}
-            trackColor={theme.surfaceElevated}
-            label={`${c.name} strength`}
-          >
-            <Text style={[styles.ringNum, { color: sColor }]}>{Math.round(c.strength)}</Text>
-          </ProgressRing>
+            from={sweep?.from}
+            color={bondRingColor(c.strength, rec.overdue)}
+            word={word}
+            wordColor={word === 'estranged' ? accent.dangerText : undefined}
+            accessibilityLabel={`${c.name}: bond ${Math.round(c.strength)}, ${word}`}
+            testID={`contact-triage-ring-${c.id}`}
+          />
         </View>
         {isPersonal ? (
-          <TouchableOpacity
-            style={[styles.triageBtn, { backgroundColor: withAlpha(accent.amber, 0.16), borderColor: withAlpha(accent.amber, 0.34) }]}
+          <Button
+            label={calledThisWeek ? 'Called this week. Available next week.' : 'Call to reconnect · Free'}
             onPress={() => handleSimple(c.id, 'call', CONTACT_INTERACTIONS.call.cost, CONTACT_INTERACTIONS.call.bonus)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            disabled={(c.raw as Relationship).actions?.call === (gameState.weeksLived ?? 0)}
-            accessibilityState={{ disabled: (c.raw as Relationship).actions?.call === (gameState.weeksLived ?? 0) }}
+            disabled={calledThisWeek}
+            emphasis="secondary"
+            fullWidth
+            icon={<Phone size={scale(15)} color={accent.brandText} />}
             accessibilityLabel={`Call ${c.name} to reconnect`}
             accessibilityHint="Free; no energy cost. Once per week. Bond gain varies with mood and memories."
-          >
-            <Phone size={scale(15)} color={accent.amber} />
-            <Text style={[styles.triageBtnText, { color: accent.amber }]}>{(c.raw as Relationship).actions?.call === (gameState.weeksLived ?? 0) ? 'Called this week. Available next week.' : 'Call to reconnect · Free'}</Text>
-          </TouchableOpacity>
+            style={styles.cardBtn}
+          />
         ) : (
-          <TouchableOpacity
-            style={[styles.triageBtn, { backgroundColor: withAlpha(accent.info, 0.16), borderColor: withAlpha(accent.info, 0.34) }]}
+          <Button
+            label="View profile"
             onPress={() => setNetworkDetailId(c.id)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
+            emphasis="secondary"
+            fullWidth
+            icon={<ChevronRight size={scale(15)} color={accent.brandText} />}
             accessibilityLabel={`View ${c.name}`}
-          >
-            <ChevronRight size={scale(15)} color={accent.info} />
-            <Text style={[styles.triageBtnText, { color: accent.info }]}>View profile</Text>
-          </TouchableOpacity>
+            style={styles.cardBtn}
+          />
         )}
         {feedback?.id === c.id ? (
-          <Text style={[styles.feedback, { color: accent.amber }]}>{feedback.message}</Text>
+          <Text style={[styles.feedback, { color: theme.textSecondary }]}>{feedback.message}</Text>
+        ) : null}
+      </View>
+    );
+  };
+
+  /**
+   * "Needs attention" - what the Attention tab used to hold, now the top of
+   * Personal with its count as the Personal segment's badge. Every at-risk
+   * contact stays one tap from its action: the worst leads, the rest fold
+   * under it with the old triage numbers (coldest, average bond).
+   */
+  const renderNeedsAttention = () => {
+    if (attentionQueue.length === 0) return null;
+    const [lead, ...rest] = attentionQueue;
+    const coldest = attentionQueue.reduce((m, c) => Math.max(m, c.weeksSinceContact ?? 0), 0);
+    const attnAvg = Math.round(attentionQueue.reduce((s, c) => s + c.strength, 0) / attentionQueue.length);
+    return (
+      <View testID="contacts-needs-attention">
+        <Text style={[styles.leadKicker, { color: theme.textMuted }]} numberOfLines={1}>
+          {`Needs attention · ${attentionQueue.length} · coldest ${coldest}w · avg bond ${attnAvg}`}
+        </Text>
+        {renderTriageCard(lead)}
+        {rest.length > 0 ? (
+          <CollapsibleSection
+            id="contacts-needs-attention-more"
+            title={`${rest.length} more need attention`}
+            defaultCollapsed
+            compact
+          >
+            <View style={styles.groupBody}>{rest.map(renderTriageCard)}</View>
+          </CollapsibleSection>
         ) : null}
       </View>
     );
@@ -1309,93 +1368,44 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
       data={personalContacts}
       keyExtractor={personalKeyExtractor}
       renderItem={({ item }) => renderPersonalCard(item)}
+      ItemSeparatorComponent={RowDivider}
       ListEmptyComponent={
-        <EmptyState
-          icon={<Users size={scale(28)} color={theme.textSecondary} />}
-          observation="No relationships yet"
-          // Was "Date, befriend, or build family ties" while nothing in the game
-          // could create a friend. Now it can - and the nudge says WHERE,
-          // because naming an action without naming its home is how the old copy
-          // read as a missing feature rather than a hidden one.
-          nudge="Match on Spark, then start dating or add them as a friend."
-        />
+        // Was "Date, befriend, or build family ties" while nothing in the game
+        // could create a friend. Now it can - and the nudge says WHERE. The
+        // empty plinth above is the empty state; this is its one hint line.
+        <Text style={[styles.emptyNudge, { color: theme.textMuted }]}>
+          No relationships yet. Match on Spark, then start dating or add them as a friend.
+        </Text>
       }
       ListHeaderComponent={
         (
           /* The header no longer suppresses itself at zero contacts: the
              "meet someone" card has to be reachable exactly when the book is
-             empty. The portfolio hero below still is, because a summary of
-             nothing was the reason for the old blanket suppression. */
+             empty, and the empty plinth says who will stand there. */
           <View style={styles.leadWrap}>
-            <SceneCard scene="contacts-modern" title="Your circle" subtitle="Catch up with someone you know." />
+            {/* The hero (S3 §A2): "Closest to you", the three strongest bonds
+                on the plinth, captioned with the ladder's "N close". Replaces
+                the two-mugs SceneCard strip, which said nothing about anyone. */}
+            <ClosestStage
+              people={personalContacts}
+              closeCount={closeCount}
+              hue={HUE}
+              parentSources={parentSources}
+              breath={stageBreath}
+            />
             {renderMeetCard()}
-            {/* The lead slot. "At risk" used to be a number whose only
-                affordance was a tab switch; the worst at-risk contact now
-                opens the tab with the same triage card - and the same
-                "Call to reconnect" - that Attention renders, so the decision
-                the count implied is one tap away instead of two. */}
-            {worstAtRisk ? (
-              <View>
-                <Text style={[styles.leadKicker, { color: theme.textMuted }]} numberOfLines={1}>
-                  {personalAtRisk.length > 1
-                    ? `Needs a call · ${personalAtRisk.length - 1} more on Attention`
-                    : 'Needs a call'}
-                </Text>
-                {renderTriageCard(worstAtRisk)}
-              </View>
-            ) : null}
-            {personalContacts.length === 0 ? null : statsHero('Your relationships', (
-              <>
-                {topPersonal.length > 0 ? (
-                  <View style={styles.clusterRow}>
-                    <View style={styles.avatarStack}>
-                      {topPersonal.map((c, i) => {
-                        const rr = c.raw as Relationship;
-                        return (
-                          <View
-                            key={c.id}
-                            style={[
-                              styles.clusterAvatar,
-                              { marginLeft: i === 0 ? 0 : -scale(12), borderColor: theme.surface, zIndex: 10 - i },
-                            ]}
-                          >
-                            <CharacterAvatar
-                              seed={c.id}
-                              sex={faceTraitsOf(c.raw).sex}
-                              age={faceTraitsOf(c.raw).age ?? 30}
-                              parents={rr?.type === 'child' ? parentSources : undefined}
-                              size={scale(34)}
-                            />
-                          </View>
-                        );
-                      })}
-                    </View>
-                    <Text style={[styles.clusterLabel, { color: theme.textSecondary }]} numberOfLines={2}>
-                      Closest to you
-                    </Text>
-                  </View>
-                ) : null}
-                {/* Two numbers, not four: "Strong" is a slice of the average
-                    it sits next to, so it rides as that tile's sub-line rather
-                    than competing with it for a decision - and "At risk" is no
-                    longer a tile because the lead slot above IS the at-risk
-                    contact, with the remainder counted in its kicker and on
-                    the Attention segment. A zero here was reassurance with no
-                    decision behind it; the segment reading plain "Attention"
-                    already says the same thing. */}
-                <StatStrip
-                  items={[
-                    { label: 'People', value: personalCount, tint: accent.amber },
-                    {
-                      label: 'Avg bond',
-                      value: avgStrength,
-                      tint: strengthColor(avgStrength),
-                      sub: `${strongCount} strong`,
-                    },
-                  ]}
-                />
-              </>
-            ))}
+            {renderNeedsAttention()}
+            {personalContacts.length === 0 ? null : (
+              /* Two numbers, white: how many people, and the average bond with
+                 the ladder's `trusted` count under it. Neutral on purpose - the
+                 bond ladder is not a traffic light (S3 §A2). */
+              <StatStrip
+                items={[
+                  { label: 'People', value: personalCount },
+                  { label: 'Avg bond', value: avgStrength, sub: `${trustedCount} trusted` },
+                ]}
+              />
+            )}
           </View>
         )
       }
@@ -1411,16 +1421,14 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
            below, which carry the kind on every badge. */
         <StatStrip
           items={[
-            { label: 'People', value: networkContacts.length, tint: accent.amber },
+            { label: 'People', value: networkContacts.length },
             {
               label: 'Cost per week',
               value: networkCost > 0 ? `$${networkCost.toLocaleString('en-US')}` : '$0',
-              tint: networkCost > 0 ? accent.warning : undefined,
             },
             {
               label: 'Allies',
               value: countByKind(networkContacts, 'alliance') + countByKind(networkContacts, 'lobbyist'),
-              tint: accent.info,
             },
           ]}
         />
@@ -1443,12 +1451,13 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
         /* "Open" is the tab's own badge, so it does not need a tile too. */
         <StatStrip
           items={[
-            { label: 'Owed to you', value: formatMoney(moneyPos.owedToPlayer), tint: accent.success },
-            { label: 'You owe', value: formatMoney(moneyPos.owedByPlayer), tint: accent.danger },
+            { label: 'Owed to you', value: formatMoney(moneyPos.owedToPlayer) },
+            { label: 'You owe', value: formatMoney(moneyPos.owedByPlayer) },
             {
+              // The one signed change on the screen: green up, red down, muted at 0.
               label: 'Net',
               value: `${moneyPos.net >= 0 ? '+' : '−'}${formatMoney(Math.abs(moneyPos.net))}`,
-              tint: moneyPos.net >= 0 ? accent.success : accent.danger,
+              tint: moneyPos.net > 0 ? accent.success : moneyPos.net < 0 ? accent.dangerText : theme.textMuted,
             },
           ]}
         />
@@ -1502,37 +1511,6 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
     </ScrollView>
   );
 
-  const renderAttention = () => {
-    const coldest = needAttention.reduce((m, c) => Math.max(m, c.weeksSinceContact ?? 0), 0);
-    const attnAvg = needAttention.length
-      ? Math.round(needAttention.reduce((s, c) => s + c.strength, 0) / needAttention.length)
-      : 0;
-    return (
-      <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {needAttention.length === 0 ? (
-          <EmptyState
-            icon={<Heart size={scale(28)} color={theme.textSecondary} />}
-            observation="Everyone's content"
-            nudge="No stale or struggling contacts. Keep it up."
-          />
-        ) : (
-          <>
-            {statsHero('Triage queue', (
-              <StatStrip
-                items={[
-                  { label: 'At risk', value: needAttention.length, tint: accent.warning },
-                  { label: 'Coldest', value: `${coldest}w`, tint: accent.danger },
-                  { label: 'Avg bond', value: attnAvg, tint: strengthColor(attnAvg) },
-                ]}
-              />
-            ))}
-            {needAttention.map(renderTriageCard)}
-          </>
-        )}
-      </ScrollView>
-    );
-  };
-
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       <AppHeader
@@ -1547,29 +1525,30 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
         renderNetworkDetail(detailContact)
       ) : (
         <>
-          {/* The count rides in the label ("Favors 2") rather than as a "· 2"
-              suffix: the shared control reads its label out to screen readers
-              verbatim, and a middot is not a word. */}
+          {/* Three segments (S3 §A2). The count rides in the label
+              ("Favors 2") rather than as a "· 2" suffix: the shared control
+              reads its label out to screen readers verbatim, and a middot is
+              not a word. "Attention" is no longer a tab: its count is the
+              badge on Personal, and its cards lead the Personal tab. */}
           <SegmentedControl
             style={styles.tabs}
-            activeColor={accent.amber}
+            activeColor={HUE}
             value={activeTab}
             onChange={setActiveTab}
             segments={[
-              { key: 'personal' as TabType, label: 'Personal' },
-              { key: 'network' as TabType, label: 'Network' },
-              { key: 'favors' as TabType, label: open.length > 0 ? `Favors ${open.length}` : 'Favors' },
               {
-                key: 'attention' as TabType,
-                label: needAttention.length > 0 ? `Attention ${needAttention.length}` : 'Attention',
+                key: 'personal' as TabType,
+                label: needAttention.length > 0 ? `Personal ${needAttention.length}` : 'Personal',
+                icon: Users,
               },
+              { key: 'network' as TabType, label: 'Network', icon: Briefcase },
+              { key: 'favors' as TabType, label: open.length > 0 ? `Favors ${open.length}` : 'Favors', icon: Handshake },
             ]}
           />
 
           {activeTab === 'personal' && renderPersonal()}
           {activeTab === 'network' && renderNetwork()}
           {activeTab === 'favors' && renderFavors()}
-          {activeTab === 'attention' && renderAttention()}
         </>
       )}
 
@@ -1638,72 +1617,52 @@ function faceTraitsOf(raw: unknown): { sex?: string; age?: number } {
 function ActionBtn({
   label,
   Icon,
-  color,
   onPress,
-  darkMode,
   wide,
   subtle,
 }: {
   label: string;
   Icon: React.ComponentType<{ size: number; color: string }>;
-  color: string;
   onPress: () => void;
-  darkMode: boolean;
   wide?: boolean;
   subtle?: boolean;
 }) {
-  // Destructive (Break up / File for divorce): a quiet glass button with a
-  // danger-colored LABEL only - never a filled red button.
+  // One global accent (S3 §1.1). Destructive (Break up / File for divorce /
+  // Remove contact): the destructive skin, never a filled red button. The one
+  // loud action per profile (Move in / Propose / Plan Wedding, mutually
+  // exclusive): the primary. Everything else: secondary.
   if (subtle) {
     return (
-      <TouchableOpacity
+      <Button
+        label={label}
         onPress={onPress}
-        style={[styles.actionGlassBtn, getGlassButton(darkMode), { flexBasis: '100%' }]}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-      >
-        <Icon size={scale(14)} color={color} />
-        <Text style={[styles.actionBtnText, { color }]}>{label}</Text>
-      </TouchableOpacity>
+        emphasis="destructive"
+        icon={<Icon size={scale(14)} color={accent.dangerText} />}
+        fullWidth
+        style={styles.wideBtn}
+      />
     );
   }
-  // The single loud action per expanded card (Move in / Propose / Plan Wedding):
-  // one solid amber identity CTA (Recipe D). Shadow rides the outer Touchable;
-  // the gradient inner clips to the pill.
   if (wide) {
     return (
-      <TouchableOpacity
+      <Button
+        label={label}
         onPress={onPress}
-        style={[styles.ctaWrap, getPlatformShadows(5, 0.3, 2, 8)]}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-      >
-        <LinearGradient
-          colors={[accent.amber, accent.amber]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.ctaInner}
-        >
-          <Icon size={scale(16)} color="white" />
-          <Text style={styles.ctaLabel}>{label}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+        emphasis="primary"
+        icon={<Icon size={scale(16)} color={colors.dark.text} />}
+        fullWidth
+        style={styles.wideBtn}
+      />
     );
   }
-  // Standard action: a soft same-hue tinted chip - saturated glyph + label, no border.
   return (
-    <TouchableOpacity
+    <Button
+      label={label}
       onPress={onPress}
-      style={[styles.actionChip, { backgroundColor: withAlpha(color, 0.14) }]}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Icon size={scale(14)} color={color} />
-      <Text style={[styles.actionBtnText, { color }]}>{label}</Text>
-    </TouchableOpacity>
+      emphasis="secondary"
+      icon={<Icon size={scale(14)} color={accent.brandText} />}
+      style={styles.actionChip}
+    />
   );
 }
 
@@ -1729,25 +1688,31 @@ function countByKind(contacts: ContactView[], kind: ContactView['kind']): number
   return contacts.filter((c) => c.kind === kind).length;
 }
 
+/**
+ * The glyph for a contact's kind. The colour is the one accent for every kind:
+ * the glyph carries the category, and the semantic tokens (warning, success,
+ * info) the old badges borrowed are kept for what they mean (S3 §1.1).
+ */
 function kindMeta(kind: ContactView['kind']): {
   Icon: React.ComponentType<{ size: number; color: string }>;
   color: string;
 } {
+  const color = accent.brand;
   switch (kind) {
     case 'lobbyist':
     case 'alliance':
-      return { Icon: Vote, color: accent.purple };
+      return { Icon: Vote, color };
     case 'vendor':
-      return { Icon: ShieldAlert, color: accent.warning };
+      return { Icon: ShieldAlert, color };
     case 'business':
-      return { Icon: Briefcase, color: accent.success };
+      return { Icon: Briefcase, color };
     case 'employee':
-      return { Icon: Building2, color: accent.info };
+      return { Icon: Building2, color };
     case 'family':
     case 'partner':
     case 'friend':
     default:
-      return { Icon: Users, color: accent.info };
+      return { Icon: Users, color };
   }
 }
 
@@ -1778,21 +1743,29 @@ function sourceLabel(source: ContactView['sourceApp']): string {
 /** Signed +/- transaction amount for the favor ledger. */
 function favorAmount(f: Favor): { text: string; color: string } {
   const sign = f.direction === 'owed-to-player' ? '+' : '−';
-  const color = f.direction === 'owed-to-player' ? accent.success : accent.danger;
+  const color = f.direction === 'owed-to-player' ? accent.success : accent.dangerText;
   const val = f.kind === 'money' ? `$${f.value.toLocaleString('en-US')}` : `${f.value} pts`;
   return { text: `${sign}${val}`, color };
 }
 
-/** Last-contact recency → dot color + label (the CRM "warmth" signal). */
-function recencyMeta(
-  weeks: number | undefined,
-  theme: ReturnType<typeof getThemeColors>
-): { color: string; label: string } {
-  if (weeks === undefined) return { color: theme.textMuted, label: 'No recent contact' };
-  if (weeks <= 0) return { color: accent.success, label: 'Contacted this week' };
-  if (weeks <= 3) return { color: accent.success, label: `Contacted ${weeks}w ago` };
-  if (weeks <= 8) return { color: accent.warning, label: `${weeks}w since contact` };
-  return { color: accent.danger, label: `${weeks}w - going cold` };
+/**
+ * Last-contact recency → label, and whether the contact is OVERDUE (the app's
+ * stale rule, `isContactOverdue`). Overdue is the only state with a colour
+ * (amber); everything else reads muted.
+ */
+function recencyMeta(weeks: number | undefined): { label: string; overdue: boolean } {
+  const overdue = isContactOverdue(weeks);
+  if (weeks === undefined) return { label: 'No recent contact', overdue };
+  if (weeks <= 0) return { label: 'Contacted this week', overdue };
+  if (weeks <= 3) return { label: `Contacted ${weeks}w ago`, overdue };
+  if (weeks <= 8) return { label: `${weeks}w since contact`, overdue };
+  return { label: `${weeks}w - going cold`, overdue };
+}
+
+/** The hairline between two contact rows (a structural divider, Hard Rule #7). */
+function RowDivider() {
+  const { theme } = useTheme();
+  return <View style={[styles.rowDivider, { backgroundColor: theme.border }]} />;
 }
 
 /**
@@ -1810,24 +1783,6 @@ function favorPhrase(kind: string): string {
   }
 }
 
-function favorColor(kind: string): string {
-  switch (kind) {
-    case 'money': return accent.success;
-    case 'influence': return accent.purple;
-    case 'discount': return accent.info;
-    case 'safety': return accent.warning;
-    case 'intro': return accent.gold;
-    default: return accent.muted;
-  }
-}
-
-function strengthColor(s: number): string {
-  if (s >= 80) return accent.success;
-  if (s >= 60) return accent.gold;
-  if (s >= 40) return accent.warning;
-  return accent.danger;
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex1: { flex: 1 },
@@ -1837,13 +1792,18 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   cardName: { fontSize: fs.md, fontWeight: '600' },
   cardSub: { fontSize: fs.sm, marginTop: 2 },
-  avatarWrap: { position: 'relative' },
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', width: scale(48), height: scale(48), borderRadius: scale(24), borderWidth: 1 },
-  // Online-status-style recency dot pinned to the avatar corner.
-  recencyDot: { position: 'absolute', bottom: 0, right: 0, width: scale(13), height: scale(13), borderRadius: scale(6.5), borderWidth: 2 },
-  recencyDotInline: { width: scale(8), height: scale(8), borderRadius: scale(4) },
-  recencyRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, marginTop: sp.xs },
-  recencyText: { fontSize: fs.xs, fontWeight: '600' },
+  recencyText: { fontSize: fs.xs, fontWeight: '600', marginTop: sp.xs },
+  // An iOS Contacts row: no card, a hairline between rows; the open profile
+  // sits on the surface so it reads as one place.
+  row: { paddingVertical: sp.sm, paddingHorizontal: sp.sm },
+  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: scale(48) + sp.md + sp.sm },
+  // The catch-up "+3": white text on a raised chip, never green.
+  deltaChip: { paddingHorizontal: sp.sm, paddingVertical: scale(2), borderRadius: br.full },
+  deltaText: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  emptyNudge: { fontSize: fs.sm, textAlign: 'center', paddingHorizontal: sp.lg },
+  cardBtn: { marginTop: sp.sm },
+  wideBtn: { flexBasis: '100%' },
   // Number that sits inside a compact strength ring (row/tile/triage).
   ringNum: { fontSize: fontScale(13), fontWeight: '600', fontVariant: ['tabular-nums'] },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sp.xs, marginTop: sp.xs },
@@ -1868,7 +1828,7 @@ const styles = StyleSheet.create({
   dateRowPrice: { fontSize: fs.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
   opinionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm },
   opinionStat: { fontSize: fontScale(11) },
-  innerLifeLine: { flex: 1, fontSize: fontScale(11.5) },
+  innerLifeLine: { flex: 1, fontSize: fontScale(12) },
   // Icon + text row for the inner-life readouts (lucide glyphs, not emoji).
   innerLifeRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
   // Fact chips (job / income / dates / gifts) inside "About them".
@@ -1879,43 +1839,8 @@ const styles = StyleSheet.create({
   bubble36: { width: scale(36), height: scale(36) },
   bubble44: { width: scale(44), height: scale(44) },
   bubble56: { width: scale(56), height: scale(56) },
-  // Standard tinted action chip: same-hue soft fill, no border (de-noise).
-  actionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: sp.xs,
-    paddingHorizontal: sp.md,
-    paddingVertical: sp.sm,
-    borderRadius: br.full,
-    flex: 1,
-    minWidth: scale(90),
-    minHeight: touchTargets.minimum,
-  },
-  // Destructive glass button (danger label rides on top, set inline).
-  actionGlassBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: sp.xs,
-    paddingHorizontal: sp.md,
-    paddingVertical: sp.sm,
-    minHeight: touchTargets.minimum,
-  },
-  // Recipe D primary CTA: outer carries shadow + solid fill; inner gradient clips.
-  ctaWrap: { flexBasis: '100%', borderRadius: br.full, backgroundColor: accent.amber },
-  ctaInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: sp.xs,
-    minHeight: touchTargets.minimum,
-    paddingHorizontal: sp.md,
-    borderRadius: br.full,
-    overflow: 'hidden',
-  },
-  ctaLabel: { color: 'white', fontSize: fs.md, fontWeight: '600' },
-  actionBtnText: { fontSize: fs.xs, fontWeight: '600' },
+  // A secondary gift action: half the row each.
+  actionChip: { flex: 1, minWidth: scale(90) },
   feedback: { fontSize: fs.xs, fontStyle: 'italic', marginTop: sp.xs },
   // Summary-card interior: clipped so the fill stays inside the radius.
   heroInner: { borderRadius: br.lg, overflow: 'hidden', padding: sp.md },
@@ -1925,11 +1850,6 @@ const styles = StyleSheet.create({
   leadWrap: { gap: rhythm.tight },
   leadKicker: { ...kicker, marginBottom: rhythm.micro },
   statsTitle: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: sp.sm },
-  // Inner-circle avatar stack in the personal hero.
-  clusterRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, marginBottom: sp.sm },
-  avatarStack: { flexDirection: 'row' },
-  clusterAvatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', width: scale(38), height: scale(38), borderRadius: scale(19), borderWidth: 2 },
-  clusterLabel: { flex: 1, fontSize: fs.sm, fontWeight: '600' },
   // Network badge-tile grid.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.md },
   tile: { flexBasis: '47%', flexGrow: 1, minWidth: scale(150), gap: sp.xs },
@@ -1944,15 +1864,10 @@ const styles = StyleSheet.create({
   ledgerAmount: { fontSize: fs.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
   toggleBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: sp.xs, paddingVertical: sp.sm, paddingHorizontal: sp.md, borderRadius: br.full, minHeight: touchTargets.minimum },
   toggleText: { fontSize: fs.sm, fontWeight: '600' },
-  // Triage / detail-page shared prominent button.
-  triageBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: sp.xs, minHeight: touchTargets.minimum, borderRadius: br.full, borderWidth: 1, marginTop: sp.sm, paddingHorizontal: sp.md },
-  triageBtnText: { fontSize: fs.sm, fontWeight: '600' },
   // Network detail page.
   detailHeroRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   detailName: { fontSize: fs.xl, fontWeight: '700' },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md, paddingVertical: sp.sm },
   detailKey: { fontSize: fs.sm },
   detailVal: { fontSize: fs.sm, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
-  redeemBtn: { paddingHorizontal: sp.md, paddingVertical: sp.sm, borderRadius: br.full, minHeight: touchTargets.minimum, justifyContent: 'center' },
-  redeemText: { fontSize: fs.sm, fontWeight: '600' },
 });

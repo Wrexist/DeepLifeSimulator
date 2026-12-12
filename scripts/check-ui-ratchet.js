@@ -72,7 +72,8 @@ const METRICS = {
     // 95 -> 93 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 93 -> 87 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 87,
+    // 87 -> 86 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 86,
     goal: 20,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
@@ -119,7 +120,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 618 -> 589 on 2026-12-11 (immersive Stage 6: the tabs).
     // 589 -> 566 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
-    max: 566,
+    // 566 -> 564 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 564,
     goal: 540,
     pattern: /fontWeight:\s*'(?:700|800|900|bold)'/g,
   },
@@ -140,7 +142,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 1112 -> 1068 on 2026-12-11 (immersive Stage 6: the tabs).
     // 1068 -> 1067 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
-    max: 1067,
+    // 1067 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 1064,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -154,7 +157,8 @@ const METRICS = {
     // 1237 -> 1132 on 2026-12-11 (immersive Stage 6: the tabs).
     // 1132 -> 1099 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 1099 -> 1087 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
-    max: 1087,
+    // 1087 -> 1064 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 1064,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -201,7 +205,8 @@ const METRICS = {
     // 603 -> 590 on 2026-12-11 (immersive Stage 6: the tabs).
     // 590 -> 572 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
     // 572 -> 554 on 2026-12-12 (immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets).
-    max: 554,
+    // 554 -> 539 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 539,
     goal: 150, // in-phone apps may keep theirs
     pattern: /<TouchableOpacity\b/g,
   },
@@ -252,7 +257,8 @@ const METRICS = {
     // 117 -> 116 on 2026-12-11 (immersive Stage 5: Home stage, event sheets,
     // PrestigeButton and HomeScene deleted).
     // 116 -> 109 on 2026-12-11 (immersive Stage 6: the tabs).
-    max: 109,
+    // 109 -> 107 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 107,
     goal: 0,
     pattern: /fontScale\(\d+\.5\)/g,
   },
@@ -265,7 +271,8 @@ const METRICS = {
     // PrestigeButton and HomeScene deleted).
     // 213 -> 202 on 2026-12-11 (immersive Stage 6: the tabs).
     // 202 -> 201 on 2026-12-11 (immersive Stage 7 wave A: finance apps, Recipe B retired).
-    max: 201,
+    // 201 -> 200 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
+    max: 200,
     goal: 0,
     pattern: /borderRadius:\s*\d/g,
   },

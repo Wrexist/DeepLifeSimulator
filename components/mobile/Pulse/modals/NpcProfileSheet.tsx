@@ -19,6 +19,7 @@ import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scali
 import { followNpc, unfollowNpc } from '@/contexts/game/actions/PulseActions';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
+import { pulseAuthorPhoto } from '../utils/pulsePresentation';
 
 /**
  * Minimal NPC identity the sheet needs - threaded through StoriesRail's
@@ -74,12 +75,10 @@ export default function NpcProfileSheet({ visible, npc, onDismiss }: NpcProfileS
     <BaseModal visible={visible} onClose={onDismiss} variant="bottom" title={name} subtitle={handle}>
       <View style={styles.body}>
         <ImageWithFallback
-          uri={npc.profilePicture}
+          uri={pulseAuthorPhoto(npc.profilePicture)}
           fallback={name}
           face={{ seed: npc.id, size: scale(74) }}
           style={styles.avatar}
-          placeholderColor={PULSE_COLORS.tierCelebrity}
-          placeholderTextColor={uiPalette.white}
         />
 
         <Pressable

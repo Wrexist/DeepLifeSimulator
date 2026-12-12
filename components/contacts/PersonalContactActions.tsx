@@ -67,7 +67,7 @@ export default function PersonalContactActions({ relationship: r, money, week, d
             accessibilityState={{ disabled: !!reason }} disabled={!!reason}
             onPress={() => { if (!reason) onAction(key); }} activeOpacity={0.75}
             style={[styles.row, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-            <Icon size={scale(18)} color={reason ? theme.textMuted : accent.info} />
+            <Icon size={scale(18)} color={reason ? theme.textMuted : accent.brand} />
             <View style={styles.copy}>
               <Text style={[styles.title, { color: reason ? theme.textSecondary : theme.text }]}>{label}</Text>
               <Text style={[styles.detail, { color: theme.textSecondary }]}>{detail}</Text>

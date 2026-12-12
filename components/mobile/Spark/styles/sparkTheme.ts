@@ -9,18 +9,43 @@
  * of the illustrated EmptyState heart, which is an SVG, not a Gradient view.)
  */
 
-import { colors } from '@/lib/config/theme';
+import { accent, colors } from '@/lib/config/theme';
 
 /** Signature gradient — rose → orange. Call sites listed above. */
 export const SPARK_GRADIENT = ['#F43F5E', '#FB923C'] as const;
 
-/** Swipe-action colors. */
+/**
+ * Swipe-action GLYPH colours. Pass and Super-like are neutral bubbles with a
+ * coloured glyph (the dating-app convention: red X, blue star); Like is the one
+ * filled, branded primary (the rose gradient). Rewind and Boost are `plain`
+ * Buttons under the action row and take no colour of their own.
+ */
 export const SPARK_ACTION = {
-  pass: colors.palette.danger,         // X / pass — red
-  like: colors.palette.success,        // ❤️ / like — green
-  superLike: '#3B82F6',                // ⭐ super-like — blue
-  rewind: '#FBBF24',                   // ⏪ rewind — amber
-  boost: '#F43F5E',                    // 🚀 boost — rose
+  pass: accent.dangerText,             // X / pass
+  superLike: accent.brandText,         // ⭐ super-like
+} as const;
+
+/**
+ * The deck's geometry (audit/S3.md §A1). The next profile peeks behind the top
+ * card at `peekScale`, `peekOffset` pt lower; a drag rotates the top card by at
+ * most `maxRotateDeg` (none under Reduce Motion).
+ */
+export const SPARK_DECK = {
+  peekScale: 0.95,
+  peekOffset: 8,
+  maxRotateDeg: 8,
+} as const;
+
+/**
+ * The profile card's portrait plate: the face at `avatarSize` pt on a plate
+ * taking `plateShare`% of the card (`plateShareExpanded`% while the prompt is
+ * open), one ambient glow of `glowSize` pt behind the head.
+ */
+export const SPARK_CARD = {
+  avatarSize: 260,
+  glowSize: 280,
+  plateShare: 62,
+  plateShareExpanded: 42,
 } as const;
 
 /** Spark motion timings (ms). Respect reduced-motion at call site. */
@@ -31,7 +56,6 @@ export const SPARK_MOTION = {
   matchCelebrationHold: 1600,
   buttonPress: 180,
   modalIn: 300,
-  flameLoop: 1400,
 } as const;
 
 /** Pulse-style semantic colors. Use named tokens at call sites. */

@@ -1,15 +1,17 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { accent, colors, uiPalette } from '@/lib/config/theme';
 /**
  * SwipeScreen - main browse surface for Spark.
  *
  * Card stack of dating profiles. Player swipes left to pass, right to like,
- * up to super-like. The bottom action row mirrors those THREE gestures and
- * nothing else; rewind and boost are chips in the status row above the deck,
- * because they are occasional purchases rather than swipe moves.
+ * up to super-like. The next profile peeks behind the top card (SPARK_DECK).
+ * The action row mirrors those THREE gestures and nothing else - Like is the
+ * one filled, branded primary; rewind and boost are a small `plain` row under
+ * it, because they are occasional purchases rather than swipe moves.
  *
  * Uses React Native's PanResponder rather than a 3rd-party gesture handler
  * to stay dep-free and consistent with the rest of this codebase.
  */
+import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -22,7 +24,7 @@ import {
   View,
 } from 'react-native';
 import { Heart, Rewind, Star, X, Zap } from 'lucide-react-native';
-import Chip from '@/components/ui/Chip';
+import Button from '@/components/ui/Button';
 import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -41,7 +43,7 @@ import { swipesRemaining, superLikesRemaining, isCatfish, sparkDeckGenderFilter,
 import { DATING_PROFILES, type DatingProfile } from '@/lib/dating/datingProfiles';
 import ProfileCard from '../components/ProfileCard';
 import EmptyState from '../components/EmptyState';
-import { SPARK_ACTION, SPARK_COLORS, SPARK_GRADIENT, SPARK_MOTION } from '../styles/sparkTheme';
+import { SPARK_ACTION, SPARK_COLORS, SPARK_DECK, SPARK_GRADIENT, SPARK_MOTION } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { gameAlert } from '@/utils/gameAlert';
@@ -111,17 +113,19 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
   // with the top card's fly-off so the next card rises into place instead of
   // teleporting when the deck advances.
   const promote = useRef(new Animated.Value(0)).current;
+  // Rotation follows the drag to at most SPARK_DECK.maxRotateDeg; Reduce
+  // Motion drops it (the card still translates with the finger).
   const cardRotate = pan.x.interpolate({
     inputRange: [-SCREEN_WIDTH, 0, SCREEN_WIDTH],
-    outputRange: ['-15deg', '0deg', '15deg'],
+    outputRange: [`-${SPARK_DECK.maxRotateDeg}deg`, '0deg', `${SPARK_DECK.maxRotateDeg}deg`],
+    extrapolate: 'clamp',
   });
   const likeOpacity = pan.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1], extrapolate: 'clamp' });
   const nopeOpacity = pan.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   const superOpacity = pan.y.interpolate({ inputRange: [SUPER_THRESHOLD, 0], outputRange: [1, 0], extrapolate: 'clamp' });
-  // Behind card's transform interpolates from its rest pose (0) to full front (1).
-  const promoteScale = promote.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
-  const promoteTranslateY = promote.interpolate({ inputRange: [0, 1], outputRange: [scale(12), 0] });
-  const promoteOpacity = promote.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
+  // Behind card's transform interpolates from its peek pose (0) to full front (1).
+  const promoteScale = promote.interpolate({ inputRange: [0, 1], outputRange: [SPARK_DECK.peekScale, 1] });
+  const promoteTranslateY = promote.interpolate({ inputRange: [0, 1], outputRange: [scale(SPARK_DECK.peekOffset), 0] });
 
   const finishSwipe = useCallback(
     (direction: 'left' | 'right' | 'super', profile: DatingProfile) => {
@@ -135,7 +139,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
           dismissCatfishSuspicion(setGameState, profile.id);
         }
         if (result.matched) {
-          sparkHaptics.match();
+          cue('match'); // success haptic + sound (S3 A1)
           // 1b: the swipe result carries the catfish signal - surface it so the
           // player learns of the risk at the moment they match.
           if (result.catfishSuspected) {
@@ -308,32 +312,31 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
       <View style={styles.deck}>
         {next ? (
           <Animated.View
+            testID="spark-deck-peek"
+            pointerEvents="none"
             style={[
               styles.cardSlot,
-              {
-                transform: [{ scale: promoteScale }, { translateY: promoteTranslateY }],
-                opacity: promoteOpacity,
-              },
+              { transform: [{ scale: promoteScale }, { translateY: promoteTranslateY }] },
             ]}
           >
-            <ProfileCard profile={next} catfishSuspected={showCatfishWarning(next)} />
+            <ProfileCard key={next.id} profile={next} catfishSuspected={showCatfishWarning(next)} />
           </Animated.View>
         ) : null}
 
         <Animated.View
+          testID="spark-deck-top"
           style={[
             styles.cardSlot,
             {
-              transform: [
-                { translateX: pan.x },
-                { translateY: pan.y },
-                { rotate: cardRotate },
-              ],
+              transform: reduced
+                ? [{ translateX: pan.x }, { translateY: pan.y }]
+                : [{ translateX: pan.x }, { translateY: pan.y }, { rotate: cardRotate }],
             },
           ]}
           {...responder.panHandlers}
         >
           <ProfileCard
+            key={top.id}
             profile={top}
             catfishSuspected={showCatfishWarning(top)}
             likeOpacity={likeOpacity}
@@ -343,40 +346,17 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
         </Animated.View>
       </View>
 
-      {/* Status row - it also holds the two occasional actions. Rewind and
-          Boost used to sit in the action row, where five buttons made the deck
-          read as a control panel and the one move that matters (Like) had four
-          equals beside it. Same handlers, same gating, same costs. */}
+      {/* Status row: the week's allowance, nothing to press. */}
       <View style={styles.statusRow}>
         <Text style={[styles.statusText, { color: theme.textSecondary }]}>
           {remaining === Number.POSITIVE_INFINITY ? '∞ swipes' : `${remaining} swipes left`}
           {' · '}
           {remainingSuper} super
         </Text>
-        <View style={styles.statusChips}>
-          <Chip
-            label="Rewind"
-            icon={<Rewind size={fontScale(13)} color={SPARK_ACTION.rewind} />}
-            tint={SPARK_ACTION.rewind}
-            size="md"
-            style={styles.actionChip}
-            onPress={handleRewind}
-            accessibilityLabel="Rewind last swipe"
-          />
-          <Chip
-            label={hasBoost ? 'Boost active' : 'Boost'}
-            icon={<Zap size={fontScale(13)} color={SPARK_ACTION.boost} />}
-            tint={SPARK_ACTION.boost}
-            size="md"
-            selected={hasBoost}
-            style={styles.actionChip}
-            onPress={onOpenBoost}
-            accessibilityLabel={hasBoost ? 'Boost active. Open boost' : 'Boost your profile'}
-          />
-        </View>
       </View>
 
-      {/* Action buttons - the three swipe gestures, nothing else. */}
+      {/* Action buttons - the three swipe gestures, nothing else. Like is the
+          one filled, branded primary. */}
       <View style={styles.actionRow}>
         <ActionBtn
           icon={X}
@@ -388,7 +368,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
         />
         <ActionBtn
           icon={Heart}
-          color={SPARK_ACTION.like}
+          color={SPARK_COLORS.accent}
           size={touchTargets.large}
           onPress={() => handleButton('right')}
           label="Like"
@@ -403,6 +383,27 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
           label="Super-like"
           disabled={remainingSuper <= 0}
           darkMode={isDark}
+        />
+      </View>
+
+      {/* The two occasional spends, quiet, under the action row. Same
+          handlers, same gating, same costs as before. */}
+      <View style={styles.extrasRow}>
+        <Button
+          testID="spark-rewind"
+          emphasis="plain"
+          label="Rewind"
+          icon={<Rewind size={fontScale(14)} color={accent.brandText} />}
+          onPress={handleRewind}
+          accessibilityLabel="Rewind last swipe"
+        />
+        <Button
+          testID="spark-boost"
+          emphasis="plain"
+          label={hasBoost ? 'Boost active' : 'Boost'}
+          icon={<Zap size={fontScale(14)} color={accent.brandText} />}
+          onPress={onOpenBoost}
+          accessibilityLabel={hasBoost ? 'Boost active. Open boost' : 'Boost your profile'}
         />
       </View>
     </View>
@@ -421,13 +422,12 @@ function ActionBtn({
   gradient?: boolean;
   darkMode?: boolean;
 }) {
-  // Primary (Like) keeps the solid rose gradient - the one loud action.
-  // Everything else is a Recipe C tinted glass bubble in its own action hue.
-  const disabledFill = darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)';
-  const disabledRim = darkMode ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)';
-  const disabledGlyph = darkMode ? 'rgba(255,255,255,0.3)' : 'rgba(15,23,42,0.3)';
+  // Primary (Like) keeps the solid rose gradient - the one loud, branded
+  // action. Pass and Super-like are neutral bubbles with a coloured glyph.
+  const themeColors = darkMode ? colors.dark : colors.light;
   const body = gradient ? (
     <LinearGradient
+      testID="spark-like-primary"
       colors={SPARK_GRADIENT as unknown as string[]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
@@ -445,12 +445,13 @@ function ActionBtn({
           height: size,
           borderRadius: size / 2,
           borderWidth: 1,
-          borderColor: disabled ? disabledRim : withAlpha(color, 0.3),
-          backgroundColor: disabled ? disabledFill : withAlpha(color, 0.15),
+          borderColor: themeColors.border,
+          backgroundColor: themeColors.surface,
+          opacity: disabled ? 0.45 : 1,
         },
       ]}
     >
-      <Icon size={fontScale(size * 0.4)} color={disabled ? disabledGlyph : color} strokeWidth={2.4} />
+      <Icon size={fontScale(size * 0.4)} color={disabled ? themeColors.textMuted : color} strokeWidth={2.4} />
     </View>
   );
   return (
@@ -497,23 +498,13 @@ const styles = StyleSheet.create({
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.md,
+    paddingVertical: responsiveSpacing.sm,
   },
   statusText: {
     fontSize: fontScale(12),
     fontWeight: '500',
-  },
-  statusChips: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.xs,
-  },
-  // The shared Chip is a 36pt readout; these two are real spends, so they get
-  // the full 44pt target.
-  actionChip: {
-    minHeight: touchTargets.minimum,
   },
   actionRow: {
     flexDirection: 'row',
@@ -521,6 +512,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: responsiveSpacing.xl,
     paddingTop: responsiveSpacing.sm,
+  },
+  extrasRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: responsiveSpacing.lg,
+    paddingTop: responsiveSpacing.xs,
   },
   btnFill: {
     alignItems: 'center',

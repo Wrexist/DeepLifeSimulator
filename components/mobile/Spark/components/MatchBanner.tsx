@@ -1,10 +1,13 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { uiPalette } from '@/lib/config/theme';
 /**
  * MatchBanner - celebratory full-screen overlay when a match lands.
  *
- * Two side-by-side avatars with a pulsing flame between them,
- * "It's a match!" headline, and CTA to message the new match. Auto-dismisses
- * after 1.6s or on tap.
+ * Two avatars slide in from either side (`duration.reveal`,
+ * `easing.emphasized`), the flame between them does ONE scale pulse as they
+ * meet, then everything is still: no animation is left running while the
+ * banner is up (audit/S3.md §A1). Reduce Motion: the faces and flame are
+ * simply there. "It's a match!" headline and a CTA to message the new match;
+ * dismissed on tap.
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,10 +16,15 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
+import { duration, easing } from '@/lib/config/motion';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { SPARK_COLORS, SPARK_MOTION } from '../styles/sparkTheme';
+
+/** How far each face starts off-centre before it slides in. */
+const FACE_SLIDE = scale(120);
+/** The flame's one pulse: up to this scale and back. */
+export const FLAME_PULSE_PEAK = 1.15;
 
 
 interface MatchBannerProps {
@@ -44,38 +52,64 @@ export default function MatchBanner({
   visible, partnerName, partnerPhoto, partnerFace, playerPhoto, playerFace, onMessage, onDismiss,
 }: MatchBannerProps) {
   const opacity = useRef(new Animated.Value(0)).current;
+  // 0 = faces off to the sides, 1 = met in the middle.
+  const meet = useRef(new Animated.Value(0)).current;
   const flameScale = useRef(new Animated.Value(1)).current;
 
   const reduced = useReducedMotion();
-  const ambient = useAmbientActive();
   useEffect(() => {
     if (!visible) {
       opacity.setValue(0);
-      return;
-    }
-    Animated.timing(opacity, {
-      toValue: 1,
-      duration: reduced ? 0 : SPARK_MOTION.matchCelebration,
-      useNativeDriver: true,
-    }).start();
-  }, [visible, opacity, reduced]);
-
-  // The flame pulse is ambient: its own effect so a blur/background pauses it
-  // (at rest) without replaying the fade-in.
-  useEffect(() => {
-    if (!visible || !ambient) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(flameScale, { toValue: 1.12, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
-        Animated.timing(flameScale, { toValue: 1, duration: SPARK_MOTION.flameLoop / 2, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
+      meet.setValue(0);
       flameScale.setValue(1);
+      return undefined;
+    }
+    if (reduced) {
+      opacity.setValue(1);
+      meet.setValue(1);
+      flameScale.setValue(1);
+      return undefined;
+    }
+    // One sequence, run once: fade + faces slide in together, then the flame
+    // pulses once as they meet. Nothing loops, so nothing needs pausing.
+    const entrance = Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: SPARK_MOTION.matchCelebration,
+        useNativeDriver: true,
+      }),
+      Animated.timing(meet, {
+        toValue: 1,
+        duration: duration.reveal,
+        easing: easing.emphasized,
+        useNativeDriver: true,
+      }),
+    ]);
+    const pulse = Animated.sequence([
+      Animated.delay(duration.reveal),
+      Animated.timing(flameScale, {
+        toValue: FLAME_PULSE_PEAK,
+        duration: duration.reveal / 2,
+        easing: easing.emphasized,
+        useNativeDriver: true,
+      }),
+      Animated.timing(flameScale, {
+        toValue: 1,
+        duration: duration.reveal / 2,
+        easing: easing.emphasized,
+        useNativeDriver: true,
+      }),
+    ]);
+    entrance.start();
+    pulse.start();
+    return () => {
+      entrance.stop();
+      pulse.stop();
     };
-  }, [visible, flameScale, ambient]);
+  }, [visible, opacity, meet, flameScale, reduced]);
+
+  const leftX = meet.interpolate({ inputRange: [0, 1], outputRange: [-FACE_SLIDE, 0] });
+  const rightX = meet.interpolate({ inputRange: [0, 1], outputRange: [FACE_SLIDE, 0] });
 
   if (!visible) return null;
 
@@ -83,7 +117,7 @@ export default function MatchBanner({
     <Animated.View style={[styles.root, { opacity }]} accessibilityRole="alert" accessibilityLiveRegion="assertive">
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(SPARK_COLORS.accent, 0.93) }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: SPARK_COLORS.accent }]}
       />
 
       <Pressable
@@ -97,7 +131,7 @@ export default function MatchBanner({
       </Pressable>
 
       <View style={styles.avatarsRow}>
-        <View style={styles.avatarWrap}>
+        <Animated.View testID="spark-match-face-player" style={[styles.avatarWrap, { transform: [{ translateX: leftX }] }]}>
           {playerFace && !playerPhoto ? (
             <CharacterAvatar
               source={playerFace.source}
@@ -110,13 +144,13 @@ export default function MatchBanner({
             /* R5-A: degrade to initial letter on load failure. */
             <ImageWithFallback uri={playerPhoto} fallback="Y" style={styles.avatar} />
           )}
-        </View>
+        </Animated.View>
 
-        <Animated.View style={[styles.flameWrap, { transform: [{ scale: flameScale }] }]}>
+        <Animated.View testID="spark-match-flame" style={[styles.flameWrap, { transform: [{ scale: flameScale }] }]}>
           <Flame size={scale(56)} color={uiPalette.white} fill={uiPalette.white} />
         </Animated.View>
 
-        <View style={styles.avatarWrap}>
+        <Animated.View testID="spark-match-face-partner" style={[styles.avatarWrap, { transform: [{ translateX: rightX }] }]}>
           {partnerFace ? (
             <CharacterAvatar
               seed={partnerFace.id}
@@ -127,7 +161,7 @@ export default function MatchBanner({
           ) : (
             <ImageWithFallback uri={partnerPhoto} fallback={partnerName} style={styles.avatar} />
           )}
-        </View>
+        </Animated.View>
       </View>
 
       <Text style={styles.title}>It's a match!</Text>

@@ -3,6 +3,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, GraduationCap, AlertCircle, BookOpen, Check } from 'lucide-react-native';
+import Button from '@/components/ui/Button';
+import CourseCover from '@/components/education/CourseCover';
+import { appStageHue } from '@/lib/config/appIdentity';
 import { GameState } from '@/contexts/game/types';
 import { quoteEnrollment } from '@/contexts/game/actions/EducationActions';
 import {
@@ -12,7 +15,7 @@ import {
 } from '@/lib/education/educationSystem';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent, actionColors } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 
@@ -104,10 +107,10 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
       testID="enroll-sheet"
     >
       <View style={styles.sheet}>
+        {/* The course's cover (S3 §A7): the same subject prop on the plinth
+            the catalogue card showed, so the sheet reads as that course. */}
+        <CourseCover programId={template.id} hue={appStageHue('education')} testID="enroll-cover" />
         <View style={styles.headerRow}>
-          <View style={[styles.iconBubble, { backgroundColor: accent.info }]}>
-            <GraduationCap size={scale(20)} color="white" />
-          </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: theme.text }]}>{template.name}</Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -144,7 +147,6 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
                   theme={theme}
                   label="Politics fast-track"
                   value={`${formatStudyDuration(quote.weeksReductionFromPolitics)} shorter`}
-                  accentColor={accent.purple}
                 />
               )}
               {quote.scholarship.eligibility !== 'none' && (
@@ -172,16 +174,16 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
               style={[
                 styles.segBtn,
                 {
-                  borderColor: paymentMode === 'cash' && canCash ? actionColors.success : theme.border,
-                  backgroundColor: paymentMode === 'cash' && canCash ? actionColors.success : theme.surfaceElevated,
+                  borderColor: paymentMode === 'cash' && canCash ? accent.tintBorder : theme.border,
+                  backgroundColor: paymentMode === 'cash' && canCash ? accent.tint : theme.surfaceElevated,
                   opacity: canCash ? 1 : 0.45,
                 },
               ]}
             >
-              <Text style={[styles.segText, { color: paymentMode === 'cash' && canCash ? 'white' : theme.text }]}>
+              <Text style={[styles.segText, { color: paymentMode === 'cash' && canCash ? accent.brandText : theme.text }]}>
                 Pay cash
               </Text>
-              <Text style={[styles.segSub, { color: paymentMode === 'cash' && canCash ? 'white' : theme.textMuted }]}>
+              <Text style={[styles.segSub, { color: theme.textMuted }]}>
                 Cash on hand: {formatMoney(quote?.cash ?? 0)}
               </Text>
             </TouchableOpacity>
@@ -194,16 +196,16 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
               style={[
                 styles.segBtn,
                 {
-                  borderColor: paymentMode === 'loan' && canLoan ? actionColors.primary : theme.border,
-                  backgroundColor: paymentMode === 'loan' && canLoan ? actionColors.primary : theme.surfaceElevated,
+                  borderColor: paymentMode === 'loan' && canLoan ? accent.tintBorder : theme.border,
+                  backgroundColor: paymentMode === 'loan' && canLoan ? accent.tint : theme.surfaceElevated,
                   opacity: canLoan ? 1 : 0.45,
                 },
               ]}
             >
-              <Text style={[styles.segText, { color: paymentMode === 'loan' && canLoan ? 'white' : theme.text }]}>
+              <Text style={[styles.segText, { color: paymentMode === 'loan' && canLoan ? accent.brandText : theme.text }]}>
                 Student loan
               </Text>
-              <Text style={[styles.segSub, { color: paymentMode === 'loan' && canLoan ? 'white' : theme.textMuted }]}>
+              <Text style={[styles.segSub, { color: theme.textMuted }]}>
                 {quote?.loan ? `${quote.loan.termWeeks} weeks · ${(quote.loan.rateAPR * 100).toFixed(2)}% APR` : 'No loan needed'}
               </Text>
             </TouchableOpacity>
@@ -216,9 +218,9 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
           )}
 
           {!canCash && !quote?.blockedReason && paymentMode === 'cash' && quote && (
-            <View style={[styles.errorRow, { backgroundColor: 'rgba(239,68,68,0.1)' }]}>
-              <AlertCircle size={scale(14)} color={accent.danger} />
-              <Text style={[styles.errorText, { color: accent.danger }]}>
+            <View style={[styles.errorRow, { backgroundColor: withAlpha(accent.danger, 0.1) }]}>
+              <AlertCircle size={scale(14)} color={accent.dangerText} />
+              <Text style={[styles.errorText, { color: accent.dangerText }]}>
                 Need {formatMoney(quote.netCost - quote.cash)} more cash to enroll.
               </Text>
             </View>
@@ -246,13 +248,13 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
             </View>
           ))}
           {quote?.blockedReason && (
-            <Text accessibilityRole="alert" style={[styles.body, { color: accent.danger }]}>{quote.blockedReason}</Text>
+            <Text accessibilityRole="alert" style={[styles.body, { color: accent.dangerText }]}>{quote.blockedReason}</Text>
           )}
 
           {offered.length > 0 && (
             <View style={{ gap: responsiveSpacing.xs }}>
               <View style={styles.classHeaderRow}>
-                <BookOpen size={scale(14)} color={accent.info} />
+                <BookOpen size={scale(14)} color={theme.textSecondary} />
                 <Text style={[styles.classHeader, { color: theme.text }]}>
                   Choose your classes
                 </Text>
@@ -281,8 +283,8 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
                     style={[
                       styles.classTile,
                       {
-                        borderColor: on ? accent.info : theme.border,
-                        backgroundColor: on ? 'rgba(59,130,246,0.10)' : theme.surfaceElevated,
+                        borderColor: on ? accent.tintBorder : theme.border,
+                        backgroundColor: on ? accent.tint : theme.surfaceElevated,
                         opacity: atCap ? 0.45 : 1,
                       },
                     ]}
@@ -298,10 +300,10 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
                     <View
                       style={[
                         styles.classCheck,
-                        { borderColor: on ? accent.info : theme.border, backgroundColor: on ? accent.info : 'transparent' },
+                        { borderColor: on ? accent.fill : theme.border, backgroundColor: on ? accent.fill : 'transparent' },
                       ]}
                     >
-                      {on && <Check size={scale(12)} color="white" />}
+                      {on && <Check size={scale(12)} color={theme.text} />}
                     </View>
                   </TouchableOpacity>
                 );
@@ -313,26 +315,21 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
           )}
         </ScrollView>
 
-        <TouchableOpacity
-          accessibilityRole="button"
+        {/* The ONE primary on the sheet (S3 §A7): enrols through the same
+            onConfirm with the same gating; disabled when the chosen mode
+            cannot pay, exactly as before. */}
+        <Button
+          emphasis="primary"
+          size="lg"
+          fullWidth
+          label={isFree ? 'Enroll free' : paymentMode === 'cash' ? `Pay ${formatMoney(quote?.netCost ?? 0)} & enroll` : 'Sign loan & enroll'}
           accessibilityLabel={isFree ? 'Enroll free' : paymentMode === 'cash' ? `Enroll and pay ${formatMoney(quote?.netCost ?? 0)}` : 'Enroll with student loan'}
-          accessibilityState={{ disabled: paymentMode === 'cash' ? !canCash : !canLoan }}
           disabled={paymentMode === 'cash' ? !canCash : !canLoan}
           onPress={() => {
             if (paymentMode === 'cash' ? canCash : canLoan) onConfirm(paymentMode, resolvedClassIds());
           }}
-          style={[
-            styles.confirm,
-            {
-              backgroundColor:
-                (paymentMode === 'cash' ? canCash : canLoan) ? (paymentMode === 'cash' ? actionColors.success : actionColors.primary) : theme.border,
-            },
-          ]}
-        >
-          <Text style={styles.confirmText}>
-            {isFree ? 'Enroll free' : paymentMode === 'cash' ? `Pay ${formatMoney(quote?.netCost ?? 0)} & enroll` : 'Sign loan & enroll'}
-          </Text>
-        </TouchableOpacity>
+          testID="enroll-confirm"
+        />
       </View>
     </Sheet>
   );
@@ -378,13 +375,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
-  iconBubble: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
   subtitle: { fontSize: responsiveFontSize.sm, marginTop: 2 },
   body: { fontSize: responsiveFontSize.sm },
@@ -440,11 +430,4 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
   },
   errorText: { flex: 1, fontSize: responsiveFontSize.sm, fontWeight: '600' },
-  confirm: {
-    ...minTouchTargetStyle,
-    paddingVertical: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.lg,
-    alignItems: 'center',
-  },
-  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: '700' },
 });

@@ -1,3 +1,14 @@
+# Immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel - 12 December 2026
+
+Owner: "Merga och fortsätt". Branch `claude/immersive-stage-7c`. Spec: `tasks/immersive/audit/S3.md` A1, A2, A4, A7, A8, B7.
+
+- [x] Factory HQ interior shipped; `match` cue.
+- [x] Six apps restyled (see `tasks/immersive/stage-7c-report.md`).
+- [x] Review fixes (catch-up watch, ring sweep, pager a11y) and the Spark face-fit fix from screenshots.
+- [x] Full suite, type-checks, gates, ratchets, before/after shots, report.
+- [ ] Owner: Contacts badge and stage, course providers, Pulse ids - see the report.
+- [ ] Next: wave D (remaining apps and the launcher as a home screen).
+
 # Immersive Stage 7 wave B: Real Estate, Garage, Luxury, Pets - 12 December 2026
 
 Owner: "Merga och fortsätt med nästa". Branch `claude/immersive-stage-7b`. Spec: `tasks/immersive/audit/S3.md` §1.3-1.6, A9, B3, B10, B11.

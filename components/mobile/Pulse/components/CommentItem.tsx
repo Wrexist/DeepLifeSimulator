@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { formatRelativeWeek } from '../utils/formatRelativeTime';
+import { normalizePulseHandle, pulseAuthorPhoto } from '../utils/pulsePresentation';
 import type { PulseComment } from '@/contexts/game/types';
 
 interface CommentItemProps {
@@ -40,14 +41,18 @@ export default function CommentItem({ comment, currentWeeksLived, depth = 0 }: C
 
   return (
     <View style={[styles.row, { marginLeft: indent }]}>
-      {/* Avatar (placeholder when missing or load failed). R4-B */}
+      {/* Avatar: a generated face when the photo is missing, fails, or is an
+          initials disc. Always seeded, so never a letter. R4-B */}
       <ImageWithFallback
-        uri={comment.authorPhoto}
+        uri={pulseAuthorPhoto(comment.authorPhoto)}
         fallback={comment.authorHandle || '?'}
-        face={comment.authorHandle ? { source: playerProfile, age: playerAge, seed: comment.authorHandle, size: scale(26) } : undefined}
+        face={{
+          source: playerProfile,
+          age: playerAge,
+          seed: normalizePulseHandle(comment.authorHandle) || comment.id || 'pulse-anon',
+          size: scale(26),
+        }}
         style={styles.avatar}
-        placeholderColor={accentColor}
-        placeholderTextColor={uiPalette.white}
       />
 
       {/* Body bubble */}

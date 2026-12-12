@@ -1,21 +1,36 @@
-import { colors, uiPalette } from '@/lib/config/theme';
+import { accent, colors, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * ProfileCard - single swipeable dating profile card.
  *
- * Used inside SwipeScreen's card stack. Renders one DatingProfile with an illustrated avatar,
- * name + age, distance, bio, interests pills, and "LIKE" / "NOPE" / "SUPER"
- * watermark stamps that fade in as the user drags.
+ * Used inside SwipeScreen's card stack. A Tinder portrait plate over a
+ * Hinge-style prompt (audit/S3.md §A1):
+ *
+ *   - The top ~62% is the PLATE: the illustrated face (`CharacterAvatar`, which
+ *     renders `VectorAvatar`) at scale(260), one ambient `Glow` in Spark rose
+ *     behind the head, and an `ImageScrim` at the bottom carrying the name
+ *     (28/600), the age (weight 400) and ONE meta line (distance, job). Text on
+ *     the plate is the photo-card convention and is allowed here; it sits on
+ *     the scrim at the plate's foot, never over the face.
+ *   - Below the plate, the bio behind a tap-to-expand prompt. Expanded, it
+ *     shows the whole bio and the chips (education, wealth, interests) and the
+ *     plate gives up some height to make room.
+ *   - LIKE / NOPE / SUPER stamps fade in with the drag distance the parent
+ *     passes in.
  *
  * The drag/swipe gesture is handled by the parent (SwipeScreen) - this card
- * just renders.
+ * just renders. A tap on the prompt is not a drag: the parent's responder only
+ * claims a move past 6 pt.
  */
-import React from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
-import { MapPin, Briefcase, GraduationCap, AlertCircle } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
-import { SPARK_COLORS } from '../styles/sparkTheme';
+import { numberStyles, tier1Value } from '@/lib/config/hierarchy';
+import Glow from '@/components/stage/Glow';
+import ImageScrim from '@/components/ui/ImageScrim';
+import { SPARK_COLORS, SPARK_CARD } from '../styles/sparkTheme';
 import type { DatingProfile } from '@/lib/dating/datingProfiles';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
@@ -38,10 +53,33 @@ const WEALTH_LABEL: Record<string, string> = {
   millionaire: 'Millionaire',
 };
 
+const AVATAR_SIZE = scale(SPARK_CARD.avatarSize);
+const GLOW_SIZE = scale(SPARK_CARD.glowSize);
+const AVATAR_TOP = scale(12);
+/** Height of the name + meta block on the scrim, which the face must clear. */
+const IDENTITY_BLOCK = scale(70);
+/** Text on the plate's scrim: white and a softer white. */
+const ON_PLATE = colors.dark.text;
+const ON_PLATE_SOFT = colors.dark.textSecondary;
+const CHIP_FILL = withAlpha(uiPalette.white, 0.1);
+
 export default function ProfileCard({
   profile, likeOpacity, nopeOpacity, superOpacity, catfishSuspected,
 }: ProfileCardProps) {
   const { isDark } = useTheme();
+  const [expanded, setExpanded] = useState(false);
+  // The face must end above the name on the scrim. On a short phone the plate
+  // is shorter than the 260 pt face plus the name block, so the face shrinks
+  // to fit the plate (Stage 7C screenshot: the name sat across the mouth).
+  const [plateH, setPlateH] = useState(0);
+  const faceSize = plateH > 0 ? Math.max(scale(120), Math.min(AVATAR_SIZE, plateH - AVATAR_TOP - IDENTITY_BLOCK)) : AVATAR_SIZE;
+  const plateFlex = expanded ? SPARK_CARD.plateShareExpanded : SPARK_CARD.plateShare;
+
+  const chips = [
+    profile.education,
+    WEALTH_LABEL[profile.wealth] ?? profile.wealth,
+    ...profile.interests.slice(0, 4),
+  ].filter(Boolean);
 
   return (
     // Anatomy: outer carries the L2 glass shadow + radius + border + solid fill;
@@ -58,23 +96,84 @@ export default function ProfileCard({
       ]}
     >
       <View style={styles.cardInner}>
-        {/* Artwork and identity occupy separate rows so text never covers the face. */}
-        <View style={styles.photo}>
-          <CharacterAvatar
-            seed={profile.id}
-            sex={profile.gender}
-            age={profile.age}
-            size={scale(104)}
+        {/* The portrait plate. */}
+        <View
+          testID="spark-card-plate"
+          style={[styles.plate, { flex: plateFlex }]}
+          onLayout={(e) => setPlateH(e.nativeEvent.layout.height)}
+        >
+          <Glow
+            testID="spark-card-glow"
+            size={GLOW_SIZE}
+            hue={SPARK_COLORS.accent}
+            intensity="ambient"
+            style={styles.glow}
           />
+          <View style={styles.avatar} pointerEvents="none">
+            <CharacterAvatar
+              seed={profile.id}
+              sex={profile.gender}
+              age={profile.age}
+              size={faceSize}
+              backdrop={false}
+              circular={false}
+            />
+          </View>
+
+          <ImageScrim height={0.5} strength={0.85} />
+
+          {/* Identity on the scrim, at the plate's foot - below the face. */}
+          <View testID="spark-card-identity" style={styles.identity} pointerEvents="none">
+            <View style={styles.nameRow}>
+              <Text style={styles.name} numberOfLines={1}>
+                {profile.name}
+              </Text>
+              <Text style={styles.age}>{profile.age}</Text>
+            </View>
+            <Text style={styles.meta} numberOfLines={1}>
+              {`${profile.distance} mi away · ${profile.job}`}
+            </Text>
+          </View>
+
+          {/* Catfish suspicion chip */}
+          {catfishSuspected ? (
+            <View style={styles.catfishChip}>
+              <AlertCircle size={fontScale(12)} color={uiPalette.white} strokeWidth={2.4} />
+              <Text style={styles.catfishChipText}>Suspicious profile</Text>
+            </View>
+          ) : null}
         </View>
 
-        {/* Catfish suspicion chip */}
-        {catfishSuspected ? (
-          <View style={styles.catfishChip}>
-            <AlertCircle size={fontScale(12)} color={uiPalette.white} strokeWidth={2.4} />
-            <Text style={styles.catfishChipText}>Suspicious profile</Text>
+        {/* Hinge-style prompt: bio and chips behind a tap. */}
+        <Pressable
+          testID="spark-card-prompt"
+          onPress={() => setExpanded((e) => !e)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={expanded ? `Hide ${profile.name}'s profile` : `Read ${profile.name}'s profile`}
+          style={[styles.prompt, { flex: 100 - plateFlex }]}
+        >
+          <View style={styles.promptHead}>
+            <Text style={styles.promptLabel}>About me</Text>
+            {expanded ? (
+              <ChevronUp size={fontScale(16)} color={ON_PLATE_SOFT} />
+            ) : (
+              <ChevronDown size={fontScale(16)} color={ON_PLATE_SOFT} />
+            )}
           </View>
-        ) : null}
+          <Text style={styles.bio} numberOfLines={expanded ? undefined : 2}>
+            {profile.bio}
+          </Text>
+          {expanded ? (
+            <View testID="spark-card-chips" style={styles.chips}>
+              {chips.map((chip) => (
+                <View key={chip} style={styles.chip}>
+                  <Text style={styles.chipText}>{chip}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Pressable>
 
         {/* Drag stamps. Rendered whenever a driver is supplied and faded by
             it: the old `> 0` gate compared an Animated node to a number,
@@ -87,7 +186,7 @@ export default function ProfileCard({
         ) : null}
         {nopeOpacity !== undefined ? (
           <Animated.View style={[styles.stamp, styles.stampNope, { opacity: nopeOpacity }]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: SPARK_COLORS.danger }]}>NOPE</Text>
+            <Text style={[styles.stampText, { color: accent.dangerText }]}>NOPE</Text>
           </Animated.View>
         ) : null}
         {superOpacity !== undefined ? (
@@ -95,47 +194,6 @@ export default function ProfileCard({
             <Text style={[styles.stampText, { color: SPARK_COLORS.superLike }]}>SUPER</Text>
           </Animated.View>
         ) : null}
-
-        {/* Identity */}
-        <View style={styles.identityBlock}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={1}>
-              {profile.name}
-            </Text>
-            <Text style={styles.age}>{profile.age}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <MapPin size={fontScale(12)} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.metaText}>{profile.distance} mi</Text>
-            </View>
-            <View style={styles.metaItem}>
-              <Briefcase size={fontScale(12)} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.metaText} numberOfLines={1}>{profile.job}</Text>
-            </View>
-          </View>
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <GraduationCap size={fontScale(12)} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.metaText} numberOfLines={1}>{profile.education}</Text>
-            </View>
-            <View style={styles.wealthChip}>
-              <Text style={styles.wealthChipText}>{WEALTH_LABEL[profile.wealth] ?? profile.wealth}</Text>
-            </View>
-          </View>
-
-          <Text style={styles.bio} numberOfLines={3}>
-            {profile.bio}
-          </Text>
-
-          <View style={styles.interests}>
-            {profile.interests.slice(0, 4).map((interest) => (
-              <View key={interest} style={styles.interestPill}>
-                <Text style={styles.interestText}>{interest}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
       </View>
     </View>
   );
@@ -152,12 +210,51 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
   },
-  photo: {
-    flex: 1,
-    minHeight: scale(120),
+  plate: {
+    overflow: 'hidden',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: responsiveSpacing.sm,
+    backgroundColor: colors.dark.surfaceElevated,
+  },
+  // Centred on the avatar's head (the art frames the head at the box centre).
+  glow: {
+    position: 'absolute',
+    top: AVATAR_TOP + AVATAR_SIZE / 2 - GLOW_SIZE / 2,
+    alignSelf: 'center',
+  },
+  avatar: {
+    position: 'absolute',
+    top: AVATAR_TOP,
+    alignSelf: 'center',
+  },
+  identity: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.sm,
+    gap: 2,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: responsiveSpacing.sm,
+  },
+  // The card's one headline: 28/600.
+  name: {
+    ...tier1Value,
+    fontVariant: undefined,
+    color: ON_PLATE,
+    flexShrink: 1,
+  },
+  age: {
+    ...numberStyles.large,
+    fontWeight: '400',
+    color: ON_PLATE,
+  },
+  meta: {
+    color: ON_PLATE_SOFT,
+    fontSize: fontScale(13),
   },
   catfishChip: {
     position: 'absolute',
@@ -169,12 +266,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(239, 68, 68, 0.85)',
+    backgroundColor: withAlpha(accent.danger, 0.85),
   },
   catfishChipText: {
     color: uiPalette.white,
-    fontSize: fontScale(10),
+    fontSize: fontScale(11),
     fontWeight: '600',
+  },
+  prompt: {
+    paddingHorizontal: responsiveSpacing.md,
+    paddingTop: responsiveSpacing.md,
+    paddingBottom: responsiveSpacing.sm,
+    gap: responsiveSpacing.xs,
+    overflow: 'hidden',
+  },
+  promptHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  promptLabel: {
+    color: ON_PLATE_SOFT,
+    fontSize: fontScale(12),
+    fontWeight: '500',
+  },
+  bio: {
+    color: ON_PLATE,
+    fontSize: fontScale(15),
+    lineHeight: fontScale(20),
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: responsiveSpacing.xs,
+  },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: CHIP_FILL,
+  },
+  chipText: {
+    color: ON_PLATE,
+    fontSize: fontScale(12),
+    fontWeight: '500',
   },
   stamp: {
     position: 'absolute',
@@ -185,14 +321,14 @@ const styles = StyleSheet.create({
     borderWidth: 4,
   },
   stampLike: {
-    right: scale(24),
+    left: scale(24),
     transform: [{ rotate: '-15deg' }],
     borderColor: SPARK_COLORS.success,
   },
   stampNope: {
-    left: scale(24),
+    right: scale(24),
     transform: [{ rotate: '15deg' }],
-    borderColor: SPARK_COLORS.danger,
+    borderColor: accent.dangerText,
   },
   stampSuper: {
     alignSelf: 'center',
@@ -204,76 +340,5 @@ const styles = StyleSheet.create({
     fontSize: fontScale(28),
     fontWeight: '600',
     letterSpacing: 2,
-  },
-  identityBlock: {
-    padding: responsiveSpacing.md,
-    gap: 6,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  // The card's one headline.
-  name: {
-    color: uiPalette.white,
-    fontSize: fontScale(28),
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  age: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: fontScale(22),
-    fontWeight: '300',
-    fontVariant: ['tabular-nums'],
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-    marginTop: 2,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: fontScale(12),
-  },
-  wealthChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  wealthChipText: {
-    color: uiPalette.white,
-    fontSize: fontScale(10),
-    fontWeight: '600',
-  },
-  bio: {
-    color: 'rgba(255,255,255,0.92)',
-    fontSize: fontScale(13),
-    marginTop: 8,
-    lineHeight: fontScale(18),
-  },
-  interests: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 8,
-  },
-  interestPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  interestText: {
-    color: uiPalette.white,
-    fontSize: fontScale(11),
-    fontWeight: '500',
   },
 });

@@ -1,5 +1,6 @@
 import AmountSlider from '@/components/ui/AmountSlider';
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
+import Button from '@/components/ui/Button';
 /**
  * LaunchCampaignModal - pick campaign kind + spend + duration.
  *
@@ -9,7 +10,7 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Megaphone, Radio, Smartphone, Sparkles, Zap } from 'lucide-react-native';
-import BaseModal from '@/components/ui/BaseModal';
+import Sheet from '@/components/ui/Sheet';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -114,7 +115,7 @@ export default function LaunchCampaignModal({ visible, companyId, onDismiss }: L
   if (!visible) return null;
 
   return (
-    <BaseModal visible={visible} onClose={onDismiss} variant="bottom" title="Marketing campaigns">
+    <Sheet visible={visible} onClose={onDismiss} variant="bottom" maxHeightFraction={0.85} testID="hustle-campaign-sheet" title="Marketing campaigns">
       <View>
             {/* Active campaigns */}
             {active.length > 0 ? (
@@ -130,14 +131,12 @@ export default function LaunchCampaignModal({ visible, companyId, onDismiss }: L
                         ROI {c.projectedROI}× · {c.durationWeeks}wk total
                       </Text>
                     </View>
-                    <Pressable
+                    <Button
+                      label="Cancel"
+                      emphasis="destructive"
                       onPress={() => handleCancel(c.id)}
-                      accessibilityRole="button"
                       accessibilityLabel="Cancel campaign"
-                      style={[styles.cancelBtn, { borderColor: HUSTLE_COLORS.danger }]}
-                    >
-                      <Text style={[styles.cancelBtnText, { color: HUSTLE_COLORS.danger }]}>Cancel</Text>
-                    </Pressable>
+                    />
                   </View>
                 ))}
               </>
@@ -158,13 +157,13 @@ export default function LaunchCampaignModal({ visible, companyId, onDismiss }: L
                     styles.kindCard,
                     {
                       backgroundColor: isSelected ? theme.surfaceElevated : theme.surface,
-                      borderColor: isSelected ? HUSTLE_COLORS.accent : theme.border,
+                      borderColor: isSelected ? accent.brand : theme.border,
                       borderWidth: isSelected ? 2 : StyleSheet.hairlineWidth,
                     },
                   ]}
                 >
-                  <View style={[styles.kindIcon, { backgroundColor: withAlpha(HUSTLE_COLORS.accent, 0.13) }]}>
-                    <Icon size={fontScale(18)} color={HUSTLE_COLORS.accent} />
+                  <View style={[styles.kindIcon, { backgroundColor: accent.tint }]}>
+                    <Icon size={fontScale(18)} color={accent.brand} />
                   </View>
                   <View style={styles.kindText}>
                     <Text style={[styles.kindName, { color: theme.text }]}>{k.name}</Text>
@@ -203,26 +202,21 @@ export default function LaunchCampaignModal({ visible, companyId, onDismiss }: L
                       ? `Brand +${brandLiftForCampaign(selectedKind, durationNum)} at launch. Full lift from ${CAMPAIGN_FULL_LIFT_WEEKS} weeks.`
                       : null}
                 </Text>
-                <Pressable
+                <Button
+                  label={canLaunch ? `Launch · $${spendNum.toLocaleString('en-US')}` : pendingId ? 'Launching...' : 'Check spend, duration and energy'}
                   onPress={handleLaunch}
                   disabled={!canLaunch}
-                  accessibilityRole="button"
+                  emphasis="primary"
+                  fullWidth
                   accessibilityLabel="Launch campaign"
-                  accessibilityState={{ disabled: !canLaunch, busy: !!pendingId }}
-                  style={[
-                    styles.cta,
-                    { backgroundColor: canLaunch ? HUSTLE_COLORS.accent : theme.border, opacity: canLaunch ? 1 : 0.6 },
-                  ]}
-                >
-                  <Text style={styles.ctaText}>
-                    {canLaunch ? `Launch · $${spendNum.toLocaleString('en-US')}` : pendingId ? 'Launching...' : 'Check spend, duration and energy'}
-                  </Text>
-                </Pressable>
+                  style={styles.cta}
+                  testID="hustle-launch-campaign"
+                />
               </View>
             ) : null}
             {resultMsg ? <Text accessibilityRole="alert" style={[styles.resultMsg, { color: theme.text }]}>{resultMsg}</Text> : null}
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 
@@ -239,19 +233,6 @@ const styles = StyleSheet.create({
   activeText: { flex: 1 },
   activeName: { fontSize: fontScale(13), fontWeight: '600' },
   activeMeta: { fontSize: fontScale(11), marginTop: 2 },
-  cancelBtn: {
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelBtnText: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-  },
   kindCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -292,18 +273,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cta: {
-    borderRadius: scale(12),
-    overflow: 'hidden',
     marginTop: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.md,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    color: uiPalette.white,
-    fontSize: fontScale(15),
-    fontWeight: '600',
   },
   resultMsg: {
     fontSize: fontScale(12),

@@ -1,33 +1,49 @@
-import SceneCard from '@/components/ui/SceneCard';
 /**
  * DashboardScreen - multi-company overview.
  *
- * The landing surface is ONE headline (what the empire actually pays into the
- * weekly paycheck), one sentence explaining the drag between what it earns and
- * what it banks, the revenue-by-company bars, and a three-tile strip. It used
- * to print ~10 numbers before the first company row: the headline, a sub line,
- * the drag sentence, the chart AND four KPI cards that each carried their own
- * mini chart. The four cards are the strip now, without the sparklines - the
- * same data, read in one pass.
+ * The landing surface is the HQ (S3 A8): the business interior of the
+ * player's main company (the highest weekly take-home), its windows and
+ * screens LIT when the company out-earned its payroll last week and dark when
+ * it lost money - the same rule the company page uses (`hqStage`). With
+ * several companies the stage is a horizontal pager of HQs, main company
+ * first, with labelled dots. The caption is ONE number: what the empire pays
+ * into the weekly paycheck, with its net after payroll as the signed delta,
+ * and one muted sentence naming any drag between what it earns and what it
+ * banks. Then one neutral metric strip in white.
  *
- * Founding a company is a once-per-life action, so it is a chip on the
- * "Your companies" heading rather than a floating gradient FAB parked over the
- * list; the empty state's CTA already covers the first one.
+ * The laptop SceneCard "At the studio" that used to sit above the take-home
+ * card is gone: the HQ is the real stage. No company: the empty stage, with
+ * founding as its one primary.
+ *
+ * The screen keeps its own ScrollView rather than AppScaffold: the stage is a
+ * PAGER of AppStages, which the scaffold's single `stage` slot cannot hold,
+ * and the app's AppHeader is owned by HustleApp.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import {
   AlertTriangle, Award, Briefcase, Building2, DollarSign, Megaphone, Plus,
   Rocket, UserMinus, UserPlus,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Chip from '@/components/ui/Chip';
-import EmptyState from '@/components/ui/EmptyState';
+import AppStage from '@/components/stage/AppStage';
+import EmptyStage from '@/components/stage/EmptyStage';
+import Button from '@/components/ui/Button';
+import NumberHero from '@/components/ui/NumberHero';
 import SectionTitle from '@/components/ui/SectionTitle';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import StatStrip, { StatTile } from '@/components/ui/StatStrip';
+import StatStrip from '@/components/ui/StatStrip';
 import { useGame } from '@/contexts/GameContext';
+import type { Company } from '@/contexts/game/types';
 import { useTheme } from '@/hooks/useTheme';
 import {
   calcCompanyWeeklyIncome,
@@ -37,11 +53,13 @@ import {
   passiveIncomeEfficiency,
 } from '@/lib/economy/passiveIncome';
 import { netWorth } from '@/lib/progress/achievements';
-import { withAlpha } from '@/lib/config/theme';
+import { appStageHue } from '@/lib/config/appIdentity';
+import { accent, withAlpha } from '@/lib/config/theme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, getAppScreenBottomPadding } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import CompanyTile from '../components/CompanyTile';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
+import { companyHq, hqSource, hqStageParts, type CompanyHq } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
 
 interface DashboardScreenProps {
@@ -51,25 +69,116 @@ interface DashboardScreenProps {
 
 type DashTab = 'portfolio' | 'milestones';
 
-/** Hero revenue-by-company bars (real per-company weekly income). */
-function HeroRevenueBars({ data, color }: { data: number[]; color: string }) {
-  const vals = data.filter((v) => Number.isFinite(v) && v >= 0);
-  if (vals.length === 0) return null;
-  const max = Math.max(...vals, 1);
-  const n = Math.min(vals.length, 12);
-  const shown = vals.slice(0, n);
-  const gap = 4;
-  const bw = (100 - gap * (n - 1)) / n;
+const HUE = appStageHue('company');
+
+interface HqEntry extends CompanyHq {
+  company: Company;
+}
+
+/**
+ * Companies in pager order: the main company (highest weekly take-home)
+ * first, then descending. Stable for ties (portfolio order). Pure.
+ */
+export function orderHqEntries(entries: readonly HqEntry[]): HqEntry[] {
+  return entries
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => (b.e.weekly - a.e.weekly) || (a.i - b.i))
+    .map(({ e }) => e);
+}
+
+function hqLabel(e: HqEntry): string {
+  return `${e.company.name} headquarters, ${e.lit ? 'lights on' : 'lights off'}`;
+}
+
+/** One company's HQ on its stage. `number` only on a single-company stage. */
+function HqStage({
+  entry,
+  number,
+  width,
+}: {
+  entry: HqEntry;
+  number?: React.ComponentProps<typeof AppStage>['number'];
+  width?: number;
+}) {
   return (
-    <Svg width="100%" height={scale(38)} viewBox="0 0 100 40" preserveAspectRatio="none">
-      {shown.map((v, i) => {
-        const ratio = v / max;
-        const h = Math.max(3, ratio * 40);
-        return (
-          <Rect key={i} x={i * (bw + gap)} y={40 - h} width={bw} height={h} fill={color} opacity={0.45 + 0.55 * ratio} />
-        );
-      })}
-    </Svg>
+    <AppStage
+      testID={`hustle-hq-${entry.company.id}`}
+      hue={HUE}
+      source={entry.artKey ? hqSource(entry.artKey) : undefined}
+      masks={entry.artKey ? hqStageParts(entry.artKey, entry.lit) : undefined}
+      accessibilityLabel={entry.artKey ? hqLabel(entry) : undefined}
+      number={number}
+      style={width ? { width } : undefined}
+    />
+  );
+}
+
+/** Several HQs: a horizontal pager with labelled dots under it. */
+function HqPager({ entries }: { entries: HqEntry[] }) {
+  const { theme } = useTheme();
+  const [width, setWidth] = useState(0);
+  const [rawIndex, setIndex] = useState(0);
+  // A sold company shrinks the list: never point past its end.
+  const index = Math.min(rawIndex, Math.max(0, entries.length - 1));
+  const pager = React.useRef<ScrollView>(null);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w > 0 && w !== width) setWidth(w);
+  };
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    setIndex(Math.max(0, Math.min(entries.length - 1, next)));
+  };
+  const goTo = (i: number) => {
+    hustleHaptics.tap();
+    setIndex(i);
+    pager.current?.scrollTo({ x: i * width, animated: true });
+  };
+
+  return (
+    <View testID="hustle-hq-pager" onLayout={onLayout}>
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onMomentumEnd}
+        // Not "adjustable": it has no increment/decrement actions. The labelled
+        // tabs below are how a screen reader moves between HQs (review S3).
+        accessibilityLabel="Your headquarters"
+      >
+        {entries.map((e) => (
+          <HqStage key={e.company.id} entry={e} width={width || undefined} />
+        ))}
+      </ScrollView>
+      <View style={styles.dots} accessibilityRole="tablist">
+        {entries.map((e, i) => {
+          const active = i === index;
+          return (
+            <Pressable
+              key={e.company.id}
+              onPress={() => goTo(i)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${e.company.name} headquarters`}
+              hitSlop={6}
+              style={styles.dotItem}
+              testID={`hustle-hq-dot-${e.company.id}`}
+            >
+              <View style={[styles.dot, { backgroundColor: active ? theme.text : theme.textMuted, opacity: active ? 1 : 0.5 }]} />
+              <Text
+                numberOfLines={1}
+                style={[styles.dotLabel, { color: active ? theme.text : theme.textMuted }]}
+              >
+                {e.company.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -79,15 +188,13 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<DashTab>('portfolio');
 
-  const companies = gameState.companies ?? [];
-  const overlays = gameState.hustleApp?.companies ?? {};
+  const companies = useMemo(() => gameState.companies ?? [], [gameState.companies]);
+  const overlays = useMemo(() => gameState.hustleApp?.companies ?? {}, [gameState.hustleApp?.companies]);
   const lifetime = gameState.hustleApp?.lifetimeStats;
 
-  // The bars must plot the same figure the tiles print - the stored
-  // `weeklyIncome` is only the FIRST step of the payout chain. The per-company
-  // employee/share/brand series the four KPI sparklines used are gone with them.
-  const revenueSeries = useMemo(
-    () => companies.map((c) => companyWeeklyIncomeFor(gameState, c, 1)),
+  // Each company's HQ: the tick's own per-company income against its payroll.
+  const hqEntries = useMemo(
+    () => orderHqEntries(companies.map((c) => ({ company: c, ...companyHq(gameState, c) }))),
     [companies, gameState],
   );
 
@@ -149,7 +256,16 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
     };
   }, [gameState]);
 
-  const maxWeekly = useMemo(() => Math.max(...revenueSeries, 1), [revenueSeries]);
+  // Payroll is charged by the tick separately from the payout, so the net is
+  // the take-home less every company's people. It is the signed delta: green
+  // when the empire clears its wages, red when it does not.
+  const payrollTotal = useMemo(() => hqEntries.reduce((sum, e) => sum + e.payroll, 0), [hqEntries]);
+  const takeHome = {
+    value: empire.paid,
+    label: 'TAKE-HOME PER WEEK',
+    delta: { value: empire.paid - payrollTotal, caption: 'after payroll' },
+    testID: 'hustle-take-home',
+  };
   const brandPeak = Math.max(lifetime?.peakBrandScore ?? 0, totals.brand);
 
   const handleTilePress = useCallback((id: string) => {
@@ -165,70 +281,48 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   if (companies.length === 0) {
     return (
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        <SceneCard scene="work-office-modern" title="Your first business" subtitle="Compare startup costs before choosing a company." />
-        <EmptyState
-          icon={<Building2 size={fontScale(26)} color={HUSTLE_COLORS.accent} />}
-          observation="You don't run any companies yet."
-          nudge="Choose a business type and review its costs before investing."
-          ctaLabel="Found a company"
-          onCtaPress={handleCreatePress}
+        <EmptyStage
+          testID="hustle-empty-stage"
+          hue={HUE}
+          line="Your first company will open here."
+          action={{ label: 'Found a company', onPress: handleCreatePress }}
         />
       </ScrollView>
     );
   }
 
+  const dragLine = empire.lost > 0
+    ? `$${empire.gross.toLocaleString('en-US')} earned · $${empire.lost.toLocaleString('en-US')} to ${[
+        empire.managementDrag ? 'management overhead' : null,
+        empire.overCap ? `the $${(empire.cap / 1000).toFixed(0)}K/wk ceiling` : null,
+        empire.softCap < 1 ? `net-worth overhead (${Math.round(empire.softCap * 100)}%)` : null,
+      ].filter(Boolean).join(' + ')}`
+    : `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}${
+        totals.campaigns > 0 ? ` · ${totals.campaigns} campaign${totals.campaigns === 1 ? '' : 's'}` : ''
+      }${totals.scandals > 0 ? ` · ${totals.scandals} scandal${totals.scandals === 1 ? '' : 's'}` : ''}`;
+
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]} showsVerticalScrollIndicator={false}>
-        <SceneCard scene="work-office-modern" title="At the studio" subtitle="Manage your projects and clients." />
-        {/* Hero - the ONE number, one sentence about it, and the bars. */}
-        <View
-          style={[
-            getGlassCard(isDark, 12),
-            styles.hero,
-            {
-              backgroundColor: theme.surface,
-              borderColor: isDark ? theme.glassBorder : theme.border,
-              borderWidth: 1,
-            },
-          ]}
-        >
-          <View style={styles.heroInner}>
-            <StatTile
-              hero
-              align="left"
-              label="Take-home per week"
-              value={`$${empire.paid.toLocaleString('en-US')}`}
-              sub={
-                empire.lost > 0
-                  ? `$${empire.gross.toLocaleString('en-US')} earned · $${empire.lost.toLocaleString('en-US')} to ${[
-                      empire.managementDrag ? 'management overhead' : null,
-                      empire.overCap ? `the $${(empire.cap / 1000).toFixed(0)}K/wk ceiling` : null,
-                      empire.softCap < 1 ? `net-worth overhead (${Math.round(empire.softCap * 100)}%)` : null,
-                    ].filter(Boolean).join(' + ')}`
-                  : `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}${
-                      totals.campaigns > 0 ? ` · ${totals.campaigns} campaign${totals.campaigns === 1 ? '' : 's'}` : ''
-                    }${totals.scandals > 0 ? ` · ${totals.scandals} scandal${totals.scandals === 1 ? '' : 's'}` : ''}`
-              }
-            />
-            {companies.length > 1 ? (
-              <View style={styles.heroChart} pointerEvents="none">
-                <HeroRevenueBars data={revenueSeries} color={HUSTLE_COLORS.accent} />
-                <Text style={[styles.heroChartCaption, { color: theme.textMuted }]}>Weekly revenue by company</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
+        {/* The HQ - lit iff profitable. The number sits above the art, never on it. */}
+        {hqEntries.length === 1 ? (
+          <HqStage entry={hqEntries[0]} number={takeHome} />
+        ) : (
+          <>
+            <NumberHero size="large" {...takeHome} style={styles.pagerNumber} />
+            <HqPager entries={hqEntries} />
+          </>
+        )}
+        <Text style={[styles.dragLine, { color: theme.textMuted }]} testID="hustle-drag-line">{dragLine}</Text>
 
-        {/* The three numbers you steer on. The weekly figure is the hero above;
-            the per-tile sparklines are the bar chart, once. */}
+        {/* The three numbers you steer on, all white: no identity or semantic
+            colour on a neutral metric. */}
         <StatStrip
           items={[
             { label: 'Employees', value: totals.employees },
-            // VIS2-25: a zero is neutral, and a "peak" lower than the live
-            // value (lifetime stats start at 0 while a new brand starts at 50)
-            // is never shown: the peak line appears only once it is above it.
-            { label: 'Market share', value: `${totals.share}%`, tint: totals.share > 0 ? HUSTLE_COLORS.accentSecondary : undefined },
+            // VIS2-25: a "peak" lower than the live value (lifetime stats
+            // start at 0 while a new brand starts at 50) is never shown.
+            { label: 'Market share', value: `${totals.share}%` },
             { label: 'Brand', value: totals.brand, sub: brandPeak > totals.brand ? `peak ${brandPeak}` : undefined },
           ]}
           style={styles.strip}
@@ -241,7 +335,6 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
           ]}
           value={tab}
           onChange={(t) => { hustleHaptics.tap(); setTab(t); }}
-          activeColor={HUSTLE_COLORS.accent}
           style={styles.segment}
         />
 
@@ -250,18 +343,17 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
             <SectionTitle
               title="Your companies"
               right={
-                <Chip
+                <Button
                   label="Found a company"
-                  icon={<Plus size={fontScale(12)} color={HUSTLE_COLORS.accent} />}
-                  tint={HUSTLE_COLORS.accent}
-                  selected
-                  size="md"
+                  emphasis="secondary"
+                  icon={<Plus size={fontScale(14)} color={accent.brandText} />}
                   onPress={handleCreatePress}
+                  testID="hustle-found-company"
                 />
               }
             />
             {companies.map((c) => (
-              <CompanyTile key={c.id} company={c} overlay={overlays[c.id]} onPress={() => handleTilePress(c.id)} maxWeekly={maxWeekly} weekly={companyWeeklyIncomeFor(gameState, c, 1)} />
+              <CompanyTile key={c.id} company={c} overlay={overlays[c.id]} onPress={() => handleTilePress(c.id)} weekly={companyWeeklyIncomeFor(gameState, c, 1)} />
             ))}
           </>
         ) : (
@@ -286,14 +378,16 @@ function MilestonesView({
   currentBrand: number;
   currentShare: number;
 }) {
+  // A semantic colour only where the count means good or bad; the rest are
+  // neutral (the identity tint is never a category colour, S3 §1.1).
   const stats: { icon: any; label: string; value: number; color: string }[] = [
-    { icon: Building2, label: 'Founded', value: lifetime?.totalCompaniesFounded ?? 0, color: HUSTLE_COLORS.accent },
+    { icon: Building2, label: 'Founded', value: lifetime?.totalCompaniesFounded ?? 0, color: theme.textSecondary },
     { icon: DollarSign, label: 'Sold', value: lifetime?.totalCompaniesSold ?? 0, color: HUSTLE_COLORS.success },
-    { icon: Rocket, label: 'IPOs', value: lifetime?.totalIPOsLaunched ?? 0, color: HUSTLE_COLORS.accentSecondary },
-    { icon: Briefcase, label: 'Acquisitions', value: lifetime?.totalAcquisitionsCompleted ?? 0, color: HUSTLE_COLORS.factory },
+    { icon: Rocket, label: 'IPOs', value: lifetime?.totalIPOsLaunched ?? 0, color: theme.textSecondary },
+    { icon: Briefcase, label: 'Acquisitions', value: lifetime?.totalAcquisitionsCompleted ?? 0, color: theme.textSecondary },
     { icon: AlertTriangle, label: 'Scandals survived', value: lifetime?.totalScandalsSurvived ?? 0, color: HUSTLE_COLORS.warning },
-    { icon: Megaphone, label: 'Campaigns run', value: lifetime?.totalCampaignsRun ?? 0, color: HUSTLE_COLORS.accentSecondary },
-    { icon: UserPlus, label: 'Key hires', value: lifetime?.totalNamedHires ?? 0, color: HUSTLE_COLORS.accent },
+    { icon: Megaphone, label: 'Campaigns run', value: lifetime?.totalCampaignsRun ?? 0, color: theme.textSecondary },
+    { icon: UserPlus, label: 'Key hires', value: lifetime?.totalNamedHires ?? 0, color: theme.textSecondary },
     { icon: UserMinus, label: 'Fires', value: lifetime?.totalFires ?? 0, color: HUSTLE_COLORS.danger },
   ];
   // A record can never sit below today's value, and a record that is still 0
@@ -352,30 +446,43 @@ function MilestonesView({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  emptyRoot: {
-    flex: 1,
-    justifyContent: 'center',
-  },
   scroll: {
     paddingHorizontal: responsiveSpacing.md,
     paddingTop: responsiveSpacing.md,
     paddingBottom: scale(120),
   },
-  hero: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    marginBottom: responsiveSpacing.sm,
+  pagerNumber: {
+    alignSelf: 'center',
+    marginBottom: responsiveSpacing.xs,
   },
-  heroInner: {
-    borderRadius: responsiveBorderRadius['2xl'],
-    overflow: 'hidden',
-    padding: responsiveSpacing.lg,
+  dots: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: responsiveSpacing.md,
+    marginTop: responsiveSpacing.xs,
   },
-  heroChart: {
+  dotItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: scale(140),
+  },
+  dot: {
+    width: scale(7),
+    height: scale(7),
+    borderRadius: scale(4),
+  },
+  dotLabel: {
+    fontSize: fontScale(12),
+    fontWeight: '500',
+    flexShrink: 1,
+  },
+  dragLine: {
+    fontSize: fontScale(12),
+    textAlign: 'center',
     marginTop: responsiveSpacing.sm,
-  },
-  heroChartCaption: {
-    fontSize: fontScale(10),
-    marginTop: 3,
+    marginBottom: responsiveSpacing.md,
   },
   strip: {
     marginBottom: responsiveSpacing.sm,

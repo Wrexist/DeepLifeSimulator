@@ -161,6 +161,7 @@ const EASING: Record<CueEvent, EasingToken> = {
   moneyOut: 'emphasized',
   purchase: 'emphasized',
   levelUp: 'emphasized',
+  match: 'emphasized',
   warning: 'standard',
   failure: 'standard',
   death: 'emphasized',
