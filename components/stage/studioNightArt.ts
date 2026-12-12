@@ -185,6 +185,14 @@ export const studioNightArt = {
       window: require('@/assets/images/studio-night/business-restaurant.mask.window.webp'),
     },
   } as StudioNightAsset<'window'>,
+  // Stage 7 wave C: the fifth HQ interior (Hustle), baked with the others.
+  businessFactory: {
+    base: require('@/assets/images/studio-night/business-factory.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/business-factory.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/business-factory.mask.screen.webp'),
+    },
+  } as StudioNightAsset<'window' | 'screen'>,
   destinationClinic: {
     base: require('@/assets/images/studio-night/destination-clinic.webp'),
     masks: {
