@@ -855,7 +855,17 @@ const styles = StyleSheet.create({
   welcomeRowText: { ...tier3, color: colors.dark.text, flexShrink: 1 },
 
   // Plans - pinned. The price is the largest number on the sheet.
-  plansRow: { flexDirection: 'row', gap: responsiveSpacing.compact, marginTop: responsiveSpacing.compact },
+  // A structural hairline (a section divider, allowed by Hard Rule #7): the
+  // plans are pinned under the scroll, and without it the last scrolled card
+  // read as clipped by the plans instead of continuing under a footer.
+  plansRow: {
+    flexDirection: 'row',
+    gap: responsiveSpacing.compact,
+    marginTop: responsiveSpacing.compact,
+    paddingTop: responsiveSpacing.compact,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.dark.border,
+  },
   planCard: { flex: 1, gap: scale(2) },
   planKicker: { ...kickerStyle, color: colors.dark.textSecondary },
   planPeriod: { ...tier4, color: colors.dark.textSecondary },

@@ -8,9 +8,10 @@
  *
  * Every hue is DERIVED from a colour the app already owns (the theme palette
  * or an app identity hue), then muted halfway toward the slate neutral, so the
- * light reads as a faint warmth or coolness and never as a neon wash. The
- * glow itself is drawn at `glow.ambient` strength (0.10 at the centre), which
- * is the second half of "muted".
+ * light reads as a warmth or coolness and never as a neon wash. The glow is
+ * drawn at `glow.active` strength (0.22 at the centre): the Mindset is the
+ * player's selection, a state, and at `glow.ambient` (0.10) the capture
+ * measured the relight at under one colour step, i.e. invisible.
  */
 import { colors } from '@/lib/config/theme';
 import { APP_IDENTITY } from '@/lib/config/appIdentity';

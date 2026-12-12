@@ -3,7 +3,7 @@
  * slate plinth, and the chosen Mindset as the colour of the light behind it.
  *
  * A Mindset is a temperament, not an object, so it gets no prop. Picking one
- * relights the character the player just built: the ambient pool behind the
+ * relights the character the player just built: the light pool behind the
  * avatar crossfades to that Mindset's identity hue (`mindsetHues.ts`) over
  * `duration.reveal`. With no Mindset there is no light at all: the glow means
  * "a Mindset is chosen", it is not decoration. Reduce Motion: the light
@@ -34,7 +34,9 @@ const PLINTH_SIZE = Math.round(MINDSET_AVATAR_SIZE * (104 / 72));
 const PLINTH_TOP = MINDSET_AVATAR_SIZE - PLINTH_SIZE * 0.45;
 const FIGURE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * 0.7;
 /** The light pool's diameter. Its rim fades to nothing, and nothing clips it. */
-export const MINDSET_POOL_SIZE = scale(170);
+// Wide enough to reach past the avatar's plate; at 170 the light sat behind
+// the face and changed the frame by less than one colour step.
+export const MINDSET_POOL_SIZE = scale(260);
 /** Room above the avatar so the pool's rim lands inside the stage box. */
 const POOL_HEADROOM = Math.max(0, MINDSET_POOL_SIZE / 2 - MINDSET_AVATAR_SIZE / 2);
 
@@ -94,7 +96,7 @@ export default function MindsetStage({ hue, avatar, avatarId, sex, age = 25, cap
   const layer = (layerHue: string | null, opacity: Animated.AnimatedInterpolation<number> | Animated.Value, key: string) =>
     layerHue ? (
       <Animated.View key={key} pointerEvents="none" style={[styles.pool, { top: poolTop, opacity }]}>
-        <Glow testID={`${testID}-light-${key}`} size={MINDSET_POOL_SIZE} hue={layerHue} intensity="ambient" />
+        <Glow testID={`${testID}-light-${key}`} size={MINDSET_POOL_SIZE} hue={layerHue} intensity="active" />
       </Animated.View>
     ) : null;
 
