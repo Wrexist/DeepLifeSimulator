@@ -169,6 +169,13 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   );
 }
 
+/** Legibility over the banner art: the kicker and the sub-line share one shadow. */
+const BANNER_TEXT_SHADOW = {
+  textShadowColor: 'rgba(0, 0, 0, 0.7)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 4,
+} as const;
+
 const styles = StyleSheet.create({
   // Avatar badge
   badgeWrap: { width: scale(46), height: scale(46), alignItems: 'center', justifyContent: 'center' },
@@ -235,9 +242,7 @@ const styles = StyleSheet.create({
   bannerKicker: {
     ...kickerStyle,
     color: GOLD_SOFT,
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    ...BANNER_TEXT_SHADOW,
   },
   bannerTitle: {
     color: uiPalette.white,
@@ -252,8 +257,6 @@ const styles = StyleSheet.create({
     color: 'rgba(253, 230, 138, 0.95)',
     fontSize: fontScale(11.5),
     fontWeight: '600',
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    ...BANNER_TEXT_SHADOW,
   },
 });

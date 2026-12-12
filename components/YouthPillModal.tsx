@@ -109,15 +109,17 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
     >
       {landed && spent ? (
         <View style={styles.result} testID="youth-pill-result">
-          <NumberHero
-            size="hero"
-            label="Age"
-            value={spent.years}
-            format={(n) => `-${Math.round(n)} years`}
-            accessibilityLabel={`${spent.years} years younger`}
-          />
+          {spent.years > 0 ? (
+            <NumberHero
+              size="hero"
+              label="Age"
+              value={spent.years}
+              format={(n) => `-${Math.round(n)} years`}
+              accessibilityLabel={`${spent.years} years younger`}
+            />
+          ) : null}
           <Text style={styles.body} maxFontSizeMultiplier={textCaps.body}>
-            You are {targetAge} again.
+            {spent.years > 0 ? `You are ${targetAge} again.` : `You were already ${targetAge}, so your age stays the same.`}
           </Text>
         </View>
       ) : (

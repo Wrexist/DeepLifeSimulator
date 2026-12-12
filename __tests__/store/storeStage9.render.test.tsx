@@ -173,6 +173,34 @@ describe('store sheet: the Featured tab', () => {
     }
   });
 
+  it('a row\'s Buy buys that row\'s product, and the featured primary buys the featured offer', async () => {
+    const spy = storeReadyState();
+    const buy = jest.spyOn(iapService, 'purchaseProduct').mockResolvedValue({ success: false } as never);
+    const { renderer, unmount } = renderWithProviders(<GemShopModal visible initialTab="gems" onClose={() => {}} />);
+    try {
+      const action = (id: string) =>
+        renderer.root.findAll((n) => n.props.testID === `store-row-${id}-action` && typeof n.type !== 'string')[0];
+      await act(async () => { action(IAP_PRODUCTS.GEMS_500).props.onPress(); });
+      expect(buy).toHaveBeenCalledTimes(1);
+      expect(buy).toHaveBeenLastCalledWith(IAP_PRODUCTS.GEMS_500);
+    } finally {
+      unmount();
+    }
+    const featured = renderWithProviders(<GemShopModal visible initialTab="store" onClose={() => {}} />);
+    try {
+      const [primary] = visiblePrimaryButtons(featured.renderer.root);
+      await act(async () => { primary.props.onPress(); });
+      expect(buy).toHaveBeenCalledTimes(2);
+      const boughtId = buy.mock.calls[1][0];
+      expect(Object.values(IAP_PRODUCTS)).toContain(boughtId);
+      expect(boughtId).not.toBe(IAP_PRODUCTS.GEMS_500);
+    } finally {
+      featured.unmount();
+      buy.mockRestore();
+      spy.mockRestore();
+    }
+  });
+
   it('prints the price once per row: the button no longer repeats it', () => {
     const spy = storeReadyState();
     const { renderer, unmount } = renderWithProviders(<GemShopModal visible onClose={() => {}} />);
@@ -308,6 +336,32 @@ describe('Youth Pill: "-N years" after the spend lands', () => {
 
       act(() => byId('youth-pill-done')[0].props.onPress());
       expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+    }
+  });
+
+  it('a pill used at the target age says the age stays, never "-0 years"', () => {
+    const target = youthPillTargetAge(createTestGameState());
+    const patch = (prev: GameState): GameState => ({
+      ...prev,
+      youthPills: 1,
+      date: { ...prev.date, age: target },
+    });
+    const { renderer, unmount } = renderWithProviders(
+      <>
+        <Seed patch={patch} />
+        <YouthPillModal visible onClose={() => {}} />
+      </>,
+    );
+    try {
+      act(() => {});
+      const byId = (id: string) => renderer.root.findAll((n) => n.props.testID === id && typeof n.type !== 'string');
+      act(() => byId('youth-pill-use')[0].props.onPress());
+      act(() => {});
+      const json = JSON.stringify(renderer.toJSON());
+      expect(json).not.toContain('-0 years');
+      expect(json).toContain('your age stays the same');
     } finally {
       unmount();
     }

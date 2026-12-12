@@ -37,9 +37,6 @@ import { Target, Check, Lock } from 'lucide-react-native';
 import { perks, type Perk } from '@/src/features/onboarding/perksData';
 import EntryObject from '@/components/onboarding/EntryObject';
 import { perkArt } from '@/components/onboarding/entryArt';
-
-/** The perk object in its bubble: lit when unlocked, a silhouette until then. */
-const ICON_SIZE = scale(30);
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { getSatisfiedAchievementIds } from '@/lib/progress/earnedAchievements';
 import { safeSettings } from '@/utils/safeGameState';
@@ -81,7 +78,8 @@ function PerkRow({ perk, unlocked, darkMode }: RowProps) {
       }`}
     >
       <View style={[styles.iconBubble, { borderColor: `${accent}55` }]}>
-        <EntryObject art={perkArt(perk.id)} size={ICON_SIZE} lit={unlocked} silhouette={!unlocked} />
+        {/* The perk object: lit when unlocked, a silhouette until then. */}
+        <EntryObject art={perkArt(perk.id)} size={scale(30)} lit={unlocked} silhouette={!unlocked} />
       </View>
 
       <View style={styles.rowBody}>
