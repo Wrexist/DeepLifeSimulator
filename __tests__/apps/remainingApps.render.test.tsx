@@ -310,12 +310,14 @@ describe('Hustle company detail: AppScaffold with the HQ stage', () => {
     unmount();
   });
 
-  it('a factory (no baked interior) is a number-only stage', () => {
+  it('a factory stands in the baked factory interior (window + screen masks)', () => {
     const c = company('factory', 5_000);
     const { root, unmount } = mount(createTestGameState({ companies: [c] }), screen(c));
     const [stage] = stages(root);
-    expect(stage.props.source).toBeUndefined();
-    expect(stage.props.masks).toBeUndefined();
+    expect(stage.props.source).toBe(studioNightArt.businessFactory.base);
+    const parts = (stage.props.masks as { part: string; active: boolean }[]).map((m) => m.part).sort();
+    expect(parts).toEqual(['screen', 'window']);
+    expect(stage.props.masks.every((m: { active: boolean }) => m.active)).toBe(true);
     unmount();
   });
 

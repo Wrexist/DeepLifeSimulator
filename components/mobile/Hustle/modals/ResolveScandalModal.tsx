@@ -7,14 +7,13 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MessagesSquare, Undo2, Scale, EyeOff, Building2 } from 'lucide-react-native';
-import BaseModal from '@/components/ui/BaseModal';
+import Sheet from '@/components/ui/Sheet';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 import { accent } from '@/lib/config/theme';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { resolveScandal } from '@/contexts/game/actions/HustleActions';
-import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import type { HustleScandalResolution } from '@/contexts/game/types';
 
@@ -68,17 +67,19 @@ export default function ResolveScandalModal({ visible, companyId, onDismiss }: R
   if (!visible || !scandal) return null;
 
   return (
-    <BaseModal
+    <Sheet
       visible={visible}
       onClose={onDismiss}
       variant="bottom"
+      maxHeightFraction={0.85}
+      testID="hustle-scandal-sheet"
       title="Crisis at the company"
       subtitle={scandal.headline}
     >
       <View>
           <View style={[styles.severityRow, { backgroundColor: theme.surfaceElevated }]}>
             <Text style={[styles.severityLabel, { color: theme.textSecondary }]}>Severity</Text>
-            <Text style={[styles.severityValue, { color: HUSTLE_COLORS.danger }]}>
+            <Text style={[styles.severityValue, { color: accent.dangerText }]}>
               {scandal.severity}/100
             </Text>
           </View>
@@ -105,7 +106,7 @@ export default function ResolveScandalModal({ visible, companyId, onDismiss }: R
                     <Text style={[styles.optionTitle, { color: theme.text }]}>{opt.title}</Text>
                     <Text style={[styles.optionEffect, { color: theme.textSecondary }]}>{opt.effect}</Text>
                   </View>
-                  <Text style={[styles.optionCost, { color: unaffordable ? HUSTLE_COLORS.danger : theme.text }]}>{opt.cost}</Text>
+                  <Text style={[styles.optionCost, { color: unaffordable ? accent.dangerText : theme.text }]}>{opt.cost}</Text>
                 </Pressable>
               );
           })}
@@ -113,7 +114,7 @@ export default function ResolveScandalModal({ visible, companyId, onDismiss }: R
             <Text style={[styles.resultMsg, { color: theme.textSecondary }]}>{resultMsg}</Text>
           ) : null}
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 

@@ -9,16 +9,19 @@ import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/them
  *   - lib/education/gpa, lib/education/scholarships (pure helpers)
  *   - contexts/game/actions/EducationActions (React-aware wrappers)
  *
- * DNA (Coursera / Duolingo course app), on top of the Slate Glass token language:
- *   - Enrolled = wide signature course cards, each with a left ProgressRing
- *     (percent + subject glyph), a band-coloured GPA chip, weeks-left / semester
- *     / exams chips, and always-visible Study / Pause / Withdraw buttons.
- *   - Catalog  = a grouped academic directory (Foundational → Doctoral) with
- *     subject glyphs, tuition + duration chips, and a clear Enroll button per row.
- *   - Earned   = a transcript: a summary hero + credential rows (GPA + honors +
- *     credential badge), each tappable to its transcript detail.
- *   - Tapping an enrolled course or a transcript row opens a full detail page
- *     (list → detail via local useState) that surfaces data the row can't:
+ * DNA (Coursera / Duolingo course app), immersive Stage 7 (S3 §A7):
+ *   - Catalog  = a grouped academic directory (Foundational → Doctoral) of
+ *     course cards. The card IS the button: cover (the subject prop on the
+ *     slate plinth, no pool per row), title, provider line, muted meta. It
+ *     opens the detail sheet (`EnrollModal`), whose ONE primary enrols.
+ *   - Enrolled = the course card plus a ProgressRing with weeks left as its
+ *     number, the GPA / semester chips, and one Study button.
+ *   - Earned   = a diploma wall: each degree is the diploma on its plinth with
+ *     the seal lit, two per row, the name under it; tap for the transcript.
+ *   - An enrolment that charges >= 5% of cash opens the `AcquireSheet` with
+ *     the real cash before / after; a smaller one cues `moneyOut`.
+ *   - Tapping an enrolled course or a diploma opens a full detail page
+ *     (list → detail via local useState) that surfaces data the card can't:
  *     enrolled classes, the linked student loan (routed through the bank),
  *     scholarship standing, exam pass-rate, study-session budget.
  *
@@ -29,7 +32,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import {
   GraduationCap, BookOpen, Trophy, Briefcase, Clock, Award, Pause, Play,
-  ChevronRight, Plus, Shield, Scale, Gavel, Rocket, Cpu, TrendingUp, Stethoscope,
+  ChevronRight, Shield, Scale, Gavel, Rocket, Cpu, TrendingUp, Stethoscope,
   FlaskConical, CalendarDays, Users, Zap, Banknote, BadgeCheck, CircleCheck,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
@@ -60,6 +63,7 @@ import {
 } from '@/lib/education/programs';
 import {
   enrollInProgram,
+  quoteEnrollment,
   resolveCampusEventChoice,
   studyExtra,
   togglePauseProgram,
@@ -81,6 +85,13 @@ import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 import AppStage from '@/components/stage/AppStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { appStageHue } from '@/lib/config/appIdentity';
+import DepthCard from '@/components/ui/DepthCard';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import CourseCover from '@/components/education/CourseCover';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { numberStyles } from '@/lib/config/hierarchy';
+import { useTimerManager } from '@/hooks/useTimerManager';
+import { cue } from '@/utils/cue';
 
 // Education's identity (S3 §1.1, Stage 7): the sage hue from APP_IDENTITY
 // lives ONLY in the AppStage pool and the active segment icon. It used to be
@@ -215,6 +226,80 @@ function computeStudyState(gameState: GameState, ed: Education): StudyState {
   return { sessionsThisWeek, capReached, lowEnergy, disabled, label };
 }
 
+// --- Course card copy (Stage 7 wave C, S3 §A7) -------------------------------
+// The provider line is the credential the tier grants: the only "provider"
+// fact the catalogue carries. No institution names are invented (Owner).
+const TIER_CREDENTIAL: Record<TierId, string> = {
+  foundation: 'Diploma',
+  certificate: 'Certificate',
+  undergrad: "Bachelor's degree",
+  graduate: 'Graduate degree',
+  professional: 'Professional degree',
+};
+
+/** "Undergraduate · Bachelor's degree" for a catalogue id; '' for an unknown one. */
+export function courseProviderLine(programId: string): string {
+  const entry = CATALOG.find((c) => c.id === programId);
+  if (!entry) return '';
+  return `${TIER_LABEL[entry.tier]} · ${TIER_CREDENTIAL[entry.tier]}`;
+}
+
+/** The muted meta line: "$12K · 30 weeks", or "Free · 104 weeks". */
+export function courseMetaLine(cost: number, durationWeeks: number): string {
+  return `${cost === 0 ? 'Free' : formatMoney(cost)} · ${formatStudyDuration(durationWeeks)}`;
+}
+
+/**
+ * What `enrollInProgram` will really do, read from the same quote it re-runs
+ * inside its updater (presentation only: picks the moment shown after the
+ * tap, the `resolveBuyMiner` pattern). `ok` mirrors the action's two
+ * rejections (a blocked quote; cash mode short of the net cost). `charged` is
+ * the cash it takes: the net cost after aid and any tuition waiver in cash
+ * mode, 0 on a loan (the loan pays tuition directly).
+ */
+export function resolveEnrollCharge(
+  state: GameState,
+  template: { id: string; name: string; cost: number; duration: number },
+  mode: 'cash' | 'loan',
+): {
+  ok: boolean;
+  charged: number;
+  cashBefore: number;
+  cashAfter: number;
+  aidUSD: number;
+  waiverSpentUSD: number;
+  durationWeeks: number;
+} {
+  const q = quoteEnrollment(state, template);
+  const cashBefore = q.cash;
+  const ok = !q.blockedReason && (mode === 'loan' || cashBefore >= q.netCost);
+  const charged = ok && mode === 'cash' ? q.netCost : 0;
+  return {
+    ok,
+    charged,
+    cashBefore,
+    cashAfter: Math.max(0, cashBefore - charged),
+    aidUSD: q.scholarship.totalUSD,
+    waiverSpentUSD: q.waiverSpentUSD,
+    durationWeeks: q.adjustedDuration,
+  };
+}
+
+/** S3 §1.3: an enrolment whose cash charge is >= 5% of cash before it gets the AcquireSheet. */
+export function enrollGetsSheet(charged: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(charged, cashBefore);
+}
+
+/** The enrolment the AcquireSheet presents: real cash before / after the charge. */
+interface EnrolledMoment {
+  name: string;
+  before: number;
+  after: number;
+  aidUSD: number;
+  waiverSpentUSD: number;
+  durationWeeks: number;
+}
+
 // ---------------------------------------------------------------------------
 // App shell
 // ---------------------------------------------------------------------------
@@ -276,6 +361,12 @@ function EducationAppInner({ onBack }: EducationAppProps) {
   const [activeTab, setActiveTab] = useState<Tab>(enrolled.length > 0 ? 'enrolled' : 'available');
   const [enrollTarget, setEnrollTarget] = useState<EnrollTemplate | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The enrolment moment (S3 §1.3). `enrolledMoment` stays in state after
+  // Done so the sheet can play its exit; `enrolledOpen` drives visibility.
+  const [enrolledMoment, setEnrolledMoment] = useState<EnrolledMoment | null>(null);
+  const [enrolledOpen, setEnrolledOpen] = useState(false);
+  // The moment opens after the detail sheet has closed (MODAL_HANDOFF_MS).
+  const { setTimeout: scheduleHandoff } = useTimerManager();
 
   const selectedCourse = useMemo(
     () => (selectedId ? educations.find((e) => e.id === selectedId) ?? null : null),
@@ -376,15 +467,13 @@ function EducationAppInner({ onBack }: EducationAppProps) {
             <View key={tier} style={{ gap: responsiveSpacing.sm }}>
               <SectionTitle title={TIER_LABEL[tier]} right={<Chip label={String(items.length)} />} />
               {items.map((entry) => (
-                <CatalogRow
+                <CatalogCard
                   key={entry.id}
                   entry={entry}
                   theme={theme}
-                  darkMode={darkMode}
-                  canAfford={cash >= entry.cost}
                   requirement={EDUCATION_PREREQUISITES[entry.id]?.label}
                   requirementMet={!unmetEducationPrerequisite(entry.id, educations)}
-                  onEnroll={() => setEnrollTarget(entry)}
+                  onOpen={() => setEnrollTarget(entry)}
                 />
               ))}
             </View>
@@ -431,7 +520,6 @@ function EducationAppInner({ onBack }: EducationAppProps) {
               {
                 label: 'GPA',
                 value: bestGpa.toFixed(2),
-                tint: bestGradeColor,
                 sub: `×${hiringMult.toFixed(2)} on job offers`,
               },
               { label: 'Enrolled', value: enrolled.length },
@@ -490,7 +578,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
               // No graded programme yet reads "-", not a red "0.00" beside a
               // wall of credentials (diplomas granted outright carry no GPA).
               bestGpa > 0
-                ? { label: 'Best GPA', value: bestGpa.toFixed(2), tint: bestGradeColor }
+                ? { label: 'Best GPA', value: bestGpa.toFixed(2) }
                 : { label: 'Best GPA', value: '-' },
               {
                 label: 'Honors',
@@ -508,10 +596,14 @@ function EducationAppInner({ onBack }: EducationAppProps) {
           <EmptyText theme={theme} darkMode={darkMode}>No completed programs yet.</EmptyText>
         ) : (
           <>
-            <SectionTitle title="Credentials" />
-            {completed.map((e) => (
-              <TranscriptRow key={e.id} ed={e} theme={theme} darkMode={darkMode} onOpen={() => setSelectedId(e.id)} />
-            ))}
+            <SectionTitle title="Diploma wall" />
+            {/* S3 §A7: each degree is the diploma on its plinth with the seal
+                lit, two per row, the name UNDER the art (never over it). */}
+            <View style={styles.wall} testID="education-diploma-wall">
+              {completed.map((e) => (
+                <DiplomaTile key={e.id} ed={e} theme={theme} onOpen={() => setSelectedId(e.id)} />
+              ))}
+            </View>
           </>
         )}
       </View>
@@ -582,6 +674,10 @@ function EducationAppInner({ onBack }: EducationAppProps) {
         onClose={() => setEnrollTarget(null)}
         onConfirm={(mode, classIds) => {
           if (enrollTarget) {
+            // Presentation only: read before the action, to pick the moment
+            // shown after it. The action itself, its gating and its failures
+            // are unchanged (it re-quotes inside its updater).
+            const charge = resolveEnrollCharge(gameState, enrollTarget, mode);
             enrollInProgram(setGameState, {
               templateId: enrollTarget.id,
               name: enrollTarget.name,
@@ -593,10 +689,54 @@ function EducationAppInner({ onBack }: EducationAppProps) {
             });
             queueSave();
             setActiveTab('enrolled');
+            if (charge.ok && enrollGetsSheet(charge.charged, charge.cashBefore)) {
+              setEnrolledMoment({
+                name: enrollTarget.name,
+                before: charge.cashBefore,
+                after: charge.cashAfter,
+                aidUSD: charge.aidUSD,
+                waiverSpentUSD: charge.waiverSpentUSD,
+                durationWeeks: charge.durationWeeks,
+              });
+              scheduleHandoff(() => setEnrolledOpen(true), MODAL_HANDOFF_MS);
+            } else if (charge.ok && charge.charged > 0) {
+              // A small charge still gets the money-out cue; the inline
+              // success is the Enrolled tab the screen moves to.
+              cue('moneyOut', {
+                amount: charge.charged,
+                cash: charge.cashBefore,
+                initiated: 'player',
+                key: `enroll:${enrollTarget.id}`,
+              });
+            }
           }
           setEnrollTarget(null);
         }}
       />
+
+      {enrolledMoment ? (
+        <AcquireSheet
+          visible={enrolledOpen}
+          onDone={() => setEnrolledOpen(false)}
+          asset={studioNightArt.gradCap.base}
+          assetLabel="A graduation cap"
+          hue={HUE}
+          kicker="NEW PROGRAM"
+          title="Enrolled"
+          accentLine={enrolledMoment.name}
+          cash={{ before: enrolledMoment.before, after: enrolledMoment.after }}
+          stats={[
+            { label: 'Study time', value: formatStudyDuration(enrolledMoment.durationWeeks) },
+            ...(enrolledMoment.aidUSD - enrolledMoment.waiverSpentUSD > 0
+              ? [{ label: 'Scholarship', value: `−${formatMoney(enrolledMoment.aidUSD - enrolledMoment.waiverSpentUSD)}` }]
+              : []),
+            ...(enrolledMoment.waiverSpentUSD > 0
+              ? [{ label: 'Tuition credit', value: `−${formatMoney(enrolledMoment.waiverSpentUSD)}` }]
+              : []),
+          ]}
+          testID="education-enroll-acquire"
+        />
+      ) : null}
 
       {/* The campus event was a hand-rolled absolutely-positioned card - some
           48 lines of inline style reimplementing a dialog. It is a centred
@@ -690,7 +830,8 @@ function StudyGroupButton({ ed, theme, canAfford, onPress }: {
 }
 
 /**
- * Enrolled course - the list row: ring, name, three chips, one Study button.
+ * Enrolled course - the course card (cover, provider) plus a ring with weeks
+ * left as its number, two chips, one Study button.
  *
  * Everything this card used to carry as well (the study group, Pause,
  * Withdraw, the loan balance, the exam record) is on the course page, one tap
@@ -708,49 +849,53 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
 }) {
   const grade = gradeInfo(ed);
   const pct = progressOf(ed);
-  const { Icon: SubjIcon, tint: subjTint } = subjectFor(ed.id);
-  const weeksLeft = ed.weeksRemaining ?? ed.duration;
+  const weeksLeft = Math.max(0, Math.round(ed.weeksRemaining ?? ed.duration));
+  const provider = courseProviderLine(ed.id);
 
   return (
-    <View
-      style={[
-        getGlassCard(darkMode, 6),
-        { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
-      ]}
-    >
-      <View style={styles.courseInner}>
-        {/* Tap the head to open the full course page. */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={onOpen}
-          style={styles.courseHead}
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${ed.name}`}
-        >
+    <DepthCard level="e1" padding="none" testID={`education-enrolled-${ed.id}`}>
+      {/* The course card (cover, title, provider) is the head: tap it to open
+          the full course page. Study stays a sibling, never nested inside
+          another button, so a screen reader reaches both. */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${ed.name}`}
+      >
+        <CourseCover programId={ed.id} hue={HUE} testID={`education-enrolled-${ed.id}-cover`} />
+        <View style={styles.courseHead}>
+          {/* S3 §A7: the ring carries WEEKS LEFT as its number; the fill is
+              the share of the programme done. */}
           <ProgressRing
             value={pct * 100}
-            size={72}
+            size={68}
             strokeWidth={6}
             state="active"
             accentColor={accent.brand}
-            trackColor={darkMode ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.30)'}
+            trackColor={withAlpha(theme.textMuted, darkMode ? 0.22 : 0.30)}
             surfaceColor={theme.surface}
             borderColor={theme.border}
             inkColor={theme.text}
+            showPill={false}
             ambient={false}
-            label={`${ed.name}, ${Math.round(pct * 100)} percent complete`}
+            label={`${ed.name}, ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left, ${Math.round(pct * 100)} percent complete`}
           >
-            <SubjIcon size={scale(22)} color={subjTint} />
+            <View style={styles.ringCenter} testID={`education-enrolled-${ed.id}-weeks`}>
+              <Text style={[numberStyles.medium, { color: theme.text }]} maxFontSizeMultiplier={1.2}>{weeksLeft}</Text>
+              <Text style={[styles.ringUnit, { color: theme.textMuted }]}>{weeksLeft === 1 ? 'wk left' : 'wks left'}</Text>
+            </View>
           </ProgressRing>
 
           <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
             <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
-            {/* Three chips, not seven: how it is going, how long is left, and
-                whether it is running at all. A paused programme says so here
-                because that changes what the Study button will do. */}
+            {provider ? (
+              <Text style={[styles.providerLine, { color: theme.textSecondary }]} numberOfLines={1}>{provider}</Text>
+            ) : null}
+            {/* How it is going, and whether it is running at all. A paused
+                programme says so here because that changes what Study does. */}
             <View style={styles.chipRow}>
               <Chip label={`${grade.letter} ${grade.gpa.toFixed(2)}`} tint={grade.color} />
-              <Chip icon={<Clock size={scale(11)} color={theme.textMuted} />} label={`${formatStudyDuration(weeksLeft)} left`} />
               {ed.paused ? (
                 <Chip icon={<Pause size={scale(11)} color={accent.warning} />} label="Paused" tint={accent.warning} />
               ) : (
@@ -760,11 +905,13 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
           </View>
 
           <ChevronRight size={scale(18)} color={theme.textMuted} />
-        </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
 
-        {/* ONE action on the card - the one taken every week. Study spans the
-            full row so its gated label (sessions / energy / reason) stays
-            legible. */}
+      {/* ONE action on the card - the one taken every week. Study spans the
+          full row so its gated label (sessions / energy / reason) stays
+          legible. */}
+      <View style={styles.courseFoot}>
         <TouchableOpacity
           disabled={study.disabled}
           onPress={onStudy}
@@ -784,113 +931,82 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </DepthCard>
   );
 }
 
-/** Catalog directory row - subject glyph, tuition + duration chips, Enroll button. */
-function CatalogRow({ entry, theme, darkMode, canAfford, requirement, requirementMet, onEnroll }: {
+/**
+ * Catalogue course card (S3 §A7): the card IS the button. Cover = the
+ * subject prop on the plinth (no pool per row), then the title, the provider
+ * line and the muted meta. No per-row Enroll: the tap opens the detail sheet
+ * (`EnrollModal`), whose one primary enrols through the same handler with the
+ * same gating. The entry requirement stays on the card because it changes
+ * what the sheet will allow.
+ */
+function CatalogCard({ entry, theme, requirement, requirementMet, onOpen }: {
   entry: CatalogEntry;
   theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
-  canAfford: boolean;
   /** LIFE-16: the entry requirement in words, if the programme has one. */
   requirement?: string;
   requirementMet: boolean;
-  onEnroll: () => void;
+  onOpen: () => void;
 }) {
+  const provider = courseProviderLine(entry.id);
+  const meta = courseMetaLine(entry.cost, entry.duration);
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={onEnroll}
-      style={[
-        getGlassCard(darkMode, 6),
-        { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Enroll in ${entry.name}`}
+    <DepthCard
+      level="e1"
+      padding="none"
+      onPress={onOpen}
+      accessibilityLabel={`${entry.name}, ${meta}. View details`}
+      testID={`education-course-${entry.id}`}
     >
-      <View style={styles.catalogInner}>
-        <IconBubble color={subjectFor(entry.id).tint} style={styles.bubble44}>
-          {React.createElement(subjectFor(entry.id).Icon, { size: scale(19), color: subjectFor(entry.id).tint })}
-        </IconBubble>
-        <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-          {/* Two lines: one truncated "High School Diplo…" / "Computer Scien…"
-              on a row with room to spare (VIS-15). */}
-          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{entry.name}</Text>
-          <Text style={[styles.catalogDesc, { color: theme.textMuted }]} numberOfLines={2}>{entry.description}</Text>
+      <CourseCover programId={entry.id} hue={HUE} testID={`education-course-${entry.id}-cover`} />
+      <View style={styles.cardBody}>
+        {/* Two lines: one truncated "High School Diplo…" on a row with room
+            to spare (VIS-15). */}
+        <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{entry.name}</Text>
+        {provider ? (
+          <Text style={[styles.providerLine, { color: theme.textSecondary }]} numberOfLines={1}>{provider}</Text>
+        ) : null}
+        <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>{meta}</Text>
+        {requirement ? (
           <View style={styles.chipRow}>
             <Chip
-              icon={<Banknote size={scale(11)} color={entry.cost === 0 ? accent.success : theme.textMuted} />}
-              label={entry.cost === 0 ? 'Free' : formatMoney(entry.cost)}
-              tint={entry.cost === 0 ? accent.success : undefined}
+              tone={requirementMet ? 'success' : 'warning'}
+              label={requirementMet ? 'Requirement met' : `Needs ${requirement}`}
             />
-            <Chip icon={<Clock size={scale(11)} color={theme.textMuted} />} label={formatStudyDuration(entry.duration)} />
-            {requirement ? (
-              <Chip
-                tone={requirementMet ? 'success' : 'warning'}
-                label={requirementMet ? 'Requirement met' : `Needs ${requirement}`}
-              />
-            ) : null}
           </View>
-        </View>
-        <View
-          style={[
-            styles.enrollBtn,
-            { backgroundColor: accent.tint, borderColor: accent.tintBorder },
-          ]}
-        >
-          <Plus size={scale(13)} color={accent.brandText} />
-          <Text style={[styles.enrollBtnText, { color: accent.brandText }]}>{!requirementMet ? 'Details' : canAfford ? 'Enroll' : 'Options'}</Text>
-        </View>
+        ) : null}
       </View>
-    </TouchableOpacity>
+    </DepthCard>
   );
 }
 
-/** Completed credential - transcript row: subject, GPA, band + credential badge. */
-function TranscriptRow({ ed, theme, darkMode, onOpen }: {
+/**
+ * Completed credential - one diploma on the wall: the diploma on its plinth
+ * with the wax seal lit, the name under it, the grade muted below. Tap for
+ * the transcript page.
+ */
+function DiplomaTile({ ed, theme, onOpen }: {
   ed: Education;
   theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
   onOpen: () => void;
 }) {
   const grade = gradeInfo(ed);
+  const gradeLine = grade.noRecord ? 'On record' : `${grade.letter} ${grade.gpa.toFixed(2)} · ${grade.label}`;
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={0.85}
       onPress={onOpen}
-      style={[
-        getGlassCard(darkMode, 6),
-        { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
-      ]}
+      style={styles.wallCell}
       accessibilityRole="button"
-      accessibilityLabel={`View transcript for ${ed.name}`}
+      accessibilityLabel={`View transcript for ${ed.name}, ${gradeLine}`}
+      testID={`education-diploma-${ed.id}`}
     >
-      <View style={styles.transcriptInner}>
-        <IconBubble color={subjectFor(ed.id).tint} style={styles.bubble44}>
-          {React.createElement(subjectFor(ed.id).Icon, { size: scale(19), color: subjectFor(ed.id).tint })}
-        </IconBubble>
-        <View style={{ flex: 1, gap: responsiveSpacing.xs }}>
-          <Text style={[styles.courseName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
-          <View style={styles.chipRow}>
-            <Chip
-              icon={<Award size={scale(11)} color={grade.color} />}
-              label={grade.noRecord ? 'Graduated' : `${grade.letter} ${grade.gpa.toFixed(2)}`}
-              tint={grade.color}
-            />
-            <Chip label={grade.noRecord ? 'On record' : grade.label} tint={grade.color} />
-            {/* Was "3✓ / 1✗" - two glyphs doing the work of two words, at a
-                size where they are hard to tell apart. */}
-            {(ed.examsPassed ?? 0) > 0 && <Chip tone="success" label={`${ed.examsPassed} passed`} />}
-            {(ed.examsFailed ?? 0) > 0 && <Chip tone="danger" label={`${ed.examsFailed} failed`} />}
-          </View>
-        </View>
-        <View style={[styles.credentialBadge, { backgroundColor: withAlpha(accent.success, 0.15), borderColor: withAlpha(accent.success, 0.30) }]}>
-          <BadgeCheck size={scale(13)} color={accent.success} />
-        </View>
-        <ChevronRight size={scale(18)} color={theme.textMuted} />
-      </View>
+      <CourseCover programId={ed.id} sealLit hue={HUE} testID={`education-diploma-${ed.id}-cover`} />
+      <Text style={[styles.wallName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
+      <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>{gradeLine}</Text>
     </TouchableOpacity>
   );
 }
@@ -935,7 +1051,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
             state={ed.completed ? 'done' : 'active'}
             accentColor={accent.brand}
             positiveColor={grade.color}
-            trackColor={darkMode ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.30)'}
+            trackColor={withAlpha(theme.textMuted, darkMode ? 0.22 : 0.30)}
             surfaceColor={theme.surface}
             borderColor={theme.border}
             inkColor={theme.text}
@@ -973,7 +1089,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
           <StatTile align="left" label="Progress" value={`${Math.round(pct * 100)}%`} sub={`${formatStudyDuration(weeksLeft)} left of ${formatStudyDuration(ed.duration)}`} />
         </DetailCard>
         <DetailCard theme={theme} darkMode={darkMode}>
-          <StatTile align="left" tint={grade.color} label="GPA" value={grade.noRecord ? '-' : grade.gpa.toFixed(2)} sub={grade.noRecord ? 'no grade on file' : `${grade.letter} · ${grade.label}`} />
+          <StatTile align="left" label="GPA" value={grade.noRecord ? '-' : grade.gpa.toFixed(2)} sub={grade.noRecord ? 'no grade on file' : `${grade.letter} · ${grade.label}`} />
         </DetailCard>
         <DetailCard theme={theme} darkMode={darkMode}>
           <StatTile
@@ -992,7 +1108,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
           </DetailCard>
         )}
         <DetailCard theme={theme} darkMode={darkMode}>
-          <StatTile align="left" tint={accent.success} label="Scholarship rate" value={`${currentMerit}%`} sub="at your best paid-program GPA" />
+          <StatTile align="left" label="Scholarship rate" value={`${currentMerit}%`} sub="at your best paid-program GPA" />
         </DetailCard>
       </View>
 
@@ -1202,41 +1318,26 @@ const styles = StyleSheet.create({
   },
   stageLine: { fontSize: responsiveFontSize.xs, paddingHorizontal: responsiveSpacing.md },
 
-  // Subject bubble box; IconBubble owns the tint recipe.
-  bubble44: { width: scale(44), height: scale(44) },
 
   // --- Chips ---
   chipRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: scale(6) },
 
   // --- Course card (enrolled) ---
-  courseInner: { padding: responsiveSpacing.md, gap: responsiveSpacing.sm },
-  courseHead: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
+  courseHead: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md, padding: responsiveSpacing.md },
   courseName: { fontSize: responsiveFontSize.md, fontWeight: '600' },
 
-  // --- Catalog row ---
-  catalogInner: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md, padding: responsiveSpacing.md },
-  catalogDesc: { fontSize: responsiveFontSize.xs },
-  enrollBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minHeight: touchTargets.minimum,
-    paddingHorizontal: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-  },
-  enrollBtnText: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
+  // --- Course card (catalogue + enrolled) ---
+  cardBody: { paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.md, gap: scale(4) },
+  providerLine: { fontSize: responsiveFontSize.sm },
+  metaLine: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'] },
+  courseFoot: { paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.md },
+  ringCenter: { alignItems: 'center' },
+  ringUnit: { fontSize: responsiveFontSize.xs },
 
-  // --- Transcript row ---
-  transcriptInner: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md, padding: responsiveSpacing.md },
-  credentialBadge: {
-    width: scale(30),
-    height: scale(30),
-    borderRadius: scale(15),
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // --- Diploma wall (two per row) ---
+  wall: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: responsiveSpacing.lg },
+  wallCell: { width: '48%', alignItems: 'center', gap: scale(4) },
+  wallName: { fontSize: responsiveFontSize.sm, fontWeight: '600', textAlign: 'center' },
 
   // --- Actions ---
   actionRow: { flexDirection: 'row', gap: responsiveSpacing.xs },

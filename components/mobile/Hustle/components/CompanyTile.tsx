@@ -2,38 +2,31 @@ import { textStyles } from '@/lib/config/hierarchy';
 /**
  * CompanyTile - dashboard card for a single company.
  *
- * Business-dashboard DNA: a revenue BAR (this company's weekly income vs the
- * portfolio leader) headlines the tile, with a lift chip over its base income,
- * a denser stat strip (brand bar, share, cash, marketing, campaigns) and a
- * visible "Manage" affordance so the whole card reads as tappable. Tap → detail.
+ * The company's HQ interior as a thumbnail (thumb size, no glow: glow belongs
+ * to the dashboard stage only, S3 §1.6), its name, the weekly revenue as a
+ * white number with a lift chip over base income, and one neutral metric row
+ * (brand, share, payroll). The old tile coloured three neutral metrics three
+ * ways (an amber revenue bar, a blue brand bar, a purple campaign chip) and
+ * stood the company behind a factory glyph; there is no revenue history to
+ * draw a sparkline from, so revenue is just the number. Tap → detail.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AlertTriangle, Briefcase, Building2, ChevronRight, DollarSign, Factory, Megaphone, Utensils, Landmark } from 'lucide-react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AlertTriangle, Building2, ChevronRight, DollarSign, Megaphone } from 'lucide-react-native';
 import Chip from '@/components/ui/Chip';
-import ProgressBar from '@/components/ui/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
-import { withAlpha } from '@/lib/config/theme';
+import { accent, withAlpha } from '@/lib/config/theme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
-import { industryColor, HUSTLE_COLORS } from '../styles/hustleTheme';
+import { HUSTLE_COLORS } from '../styles/hustleTheme';
+import { hqArtFor, hqSource } from '../utils/hqStage';
 import type { Company, HustleCompanyOverlay } from '@/contexts/game/types';
 import { companyIncomeFactors } from '@/lib/business/hustleLogic';
-
-const INDUSTRY_ICON: Record<string, any> = {
-  factory: Factory,
-  ai: Briefcase,           // no Brain icon in lucide-react-native default exports across versions; Briefcase is safe
-  restaurant: Utensils,
-  realestate: Building2,
-  bank: Landmark,
-};
 
 interface CompanyTileProps {
   company: Company;
   overlay: HustleCompanyOverlay | undefined;
   onPress: () => void;
-  /** Highest weekly income across the portfolio - scales the revenue bar. */
-  maxWeekly?: number;
   /**
    * This company's contribution to the paycheck, from the tick's own
    * `companyWeeklyIncomeFor`. Passed in because the full chain needs the whole
@@ -43,10 +36,9 @@ interface CompanyTileProps {
   weekly?: number;
 }
 
-export default function CompanyTile({ company, overlay, onPress, maxWeekly, weekly: weeklyProp }: CompanyTileProps) {
+export default function CompanyTile({ company, overlay, onPress, weekly: weeklyProp }: CompanyTileProps) {
   const { theme, isDark } = useTheme();
-  const Icon = INDUSTRY_ICON[company.type] ?? Building2;
-  const color = industryColor(company.type);
+  const hqArt = hqArtFor(company.type);
   const brand = overlay?.brand?.score ?? 50;
   const scandal = overlay?.activeScandal;
   const isPublic = overlay?.ipo?.status === 'public';
@@ -72,8 +64,6 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
     ? weeklyProp
     : Math.round(stored * factors.multiplier);
   const lift = Math.max(0, weekly - base);
-  const peak = Math.max(maxWeekly ?? weekly, weekly, 1);
-  const revPct = Math.max(4, Math.min(100, (weekly / peak) * 100));
   const share = overlay?.marketSharePercent ?? 5;
   const campaigns = overlay?.activeCampaigns?.filter((c) => c.active).length ?? 0;
   // Weekly payroll for the named-hire roster. Replaces the old "Cash" metric,
@@ -97,9 +87,21 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
       ]}
     >
       <View style={styles.headerRow}>
-        <View style={[styles.iconSquare, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }]}>
-          <Icon size={fontScale(22)} color={color} strokeWidth={2.2} />
-        </View>
+        {hqArt ? (
+          <Image
+            source={hqSource(hqArt)}
+            style={[styles.thumb, { backgroundColor: theme.surfaceElevated }]}
+            resizeMode="cover"
+            resizeMethod="resize"
+            fadeDuration={0}
+            accessible={false}
+            testID={`company-tile-thumb-${company.id}`}
+          />
+        ) : (
+          <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: theme.surfaceElevated }]}>
+            <Building2 size={fontScale(20)} color={theme.textMuted} strokeWidth={2.2} />
+          </View>
+        )}
         <View style={styles.headerText}>
           <Text style={[styles.name, { color: theme.text }]}>
             {company.name}
@@ -108,11 +110,11 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
             {company.type.charAt(0).toUpperCase() + company.type.slice(1)} · {company.employees} employees
           </Text>
         </View>
-        {isPublic ? <Chip label="Public" tint={HUSTLE_COLORS.accent} /> : null}
+        {isPublic ? <Chip label="Public" /> : null}
         <ChevronRight size={fontScale(18)} color={theme.textMuted} />
       </View>
 
-      {/* Revenue bar - weekly income vs the portfolio leader */}
+      {/* Weekly revenue - a white number; no history exists for a sparkline */}
       <View style={styles.revBlock}>
         <View style={styles.revTopRow}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Weekly revenue</Text>
@@ -122,17 +124,13 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
           <Text style={[styles.revValue, { color: theme.text }]}>${weekly.toLocaleString('en-US')}</Text>
           <Text style={[styles.revSuffix, { color: theme.textMuted }]}>/wk</Text>
         </View>
-        <ProgressBar value={revPct / 100} color={color} label="Weekly revenue against the portfolio leader" />
       </View>
 
       {/* Stat strip */}
       <View style={styles.metricsRow}>
         <View style={styles.metric}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Brand</Text>
-          <View style={styles.brandRow}>
-            <Text style={[styles.metricValue, { color: theme.text }]}>{brand}</Text>
-            <ProgressBar value={brand / 100} color={HUSTLE_COLORS.accent} height={4} label="Brand" />
-          </View>
+          <Text style={[styles.metricValue, { color: theme.text }]}>{brand}</Text>
         </View>
         <View style={styles.metric}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Share</Text>
@@ -155,8 +153,7 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
         {campaigns > 0 ? (
           <Chip
             label={`${campaigns} campaign${campaigns === 1 ? '' : 's'}`}
-            icon={<Megaphone size={fontScale(10)} color={HUSTLE_COLORS.accentSecondary} />}
-            tint={HUSTLE_COLORS.accentSecondary}
+            icon={<Megaphone size={fontScale(10)} color={theme.textSecondary} />}
           />
         ) : null}
         {(company.upgrades?.length ?? 0) > 0 ? (
@@ -167,7 +164,7 @@ export default function CompanyTile({ company, overlay, onPress, maxWeekly, week
       {scandal ? (
         <View style={[styles.scandalChip, { backgroundColor: withAlpha(HUSTLE_COLORS.danger, 0.13), borderColor: HUSTLE_COLORS.danger }]}>
           <AlertTriangle size={fontScale(11)} color={HUSTLE_COLORS.danger} strokeWidth={2.4} />
-          <Text style={[styles.scandalText, { color: HUSTLE_COLORS.danger }]}>
+          <Text style={[styles.scandalText, { color: accent.dangerText }]}>
             {scandal.headline}
           </Text>
         </View>
@@ -188,11 +185,13 @@ const styles = StyleSheet.create({
     gap: responsiveSpacing.sm,
     marginBottom: responsiveSpacing.sm,
   },
-  iconSquare: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: scale(10),
-    borderWidth: 1,
+  thumb: {
+    width: scale(56),
+    height: scale(42),
+    borderRadius: scale(8),
+    overflow: 'hidden',
+  },
+  thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -243,9 +242,6 @@ const styles = StyleSheet.create({
   metricValue: {
     ...textStyles.bodyStrong,
     fontVariant: ['tabular-nums'],
-  },
-  brandRow: {
-    gap: 2,
   },
   chipRow: {
     flexDirection: 'row',

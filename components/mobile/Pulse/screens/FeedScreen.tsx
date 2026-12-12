@@ -1,4 +1,3 @@
-import { uiPalette } from '@/lib/config/theme';
 /**
  * FeedScreen - home tab of the Pulse app.
  *
@@ -30,6 +29,7 @@ import EmptyState from '../components/EmptyState';
 import StoriesRail from '../components/StoriesRail';
 import type { NpcStoryTarget } from '../modals/NpcProfileSheet';
 import { PULSE_COLORS } from '../styles/pulseTheme';
+import { pulseAuthorPhoto, pulseAuthorSeed } from '../utils/pulsePresentation';
 import type { PulseRecentPost, SocialPost } from '@/contexts/game/types';
 
 /**
@@ -43,6 +43,8 @@ interface FeedEntry {
   post: PulseRecentPost;
   authorHandle: string;
   authorPhoto?: string;
+  /** Face seed: the relationship id for a known person, the handle otherwise. */
+  authorSeed: string;
   isPlayerPost: boolean;
 }
 
@@ -76,7 +78,9 @@ function ambientToEntry(sp: SocialPost, engagement?: { liked?: boolean; reposted
     key: sp.id,
     post,
     authorHandle: sp.authorHandle,
-    authorPhoto: sp.authorPhoto,
+    // An initials-disc URL is not a photo: the author's face is drawn instead.
+    authorPhoto: pulseAuthorPhoto(sp.authorPhoto),
+    authorSeed: pulseAuthorSeed(sp),
     isPlayerPost: false,
   };
 }
@@ -92,9 +96,13 @@ interface FeedScreenProps {
   onBoostPost?: (postId: string) => void;
   /** Tap an NPC story bubble → open the NPC follow sheet (owned by PulseApp). */
   onTapNpc?: (npc: NpcStoryTarget) => void;
+  /** The player's post that just went viral (PulseApp's viral moment). */
+  celebratePostId?: string | null;
 }
 
-export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBoostPost, onTapNpc }: FeedScreenProps) {
+export default function FeedScreen({
+  onCompose, onOpenPostDetail, onGoLive, onBoostPost, onTapNpc, celebratePostId,
+}: FeedScreenProps) {
   const { gameState } = useGame();
   const { theme } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
@@ -147,6 +155,7 @@ export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBo
       post: p,
       authorHandle: handle,
       authorPhoto: playerPhoto,
+      authorSeed: gameState.userProfile?.name || handle,
       isPlayerPost: true,
     }));
     const ambientEntries: FeedEntry[] = ambientRaw.map((sp) => ambientToEntry(sp, ambientEngagement[sp.id]));
@@ -156,7 +165,7 @@ export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBo
       if (a.isPlayerPost !== b.isPlayerPost) return a.isPlayerPost ? -1 : 1;
       return 0;
     });
-  }, [playerPosts, ambientRaw, ambientEngagement, handle, playerPhoto]);
+  }, [playerPosts, ambientRaw, ambientEngagement, handle, playerPhoto, gameState.userProfile?.name]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -173,6 +182,8 @@ export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBo
         authorPhoto={item.authorPhoto}
         authorSource={item.isPlayerPost ? gameState.userProfile : undefined}
         authorAge={item.isPlayerPost ? gameState.date?.age : undefined}
+        authorSeed={item.authorSeed}
+        celebrate={item.isPlayerPost && item.key === celebratePostId}
         currentWeeksLived={weeksLived}
         // Only the player's own posts route to global state + detail/boost.
         onOpenDetail={item.isPlayerPost ? onOpenPostDetail : undefined}
@@ -183,7 +194,7 @@ export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBo
         onRepost={item.isPlayerPost ? undefined : toggleAmbientRepost}
       />
     ),
-    [weeksLived, onOpenPostDetail, onBoostPost, toggleAmbientLike, toggleAmbientRepost, gameState.userProfile, gameState.date?.age],
+    [weeksLived, onOpenPostDetail, onBoostPost, toggleAmbientLike, toggleAmbientRepost, gameState.userProfile, gameState.date?.age, celebratePostId],
   );
 
   const keyExtractor = useCallback((e: FeedEntry) => e.key, []);
@@ -200,21 +211,19 @@ export default function FeedScreen({ onCompose, onOpenPostDetail, onGoLive, onBo
       accessibilityLabel="Compose a post"
       style={[styles.composerEntry, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
-      {/* R5-A: degrade to initial-letter placeholder on load failure. */}
+      {/* R5-A: a failed load degrades to the player's face, never a letter. */}
       <ImageWithFallback
         uri={avatar}
         fallback={handle}
         // The player's own face, so composing a post shows who is posting.
         face={{
           source: gameState.userProfile,
-          seed: gameState.userProfile?.name ?? handle,
+          seed: gameState.userProfile?.name || handle,
           sex: gameState.userProfile?.sex,
           age: gameState.date?.age,
           size: scale(34),
         }}
         style={styles.composerAvatar}
-        placeholderColor={PULSE_COLORS.tierCelebrity}
-        placeholderTextColor={uiPalette.white}
       />
       <Text style={[styles.composerPrompt, { color: theme.textSecondary }]} numberOfLines={1}>
         What&apos;s on your mind?

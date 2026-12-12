@@ -1,4 +1,3 @@
-import { uiPalette } from '@/lib/config/theme';
 /**
  * IPOModal - take a company public, or show post-IPO earnings.
  *
@@ -9,7 +8,9 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TrendingDown, TrendingUp } from 'lucide-react-native';
-import BaseModal from '@/components/ui/BaseModal';
+import Sheet from '@/components/ui/Sheet';
+import Button from '@/components/ui/Button';
+import { accent } from '@/lib/config/theme';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
@@ -68,10 +69,12 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
   if (!visible || !company) return null;
 
   return (
-    <BaseModal
+    <Sheet
       visible={visible}
       onClose={onDismiss}
       variant="bottom"
+      maxHeightFraction={0.85}
+      testID="hustle-ipo-sheet"
       title={isPublic ? 'Public company' : `Take ${company.name} public`}
       subtitle={
         isPublic && overlay
@@ -122,7 +125,7 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
                     style={[
                       styles.floatBtn,
                       {
-                        borderColor: floatPct === opt ? HUSTLE_COLORS.accent : theme.border,
+                        borderColor: floatPct === opt ? accent.brand : theme.border,
                         backgroundColor: floatPct === opt ? theme.surfaceElevated : theme.surface,
                         borderWidth: floatPct === opt ? 2 : StyleSheet.hairlineWidth,
                       },
@@ -143,28 +146,28 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
                 </View>
                 <View style={styles.previewRow}>
                   <Text style={[styles.previewLabel, { color: theme.textSecondary }]}>Cash raised</Text>
-                  <Text style={[styles.previewValue, { color: HUSTLE_COLORS.success }]}>
+                  <Text style={[styles.previewValue, { color: theme.text }]}>
                     ${previewCash.toLocaleString('en-US')}
                   </Text>
                 </View>
               </View>
 
               {!quote.success ? <Text accessibilityRole="alert" style={[styles.resultMsg, { color: theme.textSecondary }]}>{quote.message}</Text> : null}
-              <Pressable
-                disabled={!quote.success || pending}
-                accessibilityState={{ disabled: !quote.success || pending, busy: pending }}
+              <Button
+                label="Launch IPO"
                 onPress={handleLaunch}
-                accessibilityRole="button"
+                disabled={!quote.success || pending}
+                emphasis="primary"
+                size="lg"
+                fullWidth
                 accessibilityLabel={`IPO ${company.name} with ${floatPct}% float`}
-                style={({ pressed }) => [styles.cta, { backgroundColor: HUSTLE_COLORS.accent, opacity: !quote.success || pending ? 0.5 : pressed ? 0.85 : 1 }]}
-              >
-                <Text style={styles.ctaText}>Launch IPO</Text>
-              </Pressable>
+                testID="hustle-ipo-launch"
+              />
               {resultMsg ? <Text style={[styles.resultMsg, { color: theme.text }]}>{resultMsg}</Text> : null}
             </>
           )}
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 
@@ -228,19 +231,6 @@ const styles = StyleSheet.create({
   },
   earningsText: {
     fontSize: fontScale(12),
-  },
-  cta: {
-    borderRadius: scale(14),
-    overflow: 'hidden',
-    paddingVertical: responsiveSpacing.md,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    color: uiPalette.white,
-    fontSize: fontScale(15),
-    fontWeight: '600',
   },
   resultMsg: {
     fontSize: fontScale(12),

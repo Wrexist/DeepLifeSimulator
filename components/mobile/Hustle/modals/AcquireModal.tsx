@@ -1,16 +1,17 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
 /**
- * AcquireModal - list pending acquisition offers + accept/decline.
+ * AcquireModal - list pending acquisition offers + accept/decline, in a Sheet.
+ * Each target shows the HQ interior of its industry as a thumbnail; Buy is
+ * the global accent (the primary when it is the only offer), Pass is plain.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Building2 } from 'lucide-react-native';
-import BaseModal from '@/components/ui/BaseModal';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import Button from '@/components/ui/Button';
+import Sheet from '@/components/ui/Sheet';
 import EmptyState from '@/components/ui/EmptyState';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 
-import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
+import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import {
   acceptAcquisition,
   declineAcquisition,
@@ -18,7 +19,8 @@ import {
   acquisitionSharePoints,
 } from '@/contexts/game/actions/HustleActions';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
-import { HUSTLE_COLORS, industryColor } from '../styles/hustleTheme';
+import { HUSTLE_COLORS } from '../styles/hustleTheme';
+import { hqArtFor, hqSource } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
 
 interface AcquireModalProps {
@@ -66,7 +68,7 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
   if (!visible) return null;
 
   return (
-    <BaseModal visible={visible} onClose={onDismiss} variant="bottom" title="Acquisition targets">
+    <Sheet visible={visible} onClose={onDismiss} variant="bottom" maxHeightFraction={0.85} testID="hustle-acquire-sheet" title="Acquisition targets">
       <View>
           {resultMsg ? <Text accessibilityRole="alert" style={[styles.offerSub, { color: theme.text }]}>{resultMsg}</Text> : null}
           {offers.length === 0 ? (
@@ -78,7 +80,7 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
           ) : (
             <>
               {offers.map((offer: any) => {
-                const color = industryColor(offer.targetIndustry);
+                const art = hqArtFor(offer.targetIndustry);
                 const canAfford = Number.isFinite(offer.askingPrice) && offer.askingPrice > 0 && playerMoney >= offer.askingPrice && !pending;
                 // Every displayed figure goes through the SAME helper the accept
                 // path uses. Re-deriving the guard inline here is what let the
@@ -91,9 +93,16 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
                     style={[styles.offerCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
                   >
                     <View style={styles.offerHeader}>
-                      <View style={[styles.offerIcon, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }]}>
-                        <Building2 size={fontScale(18)} color={color} />
-                      </View>
+                      {art ? (
+                        <Image
+                          source={hqSource(art)}
+                          style={[styles.offerThumb, { backgroundColor: theme.surfaceElevated }]}
+                          resizeMode="cover"
+                          resizeMethod="resize"
+                          fadeDuration={0}
+                          accessible={false}
+                        />
+                      ) : null}
                       <View style={styles.offerText}>
                         <Text style={[styles.offerName, { color: theme.text }]}>{offer.targetName}</Text>
                         <Text style={[styles.offerSub, { color: theme.textSecondary }]}>
@@ -139,27 +148,21 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
                     </Text>
 
                     <View style={styles.offerCtaRow}>
-                      <Pressable
+                      <Button
+                        label="Pass"
+                        emphasis="plain"
                         onPress={() => handleDecline(offer.id)}
-                        accessibilityRole="button"
                         accessibilityLabel={`Decline ${offer.targetName}`}
-                        style={[styles.btnSecondary, { borderColor: theme.border }]}
-                      >
-                        <Text style={[styles.btnSecondaryText, { color: theme.text }]}>Pass</Text>
-                      </Pressable>
-                      <Pressable
+                        style={styles.ctaPass}
+                      />
+                      <Button
+                        label={canAfford ? 'Buy' : 'Need cash'}
+                        emphasis={offers.length === 1 ? 'primary' : 'secondary'}
                         onPress={() => handleAccept(offer.id)}
                         disabled={!canAfford}
-                        accessibilityRole="button"
                         accessibilityLabel={`Accept ${offer.targetName}`}
-                        accessibilityState={{ disabled: !canAfford }}
-                        style={[
-                          styles.btnPrimary,
-                          { backgroundColor: canAfford ? HUSTLE_COLORS.accent : theme.border, opacity: canAfford ? 1 : 0.55 },
-                        ]}
-                      >
-                        <Text style={styles.btnPrimaryText}>{canAfford ? 'Buy' : 'Need cash'}</Text>
-                      </Pressable>
+                        style={styles.ctaBuy}
+                      />
                     </View>
                   </View>
                 );
@@ -167,7 +170,7 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
             </>
           )}
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 
@@ -183,13 +186,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: responsiveSpacing.sm,
   },
-  offerIcon: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(10),
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  offerThumb: {
+    width: scale(56),
+    height: scale(42),
+    borderRadius: scale(8),
+    overflow: 'hidden',
   },
   offerText: { flex: 1 },
   offerName: { fontSize: fontScale(14), fontWeight: '600' },
@@ -213,31 +214,6 @@ const styles = StyleSheet.create({
     gap: responsiveSpacing.sm,
     marginTop: responsiveSpacing.md,
   },
-  btnSecondary: {
-    flex: 1,
-    paddingVertical: responsiveSpacing.sm,
-    borderRadius: scale(10),
-    borderWidth: 1,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnSecondaryText: {
-    fontSize: fontScale(13),
-    fontWeight: '600',
-  },
-  btnPrimary: {
-    flex: 1.4,
-    borderRadius: scale(10),
-    overflow: 'hidden',
-    paddingVertical: responsiveSpacing.sm,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnPrimaryText: {
-    color: uiPalette.white,
-    fontSize: fontScale(13),
-    fontWeight: '600',
-  },
+  ctaPass: { flex: 1 },
+  ctaBuy: { flex: 1.4 },
 });

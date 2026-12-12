@@ -11,8 +11,15 @@
  * Every top bar here - the home bar and the three overlay bars - is the shared
  * `AppHeader`. Five hand-rolled copies of the same three slots used to live in
  * this file and in PostDetailScreen / LiveStreamScreen.
+ *
+ * The viral moment (Stage 7 wave C, S3 §A4) is watched HERE, because this
+ * shell stays mounted while the composer, the boost sheet and the overlays
+ * come and go: when one of the player's posts is viral now and was not in the
+ * last committed state, its card counts its likes up, and `moneyIn` fires only
+ * if the post paid (the earnings counter `composePost` already writes moved).
+ * Presentation only: nothing here changes what a post earns.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bell, Briefcase, Flame, Home, Mail, Radio } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,6 +49,14 @@ import BoostPostModal from './modals/BoostPostModal';
 import RewardedAdModal from './modals/RewardedAdModal';
 import NpcProfileSheet, { type NpcStoryTarget } from './modals/NpcProfileSheet';
 import { formatPulseNumber } from './utils/formatPulseNumber';
+import {
+  detectPulseViralMoment,
+  snapshotPulseViral,
+  type PulseViralSnapshot,
+} from './utils/pulsePresentation';
+import { useCue } from '@/hooks/useCue';
+import { duration } from '@/lib/config/motion';
+import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 
 type PulseTab = 'home' | 'trending' | 'alerts' | 'dms';
 /** Overlay routes - full-screen pushed above the tab bar. */
@@ -78,6 +93,37 @@ export default function PulseApp({ onBack }: PulseAppProps) {
   const activeScandal = sm?.activeScandal ?? null;
   const profile = gameState.userProfile ?? {};
   const dealCount = (sm?.brandInbox?.pending?.length ?? 0) + (sm?.activeBrandDeals?.length ?? 0);
+
+  // ── The viral moment ─────────────────────────────────────────────────────
+  const fireCue = useCue();
+  const viralSnapshot = useRef<PulseViralSnapshot | null>(null);
+  const [celebratePostId, setCelebratePostId] = useState<string | null>(null);
+  const recentPosts = sm?.recentPosts;
+  const totalEarnings = sm?.totalEarnings;
+  useEffect(() => {
+    const moment = detectPulseViralMoment(viralSnapshot.current, recentPosts, totalEarnings, gameState.weeksLived ?? 0);
+    viralSnapshot.current = snapshotPulseViral(recentPosts, totalEarnings);
+    if (!moment) return;
+    setCelebratePostId(moment.postId);
+    if (moment.paid > 0) {
+      let netWorthBefore = 0;
+      try { netWorthBefore = calculateNetWorth(gameState) - moment.paid; } catch { netWorthBefore = 0; }
+      fireCue('moneyIn', {
+        amount: moment.paid,
+        netWorth: netWorthBefore,
+        initiated: 'player',
+        key: `pulse-viral:${moment.postId}`,
+      });
+    }
+    // Only the posts and the earnings counter define the moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentPosts, totalEarnings]);
+  // The count plays once: after it lands, a recycled row must not replay it.
+  useEffect(() => {
+    if (!celebratePostId) return undefined;
+    const t = setTimeout(() => setCelebratePostId(null), duration.celebrate * 2);
+    return () => clearTimeout(t);
+  }, [celebratePostId]);
 
   const handleComposePress = useCallback(() => setShowComposer(true), []);
   const openPostDetail = useCallback((postId: string) => setDetailPostId(postId), []);
@@ -138,6 +184,7 @@ export default function PulseApp({ onBack }: PulseAppProps) {
           }
         />
         <ProfileScreen
+          celebratePostId={celebratePostId}
           onUpgradePro={openProUpsell}
           onOpenInsights={openInsights}
           onOpenPostDetail={openPostDetail}
@@ -205,6 +252,7 @@ export default function PulseApp({ onBack }: PulseAppProps) {
         <View style={styles.body}>
           {activeTab === 'home' && (
             <FeedScreen
+              celebratePostId={celebratePostId}
               onCompose={handleComposePress}
               onOpenPostDetail={openPostDetail}
               onGoLive={openLive}
@@ -237,10 +285,10 @@ export default function PulseApp({ onBack }: PulseAppProps) {
           ]}
           accessibilityRole="tablist"
         >
-          <TabButton Icon={Home} label="Home" active={activeTab === 'home'} onPress={() => setActiveTab('home')} color={theme.text} mutedColor={theme.textSecondary} />
-          <TabButton Icon={Flame} label="Trending" active={activeTab === 'trending'} onPress={() => setActiveTab('trending')} color={theme.text} mutedColor={theme.textSecondary} />
-          <TabButton Icon={Bell} label="Alerts" active={activeTab === 'alerts'} onPress={() => setActiveTab('alerts')} color={theme.text} mutedColor={theme.textSecondary} />
-          <TabButton Icon={Mail} label="DMs" active={activeTab === 'dms'} onPress={() => setActiveTab('dms')} color={theme.text} mutedColor={theme.textSecondary} />
+          <TabButton Icon={Home} label="Home" active={activeTab === 'home'} onPress={() => setActiveTab('home')} color={PULSE_COLORS.accent} mutedColor={theme.textSecondary} />
+          <TabButton Icon={Flame} label="Trending" active={activeTab === 'trending'} onPress={() => setActiveTab('trending')} color={PULSE_COLORS.accent} mutedColor={theme.textSecondary} />
+          <TabButton Icon={Bell} label="Alerts" active={activeTab === 'alerts'} onPress={() => setActiveTab('alerts')} color={PULSE_COLORS.accent} mutedColor={theme.textSecondary} />
+          <TabButton Icon={Mail} label="DMs" active={activeTab === 'dms'} onPress={() => setActiveTab('dms')} color={PULSE_COLORS.accent} mutedColor={theme.textSecondary} />
         </View>
       </>
     );

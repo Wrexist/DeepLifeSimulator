@@ -3,7 +3,8 @@ import { gameAlert } from '@/utils/gameAlert';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { MAX_COMPANY_EMPLOYEES } from '@/contexts/game/company';
 import AmountSlider from '@/components/ui/AmountSlider';
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
+import Button from '@/components/ui/Button';
 /**
  * HireEmployeeModal - candidate list + offer flow.
  *
@@ -13,7 +14,7 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Briefcase, RefreshCw } from 'lucide-react-native';
-import BaseModal from '@/components/ui/BaseModal';
+import Sheet from '@/components/ui/Sheet';
 import EmptyState from '@/components/ui/EmptyState';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useGame } from '@/contexts/GameContext';
@@ -145,7 +146,7 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
   if (!visible) return null;
 
   return (
-    <BaseModal visible={visible} onClose={onDismiss} variant="bottom" title="Hiring pipeline">
+    <Sheet visible={visible} onClose={onDismiss} variant="bottom" maxHeightFraction={0.85} testID="hustle-hire-sheet" title="Hiring pipeline">
       <View>
             {resultMsg ? <Text accessibilityRole="alert" style={[styles.resultMsg, { color: theme.text }]}>{resultMsg}</Text> : null}
             {/* Named hires */}
@@ -162,21 +163,19 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                         Morale {h.morale} · Performance {h.performance}
                       </Text>
                     </View>
-                    <Pressable
+                    <Button
+                      label="Fire"
+                      emphasis="destructive"
                       onPress={() => handleFire(h.candidateId)}
-                      accessibilityRole="button"
                       accessibilityLabel={`Fire this ${h.role}`}
-                      style={[styles.fireBtn, { borderColor: HUSTLE_COLORS.danger }]}
-                    >
-                      <Text style={[styles.fireBtnText, { color: HUSTLE_COLORS.danger }]}>Fire</Text>
-                    </Pressable>
+                    />
                   </View>
                 ))}
               </>
             ) : null}
 
             {/* Candidates. Refresh lives on the section heading now that the
-                modal chrome belongs to BaseModal. */}
+                modal chrome belongs to the Sheet. */}
             <SectionTitle
               title="Open positions"
               right={
@@ -208,13 +207,13 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                     styles.candCard,
                     {
                       backgroundColor: c.id === selectedCandidateId ? theme.surfaceElevated : theme.surface,
-                      borderColor: c.id === selectedCandidateId ? HUSTLE_COLORS.accent : theme.border,
+                      borderColor: c.id === selectedCandidateId ? accent.brand : theme.border,
                       borderWidth: c.id === selectedCandidateId ? 2 : StyleSheet.hairlineWidth,
                     },
                   ]}
                 >
-                  <View style={[styles.candIcon, { backgroundColor: withAlpha(HUSTLE_COLORS.accent, 0.13) }]}>
-                    <Briefcase size={fontScale(16)} color={HUSTLE_COLORS.accent} />
+                  <View style={[styles.candIcon, { backgroundColor: accent.tint }]}>
+                    <Briefcase size={fontScale(16)} color={accent.brand} />
                   </View>
                   <View style={styles.candText}>
                     <Text style={[styles.candName, { color: theme.text }]}>{c.name}</Text>
@@ -247,7 +246,7 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                       color:
                         offerScore >= 70 ? HUSTLE_COLORS.success
                           : offerScore >= 50 ? HUSTLE_COLORS.warning
-                          : HUSTLE_COLORS.danger,
+                          : accent.dangerText,
                     },
                   ]}
                 >
@@ -257,20 +256,20 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                 <Text style={[styles.offerLabel, { color: theme.textSecondary }]}>Interview: {HIRE_ENERGY_COST} energy, even if declined. Salary is charged weekly; bonus is paid once on acceptance.</Text>
                 {offerProblem ? <Text style={[styles.resultMsg, { color: theme.textSecondary }]}>{offerProblem}</Text> : null}
                 {salary !== null && bonus !== null ? <Text style={[styles.offerLabel, { color: theme.text }]}>Offer: ${salary.toLocaleString('en-US', { maximumFractionDigits: 2 })}/week + ${bonus.toLocaleString('en-US', { maximumFractionDigits: 2 })} once</Text> : null}
-                <Pressable
-                  disabled={!!offerProblem || !!pending}
-                  accessibilityState={{ disabled: !!offerProblem || !!pending, busy: !!pending }}
+                <Button
+                  label="Send offer"
                   onPress={handleOffer}
-                  accessibilityRole="button"
+                  disabled={!!offerProblem || !!pending}
+                  emphasis="primary"
+                  fullWidth
                   accessibilityLabel="Send offer"
-                  style={({ pressed }) => [styles.cta, { backgroundColor: HUSTLE_COLORS.accent, opacity: offerProblem || pending ? 0.5 : pressed ? 0.85 : 1 }]}
-                >
-                  <Text style={styles.ctaText}>Send offer</Text>
-                </Pressable>
+                  style={styles.cta}
+                  testID="hustle-send-offer"
+                />
               </View>
             ) : null}
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 
@@ -323,19 +322,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(11),
     marginTop: 2,
   },
-  fireBtn: {
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fireBtnText: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-  },
   offerCard: {
     borderRadius: scale(14),
     borderWidth: StyleSheet.hairlineWidth,
@@ -365,18 +351,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cta: {
-    borderRadius: scale(12),
-    overflow: 'hidden',
     marginTop: responsiveSpacing.sm,
-    paddingVertical: responsiveSpacing.md,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    color: uiPalette.white,
-    fontSize: fontScale(15),
-    fontWeight: '600',
   },
   resultMsg: {
     fontSize: fontScale(12),

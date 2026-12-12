@@ -14,19 +14,23 @@ import CatalogArt from '@/components/ui/CatalogArt';
  * per-destination event pool, fare/duration breakdowns, trip progress, absolute
  * depart/return weeks, times-visited counts, passive-income totals.
  *
- * What this screen deliberately no longer does is pretend to be an airline. My
- * Trip was a literal boarding pass - an SVG barcode, a dashed perforation with
- * punched notches, an airline brand line, and a FLIGHT / GATE / SEAT grid whose
- * values were hashes of the destination id. None of it could change, none of it
- * could be acted on, and it sat above the one control on the screen. Its
- * companion was a 17-hue per-destination palette: colour that could be noticed
- * but never read, since nothing about Paris is rose. Bundled destination artwork carries the identity of each place.
+ * My Trip is a boarding pass again (Stage 7 wave C, S3 §B7, Wallet pass DNA),
+ * but only with REAL data: the destination code as the hero, home -> there,
+ * the departure and return game weeks, the fare class and the fare. The old
+ * pass printed a FLIGHT / GATE / SEAT grid and a barcode hashed from the
+ * destination id - noise no action could change - and none of that returns.
+ *
+ * Destinations are Airbnb cards: the art bleeds to the card's top edge, then
+ * the title, the country muted, and "$2,800 · 1 wk" as the one white number.
+ * The whole card opens the detail; Book on the detail is the one primary. A
+ * big booking (>= MONEY_OUT_LARGE_SHARE of cash) ends on the AcquireSheet
+ * ("Bon voyage"); a small one gets the `moneyOut` cue and an inline line.
  *
  * ZERO REMOVAL of behaviour - every prior action stays reachable.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import {
   ArrowRight,
   Plane,
@@ -38,7 +42,6 @@ import {
   Globe,
   Clock,
   CheckCircle,
-  ChevronRight,
   Store,
   Stamp,
   Compass,
@@ -96,9 +99,19 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
 import AppStage from '@/components/stage/AppStage';
+import AcquireSheet from '@/components/stage/AcquireSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import DepthCard from '@/components/ui/DepthCard';
+import NumberHero from '@/components/ui/NumberHero';
+import Button, { BUTTON_SKINS } from '@/components/ui/Button';
+import MotionPressable from '@/components/ui/MotionPressable';
+import { TRAVEL_ART } from '@/lib/content/lifeArtAssets';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { cue } from '@/utils/cue';
+import { useTimerManager } from '@/hooks/useTimerManager';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, uiPalette } from '@/lib/config/theme';
 import {
   responsiveFontSize as fs,
   responsiveSpacing as sp,
@@ -111,7 +124,6 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import {
   getGlassCard,
   getGlassIconContainer,
-  getPlatformShadows,
 } from '@/utils/glassmorphismStyles';
 import { gameAlert } from '@/utils/gameAlert';
 
@@ -162,21 +174,26 @@ const DEST_META: Record<string, { code: string }> = {
 const metaFor = (id: string) =>
   DEST_META[id] || { code: id.slice(0, 3).toUpperCase() };
 
-// Per-category glyph + semantic hue for the in-trip activities list. Colors are
-// categorical Recipe-C accents (not the teal identity) so each activity type
-// reads distinctly; identity teal is reserved for the CTA.
+// Per-category glyph for the in-trip activities list. The glyph alone tells
+// the categories apart; the per-category hues (info / warning / success /
+// purple / danger / amber borrowed as category colours) are gone - semantic
+// colour means good / bad / warning only (S3 §1.5, Stage 7 wave C).
 const ACTIVITY_META: Record<
   TravelActivityCategory,
-  { Icon: React.ComponentType<{ size: number; color: string }>; hue: string }
+  { Icon: React.ComponentType<{ size: number; color: string }> }
 > = {
-  sightseeing: { Icon: Compass, hue: accent.info },
-  cuisine: { Icon: Utensils, hue: accent.warning },
-  adventure: { Icon: Mountain, hue: accent.success },
-  culture: { Icon: Landmark, hue: accent.purple },
-  nightlife: { Icon: Music, hue: accent.danger },
-  shopping: { Icon: ShoppingBag, hue: accent.amber },
-  relaxation: { Icon: Sparkles, hue: accent.purple },
+  sightseeing: { Icon: Compass },
+  cuisine: { Icon: Utensils },
+  adventure: { Icon: Mountain },
+  culture: { Icon: Landmark },
+  nightlife: { Icon: Music },
+  shopping: { Icon: ShoppingBag },
+  relaxation: { Icon: Sparkles },
 };
+
+/** A signed stat change: green up, `dangerText` down, muted at 0 (S3 §1.5). */
+const signedColor = (n: number, muted: string) =>
+  n > 0 ? accent.success : n < 0 ? accent.dangerText : muted;
 
 // The flight number, gate, seat, booking reference and barcode were all hashes
 // of the destination id: stable-looking noise that carried no state, could not
@@ -196,21 +213,36 @@ function benefitDescriptors(
   core = false,
   /** The Mindset's trip-happiness multiplier, so the card shows what the trip pays. */
   joyMult = 1,
-): { Icon: React.ComponentType<{ size: number; color: string }>; color: string; value: string; key: string }[] {
-  const out = [] as { Icon: React.ComponentType<{ size: number; color: string }>; color: string; value: string; key: string }[];
+): { Icon: React.ComponentType<{ size: number; color: string }>; value: string; key: string }[] {
+  // Stat category hues (heart red, battery green, bolt amber, star gold) are
+  // gone: the glyph names the stat, the sign carries the direction (S3 §1.5).
+  const out = [] as { Icon: React.ComponentType<{ size: number; color: string }>; value: string; key: string }[];
   // Fold stress-relief + intelligence enrichment into the concrete happiness/
   // energy deltas the game actually models (matches deriveExperienceStats).
   const experience = deriveExperienceStats(b);
   const happiness = tripHappiness(b, joyMult);
   const energy = (b?.energy ?? 0) + experience.energy;
-  if (happiness) out.push({ Icon: Heart, color: accent.danger, value: `${happiness > 0 ? '+' : ''}${happiness}`, key: 'hap' });
-  if (b.health) out.push({ Icon: Battery, color: accent.success, value: `${b.health > 0 ? '+' : ''}${b.health}`, key: 'hp' });
-  if (energy) out.push({ Icon: Zap, color: accent.warning, value: `${energy > 0 ? '+' : ''}${energy}`, key: 'en' });
+  if (happiness) out.push({ Icon: Heart, value: `${happiness > 0 ? '+' : ''}${happiness}`, key: 'hap' });
+  if (b.health) out.push({ Icon: Battery, value: `${b.health > 0 ? '+' : ''}${b.health}`, key: 'hp' });
+  if (energy) out.push({ Icon: Zap, value: `${energy > 0 ? '+' : ''}${energy}`, key: 'en' });
   if (core) return out;
-  if (b.reputation) out.push({ Icon: Star, color: accent.gold, value: `+${b.reputation} rep`, key: 'rep' });
-  if (b.partnerHappiness) out.push({ Icon: Heart, color: accent.danger, value: `+${b.partnerHappiness} with partner`, key: 'partner' });
+  if (b.reputation) out.push({ Icon: Star, value: `+${b.reputation} rep`, key: 'rep' });
+  if (b.partnerHappiness) out.push({ Icon: Heart, value: `+${b.partnerHappiness} with partner`, key: 'partner' });
   return out;
 }
+
+/**
+ * S3 §1.3: a booking whose fare is >= MONEY_OUT_LARGE_SHARE of cash before
+ * the booking ends on the AcquireSheet ("Bon voyage"); a smaller one gets the
+ * `moneyOut` cue and an inline line. The shared purchaseGetsMoment rule.
+ */
+export function bookingGetsMoment(fare: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(fare, cashBefore);
+}
+
+/** The destination's painted art (the bundled travel set), or undefined. */
+const destinationArt = (id: string) =>
+  Object.prototype.hasOwnProperty.call(TRAVEL_ART, id) ? TRAVEL_ART[id] : undefined;
 
 type TabType = 'destinations' | 'trip' | 'business' | 'history';
 
@@ -239,6 +271,16 @@ export default function TravelApp({ onBack }: TravelAppProps) {
   const [returnEvents, setReturnEvents] = useState<TripReturnResult | null>(null);
   // list → detail sub-view: presents existing destination data on its own page.
   const [detailId, setDetailId] = useState<string | null>(null);
+  // The booking moment (S3 §1.3). The last booking stays in state after Done
+  // so the sheet can animate out with its content.
+  const [voyage, setVoyage] = useState<{
+    id: string; name: string; code: string; before: number; after: number; fare: number; weeks: number;
+  } | null>(null);
+  const [voyageOpen, setVoyageOpen] = useState(false);
+  // A small booking's inline confirmation on My Trip (no sheet).
+  const [bookedLine, setBookedLine] = useState<string | null>(null);
+  // The sheet opens after the confirm alert has closed (MODAL_HANDOFF_MS).
+  const { setTimeout: scheduleHandoff } = useTimerManager(); // stable (useCallback inside)
 
   const travel = gameState.travel || {
     visitedDestinations: [],
@@ -279,11 +321,37 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           {
             text: "Let's go",
             onPress: () => {
+              // Read-only preview for the moment (cash before / after). It
+              // decides nothing: travelTo charges and books exactly as before.
+              const cashBefore = gameState.stats?.money ?? 0;
               const r = travelTo(gameState, setGameState, dest.id, { updateMoney, updateStats });
               if (r.success) {
                 saveGame();
                 setDetailId(null);
                 setActiveTab('trip');
+                const fare = r.adjustedCost ?? quote.adjustedCost;
+                const weeks = r.adjustedDuration ?? quote.adjustedDuration;
+                if (bookingGetsMoment(fare, cashBefore)) {
+                  // A big booking is a moment: the destination on its stage,
+                  // the cash counting down. It replaces nothing that gated.
+                  setBookedLine(null);
+                  setVoyage({
+                    id: dest.id,
+                    name: dest.name,
+                    code: metaFor(dest.id).code,
+                    before: cashBefore,
+                    after: cashBefore - fare,
+                    fare,
+                    weeks,
+                  });
+                  scheduleHandoff(() => setVoyageOpen(true), MODAL_HANDOFF_MS);
+                } else {
+                  // A small booking: the inline line on My Trip and the cue.
+                  if (fare > 0) {
+                    cue('moneyOut', { amount: fare, cash: cashBefore, initiated: 'player', key: `buy:trip:${dest.id}` });
+                  }
+                  setBookedLine(`Booked ${dest.name} · ${formatMoney(fare)}`);
+                }
               } else {
                 gameAlert('Error', r.message);
               }
@@ -292,7 +360,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         ]
       );
     },
-    [gameState, setGameState, saveGame, week]
+    [gameState, setGameState, saveGame, week, scheduleHandoff]
   );
 
   const handleReturn = useCallback(() => {
@@ -300,6 +368,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     const r = returnFromTrip(gameState, setGameState, { updateStats, updateMoney });
     if (r.success) {
       saveGame();
+      setBookedLine(null);
       setReturnEvents(r);
     } else {
       gameAlert('Still traveling', r.message);
@@ -438,7 +507,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                     <Chip label={formatMoney(a.cost)} icon={<DollarSign size={scale(11)} color={theme.textSecondary} />} />
                   ) : null}
                   {a.energyCost > 0 ? (
-                    <Chip label={`−${a.energyCost} energy`} tone="warning" icon={<Zap size={scale(11)} color={accent.warning} />} />
+                    <Chip label={`−${a.energyCost} energy`} icon={<Zap size={scale(11)} color={theme.textSecondary} />} />
                   ) : null}
                 </View>
                 {payoff ? (
@@ -454,17 +523,15 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 accessibilityState={{ disabled }}
                 style={[
                   styles.actBtn,
-                  done
-                    ? { backgroundColor: withAlpha(accent.success, 0.15), borderColor: withAlpha(accent.success, 0.3) }
-                    : q.ok
+                  q.ok && !done
                     ? { backgroundColor: accent.tint, borderColor: accent.tintBorder }
                     : { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}
               >
                 {done ? (
                   <>
-                    <CheckCircle2 size={scale(13)} color={accent.success} />
-                    <Text style={[styles.actBtnText, { color: accent.success }]}>Done</Text>
+                    <CheckCircle2 size={scale(13)} color={theme.textSecondary} />
+                    <Text style={[styles.actBtnText, { color: theme.textSecondary }]}>Done</Text>
                   </>
                 ) : q.ok ? (
                   <Text style={[styles.actBtnText, { color: accent.brandText }]}>Do it</Text>
@@ -517,7 +584,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           <View style={styles.edgeSources}>
             {vBonus > 0 && activeVehicle ? (
               <View style={styles.edgeRow}>
-                <Car size={scale(13)} color={accent.success} />
+                <Car size={scale(13)} color={theme.textSecondary} />
                 <Text style={[styles.edgeLine, { color: theme.textSecondary }]} numberOfLines={1}>
                   {activeVehicle.name || 'Vehicle'}: {vBonus}% faster trips
                 </Text>
@@ -525,7 +592,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             ) : null}
             {pCost > 0 ? (
               <View style={styles.edgeRow}>
-                <Vote size={scale(13)} color={accent.purple} />
+                <Vote size={scale(13)} color={theme.textSecondary} />
                 <Text style={[styles.edgeLine, { color: theme.textSecondary }]} numberOfLines={1}>
                   Transport policy: {Math.round(pCost)}% off all fares
                 </Text>
@@ -533,7 +600,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             ) : null}
             {pCommute > 0 ? (
               <View style={styles.edgeRow}>
-                <Vote size={scale(13)} color={accent.purple} />
+                <Vote size={scale(13)} color={theme.textSecondary} />
                 <Text style={[styles.edgeLine, { color: theme.textSecondary }]} numberOfLines={1}>
                   Transport policy: {Math.round(pCommute)}% shorter trips
                 </Text>
@@ -572,10 +639,12 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           {historyCount} trip{historyCount === 1 ? '' : 's'} taken
         </Text>
         <View style={styles.chipRow}>
+          {/* Neutral: owning a passport (or not) is a fact, not good or bad. */}
           <Chip
             label={ownsPassport ? 'Passport active' : 'No passport · domestic only'}
-            tone={ownsPassport ? 'success' : 'warning'}
-            icon={<Globe size={scale(11)} color={ownsPassport ? accent.success : accent.warning} />}
+            icon={ownsPassport
+              ? <Globe size={scale(11)} color={theme.textSecondary} />
+              : <Lock size={scale(11)} color={theme.textSecondary} />}
           />
         </View>
       </View>
@@ -612,65 +681,71 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           const visited = travel.visitedDestinations?.includes(dest.id);
           const adjusted = quote.ok ? quote.adjustedCost : tripFare(dest.cost, gameState).fare;
           const adjustedDuration = quote.ok ? quote.adjustedDuration : Math.max(1, Math.ceil(dest.duration * mods.durationMultiplier));
-          const hasDiscount = adjusted < dest.cost;
           const passportRequired = dest.requirements?.items?.includes('passport');
           const locked = passportRequired && !ownsPassport;
+          const art = destinationArt(dest.id);
+          const priceLine = `${formatMoney(adjusted)} · ${adjustedDuration} wk${adjustedDuration > 1 ? 's' : ''}`;
 
           return (
-            <TouchableOpacity
-              key={dest.id}
-              onPress={() => setDetailId(dest.id)}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={`${dest.name}, ${dest.country}. View details`}
-              // Hard Rule #7: the vibe hue used to be a 3px bar pinned across
-              // the tile's TOP edge - the same banned one-sided accent the rule
-              // names as borderTopWidth, just built from a positioned View. It
-              // moves onto the full border. The hue was already carried by the
-              // tile wash and the airport-code chip, so this is the third place
-              // it appears, not the only one.
-              style={[getGlassCard(darkMode, 6), styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            >
-
-              <View style={styles.tileTop}>
-                <CatalogArt family="travel" id={dest.id} style={styles.destinationArt} />
-                <View style={[styles.tileCode, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-                  <Text style={[styles.tileCodeText, { color: theme.text }]}>{meta.code}</Text>
+            // An Airbnb card (S3 §B7): the art bleeds to the card's top edge
+            // (the card's own radius clips it), then the title, the country
+            // muted, and the fare · length as the one white number. The whole
+            // card opens the detail; there is no button inside it, and no glow
+            // per card (S3 §1.6: glow belongs to the top stage only).
+            // Hard Rule #7: a full four-sided NEUTRAL border, never a stripe.
+            <View key={dest.id} style={styles.tileCell}>
+              <MotionPressable
+                testID={`travel-card-${dest.id}`}
+                onPress={() => setDetailId(dest.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${dest.name}, ${dest.country}, ${priceLine}${locked ? ', passport needed' : ''}${visited ? ', visited' : ''}. View details`}
+                style={[styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              >
+                <View style={styles.tileArtFrame}>
+                  {art ? (
+                    <Image
+                      testID={`travel-card-art-${dest.id}`}
+                      source={art}
+                      resizeMode="cover"
+                      resizeMethod="resize"
+                      style={styles.tileArt}
+                      accessible={false}
+                    />
+                  ) : (
+                    <MapPin size={scale(24)} color={theme.textSecondary} />
+                  )}
                 </View>
-              </View>
 
-              <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={1}>{dest.name}</Text>
-              <View style={styles.tileRow}>
-                <MapPin size={scale(10)} color={theme.textMuted} />
-                <Text style={[styles.tileCountry, { color: theme.textSecondary }]} numberOfLines={1}>{dest.country}</Text>
-              </View>
-
-              <View style={styles.tileBadges}>
-                {visited && (
-                  <Chip label="Visited" tone="success" icon={<CheckCircle size={scale(10)} color={accent.success} />} />
-                )}
-                {locked && (
-                  <Chip label="Passport" icon={<Lock size={scale(10)} color={theme.textSecondary} />} />
-                )}
-              </View>
-
-              <View style={styles.tileFooter}>
-                <View>
-                  <Text style={[styles.tilePrice, { color: hasDiscount ? accent.success : theme.text }]}>
-                    {formatMoney(adjusted)}
-                  </Text>
-                  <View style={styles.tileRow}>
-                    <Clock size={scale(9)} color={theme.textMuted} />
-                    <Text style={[styles.tileMeta, { color: theme.textMuted }]}>
-                      {adjustedDuration} wk{adjustedDuration > 1 ? 's' : ''}
-                    </Text>
+                <View style={styles.tileBody}>
+                  <View style={styles.tileTitleRow}>
+                    <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={1}>{dest.name}</Text>
+                    <Text style={[styles.tileCodeText, { color: theme.textMuted }]}>{meta.code}</Text>
                   </View>
+                  <Text style={[styles.tileCountry, { color: theme.textMuted }]} numberOfLines={1}>{dest.country}</Text>
+                  <Text testID={`travel-card-price-${dest.id}`} style={[styles.tilePrice, { color: theme.text }]} numberOfLines={1}>
+                    {priceLine}
+                  </Text>
+                  {locked || visited ? (
+                    <View style={styles.tileFacts}>
+                      {locked ? (
+                        // The passport requirement: a small lock + muted word,
+                        // no chip fill (S3 §1.5 - amber on every card is gone).
+                        <View testID={`travel-card-passport-${dest.id}`} style={styles.tileRow}>
+                          <Lock size={scale(10)} color={theme.textMuted} />
+                          <Text style={[styles.tileMeta, { color: theme.textMuted }]}>Passport</Text>
+                        </View>
+                      ) : null}
+                      {visited ? (
+                        <View style={styles.tileRow}>
+                          <CheckCircle size={scale(10)} color={theme.textMuted} />
+                          <Text style={[styles.tileMeta, { color: theme.textMuted }]}>Visited</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
-                {/* The tile itself opens the destination; a "View ›" pill inside
-                    it was a button for the thing the whole tile already does. */}
-                <ChevronRight size={scale(14)} color={theme.textMuted} />
-              </View>
-            </TouchableOpacity>
+              </MotionPressable>
+            </View>
           );
         })}
       </View>
@@ -743,13 +818,14 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             <View style={styles.detailTagRow}>
               <Chip label={classForCost(baseCost)} />
               {visited && (
-                <Chip label={`Visited ${visits.length}×`} tone="success" icon={<CheckCircle size={scale(10)} color={accent.success} />} />
+                <Chip label={`Visited ${visits.length}×`} icon={<CheckCircle size={scale(10)} color={theme.textSecondary} />} />
               )}
               {passportRequired && (
                 <Chip
                   label={ownsPassport ? 'Passport OK' : 'Passport needed'}
-                  tone={ownsPassport ? 'success' : 'warning'}
-                  icon={<Globe size={scale(10)} color={ownsPassport ? accent.success : accent.warning} />}
+                  icon={ownsPassport
+                    ? <Globe size={scale(10)} color={theme.textSecondary} />
+                    : <Lock size={scale(10)} color={theme.textSecondary} />}
                 />
               )}
             </View>
@@ -798,7 +874,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           <SectionTitle title="Stat effects" />
           <View style={styles.benefitRow}>
             {benefitDescriptors(dest.benefits, false, mindsetEffects(gameState).travelHappiness).map((d) => (
-              <BenefitChip key={d.key} Icon={d.Icon} color={d.color} value={d.value} />
+              <BenefitChip key={d.key} Icon={d.Icon} color={theme.textSecondary} value={d.value} />
             ))}
           </View>
         </View>
@@ -810,11 +886,11 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             0–2 of these may fire on your return ({events.length} possible)
           </Text>
           {events.map((e) => {
-            const { Icon, color } = eventIcon(e.category);
+            const { Icon } = eventIcon(e.category);
             return (
-              <View key={e.id} style={[styles.eventRow, { backgroundColor: darkMode ? 'rgba(255,255,255,0.05)' : theme.surfaceElevated }]}>
-                <View style={[styles.eventIcon, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3), borderWidth: 1 }]}>
-                  <Icon size={scale(13)} color={color} />
+              <View key={e.id} style={[styles.eventRow, { backgroundColor: theme.surfaceElevated }]}>
+                <View style={[styles.eventIcon, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
+                  <Icon size={scale(13)} color={theme.textSecondary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.eventHeadline, { color: theme.text }]}>{e.headline}</Text>
@@ -837,9 +913,9 @@ export default function TravelApp({ onBack }: TravelAppProps) {
               : 'No stamps yet - this would be a first visit.'}
           </Text>
           {!visited && (
-            <View style={[styles.firstVisitRow, { backgroundColor: withAlpha(accent.gold, 0.15), borderColor: withAlpha(accent.gold, 0.3) }]}>
-              <Award size={scale(13)} color={accent.gold} />
-              <Text style={[styles.firstVisitText, { color: accent.gold }]}>First visit unlocks a local business deal</Text>
+            <View style={[styles.firstVisitRow, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+              <Award size={scale(13)} color={theme.textSecondary} />
+              <Text style={[styles.firstVisitText, { color: theme.text }]}>First visit unlocks a local business deal</Text>
             </View>
           )}
         </View>
@@ -862,22 +938,17 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         )}
 
         {/* Book CTA - the one loud action on this screen */}
-        <TouchableOpacity
+        <Button
+          testID="travel-book"
+          label={ctaLabel}
           onPress={() => handleBook(dest)}
           disabled={!quote.ok}
-          activeOpacity={0.85}
-          accessibilityRole="button"
+          emphasis={quote.ok ? 'primary' : 'secondary'}
+          size="lg"
+          fullWidth
+          icon={quote.ok ? <Plane size={scale(16)} color={BUTTON_SKINS.primary.label} /> : <Lock size={scale(16)} color={theme.textMuted} />}
           accessibilityLabel={ctaLabel}
-          accessibilityState={{ disabled: !quote.ok }}
-          style={[
-            styles.bookCta,
-            { backgroundColor: quote.ok ? accent.fill : theme.surfaceElevated },
-            quote.ok && getPlatformShadows(5, 0.3, 2, 8),
-          ]}
-        >
-          <Plane size={scale(16)} color={quote.ok ? 'white' : theme.textMuted} />
-          <Text style={[styles.bookCtaText, { color: quote.ok ? 'white' : theme.textMuted }]}>{ctaLabel}</Text>
-        </TouchableOpacity>
+        />
       </ScrollView>
     );
   };
@@ -913,98 +984,98 @@ export default function TravelApp({ onBack }: TravelAppProps) {
 
     return (
       <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {/* The trip card. This was a literal boarding pass: an airline brand
-            line, an SVG barcode, a dashed perforation with punched notches, and
-            a FLIGHT / GATE / SEAT grid whose three values were hashes of the
-            destination id - stable-looking noise that no action could change.
-            What a player on a trip actually needs is where they are, when they
-            get back, and the button home. */}
-        {/* The stage (Stage 7 wave A): weeks until home as the one number,
-            number-only until wave B's boarding pass. The trip card below is
-            flat (the Recipe B wash + corner disc are retired). */}
-        <AppStage
-          testID="travel-stage"
-          hue={HUE}
-          number={{
-            value: remaining,
-            label: `Your trip · ${dest.name}`,
-            format: (n) => (canReturn ? 'Ready to return' : `${n} wk to go`),
-            testID: 'travel-stage-remaining',
-          }}
-        />
-        <View style={[getGlassCard(darkMode, 6), styles.passCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.passInner}>
-
-            <View style={styles.passRouteRow}>
-              <View style={styles.routeEnd}>
-                <Text style={[styles.routeCode, { color: theme.text }]}>{HOME_CODE}</Text>
-                <Text style={[styles.routeCity, { color: theme.textMuted }]}>Home</Text>
-              </View>
-              <View style={styles.passRouteMid}>
-                <Plane size={scale(15)} color={theme.textSecondary} />
-              </View>
-              <View style={[styles.routeEnd, { alignItems: 'flex-end' }]}>
-                <Text style={[styles.routeCode, { color: theme.text }]}>{meta.code}</Text>
-                <Text style={[styles.routeCity, { color: theme.textMuted }]} numberOfLines={1}>{dest.name}</Text>
+        {/* The boarding pass (S3 §B7, Wallet pass DNA) sits on the stage's
+            sky pool the way Bank's card deck does: the destination code is the
+            ONE hero number, then home -> there, the game weeks, the fare class
+            and the fare - all real data. The old pass's FLIGHT / GATE / SEAT
+            and barcode were hashes of the destination id and do not return.
+            The perforation is a dashed hairline with all four sides drawn
+            (zero height), never a one-sided border (Hard Rule #7). */}
+        <AppStage testID="travel-stage" hue={HUE}>
+          <DepthCard level="e2" padding="none" testID="travel-pass" style={styles.passCard}>
+            <View style={styles.passTop}>
+              <Text style={[styles.passKicker, { color: theme.textMuted }]}>BOARDING PASS · {classForCost(dest.cost)}</Text>
+              <View style={styles.passRouteRow}>
+                <View style={styles.routeEnd}>
+                  <Text style={[styles.passFromCode, { color: theme.textSecondary }]}>{HOME_CODE}</Text>
+                  <Text style={[styles.routeCity, { color: theme.textMuted }]}>Home</Text>
+                </View>
+                <View style={styles.passRouteMid}>
+                  <View style={[styles.passRouteLine, { borderColor: theme.border }]} />
+                  <Plane size={scale(15)} color={theme.textSecondary} />
+                  <View style={[styles.passRouteLine, { borderColor: theme.border }]} />
+                </View>
+                <View style={styles.passToEnd}>
+                  <NumberHero
+                    testID="travel-pass-code"
+                    value={0}
+                    format={() => meta.code}
+                    accessibilityLabel={`Destination ${meta.code}, ${dest.name}`}
+                  />
+                  <Text style={[styles.routeCity, { color: theme.textMuted }]} numberOfLines={1}>{dest.name} · {dest.country}</Text>
+                </View>
               </View>
             </View>
 
-            <StatStrip
-              items={[
-                { label: 'Departed', value: `Wk ${startWeek}` },
-                { label: 'Returns', value: `Wk ${effectiveReturn}` },
-                { label: 'Fare', value: formatMoney(fare) },
-              ]}
-            />
+            <View testID="travel-pass-perforation" style={[styles.passPerforation, { borderColor: theme.border }]} />
 
-            {/* Progress ring + status */}
-            <View style={styles.passProgressRow}>
-              <ProgressRing
-                value={progressPct}
-                size={58}
-                strokeWidth={6}
-                ambient={false}
-                state={canReturn ? 'done' : 'active'}
-                accentColor={accent.brand}
-                positiveColor={accent.success}
-                surfaceColor={theme.surface}
-                borderColor={theme.border}
-                inkColor={theme.text}
-                label="Trip progress"
-              >
-                <Plane size={scale(16)} color={canReturn ? accent.success : theme.textSecondary} />
-              </ProgressRing>
-              <View style={styles.passProgressText}>
-                <Text style={[styles.passStatLabel, { color: theme.textMuted }]}>{classForCost(dest.cost)} · {dest.country}</Text>
-                <Text style={[styles.passRemainValue, { color: canReturn ? accent.success : theme.text }]}>
-                  {canReturn ? 'Ready to return' : `Returning in ${remaining} week${remaining === 1 ? '' : 's'}`}
-                </Text>
-                <Text style={[styles.passStatLabel, { color: theme.textMuted }]}>
-                  {totalWeeks} week trip · {Math.round(progressPct)}% elapsed
-                </Text>
+            <View style={styles.passBottom}>
+              <StatStrip
+                items={[
+                  { label: 'Departed', value: `Wk ${startWeek}` },
+                  { label: 'Returns', value: `Wk ${effectiveReturn}` },
+                  { label: 'Fare', value: formatMoney(fare) },
+                ]}
+              />
+
+              {/* Progress ring + status */}
+              <View style={styles.passProgressRow}>
+                <ProgressRing
+                  value={progressPct}
+                  size={58}
+                  strokeWidth={6}
+                  ambient={false}
+                  state={canReturn ? 'done' : 'active'}
+                  accentColor={accent.brand}
+                  positiveColor={accent.success}
+                  surfaceColor={theme.surface}
+                  borderColor={theme.border}
+                  inkColor={theme.text}
+                  label="Trip progress"
+                >
+                  <Plane size={scale(16)} color={theme.textSecondary} />
+                </ProgressRing>
+                <View style={styles.passProgressText}>
+                  <Text testID="travel-pass-remaining" style={[styles.passRemainValue, { color: theme.text }]}>
+                    {canReturn ? 'Ready to return' : `Returning in ${remaining} week${remaining === 1 ? '' : 's'}`}
+                  </Text>
+                  <Text style={[styles.passStatLabel, { color: theme.textMuted }]}>
+                    {totalWeeks} week trip · {Math.round(progressPct)}% elapsed
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            {/* Return CTA */}
-            <TouchableOpacity
-              onPress={handleReturn}
-              disabled={remaining > 0}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Return home"
-              accessibilityState={{ disabled: remaining > 0 }}
-              style={[
-                styles.returnBtn,
-                { backgroundColor: canReturn ? accent.fill : theme.surfaceElevated },
-                canReturn && getPlatformShadows(5, 0.3, 2, 8),
-              ]}
-            >
-              <Text style={[styles.returnBtnText, { color: canReturn ? 'white' : theme.textMuted }]}>
-                {canReturn ? 'Return home' : 'Trip in progress…'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+              {bookedLine ? (
+                // A small booking's confirmation, inline (S3 §1.3: no sheet).
+                <View testID="travel-booked-line" style={styles.tileRow}>
+                  <CheckCircle size={scale(12)} color={theme.textSecondary} />
+                  <Text style={[styles.passStatLabel, { color: theme.textSecondary }]}>{bookedLine}</Text>
+                </View>
+              ) : null}
+
+              {/* Return CTA - the one primary here once the trip is over. */}
+              <Button
+                testID="travel-return"
+                label={canReturn ? 'Return home' : 'Trip in progress…'}
+                onPress={handleReturn}
+                disabled={remaining > 0}
+                emphasis={canReturn ? 'primary' : 'secondary'}
+                fullWidth
+                accessibilityLabel="Return home"
+              />
+            </View>
+          </DepthCard>
+        </AppStage>
 
         {/* In-trip activities - the things you can DO while at the destination. */}
         {renderActivities(currentTrip.destinationId)}
@@ -1108,7 +1179,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             items={[
               { label: 'Stamps', value: history.length },
               { label: 'Countries', value: visitedCount },
-              { label: 'Passport', value: ownsPassport ? 'Yes' : 'No', tint: ownsPassport ? accent.success : accent.warning },
+              { label: 'Passport', value: ownsPassport ? 'Yes' : 'No' },
             ]}
           />
         </View>
@@ -1124,8 +1195,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 <Chip
                   key={t.id}
                   label={`${t.label} · ${t.threshold}`}
-                  tint={earned ? accent.gold : undefined}
-                  icon={earned ? <Award size={scale(11)} color={accent.gold} /> : <Globe size={scale(11)} color={theme.textMuted} />}
+                  icon={earned ? <Award size={scale(11)} color={theme.text} /> : <Globe size={scale(11)} color={theme.textMuted} />}
                   accessibilityLabel={`${t.label}, ${t.threshold} destinations${earned ? ', earned' : ''}`}
                 />
               );
@@ -1134,7 +1204,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           {(() => {
             const next = TRAVEL_MILESTONE_TIERS.find((t) => visitedCount < t.threshold);
             if (!next) {
-              return <Text style={[styles.cardHint, { color: accent.gold }]}>Every frequent-flyer tier unlocked.</Text>;
+              return <Text style={[styles.cardHint, { color: theme.text }]}>Every frequent-flyer tier unlocked.</Text>;
             }
             const remaining = next.threshold - visitedCount;
             return (
@@ -1211,8 +1281,27 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         result={returnEvents}
         onClose={() => setReturnEvents(null)}
         theme={theme}
-        darkMode={darkMode}
       />
+
+      {/* A big booking: the destination on its stage, the cash counting down. */}
+      {voyage ? (
+        <AcquireSheet
+          visible={voyageOpen}
+          onDone={() => setVoyageOpen(false)}
+          asset={destinationArt(voyage.id) ?? studioNightArt.plinth.base}
+          assetLabel={voyage.name}
+          hue={HUE}
+          kicker={`${HOME_CODE} → ${voyage.code}`}
+          title="Bon voyage"
+          accentLine={voyage.name}
+          cash={{ before: voyage.before, after: voyage.after }}
+          stats={[
+            { label: 'Fare', value: formatMoney(voyage.fare) },
+            { label: 'Trip', value: `${voyage.weeks} wk${voyage.weeks === 1 ? '' : 's'}` },
+          ]}
+          testID="travel-acquire"
+        />
+      ) : null}
     </View>
   );
 }
@@ -1259,10 +1348,10 @@ function StorefrontBody({
         accessibilityRole="button"
         accessibilityLabel={invested ? 'Already invested' : `Invest ${formatMoney(cost)}`}
         accessibilityState={{ disabled: invested }}
-        style={[styles.investBtn, { backgroundColor: invested ? withAlpha(accent.success, 0.15) : accent.tint, borderColor: invested ? withAlpha(accent.success, 0.3) : accent.tintBorder }]}
+        style={[styles.investBtn, { backgroundColor: invested ? theme.surfaceElevated : accent.tint, borderColor: invested ? theme.border : accent.tintBorder }]}
       >
-        {invested ? <CheckCircle size={scale(14)} color={accent.success} /> : <Store size={scale(14)} color={accent.brandText} />}
-        <Text style={[styles.investBtnText, { color: invested ? accent.success : accent.brandText }]}>{invested ? 'Invested - earning' : 'Invest'}</Text>
+        {invested ? <CheckCircle size={scale(14)} color={theme.textSecondary} /> : <Store size={scale(14)} color={accent.brandText} />}
+        <Text style={[styles.investBtnText, { color: invested ? theme.textSecondary : accent.brandText }]}>{invested ? 'Invested - earning' : 'Invest'}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -1280,18 +1369,21 @@ function BenefitChip({
   return <Chip label={value} tint={color} icon={<Icon size={scale(11)} color={color} />} />;
 }
 
+// The category is the glyph alone. The per-category hues (success / info /
+// warning / danger as category colours) are gone (S3 §1.5): an event's real
+// outcome is its signed deltas, which carry green up / dangerText down.
 function eventIcon(category: TravelEventDef['category']) {
   switch (category) {
     case 'positive':
-      return { Icon: Sparkles, color: accent.success };
+      return { Icon: Sparkles };
     case 'opportunity':
-      return { Icon: TrendingUp, color: accent.info };
+      return { Icon: TrendingUp };
     case 'expense':
-      return { Icon: Coins, color: accent.warning };
+      return { Icon: Coins };
     case 'health':
-      return { Icon: Skull, color: accent.danger };
+      return { Icon: Skull };
     default:
-      return { Icon: AlertTriangle, color: accent.muted };
+      return { Icon: AlertTriangle };
   }
 }
 
@@ -1299,12 +1391,10 @@ function TripReturnModal({
   result,
   onClose,
   theme,
-  darkMode,
 }: {
   result: TripReturnResult | null;
   onClose: () => void;
   theme: ReturnType<typeof getThemeColors>;
-  darkMode: boolean;
 }) {
   if (!result) return null;
   const events = result.events || [];
@@ -1336,27 +1426,27 @@ function TripReturnModal({
                 Some things happened along the way:
               </Text>
               {events.map((e) => {
-                const { Icon, color } = eventIcon(e.category);
+                const { Icon } = eventIcon(e.category);
                 return (
                   <View
                     key={e.id}
-                    style={[styles.eventRow, { backgroundColor: darkMode ? 'rgba(255, 255, 255, 0.05)' : theme.surfaceElevated }]}
+                    style={[styles.eventRow, { backgroundColor: theme.surfaceElevated }]}
                   >
-                    <View style={[styles.eventIcon, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3), borderWidth: 1 }]}>
-                      <Icon size={scale(14)} color={color} />
+                    <View style={[styles.eventIcon, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
+                      <Icon size={scale(14)} color={theme.textSecondary} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.eventHeadline, { color: theme.text }]}>{e.headline}</Text>
                       <Text style={[styles.eventDesc, { color: theme.textSecondary }]}>{e.description}</Text>
                       <View style={styles.eventDeltas}>
                         {e.moneyDelta ? (
-                          <Text style={{ color: e.moneyDelta < 0 ? accent.danger : accent.success, fontSize: fs.xs, fontWeight: '600' }}>
+                          <Text style={{ color: signedColor(e.moneyDelta, theme.textMuted), fontSize: fs.xs, fontWeight: '600' }}>
                             {e.moneyDelta < 0 ? '−' : '+'}{formatMoney(Math.abs(e.moneyDelta))}
                           </Text>
                         ) : null}
-                        {e.happinessDelta ? <Text style={{ color: accent.danger, fontSize: fs.xs }}>♥ {e.happinessDelta > 0 ? '+' : ''}{e.happinessDelta}</Text> : null}
-                        {e.healthDelta ? <Text style={{ color: accent.success, fontSize: fs.xs }}>HP {e.healthDelta > 0 ? '+' : ''}{e.healthDelta}</Text> : null}
-                        {e.energyDelta ? <Text style={{ color: accent.warning, fontSize: fs.xs }}>EN {e.energyDelta > 0 ? '+' : ''}{e.energyDelta}</Text> : null}
+                        {e.happinessDelta ? <Text style={{ color: signedColor(e.happinessDelta, theme.textMuted), fontSize: fs.xs }}>♥ {e.happinessDelta > 0 ? '+' : ''}{e.happinessDelta}</Text> : null}
+                        {e.healthDelta ? <Text style={{ color: signedColor(e.healthDelta, theme.textMuted), fontSize: fs.xs }}>HP {e.healthDelta > 0 ? '+' : ''}{e.healthDelta}</Text> : null}
+                        {e.energyDelta ? <Text style={{ color: signedColor(e.energyDelta, theme.textMuted), fontSize: fs.xs }}>EN {e.energyDelta > 0 ? '+' : ''}{e.energyDelta}</Text> : null}
                       </View>
                     </View>
                   </View>
@@ -1369,17 +1459,17 @@ function TripReturnModal({
               {result.milestonesEarned.map((m) => (
                 <View
                   key={m.id}
-                  style={[styles.eventRow, { backgroundColor: withAlpha(accent.gold, 0.1), borderColor: withAlpha(accent.gold, 0.3), borderWidth: 1 }]}
+                  style={[styles.eventRow, { backgroundColor: theme.surfaceElevated, borderColor: theme.border, borderWidth: 1 }]}
                 >
-                  <View style={[styles.eventIcon, { backgroundColor: withAlpha(accent.gold, 0.15), borderColor: withAlpha(accent.gold, 0.3), borderWidth: 1 }]}>
-                    <Award size={scale(14)} color={accent.gold} />
+                  <View style={[styles.eventIcon, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
+                    <Award size={scale(14)} color={theme.text} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.eventHeadline, { color: theme.text }]}>Milestone unlocked · {m.label}</Text>
                     <Text style={[styles.eventDesc, { color: theme.textSecondary }]}>{m.description}</Text>
                     <View style={styles.eventDeltas}>
-                      {m.happiness ? <Text style={{ color: accent.danger, fontSize: fs.xs }}>♥ +{m.happiness}</Text> : null}
-                      {m.reputation ? <Text style={{ color: accent.gold, fontSize: fs.xs }}>★ +{m.reputation} rep</Text> : null}
+                      {m.happiness ? <Text style={{ color: signedColor(m.happiness, theme.textMuted), fontSize: fs.xs }}>♥ +{m.happiness}</Text> : null}
+                      {m.reputation ? <Text style={{ color: signedColor(m.reputation, theme.textMuted), fontSize: fs.xs }}>★ +{m.reputation} rep</Text> : null}
                     </View>
                   </View>
                 </View>
@@ -1427,17 +1517,23 @@ const styles = StyleSheet.create({
 
   // Vibe grid
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm },
-  tile: { flexGrow: 1, flexBasis: '46%', minWidth: scale(150), padding: sp.md, borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },
-  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp.xs },
+  // The grid cell carries the flex sizing (MotionPressable wraps its
+  // Pressable in an Animated.View, so the cell, not the card, is the child).
+  tileCell: { flexGrow: 1, flexBasis: '46%', minWidth: scale(150) },
+  // No padding on the card: the art bleeds to its top edge and the card's
+  // own radius + overflow clip round only the art's top corners.
+  tile: { borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },
+  tileArtFrame: { width: '100%', aspectRatio: 4 / 3, backgroundColor: uiPalette.artCanvas, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  tileArt: { width: '100%', height: '100%' },
+  tileBody: { padding: sp.sm, gap: 2 },
+  tileTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: sp.xs },
   destinationArt: { width: scale(72), height: scale(72), borderRadius: br.md },
-  tileCode: { paddingHorizontal: sp.xs, paddingVertical: 2, borderRadius: br.sm, borderWidth: 1 },
   tileCodeText: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1 },
-  tileName: { fontSize: fs.md, fontWeight: '600' },
+  tileName: { fontSize: fs.md, fontWeight: '600', flexShrink: 1 },
   tileRow: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
   tileCountry: { fontSize: fs.xs },
-  tileBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs, marginTop: sp.xs, minHeight: scale(16) },
-  tileFooter: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: sp.sm },
-  tilePrice: { fontSize: fs.lg, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  tileFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm, marginTop: 2 },
+  tilePrice: { fontSize: fs.sm, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: sp.xs },
   tileMeta: { fontSize: fs.xs },
 
   // Detail hero
@@ -1476,15 +1572,19 @@ const styles = StyleSheet.create({
   // Benefits
   benefitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
 
-  // Book CTA
-  bookCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: sp.xs, minHeight: touchTargets.minimum, borderRadius: br.full, paddingHorizontal: sp.md },
-  bookCtaText: { fontSize: fs.md, fontWeight: '600' },
-
-  // Boarding pass
-  passCard: { borderRadius: br['2xl'], borderWidth: 1 },
-  passInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.md },
-  passRouteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  passRouteMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.sm },
+  // Boarding pass (on the stage's pool, like Bank's deck)
+  passCard: { marginHorizontal: sp.md, marginVertical: sp.sm },
+  passTop: { padding: sp.md, gap: sp.sm },
+  passKicker: { fontSize: fs.xs, fontWeight: '600', letterSpacing: 1.2 },
+  passRouteRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  passFromCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 1 },
+  passRouteMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.sm, paddingBottom: sp.md },
+  // A dotted route line: zero height, all four sides drawn dashed.
+  passRouteLine: { flex: 1, height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: 1 },
+  passToEnd: { alignItems: 'flex-end', maxWidth: '55%' },
+  // The perforation: a full-width dashed hairline, four-sided (Hard Rule #7).
+  passPerforation: { height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: 1, marginHorizontal: sp.md },
+  passBottom: { padding: sp.md, gap: sp.md },
   passProgressRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md, paddingRight: sp.xs },
   passProgressText: { flex: 1, gap: 2 },
   passStatLabel: { fontSize: fs.xs },
@@ -1492,9 +1592,6 @@ const styles = StyleSheet.create({
 
 
 
-  // Return CTA
-  returnBtn: { width: '100%', minHeight: touchTargets.minimum, borderRadius: br.full, alignItems: 'center', justifyContent: 'center', paddingHorizontal: sp.md },
-  returnBtnText: { fontSize: fs.md, fontWeight: '600' },
 
 
   storeCard: { borderRadius: br.xl, borderWidth: 1, overflow: 'hidden' },

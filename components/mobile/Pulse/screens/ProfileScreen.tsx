@@ -1,13 +1,19 @@
-import { uiPalette } from '@/lib/config/theme';
 /**
  * ProfileScreen - player's own Pulse profile.
  *
- * Hero cover + avatar + a three-number StatStrip + InfluenceMeter + bio +
- * a compact SegmentedControl (Posts / Replies / Media / Bookmarks). Tap the
- * verified badge (when unverified) to open the Pulse Pro upsell.
+ * Header (Stage 7 wave C, S3 §A4): name and handle ABOVE the art, the
+ * player's face standing on the studio-night plinth over one quiet rose pool,
+ * and the follower count UNDER it as a `NumberHero` (it counts up when it
+ * changes while the profile is open). Nothing is drawn over the art. Then the
+ * bio, Following / Posts, the InfluenceMeter and a compact SegmentedControl
+ * (Posts / Replies / Media / Bookmarks). Tap the verified badge (when
+ * unverified) to open the Pulse Pro upsell.
+ *
+ * A custom cover photo, when the profile has one, still sits on top with the
+ * shared ImageScrim; the solid rose cover band it fell back to is gone.
  */
 import React, { useState, useCallback, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
@@ -23,6 +29,10 @@ import VerifiedBadge from '../components/VerifiedBadge';
 import EmptyState from '../components/EmptyState';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import ImageScrim from '@/components/ui/ImageScrim';
+import NumberHero from '@/components/ui/NumberHero';
+import Glow from '@/components/stage/Glow';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { duration } from '@/lib/config/motion';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseRecentPost, PulseComment } from '@/contexts/game/types';
@@ -49,9 +59,13 @@ interface ProfileScreenProps {
   onEditProfile?: () => void;
   /** Tap "Creator Studio" → open the Insights overlay (owned by PulseApp). */
   onOpenInsights?: () => void;
+  /** The player's post that just went viral (PulseApp's viral moment). */
+  celebratePostId?: string | null;
 }
 
-export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostPost, onEditProfile, onOpenInsights }: ProfileScreenProps) {
+export default function ProfileScreen({
+  onUpgradePro, onOpenPostDetail, onBoostPost, onEditProfile, onOpenInsights, celebratePostId,
+}: ProfileScreenProps) {
   const { gameState } = useGame();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -111,37 +125,20 @@ export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostP
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-      {/* Cover photo */}
-      <View style={styles.cover}>
-        {profile.headerPhoto ? (
+      {/* A custom cover photo, only when the player has one. */}
+      {profile.headerPhoto ? (
+        <View style={styles.cover}>
           <ImageWithFallback
             uri={profile.headerPhoto}
             fallback={displayName}
             style={styles.coverImg}
           />
-        ) : (
-          <View style={[styles.coverImg, { backgroundColor: PULSE_COLORS.accent }]} />
-        )}
-        <ImageScrim height={0.5} strength={0.7} />
-      </View>
-
-      {/* Avatar + identity */}
-      <View style={styles.identityWrap}>
-        <View style={[styles.avatarRing, isVerified ? styles.avatarRingPro : { borderColor: theme.border }]}>
-          <ImageWithFallback
-            uri={profile.profilePhoto}
-            fallback={displayName}
-            face={{
-              source: profile,
-              seed: profile.name ?? displayName,
-              sex: profile.sex,
-              age: gameState.date?.age,
-              size: scale(72),
-            }}
-            style={styles.avatar}
-          />
+          <ImageScrim height={0.5} strength={0.7} />
         </View>
+      ) : null}
 
+      <View style={styles.identityWrap}>
+        {/* Caption ABOVE the art: name, badge, handle. */}
         <View style={styles.nameRow}>
           <Text style={[styles.displayName, { color: theme.text }]} numberOfLines={1}>
             {displayName}
@@ -154,6 +151,52 @@ export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostP
           />
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>@{String(handle ?? '').replace(/^@+/, '')}</Text>
+
+        {/* The player on the plinth, one quiet rose pool behind. Static. */}
+        <View style={styles.stage} testID="pulse-profile-stage">
+          <Glow size={STAGE_POOL} hue={PULSE_COLORS.accent} intensity="quiet" style={styles.pool} />
+          <View style={styles.plinth}>
+            <Image
+              testID="pulse-profile-plinth"
+              source={studioNightArt.plinth.base}
+              style={styles.plinthArt}
+              resizeMode="contain"
+              resizeMethod="resize"
+              fadeDuration={0}
+              accessible={false}
+            />
+            <View
+              style={[styles.avatarRing, isVerified ? styles.avatarRingPro : null]}
+              testID="pulse-profile-avatar"
+            >
+              <ImageWithFallback
+                uri={profile.profilePhoto}
+                fallback={displayName}
+                face={{
+                  source: profile,
+                  seed: profile.name || displayName,
+                  sex: profile.sex,
+                  age: gameState.date?.age,
+                  size: AVATAR_SIZE,
+                }}
+                style={styles.avatar}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* The number this profile is read by, UNDER the art. */}
+        <NumberHero
+          testID="pulse-profile-followers"
+          size="large"
+          label="Followers"
+          value={followers}
+          format={formatPulseNumber}
+          countUp
+          countDuration={duration.celebrate}
+          tint={theme.text}
+          style={styles.followersHero}
+        />
 
         <Text style={[styles.bio, { color: theme.text }]}>{bio}</Text>
 
@@ -205,11 +248,10 @@ export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostP
           ) : null}
         </View>
 
-        {/* The three numbers the player reads their profile by. */}
+        {/* Followers is the hero above; these are the other two. */}
         <StatStrip
           style={[styles.statsRow, { borderTopColor: theme.border, borderBottomColor: theme.border }]}
           items={[
-            { label: 'Followers', value: formatPulseNumber(followers) },
             { label: 'Following', value: formatPulseNumber(following) },
             { label: 'Posts', value: formatPulseNumber(totalPosts) },
           ]}
@@ -287,6 +329,8 @@ export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostP
               authorPhoto={profile.profilePhoto}
               authorSource={profile}
               authorAge={gameState.date?.age}
+              authorSeed={profile.name || handle}
+              celebrate={p.id === celebratePostId}
               currentWeeksLived={gameState.weeksLived ?? 0}
               onOpenDetail={onOpenPostDetail}
               onBoost={onBoostPost}
@@ -301,7 +345,14 @@ export default function ProfileScreen({ onUpgradePro, onOpenPostDetail, onBoostP
 }
 
 const COVER_HEIGHT = scale(160);
-const AVATAR_SIZE = scale(88);
+const AVATAR_SIZE = scale(96);
+/** Plinth geometry, as ProfileHall: the bake's top face sits ~45% down its canvas, its base ends ~70%. */
+const PLINTH_SIZE = scale(140);
+const PLINTH_FACE = 0.45;
+const PLINTH_BASE = 0.7;
+const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
+const STAGE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE + scale(8);
+const STAGE_POOL = STAGE_HEIGHT * 1.6;
 
 const styles = StyleSheet.create({
   scroll: {
@@ -319,18 +370,38 @@ const styles = StyleSheet.create({
   // (the flat `coverScrim` half-cover band is gone - see ImageScrim above)
   identityWrap: {
     paddingHorizontal: responsiveSpacing.lg,
-    marginTop: -AVATAR_SIZE / 2,
+    paddingTop: responsiveSpacing.md,
+  },
+  stage: {
+    height: STAGE_HEIGHT,
+    marginTop: responsiveSpacing.md,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  pool: {
+    position: 'absolute',
+    top: (STAGE_HEIGHT - STAGE_POOL) / 2,
+  },
+  plinth: {
+    width: PLINTH_SIZE,
+    height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE,
+    alignItems: 'center',
+  },
+  plinthArt: {
+    position: 'absolute',
+    left: 0,
+    top: PLINTH_TOP,
+    width: PLINTH_SIZE,
+    height: PLINTH_SIZE,
   },
   avatarRing: {
-    width: AVATAR_SIZE + 6,
-    height: AVATAR_SIZE + 6,
-    borderRadius: (AVATAR_SIZE + 6) / 2,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
+    position: 'absolute',
+    top: 0,
+    borderRadius: AVATAR_SIZE,
   },
+  // Verified Pro: the brand ring, all four sides (Hard Rule #7).
   avatarRingPro: {
+    borderWidth: 2,
     borderColor: PULSE_COLORS.accent,
   },
   avatar: {
@@ -338,20 +409,15 @@ const styles = StyleSheet.create({
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
   },
-  avatarFallback: {
+  followersHero: {
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitial: {
-    color: uiPalette.white,
-    fontSize: fontScale(36),
-    fontWeight: '600',
+    marginTop: responsiveSpacing.sm,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: responsiveSpacing.xs,
-    marginTop: responsiveSpacing.sm,
   },
   displayName: {
     fontSize: fontScale(22),
@@ -360,6 +426,7 @@ const styles = StyleSheet.create({
   handle: {
     fontSize: fontScale(13),
     marginTop: 2,
+    textAlign: 'center',
   },
   bio: {
     fontSize: fontScale(14),

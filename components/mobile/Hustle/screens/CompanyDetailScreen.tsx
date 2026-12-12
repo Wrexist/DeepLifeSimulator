@@ -1,5 +1,5 @@
 import { textStyles } from '@/lib/config/hierarchy';
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { accent as accentTokens, colors, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * CompanyDetailScreen - single-company deep view (business-dashboard DNA).
  *
@@ -23,6 +23,7 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
+import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import KeyValueRow from '@/components/ui/KeyValueRow';
@@ -33,7 +34,7 @@ import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
-import { getGlassCard, getGlassButton, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { addWorker, removeWorker, quoteCompanySaleValue, sellCompany } from '@/contexts/game/company';
@@ -56,9 +57,7 @@ import { companyStaffWage, companyWeeklyPayroll, STAFF_WAGE_MIN_SHARE_OF_BASE } 
 import type { HustleCompanyOverlay, HustleIndustry } from '@/contexts/game/types';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import AppScaffold from '@/components/stage/AppScaffold';
-import { studioNightArt } from '@/components/stage/studioNightArt';
-import { workStageParts } from '@/components/work/WorkStage';
-import type { WorkArtKey } from '@/lib/config/workArtwork';
+import { hqArtFor, hqIsLit, hqSource, hqStageParts } from '../utils/hqStage';
 import { appStageHue } from '@/lib/config/appIdentity';
 import { gameAlert } from '@/utils/gameAlert';
 
@@ -68,16 +67,6 @@ const CAMPAIGN_LABEL: Record<string, string> = {
 };
 const BOARD_ROLE: Record<string, string> = {
   chair: 'Chair', cfo: 'CFO', cto: 'CTO', cmo: 'CMO', lead_investor: 'Lead investor', independent: 'Independent',
-};
-/**
- * The baked business interior per industry (`business(type)` in the bake).
- * The factory has none yet: it gets a number-only stage, never a borrowed one.
- */
-const HQ_ART: Partial<Record<HustleIndustry, WorkArtKey>> = {
-  ai: 'businessAi',
-  bank: 'businessBank',
-  realestate: 'businessRealestate',
-  restaurant: 'businessRestaurant',
 };
 const scandalKindLabel = (k: string) => k.split('_').map(cap).join(' ');
 const meterColor = (v: number) => (v >= 70 ? HUSTLE_COLORS.success : v >= 45 ? HUSTLE_COLORS.warning : HUSTLE_COLORS.danger);
@@ -355,10 +344,10 @@ export default function CompanyDetailScreen({
     : [];
 
   // The HQ (S3 A8): the business interior for the company's industry, its
-  // working lights on while the company out-earns its payroll. The factory
-  // has no baked interior yet, so it is a number-only stage.
-  const hqArt = HQ_ART[company.type as HustleIndustry];
-  const hqLit = weekly > payroll;
+  // working lights (windows, screens) on while the company out-earns its
+  // payroll. The rule lives in `hqStage` so the dashboard pager agrees.
+  const hqArt = hqArtFor(company.type);
+  const hqLit = hqIsLit(weekly, payroll);
 
   return (
     <AppScaffold
@@ -400,8 +389,8 @@ export default function CompanyDetailScreen({
       stage={{
         testID: 'company-stage',
         hue: appStageHue('company'),
-        source: hqArt ? studioNightArt[hqArt].base : undefined,
-        masks: hqArt ? workStageParts(hqArt, hqLit) : undefined,
+        source: hqArt ? hqSource(hqArt) : undefined,
+        masks: hqArt ? hqStageParts(hqArt, hqLit) : undefined,
         accessibilityLabel: hqArt ? `${company.name} headquarters, ${hqLit ? 'lights on' : 'lights off'}` : undefined,
         number: { value: weekly, label: 'PER WEEK' },
       }}
@@ -490,41 +479,40 @@ export default function CompanyDetailScreen({
             {company.employees} / {STAFF_CAP} employees · ${company.workerSalary.toLocaleString('en-US')} to hire, ${staffWage.toLocaleString('en-US')}/wk wage
           </Text>
           <View style={styles.staffCapBar}>
-            <ProgressBar value={company.employees / STAFF_CAP} color={HUSTLE_COLORS.accent} label="Headcount against the cap" />
+            <ProgressBar value={company.employees / STAFF_CAP} color={accentTokens.brand} label="Headcount against the cap" />
           </View>
           <Text style={[styles.staffHint, { color: theme.textSecondary }]}>
             Hiring costs ${company.workerSalary.toLocaleString('en-US')} up front, and each employee is paid ${staffWage.toLocaleString('en-US')} every week: the ${company.workerSalary.toLocaleString('en-US')} industry wage, or {staffWagePct}% of base income once the company outgrows it. Each employee compounds weekly income:
             +10% each for the first 5, then smaller gains (+5%, +2%, +1%) up to {STAFF_CAP}. Removing general staff is free but lowers income. Release named hires through Hiring pipeline; severance applies.
           </Text>
           <View style={styles.staffBtnRow}>
-            <Pressable
+            {/* Hustle is a system app: its actions wear the one global accent
+                (Button primary), never the identity tint. */}
+            <Button
+              label={`Hire · $${company.workerSalary.toLocaleString('en-US')}`}
               onPress={handleHireWorker}
               disabled={!canHireWorker}
-              accessibilityRole="button"
+              emphasis="primary"
+              icon={<UserPlus size={fontScale(16)} color={colors.dark.text} strokeWidth={2.2} />}
               accessibilityLabel={`Hire employee for $${company.workerSalary.toLocaleString('en-US')}`}
-              accessibilityState={{ disabled: !canHireWorker }}
-              style={[styles.staffBtn, canHireWorker && getPlatformShadows(5, 0.3, 2, 8), { backgroundColor: HUSTLE_COLORS.accent, opacity: canHireWorker ? 1 : 0.5 }]}
-            >
-              <UserPlus size={fontScale(16)} color={uiPalette.white} strokeWidth={2.2} />
-              <Text style={styles.staffBtnText}>Hire · ${company.workerSalary.toLocaleString('en-US')}</Text>
-            </Pressable>
-            <Pressable
+              style={styles.staffBtnFlex}
+              testID="company-hire-worker"
+            />
+            <Button
+              label="Remove"
               onPress={handleRemoveWorker}
               disabled={!canRemoveWorker}
-              accessibilityRole="button"
+              emphasis="destructive"
+              icon={<UserMinus size={fontScale(16)} color={accentTokens.dangerText} strokeWidth={2.2} />}
               accessibilityLabel="Remove employee"
-              accessibilityState={{ disabled: !canRemoveWorker }}
-              style={[getGlassButton(isDark), styles.staffBtnOutline, { opacity: canRemoveWorker ? 1 : 0.5 }]}
-            >
-              <UserMinus size={fontScale(16)} color={HUSTLE_COLORS.danger} strokeWidth={2.2} />
-              <Text style={[styles.staffBtnOutlineText, { color: HUSTLE_COLORS.danger }]}>Remove</Text>
-            </Pressable>
+              style={styles.staffBtnFlex}
+            />
           </View>
         </View>
 
         <ActionRow
           icon={Users}
-          color={HUSTLE_COLORS.accent}
+          color={accentTokens.brand}
           title="Hiring pipeline"
           subtitle={`${overlay?.hiringPipeline?.candidates?.length ?? 0} candidates · ${namedHires.length} hired`}
           theme={theme}
@@ -666,8 +654,8 @@ export default function CompanyDetailScreen({
             <Text style={[styles.deptSubhead, { color: theme.textSecondary }]}>Board of directors</Text>
             {boardSeats.map((b, i) => (
               <View key={b.id} style={[styles.boardRow, i > 0 && { borderTopColor: theme.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-                <View style={[styles.boardIcon, { backgroundColor: withAlpha(HUSTLE_COLORS.accent, 0.13), borderColor: withAlpha(HUSTLE_COLORS.accent, 0.27) }]}>
-                  <Star size={fontScale(13)} color={HUSTLE_COLORS.accent} strokeWidth={2.2} />
+                <View style={[styles.boardIcon, { backgroundColor: withAlpha(accentTokens.brand, 0.13), borderColor: withAlpha(accentTokens.brand, 0.27) }]}>
+                  <Star size={fontScale(13)} color={accentTokens.brand} strokeWidth={2.2} />
                 </View>
                 <View style={styles.boardText}>
                   <Text style={[styles.boardName, { color: theme.text }]}>{b.name}</Text>
@@ -804,19 +792,15 @@ export default function CompanyDetailScreen({
               </View>
             </View>
             <View style={styles.staffBtnRow}>
-              <Pressable
+              <Button
+                label={money < FAMILY_BUSINESS_COST ? `Need $${FAMILY_BUSINESS_COST.toLocaleString('en-US')}` : `Convert · $${FAMILY_BUSINESS_COST.toLocaleString('en-US')}`}
                 onPress={handleConvertToFamilyBusiness}
                 disabled={!canConvertToFamilyBusiness}
-                accessibilityRole="button"
+                emphasis="secondary"
+                icon={<Crown size={fontScale(16)} color={accentTokens.brandText} strokeWidth={2.2} />}
                 accessibilityLabel={`Convert ${company.name} to a family business for $${FAMILY_BUSINESS_COST.toLocaleString('en-US')}`}
-                accessibilityState={{ disabled: !canConvertToFamilyBusiness }}
-                style={[styles.staffBtn, canConvertToFamilyBusiness && getPlatformShadows(5, 0.3, 2, 8), { backgroundColor: HUSTLE_COLORS.warning, opacity: canConvertToFamilyBusiness ? 1 : 0.5 }]}
-              >
-                <Crown size={fontScale(16)} color={uiPalette.white} strokeWidth={2.2} />
-                <Text style={styles.staffBtnText}>
-                  {money < FAMILY_BUSINESS_COST ? `Need $${FAMILY_BUSINESS_COST.toLocaleString('en-US')}` : `Convert · $${FAMILY_BUSINESS_COST.toLocaleString('en-US')}`}
-                </Text>
-              </Pressable>
+                style={styles.staffBtnFlex}
+              />
             </View>
           </View>
         )}
@@ -878,12 +862,12 @@ export default function CompanyDetailScreen({
                     style={[
                       styles.upgradeBuyBtn,
                       {
-                        backgroundColor: maxed ? theme.surfaceElevated : withAlpha(HUSTLE_COLORS.accent, 0.14),
+                        backgroundColor: maxed ? theme.surfaceElevated : accentTokens.tint,
                         opacity: maxed || !affordable ? 0.55 : 1,
                       },
                     ]}
                   >
-                    <Text style={[styles.upgradeBuyText, { color: maxed ? theme.textMuted : HUSTLE_COLORS.accent }]}>{maxed ? 'MAX' : `$${cost.toLocaleString('en-US')}`}</Text>
+                    <Text style={[styles.upgradeBuyText, { color: maxed ? theme.textMuted : accentTokens.brandText }]}>{maxed ? 'MAX' : `$${cost.toLocaleString('en-US')}`}</Text>
                   </Pressable>
                 </View>
               );
@@ -1222,7 +1206,7 @@ export default function CompanyDetailScreen({
                 hitSlop={8}
                 style={({ pressed }) => [styles.notifClearBtn, { opacity: pressed ? 0.6 : 1 }]}
               >
-                <Text style={[styles.notifClearText, { color: HUSTLE_COLORS.accent }]}>Clear all</Text>
+                <Text style={[styles.notifClearText, { color: accentTokens.brandText }]}>Clear all</Text>
               </Pressable>
             </View>
             <View style={[getGlassCard(isDark, 6), styles.notifCard, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
@@ -1240,7 +1224,7 @@ export default function CompanyDetailScreen({
                     { opacity: pressed && !n.read ? 0.7 : 1 },
                   ]}
                 >
-                  {!n.read ? <View style={[styles.unreadDot, { backgroundColor: HUSTLE_COLORS.accent }]} /> : <View style={styles.unreadSpacer} />}
+                  {!n.read ? <View style={[styles.unreadDot, { backgroundColor: accentTokens.brand }]} /> : <View style={styles.unreadSpacer} />}
                   <Text style={[styles.notifText, { color: n.read ? theme.textSecondary : theme.text }]}>
                     {n.text}
                   </Text>
@@ -1290,7 +1274,7 @@ function ActionRow({
         </Text>
       </View>
       {badge !== undefined && badge > 0 ? (
-        <View style={[styles.badge, { backgroundColor: HUSTLE_COLORS.accent }]}>
+        <View style={[styles.badge, { backgroundColor: accentTokens.fill }]}>
           <Text style={styles.badgeText}>{badge}</Text>
         </View>
       ) : null}
@@ -1423,32 +1407,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: responsiveSpacing.sm,
   },
-  staffBtn: {
+  staffBtnFlex: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: responsiveBorderRadius.full,
-    paddingVertical: responsiveSpacing.sm,
-    minHeight: touchTargets.minimum,
-  },
-  staffBtnText: {
-    color: uiPalette.white,
-    ...textStyles.bodyStrong,
-  },
-  staffBtnOutline: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: responsiveBorderRadius.full,
-    paddingVertical: responsiveSpacing.sm,
-    minHeight: touchTargets.minimum,
-  },
-  staffBtnOutlineText: {
-    ...textStyles.bodyStrong,
   },
   // Campaigns
   campaignRow: {

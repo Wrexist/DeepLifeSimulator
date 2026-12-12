@@ -98,6 +98,7 @@ export type CueEvent =
   | 'moneyOut'
   | 'purchase'
   | 'levelUp'
+  | 'match'
   | 'warning'
   | 'failure'
   | 'death'
@@ -184,6 +185,13 @@ export const cues: Record<CueEvent, CueSpec> = {
     haptic: 'success',
     sound: 'level_up',
     note: 'promotion, skill, chapter',
+  },
+  match: {
+    motion: 'faces slide in, one flame pulse (MatchBanner; no sheet)',
+    duration: 'reveal',
+    haptic: 'success',
+    sound: 'success',
+    note: 'Spark match: levelUp without the sheet (audit/S3.md A1)',
   },
   warning: {
     motion: 'glow.critical single pulse, no loop',

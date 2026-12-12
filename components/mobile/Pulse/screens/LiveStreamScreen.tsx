@@ -19,6 +19,10 @@ import { PULSE_COLORS, PULSE_MOTION } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { startLiveStream, tickLiveStream, endLiveStream } from '@/contexts/game/actions/PulseActions';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
+import ImageWithFallback from '@/components/ui/ImageWithFallback';
+
+/** The live ring is 150 pt with 4 pt of ring; the face fills the rest. */
+const LIVE_AVATAR = scale(142);
 
 type Phase = 'setup' | 'live' | 'summary';
 
@@ -148,10 +152,20 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
             ]}
           >
             <View style={[styles.ringInner, { backgroundColor: PULSE_COLORS.accent }]}>
+              {/* The player's face, not a letter: one people style. */}
               <View style={[styles.avatarPlaceholder, { backgroundColor: theme.background }]}>
-                <Text style={[styles.avatarLetter, { color: theme.text }]}>
-                  {(gameState.userProfile?.handle ?? 'P').slice(0, 1).toUpperCase()}
-                </Text>
+                <ImageWithFallback
+                  uri={gameState.userProfile?.profilePhoto}
+                  fallback={gameState.userProfile?.handle ?? 'P'}
+                  face={{
+                    source: gameState.userProfile,
+                    seed: gameState.userProfile?.name || gameState.userProfile?.handle || 'you',
+                    sex: gameState.userProfile?.sex,
+                    age: gameState.date?.age,
+                    size: LIVE_AVATAR,
+                  }}
+                  style={styles.liveAvatar}
+                />
               </View>
             </View>
           </Animated.View>
@@ -290,9 +304,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarLetter: {
-    fontSize: fontScale(48),
-    fontWeight: '600',
+  liveAvatar: {
+    width: LIVE_AVATAR,
+    height: LIVE_AVATAR,
+    borderRadius: LIVE_AVATAR / 2,
   },
   topic: {
     fontSize: fontScale(16),

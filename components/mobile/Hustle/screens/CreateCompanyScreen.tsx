@@ -1,4 +1,3 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
 /**
  * CreateCompanyScreen - pick an industry to found a company.
  *
@@ -7,18 +6,31 @@ import { uiPalette , withAlpha } from '@/lib/config/theme';
  * player's cash, and a clear selected state. Presentational only - delegates to
  * the existing `createCompany` action so all canonical logic (inflation,
  * prestige unlock, education requirement, $$ cost) stays intact.
+ *
+ * Each industry card shows the HQ interior that company will stand in (thumb
+ * size, no glow). Founding is a purchase (S3 §1.3): when the founding cost is
+ * at least `MONEY_OUT_LARGE_SHARE` of cash (`purchaseGetsMoment`), `onCreated`
+ * carries a `FoundingMoment` (the real cash before/after) and HustleApp opens
+ * the `AcquireSheet` over the new company's page: the HQ rises, its windows
+ * light, "Open for business". A smaller founding fires the `moneyOut` cue.
+ * Either way the screen hands over to the company at once, after the same
+ * create action with the same gating.
  */
 import React, { useCallback, useState, useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Briefcase, Building2, Check, Factory, Utensils, Landmark } from 'lucide-react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import Chip from '@/components/ui/Chip';
+import Button from '@/components/ui/Button';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 
-import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
-import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, getAppScreenBottomPadding } from '@/utils/scaling';
+import { getGlassCard } from '@/utils/glassmorphismStyles';
+import { cue } from '@/utils/cue';
+import { purchaseGetsMoment } from '@/lib/config/motion';
+import { accent, colors } from '@/lib/config/theme';
 import { createCompany } from '@/contexts/game/actions/CompanyActions';
 import { COMPANY_FOUNDING_COST } from '@/contexts/game/companyUpgradeCatalog';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
@@ -35,7 +47,7 @@ import {
   prestigeUnlockRequirement,
 } from '@/lib/progress/featureUnlocks';
 import { hasEarlyCompanyAccess } from '@/lib/prestige/applyUnlocks';
-import { HUSTLE_COLORS, industryColor } from '../styles/hustleTheme';
+import { HQ_ART, hqSource } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import type { HustleIndustry } from '@/contexts/game/types';
 
@@ -52,20 +64,38 @@ const PROFILE: Record<HustleIndustry, { growth: string; volatility: string; moat
 const INDUSTRIES: {
   id: HustleIndustry;
   name: string;
-  icon: any;
   description: string;
   cost: number;
 }[] = [
-  { id: 'factory', name: 'Manufacturing', icon: Factory, description: 'Industrial production, hard assets, slow & steady growth.', cost: COMPANY_FOUNDING_COST.factory },
-  { id: 'ai', name: 'AI / Tech', icon: Briefcase, description: 'High R&D leverage, fast scale, prone to media swings.', cost: COMPANY_FOUNDING_COST.ai },
-  { id: 'restaurant', name: 'Restaurant', icon: Utensils, description: 'Brand-driven, local footprint, sensitive to reviews.', cost: COMPANY_FOUNDING_COST.restaurant },
-  { id: 'realestate', name: 'Real Estate', icon: Building2, description: 'Capital-heavy, durable income, regulator exposure.', cost: COMPANY_FOUNDING_COST.realestate },
-  { id: 'bank', name: 'Bank', icon: Landmark, description: 'Massive moat, complex compliance, premium endgame play.', cost: COMPANY_FOUNDING_COST.bank },
+  { id: 'factory', name: 'Manufacturing', description: 'Industrial production, hard assets, slow & steady growth.', cost: COMPANY_FOUNDING_COST.factory },
+  { id: 'ai', name: 'AI / Tech', description: 'High R&D leverage, fast scale, prone to media swings.', cost: COMPANY_FOUNDING_COST.ai },
+  { id: 'restaurant', name: 'Restaurant', description: 'Brand-driven, local footprint, sensitive to reviews.', cost: COMPANY_FOUNDING_COST.restaurant },
+  { id: 'realestate', name: 'Real Estate', description: 'Capital-heavy, durable income, regulator exposure.', cost: COMPANY_FOUNDING_COST.realestate },
+  { id: 'bank', name: 'Bank', description: 'Massive moat, complex compliance, premium endgame play.', cost: COMPANY_FOUNDING_COST.bank },
 ];
+
+/**
+ * Whether a founding gets the purchase moment: the one shared rule, on the
+ * founding cost the card quotes (what createCompany charges) against cash
+ * before. Pure, exported for the tests.
+ */
+export function foundingGetsSheet(cost: number, cashBefore: number): boolean {
+  return purchaseGetsMoment(cost, cashBefore);
+}
+
+/** What the purchase moment shows: the new HQ and the real cash before/after. */
+export interface FoundingMoment {
+  industry: HustleIndustry;
+  /** The industry's display name ("Restaurant"). */
+  name: string;
+  before: number;
+  after: number;
+}
 
 interface CreateCompanyScreenProps {
   onBack: () => void;
-  onCreated: (companyId: string) => void;
+  /** `moment` is set only for a founding big enough for the AcquireSheet. */
+  onCreated: (companyId: string, moment?: FoundingMoment) => void;
 }
 
 export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompanyScreenProps) {
@@ -113,32 +143,55 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
 
   const submitting = useRef(false);
   const [pendingCompanyId, setPendingCompanyId] = useState<string | null>(null);
+  // What the founding was quoted at, captured at the tap: the cash before and
+  // the industry's escalated, inflated cost (what createCompany charges).
+  const quoteRef = useRef<{ industry: HustleIndustry; cost: number; before: number } | null>(null);
   useEffect(() => {
     if (!pendingCompanyId) return;
     const committed = gameState.companies?.some(c => c.id === pendingCompanyId);
     submitting.current = false;
     setPendingCompanyId(null);
+    const quote = quoteRef.current;
+    quoteRef.current = null;
     if (committed) {
-      hustleHaptics.success();
       void saveGame?.();
+      if (quote && foundingGetsSheet(quote.cost, quote.before)) {
+        // A big founding is a moment: HustleApp opens the AcquireSheet, whose
+        // `purchase` cue is the haptic (no second one here).
+        onCreated(pendingCompanyId, {
+          industry: quote.industry,
+          name: INDUSTRIES.find((i) => i.id === quote.industry)?.name ?? 'Company',
+          before: quote.before,
+          after: gameState.stats?.money ?? 0,
+        });
+        return;
+      }
+      if (quote) {
+        cue('moneyOut', { amount: quote.cost, cash: quote.before, initiated: 'player', key: `found:company:${pendingCompanyId}` });
+      } else {
+        hustleHaptics.success();
+      }
       onCreated(pendingCompanyId);
     } else {
       hustleHaptics.error();
       setError('Company was not founded. Check available cash and requirements, then try again.');
     }
-  }, [pendingCompanyId, gameState.companies, saveGame, onCreated]);
+  }, [pendingCompanyId, gameState.companies, gameState.stats?.money, saveGame, onCreated]);
 
   const handleConfirm = useCallback(() => {
     if (!selected || submitting.current) return;
     submitting.current = true;
+    const base = INDUSTRIES.find((i) => i.id === selected)?.cost ?? 0;
+    quoteRef.current = { industry: selected, cost: nextCostFor(selected, base), before: playerMoney };
     const result = createCompany(gameState, setGameState, selected, { updateMoney });
     if (result.success && result.companyId) setPendingCompanyId(result.companyId);
     else {
+      quoteRef.current = null;
       submitting.current = false;
       hustleHaptics.error();
       setError(result.message ?? 'Could not found company');
     }
-  }, [selected, gameState, setGameState]);
+  }, [selected, gameState, setGameState, nextCostFor, playerMoney]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
@@ -161,8 +214,6 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
         </Text>
 
         {INDUSTRIES.map((ind) => {
-          const Icon = ind.icon;
-          const color = industryColor(ind.id);
           const isSelected = selected === ind.id;
           // Gate + display on the INFLATED price (what createCompany actually charges).
           const inflatedCost = nextCostFor(ind.id, ind.cost);
@@ -206,16 +257,22 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
                 styles.industryCard,
                 {
                   backgroundColor: theme.surface,
-                  borderColor: isSelected ? color : theme.border,
+                  borderColor: isSelected ? accent.brand : theme.border,
                   borderWidth: isSelected ? 2 : 1,
                   opacity: selectable ? 1 : 0.6,
                 },
               ]}
             >
               <View style={styles.industryHeader}>
-                <View style={[styles.industryIcon, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }]}>
-                  <Icon size={fontScale(22)} color={color} strokeWidth={2.2} />
-                </View>
+                <Image
+                  source={hqSource(HQ_ART[ind.id])}
+                  style={[styles.industryThumb, { backgroundColor: theme.surfaceElevated }]}
+                  resizeMode="cover"
+                  resizeMethod="resize"
+                  fadeDuration={0}
+                  accessible={false}
+                  testID={`create-company-thumb-${ind.id}`}
+                />
                 <View style={styles.industryText}>
                   <Text style={[styles.industryName, { color: theme.text }]}>{ind.name}</Text>
                   <Text style={[styles.industryDesc, { color: theme.textSecondary }]} numberOfLines={2}>
@@ -228,8 +285,8 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
                     {formatMoney(inflatedCost)}
                   </Text>
                   {isSelected ? (
-                    <View style={[styles.selectedTick, { backgroundColor: color }]}>
-                      <Check size={fontScale(12)} color={uiPalette.white} strokeWidth={3} />
+                    <View style={[styles.selectedTick, { backgroundColor: accent.fill }]}>
+                      <Check size={fontScale(12)} color={colors.dark.text} strokeWidth={3} />
                     </View>
                   ) : null}
                 </View>
@@ -252,7 +309,7 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
           );
         })}
 
-        {error ? <Text style={[styles.errorText, { color: HUSTLE_COLORS.danger }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.errorText, { color: accent.dangerText }]}>{error}</Text> : null}
       </ScrollView>
 
       <View
@@ -265,24 +322,19 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
           },
         ]}
       >
-        <Pressable
+        <Button
+          label={selected ? `Found ${INDUSTRIES.find((i) => i.id === selected)?.name}` : 'Pick an industry'}
           onPress={handleConfirm}
           disabled={!selected || !!pendingCompanyId}
-          accessibilityRole="button"
+          loading={!!pendingCompanyId}
+          emphasis="primary"
+          size="lg"
+          fullWidth
           accessibilityLabel="Found this company"
-          accessibilityState={{ disabled: !selected || !!pendingCompanyId, busy: !!pendingCompanyId }}
-          style={({ pressed }) => [
-            styles.cta,
-            {
-              backgroundColor: selected ? HUSTLE_COLORS.accent : theme.border,
-              opacity: selected ? (pressed ? 0.85 : 1) : 0.6,
-            },
-            selected && getPlatformShadows(5, 0.3, 2, 8),
-          ]}
-        >
-          <Text style={styles.ctaText}>{selected ? `Found ${INDUSTRIES.find((i) => i.id === selected)?.name}` : 'Pick an industry'}</Text>
-        </Pressable>
+          testID="create-company-confirm"
+        />
       </View>
+
     </View>
   );
 }
@@ -308,13 +360,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: responsiveSpacing.sm,
   },
-  industryIcon: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: scale(10),
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  industryThumb: {
+    width: scale(56),
+    height: scale(42),
+    borderRadius: scale(8),
+    overflow: 'hidden',
   },
   industryText: {
     flex: 1,
@@ -361,17 +411,5 @@ const styles = StyleSheet.create({
   footer: {
     padding: responsiveSpacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  cta: {
-    borderRadius: responsiveBorderRadius.full,
-    paddingVertical: responsiveSpacing.md,
-    minHeight: touchTargets.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    color: uiPalette.white,
-    fontSize: fontScale(15),
-    fontWeight: '600',
   },
 });

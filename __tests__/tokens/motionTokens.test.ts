@@ -94,6 +94,7 @@ describe('feedback cue map (SYSTEM §3.7)', () => {
     moneyOut: ['medium', null],
     purchase: ['success', 'success'],
     levelUp: ['success', 'level_up'],
+    match: ['success', 'success'],
     warning: ['warning', 'notification'],
     failure: ['error', 'error'],
     death: ['heavy', null],

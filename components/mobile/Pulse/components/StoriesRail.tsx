@@ -5,6 +5,11 @@ import { uiPalette } from '@/lib/config/theme';
  * Shows: your own live status (when streaming), then NPCs with high
  * relationship scores as "story" bubbles. Tap your own bubble to go live;
  * tap an NPC bubble to open their profile / DMs (future).
+ *
+ * Every bubble is a generated face (one people style): an initials-disc URL
+ * counts as no photo, and every bubble has a seed, so no letter disc remains.
+ * The live ring's pulse is the rail's only loop, and it runs only while
+ * `useAmbientActive` is true (focused, foregrounded, Reduce Motion off).
  */
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +22,7 @@ import { PULSE_COLORS, PULSE_MOTION } from '../styles/pulseTheme';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import type { NpcStoryTarget } from '../modals/NpcProfileSheet';
+import { pulseAuthorPhoto } from '../utils/pulsePresentation';
 
 interface StoriesRailProps {
   onGoLive: () => void;
@@ -90,7 +96,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
                   source={gameState.userProfile}
                   uri={gameState.userProfile?.profilePhoto}
                   fallback="Y"
-                  seed={gameState.userProfile?.name}
+                  seed={gameState.userProfile?.name || 'you'}
                   sex={gameState.userProfile?.sex}
                   age={gameState.date?.age}
                 />
@@ -101,7 +107,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
                   source={gameState.userProfile}
                   uri={gameState.userProfile?.profilePhoto}
                   fallback="Y"
-                  seed={gameState.userProfile?.name}
+                  seed={gameState.userProfile?.name || 'you'}
                   sex={gameState.userProfile?.sex}
                   age={gameState.date?.age}
                 />
@@ -135,7 +141,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
             <View style={[styles.ringInnerStatic, { borderColor: PULSE_COLORS.accent }]}>
               <Avatar
                 uri={npc.profilePicture}
-                fallback={npc.name.slice(0, 1).toUpperCase()}
+                fallback={npc.name}
                 seed={npc.id}
               />
             </View>
@@ -153,28 +159,21 @@ function Avatar({ uri, fallback, seed, sex, age, source }: {
   source?: AvatarSource;
   uri?: string;
   fallback: string;
-  /** Identity for the generated face shown when there is no photo. */
-  seed?: string;
+  /** Identity for the generated face shown when there is no photo. Required. */
+  seed: string;
   sex?: string | null;
   age?: number;
 }) {
-  if (uri || seed) {
-    // R6 H-12: ImageWithFallback degrades rather than leaving a transparent gap
-    // on a broken URI / 404 / network failure. It now degrades to the
-    // character's face rather than to a letter, when we know who this is.
-    return (
-      <ImageWithFallback
-        uri={uri}
-        fallback={fallback}
-        face={seed ? { source, seed, sex, age, size: BUBBLE - 8 } : undefined}
-        style={styles.avatar}
-      />
-    );
-  }
+  // R6 H-12: ImageWithFallback degrades rather than leaving a transparent gap
+  // on a broken URI / 404 / network failure - to the character's face, never
+  // to a letter.
   return (
-    <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: PULSE_COLORS.accent }]}>
-      <Text style={styles.avatarLetter}>{fallback}</Text>
-    </View>
+    <ImageWithFallback
+      uri={pulseAuthorPhoto(uri)}
+      fallback={fallback}
+      face={{ source, seed, sex, age, size: BUBBLE - 8 }}
+      style={styles.avatar}
+    />
   );
 }
 
@@ -220,15 +219,6 @@ const styles = StyleSheet.create({
     width: BUBBLE - 8,
     height: BUBBLE - 8,
     borderRadius: (BUBBLE - 8) / 2,
-  },
-  avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: {
-    color: uiPalette.white,
-    fontSize: fontScale(20),
-    fontWeight: '600',
   },
   plusBadge: {
     position: 'absolute',
