@@ -74,16 +74,16 @@ export default function PromotionCelebrationModal({
       asset={studioNightArt.briefcase.base}
       masks={BRIEFCASE_MASKS}
       hue={accent.gold}
-      kicker={details.isTopRank ? 'TOP OF THE LADDER' : 'PROMOTED'}
+      kicker={details.isTopRank ? 'Top of the ladder' : 'Promoted'}
       number={{
         value: details.toSalary,
         from: details.fromSalary,
         format: formatMoney,
-        label: 'NEW WEEKLY PAY',
+        label: 'Weekly pay',
         ticks: true,
       }}
       title={details.toTitle}
-      accentLine={`was ${details.fromTitle}`}
+      accentLine={`Was ${details.fromTitle}`}
       stats={promotionStats(details)}
       // A rank gained, not money received: `levelUp` (success haptic + the
       // level-up sound), as the old modal played. `moneyIn` would scale by a

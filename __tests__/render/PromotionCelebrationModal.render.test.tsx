@@ -140,19 +140,19 @@ describe('render - PromotionCelebrationModal on the moment frame', () => {
     expect(s.props.motes).toBeFalsy();
   });
 
-  it('title is the new rung, the accent line the old one, the kicker PROMOTED', () => {
+  it('title is the new rung, the accent line the old one, the kicker Promoted', () => {
     const r = render();
     advance(5000);
     const t = text(r);
-    expect(t).toContain('PROMOTED');
+    expect(t).toContain('Promoted');
     expect(t).toContain('Senior Software Engineer');
-    expect(t).toContain('was Mid-Level Developer');
+    expect(t).toContain('Was Mid-Level Developer');
     expect(host(r, `${ID}-title`).props.accessibilityRole).toBe('header');
   });
 
   it('the number is the weekly pay, counting from the old to the new with ticks', () => {
     const s = sheet(render());
-    expect(s.props.number).toMatchObject({ value: 2310, from: 1450, label: 'NEW WEEKLY PAY', ticks: true });
+    expect(s.props.number).toMatchObject({ value: 2310, from: 1450, label: 'Weekly pay', ticks: true });
     expect(s.props.number.format(2310)).toBe('$2,310');
   });
 
@@ -187,8 +187,8 @@ describe('render - PromotionCelebrationModal on the moment frame', () => {
 
   it('the top of the ladder has its own kicker', () => {
     const t = text(render({ promotion: { ...promotion, level: 5, isTopRank: true } }));
-    expect(t).toContain('TOP OF THE LADDER');
-    expect(t).not.toContain('PROMOTED');
+    expect(t).toContain('Top of the ladder');
+    expect(t).not.toContain('Promoted');
     expect(t).toContain('6 of 6');
   });
 

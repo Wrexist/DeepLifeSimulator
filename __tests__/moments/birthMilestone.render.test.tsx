@@ -284,8 +284,8 @@ describe('buildBirthMoment', () => {
     const rels = [spouse, child('child_201_a_rel_alex', 'Sam', 201)];
     const m = buildBirthMoment(['child_201_a_rel_alex'], rels, 27.6);
     expect(m).not.toBeNull();
-    expect(m?.accentLine).toBe('A baby girl, to you and Alex');
-    expect(m?.number.format?.(m.number.value)).toBe('Child 1');
+    expect(m?.accentLine).toBe('A daughter, with Alex');
+    expect(m?.number.format?.(m.number.value)).toBe('1');
     expect(m?.number.from).toBeUndefined();
     expect(m?.firstChild).toBe(true);
     expect(m?.stats).toEqual([
@@ -297,9 +297,9 @@ describe('buildBirthMoment', () => {
   it('a second child is "Child 2" with no motes', () => {
     const rels = [spouse, child('older', 'Mia', 50), child('child_201_a_rel_alex', 'Sam', 201, { gender: 'male' })];
     const m = buildBirthMoment(['child_201_a_rel_alex'], rels, 30);
-    expect(m?.number.format?.(m.number.value)).toBe('Child 2');
+    expect(m?.number.format?.(m.number.value)).toBe('2');
     expect(m?.firstChild).toBe(false);
-    expect(m?.accentLine).toBe('A baby boy, to you and Alex');
+    expect(m?.accentLine).toBe('A son, with Alex');
   });
 
   it('shows the top inherited trait when the genes are readable', () => {
@@ -324,8 +324,8 @@ describe('buildBirthMoment', () => {
     const rels = [spouse, child('child_201_a_rel_alex', 'Sam', 201), child('child_201_b_rel_alex', 'Leo', 201)];
     const m = buildBirthMoment(['child_201_a_rel_alex', 'child_201_b_rel_alex'], rels, 30);
     expect(m?.title).toBe('Sam and Leo are born');
-    expect(m?.accentLine).toBe('Twins, to you and Alex');
-    expect(m?.number.format?.(m.number.value)).toBe('Children 1 and 2');
+    expect(m?.accentLine).toBe('Twins, with Alex');
+    expect(m?.number.format?.(m.number.value)).toBe('1 and 2');
   });
 
   it('is null when the ids are not children any more', () => {

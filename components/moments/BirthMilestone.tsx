@@ -125,18 +125,19 @@ export function buildBirthMoment(
   if (parent?.name) {
     const what = single
       ? newborns[0].gender === 'female'
-        ? 'A baby girl'
+        ? 'A daughter'
         : newborns[0].gender === 'male'
-          ? 'A baby boy'
+          ? 'A son'
           : 'A baby'
       : MULTIPLE[newborns.length] ?? `${newborns.length} babies`;
-    accentLine = `${what}, to you and ${parent.name}`;
+    accentLine = `${what}, with ${parent.name}`;
   }
 
   const number: MomentNumber = {
     value: last,
+    label: single ? 'Child number' : 'Children',
     format: (n: number) =>
-      single ? `Child ${n}` : newborns.length === 2 ? `Children ${first} and ${n}` : `Children ${first} to ${n}`,
+      single ? `${n}` : newborns.length === 2 ? `${first} and ${n}` : `${first} to ${n}`,
   };
 
   // Children in the life now (the newborns included). Not a "household":
@@ -256,14 +257,13 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
       onClose={onClose}
       asset={studioNightArt.plinthWide.base}
       figures={figures}
-      kicker="BORN"
+      kicker="New baby"
       number={moment.number}
       title={moment.title}
       accentLine={moment.accentLine}
       stats={moment.stats}
       cue="levelUp"
       motes={moment.firstChild}
-      ctaLabel="Keep going"
       testID="birth-milestone"
     />
   );

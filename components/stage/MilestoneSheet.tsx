@@ -61,7 +61,7 @@ export const MILESTONE_HUE: Record<MilestoneTone, string> = {
 
 /** Default primary label per tone. */
 export const MILESTONE_CTA: Record<MilestoneTone, string> = {
-  celebrate: 'Keep going',
+  celebrate: 'Done',
   solemn: 'Continue',
   decision: 'Confirm',
 };

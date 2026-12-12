@@ -96,7 +96,8 @@ describe('WeddingPopup - the dismiss control stays pinned and reachable', () => 
   it('renders through the moment frame, not a hand-rolled card', () => {
     expect(CODE).toMatch(/<MilestoneSheet/);
     expect(CODE).not.toMatch(/<Modal\b/);
-    expect(CODE).toMatch(/ctaLabel="Keep going"/);
+    // The CTA is the frame's plain default ("Done"), not a bespoke label.
+    expect(CODE).not.toMatch(/ctaLabel=/);
   });
 
   it("the frame's footer is a sibling of its scroller, not inside it", () => {

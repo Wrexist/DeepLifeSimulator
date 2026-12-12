@@ -134,9 +134,9 @@ describe('render - the wedding moment', () => {
     expect(s.props.visible).toBe(true);
     expect(s.props.asset).toBe(studioNightArt.plinthWide.base);
     expect(s.props.hue).toBe(accent.amber);
-    expect(s.props.kicker).toBe('MARRIED');
+    expect(s.props.kicker).toBe('Married');
     expect(s.props.title).toBe('You married Alex Rivera');
-    expect(s.props.ctaLabel).toBe('Keep going');
+    expect(s.props.ctaLabel).toBeUndefined(); // the frame's plain "Done"
     expect(s.props.cue).toBe('levelUp');
     expect(s.props.motes).toBe(true);
     unmount();
@@ -145,7 +145,7 @@ describe('render - the wedding moment', () => {
   it('reads the life: bond settled (no invented pre-wedding value), metAt, annual income, age', () => {
     const { renderer, unmount } = mount(married);
     const s = sheetOf(renderer.root);
-    expect(s.props.number).toMatchObject({ value: 88, label: 'BOND' });
+    expect(s.props.number).toMatchObject({ value: 88, label: 'Bond' });
     expect(s.props.number.from).toBeUndefined();
     expect(s.props.number.format(88)).toBe('88%');
     expect(s.props.accentLine).toBe(`You met at work, ${weeksInThisLife(latest) - 9} weeks ago`);
@@ -176,7 +176,7 @@ describe('render - the wedding moment', () => {
     unmount();
   });
 
-  it('Keep going hides the sheet at once, then clears BOTH fields in one updater after its exit', () => {
+  it('Done hides the sheet at once, then clears BOTH fields in one updater after its exit', () => {
     jest.useFakeTimers();
     try {
       const { renderer, unmount } = mount(married);

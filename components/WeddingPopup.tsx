@@ -209,20 +209,19 @@ export default function WeddingPopup() {
       asset={studioNightArt.plinthWide.base}
       figures={figures}
       hue={accent.amber}
-      kicker="MARRIED"
+      kicker="Married"
       number={
         spouse
           ? {
               value: Math.round(spouse.relationshipScore),
               format: (n: number) => `${Math.round(n)}%`,
-              label: 'BOND',
+              label: 'Bond',
             }
           : undefined
       }
       title={`You married ${name}`}
       accentLine={weddingAccentLine(spouse?.metAt, nowWeek)}
       stats={weddingStats(spouse, age)}
-      ctaLabel="Keep going"
       cue="levelUp"
       motes
       testID="wedding-moment"

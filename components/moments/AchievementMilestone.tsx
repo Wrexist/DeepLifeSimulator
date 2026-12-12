@@ -122,12 +122,12 @@ export default function AchievementMilestone({
           assetLabel={`${sheet.title} trophy`}
           silhouette
           hue={RARITY_GLOW.legendary}
-          kicker="LEGENDARY ACHIEVEMENT"
+          kicker="Legendary achievement"
           title={sheet.title}
           accentLine={sheet.description}
           number={
             sheet.gems > 0
-              ? { value: sheet.gems, from: 0, format: (n) => `+${Math.round(n)}`, label: 'GEMS' }
+              ? { value: sheet.gems, from: 0, format: (n) => `+${Math.round(n)}`, label: 'Gems' }
               : undefined
           }
           stats={sheet.stats}

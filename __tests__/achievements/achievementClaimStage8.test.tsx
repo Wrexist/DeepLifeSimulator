@@ -98,7 +98,7 @@ describe('AchievementMilestone', () => {
       tone: 'celebrate',
       silhouette: true,
       hue: RARITY_GLOW.legendary,
-      kicker: 'LEGENDARY ACHIEVEMENT',
+      kicker: 'Legendary achievement',
       title: 'Deca-Billionaire',
       asset: { uri: 'wealth_10b.webp' },
       cue: 'levelUp',
@@ -239,7 +239,7 @@ describe('AchievementsProgress: the claim moment', () => {
     await wait(MODAL_HANDOFF_MS + 100);
     const sheets = renderer.root.findAllByType(MilestoneSheet);
     expect(sheets).toHaveLength(1);
-    expect(sheets[0].props).toMatchObject({ interrupt: false, silhouette: true, kicker: 'LEGENDARY ACHIEVEMENT' });
+    expect(sheets[0].props).toMatchObject({ interrupt: false, silhouette: true, kicker: 'Legendary achievement' });
     expect(sheets[0].props.number.value).toBe(500);
     expect(toasts(renderer.root)).toHaveLength(0);
     unmount();
