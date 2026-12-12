@@ -2,7 +2,9 @@
  * EmptyStage - the stage with nothing on it (audit/S3.md §1.4).
  *
  * Where an app has a stage, its empty state is that same stage, empty: the
- * slate plinth at 40% under a quiet glow, one line, one primary. It replaces
+ * slate plinth at 40%, one line, one primary. No glow under it: a pool
+ * behind an empty plinth is decoration (plain pass, 2026-12). The line and
+ * the button sit left, like every other empty state. It replaces
  * the icon-in-a-disc `EmptyState` in Pets, the Real Estate portfolio, Garage
  * and the Luxury collection, so "you own nothing yet" reads as a place
  * waiting for its object rather than an error screen.
@@ -12,11 +14,9 @@
  */
 import React from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { accent } from '@/lib/config/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { fontScale, responsiveSpacing, scale } from '@/utils/scaling';
 import Button from '@/components/ui/Button';
-import Glow from './Glow';
 import { studioNightArt } from './studioNightArt';
 
 export interface EmptyStageProps {
@@ -24,21 +24,23 @@ export interface EmptyStageProps {
   line: string;
   /** The one primary action, when the screen has one. */
   action?: { label: string; onPress: () => void; disabled?: boolean };
-  /** The app's identity hue for the pool (`appStageHue`). */
+  /**
+   * @deprecated Ignored. The empty stage no longer draws a pool; kept so the
+   * existing call sites compile.
+   */
   hue?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
 const PLINTH_W = scale(200);
-const POOL = scale(260);
+const STAGE_W = scale(260);
 
-export default function EmptyStage({ line, action, hue = accent.brand, style, testID }: EmptyStageProps) {
+export default function EmptyStage({ line, action, style, testID }: EmptyStageProps) {
   const { theme } = useTheme();
   return (
     <View style={[styles.root, style]} testID={testID}>
       <View style={styles.stage} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-        <Glow hue={hue} intensity="quiet" size={POOL} style={styles.pool} />
         <Image
           source={studioNightArt.plinth.base}
           style={styles.plinth}
@@ -65,10 +67,10 @@ export default function EmptyStage({ line, action, hue = accent.brand, style, te
 }
 
 const styles = StyleSheet.create({
-  root: { alignItems: 'center', paddingVertical: responsiveSpacing.lg },
-  stage: { width: POOL, height: scale(150), alignItems: 'center', justifyContent: 'flex-end' },
-  pool: { position: 'absolute', top: scale(150) / 2 - POOL / 2, left: 0 },
+  root: { alignItems: 'flex-start', paddingVertical: responsiveSpacing.lg },
+  // The art keeps its place in the middle of the band; the text does not.
+  stage: { alignSelf: 'center', width: STAGE_W, height: scale(150), alignItems: 'center', justifyContent: 'flex-end' },
   plinth: { width: PLINTH_W, height: PLINTH_W * 0.5, opacity: 0.4 },
-  line: { marginTop: responsiveSpacing.md, fontSize: fontScale(15), textAlign: 'center' },
+  line: { marginTop: responsiveSpacing.md, fontSize: fontScale(15), textAlign: 'left' },
   button: { marginTop: responsiveSpacing.md, minWidth: scale(180) },
 });

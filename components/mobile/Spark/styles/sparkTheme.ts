@@ -2,22 +2,20 @@
  * Spark theme tokens — app-specific overlays on the global theme.
  *
  * The identity colour is ONE value, `SPARK_COLORS.accent` (rose), tinted at the
- * call site with `withAlpha` from `@/lib/config/theme`. The signature gradient
- * survives in exactly two JSX elements — the Like button and the premium upsell
- * CTA — because there it means something; everywhere else it was decoration on
- * a hero surface and is now a flat tint. (Its two stops also colour the stroke
- * of the illustrated EmptyState heart, which is an SVG, not a Gradient view.)
+ * call site with `withAlpha` from `@/lib/config/theme`. It is a flat fill on
+ * the one primary action (Like, the premium upsell CTA) and a flat tint
+ * everywhere else. No Spark surface draws a gradient any more.
  */
 
 import { accent, colors } from '@/lib/config/theme';
 
-/** Signature gradient — rose → orange. Call sites listed above. */
+/** Legacy rose → orange pair. No Spark surface renders it; kept for importers outside the app. */
 export const SPARK_GRADIENT = ['#F43F5E', '#FB923C'] as const;
 
 /**
  * Swipe-action GLYPH colours. Pass and Super-like are neutral bubbles with a
  * coloured glyph (the dating-app convention: red X, blue star); Like is the one
- * filled, branded primary (the rose gradient). Rewind and Boost are `plain`
+ * filled, branded primary (flat rose). Rewind and Boost are `plain`
  * Buttons under the action row and take no colour of their own.
  */
 export const SPARK_ACTION = {

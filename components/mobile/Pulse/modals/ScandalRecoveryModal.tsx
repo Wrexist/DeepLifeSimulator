@@ -188,7 +188,6 @@ const styles = StyleSheet.create({
   },
   footnote: {
     fontSize: fontScale(10),
-    textAlign: 'center',
     marginTop: responsiveSpacing.md,
   },
 });

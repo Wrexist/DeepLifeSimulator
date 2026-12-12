@@ -558,7 +558,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       // grant raises net worth).
       showRewardAnimation(
         canOpen
-          ? `You received ${formatMoney(amount)} for joining our Discord!\nWelcome to the community!`
+          ? `You received ${formatMoney(amount)} for joining our Discord.`
           : `You received ${formatMoney(amount)}!\nVisit ${DISCORD_URL} to join our Discord.`,
         amount
       );
@@ -874,7 +874,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
         <Animated.View style={[styles.rewardOverlay, { opacity: rewardOpacityAnim }]}>
           {/* Tap-anywhere dismiss stays, but the wrapper is NOT an accessible
               element: as one it hid the title, amount and button from
-              VoiceOver. The "Awesome!" button is the named exit. */}
+              VoiceOver. The "Done" button is the named exit. */}
           <TouchableOpacity style={styles.rewardOverlayTouch} activeOpacity={1} onPress={dismissRewardPopup} accessible={false}>
             <Animated.View style={[
               styles.rewardCard,
@@ -906,7 +906,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 </Animated.View>
 
                 {/* Title */}
-                <Text style={styles.rewardTitle}>Reward Claimed!</Text>
+                <Text style={styles.rewardTitle}>Reward claimed</Text>
 
                 {/* Cash amount */}
                 <View style={[styles.rewardAmountRow, localStyles.rewardAmountNeutral]}>
@@ -919,10 +919,10 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <Text style={styles.rewardMessage}>{rewardPopupMessage}</Text>
 
                 {/* Dismiss button */}
-                <TouchableOpacity style={styles.rewardDismissButton} onPress={dismissRewardPopup} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Awesome! Dismiss">
+                <TouchableOpacity style={styles.rewardDismissButton} onPress={dismissRewardPopup} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Done, dismiss">
                   {/* Flat brand primary, the one CTA fill (VIS2-7). */}
                   <View style={[styles.rewardDismissGradient, localStyles.primaryFill]}>
-                    <Text style={styles.rewardDismissText}>Awesome!</Text>
+                    <Text style={styles.rewardDismissText}>Done</Text>
                   </View>
                 </TouchableOpacity>
               </View>

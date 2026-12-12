@@ -46,7 +46,7 @@ export default function MatchesScreen({ onOpenChat, onOpenSwipe }: MatchesScreen
       <View style={styles.empty}>
         <EmptyState
           observation="No matches yet."
-          nudge="Keep swiping - your next match is one swipe away."
+          nudge="Matches appear here when someone likes you back."
         >
           <Pressable onPress={onOpenSwipe} accessibilityRole="button" accessibilityLabel="Start swiping">
             <Text style={[styles.cta, { color: SPARK_COLORS.accent }]}>Start swiping →</Text>

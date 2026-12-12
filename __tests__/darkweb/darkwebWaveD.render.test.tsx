@@ -223,7 +223,7 @@ describe('one phosphor hue', () => {
           // Risk only: the shady vendor's scam risk, the risky mixer's
           // failure odds on the wallet's rate table, and the identity burn
           // (the heat reset, permanent): its "!" warning and its command.
-          expect(text).toMatch(/scam_risk=\d+%|\[SCAM\]|^\d+\.\d%$|^! $|ACQUIRE NEW IDENTITY|^\[ NEED /);
+          expect(text).toMatch(/scam_risk=\d+%|\[Scam\]|^\d+\.\d%$|^! $|Acquire new identity|^\[ Need /);
         } else {
           expect(PHOSPHOR_TONES).toContain(color);
         }
@@ -248,13 +248,11 @@ describe('one phosphor hue', () => {
     burning.unmount();
   });
 
-  it('the terminal text carries the one shared phosphor glow', () => {
-    expect(SRC).toMatch(/const PHOSPHOR_GLOW: TextStyle = \{/);
+  it('the terminal text carries no decorative phosphor glow', () => {
+    expect(SRC).not.toMatch(/PHOSPHOR_GLOW/);
     const { root, unmount } = mount(onionState());
-    const glowing = root.findAll(
-      (n) => isText(n) && flat(n.props.style).textShadowColor === TERM.glow,
-    );
-    expect(glowing.length).toBeGreaterThan(10);
+    const glowing = root.findAll((n) => isText(n) && flat(n.props.style).textShadowColor !== undefined);
+    expect(glowing).toHaveLength(0);
     unmount();
   });
 
@@ -357,7 +355,7 @@ describe('moments', () => {
     const { root, unmount } = mount(onionState());
     buyFirst(root);
     expect(txLines(root)).toHaveLength(0);
-    expect(mockAlerts.map((a) => a.title)).toEqual(['Scammed!']);
+    expect(mockAlerts.map((a) => a.title)).toEqual(['Scammed']);
     expect(mockCue).not.toHaveBeenCalledWith('confirm');
     unmount();
   });

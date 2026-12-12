@@ -51,8 +51,8 @@ function fmtDuration(secs: number): string {
 
 /** One line that tells the player how it went, in the order that matters most. */
 function verdict(s: StreamSummary): { title: string; line: string } {
-  if (s.hypeTrain) return { title: 'HYPE TRAIN!', line: 'Chat went wild - the subs kept rolling in.' };
-  if (s.levelAfter > s.levelBefore) return { title: 'Level up!', line: `Your channel reached level ${s.levelAfter}.` };
+  if (s.hypeTrain) return { title: 'Hype train', line: 'Chat went wild - the subs kept rolling in.' };
+  if (s.levelAfter > s.levelBefore) return { title: 'Channel level up', line: `Your channel reached level ${s.levelAfter}.` };
   if (s.newBest) return { title: 'New personal best', line: 'Your biggest audience yet.' };
   if (s.autoStopped) return { title: 'Out of energy', line: 'You streamed until you dropped. Rest up and go again.' };
   if (s.viewers === 0) return { title: 'Quiet one', line: 'Nobody showed up this time - better gear and longer streams help.' };
@@ -66,13 +66,13 @@ export default function StreamSummaryModal({ summary, onClose, onGoAgain }: Prop
     return {
       art: summary.art,
       subject: summary.game,
-      badge: summary.hypeTrain ? 'HYPE TRAIN' : 'STREAM ENDED',
+      badge: summary.hypeTrain ? 'Hype train' : 'Stream ended',
       tint: creatorBrand.stream.action,
       hot: summary.hypeTrain,
       newBest: summary.newBest,
       title: v.title,
       line: v.line,
-      hero: { value: summary.viewers, label: 'PEAK VIEWERS', format: fmt },
+      hero: { value: summary.viewers, label: 'Peak viewers', format: fmt },
       earnings: summary.earnings,
       levelBefore: summary.levelBefore,
       levelAfter: summary.levelAfter,

@@ -116,28 +116,26 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
   // reduced-motion aware; the shimmer uses translateX so it can stay native.
   const showUpsell = !pass.premiumOwned;
   const glowAnim = useRef(new Animated.Value(0)).current;
-  const shimmerAnim = useRef(new Animated.Value(0)).current;
   const crownAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!visible || !showUpsell || !ambient) {
-      glowAnim.setValue(0); shimmerAnim.setValue(0); crownAnim.setValue(0);
+      glowAnim.setValue(0); crownAnim.setValue(0);
       return;
     }
     const glow = Animated.loop(Animated.sequence([
       Animated.timing(glowAnim, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
       Animated.timing(glowAnim, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
     ]));
-    const shimmer = Animated.loop(Animated.timing(shimmerAnim, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: true }));
     const crown = Animated.loop(Animated.sequence([
       Animated.timing(crownAnim, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
       Animated.timing(crownAnim, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
     ]));
-    glow.start(); shimmer.start(); crown.start();
+    glow.start(); crown.start();
     return () => {
-      glow.stop(); shimmer.stop(); crown.stop();
-      glowAnim.setValue(0); shimmerAnim.setValue(0); crownAnim.setValue(0);
+      glow.stop(); crown.stop();
+      glowAnim.setValue(0); crownAnim.setValue(0);
     };
-  }, [visible, showUpsell, ambient, glowAnim, shimmerAnim, crownAnim]);
+  }, [visible, showUpsell, ambient, glowAnim, crownAnim]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -325,7 +323,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                 ]}
               >
                 <View style={styles.seasonBannerText}>
-                  <Text style={[styles.seasonBannerTitle, { color: theme.text }]}>New season started!</Text>
+                  <Text style={[styles.seasonBannerTitle, { color: theme.text }]}>New season started</Text>
                   <Text style={[styles.seasonBannerDesc, { color: theme.textSecondary }]}>
                     Auto-collected {seasonSummary.collectedCount} reward
                     {seasonSummary.collectedCount === 1 ? '' : 's'}
@@ -349,7 +347,6 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                       LinearGradient fallback, letting the image bleed through). */}
                   <View pointerEvents="none" style={styles.heroImageFade} />
                   {/* Shimmer sweep across the villa */}
-                  <Animated.View pointerEvents="none" style={[styles.heroShimmer, { transform: [{ translateX: shimmerAnim.interpolate({ inputRange: [0, 1], outputRange: [-scale(200), scale(440)] }) }, { rotate: '18deg' }] }]} />
                   {/* Floating crown + sparkles over the night sky */}
                   <Animated.View style={[styles.heroCrown, { transform: [{ translateY: crownAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -scale(4)] }) }, { scale: crownAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}>
                     <Crown size={scale(30)} color="#FCD34D" fill="#F59E0B" />
@@ -358,7 +355,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                   <Sparkles size={scale(11)} color="#FDE68A" style={styles.heroSpark2} />
                   <View style={styles.bestValuePill}>
                     <Sparkles size={scale(10)} color={colors.palette.primaryLight} />
-                    <Text style={styles.bestValueText}>BEST VALUE</Text>
+                    <Text style={styles.bestValueText}>Best value</Text>
                   </View>
                 </ImageBackground>
 
@@ -542,10 +539,6 @@ const styles = StyleSheet.create({
   heroImageBand: { height: scale(150), justifyContent: 'flex-end', overflow: 'hidden' },
   heroImg: { borderTopLeftRadius: responsiveBorderRadius.lg, borderTopRightRadius: responsiveBorderRadius.lg },
   heroImageFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scale(64), backgroundColor: colors.dark.surface },
-  heroShimmer: {
-    position: 'absolute', top: -scale(40), bottom: -scale(40), width: scale(70),
-    backgroundColor: 'rgba(255,255,255,0.22)',
-  },
   heroCrown: {
     position: 'absolute', top: scale(12), right: scale(16),
     alignItems: 'center', justifyContent: 'center',
@@ -559,7 +552,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(colors.palette.primaryLight, 0.5),
     paddingHorizontal: scale(9), paddingVertical: scale(3), margin: scale(12),
   },
-  bestValueText: { fontSize: fontScale(9.5), fontWeight: '700', color: colors.palette.primaryLight, letterSpacing: 0.6 },
+  bestValueText: { fontSize: fontScale(9.5), fontWeight: '700', color: colors.palette.primaryLight },
   heroTitle: { fontSize: fontScale(24), fontWeight: '900', color: uiPalette.white, letterSpacing: 0.2 },
   heroSub: { fontSize: fontScale(12.5), fontWeight: '600', color: 'rgba(241,245,249,0.92)', marginTop: scale(4), lineHeight: fontScale(18) },
   heroCta: {
@@ -623,7 +616,7 @@ const styles = StyleSheet.create({
   featureTitle: { fontSize: fontScale(12), fontWeight: '800' },
   featureDesc: { fontSize: fontScale(10.5), fontWeight: '500', marginTop: scale(1) },
   footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(6), marginTop: scale(18) },
-  footerText: { fontSize: fontScale(11), fontWeight: '600', textAlign: 'center' },
+  footerText: { fontSize: fontScale(11), fontWeight: '600', textAlign: 'left' },
   toast: {
     position: 'absolute', bottom: scale(28), alignSelf: 'center',
     borderWidth: 1, borderRadius: responsiveBorderRadius['2xl'],

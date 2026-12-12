@@ -1,10 +1,9 @@
-import { actionColors, uiPalette } from '@/lib/config/theme';
+import { accent, colors, elevation, uiPalette } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { countOf } from '@/utils/grammar';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
 import { initialGameState } from '@/contexts/game/initialState';
 import type { GameState, JailActivity } from '@/contexts/game/types';
@@ -37,7 +36,6 @@ import { logger } from '@/utils/logger';
 import { useError } from '@/contexts/UIUXContext';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
-const LinearGradient = Gradient;
 
 interface JailScreenProps {
   onClose?: () => void;
@@ -109,7 +107,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
   const handlePayBail = () => {
     if (stats.money >= bailCost) {
       payBail();
-      gameAlert('Bail Posted', 'You have been released from jail!');
+      gameAlert('Bail posted', 'You have been released from jail.');
       if (onClose) onClose();
     } else {
       gameAlert('Not enough money', `You need ${formatMoney(bailCost)} to post bail - you have ${formatMoney(stats.money)}.`);
@@ -213,10 +211,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
       // guaranteed release, so don't promise one. Surface the odds + the risk.
       const isChanceBased = typeof activity.successRate === 'number' && activity.successRate < 1;
       const riskLine = jailActivityRisk(activity);
-      const confirmTitle = isChanceBased ? 'Risky Move' : 'Final Activity';
+      const confirmTitle = isChanceBased ? 'Risky move' : 'Final activity';
       const confirmBody = isChanceBased
         ? `${activity.name} has a ${Math.round((activity.successRate ?? 0) * 100)}% chance to get you released.${riskLine ? `\n\n${riskLine}` : ''}`
-        : 'This activity will complete your sentence and release you from jail!';
+        : 'This activity completes your sentence and releases you from jail.';
       gameAlert(
         confirmTitle,
         confirmBody,
@@ -328,18 +326,13 @@ export default function JailScreen({ onClose }: JailScreenProps) {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[uiPalette.surface, uiPalette.navy]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.background}
-      >
+      <View style={[styles.background, { backgroundColor: elevation.e0.fill }]}>
         {/* Header - when shown full-screen (onClose present) clear the notch;
             inside the Work tab it sits just under the stats bar, so no big gap. */}
         <View style={[styles.header, { paddingTop: onClose ? insets.top + 12 : 14 }]}>
           <View style={styles.headerLeft}>
             <Lock size={24} color="#EF4444" />
-            <Text style={styles.headerTitle}>PRISON</Text>
+            <Text style={styles.headerTitle}>Prison</Text>
           </View>
           {onClose && (
             <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
@@ -355,15 +348,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
         >
           {/* Prison Status */}
           <View style={styles.statusCard}>
-            <LinearGradient
-              colors={['#DC2626', '#EF4444']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.statusGradient}
-            >
+            <View style={[styles.statusGradient, { backgroundColor: elevation.e2.fill }]}>
               <View style={styles.statusHeader}>
                 <Calendar size={20} color={uiPalette.white} />
-                <Text style={styles.statusTitle}>Sentence Status</Text>
+                <Text style={styles.statusTitle}>Sentence</Text>
               </View>
               <View style={styles.statusInfo}>
                 <View style={styles.statusItem}>
@@ -379,12 +367,12 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                   (applyDiseases, `inJail`), and its cure lives on the Health tab
                   jail hides. Say so, or the player reads the illness as fatal. */}
               {illnessNote && <Text style={styles.statusText}>{illnessNote}</Text>}
-            </LinearGradient>
+            </View>
           </View>
 
           {/* Bail Section */}
           <View style={styles.bailCard}>
-            <Text style={styles.sectionTitle}>Post Bail</Text>
+            <Text style={styles.sectionTitle}>Post bail</Text>
             <Text style={styles.sectionDescription}>
               Pay {formatMoney(bailCost)} to be released immediately
             </Text>
@@ -395,35 +383,29 @@ export default function JailScreen({ onClose }: JailScreenProps) {
               accessibilityRole="button"
               accessibilityState={{ disabled: stats.money < bailCost }}
             >
-              <LinearGradient
-                // White label: ['#10B981', '#34D399'] measured under 3:1 end to end.
-                colors={stats.money < bailCost ? [uiPalette.lightMuted, uiPalette.lightSecondary] : ['#059669', actionColors.success]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.bailButtonGradient}
+              <View
+                style={[
+                  styles.bailButtonGradient,
+                  { backgroundColor: stats.money < bailCost ? uiPalette.lightMuted : accent.fill },
+                ]}
               >
                 <Text style={styles.bailButtonText}>
                   {stats.money < bailCost ? 'Not enough money' : `Pay bail ${formatMoney(bailCost)}`}
                 </Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
 
             {/* Always-available escape so the player can never get stuck here. */}
             <Text style={[styles.sectionDescription, styles.serveTimeHint]}>
-              Can't pay bail or do activities? Just serve your time.
+              If you can't pay bail or do activities, serve your time.
             </Text>
             <TouchableOpacity accessibilityRole="button" onPress={handleServeTime} style={styles.bailButton}>
-              <LinearGradient
-                colors={['#3B82F6', '#2563EB']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.bailButtonGradient}
-              >
+              <View style={[styles.bailButtonGradient, { backgroundColor: elevation.e2.fill }]}>
                 <View style={styles.serveTimeRow}>
                   <Clock size={16} color={uiPalette.white} />
-                  <Text style={styles.bailButtonText}>Serve a Week</Text>
+                  <Text style={styles.bailButtonText}>Serve a week</Text>
                 </View>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -431,7 +413,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
           <View style={styles.foodSection}>
             <View style={styles.foodSectionHeader}>
               <Utensils size={20} color="#F59E0B" />
-              <Text style={styles.sectionTitle}>Prison Canteen</Text>
+              <Text style={styles.sectionTitle}>Canteen</Text>
             </View>
             <Text style={styles.sectionDescription}>
               Buy food to restore health and happiness. Prices are 2x inflated in prison, and benefits are reduced.
@@ -473,18 +455,18 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                       setGameState(prev => resolvePrisonFoodPurchase(prev, food.id).next);
                       const hint = satietyHint(preview.purchasesAfter);
                       gameAlert(
-                        'Food Purchased',
-                        `You ate ${food.name}!\n+${preview.applied.health} Health\n+${preview.applied.happiness} Happiness\n+${preview.applied.energy} Energy${hint ? `\n\n${hint}` : ''}`
+                        'Food bought',
+                        `You ate ${food.name}.\n+${preview.applied.health} Health\n+${preview.applied.happiness} Happiness\n+${preview.applied.energy} Energy${hint ? `\n\n${hint}` : ''}`
                       );
                     }}
                     disabled={!canAfford}
                     style={styles.foodCard}
                   >
-                    <LinearGradient
-                      colors={canAfford ? [uiPalette.surface, uiPalette.slate] : [uiPalette.navy, uiPalette.surface]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.foodCardGradient}
+                    <View
+                      style={[
+                        styles.foodCardGradient,
+                        { backgroundColor: canAfford ? elevation.e1.fill : colors.dark.surfaceInset },
+                      ]}
                     >
                       <View style={styles.foodCardHeader}>
                         <Utensils size={16} color={canAfford ? '#F59E0B' : uiPalette.lightMuted} />
@@ -511,7 +493,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                           <Text style={styles.foodBenefitText}>+{energyRestore}</Text>
                         </View>
                       </View>
-                    </LinearGradient>
+                    </View>
                   </TouchableOpacity>
                 );
               })}
@@ -520,7 +502,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
 
           {/* Prison Activities */}
           <View style={styles.activitiesSection}>
-            <Text style={styles.sectionTitle}>Prison Activities</Text>
+            <Text style={styles.sectionTitle}>Activities</Text>
             <Text style={styles.sectionDescription}>
               Each activity can be done once per week. Advance to next week to do more activities.
             </Text>
@@ -528,7 +510,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
             <View style={styles.activitiesGrid}>
               {jailActivities.map(activity => {
                 const Icon = getActivityIcon(activity.id);
-                const colors = getActivityColor(activity.id);
+                const activityHue = getActivityColor(activity.id)[0];
                 const canPerform = canPerformActivity(activity);
                 const onCooldown = isActivityOnCooldown(activity.id);
                 const doneThisWeek = isActivityDoneThisWeek(activity.id);
@@ -539,14 +521,17 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                     onPress={() => handleActivity(activity.id)}
                     style={styles.activityCard}
                   >
-                    <LinearGradient
-                      colors={canPerform && !onCooldown && !doneThisWeek ? (colors as [string, string]) : [uiPalette.slate, uiPalette.surface] as [string, string]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.activityGradient}
+                    <View
+                      style={[
+                        styles.activityGradient,
+                        {
+                          backgroundColor:
+                            canPerform && !onCooldown && !doneThisWeek ? elevation.e1.fill : colors.dark.surfaceInset,
+                        },
+                      ]}
                     >
                       <View style={styles.activityHeader}>
-                        <Icon size={20} color={canPerform && !onCooldown && !doneThisWeek ? uiPalette.white : uiPalette.lightMuted} />
+                        <Icon size={20} color={canPerform && !onCooldown && !doneThisWeek ? activityHue : uiPalette.lightMuted} />
                         <View style={styles.energyCost}>
                           <Zap size={12} color={canPerform && !onCooldown && !doneThisWeek ? uiPalette.white : uiPalette.lightMuted} />
                           <Text style={[styles.energyText, (!canPerform || onCooldown || doneThisWeek) && styles.disabledText]}>
@@ -634,7 +619,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                           <Text style={styles.costText}>Cost: {formatMoney(activity.cost)}</Text>
                         </View>
                       ) : null}
-                    </LinearGradient>
+                    </View>
                   </TouchableOpacity>
                 );
               })}
@@ -643,7 +628,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
 
           {/* Prison Stats */}
           <View style={styles.statsCard}>
-            <Text style={styles.sectionTitle}>Prison Stats</Text>
+            <Text style={styles.sectionTitle}>Your stats</Text>
             <View style={styles.statsGrid}>
               <View style={styles.statItem}>
                 <BarChart3 size={16} color="#10B981" />
@@ -668,7 +653,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
             </View>
           </View>
         </ScrollView>
-      </LinearGradient>
+      </View>
     </View>
   );
 }

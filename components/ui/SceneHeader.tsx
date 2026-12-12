@@ -33,7 +33,7 @@ export interface SceneHeaderAction {
 export interface SceneHeaderProps {
   title: string;
   subtitle?: string;
-  /** Small-caps label above the title ("NEXT STEP"). */
+  /** Small sentence-case label above the title ("Next step"). */
   kicker?: string;
   /** Kicker colour. Default `textMuted`; pass `accent.brandText` for a brand kicker. */
   kickerColor?: string;

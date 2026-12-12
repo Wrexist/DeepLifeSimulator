@@ -1,5 +1,5 @@
 import { responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors } from '@/lib/config/theme';
 /**
  * AlertHost - renders the app's in-game alerts, one at a time.
  *
@@ -26,7 +26,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AlertCircle, AlertTriangle, CheckCircle, HelpCircle } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -38,8 +37,6 @@ import {
   type GameAlertButton,
   type GameAlertRequest,
 } from '@/utils/gameAlert';
-
-const LinearGradient = Gradient;
 
 const ENTER_SCALE = 0.94;
 const DURATION_BASE = 220;
@@ -286,14 +283,9 @@ export default function AlertHost() {
         activeOpacity={0.85}
         style={[styles.filledBtn, sideBySide && styles.flexBtn]}
       >
-        <LinearGradient
-          colors={fill}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.filledFill}
-        >
+        <View style={[styles.filledFill, { backgroundColor: fill[0] }]}>
           <Text style={styles.filledText}>{button.text}</Text>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     );
   };
@@ -318,14 +310,11 @@ export default function AlertHost() {
             },
           ]}
         >
-          <LinearGradient
-            colors={accent}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.badge}
-          >
-            <BadgeIcon size={scale(28)} color={uiPalette.white} strokeWidth={2.2} />
-          </LinearGradient>
+          {/* A solid tone fill with dark ink: the tint + light icon read at
+              under 2:1 on the light surface (review, plain pass). */}
+          <View style={[styles.badge, { backgroundColor: accent[0] }]}>
+            <BadgeIcon size={scale(22)} color={colors.dark.background} strokeWidth={2.2} />
+          </View>
 
           <Text style={[styles.title, { color: theme.text }]} maxFontSizeMultiplier={1.6}>
             {current.title}
@@ -369,24 +358,24 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   badge: {
-    alignSelf: 'center',
-    width: scale(60),
-    height: scale(60),
-    borderRadius: layoutRadius['2xl'],
+    alignSelf: 'flex-start',
+    width: scale(44),
+    height: scale(44),
+    borderRadius: layoutRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: responsiveSpacing.md,
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: '800',
-    textAlign: 'center',
+    fontWeight: '700',
+    textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
   },
   message: {
     fontSize: fontScale(14),
     lineHeight: fontScale(20),
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: responsiveSpacing.lg,
   },
   actions: {

@@ -7,9 +7,9 @@
  */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
-import { PULSE_GRADIENT } from '../styles/pulseTheme';
+import { PULSE_COLORS } from '../styles/pulseTheme';
 import { useTheme } from '@/hooks/useTheme';
 
 interface EmptyStateProps {
@@ -25,13 +25,7 @@ export default function EmptyState({ observation, nudge, children }: EmptyStateP
   return (
     <View style={styles.container}>
       <Svg width={scale(200)} height={scale(60)} viewBox="0 0 200 60">
-        <Defs>
-          <SvgLinearGradient id="pulseEKGGrad" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={PULSE_GRADIENT[0]} stopOpacity="0.9" />
-            <Stop offset="1" stopColor={PULSE_GRADIENT[1]} stopOpacity="0.9" />
-          </SvgLinearGradient>
-        </Defs>
-        <Path d={EKG_PATH} stroke="url(#pulseEKGGrad)" strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+        <Path d={EKG_PATH} stroke={PULSE_COLORS.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
       </Svg>
       <Text style={[styles.observation, { color: theme.text }]}>{observation}</Text>
       {nudge ? <Text style={[styles.nudge, { color: theme.textSecondary }]}>{nudge}</Text> : null}
@@ -42,7 +36,7 @@ export default function EmptyState({ observation, nudge, children }: EmptyStateP
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.lg,
     paddingVertical: responsiveSpacing.xl,
@@ -50,12 +44,10 @@ const styles = StyleSheet.create({
   observation: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    textAlign: 'center',
     marginTop: responsiveSpacing.md,
   },
   nudge: {
     fontSize: fontScale(13),
-    textAlign: 'center',
     marginTop: responsiveSpacing.xs,
   },
   ctaWrap: {

@@ -23,7 +23,6 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import Gradient from '@/components/ui/Gradient';
 import {
  Users,
  Heart,
@@ -98,7 +97,6 @@ import type { ChildInfo, Relationship } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { geneticTraitViews } from '@/lib/legacy/genetics';
-const LinearGradient = Gradient;
 
 const c = colors.dark;
 
@@ -400,7 +398,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  });
  saveGame();
  if (result.accepted) {
- gameAlert('Congratulations! 💍', `${result.message}\n\nNext step: plan the wedding!`);
+ gameAlert('Engaged', `${result.message}\n\nNext step: plan the wedding.`);
  } else if (result.success) {
  gameAlert('Rejected', result.message);
  } else {
@@ -472,7 +470,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const result = moveInTogether(partner.id);
  if (result?.success) {
  saveGame();
- gameAlert('New Home!', result.message);
+ gameAlert('New home', result.message);
  } else {
  gameAlert('Cannot Move In', result?.message || 'Something went wrong.');
  }
@@ -1031,13 +1029,10 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
 
  {child.isHeirEligible && (
  <View style={styles.heirBanner}>
- <LinearGradient
- colors={['#F59E0B', '#D97706']}
- style={styles.heirBannerGradient}
- >
- <Crown size={scale(22)} color={uiPalette.white} />
- <Text style={styles.heirBannerText}>Eligible Heir</Text>
- </LinearGradient>
+ <View style={[styles.heirBannerGradient, { backgroundColor: accent.warning }]}>
+ <Crown size={scale(22)} color={colors.dark.background} />
+ <Text style={styles.heirBannerText}>Eligible heir</Text>
+ </View>
  </View>
  )}
  </ScrollView>
@@ -1069,7 +1064,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  {householdMood != null ? (
  <NumberHero
  size="large"
- label="HOUSEHOLD MOOD"
+ label="Household mood"
  value={householdMood}
  format={(n) => `${Math.round(n)}%`}
  testID="family-mood"
@@ -1290,8 +1285,6 @@ const styles = StyleSheet.create({
  fontSize: fontScale(13),
  fontWeight: '700',
  color: c.textMuted,
- letterSpacing: 0.8,
- textTransform: 'uppercase',
  marginBottom: scale(10),
  },
  // ── Caption (above the stage) ─────────────────────────────────────────
@@ -1568,7 +1561,7 @@ const styles = StyleSheet.create({
  paddingVertical: scale(14),
  },
  heirBannerText: {
- color: uiPalette.white,
+ color: colors.dark.background,
  fontSize: fontScale(15),
  fontWeight: '700',
  },

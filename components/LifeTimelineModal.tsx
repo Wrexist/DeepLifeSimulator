@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   // flexShrink so the list actually bounds inside the maxHeight sheet - the
   // soft-lock class __tests__/render/modalListsShrink.test.ts ratchets.
   scroll: { flexGrow: 0, flexShrink: 1 },
-  empty: { fontSize: fontScale(13), paddingVertical: scale(24), textAlign: 'center' },
+  empty: { fontSize: fontScale(13), paddingVertical: scale(24), textAlign: 'left' },
   row: { flexDirection: 'row', gap: scale(12) },
   railColumn: { alignItems: 'center', width: scale(28) },
   dot: {
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
   rail: { flex: 1, width: 1, marginVertical: scale(2) },
   rowBody: { flex: 1, paddingBottom: scale(16) },
-  age: { fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.4 },
+  age: { fontSize: fontScale(10), fontWeight: '800' },
   rowTitle: { fontSize: fontScale(13.5), fontWeight: '700', marginTop: scale(2) },
   rowDetail: { fontSize: fontScale(11.5), marginTop: scale(2) },
 });

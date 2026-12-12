@@ -318,7 +318,7 @@ function HistoryRow({ entry, theme }: { entry: PulseDealHistoryEntry; theme: any
       <View style={styles.histText}>
         <Text style={[styles.histBrand, { color: theme.text }]}>{entry.brandName}</Text>
         <Text style={[styles.histSub, { color: theme.textSecondary }]}>
-          {entry.result.toUpperCase()} · ${entry.totalPaid.toLocaleString('en-US')} · week {entry.completedWeek}
+          {entry.result.charAt(0).toUpperCase() + entry.result.slice(1)} · ${entry.totalPaid.toLocaleString('en-US')} · week {entry.completedWeek}
         </Text>
       </View>
     </View>

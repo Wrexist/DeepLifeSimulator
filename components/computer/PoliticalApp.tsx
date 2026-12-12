@@ -545,7 +545,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         accessibilityLabel={officeArt.accessibilityLabel}
         number={{
           value: Math.round(politics.approvalRating ?? 50),
-          label: `APPROVAL · ${bandLabel(politics.approvalRating ?? 50).toUpperCase()}`,
+          label: `Approval · ${bandLabel(politics.approvalRating ?? 50)}`,
           format: (n) => `${n}%`,
         }}
         style={styles.stage}
@@ -959,7 +959,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         <AppStage
           testID="political-stage"
           hue={appStageHue('political')}
-          number={{ value: enacted.length, label: 'BILLS PASSED', format: (n) => `${n}` }}
+          number={{ value: enacted.length, label: 'Bills passed', format: (n) => `${n}` }}
           style={styles.stage}
         >
           <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
@@ -1580,12 +1580,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         masks={officeArt.masks}
         assetLabel={officeArt.accessibilityLabel}
         hue={appStageHue('political')}
-        kicker="ELECTION NIGHT"
+        kicker="Election night"
         number={{
           value: Math.round(politics.approvalRating ?? 50),
           from: electionNight?.approvalBefore ?? 0,
           format: (n) => `${Math.round(n)}%`,
-          label: 'APPROVAL',
+          label: 'Approval',
         }}
         title={`Elected ${electionNight?.officeTitle ?? ''}`}
         accentLine={electionNight?.message}
@@ -1605,8 +1605,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         asset={officeArt.source}
         assetLabel={officeArt.accessibilityLabel}
         hue={appStageHue('political')}
-        kicker="ELECTION NIGHT"
-        number={{ value: Math.round(politics.approvalRating ?? 50), format: (n) => `${Math.round(n)}%`, label: 'APPROVAL' }}
+        kicker="Election night"
+        number={{ value: Math.round(politics.approvalRating ?? 50), format: (n) => `${Math.round(n)}%`, label: 'Approval' }}
         title={`Lost the race for ${electionNight?.officeTitle ?? 'office'}`}
         accentLine={electionNight?.message}
         testID="politics-election-lost"

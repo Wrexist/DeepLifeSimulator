@@ -16,7 +16,6 @@ import {
   TextInput,
 } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
-import Gradient from '@/components/ui/Gradient';
 import {
   BookOpen,
   Search,
@@ -42,7 +41,6 @@ import { JournalEntry } from '@/contexts/game/types';
 import { scale, fontScale } from '@/utils/scaling';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
-const LinearGradient = Gradient;
 
 type JournalCategory = 'all' | 'career' | 'relationship' | 'achievement' | 'travel' | 'family' | 'crime' | 'health' | 'other';
 
@@ -190,7 +188,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
         </View>
         {entries.length === 0 ? (
           <Text style={[styles.emptyText, settings.darkMode && styles.textMuted]}>
-            No journal entries yet. Your life events will be recorded here!
+            No journal entries yet. Your life events will be recorded here.
           </Text>
         ) : (
           <View style={styles.compactEntries}>
@@ -253,10 +251,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
         testID="journal-entry-sheet"
       >
         {/* Header */}
-        <LinearGradient
-          colors={[categoryInfo.color, `${categoryInfo.color}CC`]}
-          style={styles.modalHeader}
-        >
+        <View style={[styles.modalHeader, { backgroundColor: categoryInfo.color }]}>
           <View style={styles.modalHeaderContent}>
             <CategoryIcon size={28} color={uiPalette.white} />
             <View style={styles.modalHeaderText}>
@@ -274,7 +269,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
           >
             <X size={24} color={uiPalette.white} />
           </TouchableOpacity>
-        </LinearGradient>
+        </View>
 
         {/* Content */}
         <ScrollView style={styles.modalBody}>
@@ -400,7 +395,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
           <Text style={[styles.emptyStateText, settings.darkMode && styles.textMuted]}>
             {searchQuery || selectedCategory !== 'all'
               ? 'Try adjusting your filters or search query'
-              : 'Your life events will be recorded here as you play!'}
+              : 'Your life events will be recorded here as you play.'}
           </Text>
         </View>
       ) : (
@@ -682,7 +677,7 @@ const styles = StyleSheet.create({
     lineHeight: fontScale(18),
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingVertical: scale(60),
   },
@@ -696,7 +691,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     color: uiPalette.lightMuted,
     marginTop: scale(8),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   // Compact styles
   compactContainer: {
@@ -762,13 +757,13 @@ const styles = StyleSheet.create({
   moreEntriesText: {
     fontSize: fontScale(12),
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: scale(12),
   },
   emptyText: {
     fontSize: fontScale(13),
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   // Modal styles
   // Layout only: the Sheet owns fill, border, radius, clip and shadow.

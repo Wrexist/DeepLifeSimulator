@@ -7,12 +7,14 @@ import { uiPalette , accent as themeAccent } from '@/lib/config/theme';
  * custom properties / conic-gradient / keyframes, so those become Animated
  * loops and react-native-svg primitives).
  *
- * Five stacked layers, back → front:
- *   1. soft radial halo glow (react-native-svg RadialGradient), gently pulsing
- *   2. a thin accent arc that orbits the ring continuously
- *   3. the ring: a faint full-circle track + the animated fill arc
- *   4. center content (children)
- *   5. a rounded "NN%" pill overlapping the ring's bottom edge
+ * Four stacked layers, back → front:
+ *   1. a thin accent arc that orbits the ring continuously
+ *   2. the ring: a faint full-circle track + the animated fill arc
+ *   3. center content (children)
+ *   4. a rounded "NN%" pill overlapping the ring's bottom edge
+ *
+ * The pulsing radial halo that used to sit behind the ring was removed in the
+ * plain pass (2026-12): a glow behind a progress ring is decoration.
  *
  * All color is theme-driven via props (accent/track/surface/ink) with sensible
  * defaults, and the `state` prop flips accent → positive in one place. Honors
@@ -20,7 +22,7 @@ import { uiPalette , accent as themeAccent } from '@/lib/config/theme';
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
 
@@ -28,9 +30,6 @@ import { useAmbientActive } from '@/hooks/useAmbientActive';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-// Unique-ish gradient id per mount so multiple rings on one screen don't all
-// reference the same `url(#halo)` def (which would pull the wrong color).
-let _ringId = 0;
 
 export interface ProgressRingProps {
   /** 0–100 */
@@ -56,7 +55,7 @@ export interface ProgressRingProps {
   /** Show the NN% pill (default true). */
   showPill?: boolean;
   /**
-   * Ambient looping motion (pulsing halo + orbiting sweep). Default true for a
+   * Ambient looping motion (orbiting sweep). Default true for a
    * standalone showpiece; pass false in dense lists so a dozen rings stay calm
    * (the fill still animates on value changes).
    */
@@ -86,11 +85,10 @@ export default function ProgressRing({
   style,
 }: ProgressRingProps) {
   const reduced = useReducedMotion();
-  const motion = ambient && !reduced; // looping halo/orbit only when both allow
+  const motion = ambient && !reduced; // looping orbit only when both allow
   // The loops themselves also pause (at rest) off-screen and in background.
   const ambientActive = useAmbientActive();
   const looping = motion && ambientActive;
-  const haloId = useRef(`halo${_ringId++}`).current;
   const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const color = state === 'done' ? positiveColor : accentColor;
 
@@ -122,27 +120,17 @@ export default function ProgressRing({
 
   // --- Ambient motion (loops independently of progress) -----------------
   const spin = useRef(new Animated.Value(0)).current; // orbiting sweep
-  const halo = useRef(new Animated.Value(0)).current; // pulsing halo
 
   useEffect(() => {
     if (!looping) return;
     const orbit = Animated.loop(
       Animated.timing(spin, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }),
     );
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(halo, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(halo, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
     orbit.start();
-    pulse.start();
-    return () => { orbit.stop(); pulse.stop(); spin.setValue(0); halo.setValue(0); };
-  }, [looping, spin, halo]);
+    return () => { orbit.stop(); spin.setValue(0); };
+  }, [looping, spin]);
 
   const spinDeg = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const haloScale = halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
-  const haloOpacity = halo.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
   // The orbiting sweep is a short bright arc (~12% of the circle) that spins.
   const sweepArc = circumference * 0.12;
 
@@ -153,27 +141,7 @@ export default function ProgressRing({
       accessibilityLabel={label ?? 'Progress'}
       accessibilityValue={{ now: Math.round(clamped), min: 0, max: 100 }}
     >
-      {/* 1. Halo glow - only for the animated showpiece (hero). List rings skip
-          it: lighter, and avoids many rings sharing a halo def. */}
-      {motion && (
-        <Animated.View
-          style={[StyleSheet.absoluteFill, styles.center, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]}
-          pointerEvents="none"
-        >
-          <Svg width={D} height={D}>
-            <Defs>
-              <RadialGradient id={haloId} cx="50%" cy="50%" r="50%">
-                <Stop offset="0%" stopColor={color} stopOpacity={0.28} />
-                <Stop offset="70%" stopColor={color} stopOpacity={0.06} />
-                <Stop offset="100%" stopColor={color} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={c} cy={c} r={c} fill={`url(#${haloId})`} />
-          </Svg>
-        </Animated.View>
-      )}
-
-      {/* 2. Orbiting accent sweep */}
+      {/* 1. Orbiting accent sweep */}
       {motion && (
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate: spinDeg }] }]} pointerEvents="none">
           <Svg width={D} height={D}>
@@ -193,7 +161,7 @@ export default function ProgressRing({
         </Animated.View>
       )}
 
-      {/* 3. Track + fill ring */}
+      {/* 2. Track + fill ring */}
       <Svg width={D} height={D} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Circle cx={c} cy={c} r={r} stroke={trackColor} strokeWidth={stroke} fill="none" />
         <AnimatedCircle
@@ -210,12 +178,12 @@ export default function ProgressRing({
         />
       </Svg>
 
-      {/* 4. Center content */}
+      {/* 3. Center content */}
       <View style={styles.center} pointerEvents="none">
         {children}
       </View>
 
-      {/* 5. NN% pill */}
+      {/* 4. NN% pill */}
       {showPill && (
         <View style={[styles.pill, { backgroundColor: surfaceColor, borderColor }]} pointerEvents="none">
           <Text style={[styles.pillValue, { color: inkColor }]}>{Math.round(clamped)}</Text>

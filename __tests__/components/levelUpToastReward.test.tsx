@@ -29,7 +29,7 @@ describe('AchievementToast reward chip', () => {
     act(() => {
       showLevelUpToast('Pickpocketing', 'Pickpocketing reached level 4');
     });
-    expect(text(r)).toContain('LEVEL UP!');
+    expect(text(r)).toContain('Level up');
     expect(text(r)).not.toContain('"+","0"');
     expect(text(r)).not.toMatch(/\+0/);
     const spoken = (announceTransient as jest.Mock).mock.calls.map((c) => c[0]).join(' ');
@@ -46,7 +46,7 @@ describe('AchievementToast reward chip', () => {
     act(() => {
       showAchievementToast('First Job', 'work', 5);
     });
-    expect(text(r)).toContain('ACHIEVEMENT UNLOCKED!');
+    expect(text(r)).toContain('Achievement unlocked');
     expect(text(r)).toMatch(/"\+",\s*"5"|\+5/);
     const spoken = (announceTransient as jest.Mock).mock.calls.map((c) => c[0]).join(' ');
     expect(spoken).toContain('Plus 5 gems');

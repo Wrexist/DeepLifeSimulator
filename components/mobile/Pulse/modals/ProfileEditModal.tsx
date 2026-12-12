@@ -248,8 +248,6 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: fontScale(11),
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   fieldCount: {
     fontSize: fontScale(11),
@@ -277,11 +275,9 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: fontScale(12),
     marginTop: responsiveSpacing.sm,
-    textAlign: 'center',
   },
   legal: {
     fontSize: fontScale(10),
-    textAlign: 'center',
     marginTop: responsiveSpacing.md,
   },
 });

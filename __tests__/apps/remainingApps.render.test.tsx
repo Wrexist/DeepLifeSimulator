@@ -121,7 +121,7 @@ describe('Dark Web (Onion): number-only stage on the identity purple, no blob', 
     // Wave D (S3 §B4): the terminal is one phosphor hue, so the pool is green.
     expect(stage.props.hue).toBe('#22C55E');
     expect(stage.props.source).toBeUndefined();
-    expect(stage.props.number.label).toBe('BALANCE');
+    expect(stage.props.number.label).toBe('Balance');
     unmount();
   });
 });
@@ -132,7 +132,7 @@ describe('YouVideo: one brand-red stage per tab', () => {
     const s = stages(root);
     expect(s).toHaveLength(1);
     expect(s[0].props.hue).toBe(creatorBrand.video.accent);
-    expect(s[0].props.number.label).toBe('UPLOADS THIS WEEK');
+    expect(s[0].props.number.label).toBe('Uploads this week');
     expect(pressable(root, 'Record and upload')).toBeTruthy();
     unmount();
   });
@@ -142,9 +142,9 @@ describe('YouVideo: one brand-red stage per tab', () => {
     const tab = (i: number) =>
       press(root.findAll((n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function')[i]);
     tab(1);
-    expect(stages(root).map((n) => n.props.number.label)).toEqual(['SUBSCRIBERS']);
+    expect(stages(root).map((n) => n.props.number.label)).toEqual(['Subscribers']);
     tab(3);
-    expect(stages(root).map((n) => n.props.number.label)).toEqual(['GEAR SCORE']);
+    expect(stages(root).map((n) => n.props.number.label)).toEqual(['Gear score']);
     unmount();
   });
 
@@ -162,8 +162,8 @@ describe('Streaming: a purple stage, white member income, flat primary', () => {
     expect(rest).toHaveLength(0);
     expect(stage.props.testID).toBe('streaming-stage');
     expect(stage.props.hue).toBe(creatorBrand.stream.accent);
-    expect(stage.props.number.label).toBe('FOLLOWERS');
-    expect(texts(root).some((t) => textOf(t) === 'OFFLINE')).toBe(true);
+    expect(stage.props.number.label).toBe('Followers');
+    expect(texts(root).some((t) => textOf(t) === 'Offline')).toBe(true);
     const goLive = pressable(root, 'Open the Go Live console');
     expect(flat(goLive.props.style).backgroundColor).toBe(actionColors.primary);
     unmount();
@@ -186,7 +186,7 @@ describe('Politics: system stage, flat CTA, no borrowed info blue', () => {
     expect(rest).toHaveLength(0);
     expect(stage.props.hue).toBe(appStageHue('political'));
     // Wave D (S3 §B8): the caption carries the band word too.
-    expect(stage.props.number.label).toMatch(/^APPROVAL · [A-Z]+$/);
+    expect(stage.props.number.label).toMatch(/^Approval · [A-Z][a-z]+$/);
     unmount();
   });
 
@@ -242,7 +242,7 @@ describe('Statistics: a quiet stage and white amounts', () => {
     expect(rest).toHaveLength(0);
     expect(stage.props.testID).toBe('statistics-stage');
     expect(stage.props.hue).toBe(appStageHue('statistics'));
-    expect(stage.props.number.label).toBe('NET WORTH');
+    expect(stage.props.number.label).toBe('Net worth');
     expect(stage.props.number.tint).toBeUndefined();
     unmount();
   });
@@ -258,7 +258,7 @@ describe('Statistics: a quiet stage and white amounts', () => {
       });
     expect(greenDollars()).toHaveLength(0);
     press(pressable(root, 'Weekly earnings detail'));
-    expect(stages(root).map((n) => n.props.number.label)).toEqual(['WEEKLY EARNINGS']);
+    expect(stages(root).map((n) => n.props.number.label)).toEqual(['Weekly earnings']);
     expect(greenDollars()).toHaveLength(0);
     const tinted = root.findAllByType(StatStrip)
       .flatMap((n) => n.props.items as { tint?: string }[])
@@ -308,7 +308,7 @@ describe('Hustle company detail: AppScaffold with the HQ stage', () => {
     expect(stage.props.source).toBe(studioNightArt.businessAi.base);
     expect(stage.props.masks.length).toBeGreaterThan(0);
     expect(stage.props.masks.every((m: { active: boolean }) => m.active)).toBe(true);
-    expect(stage.props.number.label).toBe('PER WEEK');
+    expect(stage.props.number.label).toBe('Per week');
     // Never text over art: the art branch overlays children on the image, so
     // the employee and base/lift lines live in the body instead.
     expect(stage.props.children).toBeUndefined();

@@ -164,7 +164,7 @@ describe('R3-C5 - New Identity is gated on what it charges', () => {
   });
 
   it('the disabled label names the real requirement', () => {
-    expect(source).toMatch(/NEED \$\{idInfo\.total\.toFixed\(2\)\} BTC/);
+    expect(source).toMatch(/Need \$\{idInfo\.total\.toFixed\(2\)\} BTC/);
   });
 });
 

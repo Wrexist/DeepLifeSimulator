@@ -93,7 +93,7 @@ export default function PetStage({
       source={studioNightArt.plinth.base}
       size={size}
       hue={hue}
-      glow={size === 'card' ? 'none' : undefined}
+      glow="none"
       idle={idle ?? (size === 'hero' ? 'drift' : 'none')}
       header={header}
       accessibilityLabel={accessibilityLabel}

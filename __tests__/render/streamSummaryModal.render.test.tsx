@@ -41,8 +41,8 @@ describe('StreamSummaryModal', () => {
   });
 
   it('leads with the most notable outcome', () => {
-    expect(JSON.stringify(render({ ...base, hypeTrain: true }).toJSON())).toContain('HYPE TRAIN!');
-    expect(JSON.stringify(render({ ...base, levelAfter: 3 }).toJSON())).toContain('Level up!');
+    expect(JSON.stringify(render({ ...base, hypeTrain: true }).toJSON())).toContain('Hype train');
+    expect(JSON.stringify(render({ ...base, levelAfter: 3 }).toJSON())).toContain('Channel level up');
     expect(JSON.stringify(render({ ...base, newBest: true }).toJSON())).toContain('New personal best');
     expect(JSON.stringify(render({ ...base, autoStopped: true }).toJSON())).toContain('Out of energy');
   });

@@ -10,7 +10,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Zap } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import BaseModal from '@/components/ui/BaseModal';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Chip from '@/components/ui/Chip';
@@ -24,8 +23,6 @@ import { pulseHaptics } from '../utils/pulseHaptics';
 import type { PulseContentType, PulseActiveBrandDeal } from '@/contexts/game/types';
 
 /** The ONE gradient left in Pulse: the primary Post CTA. */
-const LinearGradient = Gradient;
-const PULSE_GRADIENT_CTA: string[] = [PULSE_COLORS.accent, PULSE_COLORS.accentSecondary];
 
 const CONTENT_TYPES: { key: PulseContentType; label: string }[] = [
   { key: 'text', label: 'Text' },
@@ -158,14 +155,9 @@ export default function ComposeModal({ visible, onDismiss }: ComposeModalProps) 
             accessibilityState={{ disabled: postDisabled }}
             style={[styles.postBtn, postDisabled && styles.postBtnDisabled]}
           >
-            <LinearGradient
-              colors={PULSE_GRADIENT_CTA}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.postBtnGradient}
-            >
+            <View style={[styles.postBtnGradient, { backgroundColor: PULSE_COLORS.accent }]}>
               <Text style={styles.postBtnText}>Post</Text>
-            </LinearGradient>
+            </View>
           </Pressable>
         </View>
       }
@@ -270,8 +262,6 @@ const styles = StyleSheet.create({
   sponsorLabel: {
     fontSize: fontScale(11),
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
     marginBottom: scale(6),
   },
   sponsorChips: {

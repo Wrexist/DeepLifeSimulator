@@ -50,14 +50,14 @@ export default function BugReportSheet({ visible, onClose }: Props) {
   const finishWith = (message: string) => {
     setBugReportText('');
     onClose();
-    gameAlert('Thank you!', message);
+    gameAlert('Bug report', message);
   };
 
   const handleEmail = () => {
     emailDiagnosticReport(reportOptions())
       .then((opened) => {
         if (opened) {
-          finishWith('Your report (with diagnostic details) is ready in your email app - just hit send.');
+          finishWith('Your report (with diagnostic details) is ready in your email app. Tap send to submit it.');
         } else {
           gameAlert(
             'Could not open email',
@@ -74,7 +74,7 @@ export default function BugReportSheet({ visible, onClose }: Props) {
     shareDiagnosticReport(reportOptions())
       .then((shared) => {
         if (shared) {
-          finishWith('Thanks for sending the report - it helps us fix issues faster!');
+          finishWith('Thanks. The report helps us fix issues faster.');
         }
       })
       .catch(() => { /* share failures are non-fatal */ });

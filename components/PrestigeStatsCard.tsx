@@ -1,7 +1,6 @@
 import { uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { Crown, Award, DollarSign } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
@@ -11,7 +10,6 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
 
-const LinearGradient = Gradient;
 
 interface PrestigeStatsCardProps {
   onPress?: () => void;
@@ -47,16 +45,9 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
         else if (e.nativeEvent.actionName === 'shop') onShopPress?.();
       }}
     >
-      <LinearGradient
-        colors={
-          darkMode
+      <View style={[styles.card, { backgroundColor: (darkMode
             ? [uiPalette.surface, uiPalette.navy]
-            : [uiPalette.white, uiPalette.lightSurface]
-        }
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.card}
-      >
+            : [uiPalette.white, uiPalette.lightSurface])[0] }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.iconContainer}>
@@ -83,14 +74,9 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
                 }}
                 activeOpacity={0.8}
               >
-                <LinearGradient
-                  colors={['#3B82F6', '#2563EB']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.infoButtonGradient}
-                >
+                <View style={[styles.infoButtonGradient, { backgroundColor: '#3B82F6' }]}>
                   <Text style={styles.infoButtonText}>Info</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             )}
             {onShopPress && (
@@ -104,14 +90,9 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
                 }}
                 activeOpacity={0.8}
               >
-                <LinearGradient
-                  colors={['#8B5CF6', '#7C3AED']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.shopButtonGradient}
-                >
+                <View style={[styles.shopButtonGradient, { backgroundColor: '#8B5CF6' }]}>
                   <Text style={styles.shopButtonText}>Shop</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             )}
           </View>
@@ -162,7 +143,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
             </View>
           </View>
         )}
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 }

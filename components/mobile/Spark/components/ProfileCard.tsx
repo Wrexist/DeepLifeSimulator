@@ -28,7 +28,6 @@ import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { numberStyles, tier1Value } from '@/lib/config/hierarchy';
-import Glow from '@/components/stage/Glow';
 import ImageScrim from '@/components/ui/ImageScrim';
 import { SPARK_COLORS, SPARK_CARD } from '../styles/sparkTheme';
 import type { DatingProfile } from '@/lib/dating/datingProfiles';
@@ -54,7 +53,6 @@ const WEALTH_LABEL: Record<string, string> = {
 };
 
 const AVATAR_SIZE = scale(SPARK_CARD.avatarSize);
-const GLOW_SIZE = scale(SPARK_CARD.glowSize);
 const AVATAR_TOP = scale(12);
 /** Height of the name + meta block on the scrim, which the face must clear. */
 const IDENTITY_BLOCK = scale(70);
@@ -102,13 +100,6 @@ export default function ProfileCard({
           style={[styles.plate, { flex: plateFlex }]}
           onLayout={(e) => setPlateH(e.nativeEvent.layout.height)}
         >
-          <Glow
-            testID="spark-card-glow"
-            size={GLOW_SIZE}
-            hue={SPARK_COLORS.accent}
-            intensity="ambient"
-            style={styles.glow}
-          />
           <View style={styles.avatar} pointerEvents="none">
             <CharacterAvatar
               seed={profile.id}
@@ -181,17 +172,17 @@ export default function ProfileCard({
             logged them as dead; they were broken, not unused). */}
         {likeOpacity !== undefined ? (
           <Animated.View style={[styles.stamp, styles.stampLike, { opacity: likeOpacity }]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: SPARK_COLORS.success }]}>LIKE</Text>
+            <Text style={[styles.stampText, { color: SPARK_COLORS.success }]}>Like</Text>
           </Animated.View>
         ) : null}
         {nopeOpacity !== undefined ? (
           <Animated.View style={[styles.stamp, styles.stampNope, { opacity: nopeOpacity }]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: accent.dangerText }]}>NOPE</Text>
+            <Text style={[styles.stampText, { color: accent.dangerText }]}>Nope</Text>
           </Animated.View>
         ) : null}
         {superOpacity !== undefined ? (
           <Animated.View style={[styles.stamp, styles.stampSuper, { opacity: superOpacity }]} pointerEvents="none">
-            <Text style={[styles.stampText, { color: SPARK_COLORS.superLike }]}>SUPER</Text>
+            <Text style={[styles.stampText, { color: SPARK_COLORS.superLike }]}>Super like</Text>
           </Animated.View>
         ) : null}
       </View>
@@ -214,12 +205,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     backgroundColor: colors.dark.surfaceElevated,
-  },
-  // Centred on the avatar's head (the art frames the head at the box centre).
-  glow: {
-    position: 'absolute',
-    top: AVATAR_TOP + AVATAR_SIZE / 2 - GLOW_SIZE / 2,
-    alignSelf: 'center',
   },
   avatar: {
     position: 'absolute',
@@ -339,6 +324,5 @@ const styles = StyleSheet.create({
   stampText: {
     fontSize: fontScale(28),
     fontWeight: '600',
-    letterSpacing: 2,
   },
 });

@@ -28,9 +28,9 @@ const CATEGORY: Record<
   ChangeCategory,
   { label: string; color: string; tint: string; icon: React.ComponentType<{ size?: number; color?: string }> }
 > = {
-  new: { label: 'NEW', color: '#34D399', tint: 'rgba(52, 211, 153, 0.14)', icon: Sparkles },
-  improved: { label: 'IMPROVED', color: uiPalette.blue, tint: 'rgba(96, 165, 250, 0.14)', icon: TrendingUp },
-  fixed: { label: 'FIXED', color: '#FBBF24', tint: 'rgba(251, 191, 36, 0.14)', icon: Wrench },
+  new: { label: 'New', color: '#34D399', tint: 'rgba(52, 211, 153, 0.14)', icon: Sparkles },
+  improved: { label: 'Improved', color: uiPalette.blue, tint: 'rgba(96, 165, 250, 0.14)', icon: TrendingUp },
+  fixed: { label: 'Fixed', color: '#FBBF24', tint: 'rgba(251, 191, 36, 0.14)', icon: Wrench },
 };
 
 /** The "Coming next" tag. Deliberately muted - it is not a shipped change. */
@@ -174,7 +174,7 @@ function WhatsNewModal({ visible, onClose }: WhatsNewModalProps) {
                         <Text style={styles.versionText}>v{entry.version}</Text>
                         {isLatest ? (
                           <View style={styles.latestChip}>
-                            <Text style={styles.latestChipText}>LATEST</Text>
+                            <Text style={styles.latestChipText}>Latest</Text>
                           </View>
                         ) : null}
                         <View style={styles.verbarSpacer} />
@@ -268,7 +268,7 @@ function WhatsNewModal({ visible, onClose }: WhatsNewModalProps) {
                 </View>
               ) : null}
 
-              <Text style={styles.footer}>Thanks for playing DeepLife 💙</Text>
+              <Text style={styles.footer}>Thanks for playing DeepLife.</Text>
             </ScrollView>
           </View>
         </Animated.View>
@@ -331,7 +331,6 @@ const styles = StyleSheet.create({
     color: uiPalette.blue,
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: scale(1.5),
     marginBottom: scale(2),
   },
   iconChip: {
@@ -402,7 +401,6 @@ const styles = StyleSheet.create({
     color: '#6EE7B7',
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: scale(0.5),
   },
   verbarSpacer: {
     flex: 1,
@@ -469,7 +467,6 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: scale(0.4),
   },
   changeTextWrap: {
     flex: 1,
@@ -506,7 +503,7 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255, 255, 255, 0.08)',
   },
   footer: {
-    textAlign: 'center',
+    textAlign: 'left',
     color: uiPalette.lightMuted,
     fontSize: fontScale(12),
     fontWeight: '600',

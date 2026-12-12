@@ -1112,7 +1112,6 @@ function createStyles(darkMode: boolean) {
       fontSize: responsiveFontSize.xs,
       color: darkMode ? '#8B5CF6' : '#7C3AED',
       fontWeight: '600',
-      textTransform: 'uppercase',
       backgroundColor: darkMode ? 'rgba(139, 92, 246, 0.2)' : 'rgba(124, 58, 237, 0.1)',
       paddingHorizontal: responsiveSpacing.xs,
       paddingVertical: 2,
@@ -1256,8 +1255,6 @@ function createStyles(darkMode: boolean) {
       color: darkMode ? uiPalette.muted : uiPalette.lightMuted,
       marginTop: responsiveSpacing.sm,
       fontWeight: '500',
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
     },
     monitorValue: {
       fontSize: responsiveFontSize.xl,

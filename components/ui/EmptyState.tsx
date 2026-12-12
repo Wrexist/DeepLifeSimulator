@@ -89,7 +89,7 @@ export default function EmptyState({
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.lg,
     paddingVertical: responsiveSpacing.xl,
@@ -114,11 +114,11 @@ const styles = StyleSheet.create({
   observation: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   nudge: {
     fontSize: fontScale(14),
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: responsiveSpacing.xs,
     lineHeight: fontScale(20),
   },
@@ -182,11 +182,11 @@ const emptyCardStyles = StyleSheet.create({
     padding: responsiveSpacing.lg,
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   text: {
     fontSize: fontScale(14),
-    textAlign: 'center',
+    textAlign: 'left',
     lineHeight: fontScale(20),
   },
 });

@@ -158,7 +158,7 @@ export default function ClinicStage() {
       <NumberHero
         testID="clinic-health"
         size="large"
-        label="HEALTH"
+        label="Health"
         value={view.health}
         format={(n) => `${Math.round(n)}`}
         tint={vitalState(view.health).color}

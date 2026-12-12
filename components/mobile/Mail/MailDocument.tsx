@@ -25,12 +25,12 @@ interface Props {
 }
 
 const KIND_LABEL: Record<MailAttachment['kind'], string> = {
-  payslip: 'PAYSLIP',
-  invoice: 'INVOICE',
-  receipt: 'RECEIPT',
-  statement: 'STATEMENT',
-  notice: 'NOTICE',
-  contract: 'CONTRACT',
+  payslip: 'Payslip',
+  invoice: 'Invoice',
+  receipt: 'Receipt',
+  statement: 'Statement',
+  notice: 'Notice',
+  contract: 'Contract',
 };
 
 function MailDocument({ attachment, darkMode }: Props) {
@@ -40,7 +40,7 @@ function MailDocument({ attachment, darkMode }: Props) {
   return (
     <View style={s.doc}>
       <View style={s.header}>
-        <Text style={s.kind}>{KIND_LABEL[attachment.kind] ?? 'DOCUMENT'}</Text>
+        <Text style={s.kind}>{KIND_LABEL[attachment.kind] ?? 'Document'}</Text>
         <Text style={s.reference}>{attachment.reference}</Text>
       </View>
 
@@ -94,7 +94,6 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     kind: {
       fontSize: fontScale(10),
-      letterSpacing: 1.2,
       fontWeight: '600',
       color: mail.link,
     },

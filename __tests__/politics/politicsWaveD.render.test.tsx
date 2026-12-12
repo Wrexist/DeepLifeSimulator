@@ -114,7 +114,7 @@ describe('officeStageArt: office rank -> existing art', () => {
     expect(stage.props.source).toBe(studioNightArt.briefcase.base);
     expect(stage.props.hue).toBe(appStageHue('political'));
     expect(stage.props.number.value).toBe(42);
-    expect(stage.props.number.label).toBe('APPROVAL · DIVISIVE');
+    expect(stage.props.number.label).toBe('Approval · Divisive');
     // Never text over art: the masthead line lives below the stage.
     expect(stage.props.children).toBeUndefined();
     citizen.unmount();
@@ -123,7 +123,7 @@ describe('officeStageArt: office rank -> existing art', () => {
     const [desk] = mayor.root.findAllByType(AppStage);
     expect(desk.props.source).toBe(studioNightArt.desk.base);
     expect(desk.props.masks[0]).toMatchObject({ part: 'lamp', active: true });
-    expect(desk.props.number.label).toBe('APPROVAL · BELOVED');
+    expect(desk.props.number.label).toBe('Approval · Beloved');
     mayor.unmount();
   });
 });
@@ -157,7 +157,7 @@ describe('election night', () => {
     expect(won.props.tone).toBe('celebrate');
     expect(won.props.cue).toBe('levelUp');
     expect(won.props.interrupt).toBe(false);
-    expect(won.props.kicker).toBe('ELECTION NIGHT');
+    expect(won.props.kicker).toBe('Election night');
     expect(won.props.number.from).toBe(40);
     expect(won.props.title).toBe('Elected Council Member');
     expect(root.findAllByType(MomentSheet).find((m) => m.props.testID === 'politics-election-lost')?.props.shown).toBe(false);

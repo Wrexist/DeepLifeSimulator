@@ -241,14 +241,14 @@ describe('world tokens (SYSTEM §3.3)', () => {
     expect(glow.ambient('#10B981').center).toBe('rgba(16, 185, 129, 0.1)');
   });
 
-  it('glow.active is lit from within; glow.critical is the danger hue at 0.2', () => {
+  it('glow.active is lit from within; glow.critical is the danger hue at 0.35', () => {
     expect(glow.active()).toEqual({
       kind: 'active',
       outer: '0px 0px 12px 1px rgba(22, 139, 255, 0.22)',
       innerTop: 'rgba(22, 139, 255, 0.14)',
       innerBottom: 'rgba(22, 139, 255, 0.05)',
     });
-    expect(glow.critical().outer).toBe(`0px 0px 12px 1px ${withAlpha(accent.danger, 0.2)}`);
+    expect(glow.critical().outer).toBe(`0px 0px 12px 1px ${withAlpha(accent.danger, 0.35)}`);
   });
 
   it('scrims and highlight', () => {

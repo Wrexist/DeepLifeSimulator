@@ -120,9 +120,9 @@ describe('WeddingPopup - the dismiss control stays pinned and reachable', () => 
 describe('WelcomeBackPopup - the dismiss control stays pinned and reachable', () => {
   const CODE = read('components/WelcomeBackPopup.tsx');
 
-  it('Continue Playing is a sibling of the scroller, not inside it', () => {
+  it('the Continue button is a sibling of the scroller, not inside it', () => {
     const scrollEnd = CODE.indexOf('</ScrollView>');
-    const button = CODE.indexOf('Continue Playing');
+    const button = CODE.indexOf("'Continue'}</Text>");
 
     expect(scrollEnd).toBeGreaterThan(0);
     expect(button).toBeGreaterThan(scrollEnd);

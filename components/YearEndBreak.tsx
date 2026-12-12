@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(20),
     borderWidth: 1,
     padding: responsiveSpacing.lg,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   iconCircle: {
     width: scale(52),
@@ -185,11 +185,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontScale(20),
     fontWeight: '600',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   body: {
     fontSize: fontScale(15),
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: responsiveSpacing.xs,
   },
   countdown: {

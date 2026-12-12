@@ -738,13 +738,11 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   fieldLabel: {
-    fontSize: fontScale(11),
+    fontSize: fontScale(13),
     fontWeight: '700',
     color: uiPalette.muted,
     marginTop: responsiveSpacing.xs,
     marginBottom: layoutSpace.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   helperText: {
     fontSize: fontScale(11),

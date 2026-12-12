@@ -33,28 +33,28 @@ export interface LuxuryTierVisual {
  */
 export const LUXURY_TIER_VISUALS: Record<LuxuryItem['tier'], LuxuryTierVisual> = {
   entry: {
-    label: 'ENTRY',
+    label: 'Entry',
     accent: uiPalette.blue,
     accentSoft: 'rgba(59, 130, 246, 0.16)',
     accentBorder: 'rgba(59, 130, 246, 0.36)',
     placeholder: '#14284A',
   },
   premium: {
-    label: 'PREMIUM',
+    label: 'Premium',
     accent: '#A78BFA',
     accentSoft: 'rgba(139, 92, 246, 0.16)',
     accentBorder: 'rgba(139, 92, 246, 0.36)',
     placeholder: '#241A4A',
   },
   elite: {
-    label: 'ELITE',
+    label: 'Elite',
     accent: '#FBBF24',
     accentSoft: 'rgba(245, 158, 11, 0.16)',
     accentBorder: 'rgba(245, 158, 11, 0.38)',
     placeholder: '#33280F',
   },
   ultra: {
-    label: 'ULTRA',
+    label: 'Ultra',
     accent: '#F472B6',
     accentSoft: 'rgba(236, 72, 153, 0.16)',
     accentBorder: 'rgba(236, 72, 153, 0.36)',

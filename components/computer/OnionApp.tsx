@@ -113,7 +113,6 @@ export const TERM = {
   greenDim: 'rgba(34,197,94,0.78)', // secondary values
   muted: 'rgba(34,197,94,0.62)',    // labels (`balance = `)
   faint: 'rgba(34,197,94,0.42)',    // decoration (`// `, hex offsets)
-  glow: 'rgba(34,197,94,0.35)',     // the phosphor bloom (textShadow)
 } as const;
 
 /** Red is for risk only. `dangerText`, not `danger`: AA on the dark panel. */
@@ -655,7 +654,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             if (res.success && res.outcome !== 'scam') {
               printTx(buyTxLines(listing.costBtc, vendor.handle, res.message));
             } else {
-              gameAlert(res.outcome === 'scam' ? 'Scammed!' : 'Purchase Failed', res.message);
+              gameAlert(res.outcome === 'scam' ? 'Scammed' : 'Purchase failed', res.message);
             }
           },
         },
@@ -667,11 +666,11 @@ function OnionAppInner({ onBack }: OnionAppProps) {
     const res = runJobStage(gameState, setGameState, job.id);
     queueSave();
     if (!res.success) {
-      gameAlert('Cannot Run Stage', res.message);
+      gameAlert('Cannot run stage', res.message);
     } else if (res.outcome === 'completed') {
-      gameAlert('Job Complete', res.message);
+      gameAlert('Job complete', res.message);
     } else if (res.outcome === 'fail') {
-      gameAlert('Stage Failed', res.message);
+      gameAlert('Stage failed', res.message);
     }
   };
 
@@ -761,7 +760,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </Text>
         <View style={styles.actionRow}>
           <BracketButton
-            label="BUY"
+            label="Buy"
             tone="phosphor"
             disabled={!affordable || !meetsRep}
             onPress={() => confirmBuy(listing, vendor)}
@@ -830,7 +829,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         <View style={styles.actionRow}>
           {job.currentStage < totalStages ? (
             <BracketButton
-              label={`RUN STAGE ${job.currentStage + 1}`}
+              label={`Run stage ${job.currentStage + 1}`}
               tone="phosphor"
               onPress={() => runStage(job)}
               accessibilityLabel={`Run stage ${job.currentStage + 1} of ${template.name}`}
@@ -914,14 +913,14 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         </PromptRow>
         <View style={styles.actionRow}>
           <BracketButton
-            label="VENDORS"
+            label="Vendors"
             tone="phosphor"
             onPress={() => setView({ kind: 'vendors' })}
             accessibilityLabel="Browse vendor directory"
           />
           {critical ? (
             <BracketButton
-              label={consoleExpanded ? 'LESS' : 'MORE'}
+              label={consoleExpanded ? 'Less' : 'More'}
               tone="neutral"
               onPress={() => setConsoleExpanded((v) => !v)}
               accessibilityLabel={
@@ -1086,7 +1085,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           {!item.owned ? (
             <View style={styles.actionRow}>
               <BracketButton
-                label="BUY"
+                label="Buy"
                 tone="phosphor"
                 disabled={!affordable}
                 onPress={() => buy(item)}
@@ -1286,28 +1285,28 @@ function OnionAppInner({ onBack }: OnionAppProps) {
         <TerminalPanel darkMode={darkMode} elevation={12}>
           <TermTitleBar title="wallet@onion" />
           <View style={styles.hexBlock}>
-            {hexRow('0x00', 'DIRTY', `${(dw.dirtyBtc ?? 0).toFixed(4)} ₿`, 'unlaundered', TERM.green)}
-            {hexRow('0x01', 'CLEAN', `${(dw.cleanBtc ?? 0).toFixed(4)} ₿`, 'spendable', TERM.green)}
-            {hexRow('0x02', 'WALLET', `${btcOwned.toFixed(4)} ₿`, 'holdings', TERM.green)}
-            {hexRow('0x03', 'MIXQ', String(pendingCount), 'in_transit', TERM.greenDim)}
+            {hexRow('0x00', 'Dirty', `${(dw.dirtyBtc ?? 0).toFixed(4)} ₿`, 'unlaundered', TERM.green)}
+            {hexRow('0x01', 'Clean', `${(dw.cleanBtc ?? 0).toFixed(4)} ₿`, 'spendable', TERM.green)}
+            {hexRow('0x02', 'Wallet', `${btcOwned.toFixed(4)} ₿`, 'holdings', TERM.green)}
+            {hexRow('0x03', 'Mixing', String(pendingCount), 'in_transit', TERM.greenDim)}
           </View>
           <View style={styles.actionRow}>
             <BracketButton
-              label="LAUNDER"
+              label="Launder"
               tone="phosphor"
               disabled={(dw.dirtyBtc ?? 0) <= 0}
               onPress={() => setShowLaunder(true)}
               accessibilityLabel="Launder dirty BTC"
             />
             <BracketButton
-              label="CASH OUT"
+              label="Cash out"
               tone="phosphor"
               disabled={(dw.cleanBtc ?? 0) <= 0}
               onPress={() => setShowCashOut(true)}
               accessibilityLabel="Cash out clean BTC"
             />
             <BracketButton
-              label="LEDGER"
+              label="Ledger"
               tone="neutral"
               onPress={() => setView({ kind: 'ledger' })}
               accessibilityLabel="View laundering ledger"
@@ -1386,7 +1385,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             </Text>
           </View>
           <BracketButton
-            label={canId ? 'ACQUIRE NEW IDENTITY' : `NEED ${idInfo.total.toFixed(2)} BTC`}
+            label={canId ? 'Acquire new identity' : `Need ${idInfo.total.toFixed(2)} BTC`}
             tone="danger"
             loud
             full
@@ -1471,7 +1470,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <PromptRow>
             <Text style={{ color: TERM.greenDim }}>vendor </Text>
             <Text style={{ color: TERM.green }}>{vendor.handle}</Text>
-            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [SCAM]'}</Text> : null}
+            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [Scam]'}</Text> : null}
           </PromptRow>
           <Text style={styles.monoXs} numberOfLines={1}>
             <Text style={{ color: TERM.muted }}>rep </Text>
@@ -1485,7 +1484,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             <Text style={{ color: scamPct > 20 ? RISK : TERM.greenDim }}>{Math.round(scamPct)}%</Text>
           </Text>
           <BracketButton
-            label={affordable && meetsRep ? 'BUY' : !affordable ? 'INSUFFICIENT FUNDS' : 'REP LOCKED'}
+            label={affordable && meetsRep ? 'Buy' : !affordable ? 'Insufficient funds' : 'Rep locked'}
             tone="phosphor"
             loud
             full
@@ -1494,7 +1493,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
             accessibilityLabel={`Buy ${listing.title}`}
           />
           <BracketButton
-            label="VENDOR PROFILE"
+            label="Vendor profile"
             tone="neutral"
             full
             onPress={() => setView({ kind: 'vendor', id: vendor.id })}
@@ -1527,7 +1526,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                       {vendor.handle}
                     </Text>
                     {vendor.flaggedScam ? (
-                      <Text style={[styles.scamTag, { color: RISK }]}>[SCAM]</Text>
+                      <Text style={[styles.scamTag, { color: RISK }]}>[Scam]</Text>
                     ) : null}
                   </View>
                   <Text style={styles.mono} numberOfLines={1}>
@@ -1545,7 +1544,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                   </Text>
                   <View style={styles.actionRow}>
                     <BracketButton
-                      label="VIEW"
+                      label="View"
                       tone="neutral"
                       onPress={() => setView({ kind: 'vendor', id: vendor.id })}
                       accessibilityLabel={`View vendor ${vendor.handle}`}
@@ -1578,7 +1577,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <TermTitleBar title={`vendor://${vendor.handle}`} />
           <Text style={[styles.detailTitle, { color: TERM.green }]}>
             {vendor.handle}
-            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [SCAM]'}</Text> : null}
+            {vendor.flaggedScam ? <Text style={{ color: RISK }}>{'  [Scam]'}</Text> : null}
           </Text>
           <Text style={styles.mono} numberOfLines={1}>
             <Text style={{ color: TERM.muted }}>rep </Text>
@@ -1696,7 +1695,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
 
         {job.currentStage < totalStages ? (
           <BracketButton
-            label={`RUN STAGE ${job.currentStage + 1}`}
+            label={`Run stage ${job.currentStage + 1}`}
             tone="phosphor"
             loud
             full
@@ -1807,7 +1806,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
           <AppStage
             testID="onion-stage"
             hue={TERM.green}
-            number={{ value: btcOwned, label: 'BALANCE', format: (n) => `${n.toFixed(4)} ₿`, tint: TERM.green }}
+            number={{ value: btcOwned, label: 'Balance', format: (n) => `${n.toFixed(4)} ₿`, tint: TERM.green }}
             style={styles.stage}
           >
             <View style={styles.promptLine}>
@@ -1890,16 +1889,6 @@ export default function OnionApp(props: OnionAppProps) {
   );
 }
 
-/**
- * The phosphor bloom: a very low glow around the green glyphs, one shared
- * style spread into every terminal text style (S3 §B4 "depth").
- */
-const PHOSPHOR_GLOW: TextStyle = {
-  textShadowColor: TERM.glow,
-  textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: scale(3),
-};
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   // Terminal window title bar - dark chrome in both modes (a deliberate single-look
@@ -1930,25 +1919,25 @@ const styles = StyleSheet.create({
   stageWell: { marginHorizontal: -responsiveSpacing.md, marginTop: -responsiveSpacing.md, marginBottom: responsiveSpacing.sm, backgroundColor: TERM.bg },
   stage: {},
   promptLine: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm },
-  stageLine: { flexShrink: 1, fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, ...PHOSPHOR_GLOW },
-  cursor: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.green, marginLeft: scale(2), ...PHOSPHOR_GLOW },
+  stageLine: { flexShrink: 1, fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim },
+  cursor: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.green, marginLeft: scale(2) },
   txPanel: { marginBottom: responsiveSpacing.lg },
 
-  titleBarText: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, letterSpacing: 0.3, marginLeft: scale(4), ...PHOSPHOR_GLOW },
+  titleBarText: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.greenDim, letterSpacing: 0.3, marginLeft: scale(4) },
 
 
   // Mono text
-  mono: { fontFamily: MONO, fontSize: responsiveFontSize.sm, lineHeight: scale(18), color: TERM.green, ...PHOSPHOR_GLOW },
-  monoXs: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(15), color: TERM.muted, ...PHOSPHOR_GLOW },
-  cmdLine: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', paddingHorizontal: scale(2), color: TERM.green, ...PHOSPHOR_GLOW },
-  emptyLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted, ...PHOSPHOR_GLOW },
-  logLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green, ...PHOSPHOR_GLOW },
+  mono: { fontFamily: MONO, fontSize: responsiveFontSize.sm, lineHeight: scale(18), color: TERM.green },
+  monoXs: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(15), color: TERM.muted },
+  cmdLine: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', paddingHorizontal: scale(2), color: TERM.green },
+  emptyLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted },
+  logLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green },
 
   // Entry rows
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
-  entryTitle: { flex: 1, fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, ...PHOSPHOR_GLOW },
-  entryPrice: { fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, fontVariant: ['tabular-nums'], ...PHOSPHOR_GLOW },
-  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: '700', color: TERM.green, ...PHOSPHOR_GLOW },
+  entryTitle: { flex: 1, fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green },
+  entryPrice: { fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, fontVariant: ['tabular-nums'] },
+  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: '700', color: TERM.green },
   scamTag: { fontFamily: MONO, fontSize: responsiveFontSize.xs, fontWeight: '600' },
 
   // Actions
@@ -1970,12 +1959,12 @@ const styles = StyleSheet.create({
   },
   bracketBtnFull: { alignSelf: 'stretch' },
   bracketBtnDisabled: { opacity: 0.5 },
-  bracketLabel: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', letterSpacing: 0.3, ...PHOSPHOR_GLOW },
+  bracketLabel: { fontFamily: MONO, fontSize: responsiveFontSize.sm, fontWeight: '600', letterSpacing: 0.3 },
   gate: { fontFamily: MONO, fontSize: responsiveFontSize.xs, color: TERM.muted },
 
   // Threat monitor
   threatRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'], ...PHOSPHOR_GLOW },
+  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
 
   // Hex-dump block
   hexBlock: {
@@ -1986,10 +1975,10 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.sm,
     gap: scale(3),
   },
-  hexLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green, ...PHOSPHOR_GLOW },
+  hexLine: { fontFamily: MONO, fontSize: responsiveFontSize.xs, lineHeight: scale(16), color: TERM.green },
 
   // Skills / stages / laundering
   stageWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: scale(6) },
-  stageTok: { fontFamily: MONO, fontSize: responsiveFontSize.xs, ...PHOSPHOR_GLOW },
+  stageTok: { fontFamily: MONO, fontSize: responsiveFontSize.xs },
   launderRow: { gap: scale(2) },
 });

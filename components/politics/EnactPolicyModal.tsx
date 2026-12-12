@@ -248,7 +248,6 @@ const styles = StyleSheet.create({
   empty: {
     fontSize: responsiveFontSize.sm,
     paddingVertical: responsiveSpacing.md,
-    textAlign: 'center',
   },
   list: {
     // Was `maxHeight: '90%'`. A cap on the LIST is the same defect as the fixed

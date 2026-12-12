@@ -162,7 +162,7 @@ describe('the root toast', () => {
     const r = render(<AchievementToast />);
     act(() => showLevelUpToast('Pickpocketing', 'Pickpocketing reached level 4'));
     const json = JSON.stringify(r.toJSON());
-    expect(json).toContain('LEVEL UP!');
+    expect(json).toContain('Level up');
     expect(json).toContain('Pickpocketing reached level 4');
     expect(host(r, 'achievement-toast-silhouette')).toHaveLength(0);
     expect(r.root.findAll((n) => n.props.testID === 'achievement-toast-glyph').length).toBeGreaterThan(0);

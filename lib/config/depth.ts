@@ -414,8 +414,12 @@ export const glow = {
   ambientQuiet: (hue: string = BRAND): RadialGlow => radialGlow(hue, 0.05),
   /** The Atlas active state. Masked asset regions use the same hue via `GlowMask`. */
   active: (hue: string = BRAND): ActiveGlow => activeGlow(hue, 0.22),
-  /** `active` in danger red: replaces the HUD's hand-rolled vital glow. */
-  critical: (): ActiveGlow => activeGlow(DANGER, 0.2),
+  /**
+   * `active` in danger red at 0.35: replaces the HUD's hand-rolled vital glow.
+   * NOT halved with the others: it carries state (a vital below 30), and the
+   * plain pass keeps every glow that means something.
+   */
+  critical: (): ActiveGlow => activeGlow(DANGER, 0.35),
 } as const;
 
 /** A linear blend from the canvas colour at `from` alpha to `to` alpha. */

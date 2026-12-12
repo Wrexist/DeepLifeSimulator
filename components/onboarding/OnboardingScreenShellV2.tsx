@@ -2,7 +2,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import {
   Animated,
-  Dimensions,
   StyleProp,
   StyleSheet,
   View,
@@ -12,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingScreenAnimation } from '@/hooks/useOnboardingScreenAnimation';
 import { responsivePadding } from '@/utils/scaling';
 
-const { width: screenWidth } = Dimensions.get('window');
 
 interface OnboardingScreenShellV2Props {
   children: React.ReactNode;
@@ -37,26 +35,13 @@ export default function OnboardingScreenShellV2({
   const { opacity, translateY, rotate } = useOnboardingScreenAnimation({
     duration: 1000,
     offsetY: 50,
-    rotateBackground: !quiet,
+    // No drifting background orbs any more (the plain pass); only the
+    // optional particles still read `rotate`.
+    rotateBackground: !quiet && !!showParticles,
   });
 
   return (
     <View style={styles.container}>
-      {/* Animated background glows - soft, slow-drifting orbs for life. */}
-      {!quiet && <><Animated.View
-        style={[
-          styles.backgroundGradient1,
-          { transform: [{ rotate }] },
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.backgroundGradient2,
-          { transform: [{ rotate }] },
-        ]}
-      />
-      </>}
-
       {/* Main content */}
       <Animated.View
         style={[
@@ -112,24 +97,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: uiPalette.navy,
     overflow: 'hidden',
-  },
-  backgroundGradient1: {
-    position: 'absolute',
-    width: screenWidth * 2,
-    height: screenWidth * 2,
-    borderRadius: screenWidth,
-    backgroundColor: 'rgba(59, 130, 246, 0.13)',
-    top: -screenWidth / 2,
-    left: -screenWidth / 2,
-  },
-  backgroundGradient2: {
-    position: 'absolute',
-    width: screenWidth * 1.5,
-    height: screenWidth * 1.5,
-    borderRadius: screenWidth,
-    backgroundColor: 'rgba(37, 99, 235, 0.07)',
-    bottom: -screenWidth / 3,
-    right: -screenWidth / 3,
   },
   content: {
     flex: 1,

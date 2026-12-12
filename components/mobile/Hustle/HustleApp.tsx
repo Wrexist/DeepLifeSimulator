@@ -132,7 +132,7 @@ export default function HustleApp({ onBack }: HustleAppProps) {
           masks={hqStageParts(HQ_ART[founded.industry], true)}
           assetLabel={`${founded.name} headquarters, lights on`}
           hue={appStageHue('company')}
-          kicker="NEW COMPANY"
+          kicker="New company"
           title="Open for business"
           accentLine={founded.name}
           cash={{ before: founded.before, after: founded.after }}

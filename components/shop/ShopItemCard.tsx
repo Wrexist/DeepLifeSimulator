@@ -1,7 +1,6 @@
 import { actionColors, uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { Check, Gem } from 'lucide-react-native';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
@@ -33,8 +32,6 @@ export function ctaStatesPrice(priceLabel: string, buttonText: string): boolean 
   return priceLabel.length > 0 && buttonText.includes(priceLabel);
 }
 
-// expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
-const LinearGradient = Gradient;
 
 export type ShopAccent = 'upgrades' | 'gems' | 'packs' | 'perks';
 
@@ -42,7 +39,7 @@ export type ShopAccent = 'upgrades' | 'gems' | 'packs' | 'perks';
 export type ShopCardVariant = 'row' | 'hero';
 
 export interface ShopBadge {
-  /** Short uppercase label, e.g., "BEST VALUE", "MOST POPULAR" */
+  /** Short sentence-case label, e.g. "Best value", "Most popular" */
   label: string;
   /** Accent color for the dot + text */
   color: string;
@@ -195,12 +192,6 @@ export default function ShopItemCard({
   if (hero) {
     return (
       <View style={[styles.card, styles.heroCard, { borderColor: buttonPalette[1] + '4D' }]}>
-        <LinearGradient
-          colors={[buttonPalette[0] + '2E', buttonPalette[2] + '10']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
         <BlurViewFallback intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
         <View style={styles.heroBody}>
           <View style={styles.heroTopRow}>
@@ -301,10 +292,8 @@ const styles = StyleSheet.create({
     borderRadius: scale(3),
   },
   badgeLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: fontScale(11),
+    fontWeight: '600',
   },
   body: {
     padding: responsiveSpacing.md,
@@ -476,11 +465,9 @@ const styles = StyleSheet.create({
     minWidth: scale(140),
   },
   buttonText: {
-    fontSize: fontScale(12),
-    fontWeight: '700',
+    fontSize: fontScale(14),
+    fontWeight: '600',
     color: uiPalette.white,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     textAlign: 'center',
   },
   buttonTextDisabled: {

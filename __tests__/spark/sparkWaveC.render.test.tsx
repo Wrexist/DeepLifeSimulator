@@ -27,7 +27,7 @@ import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import ProfileCard from '@/components/mobile/Spark/components/ProfileCard';
 import MatchBanner, { FLAME_PULSE_PEAK } from '@/components/mobile/Spark/components/MatchBanner';
 import SwipeScreen from '@/components/mobile/Spark/screens/SwipeScreen';
-import { SPARK_COLORS, SPARK_DECK } from '@/components/mobile/Spark/styles/sparkTheme';
+import { SPARK_DECK } from '@/components/mobile/Spark/styles/sparkTheme';
 import { swipeOnProfile } from '@/contexts/game/actions/SparkActions';
 
 Object.assign(jest.requireMock('react-native'), {
@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 describe('ProfileCard - the portrait plate', () => {
-  it('renders the face at scale(260) on a plate with one rose glow and a bottom scrim', () => {
+  it('renders the face at scale(260) on a plain plate (no glow) with a bottom scrim', () => {
     const r = render(<ProfileCard profile={PROFILE} />);
     const plate = byTestID(r.root, 'spark-card-plate')[0];
     expect(plate).toBeTruthy();
@@ -85,10 +85,7 @@ describe('ProfileCard - the portrait plate', () => {
     const avatars = plate.findAll((n) => n.type === CharacterAvatar || (n.props.seed === PROFILE.id && n.props.size !== undefined && typeof n.type !== 'string'));
     expect(avatars.length).toBeGreaterThanOrEqual(1);
     expect(avatars[0].props.size).toBe(scale(260));
-    const glows = plate.findAllByType(Glow);
-    expect(glows).toHaveLength(1);
-    expect(glows[0].props.hue).toBe(SPARK_COLORS.accent);
-    expect(glows[0].props.intensity).toBe('ambient');
+    expect(plate.findAllByType(Glow)).toHaveLength(0);
     expect(plate.findAllByType(ImageScrim)).toHaveLength(1);
     // The plate fills the top ~62% of the card.
     expect(plate.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ flex: 62 })]));
@@ -165,9 +162,9 @@ describe('SwipeScreen - deck, actions and handlers', () => {
 
   it('Like is the only primary; Rewind and Boost are plain Buttons under the action row', () => {
     const r = mount();
-    const gradients = r.root.findAllByType(Gradient);
-    expect(gradients).toHaveLength(1);
-    expect(gradients[0].props.testID).toBe('spark-like-primary');
+    // Flat, no gradient anywhere: the brand rose is one solid fill on Like.
+    expect(r.root.findAllByType(Gradient)).toHaveLength(0);
+    expect(byTestID(r.root, 'spark-like-primary')).toHaveLength(1);
     const buttons = r.root.findAllByType(Button);
     expect(buttons.map((b) => b.props.testID).sort()).toEqual(['spark-boost', 'spark-rewind']);
     for (const b of buttons) expect(b.props.emphasis).toBe('plain');

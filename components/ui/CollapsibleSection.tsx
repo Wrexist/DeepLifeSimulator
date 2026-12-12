@@ -261,8 +261,6 @@ const styles = StyleSheet.create({
   },
   titleCompact: {
     ...textStyles.bodyStrong,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     flexShrink: 1,
   },
   spacer: {

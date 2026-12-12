@@ -405,7 +405,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: fontScale(12),
-    textAlign: 'center',
     marginTop: responsiveSpacing.sm,
   },
   footer: {

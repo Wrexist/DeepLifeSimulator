@@ -13,7 +13,6 @@ import { Platform, View,
   TouchableOpacity,
   Modal,
   Dimensions } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import {
   X,
   Crown,
@@ -44,7 +43,6 @@ import {
 import { formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 
-const LinearGradient = Gradient;
 
 const { width } = Dimensions.get('window');
 
@@ -161,10 +159,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <LinearGradient
-          colors={settings.darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.white, uiPalette.lightSurface]}
-          style={styles.container}
-        >
+        <View style={[styles.container, { backgroundColor: settings.darkMode ? uiPalette.surface : uiPalette.white }]}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerContent}>
@@ -185,14 +180,11 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
 
           {/* Current Generation Badge */}
           <View style={styles.currentGenBadge}>
-            <LinearGradient
-              colors={['#3B82F6', '#2563EB']}
-              style={styles.currentGenGradient}
-            >
+            <View style={[styles.currentGenGradient, { backgroundColor: '#3B82F6' }]}>
               <Text style={styles.currentGenText}>
                 Current: Generation {currentGeneration}
               </Text>
-            </LinearGradient>
+            </View>
           </View>
 
           {/* Legacy Summary Stats */}
@@ -284,14 +276,9 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                           if (e.nativeEvent.actionName === 'familyTree' && onOpenFamilyTree) onOpenFamilyTree(life.generation || 0);
                         }}
                       >
-                        <LinearGradient
-                          colors={
-                            settings.darkMode
+                        <View style={[styles.cardGradient, { backgroundColor: (settings.darkMode
                               ? [uiPalette.slate, uiPalette.surface]
-                              : ['#F9FAFC', uiPalette.lightSurface]
-                          }
-                          style={styles.cardGradient}
-                        >
+                              : ['#F9FAFC', uiPalette.lightSurface])[0] }]}>
                           {/* Generation Header */}
                           <View style={styles.genHeader}>
                             <View style={styles.genHeaderLeft}>
@@ -489,7 +476,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                               </View>
                             </View>
                           )}
-                        </LinearGradient>
+                        </View>
                       </TouchableOpacity>
                     </View>
                   );
@@ -520,7 +507,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
             )}
 
           </ScrollView>
-        </LinearGradient>
+        </View>
       </View>
     </Modal>
   );
@@ -625,7 +612,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingVertical: scale(60),
   },
@@ -642,7 +629,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     color: uiPalette.muted,
     marginTop: scale(8),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   emptySubtextDark: {
     color: uiPalette.muted,
@@ -746,7 +733,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(13),
     fontWeight: '800',
     color: uiPalette.lightMuted,
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: scale(4),
   },
   rememberedRow: {

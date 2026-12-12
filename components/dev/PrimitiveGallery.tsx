@@ -258,7 +258,7 @@ export function PrimitiveGalleryContent() {
       <Section index={2} {...GALLERY_SECTIONS[2]} note="hero, large, medium; deltas up, down and zero; the count-up.">
         {NUMBER_SIZES.map((size) => (
           <Specimen key={size} label={`size ${size}`}>
-            <NumberHero size={size} value={1_482_300} label="NET WORTH" />
+            <NumberHero size={size} value={1_482_300} label="Net worth" />
           </Specimen>
         ))}
         <Specimen label="delta +, -, 0">
@@ -276,7 +276,7 @@ export function PrimitiveGalleryContent() {
               value={counted ? SAMPLE.raise : SAMPLE.pay}
               countUp
               countDuration={duration.celebrate}
-              label="CELEBRATE"
+              label="Celebrate"
             />
             <Button label="Replay the count" emphasis="secondary" onPress={() => setCounted((v) => !v)} testID="gallery-count" />
           </View>
@@ -290,7 +290,7 @@ export function PrimitiveGalleryContent() {
         </Specimen>
         <Specimen label="kicker, subtitle, action">
           <SceneHeader
-            kicker="FINANCE"
+            kicker="Finance"
             title="Bank"
             subtitle="Two accounts, one card"
             action={{ label: 'See all', onPress: () => undefined }}
@@ -377,7 +377,7 @@ export function PrimitiveGalleryContent() {
             source={studioNightArt.room.base}
             masks={masks}
             size="hero"
-            header={<NumberHero size="hero" value={1_482_300} label="NET WORTH" />}
+            header={<NumberHero size="hero" value={1_482_300} label="Net worth" />}
           />
         </Specimen>
         <Specimen label="size card, active" grow>
@@ -398,7 +398,7 @@ export function PrimitiveGalleryContent() {
           />
         </Specimen>
         <Specimen label="AppStage, number only + children" grow>
-          <AppStage number={{ value: 6_250, label: 'SAVINGS' }}>
+          <AppStage number={{ value: 6_250, label: 'Savings' }}>
             <DepthCard level="e2">
               <Text style={styles.cardText}>Drawn content (the Bank deck)</Text>
             </DepthCard>
@@ -516,7 +516,7 @@ export function PrimitiveGalleryContent() {
             milestone.tone === 'celebrate'
               ? { value: SAMPLE.raise, from: SAMPLE.pay, label: 'NEW WEEKLY PAY', ticks: true }
               : milestone.tone === 'solemn'
-                ? { value: 1_482_300, label: 'NET WORTH' }
+                ? { value: 1_482_300, label: 'Net worth' }
                 : undefined
           }
           stats={
@@ -551,7 +551,7 @@ export function PrimitiveGalleryContent() {
         onDone={() => setAcquire(false)}
         asset={studioNightArt.laptop.base}
         masks={laptopLit}
-        kicker="NEW LAPTOP"
+        kicker="New laptop"
         title="It's yours"
         accentLine="Studio-night sample"
         cash={{ before: SAMPLE.cash, after: SAMPLE.cash - SAMPLE.price }}

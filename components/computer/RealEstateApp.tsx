@@ -727,7 +727,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         setAcquired({
           sceneId: rentalSceneId(tierId),
           name: tier.name,
-          kicker: 'NEW HOME',
+          kicker: 'New home',
           title: 'Moved in',
           accentLine: `${tier.name}. First week's rent paid.`,
           before,
@@ -1166,7 +1166,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                 setAcquired({
                   sceneId: listingSceneId(buyTarget),
                   name: buyTarget.name,
-                  kicker: home ? 'NEW HOME' : 'NEW PROPERTY',
+                  kicker: home ? 'New home' : 'New property',
                   title: 'Keys are yours',
                   accentLine: buyTarget.name,
                   before: cash,
@@ -1400,7 +1400,6 @@ const styles = StyleSheet.create({
   // Empty-state card.
   emptyText: {
     fontSize: responsiveFontSize.sm,
-    textAlign: 'center',
   },
 
   // Lead card shell.

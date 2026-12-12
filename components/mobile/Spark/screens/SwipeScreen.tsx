@@ -25,7 +25,6 @@ import {
 } from 'react-native';
 import { Heart, Rewind, Star, X, Zap } from 'lucide-react-native';
 import Button from '@/components/ui/Button';
-import Gradient from '@/components/ui/Gradient';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -43,12 +42,11 @@ import { swipesRemaining, superLikesRemaining, isCatfish, sparkDeckGenderFilter,
 import { DATING_PROFILES, type DatingProfile } from '@/lib/dating/datingProfiles';
 import ProfileCard from '../components/ProfileCard';
 import EmptyState from '../components/EmptyState';
-import { SPARK_ACTION, SPARK_COLORS, SPARK_DECK, SPARK_GRADIENT, SPARK_MOTION } from '../styles/sparkTheme';
+import { SPARK_ACTION, SPARK_COLORS, SPARK_DECK, SPARK_MOTION } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { gameAlert } from '@/utils/gameAlert';
 
-const LinearGradient = Gradient;
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
@@ -422,19 +420,16 @@ function ActionBtn({
   gradient?: boolean;
   darkMode?: boolean;
 }) {
-  // Primary (Like) keeps the solid rose gradient - the one loud, branded
-  // action. Pass and Super-like are neutral bubbles with a coloured glyph.
+  // Primary (Like) is the one flat rose fill - the one branded action. Pass
+  // and Super-like are neutral bubbles with a coloured glyph.
   const themeColors = darkMode ? colors.dark : colors.light;
   const body = gradient ? (
-    <LinearGradient
+    <View
       testID="spark-like-primary"
-      colors={SPARK_GRADIENT as unknown as string[]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.btnFill, getPlatformShadows(5, 0.3, 2, 8), { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.btnFill, getPlatformShadows(5, 0.3, 2, 8), { width: size, height: size, borderRadius: size / 2, backgroundColor: SPARK_COLORS.accent }]}
     >
       <Icon size={fontScale(size * 0.4)} color={uiPalette.white} strokeWidth={2.4} fill={uiPalette.white} />
-    </LinearGradient>
+    </View>
   ) : (
     <View
       style={[

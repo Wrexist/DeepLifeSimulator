@@ -1,7 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, TextInput } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { X, Calendar, Users, DollarSign, Check, MapPin, Heart } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from "@/utils/safeGameState";
@@ -22,7 +21,6 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
-const LinearGradient = Gradient;
 
 interface WeddingPlanningModalProps {
   visible: boolean;
@@ -119,8 +117,8 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
     if (result.success) {
       saveGame();
       gameAlert(
-        'Wedding Planned!',
-        `Your wedding at ${selectedVenue?.name} is scheduled for 4 weeks from now! Deposit paid: $${deposit.toLocaleString('en-US')}`,
+        'Wedding planned',
+        `Your wedding at ${selectedVenue?.name} is scheduled for 4 weeks from now. Deposit paid: $${deposit.toLocaleString('en-US')}`,
         [{ text: 'OK', onPress: onClose }]
       );
     } else {
@@ -136,7 +134,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
           <View style={styles.header}>
             <View style={styles.headerContent}>
               <Heart size={scale(24)} color={isDarkMode ? '#F472B6' : '#EC4899'} />
-              <Text style={[styles.title, isDarkMode && styles.titleDark]}>Plan Wedding</Text>
+              <Text style={[styles.title, isDarkMode && styles.titleDark]}>Plan wedding</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -330,7 +328,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                 </Text>
                 <View style={[styles.costBreakdown, isDarkMode && styles.costBreakdownDark]}>
                   <View style={styles.costRow}>
-                    <Text style={[styles.costLabel, isDarkMode && styles.costLabelDark]}>Total Cost:</Text>
+                    <Text style={[styles.costLabel, isDarkMode && styles.costLabelDark]}>Total cost:</Text>
                     <Text style={[styles.costValue, isDarkMode && styles.costValueDark]}>
                       ${totalCost.toLocaleString('en-US')}
                     </Text>
@@ -379,13 +377,15 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
               onPress={handlePlanWedding}
               disabled={!selectedVenueId || !canAfford}
             >
-              <LinearGradient
-                colors={(!selectedVenueId || !canAfford) ? [uiPalette.muted, uiPalette.lightMuted] : ['#EC4899', '#DB2777']}
-                style={styles.confirmButtonGradient}
+              <View
+                style={[
+                  styles.confirmButtonGradient,
+                  { backgroundColor: (!selectedVenueId || !canAfford) ? uiPalette.muted : accent.fill },
+                ]}
               >
                 <Heart size={scale(18)} color={uiPalette.white} />
-                <Text style={styles.confirmButtonText}>Plan Wedding</Text>
-              </LinearGradient>
+                <Text style={styles.confirmButtonText}>Plan wedding</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     padding: scale(20),
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: uiPalette.lightSurface,
     borderRadius: scale(12),
   },

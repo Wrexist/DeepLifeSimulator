@@ -11,8 +11,8 @@
  *     black, SYSTEM §5.1 rule 5). `react-native-svg` renders the same pool on
  *     iOS, Android and web.
  *   - Colour and strength come from the depth tokens: `ambient` is
- *     `glow.ambient` (0.22 at the centre), `quiet` is `glow.ambientQuiet`
- *     (0.12), `active` is the alpha of `glow.active`'s outer glow (0.45) and
+ *     `glow.ambient` (0.1 at the centre), `quiet` is `glow.ambientQuiet`
+ *     (0.05), `active` is the alpha of `glow.active`'s outer glow (0.22) and
  *     `critical` is `glow.critical` (danger red, 0.35). Nothing here restates
  *     an alpha; `tokenAlpha` reads it out of the token string.
  *   - `animated="breath"` is SYSTEM §3.8's quiet -> ambient -> quiet breath:

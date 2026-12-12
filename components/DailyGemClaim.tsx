@@ -267,7 +267,7 @@ export default function DailyGemClaim({ onDarkSurface = false }: { onDarkSurface
           accessibilityRole="text"
         >
           <Sparkles size={fontScale(15)} color={INK} />
-          <Text style={styles.claimPerfectText}>Perfect week! Bonus gems claimed 🎉</Text>
+          <Text style={styles.claimPerfectText}>Perfect week. Bonus gems claimed.</Text>
         </Animated.View>
       ) : claimSettled ? (
         <Animated.View

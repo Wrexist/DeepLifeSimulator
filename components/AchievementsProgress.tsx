@@ -349,7 +349,7 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
   const listHeader = (
     <>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>YOUR LIFE, IN MILESTONES</Text>
+        <Text style={styles.eyebrow}>Milestones</Text>
         <Text accessibilityRole="header" style={styles.title}>Achievements</Text>
         <Text style={styles.statsText}>
           {stats.claimed} of {stats.total} claimed
@@ -518,6 +518,6 @@ const styles = StyleSheet.create({
   categoriesScroll: { paddingVertical: scale(4) },
   secretToggle: { minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   gridRow: { gap: GRID_GAP, marginBottom: GRID_GAP },
-  emptyState: { alignItems: 'center', paddingVertical: responsiveSpacing.xl, gap: rhythm.tight },
-  empty: { ...tier3, textAlign: 'center', color: colors.dark.textSecondary },
+  emptyState: { alignItems: 'flex-start', paddingVertical: responsiveSpacing.xl, gap: rhythm.tight },
+  empty: { ...tier3, textAlign: 'left', color: colors.dark.textSecondary },
 });

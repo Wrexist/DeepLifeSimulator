@@ -61,11 +61,11 @@ export function viralMomentCue(summary: Pick<VideoSummary, 'earnings'>): 'moneyI
 }
 
 function verdict(s: VideoSummary, newBest: boolean): { title: string; line: string } {
-  if (s.viral) return { title: 'VIRAL HIT!', line: 'The algorithm picked it up - it is everywhere.' };
-  if (s.levelAfter > s.levelBefore) return { title: 'Level up!', line: `Your channel reached level ${s.levelAfter}.` };
+  if (s.viral) return { title: 'Viral hit', line: 'The algorithm picked it up - it is everywhere.' };
+  if (s.levelAfter > s.levelBefore) return { title: 'Channel level up', line: `Your channel reached level ${s.levelAfter}.` };
   if (newBest) return { title: 'Most-watched yet', line: 'Your biggest upload so far.' };
   if (s.trending) return { title: 'Rode the trend', line: 'Uploading what is hot gave it a push.' };
-  return { title: 'Uploaded!', line: 'It keeps earning as people find it.' };
+  return { title: 'Uploaded', line: 'It keeps earning as people find it.' };
 }
 
 export default function VideoSummaryModal({ summary, onClose, onRecordAgain }: Props) {
@@ -76,13 +76,13 @@ export default function VideoSummaryModal({ summary, onClose, onRecordAgain }: P
     return {
       art: summary.art,
       subject: summary.title,
-      badge: 'UPLOADED',
+      badge: 'Uploaded',
       tint: creatorBrand.video.action,
       hot: false,
       newBest,
       title: v.title,
       line: v.line,
-      hero: { value: summary.views, label: 'VIEWS', format: fmt },
+      hero: { value: summary.views, label: 'Views', format: fmt },
       earnings: summary.earnings,
       levelBefore: summary.levelBefore,
       levelAfter: summary.levelAfter,
@@ -107,8 +107,8 @@ export default function VideoSummaryModal({ summary, onClose, onRecordAgain }: P
         asset={studioNightArt.laptop.base}
         masks={VIRAL_MASKS}
         hue={creatorBrand.video.accent}
-        kicker="VIRAL"
-        number={{ value: summary.views, from: 0, format: fmt, label: 'VIEWS' }}
+        kicker="Viral"
+        number={{ value: summary.views, from: 0, format: fmt, label: 'Views' }}
         title={summary.title}
         accentLine={leveled ? `Your channel reached level ${summary.levelAfter}.` : 'The algorithm picked it up - it is everywhere.'}
         stats={[
@@ -116,7 +116,7 @@ export default function VideoSummaryModal({ summary, onClose, onRecordAgain }: P
           { label: 'Earned', value: formatMoney(summary.earnings) },
           { label: 'Topic', value: summary.topic },
         ]}
-        ctaLabel="Nice!"
+        ctaLabel="Done"
         secondary={onRecordAgain ? { label: 'Record another', onPress: onRecordAgain } : undefined}
         cue={viralMomentCue(summary)}
         cueOptions={

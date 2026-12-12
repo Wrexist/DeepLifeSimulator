@@ -32,9 +32,9 @@ const HORIZON_META: Record<
   GoalHorizon,
   { label: string; color: string; tint: string; Icon: typeof Target }
 > = {
-  now: { label: 'NOW', color: '#34D399', tint: 'rgba(52, 211, 153, 0.13)', Icon: Target },
-  soon: { label: 'SOON', color: uiPalette.blue, tint: 'rgba(96, 165, 250, 0.13)', Icon: Flag },
-  dream: { label: 'DREAM', color: '#C084FC', tint: 'rgba(192, 132, 252, 0.13)', Icon: Sparkles },
+  now: { label: 'Now', color: '#34D399', tint: 'rgba(52, 211, 153, 0.13)', Icon: Target },
+  soon: { label: 'Soon', color: uiPalette.blue, tint: 'rgba(96, 165, 250, 0.13)', Icon: Flag },
+  dream: { label: 'Dream', color: '#C084FC', tint: 'rgba(192, 132, 252, 0.13)', Icon: Sparkles },
 };
 
 function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void }) {
@@ -144,7 +144,7 @@ function NextGoalsCard() {
           <Compass size={scale(18)} color="#38BDF8" />
         </IconBubble>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>WHAT NEXT</Text>
+          <Text style={styles.kicker}>What next</Text>
           <Text style={styles.title}>Your next moves</Text>
         </View>
       </View>
@@ -187,7 +187,7 @@ function NextGoalsCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800', letterSpacing: 0.6 },
+  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800' },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: scale(2),
   },
-  rowKicker: { fontSize: fontScale(9), fontWeight: '800', letterSpacing: 0.6 },
+  rowKicker: { fontSize: fontScale(9), fontWeight: '800' },
   rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: '700', marginTop: scale(1) },
   rowRationale: { color: uiPalette.muted, fontSize: fontScale(10.5), marginTop: scale(2) },
   barBg: {

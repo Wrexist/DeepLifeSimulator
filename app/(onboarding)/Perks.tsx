@@ -6,7 +6,7 @@ import { responsiveSpacing as layoutSpace ,
   responsiveSpacing,
   scale,
 } from '@/utils/scaling';
-import { accent, uiPalette } from '@/lib/config/theme';
+import { accent, colors, elevation, uiPalette } from '@/lib/config/theme';
 import { mindsetEffectLines } from '@/lib/mindset/effects';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -18,7 +18,6 @@ import {
   Image,
   Platform,
   } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useRouter, useNavigation } from 'expo-router';
@@ -65,7 +64,6 @@ import { haptic } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { IAPService } from '@/services/IAPService';
 import { gameAlert } from '@/utils/gameAlert';
-const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
 type TabType = 'perks' | 'mindset';
@@ -110,7 +108,7 @@ interface PerkCardProps {
 }
 
 // R-perf: memoized so toggling one perk only re-renders that card, not the whole
-// list. Previously every perk (each a BlurView + LinearGradient) re-rendered on
+// list. Previously every perk (each a BlurView + card) re-rendered on
 // every selection change. Props are stable per-perk except `isSelected`, so only
 // the toggled card (and the previously-selected one) re-render.
 const PerkCard = React.memo(function PerkCard({
@@ -141,20 +139,18 @@ const PerkCard = React.memo(function PerkCard({
       disabled={isLocked || isPermanent}
     >
       <BlurView intensity={20} style={styles.perkBlur}>
-        <LinearGradient
-          colors={
-            isPermanent
-              ? ['rgba(245, 158, 11, 0.3)', 'rgba(217, 119, 6, 0.3)']
-              : isSelected
-                ? ['rgba(59, 130, 246,0.2)', 'rgba(37, 99, 235,0.2)']
-                : isLocked
-                  ? ['rgba(51, 65, 85, 0.6)', 'rgba(30, 41, 59, 0.6)']
-                  : ['rgba(30, 41, 59, 0.9)', 'rgba(15, 23, 42, 0.8)']
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        <View
           style={[
             styles.perkCard,
+            {
+              backgroundColor: isPermanent
+                ? elevation.e2.fill
+                : isSelected
+                  ? accent.tint
+                  : isLocked
+                    ? colors.dark.surfaceInset
+                    : elevation.e1.fill,
+            },
             isLocked && styles.lockedPerkCard,
             isPermanent && styles.permanentPerkCard,
           ]}
@@ -168,7 +164,7 @@ const PerkCard = React.memo(function PerkCard({
             {perkArtwork[perk.id] ? <View style={styles.groundedArtwork}><Image source={perkArtwork[perk.id]} style={styles.heroImage} resizeMode="contain" /><ImageScrim height={0.28} strength={0.55} /></View> : <><Image source={perk.icon} style={styles.heroImage} resizeMode="cover" /><ImageScrim height={0.42} strength={0.72} /></>}
             {isPermanent ? (
               <View style={styles.permanentPill}>
-                <Text style={styles.permanentPillText}>PERMANENT</Text>
+                <Text style={styles.permanentPillText}>Permanent</Text>
               </View>
             ) : null}
             {isLocked ? (
@@ -245,7 +241,7 @@ const PerkCard = React.memo(function PerkCard({
               </View>
             )}
           </View>
-        </LinearGradient>
+        </View>
       </BlurView>
     </TouchableOpacity>
   );
@@ -276,15 +272,12 @@ const MindsetCard = React.memo(function MindsetCard({
       onPress={() => onSelect(trait.id)}
     >
       <BlurView intensity={20} style={styles.perkBlur}>
-        <LinearGradient
-          colors={
-            isSelected
-              ? ['rgba(139, 92, 246, 0.3)', 'rgba(124, 58, 237, 0.3)']
-              : ['rgba(30, 41, 59, 0.9)', 'rgba(15, 23, 42, 0.8)']
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.perkCard, isSelected && styles.mindsetCardSelected]}
+        <View
+          style={[
+            styles.perkCard,
+            { backgroundColor: isSelected ? accent.tint : elevation.e1.fill },
+            isSelected && styles.mindsetCardSelected,
+          ]}
         >
           {/* Hero symbol - the mindset's glowing icon, full-bleed with a scrim
               to match the perk cards; the purple accent marks the category. */}
@@ -294,7 +287,7 @@ const MindsetCard = React.memo(function MindsetCard({
               <View style={[styles.recommendedPill, styles.recommendedPillPurple]}>
                 <Star size={11} color="#A78BFA" />
                 <Text style={[styles.recommendedPillText, styles.recommendedPillTextPurple]}>
-                  RECOMMENDED
+                  Recommended
                 </Text>
               </View>
             ) : null}
@@ -350,7 +343,7 @@ const MindsetCard = React.memo(function MindsetCard({
               ))}
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </BlurView>
     </TouchableOpacity>
   );
@@ -619,7 +612,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(13),
     fontWeight: '500',
     color: uiPalette.muted,
-    textAlign: 'center',
+    textAlign: 'left',
     paddingHorizontal: responsivePadding.large,
     paddingBottom: responsiveSpacing.xs,
   },
@@ -644,7 +637,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(10),
     fontWeight: '800',
     color: uiPalette.blue,
-    letterSpacing: 0.6,
   },
   recommendedPillTextPurple: {
     color: '#A78BFA',
@@ -653,7 +645,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 40 },
 
   noPerksCard: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     padding: 20,
     marginBottom: 12,
@@ -666,13 +658,11 @@ const styles = StyleSheet.create({
     fontSize: fontScale(16),
     fontWeight: '600',
     color: uiPalette.paper,
-    textAlign: 'center',
   },
   noPerksBody: {
     fontSize: fontScale(13),
     lineHeight: fontScale(19),
     color: uiPalette.muted,
-    textAlign: 'center',
   },
   lockedShelf: {
     flexDirection: 'row',
@@ -784,7 +774,6 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
   perkTitle: {
     flex: 1,

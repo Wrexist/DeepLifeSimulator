@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
     padding: responsiveSpacing.lg,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   profileAvatar: {
     width: scale(96),
@@ -468,17 +468,15 @@ const styles = StyleSheet.create({
   },
   profileBio: {
     fontSize: fontScale(13),
-    textAlign: 'center',
     marginTop: 4,
   },
   bioPressable: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: 2,
   },
   interestRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     gap: scale(6),
     marginTop: responsiveSpacing.sm,
   },

@@ -40,7 +40,7 @@ export default function CommentThread({
     return (
       <View style={styles.emptyWrap}>
         <Text style={[styles.empty, { color: theme.textSecondary }]}>
-          No comments yet. Be the first.
+          No comments yet.
         </Text>
       </View>
     );
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   },
   emptyWrap: {
     paddingVertical: responsiveSpacing.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   empty: {
     fontSize: fontScale(13),

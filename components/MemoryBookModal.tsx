@@ -16,7 +16,6 @@ import { Platform, Modal,
   Dimensions,
   Animated } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
-import Gradient from '@/components/ui/Gradient';
 import {
   X,
   BookOpen,
@@ -35,7 +34,6 @@ import {
 import { Memory } from '@/lib/legacy/memories';
 import { scale, fontScale } from '@/utils/scaling';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 const { width, height } = Dimensions.get('window');
 
@@ -150,12 +148,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
           activeOpacity={memory.unlocked ? 0.7 : 1}
         >
           {memory.unlocked ? (
-            <LinearGradient
-              colors={memoryStyle.gradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.cardGradientBorder}
-            >
+            <View style={[styles.cardGradientBorder, { backgroundColor: memoryStyle.gradient[0] }]}>
               <View style={[styles.cardInner, settings.darkMode && styles.cardInnerDark]}>
                 <View style={styles.cardHeader}>
                   <View style={styles.titleContainer}>
@@ -232,7 +225,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                   <ChevronRight size={scale(14)} color={memoryStyle.accent} />
                 </View>
               </View>
-            </LinearGradient>
+            </View>
           ) : (
             <View style={[styles.lockedCardInner, settings.darkMode && styles.lockedCardInnerDark]}>
               <View style={styles.lockedContent}>
@@ -275,10 +268,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
       >
         <View style={styles.detailOverlay}>
           <View style={[styles.detailContainer, settings.darkMode && styles.detailContainerDark]}>
-            <LinearGradient
-              colors={memoryStyle.gradient}
-              style={styles.detailHeader}
-            >
+            <View style={[styles.detailHeader, { backgroundColor: memoryStyle.gradient[0] }]}>
               <MemoryIcon size={scale(32)} color={uiPalette.white} />
               <Text style={styles.detailTitle}>{selectedMemory.title}</Text>
               <TouchableOpacity
@@ -289,7 +279,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
               >
                 <X size={scale(20)} color={uiPalette.white} />
               </TouchableOpacity>
-            </LinearGradient>
+            </View>
 
             <ScrollView style={styles.detailContent}>
               <View style={styles.detailSection}>
@@ -353,10 +343,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-        <LinearGradient
-          colors={settings.darkMode ? [uiPalette.navy, uiPalette.surface] : [uiPalette.lightSurface, uiPalette.white]}
-          style={styles.content}
-        >
+        <View style={[styles.content, { backgroundColor: settings.darkMode ? uiPalette.navy : uiPalette.lightSurface }]}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -443,13 +430,13 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                   {filter === 'unlocked'
                     ? 'Unlock memories by meeting conditions'
                     : filter === 'locked'
-                    ? 'All your memories are unlocked!'
+                    ? 'All memories unlocked'
                     : 'Start your legacy to collect memories'}
                 </Text>
               </View>
             )}
           </ScrollView>
-        </LinearGradient>
+        </View>
       </Animated.View>
 
       {renderDetailModal()}
@@ -728,7 +715,7 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingVertical: scale(60),
   },
@@ -742,7 +729,7 @@ const styles = StyleSheet.create({
     fontSize: fontScale(14),
     color: uiPalette.muted,
     marginTop: scale(8),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   textDark: {
     color: uiPalette.white,
@@ -770,7 +757,7 @@ const styles = StyleSheet.create({
   },
   detailHeader: {
     padding: scale(20),
-    alignItems: 'center',
+    alignItems: 'flex-start',
     position: 'relative',
   },
   detailTitle: {
@@ -778,7 +765,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: uiPalette.white,
     marginTop: scale(10),
-    textAlign: 'center',
+    textAlign: 'left',
   },
   detailCloseButton: {
     position: 'absolute',
@@ -799,8 +786,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(12),
     color: uiPalette.lightMuted,
     marginBottom: scale(8),
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   detailDescription: {
     fontSize: fontScale(15),

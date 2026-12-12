@@ -14,13 +14,11 @@
  * the pass; "Maybe later" backs off for a while.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Crown, Sparkles, X, ChevronRight } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useFeedback } from '@/utils/feedbackSystem';
 import { safeGetItem, safeSetItem } from '@/utils/safeStorage';
 import { scale, fontScale } from '@/utils/scaling';
@@ -37,7 +35,6 @@ const LAST_WEEK_KEY = 'premium_promo_last_week';
 function PremiumPassPromo() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const ambient = useAmbientActive();
   const { haptic } = useFeedback();
   const legacyPassRaw = useGameSelector((s) => s.legacyPass);
   const weeksLived = useGameSelector((s) => s.weeksLived) ?? 0;
@@ -74,7 +71,6 @@ function PremiumPassPromo() {
 
   // Animations.
   const pop = useRef(new Animated.Value(0)).current;
-  const shimmer = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!visible) return;
     if (reducedMotion) { pop.setValue(1); return; }
@@ -84,14 +80,6 @@ function PremiumPassPromo() {
     Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 6, tension: 80 }).start();
   }, [visible, reducedMotion, pop]);
 
-  // The shimmer is ambient: apart from the entrance so a refocus restarts it
-  // without replaying the pop.
-  useEffect(() => {
-    if (!visible || !ambient) return;
-    const sh = Animated.loop(Animated.timing(shimmer, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }));
-    sh.start();
-    return () => { sh.stop(); shimmer.setValue(0); };
-  }, [visible, ambient, shimmer]);
 
   // Trigger on week advance.
   useEffect(() => {
@@ -134,8 +122,7 @@ function PremiumPassPromo() {
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={styles.overlay}>
         <Animated.View style={[styles.card, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }], opacity: pop }]}>
-          <Gradient colors={['#FBBF24', '#F5C542', '#B8860B', '#B8860B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.inner}>
-            <Animated.View pointerEvents="none" style={[styles.shimmer, { transform: [{ translateX: shimmer.interpolate({ inputRange: [0, 1], outputRange: [-scale(160), scale(320)] }) }, { rotate: '18deg' }] }]} />
+          <View style={[styles.inner, { backgroundColor: '#FBBF24' }]}>
             <TouchableOpacity onPress={close} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Dismiss premium offer" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={scale(18)} color="#3B2F00" />
             </TouchableOpacity>
@@ -160,7 +147,7 @@ function PremiumPassPromo() {
             <TouchableOpacity onPress={close} style={styles.ctaSecondary} accessibilityRole="button" accessibilityLabel="Maybe later">
               <Text style={styles.ctaSecondaryText}>Maybe later</Text>
             </TouchableOpacity>
-          </Gradient>
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -169,13 +156,12 @@ function PremiumPassPromo() {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: scale(24) },
-  card: { width: '100%', maxWidth: scale(360), borderRadius: scale(22), overflow: 'hidden', shadowColor: '#F5C542', shadowOpacity: 0.6, shadowRadius: scale(20), shadowOffset: { width: 0, height: scale(6) }, elevation: 10 },
-  inner: { padding: scale(20), alignItems: 'center', overflow: 'hidden' },
-  shimmer: { position: 'absolute', top: -scale(40), bottom: -scale(40), width: scale(70), backgroundColor: 'rgba(255,255,255,0.35)' },
+  card: { width: '100%', maxWidth: scale(360), borderRadius: scale(22), overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: scale(14), shadowOffset: { width: 0, height: scale(6) }, elevation: 10 },
+  inner: { padding: scale(20), alignItems: 'flex-start', overflow: 'hidden' },
   closeBtn: { position: 'absolute', top: scale(10), right: scale(10), width: scale(30), height: scale(30), borderRadius: scale(15), backgroundColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center' },
   crownWrap: { width: scale(60), height: scale(60), borderRadius: scale(30), backgroundColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: scale(12) },
-  title: { fontSize: fontScale(19), fontWeight: '900', color: '#2A2000', textAlign: 'center', marginBottom: scale(8) },
-  body: { fontSize: fontScale(13), fontWeight: '600', color: '#3B2F00', textAlign: 'center', lineHeight: fontScale(19), opacity: 0.95 },
+  title: { fontSize: fontScale(19), fontWeight: '900', color: '#2A2000', textAlign: 'left', marginBottom: scale(8) },
+  body: { fontSize: fontScale(13), fontWeight: '600', color: '#3B2F00', textAlign: 'left', lineHeight: fontScale(19), opacity: 0.95 },
   bold: { fontWeight: '900', color: '#2A2000' },
   valuePill: { flexDirection: 'row', alignItems: 'center', gap: scale(5), backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: scale(999), paddingHorizontal: scale(12), paddingVertical: scale(5), marginTop: scale(14) },
   valuePillText: { fontSize: fontScale(11), fontWeight: '900', color: '#3B2F00', letterSpacing: 0.3 },

@@ -381,8 +381,6 @@ const styles = StyleSheet.create({
   },
   missingWrap: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     padding: responsiveSpacing.lg,
   },
   missingText: {

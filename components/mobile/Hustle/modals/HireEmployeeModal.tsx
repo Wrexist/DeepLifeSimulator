@@ -355,7 +355,6 @@ const styles = StyleSheet.create({
   },
   resultMsg: {
     fontSize: fontScale(12),
-    textAlign: 'center',
     marginTop: responsiveSpacing.xs,
   },
 });

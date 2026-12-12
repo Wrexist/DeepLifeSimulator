@@ -161,7 +161,7 @@ describe('Mine: the rig stage', () => {
     expect(rigStage.props.source).toBe(studioNightArt.serverRack.base);
     expect(rigStage.props.hue).toBe(appStageHue('bitcoin'));
     expect(ledActive(view)).toBe(true);
-    expect(rigStage.props.number.label).toBe('MINING YIELD');
+    expect(rigStage.props.number.label).toBe('Mining yield');
     view.unmount();
   });
 
@@ -214,7 +214,7 @@ describe('Portfolio: the number stage', () => {
     const s = stage(view, 'crypto-portfolio-stage');
     expect(s.props.source).toBeUndefined();
     expect(s.props.hue).toBe(appStageHue('bitcoin'));
-    expect(s.props.number.label).toBe('PORTFOLIO VALUE');
+    expect(s.props.number.label).toBe('Portfolio value');
     expect(s.props.number.delta.caption).toBe('unrealized');
     view.unmount();
   });

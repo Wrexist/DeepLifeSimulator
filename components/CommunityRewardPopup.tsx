@@ -30,7 +30,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { X, ExternalLink } from 'lucide-react-native';
-import Gradient from '@/components/ui/Gradient';
 import DiscordLogo, { DISCORD_BLURPLE } from '@/components/ui/DiscordLogo';
 import { useTheme } from '@/hooks/useTheme';
 import { DISCORD_INVITE_LABEL } from '@/lib/config/appConfig';
@@ -39,10 +38,8 @@ import { haptic } from '@/utils/haptics';
 import Sheet from '@/components/ui/Sheet';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 
-const LinearGradient = Gradient;
 // Blurple → the lighter brand tint. Same two-stop treatment as the ad sheet's
 // money/vitality gradients, so the CTA and hero read as the same component family.
-const DISCORD_GRADIENT = [DISCORD_BLURPLE, '#7B87FF'] as const;
 const MONEY_GREEN = '#10B981';
 
 interface CommunityRewardPopupProps {
@@ -124,14 +121,9 @@ export default function CommunityRewardPopup({
         </Pressable>
       </View>
 
-      <LinearGradient
-        colors={DISCORD_GRADIENT as unknown as string[]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.heroBadge}
-      >
+      <View style={[styles.heroBadge, { backgroundColor: DISCORD_BLURPLE }]}>
         <DiscordLogo size={scale(38)} color={uiPalette.white} />
-      </LinearGradient>
+      </View>
 
       <Text style={[styles.title, { color: theme.text }]}>Join our Discord</Text>
       <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
@@ -177,15 +169,10 @@ export default function CommunityRewardPopup({
         }
         style={styles.cta}
       >
-        <LinearGradient
-          colors={DISCORD_GRADIENT as unknown as string[]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.ctaFill}
-        >
+        <View style={[styles.ctaFill, { backgroundColor: DISCORD_BLURPLE }]}>
           <DiscordLogo size={scale(20)} color={uiPalette.white} />
           <Text style={styles.ctaText}>{joinLabel}</Text>
-        </LinearGradient>
+        </View>
       </Pressable>
 
       {/* The destination, in plain sight. Tapping it does exactly what the
@@ -233,7 +220,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroBadge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(72),
     height: scale(72),
     borderRadius: scale(36),
@@ -242,12 +229,12 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.md,
   },
   title: {
-    textAlign: 'center',
+    textAlign: 'left',
     fontSize: fontScale(22),
     fontWeight: '800',
   },
   subtitle: {
-    textAlign: 'center',
+    textAlign: 'left',
     fontSize: fontScale(13),
     marginTop: responsiveSpacing.xs,
     marginBottom: responsiveSpacing.lg,
@@ -257,14 +244,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(14),
     borderWidth: StyleSheet.hairlineWidth,
     padding: responsiveSpacing.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: responsiveSpacing.md,
     gap: 4,
   },
   rewardKicker: {
     fontSize: fontScale(10),
     fontWeight: '800',
-    letterSpacing: 1.1,
   },
   rewardRow: {
     flexDirection: 'row',
@@ -282,7 +268,7 @@ const styles = StyleSheet.create({
   note: {
     fontSize: fontScale(11),
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   perks: {
     alignSelf: 'stretch',

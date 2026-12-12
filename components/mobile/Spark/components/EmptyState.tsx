@@ -2,14 +2,14 @@
  * EmptyState - illustrated empty state for Spark screens.
  *
  * Mirrors Pulse's EmptyState shape (observation + nudge + optional CTA) but
- * uses a heart pulse SVG drawn in Spark's rose→orange gradient.
+ * uses a heart outline drawn in Spark's one rose, left-aligned with its copy.
  */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
-import { SPARK_GRADIENT } from '../styles/sparkTheme';
+import { SPARK_COLORS } from '../styles/sparkTheme';
 
 interface EmptyStateProps {
   observation: string;
@@ -26,13 +26,7 @@ export default function EmptyState({ observation, nudge, children }: EmptyStateP
   return (
     <View style={styles.container}>
       <Svg width={scale(120)} height={scale(110)} viewBox="0 0 200 180">
-        <Defs>
-          <SvgLinearGradient id="sparkHeartGrad" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={SPARK_GRADIENT[0]} stopOpacity="0.9" />
-            <Stop offset="1" stopColor={SPARK_GRADIENT[1]} stopOpacity="0.9" />
-          </SvgLinearGradient>
-        </Defs>
-        <Path d={HEART_PATH} stroke="url(#sparkHeartGrad)" strokeWidth={3} fill="none" />
+        <Path d={HEART_PATH} stroke={SPARK_COLORS.accent} strokeWidth={3} fill="none" />
       </Svg>
       <Text style={[styles.observation, { color: theme.text }]}>{observation}</Text>
       {nudge ? <Text style={[styles.nudge, { color: theme.textSecondary }]}>{nudge}</Text> : null}
@@ -43,7 +37,7 @@ export default function EmptyState({ observation, nudge, children }: EmptyStateP
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.lg,
     paddingVertical: responsiveSpacing.xl,
@@ -51,12 +45,10 @@ const styles = StyleSheet.create({
   observation: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    textAlign: 'center',
     marginTop: responsiveSpacing.md,
   },
   nudge: {
     fontSize: fontScale(13),
-    textAlign: 'center',
     marginTop: responsiveSpacing.xs,
   },
   ctaWrap: {

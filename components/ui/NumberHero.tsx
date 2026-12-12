@@ -50,7 +50,7 @@ export interface NumberHeroProps {
   format?: (n: number) => string;
   /** Default `hero`. */
   size?: NumberHeroSize;
-  /** Kicker above the number ("NET WORTH"). */
+  /** Kicker above the number ("Net worth"). */
   label?: string;
   delta?: NumberHeroDelta;
   /** Default false; true only for moments and the Next Week land. */

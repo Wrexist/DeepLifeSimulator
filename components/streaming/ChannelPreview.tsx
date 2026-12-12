@@ -65,7 +65,7 @@ export interface ChannelPreviewProps {
   title: string;
   /** Live viewers: a counting `NumberHero` while live. */
   viewers?: number;
-  /** The quiet pill's word when offline (default `OFFLINE`). */
+  /** The quiet pill's word when offline (default `Offline`). */
   offlineLabel?: string;
   /** Top-right chip (setup tier, date). */
   topRight?: React.ReactNode;
@@ -83,7 +83,7 @@ export default function ChannelPreview({
   live,
   title,
   viewers,
-  offlineLabel = 'OFFLINE',
+  offlineLabel = 'Offline',
   topRight,
   meta,
   hue,
@@ -140,7 +140,7 @@ export default function ChannelPreview({
             { transform: [{ scale: pill }] },
           ]}
         >
-          <Text style={styles.pillText}>{live ? 'LIVE' : offlineLabel}</Text>
+          <Text style={styles.pillText}>{live ? 'Live' : offlineLabel}</Text>
         </Animated.View>
         {topRight}
       </View>
@@ -150,7 +150,7 @@ export default function ChannelPreview({
           <NumberHero
             testID={`${testID}-viewers`}
             value={viewers}
-            label="WATCHING"
+            label="Watching"
             format={fmtCount}
             size="medium"
             countUp
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   breath: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: sp.sm },
   pill: { paddingHorizontal: sp.sm, paddingVertical: scale(4), borderRadius: br.sm },
-  pillText: { fontSize: fs.xs, fontWeight: '600', color: uiPalette.white, letterSpacing: 0.6 },
+  pillText: { fontSize: fs.xs, fontWeight: '600', color: uiPalette.white },
   bottom: { padding: sp.md, gap: sp.xs },
   title: { fontSize: fs.xl, fontWeight: '600', color: colors.dark.text },
 });

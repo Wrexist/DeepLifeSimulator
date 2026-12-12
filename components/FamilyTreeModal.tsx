@@ -128,7 +128,7 @@ export default function FamilyTreeModal({ visible, onClose }: Props) {
     {generations.length === 0 ? (
       <View style={[styles.scrollContainer, styles.emptyState]}>
         <Text style={[styles.emptyText, settings.darkMode && styles.textDarkSecondary]}>
-          No family history yet. Start your legacy!
+          No family history yet.
         </Text>
       </View>
     ) : (
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   emptyState: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: 100,
   },
   emptyText: {

@@ -116,7 +116,7 @@ export default function JealousyModal({ visible, onDismiss }: JealousyModalProps
 
 const styles = StyleSheet.create({
   heroBadge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(68),
     height: scale(68),
     borderRadius: scale(34),
@@ -125,7 +125,6 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.md,
   },
   accusation: {
-    textAlign: 'center',
     fontSize: fontScale(14),
     fontStyle: 'italic',
     marginTop: responsiveSpacing.sm,

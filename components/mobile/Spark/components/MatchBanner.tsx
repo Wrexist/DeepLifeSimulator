@@ -164,7 +164,7 @@ export default function MatchBanner({
         </Animated.View>
       </View>
 
-      <Text style={styles.title}>It's a match!</Text>
+      <Text style={styles.title}>It's a match</Text>
       <Text style={styles.subtitle}>You and {partnerName} liked each other</Text>
 
       <View style={styles.ctaRow}>

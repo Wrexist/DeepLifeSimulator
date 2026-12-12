@@ -140,7 +140,7 @@ describe('Glow', () => {
   it.each([
     ['quiet', HUE, 0.05],
     ['active', HUE, 0.22],
-    ['critical', accent.danger, 0.2],
+    ['critical', accent.danger, 0.35],
   ] as const)('intensity %s reads its token (colour %s, alpha %s)', (intensity, color, alpha) => {
     expect(glowStop(intensity, HUE)).toEqual({ color, alpha });
     const r = render(<Glow size={100} hue={HUE} intensity={intensity} />);
@@ -453,35 +453,17 @@ describe('AppStage', () => {
     expect(r.root.findByType(Glow).props.intensity).toBe('quiet');
   });
 
-  it('without an object: a quiet Glow behind the number and the code-drawn children, no HeroStage', () => {
+  it('without an object: the number and the code-drawn children, no HeroStage and no pool', () => {
     const r = render(
       <AppStage hue={HUE} number={{ value: 1200 }} testID="a">
         <Text testID="deck">deck</Text>
       </AppStage>,
     );
     expect(r.root.findAllByType(HeroStage)).toHaveLength(0);
-    const pool = r.root.findByType(Glow);
-    expect(pool.props.intensity).toBe('quiet');
-    expect(pool.props.hue).toBe(HUE);
-    expect(hiddenFromA11y(byId(r, 'a-pool'))).toBe(true);
+    // Plain pass: a glow behind a number is decoration.
+    expect(r.root.findAllByType(Glow)).toHaveLength(0);
     expect(byId(r, 'deck')).toBeTruthy();
     expect(r.root.findByType(NumberHero).props.size).toBe('large');
-  });
-
-  it('a short number-only stage squashes its pool to fit, so no hard-edged band shows', () => {
-    const r = render(<AppStage hue={HUE} number={{ value: 1200 }} testID="a" />);
-    const root = r.root.findAll((n) => n.props.testID === 'a' && typeof n.props.onLayout === 'function')[0];
-    act(() => {
-      root.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 110 } } });
-    });
-    const pool = r.root.findByType(Glow);
-    const style = pool.props.style as { top: number; transform: { scaleY: number }[] };
-    const size = pool.props.size as number;
-    expect(size).toBeGreaterThan(110);
-    // Centred, and scaled so its rim (where the radial gradient reaches 0)
-    // lands exactly on the box's top and bottom edges.
-    expect(style.top + size / 2).toBeCloseTo(55);
-    expect(style.transform[0].scaleY * size).toBeCloseTo(110);
   });
 
   it('collapses on scroll (fade + half-speed slide); Reduce Motion keeps only the fade', () => {

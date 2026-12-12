@@ -2,7 +2,6 @@ import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
 import { countOf } from '@/utils/grammar';
 import React, { useState, useMemo } from 'react';
 import { Platform, View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/contexts/GameContext';
@@ -24,7 +23,6 @@ import { useGameActions } from '@/contexts/game/GameActionsContext';
 import type { GameState } from '@/contexts/game/types';
 import { tier1Title } from '@/lib/config/hierarchy';
 import AlertHost from '@/components/ui/AlertHost';
-const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
 interface ActivityCommitmentModalProps {
@@ -214,12 +212,12 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
           </View>
           {isPrimary && (
             <View style={[styles.badge, { backgroundColor: config.color }]}>
-              <Text style={styles.badgeText}>PRIMARY</Text>
+              <Text style={styles.badgeText}>Primary</Text>
             </View>
           )}
           {isSecondary && !isPrimary && (
             <View style={[styles.badge, styles.badgeSecondary, { borderColor: config.color }]}>
-              <Text style={[styles.badgeText, { color: config.color }]}>SECONDARY</Text>
+              <Text style={[styles.badgeText, { color: config.color }]}>Secondary</Text>
             </View>
           )}
         </View>
@@ -312,10 +310,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
           ]}
           pointerEvents="box-none"
         >
-          <LinearGradient
-            colors={settings.darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.white, uiPalette.paper]}
-            style={styles.modal}
-          >
+          <View style={[styles.modal, { backgroundColor: settings.darkMode ? uiPalette.surface : uiPalette.white }]}>
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerLeft}>
@@ -419,7 +414,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                 </View>
               </TouchableOpacity>
             </View>
-          </LinearGradient>
+          </View>
         </View>
       </View>
       {/* iOS presents an RN Modal from the view controller nearest its mount
@@ -619,7 +614,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(10),
     fontWeight: '700',
     color: uiPalette.white,
-    letterSpacing: 0.5,
   },
   levelSection: {
     marginBottom: scale(12),

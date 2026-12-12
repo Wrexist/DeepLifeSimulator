@@ -504,7 +504,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
       >
         <View style={styles.heroInner}>
           <View style={styles.heroTopRow}>
-            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>CURRENT VEHICLE</Text>
+            <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>Current vehicle</Text>
             <Chip label="Active" selected />
           </View>
 
@@ -714,7 +714,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
         >
           <View style={styles.heroInner}>
             <View style={styles.heroTopRow}>
-              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>{v.type.toUpperCase()}</Text>
+              <Text style={[styles.heroEyebrow, { color: theme.textMuted }]}>{v.type.charAt(0).toUpperCase() + v.type.slice(1)}</Text>
               {isActive && (
                 <Chip label="Active" selected />
               )}
@@ -1126,7 +1126,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           asset={vehicleArtSource(acquired.id) ?? studioNightArt.keys.base}
           assetLabel={acquired.name}
           hue={HUE}
-          kicker="GARAGE"
+          kicker="Garage"
           title="New ride"
           accentLine={acquired.name}
           cash={{ before: acquired.before, after: acquired.after }}
@@ -1257,8 +1257,6 @@ const styles = StyleSheet.create({
   heroEyebrow: {
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   heroName: { fontSize: responsiveFontSize['2xl'], fontWeight: '700' },
   heroSub: { fontSize: responsiveFontSize.xs },

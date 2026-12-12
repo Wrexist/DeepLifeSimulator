@@ -1,12 +1,10 @@
 import { uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import { MotiView } from '@/components/anim/MotiStub';
 import { Loader } from 'lucide-react-native';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { fontScale } from '@/utils/scaling';
-const LinearGradient = Gradient;
 
 interface LoadingSpinnerProps {
   visible: boolean;
@@ -49,14 +47,11 @@ export default function LoadingSpinner({
   if (variant === 'overlay') {
     return (
       <View style={styles.overlay}>
-        <LinearGradient
-          colors={['rgba(0,0,0,0.7)', 'rgba(0,0,0,0.5)']}
-          style={styles.overlayGradient}
-        >
+        <View style={[styles.overlayGradient, { backgroundColor: 'rgba(0,0,0,0.7)' }]}>
           <View style={styles.overlayContent}>
             {renderContent()}
           </View>
-        </LinearGradient>
+        </View>
       </View>
     );
   }

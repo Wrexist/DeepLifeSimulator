@@ -20,7 +20,7 @@ export const PRODUCT_NAME = 'Deep Life Simulator';
 export const WORDMARK = {
   top: 'DEEP LIFE',
   bottom: 'SIMULATOR',
-  tagline: 'LIVE A THOUSAND LIVES',
+  tagline: 'Live a thousand lives',
 } as const;
 
 /** The wordmark on one line, e.g. a footer fallback. */

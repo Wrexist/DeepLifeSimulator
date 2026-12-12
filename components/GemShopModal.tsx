@@ -55,7 +55,7 @@ const UPGRADE_ART: Record<GemUpgradeId, ReturnType<typeof require>> = {
 };
 
 const UPGRADE_RIBBON: Partial<Record<GemUpgradeId, string>> = {
-  multiplier: 'Most Popular',
+  multiplier: 'Most popular',
   immortality: 'Ultimate',
   tycoon: 'Prestige',
   chronomaster: 'Prestige',
@@ -370,8 +370,8 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         // message is still up would take the message with it.
         const returnAfter = id === initialPurchaseId;
         gameAlert(
-          'Purchase Successful!',
-          result.message || 'Purchase completed! Your items have been added to your account.',
+          'Purchase complete',
+          result.message || 'Your items have been added to your account.',
           returnAfter ? [{ text: 'OK', style: 'default', onPress: onClose }] : undefined,
         );
       } else {
@@ -438,7 +438,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     // state change stands, and the periodic autosave will retry the write.
     try {
       await saveGame();
-      gameAlert('Purchase Successful', 'Your upgrade has been activated!');
+      gameAlert('Purchase complete', 'Your upgrade is active.');
     } catch (error) {
       logger.error('Failed to save after gem upgrade purchase:', error);
       gameAlert(
@@ -485,8 +485,8 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     const available = isProductAvailable(p.id);
     const name = config?.name ?? `${p.gems.toLocaleString('en-US')} Gems`;
     const badges: ShopBadge[] = [];
-    if (p.id === bestGemId) badges.push({ label: 'Best Value', color: BADGE_BEST });
-    if (config?.popular === true) badges.push({ label: 'Most Popular', color: BADGE_POPULAR });
+    if (p.id === bestGemId) badges.push({ label: 'Best value', color: BADGE_BEST });
+    if (config?.popular === true) badges.push({ label: 'Most popular', color: BADGE_POPULAR });
     // "Value climbs with the tier": honest +X% more gems-per-$ vs the smallest
     // pack, appended to the ratio line so bigger packs read as the better deal.
     const baseValueLine = gemValueLine(p.id, p.gems, p.perDollar);
@@ -653,7 +653,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       title: getProductConfig(bestGem.id)?.name ?? `${bestGem.gems.toLocaleString('en-US')} Gems`,
       description: `${bestGem.gems.toLocaleString('en-US')} gems - the best gem value in the store.`,
       valueLine: bestGemValueLine ? `Best value · ${bestGemValueLine}` : undefined,
-      badges: [{ label: 'Best Value', color: BADGE_BEST }] as ShopBadge[],
+      badges: [{ label: 'Best value', color: BADGE_BEST }] as ShopBadge[],
       owned: false,
     },
     {
@@ -685,7 +685,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       image: IAP_ART[IAP_PRODUCTS.GEMS_STARTER],
       title: 'Starter Pack',
       badges: getProductConfig(IAP_PRODUCTS.GEMS_STARTER)?.popular
-        ? ([{ label: 'Most Popular', color: BADGE_POPULAR }] as ShopBadge[])
+        ? ([{ label: 'Most popular', color: BADGE_POPULAR }] as ShopBadge[])
         : undefined,
     },
     {
@@ -694,7 +694,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       image: IAP_ART[IAP_PRODUCTS.GEMS_PREMIUM],
       title: 'Premium Pack',
       badges: getProductConfig(IAP_PRODUCTS.GEMS_PREMIUM)?.popular
-        ? ([{ label: 'Most Popular', color: BADGE_POPULAR }] as ShopBadge[])
+        ? ([{ label: 'Most popular', color: BADGE_POPULAR }] as ShopBadge[])
         : undefined,
     },
     {
@@ -779,7 +779,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       image: IAP_ART[IAP_PRODUCTS.UNLOCK_ALL_PERKS],
       title: 'Unlock All Perks',
       owned: allPerksOwned,
-      badges: [{ label: 'Best Value', color: BADGE_BEST }] as ShopBadge[],
+      badges: [{ label: 'Best value', color: BADGE_BEST }] as ShopBadge[],
     },
     {
       // The restorable non-consumable replaces the frozen-consumable SKU once
@@ -957,7 +957,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       getProductConfig(IAP_PRODUCTS.GEMS_STARTER)?.description ??
       'A big gem head start - your best first buy.',
     features: getProductDisplayMeta(IAP_PRODUCTS.GEMS_STARTER).contents,
-    badges: [{ label: 'Best First Buy', color: BADGE_BEST }] as ShopBadge[],
+    badges: [{ label: 'Best first buy', color: BADGE_BEST }] as ShopBadge[],
     owned: false,
   };
 
@@ -1023,7 +1023,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
           {wallet && <View style={styles.walletBalance}>
             <View style={styles.walletGem}><Gem size={32} color="#A5B4FC" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.balanceLabel}>AVAILABLE GEMS</Text>
+              <Text style={styles.balanceLabel}>Available gems</Text>
               <Text style={styles.walletValue}>{gems.toLocaleString('en-US')}</Text>
               <Text style={styles.subtitle}>This save's balance. Kept through prestige.</Text>
             </View>
@@ -1289,8 +1289,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(10),
     fontWeight: '700',
     color: 'rgba(248, 250, 252, 0.75)',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     marginLeft: scale(1),
   },
   closeBtn: {
@@ -1358,8 +1356,6 @@ const styles = StyleSheet.create({
     fontSize: fontScale(12),
     fontWeight: '700',
     color: 'rgba(226, 232, 240, 0.6)',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
     marginTop: verticalScale(6),
     marginBottom: verticalScale(10),
   },

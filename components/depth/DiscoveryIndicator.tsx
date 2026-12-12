@@ -13,7 +13,6 @@ import {
   Modal,
   ScrollView,
 } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import {
   Compass,
   Lock,
@@ -28,7 +27,6 @@ import { routeForSystem } from '@/lib/depth/systemRoutes';
 import { useRouter } from 'expo-router';
 import { scale, fontScale, responsivePadding, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 interface DiscoveryIndicatorProps {
   gameState: GameState;
@@ -81,34 +79,28 @@ export default function DiscoveryIndicator({
         style={[styles.container, darkMode && styles.containerDark]}
         activeOpacity={0.7}
       >
-        <LinearGradient
-          colors={darkMode ? [uiPalette.surface, uiPalette.navy] : [uiPalette.lightSurface, uiPalette.line]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.gradient}
+        <View
+          style={[styles.gradient, { backgroundColor: darkMode ? uiPalette.surface : uiPalette.lightSurface }]}
         >
           <View style={styles.header}>
             <Compass size={scale(20)} color={darkMode ? uiPalette.blue : '#3B82F6'} />
             <Text style={[styles.title, darkMode && styles.titleDark]}>
-              Discovery Progress
+              Discovery progress
             </Text>
           </View>
 
           <View style={styles.progressSection}>
             <View style={styles.progressHeader}>
               <Text style={[styles.progressLabel, darkMode && styles.progressLabelDark]}>
-                Systems Discovered
+                Systems discovered
               </Text>
               <Text style={[styles.progressValue, darkMode && styles.progressValueDark]}>
                 {discoveryProgress.discoveredSystems} / {discoveryProgress.totalSystems}
               </Text>
             </View>
             <View style={[styles.progressBar, darkMode && styles.progressBarDark]}>
-              <LinearGradient
-                colors={['#3B82F6', '#2563EB']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.progressFill, { width: `${progressPercentage}%` }]}
+              <View
+                style={[styles.progressFill, { backgroundColor: uiPalette.blue, width: `${progressPercentage}%` }]}
               />
             </View>
             <Text style={[styles.progressPercentage, darkMode && styles.progressPercentageDark]}>
@@ -120,25 +112,22 @@ export default function DiscoveryIndicator({
             <View style={styles.depthScoreHeader}>
               <Star size={scale(16)} color="#F59E0B" />
               <Text style={[styles.depthScoreLabel, darkMode && styles.depthScoreLabelDark]}>
-                Depth Score
+                Depth score
               </Text>
             </View>
             <Text style={[styles.depthScoreValue, darkMode && styles.depthScoreValueDark]}>
               {discoveryProgress.depthScore} / 100
             </Text>
             <View style={[styles.depthScoreBar, darkMode && styles.depthScoreBarDark]}>
-              <LinearGradient
-                colors={['#F59E0B', '#D97706']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.depthScoreFill, { width: `${discoveryProgress.depthScore}%` }]}
+              <View
+                style={[styles.depthScoreFill, { backgroundColor: '#F59E0B', width: `${discoveryProgress.depthScore}%` }]}
               />
             </View>
           </View>
 
           <View style={styles.categoriesSection}>
             <Text style={[styles.categoriesLabel, darkMode && styles.categoriesLabelDark]}>
-              By Category:
+              By category
             </Text>
             <View style={styles.categoriesRow}>
               <View style={styles.categoryItem}>
@@ -167,7 +156,7 @@ export default function DiscoveryIndicator({
               </View>
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
 
       <DiscoveryModal
@@ -238,7 +227,7 @@ function DiscoveryModal({
         <View style={[styles.modalContent, darkMode && styles.modalContentDark]}>
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, darkMode && styles.modalTitleDark]}>
-              Discovery Center
+              Discovery center
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseButton} hitSlop={hitSlopToMinTarget(scale(28))} {...CLOSE_BUTTON_A11Y}>
               <X size={scale(20)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
@@ -251,12 +240,12 @@ function DiscoveryModal({
               <View style={styles.modalSectionHeader}>
                 <Unlock size={scale(16)} color="#10B981" />
                 <Text style={[styles.modalSectionTitle, darkMode && styles.modalSectionTitleDark]}>
-                  Discovered Systems ({discoveredSystems.length})
+                  Discovered systems ({discoveredSystems.length})
                 </Text>
               </View>
               {discoveredSystems.length === 0 ? (
                 <Text style={[styles.emptyStateText, darkMode && styles.emptyStateTextDark]}>
-                  No systems discovered yet. Keep exploring to unlock new features!
+                  No systems discovered yet. New systems open as you play.
                 </Text>
               ) : (
                 discoveredSystems.map((system) => {
@@ -310,12 +299,12 @@ function DiscoveryModal({
               <View style={styles.modalSectionHeader}>
                 <Lock size={scale(16)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
                 <Text style={[styles.modalSectionTitle, darkMode && styles.modalSectionTitleDark]}>
-                  Locked Systems ({lockedSystems.length})
+                  Locked systems ({lockedSystems.length})
                 </Text>
               </View>
               {lockedSystems.length === 0 ? (
                 <Text style={[styles.emptyStateText, darkMode && styles.emptyStateTextDark]}>
-                  All systems unlocked! Great job exploring everything.
+                  Every system is unlocked.
                 </Text>
               ) : (
                 lockedSystems.map((systemId) => {
@@ -505,10 +494,11 @@ const styles = StyleSheet.create({
   },
   categoriesRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
   },
   categoryItem: {
-    alignItems: 'center',
+    flex: 1,
+    alignItems: 'flex-start',
   },
   categoryValue: {
     fontSize: fontScale(16),
@@ -692,8 +682,7 @@ const styles = StyleSheet.create({
   emptyStateText: {
     fontSize: fontScale(12),
     color: uiPalette.lightMuted,
-    fontStyle: 'italic',
-    textAlign: 'center',
+    textAlign: 'left',
     paddingVertical: responsiveSpacing.md,
   },
   emptyStateTextDark: {

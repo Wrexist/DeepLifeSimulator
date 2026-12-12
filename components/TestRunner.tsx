@@ -197,7 +197,7 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
               onPress={() => setIncludeLongTerm(!includeLongTerm)}
             >
               <Text style={[styles.toggleText, includeLongTerm && styles.toggleTextActive]}>
-                {includeLongTerm ? 'ON' : 'OFF'}
+                {includeLongTerm ? 'On' : 'Off'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -237,7 +237,7 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
           {includeLongTerm && (
             <View style={styles.infoBox}>
               <Text style={styles.infoText}>
-                ⚠️ Long-term simulations will test 500 and 1000 weeks of gameplay.
+                Long-term simulations will test 500 and 1000 weeks of gameplay.
                 This may take several minutes depending on speed setting.
               </Text>
             </View>
@@ -350,7 +350,7 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
 
           {report.bugs.length === 0 && report.warnings.length === 0 && (
             <View style={styles.successContainer}>
-              <Text style={styles.successText}>✅ All tests passed! No bugs found.</Text>
+              <Text style={styles.successText}>All tests passed. No bugs found.</Text>
             </View>
           )}
         </ScrollView>

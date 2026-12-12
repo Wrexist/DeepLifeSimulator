@@ -7,7 +7,7 @@ import { uiPalette } from '@/lib/config/theme';
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Square, Sparkles } from 'lucide-react-native';
+import { Square } from 'lucide-react-native';
 import AppHeader from '@/components/ui/AppHeader';
 import StatStrip from '@/components/ui/StatStrip';
 import Chip from '@/components/ui/Chip';
@@ -113,10 +113,10 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
       <AppHeader title="Live" onBack={onClose} backLabel="Back to feed" />
 
       {phase === 'setup' && (
-        <View style={styles.center}>
-          <Text style={[styles.title, { color: theme.text }]}>Go Live on Pulse</Text>
+        <View style={styles.stack}>
+          <Text style={[styles.title, { color: theme.text }]}>Go live on Pulse</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Stream live to your followers. Donations + new followers based on peak viewers.
+            Stream to your followers. Tips and new followers scale with peak viewers.
           </Text>
           <View style={[styles.inputWrap, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <TextInput accessibilityLabel="Stream title"
@@ -198,15 +198,14 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
             style={[styles.endBtn, { borderColor: PULSE_COLORS.danger }]}
           >
             <Square size={fontScale(16)} color={PULSE_COLORS.danger} fill={PULSE_COLORS.danger} />
-            <Text style={[styles.endBtnText, { color: PULSE_COLORS.danger }]}>End Stream</Text>
+            <Text style={[styles.endBtnText, { color: PULSE_COLORS.danger }]}>End stream</Text>
           </Pressable>
         </View>
       )}
 
       {phase === 'summary' && summary && (
-        <View style={styles.center}>
-          <Sparkles size={48} color={PULSE_COLORS.success ?? '#10B981'} />
-          <Text style={[styles.title, { color: theme.text, marginTop: 8 }]}>Great show!</Text>
+        <View style={styles.stack}>
+          <Text style={[styles.title, { color: theme.text }]}>Stream ended</Text>
           <View style={[styles.recapCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <RecapRow label="Duration" value={`${Math.floor(summary.minutesElapsed)} min`} theme={theme} />
             <RecapRow label="Peak viewers" value={formatPulseNumber(summary.peakViewers)} theme={theme} />
@@ -245,14 +244,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.xl,
     gap: responsiveSpacing.md,
   },
+  // Setup and recap read top-down, left-aligned; only the live view (the
+  // avatar ring) is centred, because there the ring is the whole screen.
+  stack: {
+    flex: 1,
+    alignItems: 'stretch',
+    paddingHorizontal: responsiveSpacing.lg,
+    paddingTop: responsiveSpacing.lg,
+    gap: responsiveSpacing.sm,
+  },
   title: {
     fontSize: fontScale(24),
     fontWeight: '700',
-    textAlign: 'center',
   },
   subtitle: {
     fontSize: fontScale(13),
-    textAlign: 'center',
     marginBottom: responsiveSpacing.md,
   },
   inputWrap: {

@@ -146,7 +146,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: responsiveFontSize.sm,
-    textAlign: 'center',
   },
   title: {
     fontSize: responsiveFontSize.md,

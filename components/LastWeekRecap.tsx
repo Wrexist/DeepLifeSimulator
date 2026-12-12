@@ -188,7 +188,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.label, { color: subColor }]}>YOUR WEEK, LIVED</Text>
+        <Text style={[styles.label, { color: subColor }]}>Last week</Text>
         {moneyMoved ? (
           <View
             style={styles.netCluster}
@@ -391,7 +391,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontScale(10),
     fontWeight: '700',
-    letterSpacing: 1.2,
   },
   netCluster: {
     flexDirection: 'row',

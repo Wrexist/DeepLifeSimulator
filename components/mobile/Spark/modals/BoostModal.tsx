@@ -104,7 +104,7 @@ export default function BoostModal({ visible, onDismiss }: BoostModalProps) {
 
 const styles = StyleSheet.create({
   heroBadge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(72),
     height: scale(72),
     borderRadius: scale(36),
@@ -113,7 +113,6 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.md,
   },
   subtitle: {
-    textAlign: 'center',
     fontSize: fontScale(13),
     marginTop: 4,
     marginBottom: responsiveSpacing.lg,
@@ -121,7 +120,7 @@ const styles = StyleSheet.create({
   costCard: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    justifyContent: 'center',
+    paddingHorizontal: responsiveSpacing.md,
     gap: 8,
     borderRadius: scale(14),
     borderWidth: StyleSheet.hairlineWidth,
@@ -135,7 +134,6 @@ const styles = StyleSheet.create({
   costLabel: { fontSize: fontScale(13) },
   balance: {
     fontSize: fontScale(11),
-    textAlign: 'center',
     marginBottom: responsiveSpacing.lg,
   },
   cta: {

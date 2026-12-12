@@ -2,7 +2,6 @@ import { uiPalette } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
-import Gradient from '@/components/ui/Gradient';
 import { X } from 'lucide-react-native';
 import { useGameSelector, useSetGameState, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -10,7 +9,6 @@ import { applyYouthPill, youthPillTargetAge, YOUTH_PILL_AGE } from '@/lib/progre
 import { safeSettings } from "@/utils/safeGameState";
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
-const LinearGradient = Gradient;
 
 interface YouthPillModalProps {
   visible: boolean;
@@ -78,10 +76,7 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
       {/* Content */}
       <View style={styles.content}>
         <View style={styles.infoCard}>
-          <LinearGradient
-            colors={['rgba(139, 92, 246, 0.1)', 'rgba(124, 58, 237, 0.05)']}
-            style={styles.infoCardGradient}
-          >
+          <View style={[styles.infoCardGradient, { backgroundColor: 'rgba(139, 92, 246, 0.1)' }]}>
             <View style={styles.infoRow}>
               <Text style={[styles.infoLabel, settings.darkMode && styles.infoLabelDark]}>
                 Youth Pills Available:
@@ -105,7 +100,7 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
                 {currentAge} years
               </Text>
             </View>
-          </LinearGradient>
+          </View>
         </View>
 
         <View style={styles.description}>
@@ -117,14 +112,11 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
 
         {youthPills <= 0 && (
           <View style={styles.warningCard}>
-            <LinearGradient
-              colors={['rgba(239, 68, 68, 0.1)', 'rgba(220, 38, 38, 0.05)']}
-              style={styles.warningCardGradient}
-            >
+            <View style={[styles.warningCardGradient, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
               <Text style={styles.warningText}>
-                You don't have any Youth Pills! Purchase them from the Gem Shop.
+                You don't have any Youth Pills. Buy them in the Gem Shop.
               </Text>
-            </LinearGradient>
+            </View>
           </View>
         )}
       </View>
@@ -144,17 +136,14 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
           onPress={handleUseYouthPill}
           disabled={youthPills <= 0}
         >
-          <LinearGradient
-            colors={youthPills > 0 ? ['#8B5CF6', '#7C3AED'] : [uiPalette.muted, uiPalette.lightMuted]}
-            style={styles.useButtonGradient}
-          >
+          <View style={[styles.useButtonGradient, { backgroundColor: youthPills > 0 ? '#8B5CF6' : uiPalette.muted }]}>
             <Image 
               source={require('@/assets/images/iap/items/youth_pill_single.webp')} 
               style={styles.buttonIcon}
               resizeMode="contain"
             />
             <Text style={styles.useButtonText}>Use</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       </View>
     </Sheet>
@@ -275,7 +264,7 @@ const styles = StyleSheet.create({
     fontSize: responsiveFontSize.sm,
     color: '#EF4444',
     fontWeight: '600',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   actions: {
     flexDirection: 'row',

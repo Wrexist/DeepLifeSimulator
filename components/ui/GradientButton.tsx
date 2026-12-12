@@ -151,7 +151,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: fontScale(13),
     fontWeight: '600',
-    letterSpacing: 0.4,
   },
   labelActive: {
     color: uiPalette.white,

@@ -8,7 +8,6 @@ import {
   ScrollView,
   Animated,
 } from 'react-native';
-import Gradient from '@/components/ui/Gradient';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { X, Heart, Zap, Smile, Dumbbell, AlertTriangle, Stethoscope, Pill, Activity, Clock, Info, Sparkles } from 'lucide-react-native';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
@@ -24,7 +23,6 @@ import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import Sheet from '@/components/ui/Sheet';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
-const LinearGradient = Gradient;
 const BlurView = BlurViewFallback;
 
 function SicknessModal() {
@@ -364,14 +362,9 @@ function SicknessModal() {
           {/* Total Effects Summary */}
           {Object.keys(totalEffects).length > 0 && (
             <View style={styles.section}>
-              <LinearGradient
-                colors={darkMode 
+              <View style={[styles.effectsCard, { backgroundColor: (darkMode 
                   ? ['rgba(239, 68, 68, 0.15)', 'rgba(220, 38, 38, 0.2)'] 
-                  : ['rgba(254, 242, 242, 0.8)', 'rgba(254, 226, 226, 0.9)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.effectsCard}
-              >
+                  : ['rgba(254, 242, 242, 0.8)', 'rgba(254, 226, 226, 0.9)'])[0] }]}>
                 <View style={styles.sectionHeader}>
                   <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)' }]}>
                     <AlertTriangle size={18} color="#EF4444" />
@@ -397,7 +390,7 @@ function SicknessModal() {
                     </View>
                   ))}
                 </View>
-              </LinearGradient>
+              </View>
             </View>
           )}
 
@@ -435,18 +428,13 @@ function SicknessModal() {
                 disabled={playerMoney < doctorPrice || isClosing || !performHealthActivity}
                 activeOpacity={0.7}
               >
-                <LinearGradient
-                  colors={playerMoney >= doctorPrice 
+                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= doctorPrice 
                     ? ['rgba(59, 130, 246, 0.7)', 'rgba(37, 99, 235, 0.8)'] 
-                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.treatmentButtonGradient}
-                >
+                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)'])[0] }]}>
                   <Stethoscope size={20} color={uiPalette.white} />
                   <Text style={styles.treatmentButtonText}>Visit Doctor</Text>
                   <Text style={styles.treatmentButtonPrice}>${doctorPrice.toLocaleString('en-US')}</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
 
               <TouchableOpacity accessibilityRole="button" 
@@ -471,18 +459,13 @@ function SicknessModal() {
                 disabled={playerMoney < hospitalPrice || isClosing || !performHealthActivity}
                 activeOpacity={0.7}
               >
-                <LinearGradient
-                  colors={playerMoney >= hospitalPrice && !isClosing
+                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= hospitalPrice && !isClosing
                     ? ['rgba(239, 68, 68, 0.7)', 'rgba(220, 38, 38, 0.8)']
-                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.treatmentButtonGradient}
-                >
+                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)'])[0] }]}>
                   <Heart size={20} color={uiPalette.white} />
                   <Text style={styles.treatmentButtonText}>Hospital Stay</Text>
                   <Text style={styles.treatmentButtonPrice}>${hospitalPrice.toLocaleString('en-US')}</Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </View>
           </View>
@@ -514,14 +497,9 @@ function SicknessModal() {
 
               return (
                 <View key={index} style={styles.diseaseCardWrapper}>
-                  <LinearGradient
-                    colors={isUrgent 
+                  <View style={[[styles.diseaseCard, isUrgent && styles.urgentDiseaseCard], { backgroundColor: (isUrgent 
                       ? ['rgba(220, 38, 38, 0.3)', 'rgba(185, 28, 28, 0.4)']
-                      : getSeverityGradient(disease.severity)}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.diseaseCard, isUrgent && styles.urgentDiseaseCard]}
-                  >
+                      : getSeverityGradient(disease.severity))[0] }]}>
                     <View style={styles.diseaseHeader}>
                       <View style={styles.diseaseTitleRow}>
                         <Text style={[styles.diseaseName, darkMode && styles.diseaseNameDark]}>
@@ -529,7 +507,7 @@ function SicknessModal() {
                         </Text>
                         <View style={[styles.severityBadge, { backgroundColor: getSeverityColor(disease.severity) }]}>
                           <Text style={styles.severityText}>
-                            {disease.severity.toUpperCase()}
+                            {disease.severity.charAt(0).toUpperCase() + disease.severity.slice(1)}
                           </Text>
                         </View>
                       </View>
@@ -586,15 +564,10 @@ function SicknessModal() {
                           </Text>
                         </View>
                         <View style={styles.progressBar}>
-                          <LinearGradient
-                            colors={isUrgent ? ['#DC2626', '#991B1B'] : ['#F59E0B', '#D97706']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={[
+                          <View style={[[
                               styles.progressFill,
                               { width: `${Math.max(0, Math.min(100, (weeksUntilDeath / 20) * 100))}%` }
-                            ]}
-                          />
+                            ], { backgroundColor: (isUrgent ? ['#DC2626', '#991B1B'] : ['#F59E0B', '#D97706'])[0] }]} />
                         </View>
                       </View>
                     )}
@@ -609,17 +582,12 @@ function SicknessModal() {
                           </Text>
                         </View>
                         <View style={styles.progressBar}>
-                          <LinearGradient
-                            colors={['#10B981', '#059669']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={[
+                          <View style={[[
                               styles.progressFill,
                               { 
                                 width: `${Math.max(0, Math.min(100, ((template?.naturalRecoveryWeeks || naturalRecoveryWeeks - naturalRecoveryWeeks) / (template?.naturalRecoveryWeeks || naturalRecoveryWeeks)) * 100))}%`
                               }
-                            ]}
-                          />
+                            ], { backgroundColor: '#10B981' }]} />
                         </View>
                       </View>
                     )}
@@ -650,16 +618,11 @@ function SicknessModal() {
                   
                     {disease.curable && (
                       <View style={styles.curableBadge}>
-                        <LinearGradient
-                          colors={darkMode ? ['rgba(16, 185, 129, 0.3)', 'rgba(5, 150, 105, 0.4)'] : ['rgba(240, 253, 244, 0.8)', 'rgba(220, 252, 231, 0.9)']}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 1 }}
-                          style={styles.curableBadgeGradient}
-                        >
+                        <View style={[styles.curableBadgeGradient, { backgroundColor: darkMode ? 'rgba(16, 185, 129, 0.3)' : 'rgba(240, 253, 244, 0.8)' }]}>
                           <Text style={[styles.curableText, darkMode && styles.curableTextDark]}>
-                            ✓ Curable - Visit a doctor or hospital
+                            Curable - visit a doctor or hospital
                           </Text>
-                        </LinearGradient>
+                        </View>
                       </View>
                     )}
 
@@ -668,27 +631,22 @@ function SicknessModal() {
                         non-curable, treatment-requiring conditions. */}
                     {manageable && (
                       <View style={styles.curableBadge}>
-                        <LinearGradient
-                          colors={managedWeeksLeft > 0
+                        <View style={[styles.curableBadgeGradient, { backgroundColor: (managedWeeksLeft > 0
                             ? (darkMode ? ['rgba(16, 185, 129, 0.3)', 'rgba(5, 150, 105, 0.4)'] : ['rgba(240, 253, 244, 0.8)', 'rgba(220, 252, 231, 0.9)'])
-                            : (darkMode ? ['rgba(245, 158, 11, 0.3)', 'rgba(217, 119, 6, 0.4)'] : ['rgba(255, 251, 235, 0.8)', 'rgba(254, 243, 199, 0.9)'])}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 1 }}
-                          style={styles.curableBadgeGradient}
-                        >
+                            : (darkMode ? ['rgba(245, 158, 11, 0.3)', 'rgba(217, 119, 6, 0.4)'] : ['rgba(255, 251, 235, 0.8)', 'rgba(254, 243, 199, 0.9)']))[0] }]}>
                           <Text style={[
                             styles.curableText,
                             darkMode && styles.curableTextDark,
                             managedWeeksLeft <= 0 && { color: darkMode ? '#FCD34D' : '#B45309' },
                           ]}>
                             {managedWeeksLeft > 0
-                              ? `✓ Managed - ${managedWeeksLeft} week${managedWeeksLeft !== 1 ? 's' : ''} of care remaining`
-                              : '⚠ Unmanaged - visit a doctor to manage symptoms'}
+                              ? `Managed - ${managedWeeksLeft} week${managedWeeksLeft !== 1 ? 's' : ''} of care remaining`
+                              : 'Unmanaged - visit a doctor to manage symptoms'}
                           </Text>
-                        </LinearGradient>
+                        </View>
                       </View>
                     )}
-                  </LinearGradient>
+                  </View>
                 </View>
               );
             })}
@@ -706,14 +664,9 @@ function SicknessModal() {
                 </Text>
               </View>
               
-              <LinearGradient
-                colors={darkMode 
+              <View style={[styles.historyCard, { backgroundColor: (darkMode 
                   ? ['rgba(55, 65, 81, 0.3)', 'rgba(31, 41, 55, 0.4)'] 
-                  : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.historyCard}
-              >
+                  : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)'])[0] }]}>
                 <View style={styles.historyStats}>
                   <View style={styles.historyStatItem}>
                     <Text style={[styles.historyStatValue, darkMode && styles.historyStatValueDark]}>
@@ -756,7 +709,7 @@ function SicknessModal() {
                     ))}
                   </View>
                 )}
-              </LinearGradient>
+              </View>
             </View>
           )}
 
@@ -771,14 +724,9 @@ function SicknessModal() {
               </Text>
             </View>
             
-            <LinearGradient
-              colors={darkMode 
+            <View style={[styles.recommendationsCard, { backgroundColor: (darkMode 
                 ? ['rgba(55, 65, 81, 0.3)', 'rgba(31, 41, 55, 0.4)'] 
-                : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.recommendationsCard}
-            >
+                : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)'])[0] }]}>
               {diseases.length > 0 ? (
                 diseases.map((disease, index) => {
                   const recommendations = getTreatmentRecommendations(disease);
@@ -815,21 +763,16 @@ function SicknessModal() {
                   </Text>
                 </>
               )}
-            </LinearGradient>
+            </View>
           </View>
         </ScrollView>
 
         {/* Footer */}
         <View style={styles.footer}>
           <TouchableOpacity accessibilityRole="button" onPress={handleClose} style={styles.continueButton} activeOpacity={0.7}>
-            <LinearGradient
-              colors={['rgba(239, 68, 68, 0.7)', 'rgba(220, 38, 38, 0.8)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.buttonGradient}
-            >
+            <View style={[styles.buttonGradient, { backgroundColor: 'rgba(239, 68, 68, 0.7)' }]}>
               <Text style={styles.buttonText}>I Understand</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </View>
       </Animated.View>

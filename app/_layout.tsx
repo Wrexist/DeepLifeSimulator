@@ -1773,12 +1773,10 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: uiPalette.white,
-    textAlign: 'center',
   },
   fatalSubtitle: {
     fontSize: 16,
     color: uiPalette.muted,
-    textAlign: 'center',
     marginBottom: 8,
   },
   fatalErrorBox: {
@@ -1806,7 +1804,6 @@ const styles = StyleSheet.create({
   fatalHint: {
     fontSize: 14,
     color: uiPalette.lightMuted,
-    textAlign: 'center',
     lineHeight: 20,
   },
   fatalButton: {

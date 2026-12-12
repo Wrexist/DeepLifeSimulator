@@ -49,8 +49,6 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Animated,
-  Easing,
   Image,
   Platform,
   Linking,
@@ -58,7 +56,6 @@ import {
 } from 'react-native';
 import { X, Crown, Check, Ban, Palette, Gift, ShieldCheck, TrendingUp, ChevronRight } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { scale, fontScale } from '@/utils/scaling';
@@ -99,7 +96,6 @@ interface Props {
 // the CTA. If everything is gold, nothing is.
 const GOLD = '#FACC15';
 const GOLD_SOFT = '#FDE68A';
-const GOLD_DEEP = '#F59E0B';
 const SHEET_BG = '#0B1120';
 const CARD_BG = '#111A2E';
 const CARD_BORDER = 'rgba(255, 255, 255, 0.08)';
@@ -135,7 +131,6 @@ const BENEFIT_ART: Record<string, ImageSourcePropType> = {
 
 export default function SubscriptionModal({ visible, onClose }: Props) {
   const reducedMotion = useReducedMotion();
-  const ambient = useAmbientActive();
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
 
@@ -229,39 +224,9 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
   // failure this whole screen was rebuilt to prevent.
   const canPurchase = selectedPrice.fromStore;
 
-  // Motion, kept minimal on purpose: a slow gold pulse behind the crest and a
-  // periodic light sweep across the CTA - the one element allowed to shout.
-  // Native-driven and disabled under the OS "Reduce Motion" setting.
-  const glow = useRef(new Animated.Value(0)).current;
-  const shine = useRef(new Animated.Value(0)).current; // CTA sweep
-  useEffect(() => {
-    if (!visible) return;
-    // Static rest under Reduce Motion, a blurred screen or a backgrounded app.
-    if (!ambient) {
-      glow.setValue(1);
-      shine.setValue(0);
-      return;
-    }
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0.35, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    // A light band sweeps across the CTA every ~3.5s (premium "shine").
-    const shineLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shine, { toValue: 1, duration: 1050, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.delay(2400),
-      ]),
-    );
-    glowLoop.start();
-    shineLoop.start();
-    return () => {
-      glowLoop.stop();
-      shineLoop.stop();
-    };
-  }, [visible, ambient, glow, shine]);
+  // No ambient motion: the gold pulse behind the crest and the light sweep
+  // across the CTA were removed in the plain pass (owner, 2026-12-12: "less
+  // AI look"). The screen is still; the price and the button do the work.
 
   // ── Funnel instrumentation ────────────────────────────────────────────────
   // `once` keeps the per-open events (viewed, intro offer shown) to one each per
@@ -479,18 +444,6 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
     trackPlan(DEEP_LIFE_PLUS_LIFETIME.productId, 'lifetime');
   }, [trackPlan]);
 
-  const glowStyle = {
-    opacity: glow,
-    transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }],
-  };
-  const shineStyle = {
-    opacity: shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.5, 0] }),
-    transform: [
-      { translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [scale(-160), scale(420)] }) },
-      { skewX: '-18deg' },
-    ],
-  };
-
   const primaryBenefits = DEEP_LIFE_PLUS_BENEFITS.filter((b) => PRIMARY_BENEFIT_IDS.includes(b.id));
 
   // ── Primary CTA ───────────────────────────────────────────────────────────
@@ -594,7 +547,6 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
                 the headline does the selling. */}
             <View style={styles.hero}>
               <View style={styles.crownWrap}>
-                <Animated.View style={[styles.crownGlow, glowStyle]} pointerEvents="none" />
                 <Image source={CREST_ART} style={styles.crest} resizeMode="contain" />
               </View>
               <Text style={styles.brand}>
@@ -715,7 +667,7 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
                     plan's own standing badge. */}
                 <View style={styles.saveBadge}>
                   <Text style={styles.saveBadgeText}>
-                    {savingsPct ? `BEST VALUE · SAVE ${savingsPct}%` : 'BEST VALUE'}
+                    {savingsPct ? `Best value · save ${savingsPct}%` : 'Best value'}
                   </Text>
                 </View>
                 <Text style={styles.planPeriod}>Annual</Text>
@@ -759,7 +711,6 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
             accessibilityState={{ disabled: !purchased && ctaDisabled, busy }}
             accessibilityLabel={purchased ? 'Start playing with DeepLife Plus' : ctaTitle}
           >
-            <Animated.View style={[styles.ctaShine, shineStyle]} pointerEvents="none" />
             {busy ? (
               <ActivityIndicator color="#1A1206" />
             ) : (
@@ -880,22 +831,15 @@ const styles = StyleSheet.create({
 
   // Hero. Crest deliberately small (~half its old 84pt) - it signs the
   // headline instead of pushing the price below the fold.
-  hero: { alignItems: 'center', paddingTop: scale(6), paddingBottom: scale(12) },
-  crownWrap: { alignItems: 'center', justifyContent: 'center', marginBottom: scale(8) },
-  crownGlow: {
-    position: 'absolute',
-    width: scale(66),
-    height: scale(66),
-    borderRadius: scale(33),
-    backgroundColor: 'rgba(250, 204, 21, 0.18)',
-  },
+  hero: { alignItems: 'flex-start', paddingTop: scale(6), paddingBottom: scale(12) },
+  crownWrap: { alignItems: 'flex-start', justifyContent: 'center', marginBottom: scale(8) },
   crest: {
     width: scale(46),
     height: scale(46),
   },
-  brand: { fontSize: fontScale(30), fontWeight: '900', color: TEXT, letterSpacing: 0.3 },
+  brand: { fontSize: fontScale(30), fontWeight: '800', color: TEXT, letterSpacing: -0.4 },
   brandPlus: { color: GOLD },
-  tagline: { fontSize: fontScale(15), fontWeight: '600', color: TEXT_MUTED, marginTop: scale(3), textAlign: 'center' },
+  tagline: { fontSize: fontScale(15), fontWeight: '600', color: TEXT_MUTED, marginTop: scale(3), textAlign: 'left' },
 
   // Benefits - a quiet card: neutral icon plates, hairline dividers, no chips,
   // no gold borders. Gold appears only in the small icons themselves.
@@ -925,7 +869,7 @@ const styles = StyleSheet.create({
   plusLine: {
     fontSize: fontScale(12),
     color: TEXT_MUTED,
-    textAlign: 'center',
+    textAlign: 'left',
     marginBottom: scale(10),
   },
 
@@ -946,7 +890,7 @@ const styles = StyleSheet.create({
   lifetimeSub: { fontSize: fontScale(11), color: TEXT_MUTED, marginTop: scale(1) },
   lifetimePrice: { fontSize: fontScale(16), fontWeight: '800', color: TEXT },
 
-  message: { fontSize: fontScale(13), fontWeight: '700', color: TEXT, textAlign: 'center', marginTop: scale(12) },
+  message: { fontSize: fontScale(13), fontWeight: '700', color: TEXT, textAlign: 'left', marginTop: scale(12) },
 
   // Activation moment. Full four-sided border (Hard Rule #7 - no one-sided
   // accent stripes anywhere in the app).
@@ -962,12 +906,12 @@ const styles = StyleSheet.create({
     fontSize: fontScale(16),
     fontWeight: '900',
     color: GOLD,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   welcomeSub: {
     fontSize: fontScale(12),
     color: TEXT_MUTED,
-    textAlign: 'center',
+    textAlign: 'left',
     marginTop: scale(4),
     marginBottom: scale(10),
     lineHeight: fontScale(17),
@@ -1023,7 +967,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    shadowColor: GOLD_DEEP,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: scale(6) },
     shadowOpacity: 0.4,
     shadowRadius: scale(14),
@@ -1062,5 +1006,5 @@ const styles = StyleSheet.create({
   },
   footerLink: { fontSize: fontScale(12.5), fontWeight: '700', color: TEXT_MUTED },
   footerDivider: { fontSize: fontScale(12.5), color: TEXT_DIM },
-  legal: { fontSize: fontScale(10.5), lineHeight: fontScale(14.5), color: TEXT_DIM, textAlign: 'center', marginTop: scale(8) },
+  legal: { fontSize: fontScale(10.5), lineHeight: fontScale(14.5), color: TEXT_DIM, textAlign: 'left', marginTop: scale(8) },
 });

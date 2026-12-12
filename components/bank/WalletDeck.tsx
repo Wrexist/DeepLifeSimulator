@@ -13,13 +13,13 @@
  *      drawn through `GlowMask` with its `edge` part lit in white light: the
  *      bevel and the rim highlight. The slab is opaque, so it sits UNDER the
  *      colour rather than over it;
- *   2. a muted per-type `Gradient` (the SVG one) over the slab, partly transparent so
+ *   2. a flat muted per-type tint over the slab (no gradient), partly transparent so
  *      the slab's shading reads through it (checking navy-blue, savings teal,
  *      credit graphite, loan slate);
  *   3. the chip, cropped out of the same slab image and drawn on top at full
  *      strength, so the one metal part keeps its own colour instead of being
- *      washed by the gradient;
- *   4. text, only on the gradient area: name and role along the top edge (the
+ *      washed by the tint;
+ *   4. text, only on the tinted area: name and role along the top edge (the
  *      part a peeking card shows), the balance as `NumberHero size="large"`
  *      along the bottom. Nothing is drawn over the chip.
  * There is no last-four: no account in the save carries a number, and a made
@@ -60,7 +60,6 @@ import { responsiveSpacing, scale } from '@/utils/scaling';
 import { formatMoney } from '@/utils/moneyFormatting';
 import NumberHero from '@/components/ui/NumberHero';
 // The SVG gradient, never `expo-linear-gradient` (banned: iOS 26 TurboModule abort).
-import Gradient from '@/components/ui/Gradient';
 import GlowMask from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { LEGACY_CHECKING_ACCOUNT_ID } from '@/lib/banking/operations';
@@ -214,7 +213,7 @@ function CardFace({ card, width, height, front, testID }: CardFaceProps) {
   const unit = width / SLAB.width;
   const frame = SLAB.canvas * unit;
   const slabStyle = { position: 'absolute' as const, width: frame, height: frame, left: -SLAB.left * unit, top: -SLAB.top * unit };
-  const [from, to] = FACE[card.kind];
+  const [tint] = FACE[card.kind];
   return (
     <View testID={testID} style={[styles.face, { width, height }]}>
       <GlowMask
@@ -224,13 +223,7 @@ function CardFace({ card, width, height, front, testID }: CardFaceProps) {
         style={slabStyle}
         testID={testID ? `${testID}-slab` : undefined}
       />
-      <Gradient
-        colors={[from, to]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} pointerEvents="none" />
       {/* The chip, cropped from the slab and drawn above the colour. */}
       <View
         pointerEvents="none"

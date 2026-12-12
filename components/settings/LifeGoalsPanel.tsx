@@ -237,10 +237,8 @@ const styles = StyleSheet.create({
     marginBottom: scale(7),
   },
   summaryLabel: {
-    fontSize: fontScale(10.5),
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontSize: fontScale(12),
+    fontWeight: '600',
   },
   summaryValue: { fontSize: fontScale(13), fontWeight: '800', fontVariant: ['tabular-nums'] },
   track: { height: scale(6), borderRadius: scale(3), overflow: 'hidden' },
@@ -249,11 +247,9 @@ const styles = StyleSheet.create({
   trackFill: { height: '100%', borderRadius: scale(3), backgroundColor: '#10B981' },
 
   sectionLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '800',
+    fontSize: fontScale(13),
+    fontWeight: '600',
     color: uiPalette.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
     marginTop: scale(14),
     marginBottom: scale(7),
   },
@@ -291,7 +287,7 @@ const styles = StyleSheet.create({
   title: { fontSize: fontScale(13.5), fontWeight: '700', letterSpacing: -0.2 },
   titleDark: { color: uiPalette.paper },
   titleLight: { color: uiPalette.navy },
-  rarity: { fontSize: fontScale(9.5), fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: scale(1) },
+  rarity: { fontSize: fontScale(11), fontWeight: '600', marginBottom: scale(1) },
 
   detail: { fontSize: fontScale(11), fontWeight: '500', lineHeight: fontScale(15), marginTop: scale(2) },
   detailDark: { color: uiPalette.muted },

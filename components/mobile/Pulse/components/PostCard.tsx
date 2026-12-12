@@ -165,7 +165,7 @@ function PostCard({
         </View>
         {post.isViral ? (
           <View style={[styles.viralPill, { backgroundColor: PULSE_COLORS.tierCelebrity }]}>
-            <Text style={styles.viralPillText}>VIRAL</Text>
+            <Text style={styles.viralPillText}>Viral</Text>
           </View>
         ) : null}
       </View>
@@ -407,7 +407,6 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
     fontSize: fontScale(9),
     fontWeight: '600',
-    letterSpacing: 0.6,
   },
   content: {
     fontSize: fontScale(14),

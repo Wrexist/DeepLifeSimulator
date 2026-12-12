@@ -196,7 +196,7 @@ export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalP
             <Play size={scale(32)} color={uiPalette.white} strokeWidth={2.4} fill={uiPalette.white} />
           </View>
 
-          <Text style={[styles.title, { color: theme.text }]}>Watch ad → followers</Text>
+          <Text style={[styles.title, { color: theme.text }]}>Watch an ad for followers</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             Watch a short video ad to gain followers instantly.
           </Text>
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroBadge: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     width: scale(56),
     height: scale(56),
     borderRadius: scale(28),
@@ -273,12 +273,10 @@ const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.md,
   },
   title: {
-    textAlign: 'center',
     fontSize: fontScale(22),
     fontWeight: '700',
   },  // the one headline in this sheet
   subtitle: {
-    textAlign: 'center',
     fontSize: fontScale(13),
     marginTop: responsiveSpacing.xs,
     marginBottom: responsiveSpacing.lg,
@@ -287,7 +285,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(14),
     borderWidth: StyleSheet.hairlineWidth,
     padding: responsiveSpacing.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: responsiveSpacing.lg,
     gap: 4,
   },

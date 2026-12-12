@@ -273,7 +273,7 @@ const CASES: Case[] = [
     name: 'CureSuccessModal',
     surface: 'dark',
     open: (d) => mount(<CureSuccessModal />, d, { showCureSuccessModal: true, curedDiseases: ['Flu'] }),
-    texts: ['Treatment Successful!', 'Your condition has been cured.'],
+    texts: ['Treatment successful', 'Your condition has been cured.'],
   },
   {
     name: 'LifeMomentModal',

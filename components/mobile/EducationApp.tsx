@@ -721,7 +721,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
           asset={studioNightArt.gradCap.base}
           assetLabel="A graduation cap"
           hue={HUE}
-          kicker="NEW PROGRAM"
+          kicker="New program"
           title="Enrolled"
           accentLine={enrolledMoment.name}
           cash={{ before: enrolledMoment.before, after: enrolledMoment.after }}
@@ -1313,8 +1313,6 @@ const styles = StyleSheet.create({
   heroLabel: {
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   stageLine: { fontSize: responsiveFontSize.xs, paddingHorizontal: responsiveSpacing.md },
 

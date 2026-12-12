@@ -12,7 +12,7 @@
  *   - an app seen locked this session that opens "installs" (ring, then full
  *     colour, `levelUp` haptic with the sound off);
  *   - LockedAppSheet is a bottom Sheet with the icon hero on a quiet glow, the
- *     closest route on e2 with an accent.brand bar, and a secondary "Got it".
+ *     closest route on e2 with an accent.brand bar, and a secondary "Close".
  */
 import React, { useEffect } from 'react';
 import fs from 'fs';
@@ -313,14 +313,12 @@ describe('L2 LockedAppSheet on primitives', () => {
     return { root: r.renderer.root, toJSON: () => r.renderer.toJSON(), unmount: r.unmount };
   }
 
-  it('is a bottom Sheet with the icon hero on a quiet glow in the identity hue', () => {
+  it('is a bottom Sheet with a plain icon hero (no glow)', () => {
     const tree = renderSheet();
     const sheet = tree.root.findByType(Sheet);
     expect(sheet.props.variant).toBe('bottom');
     expect(sheet.props.hero).toBeTruthy();
-    const glow = tree.root.findAllByType(Glow).find((g) => g.props.testID === 'locked-app-hero-glow')!;
-    expect(glow.props.intensity).toBe('quiet');
-    expect(glow.props.hue).toBe(appStageHue('bitcoin'));
+    expect(tree.root.findAllByType(Glow).find((g) => g.props.testID === 'locked-app-hero-glow')).toBeUndefined();
     expect(HERO_ICON).toBeGreaterThan(0);
     tree.unmount();
   });
@@ -337,15 +335,15 @@ describe('L2 LockedAppSheet on primitives', () => {
       expect(other.props.level).toBe('e1');
       expect(other.findByType(ProgressBar).props.color).not.toBe(accent.brand);
     }
-    expect(JSON.stringify(tree.toJSON())).toContain('CLOSEST');
+    expect(JSON.stringify(tree.toJSON())).toContain('Closest');
     tree.unmount();
   });
 
-  it('"Got it" is a secondary Button; "Show me" is plain, on the closest route only, and goes to its place', () => {
+  it('"Close" is a secondary Button; "Show me" is plain, on the closest route only, and goes to its place', () => {
     const onShowRoute = jest.fn();
     const tree = renderSheet(onShowRoute);
     const buttons = tree.root.findAllByType(Button);
-    const gotIt = buttons.find((b) => b.props.label === 'Got it')!;
+    const gotIt = buttons.find((b) => b.props.label === 'Close')!;
     expect(gotIt.props.emphasis).toBe('secondary');
     const showMe = buttons.filter((b) => b.props.label === 'Show me');
     let best = 0;

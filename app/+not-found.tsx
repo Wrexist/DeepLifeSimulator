@@ -18,7 +18,7 @@ export default function NotFoundScreen() {
           <Compass size={scale(32)} color={colors.dark.textMuted} />
         </View>
         <Text style={styles.title}>This screen doesn&apos;t exist</Text>
-        <Text style={styles.body}>The road you took leads nowhere - but your life is still waiting.</Text>
+        <Text style={styles.body}>This link doesn't go anywhere. Your save is unchanged.</Text>
         <Link href="/" style={styles.link} accessibilityRole="button" accessibilityLabel="Back to your life">
           <Text style={styles.linkText}>Back to your life</Text>
         </Link>
@@ -30,7 +30,7 @@ export default function NotFoundScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     padding: responsiveSpacing.lg,
     backgroundColor: colors.dark.background,
@@ -50,12 +50,10 @@ const styles = StyleSheet.create({
     fontSize: fontScale(20),
     fontWeight: '700',
     color: colors.dark.text,
-    textAlign: 'center',
   },
   body: {
     fontSize: fontScale(14),
     color: colors.dark.textSecondary,
-    textAlign: 'center',
     marginTop: responsiveSpacing.xs,
   },
   link: {

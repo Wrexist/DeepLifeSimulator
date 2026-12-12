@@ -188,8 +188,6 @@ const styles = StyleSheet.create({
   scoreLabel: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   scoreValue: {
     fontSize: fontScale(18),
