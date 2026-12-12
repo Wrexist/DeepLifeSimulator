@@ -576,6 +576,364 @@ export function house(type) {
 }
 export function serverRackHero() { return serverRack(); }
 
+// ---------------------------------------------------------------------------
+// Immersive Stage 9 hero objects: onboarding and store. Same rules as Stage 3:
+// original shapes, low detail, one silhouette that reads at 64 px, no text,
+// numerals or logos. Glow parts are named emit-<kind>-... (rig GLOW_PARTS).
+// Every solid is closed (lathe / extrude / torus), because the AO pass
+// renders front faces only.
+function arc(p, R, r, len, pos, color, name, metal = 0, seg = 32) {
+  return part(p, geometry(`arc${R},${r},${len},${seg}`, () => new T.TorusGeometry(R, r, 10, seg, len)), color, pos, name, metal);
+}
+function metalBox(p, size, pos, color, name, radius, metal = .6) { const b = box(p, size, pos, color, name, radius); b.material = material(color, metal); return b; }
+// A cylinder from point a to point b.
+function rod(p, a, b, r, color, name, metal = 0) {
+  const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), len = d.length();
+  const m = part(p, geometry(`rod${r},${len.toFixed(3)}`, () => new T.CylinderGeometry(r, r, len, 12)), color, A.clone().add(B).multiplyScalar(.5).toArray(), name, metal);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return m;
+}
+function lathe(p, key, pts, color, pos, name, metal = 0) {
+  return part(p, geometry(key, () => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), 40)), color, pos, name, metal);
+}
+// A closed arc band (annulus sector) in the XY plane, extruded along Z.
+function arcBand(p, key, rOut, rIn, a0, a1, depth, color, pos, name) {
+  const geo = geometry(key, () => {
+    const s = new T.Shape(); s.absarc(0, 0, rOut, a0, a1, false); s.absarc(0, 0, rIn, a1, a0, true); s.closePath();
+    const e = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 24 });
+    e.translate(0, 0, -depth / 2); return e;
+  });
+  return part(p, geo, color, pos, name);
+}
+const IRON = '#3A4650', STEEL = '#7A838C', INK = '#24333F', OLIVE = '#66704F';
+
+export function deliveryBag() {
+  const g = group('delivery-bag');
+  // Rear wheel and rack: the bag rides on the bike, not on a plinth.
+  arc(g, .4, .06, Math.PI * 2, [0, .45, 0], IRON, 'tyre', 0, 40);
+  const hub = cyl(g, .06, .06, .12, [0, .45, 0], STEEL, 'hub', .6); hub.rotation.x = Math.PI / 2;
+  for (const z of [-.2, .2]) {
+    rod(g, [-.46, .98, z], [.46, .98, z], .018, IRON, 'rack-rail');
+    for (const x of [-.4, .4]) rod(g, [x, .98, z], [0, .45, z * .4], .016, IRON, 'rack-strut');
+  }
+  for (const x of [-.46, .46]) rod(g, [x, .98, -.2], [x, .98, .2], .016, IRON, 'rack-slat');
+  // Insulated cube with a lid seam, two straps, a top handle and a reflective strip.
+  box(g, [.72, .62, .62], [0, 1.31, 0], 'teal', 'bag-body', .06);
+  box(g, [.73, .045, .01], [0, 1.16, .312], 'chalk', 'emit-led-strip-front', .004);
+  for (const x of [-.2, .2]) { box(g, [.07, .015, .64], [x, 1.625, 0], INK, 'strap', .005); box(g, [.07, .64, .015], [x, 1.31, .318], INK, 'strap', .005); }
+  arc(g, .11, .022, Math.PI, [0, 1.625, 0], INK, 'bag-handle');
+  return g;
+}
+
+export function idBadge() {
+  const g = group('id-badge');
+  // Takeaway cup: paper body, clay sleeve, chalk lid.
+  cyl(g, .17, .13, .5, [-.1, .25, -.18], 'paper', 'cup-body');
+  cyl(g, .166, .146, .18, [-.1, .25, -.18], 'clay', 'cup-sleeve');
+  cyl(g, .185, .185, .05, [-.1, .525, -.18], 'chalk', 'cup-lid');
+  cyl(g, .15, .17, .04, [-.1, .57, -.18], 'chalk', 'cup-lid-top');
+  // Badge leaning on it: blank face, small chip; lanyard draped back over the lid.
+  const b = group('badge');
+  box(b, [.36, .5, .025], [0, 0, 0], 'teal', 'badge-holder', .04);
+  box(b, [.31, .43, .006], [0, -.015, .0135], 'cream', 'badge-face', .03);
+  metalBox(b, [.075, .058, .008], [-.07, .08, .018], 'gold', 'emit-chip-badge', .012, .8);
+  box(b, [.1, .022, .01], [0, .215, .014], INK, 'badge-slot', .008);
+  metalBox(b, [.06, .07, .03], [0, .28, 0], STEEL, 'badge-clip', .01);
+  b.position.set(.1, .24, .05); b.rotation.set(-.3, -.1, 0); g.add(b);
+  rod(g, [.1, .5, -.03], [-.02, .62, -.12], .016, 'teal', 'lanyard');
+  rod(g, [.1, .5, -.03], [.14, .6, -.14], .016, 'teal', 'lanyard');
+  return g;
+}
+
+export function shopShutter() {
+  const g = group('shop-shutter');
+  for (const x of [-.64, .64]) box(g, [.22, 1.0, .6], [x, .5, -.3], 'clay', 'shop-pillar', .03);
+  box(g, [1.06, .12, .6], [0, .06, -.3], 'chalk', 'shop-sill', .02);
+  box(g, [1.56, .24, .64], [0, 1.12, -.3], 'teal', 'shop-fascia', .03);
+  box(g, [1.6, .04, .66], [0, 1.255, -.3], 'cream', 'shop-roof', .015);
+  // The lit interior: back wall is the window part; a counter stands in front of it.
+  box(g, [1.08, .9, .06], [0, .55, -.55], 'paper', 'emit-window-interior', .01);
+  box(g, [.62, .2, .14], [0, .22, -.44], 'oak', 'shop-counter', .02);
+  // Roller shutter, half raised.
+  box(g, [1.12, .12, .16], [0, .94, -.04], STEEL, 'shutter-housing', .03);
+  box(g, [1.07, .3, .04], [0, .75, -.04], '#9AA1A6', 'shutter', .008);
+  for (let i = 0; i < 3; i++) box(g, [1.06, .012, .012], [0, .65 + i * .085, -.015], '#7E868C', 'shutter-slat', .004);
+  box(g, [1.08, .05, .07], [0, .6, -.04], IRON, 'shutter-bar', .01);
+  return g;
+}
+
+export function kettlebell() {
+  const g = group('kettlebell');
+  const body = ball(g, [.34, .31, .34], [0, .32, 0], 'teal', 'kettlebell-body');
+  cyl(g, .2, .2, .03, [0, .02, 0], 'teal', 'kettlebell-base');
+  arc(g, .2, .055, Math.PI, [0, .6, 0], IRON, 'kettlebell-handle');
+  for (const x of [-.2, .2]) rod(g, [x, .6, 0], [x * .8, .46, 0], .055, IRON, 'kettlebell-horn');
+  body.material = material('teal', .25);
+  g.rotation.y = .35; return g;
+}
+
+export function backpack() {
+  const g = group('backpack');
+  box(g, [.72, .88, .38], [0, .48, 0], 'teal', 'pack-body', .17);
+  box(g, [.7, .06, .36], [0, .04, 0], INK, 'pack-base', .03);
+  box(g, [.54, .38, .14], [0, .3, .22], 'sage', 'pack-pocket', .08);
+  box(g, [.46, .016, .02], [0, .45, .292], 'gold', 'pocket-zip', .006);
+  box(g, [.6, .016, .02], [0, .8, .19], 'gold', 'main-zip', .006);
+  box(g, [.07, .3, .24], [.38, .25, 0], 'sage', 'side-pocket', .03);
+  arc(g, .075, .02, Math.PI, [0, .92, -.04], INK, 'grab-loop');
+  for (const x of [-.2, .2]) box(g, [.09, .72, .05], [x, .48, -.21], INK, 'shoulder-strap', .02).rotation.z = x * .2;
+  return g;
+}
+
+export function cashPhone() {
+  const g = group('cash-phone');
+  // Three plain bundles, criss-crossed, each banded. No print on the notes.
+  const bundle = (y, a, x, z) => {
+    const b = group('bundle');
+    for (let i = 0; i < 4; i++) box(b, [.66, .022, .32], [Math.sin(i * 2.1) * .012, .011 + i * .024, Math.cos(i * 1.3) * .01], i % 2 ? '#A7B89D' : '#93A88A', 'note', .006);
+    box(b, [.12, .105, .335], [0, .048, 0], 'cream', 'note-band', .01);
+    b.position.set(x, y, z); b.rotation.y = a; g.add(b);
+  };
+  bundle(0, .08, -.15, -.12); bundle(.1, -.3, -.12, -.1); bundle(.2, .25, -.16, -.12); bundle(.3, -.1, -.14, -.12);
+  // Phone leaning against the stack, screen up and lit.
+  const p = group('phone-lean');
+  box(p, [.28, .56, .04], [0, 0, 0], '#2B3642', 'phone-shell', .045);
+  box(p, [.25, .52, .006], [0, 0, .022], 'glass', 'emit-screen-phone', .035);
+  ball(p, [.01, .01, .004], [0, .24, .026], '#0F151B', 'phone-camera');
+  p.position.set(.22, .27, .12); p.rotation.set(-.35, -.25, 0); g.add(p);
+  return g;
+}
+
+export function ringLight() {
+  const g = group('ring-light');
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .5; rod(g, [Math.cos(a) * .36, .015, Math.sin(a) * .36], [0, .34, 0], .02, IRON, 'tripod-leg'); }
+  rod(g, [0, .32, 0], [0, .92, 0], .026, IRON, 'stand-pole');
+  cyl(g, .045, .045, .08, [0, .34, 0], STEEL, 'stand-collar', .6);
+  arc(g, .4, .07, Math.PI * 2, [0, 1.3, -.03], IRON, 'ring-housing', 0, 48);
+  arc(g, .4, .055, Math.PI * 2, [0, 1.3, .01], 'cream', 'emit-lamp-ring', 0, 48);
+  rod(g, [0, .9, 0], [0, 1.16, .02], .016, STEEL, 'phone-arm', .6);
+  box(g, [.22, .035, .05], [0, 1.16, .03], IRON, 'phone-clamp', .01);
+  box(g, [.17, .32, .025], [0, 1.31, .03], '#2B3642', 'clipped-phone', .03);
+  box(g, [.15, .29, .005], [0, 1.31, .044], '#1C252F', 'clipped-phone-glass', .025);
+  return g;
+}
+
+export function safe() {
+  const g = group('safe');
+  for (const x of [-.32, .32]) for (const z of [-.28, .28]) cyl(g, .04, .04, .04, [x, .02, z], IRON, 'safe-foot');
+  metalBox(g, [.8, .86, .74], [0, .47, 0], STEEL, 'safe-body', .05, .5);
+  metalBox(g, [.66, .72, .04], [0, .47, .38], '#88919A', 'safe-door', .03, .5);
+  for (const y of [.25, .69]) cyl(g, .025, .025, .12, [-.35, y, .39], IRON, 'safe-hinge');
+  const dial = part(g, geometry('safe-dial', () => new T.CylinderGeometry(.1, .11, .05, 32)), 'gold', [.1, .6, .42], 'emit-vault-dial', .8); dial.rotation.x = Math.PI / 2;
+  const knob = part(g, geometry('safe-knob', () => new T.CylinderGeometry(.04, .045, .04, 24)), 'gold', [.1, .6, .46], 'emit-vault-knob', .8); knob.rotation.x = Math.PI / 2;
+  const hub = part(g, geometry('safe-hub', () => new T.CylinderGeometry(.04, .04, .05, 20)), 'gold', [.1, .33, .42], 'emit-vault-hub', .8); hub.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 3; i++) { const s = metalBox(g, [.2, .028, .028], [.1, .33, .43], 'gold', 'emit-vault-handle', .01, .8); s.rotation.z = i * Math.PI / 3; }
+  return g;
+}
+
+export function suitcase() {
+  const g = group('suitcase');
+  box(g, [.62, .84, .3], [0, .48, 0], 'sage', 'case-shell', .07);
+  for (const x of [-.22, .22]) box(g, [.05, .8, .02], [x, .48, .155], '#86A07F', 'case-rib', .01);
+  box(g, [.64, .03, .31], [0, .48, 0], '#7E9479', 'case-seam', .01);
+  // Plain sticker patches: shapes only, no text.
+  box(g, [.15, .11, .008], [-.06, .7, .155], 'cream', 'sticker', .02).rotation.z = .15;
+  box(g, [.13, .13, .008], [.08, .36, .155], 'clay', 'sticker', .03).rotation.z = -.2;
+  box(g, [.16, .08, .008], [-.05, .2, .155], 'paper', 'sticker', .02).rotation.z = .06;
+  for (const x of [-.12, .12]) rod(g, [x, .88, -.06], [x, 1.18, -.06], .018, STEEL, 'trolley-rod', .6);
+  box(g, [.3, .05, .06], [0, 1.2, -.06], INK, 'trolley-grip', .02);
+  arc(g, .08, .02, Math.PI, [0, .9, .06], INK, 'carry-handle');
+  for (const x of [-.24, .24]) for (const z of [-.1, .1]) { const w = cyl(g, .045, .045, .04, [x, .045, z], IRON, 'case-wheel'); w.rotation.z = Math.PI / 2; }
+  return g;
+}
+
+export function keyTag() {
+  const g = group('key-tag');
+  torus(g, .15, .022, [0, .78, 0], 'gold', 'keyring');
+  // One key: bow, shaft, two teeth.
+  const k = group('key');
+  torus(k, .075, .028, [0, 0, 0], 'gold', 'key-bow');
+  metalBox(k, [.05, .34, .04], [0, -.25, 0], 'gold', 'key-shaft', .008, .55);
+  metalBox(k, [.1, .045, .04], [.035, -.39, 0], 'gold', 'key-tooth', .008, .55);
+  metalBox(k, [.075, .04, .04], [.025, -.3, 0], 'gold', 'key-tooth', .008, .55);
+  k.position.set(-.09, .6, .02); k.rotation.z = -.25; g.add(k);
+  // Blank rounded tag on a small split ring.
+  const t = group('tag');
+  box(t, [.26, .36, .03], [0, -.18, 0], 'cream', 'tag-body', .07);
+  box(t, [.22, .32, .006], [0, -.18, .016], 'paper', 'tag-face', .06);
+  torus(t, .03, .009, [0, -.04, .02], STEEL, 'tag-eyelet');
+  t.position.set(.11, .66, 0); t.rotation.z = .22; g.add(t);
+  g.rotation.z = -.08; return g;
+}
+
+export function stroller() {
+  const g = group('stroller');
+  // Side profile along X: four wheels, a bassinet, a folding hood, a handle.
+  for (const z of [-.27, .27]) {
+    for (const [x, r] of [[-.38, .17], [.38, .13]]) { const w = cyl(g, r, r, .06, [x, r, z], IRON, 'stroller-wheel'); w.rotation.x = Math.PI / 2; }
+    rod(g, [-.38, .18, z], [-.18, .5, z * .85], .022, IRON, 'stroller-frame');
+    rod(g, [.38, .14, z], [.22, .5, z * .85], .022, IRON, 'stroller-frame');
+    rod(g, [-.28, .58, z * .85], [-.62, 1.08, z * .85], .024, IRON, 'stroller-handle');
+  }
+  const grip = cyl(g, .034, .034, .52, [-.62, 1.08, 0], INK, 'handle-grip'); grip.rotation.x = Math.PI / 2;
+  box(g, [.8, .32, .52], [0, .62, 0], 'teal', 'bassinet', .14);
+  // Hood: a solid quarter-cylinder over the rear half, open edge facing
+  // forward, with two folding ribs on its side. Reads as a pram in profile.
+  part(g, geometry('stroller-hood', () => {
+    const sh = new T.Shape(); sh.moveTo(0, 0); sh.absarc(0, 0, .42, Math.PI / 2, Math.PI, false); sh.lineTo(0, 0);
+    const e = new T.ExtrudeGeometry(sh, { depth: .56, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 24 }); e.translate(0, 0, -.28); return e;
+  }), 'clay', [.0, .76, 0], 'stroller-hood');
+  for (const r of [.2, .32]) { const rib = arc(g, r, .012, Math.PI / 2, [0, .76, .3], '#9C5F45', 'hood-rib', 0, 16); rib.rotation.z = Math.PI / 2; }
+  return g;
+}
+
+export function stethoscope() {
+  const g = group('stethoscope');
+  const book = group('textbook');
+  box(book, [.96, .16, .66], [0, .08, 0], 'teal', 'book-cover', .03);
+  box(book, [.91, .12, .64], [.03, .08, .012], 'paper', 'book-pages', .012);
+  book.rotation.y = .08; g.add(book);
+  // Tube loops on the cover. The chest piece hangs over the front edge, face
+  // on to the camera; the ear tubes rise in a Y with dark tips.
+  const y = .185, cx = -.05, cz = -.1, R = .24;
+  const tube = arc(g, R, .026, Math.PI * 1.5, [cx, y, cz], INK, 'stethoscope-tube', 0, 40); tube.rotation.x = -Math.PI / 2;
+  rod(g, [cx + R, y, cz], [cx + R, y, .33], .026, INK, 'stethoscope-tube');
+  rod(g, [cx + R, y, .33], [cx + R, .27, .39], .026, INK, 'stethoscope-tube');
+  const chest = metalCyl(g, .13, .06, [cx + R, .14, .4], STEEL, 'chest-piece', 40, .8); chest.rotation.x = Math.PI / 2 - .2;
+  const face = cyl(g, .11, .11, .012, [cx + R, .145, .432], 'chalk', 'chest-diaphragm'); face.rotation.x = Math.PI / 2 - .2;
+  const ex = cx, ez = cz + R;
+  for (const s of [-1, 1]) {
+    rod(g, [ex, y, ez], [ex + s * .16, y + .26, ez + .12], .018, STEEL, 'ear-tube', .8);
+    ball(g, [.04, .04, .04], [ex + s * .16, y + .28, ez + .13], INK, 'ear-tip');
+  }
+  return g;
+}
+
+export function duffel() {
+  const g = group('duffel');
+  const body = cyl(g, .32, .32, 1.04, [0, .32, 0], OLIVE, 'duffel-body'); body.rotation.z = Math.PI / 2;
+  for (const x of [-.52, .52]) { const r = arc(g, .3, .035, Math.PI * 2, [x, .32, 0], '#565F42', 'duffel-rim'); r.rotation.y = Math.PI / 2; }
+  for (const x of [-.26, .26]) { const s = cyl(g, .328, .328, .07, [x, .32, 0], '#3E4433', 'duffel-strap'); s.rotation.z = Math.PI / 2; }
+  box(g, [.86, .02, .035], [0, .64, 0], '#4A5040', 'duffel-zip', .008);
+  arc(g, .15, .03, Math.PI, [0, .63, 0], '#3E4433', 'duffel-handle');
+  // Dog tags on a bead chain, hung from the carry handle down the front.
+  // A bead chain (visible beads) from the handle to the pair of tags.
+  for (const sx of [-.12, .12]) for (let i = 0; i <= 9; i++) {
+    const t = i / 9, x = sx * (1 - t) + .05 * t, yy = .66 - .22 * t, zz = .02 + .3 * Math.sin(t * Math.PI / 2);
+    part(g, geometry('bead', () => new T.SphereGeometry(.017, 10, 6)), '#C9CDD2', [x, yy, zz], 'tag-bead', .7);
+  }
+  for (const [x, y, z, rz] of [[.0, .33, .335, .12], [.11, .3, .345, -.22]]) {
+    const t = metalBox(g, [.16, .24, .016], [x, y, z], STEEL, 'dog-tag', .07, .8); t.rotation.set(-.3, 0, rz);
+    const f = metalBox(g, [.12, .19, .008], [x, y - .006, z + .011], '#C3C8CD', 'dog-tag-face', .05, .8); f.rotation.set(-.3, 0, rz);
+  }
+  return g;
+}
+
+export function rentSign() {
+  const g = group('rent-sign');
+  cyl(g, .3, .33, .04, [-.4, .02, 0], 'leaf', 'lawn-patch');
+  box(g, [.07, 1.42, .07], [-.42, .76, 0], 'oak', 'sign-post', .015);
+  box(g, [.8, .06, .06], [-.06, 1.44, 0], 'oak', 'sign-arm', .015);
+  for (const x of [-.2, .2]) rod(g, [x, 1.41, 0], [x, 1.27, 0], .008, STEEL, 'sign-hook', .6);
+  box(g, [.64, .46, .028], [0, 1.04, -.004], 'clay', 'sign-border', .02);
+  box(g, [.58, .4, .03], [0, 1.04, .002], 'cream', 'sign-board', .015);
+  return g;
+}
+
+export function hourglass() {
+  const g = group('hourglass');
+  for (const y of [.03, 1.09]) cyl(g, .34, .34, .06, [0, y, 0], 'oak', 'hourglass-plate');
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .4; cyl(g, .028, .028, 1.0, [Math.cos(a) * .29, .56, Math.sin(a) * .29], 'oak', 'hourglass-post'); }
+  // Lower bulb: sand to the waist, glass above it. Upper bulb empty.
+  lathe(g, 'hg-sand', [[0, .06], [.2, .06], [.24, .12], [.252, .2], [.25, .26], [.12, .29], [0, .31]], '#D2B47C', [0, 0, 0], 'sand');
+  lathe(g, 'hg-low', [[.25, .26], [.2, .34], [.11, .44], [.05, .52], [.04, .56]], 'glass', [0, 0, 0], 'glass-lower');
+  lathe(g, 'hg-up', [[.04, .56], [.05, .6], [.11, .68], [.2, .78], [.252, .9], [.24, 1.0], [.2, 1.06], [0, 1.06]], 'glass', [0, 0, 0], 'glass-upper');
+  return g;
+}
+
+export function crown() {
+  const g = group('crown');
+  // Band: a closed lathe ring, slightly flared.
+  lathe(g, 'crown-band', [[.36, 0], [.4, .26], [.37, .26], [.33, 0], [.36, 0]], 'gold', [0, 0, 0], 'crown-band', .8);
+  ball(g, [.33, .16, .33], [0, .12, 0], '#2F5450', 'crown-cap');
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2 + Math.PI / 10;
+    // A flat spike in the plane of the band, not a cone.
+    const pt = part(g, geometry('crown-point', () => {
+      const sh = new T.Shape(); sh.moveTo(-.13, 0); sh.lineTo(.13, 0); sh.lineTo(0, .28); sh.closePath();
+      const e = new T.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 1 }); e.translate(0, 0, -.015); return e;
+    }), 'gold', [Math.sin(a) * .395, .25, Math.cos(a) * .395], 'crown-point', .8); pt.rotation.y = a;
+    part(g, geometry('crown-tip', () => new T.SphereGeometry(.04, 12, 8)), 'gold', [Math.sin(a) * .395, .55, Math.cos(a) * .395], 'crown-tip', .8);
+    const b = a + Math.PI / 5;
+    const st = custom(g, 'crown-stone', () => new T.OctahedronGeometry(.06), faceted('#4F9A90'), [Math.sin(b) * .395, .13, Math.cos(b) * .395], 'emit-gem-stone');
+    st.rotation.y = b; st.scale.set(1, 1.1, .55);
+  }
+  return g;
+}
+
+export function dice() {
+  const g = group('dice');
+  const s = .46, d = s * .27;
+  const pips = { 1: [[0, 0]], 2: [[-d, -d], [d, d]], 3: [[-d, -d], [0, 0], [d, d]], 4: [[-d, -d], [d, -d], [-d, d], [d, d]], 5: [[-d, -d], [d, -d], [0, 0], [-d, d], [d, d]], 6: [[-d, -d], [d, -d], [-d, 0], [d, 0], [-d, d], [d, d]] };
+  const die = (top, front, right, color) => {
+    const c = group('die');
+    box(c, [s, s, s], [0, 0, 0], color, 'die-body', .08);
+    const faces = [[1, top], [-1, 7 - top]].map(([sg, n]) => ['y', sg, n]).concat([[1, front], [-1, 7 - front]].map(([sg, n]) => ['z', sg, n]), [[1, right], [-1, 7 - right]].map(([sg, n]) => ['x', sg, n]));
+    for (const [ax, sg, n] of faces) for (const [u, v] of pips[n]) {
+      const o = sg * (s / 2 - .004);
+      const pos = ax === 'y' ? [u, o, v] : ax === 'z' ? [u, v, o] : [o, v, u];
+      const sc = ax === 'y' ? [.042, .016, .042] : ax === 'z' ? [.042, .042, .016] : [.016, .042, .042];
+      ball(c, sc, pos, INK, 'die-pip');
+    }
+    return c;
+  };
+  put(g, die(5, 3, 1, 'cream'), -.3, .06, .35, 1, s / 2);
+  put(g, die(6, 2, 4, 'paper'), .29, -.12, -.5, 1, s / 2);
+  return g;
+}
+
+export function giftBox() {
+  const g = group('gift-box');
+  box(g, [.72, .56, .72], [0, .28, 0], 'teal', 'gift-base', .03);
+  box(g, [.78, .15, .78], [0, .58, 0], '#3D756E', 'gift-lid', .03);
+  box(g, [.12, .665, .8], [0, .3325, 0], 'gold', 'ribbon', .01);
+  box(g, [.8, .665, .12], [0, .3325, 0], 'gold', 'ribbon', .01);
+  for (const s of [-1, 1]) { const l = arc(g, .12, .035, Math.PI * 2, [s * .11, .74, 0], 'gold', 'bow-loop', 0, 24); l.rotation.z = -s * .45; l.scale.z = .5; }
+  for (const s of [-1, 1]) { const t = box(g, [.06, .012, .24], [s * .07, .665, .14], 'gold', 'bow-tail', .004); t.rotation.y = s * .4; }
+  ball(g, [.06, .05, .06], [0, .69, 0], '#B8955A', 'bow-knot');
+  return g;
+}
+
+export function headphones() {
+  const g = group('headphones');
+  arc(g, .4, .04, Math.PI, [0, .46, 0], '#2B3642', 'headband', 0, 40);
+  const pad = arc(g, .36, .045, Math.PI * .6, [0, .46, 0], 'cream', 'headband-pad', 0, 30); pad.rotation.z = Math.PI * .2;
+  for (const s of [-1, 1]) {
+    rod(g, [s * .4, .46, 0], [s * .4, .36, 0], .02, STEEL, 'yoke', .6);
+    const cup = cyl(g, .17, .17, .12, [s * .4, .2, 0], 'teal', 'ear-cup'); cup.rotation.z = Math.PI / 2;
+    const cushion = arc(g, .13, .045, Math.PI * 2, [s * .33, .2, 0], INK, 'ear-cushion'); cushion.rotation.y = Math.PI / 2;
+    const plate = cyl(g, .13, .13, .02, [s * .47, .2, 0], 'chalk', 'cup-plate'); plate.rotation.z = Math.PI / 2;
+  }
+  ball(g, [.008, .022, .022], [.482, .27, .06], 'cream', 'emit-led-status');
+  return g;
+}
+
+export function easelFrame() {
+  const g = group('easel-frame');
+  for (const s of [-1, 1]) rod(g, [s * .34, 0, .12], [s * .05, 1.3, -.08], .024, 'oak', 'easel-leg');
+  rod(g, [0, 0, -.5], [0, 1.26, -.1], .022, 'oak', 'easel-leg');
+  box(g, [.1, .08, .08], [0, 1.3, -.08], 'oak', 'easel-top', .02);
+  box(g, [.82, .045, .12], [0, .32, .07], 'oak', 'easel-ledge', .015);
+  // The frame: four gold bars around a blank cream mat. Empty on purpose.
+  const f = group('frame');
+  metalBox(f, [.64, .08, .05], [0, .36, 0], 'gold', 'frame-bar', .015, .5);
+  metalBox(f, [.64, .08, .05], [0, -.36, 0], 'gold', 'frame-bar', .015, .5);
+  metalBox(f, [.08, .8, .05], [-.28, 0, 0], 'gold', 'frame-bar', .015, .5);
+  metalBox(f, [.08, .8, .05], [.28, 0, 0], 'gold', 'frame-bar', .015, .5);
+  box(f, [.5, .66, .02], [0, 0, -.01], 'cream', 'frame-mat', .006);
+  f.position.set(0, .745, .06); f.rotation.x = -.12; g.add(f);
+  return g;
+}
+
 export const catalog = {
   ...Object.fromEntries(['lost-items','delivery','cleaning','garden','pet-care','study','network','retail','recycling','vehicle'].map(kind=>['work-'+kind,{title:kind,build:()=>workProp(kind),category:'Work'}])),
   ...Object.fromEntries(['gym','clinic','university','cafe','studio','lounge'].map(type=>['destination-'+type,{title:type[0].toUpperCase()+type.slice(1),build:()=>destination(type),category:'Destination'}])),
@@ -617,4 +975,25 @@ export const heroCatalog = {
   'memorial': { title: 'Memorial', build: memorial, category: 'Stage' },
   'server-rack': { title: 'Server rack', build: serverRackHero, category: 'Hero' },
   ...Object.fromEntries(['studio','condo','suburban','townhouse','penthouse','mansion'].map(t=>['house-'+t,{title:t[0].toUpperCase()+t.slice(1),build:()=>house(t),category:'House'}])),
+  // Stage 9: onboarding and store objects.
+  'delivery-bag': { title: 'Delivery bag', build: deliveryBag, category: 'Hero' },
+  'id-badge': { title: 'ID badge', build: idBadge, category: 'Hero' },
+  'shop-shutter': { title: 'Shopfront', build: shopShutter, category: 'Hero' },
+  'kettlebell': { title: 'Kettlebell', build: kettlebell, category: 'Hero' },
+  'backpack': { title: 'Backpack', build: backpack, category: 'Hero' },
+  'cash-phone': { title: 'Cash and phone', build: cashPhone, category: 'Hero' },
+  'ring-light': { title: 'Ring light', build: ringLight, category: 'Hero' },
+  'safe': { title: 'Safe', build: safe, category: 'Hero' },
+  'suitcase': { title: 'Suitcase', build: suitcase, category: 'Hero' },
+  'key-tag': { title: 'Key and tag', build: keyTag, category: 'Hero' },
+  'stroller': { title: 'Stroller', build: stroller, category: 'Hero' },
+  'stethoscope': { title: 'Stethoscope', build: stethoscope, category: 'Hero' },
+  'duffel': { title: 'Duffel and tags', build: duffel, category: 'Hero' },
+  'rent-sign': { title: 'Yard sign', build: rentSign, category: 'Hero' },
+  'hourglass': { title: 'Hourglass', build: hourglass, category: 'Hero' },
+  'crown': { title: 'Crown', build: crown, category: 'Hero' },
+  'dice': { title: 'Dice', build: dice, category: 'Hero' },
+  'gift-box': { title: 'Gift box', build: giftBox, category: 'Hero' },
+  'headphones': { title: 'Headphones', build: headphones, category: 'Hero' },
+  'frame': { title: 'Picture frame', build: easelFrame, category: 'Hero' },
 };

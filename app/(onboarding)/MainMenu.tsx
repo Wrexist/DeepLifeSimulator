@@ -1,10 +1,13 @@
-import LifeLine from '@/components/ui/LifeLine';
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
-import { uiPalette, colors } from '@/lib/config/theme';
+import { fontScale, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
+import { accent, colors, duration, easing, radius, scrim, uiPalette, withAlpha } from '@/lib/config/theme';
+import { kicker, tier3, tier4 } from '@/lib/config/hierarchy';
+import Button from '@/components/ui/Button';
+import ImageScrim from '@/components/ui/ImageScrim';
+import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
+import MenuStage from '@/components/onboarding/MenuStage';
 import { WORDMARK, WORDMARK_ONE_LINE } from '@/lib/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   Image,
@@ -20,7 +23,7 @@ import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
-import { ChevronRight, Megaphone, Play, Plus, Save, Settings } from 'lucide-react-native';
+import { Megaphone } from 'lucide-react-native';
 // Leaf contexts (NOT the @/contexts/GameContext barrel): the barrel does
 // `export * from './game'` which eagerly pulls the entire provider graph
 // (GameProvider + all 9 contexts incl. the 4000-line GameActionsContext) into
@@ -49,7 +52,6 @@ import {
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 import { logger } from '@/utils/logger';
 import { validateGameEntry } from '@/utils/gameEntryValidation';
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { lastPlayedLabel } from '@/utils/lastPlayed';
 
@@ -77,6 +79,10 @@ const SettingsModal = lazy(() => import('@/components/SettingsModal'));
 // into a hard seam and the CTA into a washed-out flat panel. Flat by design so
 // it can never regress under that fallback.
 const PAGE_BG = uiPalette.navy;
+/** A light flat veil: the artwork stays visible as atmosphere (S1 O1). */
+const MENU_SCRIM = withAlpha(PAGE_BG, 0.3);
+/** How far up the screen the bottom fade behind the buttons reaches. */
+const MENU_BOTTOM_FADE = 0.5;
 
 // Real installed app version, read the way the rest of the app does
 // (utils/versionCheck.ts). Baked into expoConfig at build time - no fragile
@@ -134,7 +140,7 @@ function RevealItem({
       // visually a hard cut. A premium entrance needs long enough for the eye
       // to follow one card to the next; this is still under half a second to
       // the last item, so nothing is waiting on it.
-      duration: 420,
+      duration: duration.reveal,
       // Offset so the cards follow the brand rather than racing it. The hero's
       // last line starts at 90 + 2*130 = 350ms and runs 620ms, so the menu
       // begins arriving as the title settles - overlapping slightly, which
@@ -142,7 +148,7 @@ function RevealItem({
       delay: MENU_LEAD_MS + index * 40,
       // A gentle overshoot-free ease. `back` was tried and rejected: on a
       // MENU the bounce reads as toy-like, which is the opposite of the goal.
-      easing: Easing.bezier(0.16, 1, 0.3, 1),
+      easing: easing.emphasized,
       useNativeDriver: true,
     });
     animation.start();
@@ -212,120 +218,76 @@ function HeroLine({
 }
 
 /**
- * Primary action card - the one high-emphasis choice (Continue when a save
- * exists, otherwise New Game). Solid blue fill (no gradient - see PAGE_BG).
+ * The menu's ONE primary (S1 O1): `Button` primary at `lg`, full width, with
+ * the quiet line above it that says what the button will do (the save's
+ * summary for Continue, the one-line promise for Play). No icon tile and
+ * no chevron inside the button. Kept under its old name so the wiring tests
+ * that read this file still find "the primary card calls startQuick".
  */
 function PrimaryActionCard({
-  icon: Icon,
   title,
   subtitle,
+  caption,
   onPress,
   loading = false,
-  badge,
+  testID,
 }: {
-  icon: React.ComponentType<{ size?: number; color?: string }>;
   title: string;
   subtitle: string;
+  /** The line above the button. Defaults to `subtitle`. */
+  caption?: string;
   onPress: () => void;
   loading?: boolean;
-  badge?: React.ReactNode;
+  testID?: string;
 }) {
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityHint={subtitle}
-      activeOpacity={0.9}
-      disabled={loading}
-      onPress={onPress}
-      style={styles.primaryTouchable}
-    >
-      <View style={styles.primaryCard}>
-        <View style={styles.primaryIconChip}>
-          {loading ? <ActivityIndicator color={uiPalette.white} size="small" /> : <Icon size={scale(24)} color={uiPalette.white} />}
-        </View>
-        <View style={styles.primaryTextWrap}>
-          {badge}
-          <Text style={styles.primaryTitle} numberOfLines={1}>
-            {loading ? 'Loading…' : title}
-          </Text>
-          <Text
-            style={styles.primarySubtitle}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-          >
-            {loading ? 'Please wait' : subtitle}
-          </Text>
-        </View>
-        {loading ? null : <ChevronRight size={scale(22)} color="rgba(255, 255, 255, 0.9)" />}
-      </View>
-    </TouchableOpacity>
+    <View style={styles.primaryBlock}>
+      <Text style={styles.primaryCaption} numberOfLines={2}>
+        {caption ?? subtitle}
+      </Text>
+      <Button
+        testID={testID}
+        label={title}
+        onPress={onPress}
+        emphasis="primary"
+        size="lg"
+        fullWidth
+        loading={loading}
+        accessibilityHint={subtitle}
+        // Handlers fire their own haptic.
+        cue={null}
+      />
+    </View>
   );
 }
 
-/** Secondary action card - dark surface + tinted icon chip. Clearly below the
- *  primary in emphasis, clearly above the quiet tertiary tiles. */
+/**
+ * The low-frequency doors (the long flow, Save Slots, Settings): one
+ * row of `plain` buttons under the primary. They used to be a second card and
+ * two tiles, each with its own icon chip: four boxes competing under the
+ * wordmark.
+ */
 function SecondaryActionCard({
-  icon: Icon,
   title,
   subtitle,
   onPress,
+  testID,
 }: {
-  icon: React.ComponentType<{ size?: number; color?: string }>;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   onPress: () => void;
+  testID?: string;
 }) {
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={title}
+    <Button
+      testID={testID}
+      label={title}
+      onPress={onPress}
+      emphasis="plain"
+      size="md"
       accessibilityHint={subtitle}
-      activeOpacity={0.85}
-      onPress={onPress}
-      style={styles.secondaryCard}
-    >
-      <View style={styles.secondaryIconChip}>
-        <Icon size={scale(22)} color={uiPalette.blue} />
-      </View>
-      <View style={styles.secondaryTextWrap}>
-        <Text style={styles.secondaryTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.secondarySubtitle} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      <ChevronRight size={scale(20)} color={uiPalette.lightMuted} />
-    </TouchableOpacity>
-  );
-}
-
-/** Quiet tertiary tile - the low-frequency utilities (Save Slots / Settings)
- *  sit side by side so they never compete with the two real choices above. */
-function TertiaryTile({
-  icon: Icon,
-  label,
-  onPress,
-}: {
-  icon: React.ComponentType<{ size?: number; color?: string }>;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      activeOpacity={0.85}
-      onPress={onPress}
-      style={styles.tertiaryTile}
-    >
-      <Icon size={scale(18)} color={uiPalette.muted} />
-      <Text style={styles.tertiaryLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </TouchableOpacity>
+      cue={null}
+    />
   );
 }
 
@@ -815,20 +777,31 @@ export default function MainMenu() {
     }
   };
 
-  // Compact one-line context for the Continue card (folds in the old floating
+  // Compact one-line context for the Continue button (folds in the old floating
   // "Saved progress detected" pill). Tight separators so it fits one line.
   const continueSubtitle =
     saveSummary != null
       ? `${saveSummary.name || t('mainMenu.unnamed')} · ${saveSummary.age} ${t('mainMenu.years')} · ${formatMoney(saveSummary.money)}`
       : t('mainMenu.continueSubtitle');
+  const played = lastPlayedLabel(saveSummary?.updatedAt);
+  const continueCaption = played ? `${continueSubtitle} · Played ${played.toLowerCase()}` : continueSubtitle;
+
+  const openSaveSlots = () => {
+    haptic.light();
+    router.push('/(onboarding)/SaveSlots');
+  };
+  const openSettings = () => {
+    haptic.light();
+    setShowSettings(true);
+  };
 
   return (
     <>
       <View style={styles.root}>
-        {/* This launch's background artwork, faded in over the flat base with a
-            uniform dark scrim for text/card contrast. pointerEvents none - pure
-            decoration; a single flat scrim (no gradients) so the fallback
-            renderer can never reintroduce a seam. */}
+        {/* This launch's background artwork, faded in over the flat base. A
+            LIGHT flat veil keeps it as atmosphere (S1 O1: the old 0.52 scrim
+            hid it completely), and a bottom fade gives the buttons their
+            contrast. pointerEvents none - pure decoration. */}
         {bgIndex != null && (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: bgOpacity }]}>
             <Image
@@ -838,62 +811,71 @@ export default function MainMenu() {
               onLoadEnd={handleBgLoaded}
               accessibilityIgnoresInvertColors
             />
-            <View style={styles.bgScrim} />
+            <View testID="menu-bg-scrim" style={[StyleSheet.absoluteFill, { backgroundColor: MENU_SCRIM }]} />
+            <View style={StyleSheet.absoluteFill}>
+              <ImageScrim height={MENU_BOTTOM_FADE} strength={scrim.image.strength} color={PAGE_BG} />
+            </View>
           </Animated.View>
         )}
         <View
           style={[
             styles.content,
             {
-              paddingTop: insets.top + verticalScale(24),
-              paddingBottom: insets.bottom + verticalScale(20),
+              paddingTop: insets.top + verticalScale(12),
+              paddingBottom: insets.bottom + verticalScale(16),
             },
           ]}
         >
-          {/* Slight upward bias: 0.9 above / 1.1 below reads centered-but-lifted. */}
-          <View style={styles.spacerTop} />
+          {/* Wordmark, left-aligned, with the news button quiet at its right. */}
+          <View style={styles.topRow}>
+            <View style={styles.hero}>
+              <HeroLine index={0} reduced={reduced}>
+                {/* ONB-13: the same wordmark the boot screen hands off from. */}
+                <Text style={styles.eyebrow}>{WORDMARK.tagline}</Text>
+              </HeroLine>
+              <HeroLine index={1} reduced={reduced}>
+                <Text style={styles.brandTop} numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false}>
+                  {WORDMARK.top}
+                </Text>
+              </HeroLine>
+              <HeroLine index={2} reduced={reduced}>
+                <Text style={styles.brandBottom} numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false}>
+                  {WORDMARK.bottom}
+                </Text>
+              </HeroLine>
+            </View>
 
-          {/* Brand block - crisp text on the flat dark base, no lighter panel. */}
-          <View style={styles.hero}>
-            <View style={styles.brandIllustration} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><LifeLine /></View>
-            <HeroLine index={0} reduced={reduced}>
-              {/* ONB-13: the same wordmark the boot screen hands off from. */}
-              <Text style={styles.eyebrow}>{WORDMARK.tagline}</Text>
-            </HeroLine>
-            <HeroLine index={1} reduced={reduced}>
-              <Text style={styles.brandTop} numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false}>
-                {WORDMARK.top}
-              </Text>
-            </HeroLine>
-            <HeroLine index={2} reduced={reduced}>
-              <Text style={styles.brandBottom} numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false}>
-                {WORDMARK.bottom}
-              </Text>
-            </HeroLine>
+            {/* What's New: reachable, but quiet - a plain icon, no disc. A
+                small dot (the one accent) flags an unseen release. */}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="What's New"
+              accessibilityHint="See the latest updates and improvements"
+              activeOpacity={0.7}
+              onPress={openWhatsNew}
+              style={styles.whatsNewButton}
+              testID="menu-whats-new"
+            >
+              <Megaphone size={scale(20)} color={colors.dark.textSecondary} />
+              {whatsNewUnseen ? <View testID="menu-whats-new-dot" style={styles.whatsNewDot} /> : null}
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.heroGap} />
+          {/* The stage: the starter room, its window lighting once it lands. */}
+          <View style={styles.stageArea}>
+            <MenuStage reduced={reduced} delay={MENU_LEAD_MS} />
+          </View>
 
           <View style={styles.menuSection}>
             {hasSave ? (
               <RevealItem index={1} reduced={reduced}>
                 <PrimaryActionCard
-                  icon={Play}
+                  testID="menu-continue"
                   title={t('mainMenu.continue')}
                   subtitle={continueSubtitle}
+                  caption={continueCaption}
                   onPress={continueGame}
                   loading={continuing}
-                  badge={
-                    <View style={styles.savedBadge}>
-                      <View style={styles.savedDot} />
-                      <Text style={styles.savedBadgeText}>
-                        {(() => {
-                          const played = lastPlayedLabel(saveSummary?.updatedAt);
-                          return played ? `Played ${played.toLowerCase()}` : 'Saved progress';
-                        })()}
-                      </Text>
-                    </View>
-                  }
                 />
               </RevealItem>
             ) : null}
@@ -907,19 +889,16 @@ export default function MainMenu() {
               lose them is to open with a choice they have no basis to make.
               Measured on this build: Play reaches a live game in ONE tap - it
               runs the start ceremony directly (`useStartLife`) instead of
-              routing through the Perks screen to reach it, which is what used
-              to land a brand-new player on "step 4 of 4" of a wizard they had
-              chosen to skip (2026-09-01 UI audit).
+              routing through the Perks screen to reach it.
 
               So the doors are ordered by what a newcomer needs rather than by
-              what the app can do. Someone who WANTS to pick a scenario, a name,
-              an ambition and perks still has that door, one line below and
-              plainly labelled - it is demoted, not hidden.
+              what the app can do. The long flow is one row below, plainly
+              labelled - it is demoted, not hidden.
             */}
             {!hasSave ? (
               <RevealItem index={1} reduced={reduced}>
                 <PrimaryActionCard
-                  icon={Play}
+                  testID="menu-play"
                   title="Play"
                   subtitle="Start a life right now"
                   onPress={startQuick}
@@ -928,68 +907,36 @@ export default function MainMenu() {
               </RevealItem>
             ) : null}
 
-            <RevealItem index={hasSave ? 2 : 2} reduced={reduced}>
-              <SecondaryActionCard
-                icon={Plus}
-                title={hasSave ? t('mainMenu.newGame') : 'Custom life'}
-                subtitle={
-                  hasSave
-                    ? t('mainMenu.newGameSubtitle')
-                    // Short enough to fit on one line at the card's width -
-                    // the longer version truncated to "Choose your scenario,
-                    // name, …", which reads as a bug rather than a summary.
-                    : 'Pick everything yourself'
-                }
-                onPress={startNew}
-              />
-            </RevealItem>
-
-            <RevealItem index={hasSave ? 3 : 3} reduced={reduced}>
-              <View style={styles.tertiaryRow}>
-                <TertiaryTile
-                  icon={Save}
-                  label={t('mainMenu.saveSlots')}
-                  onPress={() => {
-                    haptic.light();
-                    router.push('/(onboarding)/SaveSlots');
-                  }}
+            <RevealItem index={2} reduced={reduced}>
+              <View style={styles.doorRow}>
+                <SecondaryActionCard
+                  testID="menu-custom-life"
+                  title={hasSave ? t('mainMenu.newGame') : 'Custom life'}
+                  subtitle={hasSave ? t('mainMenu.newGameSubtitle') : 'Pick everything yourself'}
+                  onPress={startNew}
                 />
-                <TertiaryTile
-                  icon={Settings}
-                  label={t('mainMenu.settings')}
-                  onPress={() => {
-                    haptic.light();
-                    setShowSettings(true);
-                  }}
+                <SecondaryActionCard
+                  testID="menu-save-slots"
+                  title={t('mainMenu.saveSlots')}
+                  subtitle={t('mainMenu.saveSlotsSubtitle')}
+                  onPress={openSaveSlots}
+                />
+                <SecondaryActionCard
+                  testID="menu-settings"
+                  title={t('mainMenu.settings')}
+                  subtitle={t('mainMenu.settingsSubtitle')}
+                  onPress={openSettings}
                 />
               </View>
             </RevealItem>
+
+            <RevealItem index={3} reduced={reduced}>
+              <Text style={styles.footerCaption}>
+                {APP_VERSION ? `v${APP_VERSION}` : WORDMARK_ONE_LINE}
+              </Text>
+            </RevealItem>
           </View>
-
-          <View style={styles.spacerBottom} />
-
-          {/* Grounds the bottom edge so the lower margin reads intentional. */}
-          <RevealItem index={hasSave ? 4 : 3} reduced={reduced}>
-            <Text style={styles.footerCaption}>
-              {APP_VERSION ? `v${APP_VERSION}` : WORDMARK_ONE_LINE}
-            </Text>
-          </RevealItem>
         </View>
-
-        {/* What's New - a quiet top-right corner button that opens the update
-            log. A small green dot flags an unseen release. */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="What's New"
-          accessibilityHint="See the latest updates and improvements"
-          activeOpacity={0.85}
-          onPress={openWhatsNew}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={[styles.whatsNewButton, { top: insets.top + verticalScale(12) }]}
-        >
-          <Megaphone size={scale(20)} color="#93C5FD" />
-          {whatsNewUnseen ? <View style={styles.whatsNewDot} /> : null}
-        </TouchableOpacity>
       </View>
 
       {showSettings && (
@@ -1008,234 +955,97 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PAGE_BG,
   },
-  // Uniform dark veil over the artwork so the title, cards, and labels keep
-  // full contrast on every image. Deliberately ONE flat layer - a stepped or
-  // gradient scrim would recreate the hard-seam bug this screen just escaped.
-  bgScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(2, 6, 23, 0.52)',
-  },
   content: {
     flex: 1,
-    alignItems: 'center',
     paddingHorizontal: responsiveSpacing.lg,
   },
-  // Two flex spacers with a slight upward bias frame the composition centrally
-  // instead of pinning the title to the top and the actions to the bottom.
-  spacerTop: {
-    flex: 0.9,
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: responsiveSpacing.md,
     width: '100%',
-  },
-  spacerBottom: {
-    flex: 1.1,
-    width: '100%',
+    maxWidth: scale(440),
+    alignSelf: 'center',
   },
   hero: {
-    alignItems: 'center',
+    flex: 1,
+    alignItems: 'flex-start',
   },
-  brandIllustration: { width: scale(280), height: scale(72), marginBottom: layoutSpace.md },
   eyebrow: {
-    color: uiPalette.blue,
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    marginBottom: layoutSpace.compact,
+    ...kicker,
+    color: colors.dark.textSecondary,
+    marginBottom: responsiveSpacing.xs,
   },
   // Poster-grade brand type WITHOUT bundling font files: Avenir Next Heavy
-  // ships built into iOS - smooth, wide geometric curves at maximum weight,
-  // the same language as the DeepLife key art (assets/images/Main_Menu*.png).
-  // (Futura Condensed ExtraBold was tried first; its narrow angular forms read
-  // harsh on-device.) Named PostScript families must not be paired with a
+  // ships built into iOS. Named PostScript families must not be paired with a
   // fontWeight, or iOS synthesizes a faux bold on top; Android falls back to
   // the previous system-font weights.
   brandTop: {
-    color: uiPalette.paper,
-    fontSize: fontScale(48),
-    letterSpacing: scale(1),
-    textAlign: 'center',
+    color: colors.dark.text,
+    fontSize: fontScale(40),
     ...Platform.select({
       ios: { fontFamily: 'AvenirNext-Heavy' },
       default: { fontWeight: '900' as const },
     }),
   },
   brandBottom: {
-    color: uiPalette.muted,
-    fontSize: fontScale(21),
-    letterSpacing: scale(8),
-    textAlign: 'center',
-    marginTop: layoutSpace.xs,
+    color: colors.dark.textSecondary,
+    fontSize: fontScale(18),
+    letterSpacing: scale(6),
+    marginTop: responsiveSpacing.xs,
     ...Platform.select({
       ios: { fontFamily: 'AvenirNext-DemiBold' },
       default: { fontWeight: '600' as const },
     }),
   },
-  heroGap: {
-    height: verticalScale(44),
+  // The stage takes the free height between the wordmark and the buttons.
+  stageArea: {
+    flex: 1,
+    justifyContent: 'center',
+    width: '100%',
+    maxWidth: scale(440),
+    alignSelf: 'center',
   },
   menuSection: {
     width: '100%',
     maxWidth: scale(440),
     alignSelf: 'center',
   },
-
-  // Primary action ------------------------------------------------------------
-  primaryTouchable: {
-    width: '100%',
-    marginBottom: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.xl,
-    ...getPlatformShadows(10, 0.35, 6, 18),
+  primaryBlock: {
+    gap: responsiveSpacing.sm,
   },
-  primaryCard: {
+  primaryCaption: {
+    ...tier3,
+    color: colors.dark.textSecondary,
+  },
+  // Plain buttons carry their own 16 pt side padding; pull the row back so
+  // the first label lines up with the primary button's edge.
+  doorRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    backgroundColor: '#3B82F6',
-    paddingVertical: layoutSpace.md,
-    paddingHorizontal: responsiveSpacing.lg,
+    marginTop: responsiveSpacing.sm,
+    marginHorizontal: -responsiveSpacing.md,
   },
-  primaryIconChip: {
-    width: scale(48),
-    height: scale(48),
-    borderRadius: layoutRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  primaryTextWrap: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  savedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-    marginBottom: layoutSpace.xs,
-  },
-  savedDot: {
-    width: scale(6),
-    height: scale(6),
-    borderRadius: layoutRadius.sm,
-    backgroundColor: '#6EE7B7',
-  },
-  savedBadgeText: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: fontScale(10),
-    fontWeight: '600',
-  },
-  primaryTitle: {
-    color: uiPalette.white,
-    fontSize: fontScale(20),
-    fontWeight: '800',
-    marginBottom: layoutSpace.xs,
-  },
-  primarySubtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: fontScale(12.5),
-    fontWeight: '500',
-  },
-
-  // Secondary action ----------------------------------------------------------
-  secondaryCard: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsiveSpacing.md,
-    marginBottom: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.xl,
-    backgroundColor: 'rgba(30, 41, 59, 0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: layoutSpace.md,
-    paddingHorizontal: responsiveSpacing.lg,
-    ...getPlatformShadows(6, 0.25, 4, 14),
-  },
-  secondaryIconChip: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: layoutRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(59, 130, 246, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(59, 130, 246, 0.35)',
-  },
-  secondaryTextWrap: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  secondaryTitle: {
-    color: uiPalette.paper,
-    fontSize: fontScale(17),
-    fontWeight: '700',
-    marginBottom: layoutSpace.xs,
-  },
-  secondarySubtitle: {
-    color: uiPalette.muted,
-    fontSize: fontScale(12),
-    fontWeight: '500',
-  },
-
-  // Tertiary utilities --------------------------------------------------------
-  tertiaryRow: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.md,
-  },
-  tertiaryTile: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: layoutSpace.sm,
-    borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: layoutSpace.compact,
-    paddingHorizontal: responsiveSpacing.md,
-  },
-  tertiaryLabel: {
-    color: uiPalette.secondary,
-    fontSize: fontScale(13),
-    fontWeight: '600',
-  },
-
-  // What's New (top-right corner) ---------------------------------------------
   whatsNewButton: {
-    position: 'absolute',
-    right: responsiveSpacing.lg,
-    width: scale(44),
-    height: scale(44),
-    borderRadius: layoutRadius['2xl'],
+    width: MIN_TARGET,
+    height: MIN_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    zIndex: 10,
-    ...getPlatformShadows(6, 0.25, 4, 10),
   },
   whatsNewDot: {
     position: 'absolute',
-    top: scale(9),
-    right: scale(9),
-    width: scale(10),
-    height: scale(10),
-    borderRadius: layoutRadius.sm,
-    backgroundColor: '#34D399',
-    borderWidth: 1.5,
-    borderColor: '#0B1220',
+    top: scale(10),
+    right: scale(10),
+    width: scale(8),
+    height: scale(8),
+    borderRadius: radius.pill,
+    backgroundColor: accent.brand,
   },
-
-  // Footer --------------------------------------------------------------------
   footerCaption: {
-    // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
+    ...tier4,
     color: colors.dark.textMuted,
-    fontSize: fontScale(10),
-    fontWeight: '500',
-    textAlign: 'center',
+    marginTop: responsiveSpacing.sm,
   },
 });

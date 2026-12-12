@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { PORTRAITS, type PortraitId } from '@/lib/avatar/portraits';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import MotionPressable from '@/components/ui/MotionPressable';
-import { accent, withAlpha } from '@/lib/config/theme';
+import { accent } from '@/lib/config/theme';
 import { scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
 
 export default function PortraitPicker({ value, onChange }: { value: PortraitId; onChange: (id: PortraitId) => void }) {
@@ -35,7 +35,7 @@ export default function PortraitPicker({ value, onChange }: { value: PortraitId;
     <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.options}>
       {PORTRAITS.map(p => <MotionPressable key={p.id} onPress={() => onChange(p.id)}
         accessibilityLabel={`${p.name}, ${p.description}`} accessibilityState={{ selected: value === p.id }}
-        style={[styles.option, { borderColor: value === p.id ? accent.info : theme.border }]}>
+        style={[styles.option, { borderColor: value === p.id ? accent.brand : theme.border }]}>
         <CharacterAvatar source={{ avatarId: p.id }} size={scale(72)} circular={false} />
         {value === p.id && <View style={styles.check}><Check color={theme.text} size={14} /></View>}
         <Text style={styles.caption}>{p.name}</Text>
@@ -53,5 +53,5 @@ const createStyles = (theme: ReturnType<typeof useTheme>['theme']) => StyleSheet
   arrow: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceInteractive, borderRadius: responsiveBorderRadius.lg },
   options: { gap: scale(8), paddingVertical: scale(4) },
   option: { borderWidth: 2, borderRadius: responsiveBorderRadius.xl, padding: scale(4), gap: scale(4), backgroundColor: theme.surface },
-  check: { position: 'absolute', right: scale(8), top: scale(8), padding: scale(4), backgroundColor: withAlpha(accent.info, 0.95), borderRadius: responsiveBorderRadius.full },
+  check: { position: 'absolute', right: scale(8), top: scale(8), padding: scale(4), backgroundColor: accent.fill, borderRadius: responsiveBorderRadius.full },
 });

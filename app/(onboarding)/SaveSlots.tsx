@@ -1,23 +1,16 @@
-import { responsiveSpacing as layoutSpace ,
-  fontScale,
-  responsiveBorderRadius,
-  responsivePadding,
-  responsiveSpacing,
-  scale,
-  verticalScale,
-} from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { responsivePadding, responsiveSpacing, verticalScale } from '@/utils/scaling';
+import { uiPalette, withAlpha } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CloudDownload, History, Play, Trash2 } from 'lucide-react-native';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import RestoreBackupSheet from '@/components/onboarding/RestoreBackupSheet';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
 import OnboardingFloatingButton from '@/components/onboarding/OnboardingFloatingButton';
-import Skeleton from '@/components/anim/Skeleton';
+import OnboardingFooterBar from '@/components/onboarding/OnboardingFooterBar';
+import SaveSlotCard, { SaveSlotPlaceholder, type SlotCardData } from '@/components/onboarding/SaveSlotCard';
 // Leaf context, not the @/contexts/GameContext barrel - the barrel's eager
 // `export * from './game'` pulled the whole provider graph into this screen's
 // module init and caused a production require-cycle (undefined screen export).
@@ -26,19 +19,17 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { NEW_LIFE_SLOT_UNSET } from '@/src/features/onboarding/slotSafety';
 import { isSaveFromFutureError, isSaveUnreadableError, SAVE_FROM_FUTURE_MESSAGE } from '@/utils/saveMigrations';
-import { type SaveSlotData, checkIfAllSlotsFull } from '@/src/features/onboarding/saveSlotHelpers';
+import { checkIfAllSlotsFull } from '@/src/features/onboarding/saveSlotHelpers';
 import {
   readSaveSlotMeta,
   ensureSaveSlotMeta,
   deleteSaveSlotMeta,
-  saveSlotStatusText,
   probeSaveSlotBlob,
 } from '@/utils/saveSlotMeta';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 import { logger } from '@/utils/logger';
 import { MENU_BACKGROUNDS, peekMenuBackgroundIndex } from '@/utils/menuBackground';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
-import { formatMoney } from '@/utils/moneyFormatting';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
 // deleteAllBackupsForSlot + clearProtectedState still run on slot delete so a
 // removed slot doesn't leave orphaned backups/protected state behind. The manual
@@ -60,6 +51,9 @@ const PAGE_BG = uiPalette.navy;
 // corrupt snapshot can carry NaN/Infinity/negative numbers - clamp for display.
 const safeStatNumber = (n: unknown): number =>
   typeof n === 'number' && Number.isFinite(n) ? Math.max(0, n) : 0;
+
+/** The veil over the menu artwork (denser than the menu's: cards and numbers sit on it). */
+const SLOTS_SCRIM = withAlpha(PAGE_BG, 0.6);
 
 /**
  * Staggered entrance wrapper - opacity + a short translateY rise, native-driven,
@@ -99,8 +93,6 @@ function RevealItem({
 // A stable logger keeps loadSlots and its focus/mount effects stable after state updates.
 const log = logger.scope('SaveSlots');
 
-/** A slot card: the summary plus whether its life has ended (PLAY-7). */
-type SlotCardData = SaveSlotData & { isDead?: boolean };
 
 export default function SaveSlots() {
   const router = useRouter();
@@ -557,140 +549,32 @@ export default function SaveSlots() {
               shaped placeholders until the real cards arrive. */}
           {!slotsLoaded &&
             slots.length === 0 &&
-            [1, 2, 3].map((id) => (
-              <View key={`placeholder-${id}`} style={styles.card} accessibilityLabel="Loading save slots">
-                <Skeleton height={scale(18)} radius={6} style={{ width: '35%' }} />
-                <Skeleton height={scale(14)} radius={6} style={{ width: '60%' }} />
-                <Skeleton height={scale(30)} radius={8} />
-              </View>
-            ))}
-          {slots.map((slot, index) => {
-            const isSelected = selectedSlot === slot.id;
-            // An error slot has unreadable data (hasData=false) - it must never
-            // present as empty: that path enables "Start New Game", silently
-            // overwriting whatever the unreadable payload was.
-            const needsRecovery = !!slot.error;
-            const statusText = saveSlotStatusText({ ...slot, age: slot.date?.age });
-            const statusColor = needsRecovery
-              ? '#F97316'
-              : slot.hasData && !slot.isDead
-                ? uiPalette.blue
-                : uiPalette.muted;
-            const fullName = `${slot.userProfile?.firstName || ''} ${slot.userProfile?.lastName || ''}`.trim();
-            // `undefined` means "no cloud copy, or one that is not ahead of this
-            // slot" - the offer is only shown when restoring can gain something.
-            const cloudOffer = cloudOffers[slot.id];
+            [1, 2, 3].map((id) => <SaveSlotPlaceholder key={`placeholder-${id}`} />)}
+          {slots.map((slot, index) => (
+            <RevealItem key={slot.id} index={index} reduced={reduced}>
+              {/* An error slot has unreadable data (hasData=false) - the card
+                  shows it as "Recovery Needed", never as empty: that path
+                  enables "Start New Game", silently overwriting whatever the
+                  unreadable payload was. `cloudOffers[id]` is undefined unless
+                  a cloud copy is AHEAD of this slot. */}
+              <SaveSlotCard
+                slot={slot}
+                selected={selectedSlot === slot.id}
+                busy={isBusy}
+                cloudOffer={cloudOffers[slot.id]}
+                onSelect={() => selectSlot(slot.id)}
+                onRestore={() => setRestoreSlot(slot.id)}
+                onRestoreCloud={() => setCloudRestoreSlot(slot.id)}
+                onDelete={() => setShowDeleteConfirm(slot.id)}
+              />
+            </RevealItem>
+          ))}
 
-            return (
-              <RevealItem key={slot.id} index={index} reduced={reduced}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`Save slot ${slot.id}, ${
-                    slot.hasData ? fullName || 'Unnamed Character' : needsRecovery ? 'needs recovery' : 'empty'
-                  }${isSelected ? ', selected' : ''}`}
-                  activeOpacity={0.9}
-                  onPress={() => selectSlot(slot.id)}
-                  style={[styles.card, isSelected && styles.cardSelected]}
-                >
-                  <View style={styles.slotHeader}>
-                    <Text style={styles.slotTitle}>Slot {slot.id}</Text>
-                    <View
-                      style={[
-                        styles.statusChip,
-                        { backgroundColor: `${statusColor}1A`, borderColor: `${statusColor}44` },
-                      ]}
-                    >
-                      <Text style={[styles.statusChipText, { color: statusColor }]}>{statusText}</Text>
-                    </View>
-                  </View>
-
-                  <Text style={[styles.slotName, !slot.hasData && styles.slotNameEmpty]} numberOfLines={1}>
-                    {slot.hasData
-                      ? fullName || 'Unnamed Character'
-                      : needsRecovery
-                        ? 'Unreadable save - try Restore, or delete to reuse this slot'
-                        : 'Start a new life here'}
-                  </Text>
-
-                  {slot.hasData ? (
-                    <View style={styles.statsRow}>
-                      <View style={styles.statBlock}>
-                        <Text style={styles.statLabel}>Money</Text>
-                        <Text style={styles.statValue}>{formatMoney(safeStatNumber(slot.stats?.money))}</Text>
-                      </View>
-                      <View style={styles.statBlock}>
-                        <Text style={styles.statLabel}>Age</Text>
-                        <Text style={styles.statValue}>{Math.floor(safeStatNumber(slot.date?.age))}</Text>
-                      </View>
-                      <View style={styles.statBlock}>
-                        <Text style={styles.statLabel}>Weeks</Text>
-                        {/* Weeks PLAYED in this life. `weeksLived` is absolute and
-                            seeded from the starting age (CLAUDE.md §4.2), so the raw
-                            value read "364" for an unplayed age-25 life. The raw
-                            counter still drives the cloud-copy comparison above. */}
-                        <Text style={styles.statValue}>{weeksSinceLifeStart(safeStatNumber(slot.weeksLived), slot.lifeStartWeek)}</Text>
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {cloudOffer !== undefined ? (
-                    <Text style={styles.cloudOfferText}>
-                      {`Cloud backup available - week ${Math.floor(cloudOffer)}`}
-                    </Text>
-                  ) : null}
-
-                  {slot.hasData || needsRecovery || cloudOffer !== undefined ? (
-                    <View style={styles.slotFooter}>
-                      {cloudOffer !== undefined ? (
-                        <TouchableOpacity
-                          accessibilityRole="button"
-                          accessibilityLabel={`Restore slot ${slot.id} from its cloud backup`}
-                          onPress={() => setCloudRestoreSlot(slot.id)}
-                          disabled={isBusy}
-                          style={styles.cloudAction}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <CloudDownload size={scale(14)} color="#FBBF24" />
-                          <Text style={styles.cloudActionText}>Restore Cloud</Text>
-                        </TouchableOpacity>
-                      ) : null}
-                      {slot.hasData || needsRecovery ? (
-                        <>
-                          <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel={`Restore slot ${slot.id} from an earlier point`}
-                            onPress={() => setRestoreSlot(slot.id)}
-                            style={styles.restoreAction}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <History size={scale(14)} color="#38BDF8" />
-                            <Text style={styles.restoreText}>Restore</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel={`Delete slot ${slot.id}`}
-                            onPress={() => setShowDeleteConfirm(slot.id)}
-                            style={styles.deleteAction}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Trash2 size={scale(14)} color="#F87171" />
-                            <Text style={styles.deleteText}>Delete Slot</Text>
-                          </TouchableOpacity>
-                        </>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
-              </RevealItem>
-            );
-          })}
-
-          <View style={{ height: verticalScale(140) }} />
+          <View style={{ height: verticalScale(120) }} />
         </ScrollView>
       </View>
 
-      <View style={[styles.floatingWrap, { bottom: verticalScale(20) + insets.bottom }]}>
+      <OnboardingFooterBar>
         <OnboardingFloatingButton
           title={
             selectedCard?.error && !selectedCard?.hasData
@@ -706,9 +590,8 @@ export default function SaveSlots() {
           }}
           disabled={!selectedSlot || isBusy || !slotsLoaded || (!!selectedCard?.error && !selectedCard?.hasData)}
           loading={isBusy}
-          icon={<Play size={24} color={uiPalette.white} />}
         />
-      </View>
+      </OnboardingFooterBar>
 
       <RestoreBackupSheet
         visible={restoreSlot !== null}
@@ -760,11 +643,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PAGE_BG,
   },
-  // One flat veil over the artwork so slot cards and dense stats keep full
-  // contrast on every image. Deliberately ONE layer - no gradient/stepped scrim.
+  // One flat veil over the artwork so slot cards keep full contrast on every
+  // image. Deliberately ONE layer - no gradient/stepped scrim.
   bgScrim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(2, 6, 23, 0.6)',
+    backgroundColor: SLOTS_SCRIM,
   },
   content: {
     flex: 1,
@@ -777,121 +660,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsivePadding.large,
     paddingTop: responsiveSpacing.sm,
     paddingBottom: responsiveSpacing.lg,
-  },
-  card: {
-    backgroundColor: uiPalette.surface,
-    borderRadius: responsiveBorderRadius.xl,
-    borderWidth: 1,
-    borderColor: uiPalette.raised,
-    padding: responsiveSpacing.lg,
-    gap: responsiveSpacing.sm,
-  },
-  cardSelected: {
-    borderColor: uiPalette.blue,
-    borderWidth: 1,
-    backgroundColor: uiPalette.surface,
-  },
-  slotHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  slotTitle: {
-    fontSize: fontScale(18),
-    fontWeight: '800',
-    color: uiPalette.paper,
-  },
-  statusChip: {
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-    paddingHorizontal: responsiveSpacing.sm,
-    paddingVertical: layoutSpace.xs,
-  },
-  statusChipText: {
-    fontSize: fontScale(11),
-    fontWeight: '700',
-  },
-  slotName: {
-    fontSize: fontScale(15),
-    fontWeight: '700',
-    color: uiPalette.paper,
-  },
-  slotNameEmpty: {
-    fontWeight: '500',
-    color: uiPalette.muted,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.sm,
-  },
-  statBlock: {
-    backgroundColor: uiPalette.navy,
-    borderRadius: responsiveBorderRadius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    flex: 1,
-    paddingHorizontal: responsiveSpacing.sm,
-    paddingVertical: layoutSpace.sm,
-  },
-  statLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '600',
-    color: uiPalette.muted,
-    marginBottom: layoutSpace.xs,
-  },
-  statValue: {
-    fontSize: fontScale(12.5),
-    fontWeight: '800',
-    color: uiPalette.white,
-  },
-  slotFooter: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: layoutSpace.md,
-  },
-  restoreAction: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: layoutSpace.xs,
-    paddingVertical: layoutSpace.xs,
-  },
-  cloudOfferText: {
-    color: '#FBBF24',
-    fontSize: fontScale(11.5),
-    fontWeight: '600',
-  },
-  cloudAction: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: layoutSpace.xs,
-    marginRight: 'auto',
-    paddingVertical: layoutSpace.xs,
-  },
-  cloudActionText: {
-    color: '#FBBF24',
-    fontSize: fontScale(12),
-    fontWeight: '700',
-  },
-  restoreText: {
-    color: '#38BDF8',
-    fontSize: fontScale(12),
-    fontWeight: '700',
-  },
-  deleteAction: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: layoutSpace.xs,
-    paddingVertical: layoutSpace.xs,
-  },
-  deleteText: {
-    color: '#F87171',
-    fontSize: fontScale(12),
-    fontWeight: '700',
-  },
-  floatingWrap: {
-    position: 'absolute',
-    left: responsivePadding.large,
-    right: responsivePadding.large,
-    zIndex: 10,
   },
 });

@@ -312,6 +312,104 @@ export const studioNightArt = {
       led: require('@/assets/images/studio-night/server-rack.mask.led.webp'),
     },
   } as StudioNightAsset<'led'>,
+  // ---- Stage 9: onboarding and store objects. 512x512 heroes; a lit part
+  // (strip, chip, interior, screen, ring, dial, stones, LED) = active or owned.
+  deliveryBag: {
+    base: require('@/assets/images/studio-night/delivery-bag.webp'),
+    masks: {
+      led: require('@/assets/images/studio-night/delivery-bag.mask.led.webp'),
+    },
+  } as StudioNightAsset<'led'>,
+  idBadge: {
+    base: require('@/assets/images/studio-night/id-badge.webp'),
+    masks: {
+      chip: require('@/assets/images/studio-night/id-badge.mask.chip.webp'),
+    },
+  } as StudioNightAsset<'chip'>,
+  shopShutter: {
+    base: require('@/assets/images/studio-night/shop-shutter.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/shop-shutter.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
+  kettlebell: {
+    base: require('@/assets/images/studio-night/kettlebell.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  backpack: {
+    base: require('@/assets/images/studio-night/backpack.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  cashPhone: {
+    base: require('@/assets/images/studio-night/cash-phone.webp'),
+    masks: {
+      screen: require('@/assets/images/studio-night/cash-phone.mask.screen.webp'),
+    },
+  } as StudioNightAsset<'screen'>,
+  ringLight: {
+    base: require('@/assets/images/studio-night/ring-light.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/ring-light.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'lamp'>,
+  safe: {
+    base: require('@/assets/images/studio-night/safe.webp'),
+    masks: {
+      vault: require('@/assets/images/studio-night/safe.mask.vault.webp'),
+    },
+  } as StudioNightAsset<'vault'>,
+  suitcase: {
+    base: require('@/assets/images/studio-night/suitcase.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  keyTag: {
+    base: require('@/assets/images/studio-night/key-tag.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  stroller: {
+    base: require('@/assets/images/studio-night/stroller.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  stethoscope: {
+    base: require('@/assets/images/studio-night/stethoscope.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  duffel: {
+    base: require('@/assets/images/studio-night/duffel.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  rentSign: {
+    base: require('@/assets/images/studio-night/rent-sign.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  hourglass: {
+    base: require('@/assets/images/studio-night/hourglass.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  crown: {
+    base: require('@/assets/images/studio-night/crown.webp'),
+    masks: {
+      gem: require('@/assets/images/studio-night/crown.mask.gem.webp'),
+    },
+  } as StudioNightAsset<'gem'>,
+  dice: {
+    base: require('@/assets/images/studio-night/dice.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  giftBox: {
+    base: require('@/assets/images/studio-night/gift-box.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  headphones: {
+    base: require('@/assets/images/studio-night/headphones.webp'),
+    masks: {
+      led: require('@/assets/images/studio-night/headphones.mask.led.webp'),
+    },
+  } as StudioNightAsset<'led'>,
+  frame: {
+    base: require('@/assets/images/studio-night/frame.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

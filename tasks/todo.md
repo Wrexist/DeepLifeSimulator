@@ -1,3 +1,15 @@
+# Immersive Stage 9: onboarding and the store - 12 December 2026
+
+Owner: "Merga och starta nästa". Branch `claude/immersive-stage-9`. Spec: `audit/S1.md` O1-O8, `audit/S2.md` G1-G5, `audit/ASSETS.md` §4.8-4.9, read through the plain rules (no caps, no decorative glow or gradient, left-aligned, plain copy). Presentation only: prices, SKUs, offer order and purchase code untouched.
+
+- [ ] Art: ~20 new studio-night hero objects (one per life path, plus hourglass, crown, dice, gift box, headphones, frame) baked under the rig, QA'd, registered. Inside the 1,800 KB family ceiling.
+- [ ] Scenarios, challenges, perks: one lit object each (locked = silhouette); compact cards; selected lights the object. Mindsets: rows, and choosing one relights the player's avatar on the plinth.
+- [ ] Main menu (room stage, one primary), save slots (a slot is a place), What's New, Customize (portrait stage, age scrubber), Intro (one stage across three chapters), onboarding footer.
+- [ ] Store, DeepLife+ paywall, Offer Center, Youth Pill, Legacy Pass (road of reward objects): object language, numbers as heroes, one primary.
+- [ ] Delete the cartoon families once nothing requires them (Scenarios, Mindsets, Perks, iap, portraits, entry-* props no longer used); payload before/after.
+- [ ] Review, full suite (also in-band), both type-checks, gates, ratchets lowered, before/after shots, `stage-9-report.md`, PR.
+- [ ] Owner: the generated-art batch (pets, cars, luxury, destinations) needs an image generator; not done here.
+
 # Immersive Stage 8 wave B: death, heir, next life, prestige, share card - 12 December 2026
 
 Owner: "Merga and continue". Branch `claude/immersive-stage-8b`. Spec: `audit/S2.md` §6 M1-M4, read through the plain-pass rules (no caps, no decorative glow or gradient, left-aligned, plain copy). Presentation only: revive, IAP, inheritance and prestige logic untouched.
@@ -9,7 +21,7 @@ Owner: "Merga and continue". Branch `claude/immersive-stage-8b`. Spec: `audit/S2
 - [x] Share cards: the face and the place (obituary at night, living card lit).
 - [x] Review (no blockers, 6 fixes), full suite, gates, ratchets, before/after shots, report (`stage-8b-report.md`).
 - [ ] Owner: ribbon vs cause, revive placement, share logo, one Android capture check.
-- [ ] Next: Stage 9 (onboarding and the store).
+- [x] Merged as #304 (owner: "Merga och starta nästa").
 
 # Plain pass: take the AI look out of the whole app - 12 December 2026
 

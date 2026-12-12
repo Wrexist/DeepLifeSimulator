@@ -1,20 +1,17 @@
 import { responsiveSpacing as layoutSpace ,
   fontScale,
-  responsiveBorderRadius,
-  responsiveFontSize,
   responsivePadding,
   responsiveSpacing,
-  scale,
 } from '@/utils/scaling';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
-import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import PortraitPicker from '@/components/onboarding/PortraitPicker';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { isPortraitId, randomPortrait, type PortraitId } from '@/lib/avatar/portraits';
 import { PORTRAIT_PRESETS } from '@/lib/avatar/portraitPresets';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { uiPalette, colors } from '@/lib/config/theme';
+import { colors, radius } from '@/lib/config/theme';
+import { tier2, tier4 } from '@/lib/config/hierarchy';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -25,18 +22,16 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
-import { Dices, Shuffle } from 'lucide-react-native';
 import OnboardingScreenShellV2 from '@/components/onboarding/OnboardingScreenShellV2';
 import OnboardingStepBar from '@/components/onboarding/OnboardingStepBar';
 import OnboardingFloatingButton from '@/components/onboarding/OnboardingFloatingButton';
 import AppearanceEditor from '@/components/onboarding/AppearanceEditor';
-import VectorAvatar from '@/components/avatar/VectorAvatar';
+import PortraitStage, { PORTRAIT_SIZE } from '@/components/onboarding/PortraitStage';
 import { generateRandomName } from '@/src/features/onboarding/nameData';
 import {
   applyIdentityDraftToOnboardingState,
@@ -138,12 +133,15 @@ export default function Customize() {
 
   const scenarioAge = state.scenario?.start?.age ?? 18;
 
-  // Three checkpoints across a life, always ascending and always distinct - a
-  // scenario starting at 60 must not render "60, 45, 75".
-  const agePreview = useMemo(() => {
-    const start = Math.max(1, Math.round(scenarioAge));
-    return [start, Math.max(start + 12, 45), Math.max(start + 24, 75)];
-  }, [scenarioAge]);
+  // The age scrubber's tick, or null for the starting age. PREVIEW ONLY: the
+  // hero re-renders at this age; the character still starts at `scenarioAge`
+  // (nothing here reaches the draft or the save).
+  const [previewAge, setPreviewAge] = useState<number | null>(null);
+  const heroAge = previewAge ?? scenarioAge;
+  const handlePreviewAge = useCallback((next: number | null) => {
+    haptic.selection();
+    setPreviewAge(next);
+  }, []);
 
   /**
    * The hero pops whenever the face changes - a randomize, or any picker tap.
@@ -367,107 +365,48 @@ export default function Customize() {
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag"
       >
-        {/* ── Hero: the live face ──────────────────────────────────────── */}
-        <View style={styles.heroCard}>
-              <View style={styles.previewRow}>
-              <Animated.View
-                style={[
-                  styles.avatarRing,
-                  {
-                    opacity: entrance,
-                    // Two stacked scales rather than Animated.multiply: they
-                    // compose the same way, and multiply is not part of the
-                    // React Native surface the render tests mock.
-                    transform: [
-                      { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-                      { scale: pop },
-                    ],
-                  },
-                ]}
-              >
-                <CharacterAvatar
-                  source={{ avatar: encodeAvatar(avatar), avatarId: artMode === 'portrait' ? portraitId : undefined }}
-                  sex={sex}
-                  age={scenarioAge}
-                  size={scale(88)}
-                  circular
-                  alive
-                />
-              </Animated.View>
+        {/* ── The portrait stage: the live face on the plinth ──────────── */}
+        <PortraitStage
+          name={fullName}
+          onShuffleName={handleShuffleName}
+          onRandomize={handleRandomizeFace}
+          previewAge={previewAge}
+          startAge={scenarioAge}
+          onPreviewAge={handlePreviewAge}
+          avatar={
+            <Animated.View
+              style={{
+                opacity: entrance,
+                // Two stacked scales rather than Animated.multiply: they
+                // compose the same way, and multiply is not part of the
+                // React Native surface the render tests mock.
+                transform: [
+                  { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                  { scale: pop },
+                ],
+              }}
+            >
+              <CharacterAvatar
+                source={{ avatar: encodeAvatar(avatar), avatarId: artMode === 'portrait' ? portraitId : undefined }}
+                sex={sex}
+                age={heroAge}
+                size={PORTRAIT_SIZE}
+                circular
+                alive
+              />
+            </Animated.View>
+          }
+        />
 
-              <View style={styles.previewCopy}>
-                <Text style={styles.heroName} numberOfLines={2}>{fullName}</Text>
-                <Text style={styles.heroSub}>Age {scenarioAge} | {artMode === 'portrait' ? 'Portrait' : 'Custom avatar'}</Text>
-              </View>
-              </View>
-
-              <View style={styles.heroActions}>
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel="Randomize appearance"
-                  onPress={handleRandomizeFace}
-                  style={[styles.pill, styles.pillPrimary]}
-                >
-                  <Dices size={scale(16)} color={uiPalette.white} />
-                  <Text style={styles.pillPrimaryLabel}>Randomize</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel="Shuffle name"
-                  onPress={handleShuffleName}
-                  style={styles.pill}
-                >
-                  <Shuffle size={scale(16)} color={uiPalette.blue} />
-                  <Text style={styles.pillLabel}>New name</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-        {/* ── Appearance editor ────────────────────────────────────────── */}
+        {/* ── Appearance: one control for Portraits / Custom ───────────── */}
+        <SegmentedControl segments={[{ key: 'portrait', label: 'Portraits' }, { key: 'custom', label: 'Custom' }]} value={artMode} onChange={handleArtModeChange} />
         <View style={styles.sectionCard}>
-              <SegmentedControl segments={[{ key: 'portrait', label: 'Portraits' }, { key: 'custom', label: 'Custom' }]} value={artMode} onChange={handleArtModeChange} />
               {artMode === 'portrait' ? <PortraitPicker value={portraitId} onChange={id => { haptic.selection(); portraitChosen.current = true; setPortraitId(id); }} /> : <AppearanceEditor
                   avatar={avatar} sex={sex} age={scenarioAge} categories={categories}
                   activeIndex={activeCategory} onChangeCategory={setActiveCategory}
                   onSelectOption={handleSelectOption} onSelectTint={handleSelectTint}
                 />}
             </View>
-
-        {artMode === 'custom' && (<CollapsibleSection id="creator.aging" title="Preview aging" compact defaultCollapsed><View style={styles.ageStrip}>
-                {agePreview.map((previewAge, index) => (
-                  <Animated.View
-                    key={previewAge}
-                    style={[
-                      styles.agePreview,
-                      {
-                        opacity: entrance,
-                        // Staggered: each checkpoint settles a beat after the
-                        // one before, which reads as a life unrolling.
-                        transform: [
-                          {
-                            translateY: entrance.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [10 + index * 5, 0],
-                            }),
-                          },
-                        ],
-                      },
-                    ]}
-                  >
-                    <VectorAvatar
-                      config={avatar}
-                      sex={sex}
-                      age={previewAge}
-                      size={scale(44)}
-                      circular
-                    />
-                    <Text style={styles.ageLabel}>{previewAge}</Text>
-                  </Animated.View>
-                ))}
-              </View></CollapsibleSection>)}
 
         {/* ── Identity ─────────────────────────────────────────────────── */}
         <View style={styles.sectionCard}>
@@ -486,7 +425,7 @@ export default function Customize() {
                       blurOnSubmit={false}
                       onSubmitEditing={() => lastNameInput.current?.focus()}
                       placeholder="Enter first name"
-                      placeholderTextColor={uiPalette.muted}
+                      placeholderTextColor={colors.dark.textMuted}
                       style={styles.inputText}
                       value={firstName}
                       onChangeText={handleFirstNameChange}
@@ -506,7 +445,7 @@ export default function Customize() {
                       returnKeyType="done"
                       onSubmitEditing={Keyboard.dismiss}
                       placeholder="Enter last name"
-                      placeholderTextColor={uiPalette.muted}
+                      placeholderTextColor={colors.dark.textMuted}
                       style={styles.inputText}
                       value={lastName}
                       onChangeText={handleLastNameChange}
@@ -517,51 +456,21 @@ export default function Customize() {
               </View>
 
               <Text style={styles.fieldLabel}>Sex</Text>
-              <View style={styles.segmentRow}>
-                {SEX_OPTIONS.map((option) => {
-                  const isSelected = sex === option.value;
-                  return (
-                    <TouchableOpacity
-                      activeOpacity={0.75}
-                      key={option.value}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${option.label} sex`}
-                      accessibilityState={{ selected: isSelected }}
-                      onPress={() => handleSexChange(option.value)}
-                      style={[styles.segment, isSelected && styles.segmentSelected]}
-                    >
-                      <Text style={[styles.segmentLabel, isSelected && styles.segmentLabelSelected]}>
-                        {option.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <SegmentedControl<AvatarSex>
+                segments={SEX_OPTIONS.map((option) => ({ key: option.value, label: option.label }))}
+                value={sex}
+                onChange={handleSexChange}
+              />
 
               <Text style={styles.fieldLabel}>Sexuality</Text>
-              <View style={styles.segmentRow}>
-                {SEXUALITY_OPTIONS.map((option) => {
-                  const isSelected = sexuality === option.value;
-                  return (
-                    <TouchableOpacity
-                      activeOpacity={0.75}
-                      key={option.value}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${option.label} sexuality`}
-                      accessibilityState={{ selected: isSelected }}
-                      onPress={() => {
-                        haptic.selection();
-                        setSexuality(option.value);
-                      }}
-                      style={[styles.segment, isSelected && styles.segmentSelected]}
-                    >
-                      <Text style={[styles.segmentLabel, isSelected && styles.segmentLabelSelected]}>
-                        {option.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <SegmentedControl<SexualityOption>
+                segments={SEXUALITY_OPTIONS.map((option) => ({ key: option.value, label: option.label }))}
+                value={sexuality}
+                onChange={(next) => {
+                  haptic.selection();
+                  setSexuality(next);
+                }}
+              />
 
               <Text style={styles.helperText}>
                 Sex and sexuality shape your story and relationships - not difficulty.
@@ -585,101 +494,15 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     padding: layoutSpace.compact,
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: 1,
     borderColor: colors.dark.border,
-    backgroundColor: uiPalette.surface,
+    backgroundColor: colors.dark.surface,
     gap: layoutSpace.compact,
   },
-  heroCard: {
-    gap: layoutSpace.sm,
-  },
-  previewRow: { flexDirection: 'row', alignItems: 'center', gap: layoutSpace.md },
-  previewCopy: { flex: 1, gap: layoutSpace.sm },
-  avatarRing: {
-    borderRadius: scale(96),
-    borderWidth: 1,
-    borderColor: 'rgba(96, 165, 250, 0.35)',
-    padding: layoutSpace.xs,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-  },
-  heroName: {
-    fontSize: responsiveFontSize.xl,
-    fontWeight: '600',
-    color: uiPalette.white,
-    marginTop: responsiveSpacing.xs,
-    textAlign: 'left',
-  },
-  heroSub: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    color: uiPalette.muted,
-    textAlign: 'left',
-  },
-  ageStrip: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.md,
-    marginTop: responsiveSpacing.sm,
-  },
-  agePreview: {
-    alignItems: 'center',
-    gap: layoutSpace.xs,
-  },
-  ageLabel: {
-    fontSize: fontScale(10),
-    fontWeight: '700',
-    color: uiPalette.lightMuted,
-  },
-  heroActions: {
-    flexDirection: 'row',
-    gap: responsiveSpacing.sm,
-  },
-  pill: {
-    minHeight: 44,
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    flexDirection: 'row',
-    gap: responsiveSpacing.xs,
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: layoutSpace.sm,
-  },
-  pillPrimary: {
-    backgroundColor: 'rgba(59, 130, 246, 0.28)',
-    borderColor: 'rgba(96, 165, 250, 0.85)',
-  },
-  pillLabel: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: fontScale(12),
-    fontWeight: '700',
-    color: uiPalette.blue,
-  },
-  pillPrimaryLabel: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    color: uiPalette.white,
-  },
-  appearanceToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  appearanceToggleLabel: {
-    fontSize: fontScale(13),
-    fontWeight: '600',
-    color: uiPalette.blue,
-  },
   sectionTitle: {
-    fontSize: responsiveFontSize.xl,
-    fontWeight: '600',
-    color: uiPalette.white,
+    ...tier2,
+    color: colors.dark.text,
   },
   nameRowWide: { flexDirection: 'row' },
   nameFieldWide: { flex: 1, minWidth: 0 },
@@ -690,15 +513,14 @@ const styles = StyleSheet.create({
     gap: responsiveSpacing.xs,
   },
   inputLabel: {
-    fontSize: fontScale(11),
-    fontWeight: '600',
-    color: uiPalette.muted,
+    ...tier4,
+    color: colors.dark.textSecondary,
   },
   inputWrap: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderRadius: responsiveBorderRadius.md,
+    backgroundColor: colors.dark.surfaceInset,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: colors.dark.border,
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.sm,
@@ -706,48 +528,16 @@ const styles = StyleSheet.create({
   inputText: {
     fontSize: fontScale(14),
     fontWeight: '600',
-    color: uiPalette.white,
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: responsiveSpacing.sm,
-  },
-  segment: {
-    minHeight: 44,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderRadius: responsiveBorderRadius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    flexGrow: 1,
-    minWidth: scale(92),
-    paddingHorizontal: responsiveSpacing.md,
-    paddingVertical: layoutSpace.compact,
-  },
-  segmentSelected: {
-    backgroundColor: 'rgba(59, 130, 246, 0.18)',
-    borderColor: 'rgba(96, 165, 250, 0.85)',
-  },
-  segmentLabel: {
-    fontSize: fontScale(12),
-    fontWeight: '700',
-    textAlign: 'center',
-    color: uiPalette.secondary,
-  },
-  segmentLabelSelected: {
-    color: uiPalette.white,
+    color: colors.dark.text,
   },
   fieldLabel: {
-    fontSize: fontScale(13),
-    fontWeight: '700',
-    color: uiPalette.muted,
+    ...tier4,
+    color: colors.dark.textSecondary,
     marginTop: responsiveSpacing.xs,
-    marginBottom: layoutSpace.xs,
   },
   helperText: {
-    fontSize: fontScale(11),
-    fontWeight: '500',
-    color: uiPalette.muted,
+    ...tier4,
+    color: colors.dark.textMuted,
     marginTop: responsiveSpacing.xs,
   },
 });

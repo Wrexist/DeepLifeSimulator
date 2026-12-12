@@ -44,11 +44,18 @@ const path = require('path');
  *   Stage 8: rings, rattle, stone+candle plinth,
  *            pill capsule (4 heroes + masks)          128 KB
  *   Stage 8: a candle mask on the six home tiers       12 KB
- *   Stage 9: gem pile (1 hero + mask)                  32 KB
- *   Stage 9: perk / upgrade objects (10)              320 KB
- *   Stage 9: hobby props (6)                          192 KB
+ *   Stage 9 (SHIPPED, measured): onboarding and store
+ *            objects, 20 heroes + 8 part masks         420 KB  (28 files)
+ *            (delivery-bag, id-badge, shop-shutter, kettlebell, backpack,
+ *            cash-phone, ring-light, safe, suitcase, key-tag, stroller,
+ *            stethoscope, duffel, rent-sign, hourglass, crown, dice,
+ *            gift-box, headphones, frame; 14-29 KB each, masks <= 2 KB)
  *                                                   -------
- *                                                   1,750 KB  -> 1,800 with rounding
+ *                                                   1,626 KB  -> 1,800 kept
+ *
+ * The planned Stage 9 rows (gem pile 32 + perk objects 320 + hobby props
+ * 192 = 544 KB) became the 20 objects above at 420 KB. The family measured
+ * 1,487 KB on disk once they were registered (2026-12-12).
  *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.

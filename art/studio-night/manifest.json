@@ -60,6 +60,26 @@
     { "id": "house-suburban", "model": "house-suburban", "view": "scene", "class": "scene", "parts": ["window"] },
     { "id": "house-townhouse", "model": "house-townhouse", "view": "scene", "class": "scene", "parts": ["window"] },
     { "id": "house-penthouse", "model": "house-penthouse", "view": "scene", "class": "scene", "parts": ["window"] },
-    { "id": "house-mansion", "model": "house-mansion", "view": "scene", "class": "scene", "parts": ["window"] }
+    { "id": "house-mansion", "model": "house-mansion", "view": "scene", "class": "scene", "parts": ["window"] },
+    { "id": "delivery-bag", "model": "delivery-bag", "view": "hero", "class": "hero", "parts": ["led"] },
+    { "id": "id-badge", "model": "id-badge", "view": "hero", "class": "hero", "parts": ["chip"] },
+    { "id": "shop-shutter", "model": "shop-shutter", "view": "hero", "class": "hero", "parts": ["window"] },
+    { "id": "kettlebell", "model": "kettlebell", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "backpack", "model": "backpack", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "cash-phone", "model": "cash-phone", "view": "hero", "class": "hero", "parts": ["screen"] },
+    { "id": "ring-light", "model": "ring-light", "view": "hero", "class": "hero", "parts": ["lamp"] },
+    { "id": "safe", "model": "safe", "view": "hero", "class": "hero", "parts": ["vault"] },
+    { "id": "suitcase", "model": "suitcase", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "key-tag", "model": "key-tag", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "stroller", "model": "stroller", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "stethoscope", "model": "stethoscope", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "duffel", "model": "duffel", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "rent-sign", "model": "rent-sign", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "hourglass", "model": "hourglass", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "crown", "model": "crown", "view": "hero", "class": "hero", "parts": ["gem"] },
+    { "id": "dice", "model": "dice", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "gift-box", "model": "gift-box", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "headphones", "model": "headphones", "view": "hero", "class": "hero", "parts": ["led"] },
+    { "id": "frame", "model": "frame", "view": "hero", "class": "hero", "parts": [] }
   ]
 }

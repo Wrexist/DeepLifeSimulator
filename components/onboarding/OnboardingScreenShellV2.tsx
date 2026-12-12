@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingScreenAnimation } from '@/hooks/useOnboardingScreenAnimation';
-import { responsivePadding } from '@/utils/scaling';
+import OnboardingFooterBar from './OnboardingFooterBar';
 
 
 interface OnboardingScreenShellV2Props {
@@ -60,11 +60,10 @@ export default function OnboardingScreenShellV2({
         {children}
       </Animated.View>
 
-      {/* Floating button */}
+      {/* The sticky footer: the step's one primary on a bar surface, so
+          content scrolls under a bar and not under a floating button (O8). */}
       {floatingButton ? (
-        <View style={[footerInFlow ? styles.flowFooter : styles.floatingButtonWrap, { bottom: 0, paddingBottom: Math.max(16, insets.bottom), paddingTop: 12, backgroundColor: uiPalette.navy }]}>
-          {floatingButton}
-        </View>
+        <OnboardingFooterBar floating={!footerInFlow}>{floatingButton}</OnboardingFooterBar>
       ) : null}
 
       {/* Optional floating particles */}
@@ -90,9 +89,6 @@ export default function OnboardingScreenShellV2({
 }
 
 const styles = StyleSheet.create({
-  flowFooter: {
-    paddingHorizontal: responsivePadding.horizontal,
-  },
   container: {
     flex: 1,
     backgroundColor: uiPalette.navy,
@@ -100,12 +96,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-  },
-  floatingButtonWrap: {
-    position: 'absolute',
-    left: responsivePadding.large,
-    right: responsivePadding.large,
-    zIndex: 10,
   },
   particlesContainer: {
     position: 'absolute',
