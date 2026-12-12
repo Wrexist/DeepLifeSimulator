@@ -1,3 +1,16 @@
+# Immersive Stage 8 wave B: death, heir, next life, prestige, share card - 12 December 2026
+
+Owner: "Merga and continue". Branch `claude/immersive-stage-8b`. Spec: `audit/S2.md` §6 M1-M4, read through the plain-pass rules (no caps, no decorative glow or gradient, left-aligned, plain copy). Presentation only: revive, IAP, inheritance and prestige logic untouched.
+
+- [x] `HeirPicker` (one component for death and prestige): the family on the wide plinth, the chosen heir steps forward, a facts card below; no disabled-button-with-instructions.
+- [x] `GenerationHandover`: when the generation number rises in this session, the heir's home lights and "Generation N" counts once (both the heir path and prestige).
+- [x] Death screen: the life's own home going dark to one light, name and age line, net worth settled, "What happened" as three short lines, primary "Continue as {heir}" / "Start a new life", revive options grouped, prices and purchase code unchanged.
+- [x] Prestige: points first, two path cards without per-path hues, the heir picker inline, one primary; loops, amber fill and coloured shadow removed.
+- [x] Share cards: the face and the place (obituary at night, living card lit).
+- [x] Review (no blockers, 6 fixes), full suite, gates, ratchets, before/after shots, report (`stage-8b-report.md`).
+- [ ] Owner: ribbon vs cause, revive placement, share logo, one Android capture check.
+- [ ] Next: Stage 9 (onboarding and the store).
+
 # Plain pass: take the AI look out of the whole app - 12 December 2026
 
 Owner: "Make it less ai look and feeling, make it structured and clean looking, remove all ai style". Scope answer: the whole app. Tells named: glows and gradients, centred stacks, tiny caps labels, generic copy. Branch `claude/plain-pass` (stacked on `claude/immersive-stage-8`, PR #302). Presentation only.

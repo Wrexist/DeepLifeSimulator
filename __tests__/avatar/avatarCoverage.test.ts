@@ -68,7 +68,7 @@ describe('faces render through the avatar components', () => {
       'components/IdentityCard.tsx',
       'components/FamilyTab.tsx',
       'components/FamilyTreeModal.tsx',
-      'components/DeathPopup.tsx',
+      'components/death/DeathHero.tsx',
       'components/PrestigeModal.tsx',
       'components/mobile/ContactsApp.tsx',
       'components/mobile/Spark/SparkApp.tsx',
@@ -140,14 +140,31 @@ describe("a child's face is inherited on every screen that shows one", () => {
     const screens = [
       'components/FamilyTab.tsx',
       'components/mobile/ContactsApp.tsx',
-      'components/PrestigeModal.tsx',
-      'components/DeathPopup.tsx',
     ];
+    // The death screen draws its heirs through the shared HeirPicker (S2 M2):
+    // it resolves the parents and hands them over as each candidate's
+    // `source`, and the picker passes that to `parents`.
+    const death = readFileSync(resolve(ROOT, 'components/DeathPopup.tsx'), 'utf8');
+    expect(death).toMatch(/childParentSources\(gameState\)/);
+    expect(death).toMatch(/source: parentSources/);
+    expect(readFileSync(resolve(ROOT, 'components/heir/HeirPicker.tsx'), 'utf8')).toMatch(/parents=\{/);
     for (const file of screens) {
       const source = readFileSync(resolve(ROOT, file), 'utf8');
       expect(`${file} resolves parents: ${/parents=\{/.test(source)}`).toBe(`${file} resolves parents: true`);
       expect(`${file} imports childParentSources: ${source.includes('childParentSources')}`)
         .toBe(`${file} imports childParentSources: true`);
     }
+  });
+
+  it('the prestige heir picker hands the shared HeirPicker the parents, and the picker draws with them', () => {
+    // Stage 8: PrestigeModal no longer draws its own child faces; it builds
+    // HeirPicker candidates whose `source` is `childParentSources(...)`, and
+    // HeirPicker turns that into `parents={...}` on every figure.
+    const modal = readFileSync(resolve(ROOT, 'components/PrestigeModal.tsx'), 'utf8');
+    expect(modal).toMatch(/import HeirPicker/);
+    expect(modal).toMatch(/childParentSources\(gameState\)/);
+    expect(modal).toMatch(/source: parents/);
+    const picker = readFileSync(resolve(ROOT, 'components/heir/HeirPicker.tsx'), 'utf8');
+    expect(picker).toMatch(/parents=\{parents\}/);
   });
 });

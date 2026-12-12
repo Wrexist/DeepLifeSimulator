@@ -37,7 +37,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Frown, Meh, Smile, Laugh, Angry } from 'lucide-react-native';
-import { getThemeColors } from '@/lib/config/theme';
+import { getThemeColors, uiPalette } from '@/lib/config/theme';
+import { MOOD_HUE } from '@/components/death/DeathHero';
 import { fontScale, scale } from '@/utils/scaling';
 import type { LifeQuality } from '@/lib/legacy/lifeQuality';
 
@@ -56,14 +57,8 @@ const FACES = {
   great: Laugh,
 } as const;
 
-/** The arc's colour, so a squandered life is not celebrated in the same purple. */
-const ARC_COLOR = {
-  bleak: '#B91C1C',
-  poor: '#7C3AED',
-  fair: '#7C3AED',
-  good: '#8B5CF6',
-  great: '#A78BFA',
-} as const;
+/** The arc's colour: the death stage's mood hue, warm for a good life, cold for a bleak one. */
+const ARC_COLOR = MOOD_HUE;
 
 function LifeQualityGauge({ quality, darkMode, size = scale(104) }: Props) {
   const c = getThemeColors(darkMode);
@@ -88,7 +83,7 @@ function LifeQualityGauge({ quality, darkMode, size = scale(104) }: Props) {
         {/* Unfilled track: a full ring in a half-height clip, so only its top
             semicircle shows. All four borders are painted because the bottom
             half is clipped away regardless. */}
-        <View style={[s.ring, { borderColor: darkMode ? '#2A3140' : '#D8DBE3' }]} />
+        <View style={[s.ring, { borderColor: darkMode ? uiPalette.raised : uiPalette.line }]} />
 
         <View style={s.maskLeft}>
           <View
@@ -116,7 +111,7 @@ function LifeQualityGauge({ quality, darkMode, size = scale(104) }: Props) {
         </View>
       </View>
 
-      <Text style={s.label}>Life Quality</Text>
+      <Text style={s.label}>Life quality</Text>
       {/* One string, not `{score}%` - that renders as two text nodes and can
           break the sign onto its own line at large font scales. */}
       <Text style={[s.value, { color }]}>{`${quality.score}%`}</Text>
@@ -176,7 +171,7 @@ const makeStyles = (darkMode: boolean, size: number) => {
       justifyContent: 'flex-end',
     },
     label: { fontSize: fontScale(11.5), color: c.textSecondary, marginTop: scale(5) },
-    value: { fontSize: fontScale(22), fontWeight: '800' },
+    value: { fontSize: fontScale(22), fontWeight: '700' },
   });
 };
 

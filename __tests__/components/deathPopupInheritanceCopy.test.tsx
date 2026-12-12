@@ -26,7 +26,8 @@ const adult: ChildInfo = {
   age: 24,
 };
 
-function SeedDeath() {
+const DEFAULT_KIDS = [adult];
+function SeedDeath({ kids = DEFAULT_KIDS }: { kids?: ChildInfo[] }) {
   const { setGameState } = useGame();
   useEffect(() => {
     setGameState((prev) => ({
@@ -35,9 +36,9 @@ function SeedDeath() {
       deathReason: 'health',
       weeksLived: 2_000,
       stats: { ...prev.stats, health: 0, money: 2_000_000 },
-      family: { ...prev.family, children: [adult] },
+      family: { ...prev.family, children: kids },
     }));
-  }, [setGameState]);
+  }, [setGameState, kids]);
   return null;
 }
 
@@ -58,17 +59,10 @@ describe('SOC-4 - the death screen is honest about the inheritance', () => {
       </>,
     );
     act(() => {});
-    // The estate and the heirs live on the Legacy tab.
-    const legacyTab = renderer.root.findAll(
-      (n) => n.props?.accessibilityRole === 'tab' && n.props?.accessibilityState?.selected === false && typeof n.props?.onPress === 'function',
-    )[0];
-    expect(legacyTab).toBeDefined();
-    act(() => {
-      legacyTab.props.onPress();
-    });
+    // One scroll now (S2 M1): the estate and the heir picker are on it.
     const json = JSON.stringify(renderer.toJSON());
 
-    expect(json).toContain('Your Estate');
+    expect(json).toContain('Your estate');
     expect(json).not.toContain('Inheritance Breakdown');
     expect(json).toMatch(/Your heir receives 10% of the estate/);
     expect(json).toContain('do not inherit your properties or other companies');
@@ -79,7 +73,42 @@ describe('SOC-4 - the death screen is honest about the inheritance', () => {
     const settled = settleAdultOutcome(adult, state);
     const expected = calculateChildInheritance(computeInheritance(state).totalNetWorth, settled);
     expect(expected).toBeGreaterThan(0);
-    expect(json).toContain(formatMoney(expected));
+    expect(json).toContain(formatMoney(computeInheritance(state).totalNetWorth));
+    // The heir picker is handed exactly that figure for the heir.
+    const picker = renderer.root.find((n) => n.props?.testID === 'death-heir-picker' && Array.isArray(n.props?.candidates));
+    expect(picker.props.candidates).toHaveLength(1);
+    expect(picker.props.candidates[0].inheritance).toBe(expected);
+    unmount();
+  });
+
+  it('quotes what the heir is actually paid: the estate share plus their own savings (the PrestigeModal figure)', () => {
+    const saver: ChildInfo = {
+      ...adult,
+      id: 'saver-heir',
+      savings: 12_345,
+      educationLevel: 'university',
+      careerPath: 'professional',
+    };
+    const kids = [saver];
+    const { renderer, unmount } = renderWithProviders(
+      <>
+        <SeedDeath kids={kids} />
+        <Capture />
+        <DeathPopup />
+      </>,
+    );
+    act(() => {});
+    const state = latest ?? createTestGameState();
+    const settled = settleAdultOutcome(saver, state);
+    const estate = computeInheritance(state).totalNetWorth;
+    // createChildGameState: max(0, share) + max(0, savings). PrestigeModal's
+    // heirCandidates use the same sum.
+    const paid = Math.max(0, calculateChildInheritance(estate, settled)) + Math.max(0, saver.savings || 0);
+    const prestigeFigure = Math.max(0, calculateChildInheritance(estate, saver)) + Math.max(0, saver.savings || 0);
+    expect(paid).toBe(prestigeFigure);
+    const picker = renderer.root.find((n) => n.props?.testID === 'death-heir-picker' && Array.isArray(n.props?.candidates));
+    expect(picker.props.candidates[0].inheritance).toBe(paid);
+    expect(picker.props.candidates[0].inheritance).toBeGreaterThan(calculateChildInheritance(estate, settled));
     unmount();
   });
 });

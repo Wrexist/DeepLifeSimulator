@@ -1,19 +1,25 @@
 import React, { useEffect } from 'react';
 import { act } from 'react-test-renderer';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import { useGame } from '@/contexts/GameContext';
 import DeathPopup from '@/components/DeathPopup';
-import { actionColors } from '@/lib/config/theme';
+import Button from '@/components/ui/Button';
+import { lifeQuality } from '@/lib/legacy/lifeQuality';
+import type { GameState } from '@/contexts/game/types';
 
 /**
- * VIS2-3: the half-width Net Worth / Generation tiles broke words
- * ("Generatio / n", "$3.42 / M"). Each label and value is one line now, the
- * value shrinks to fit, and the icon sits above the text.
- * VIS2-7: "Start New Life" is the flat brand primary, not a purple gradient.
+ * S2 M1 (immersive Stage 8): the death screen's numbers are a facts list,
+ * label left and value right, and its one primary continues the story.
+ * VIS2-3 (the half-width tiles broke "Generatio / n") is gone with the tiles:
+ * generation is in the life line, net worth is the one NumberHero.
+ * VIS2-7 still holds: the primary is the flat brand `Button`, never a purple
+ * gradient.
  */
+let latest: GameState | null = null;
 function SeedDeath() {
-  const { setGameState } = useGame();
+  const { setGameState, gameState } = useGame();
+  latest = gameState;
   useEffect(() => {
     setGameState((prev) => ({
       ...prev,
@@ -25,19 +31,13 @@ function SeedDeath() {
   return null;
 }
 
-/** The jest RN mock's StyleSheet.flatten is the identity; merge arrays here. */
-function flat(style: unknown): Record<string, unknown> {
-  if (Array.isArray(style)) return Object.assign({}, ...style.map(flat));
-  return style && typeof style === 'object' ? (style as Record<string, unknown>) : {};
-}
-
 function textOf(node: { props: { children?: unknown } }): string {
   const c = node.props.children;
   return Array.isArray(c) ? c.join('') : String(c ?? '');
 }
 
-describe('render - DeathPopup summary tiles and primary CTA', () => {
-  it('the tile label and value never wrap, and the value shrinks to fit', () => {
+describe('render - DeathPopup facts and primary CTA', () => {
+  it('states life quality, peak net worth and relationships as label/value rows', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedDeath />
@@ -46,23 +46,25 @@ describe('render - DeathPopup summary tiles and primary CTA', () => {
     );
     act(() => {});
     const texts = renderer.root.findAllByType(Text);
-    const label = texts.find((t) => textOf(t) === 'Generation');
-    expect(label).toBeDefined();
-    expect(label!.props.numberOfLines).toBe(1);
-    const tile = label!.parent!.parent!;
-    const value = tile.findAllByType(Text).find((t) => t !== label)!;
-    expect(value.props.numberOfLines).toBe(1);
-    expect(value.props.adjustsFontSizeToFit).toBe(true);
-
-    const netWorthLabel = texts.find((t) => textOf(t) === 'Net Worth')!;
-    expect(netWorthLabel.props.numberOfLines).toBe(1);
-    const netWorthValue = netWorthLabel.parent!.findAllByType(Text).find((t) => t !== netWorthLabel)!;
-    expect(netWorthValue.props.numberOfLines).toBe(1);
-    expect(netWorthValue.props.adjustsFontSizeToFit).toBe(true);
+    for (const label of ['Life quality', 'Peak net worth', 'Relationships']) {
+      const node = texts.find((t) => textOf(t) === label);
+      expect(node).toBeDefined();
+      // The value is the other text in the same row.
+      const row = node!.parent!;
+      const value = row.findAllByType(Text).find((t) => t !== node);
+      expect(value).toBeDefined();
+    }
+    const qualityLabel = texts.find((t) => textOf(t) === 'Life quality')!;
+    const qualityValue = qualityLabel.parent!.findAllByType(Text).find((t) => t !== qualityLabel)!;
+    expect(textOf(qualityValue)).toBe(`${lifeQuality(latest!).score}%`);
+    // No caps labels and no exclamation marks in the chrome.
+    const json = JSON.stringify(renderer.toJSON());
+    expect(json).not.toMatch(/"uppercase"/);
+    expect(json).not.toContain('You Died');
     unmount();
   });
 
-  it('Start New Life is the flat primary fill, not the old purple gradient', () => {
+  it('with no heir, the one primary is "Start a new life", the flat brand Button', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedDeath />
@@ -70,14 +72,12 @@ describe('render - DeathPopup summary tiles and primary CTA', () => {
       </>,
     );
     act(() => {});
-    const title = renderer.root.findAllByType(Text).find((t) => textOf(t) === 'Start New Life');
-    expect(title).toBeDefined();
-    // The nearest ancestor that paints a background is the button's fill.
-    let fill = title!.parent;
-    while (fill && !(fill.type === View && flat(fill.props.style).backgroundColor)) fill = fill.parent;
-    expect(fill).toBeTruthy();
-    expect(flat(fill!.props.style).backgroundColor).toBe(actionColors.primary);
-    expect(JSON.stringify(fill!.props.style)).not.toMatch(/#7C4DFF|#5B2BE0/i);
+    const primaries = renderer.root
+      .findAllByType(Button)
+      .filter((b) => (b.props.emphasis ?? 'primary') === 'primary');
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0].props.label).toBe('Start a new life');
+    expect(primaries[0].props.testID).toBe('death-primary');
     unmount();
   });
 });

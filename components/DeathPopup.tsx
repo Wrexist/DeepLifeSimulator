@@ -1,20 +1,6 @@
-import { uiPalette , getThemeColors, accent, colors as theme, actionColors } from '@/lib/config/theme';
+import { colors } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  Animated,
-  ScrollView,
-  Share,
-  Dimensions,
-  StyleSheet,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
-import Gradient from '@/components/ui/Gradient';
+import { Modal, View, Text, TouchableOpacity, ScrollView, Share } from 'react-native';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
 import { useRouter } from 'expo-router';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
@@ -24,8 +10,7 @@ import { useGemStore, type GemStoreTab } from '@/contexts/GemStoreContext';
 import { getProductConfig, IAP_PRODUCTS } from '@/utils/iapConfig';
 import { iapService } from '@/services/IAPService';
 import { safeSettings, safeStats, safeDate, safeUserProfile } from '@/utils/safeGameState';
-import { Heart, RotateCcw, Brain, Check, Crown, Sparkles, TrendingUp, DollarSign, Users, Award, Briefcase, GraduationCap, Home, Building2, Trophy, Calendar, BookOpen, Share2, Gem, ChevronRight } from 'lucide-react-native';
-import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import { Heart, RotateCcw, Award, BookOpen, Share2, Gem, ChevronRight } from 'lucide-react-native';
 import { childParentSources } from '@/lib/avatar/family';
 import { calculatePrestigePoints } from '@/lib/prestige/prestigePoints';
 import { defaultPrestigeData, getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
@@ -39,8 +24,9 @@ import type { ChildInfo } from '@/contexts/game/types';
 import { MINDSET_TRAITS, MindsetId } from '@/lib/mindset/config';
 import { logger } from '@/utils/logger';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { REVIVE_GEM_COST, WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+import { REVIVE_GEM_COST } from '@/lib/config/gameConstants';
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
+import { resolveHomeScene } from '@/lib/home/homeScene';
 
 import LifeStoryModal from './LifeStoryModal';
 import ObituaryShareCard, { CARD_EXPORT_WIDTH } from '@/components/ObituaryShareCard';
@@ -54,14 +40,18 @@ import { characterName } from '@/utils/characterName';
 import { lifeQuality } from '@/lib/legacy/lifeQuality';
 import { geneticTraitViews, type GeneticTraitView } from '@/lib/legacy/genetics';
 import { earnedCapstones, capstoneLegacyBonus } from '@/lib/legacy/lifeCapstone';
-import DeathHero from '@/components/death/DeathHero';
-import LifeQualityGauge from '@/components/death/LifeQualityGauge';
+import DeathHero, { type DeathSceneId } from '@/components/death/DeathHero';
+import HeirPicker, { type HeirCandidate } from '@/components/heir/HeirPicker';
 import AlertHost from '@/components/ui/AlertHost';
+import Button from '@/components/ui/Button';
+import DepthCard from '@/components/ui/DepthCard';
+import NumberHero from '@/components/ui/NumberHero';
 import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import { countOf } from '@/utils/grammar';
-const LinearGradient = Gradient;
-const { height: windowHeight } = Dimensions.get('window');
+
+/** The screen is the night scene in both themes (DeathPopupStyles). */
+const ink = colors.dark;
 
 function DeathPopup() {
   const { gameState, setGameState, startNewLifeFromLegacy, reviveCharacter, reviveWithPack, currentSlot, saveGame } = useGame();
@@ -87,7 +77,6 @@ function DeathPopup() {
   const [selectedMindset] = useState<MindsetId | null>(
     (gameState.mindset?.activeTraitId as MindsetId | null) || null
   );
-  const [activeTab, setActiveTab] = useState<'summary' | 'legacy'>('summary');
   const inheritedMindsetName = MINDSET_TRAITS.find((t) => t.id === selectedMindset)?.name ?? null;
 
   // The Revival Pack row prefers the store's localized price. The catalog loads
@@ -102,15 +91,8 @@ function DeathPopup() {
     return unsubscribe;
   }, []);
 
-  // Theme-aware styles + color tokens (lib/config/theme.ts). Rebuilt only when
-  // the player toggles dark mode so colors stay centrally managed.
+  // The night scene in both themes; built once (DeathPopupStyles).
   const styles = useMemo(() => createStyles(settings.darkMode), [settings.darkMode]);
-  // E14 L1: icons in the one brand accent, the shade that reads on this theme.
-  const brandIcon = settings.darkMode ? theme.palette.primaryLight : theme.palette.primaryDark;
-  const c = getThemeColors(settings.darkMode);
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
 
   // `computeInheritance` values the estate through the canonical `netWorth`,
   // which reads far more than cash, bank, property, stocks and loans (companies,
@@ -158,30 +140,10 @@ function DeathPopup() {
         careerPath: child.careerPath,
         savings: child.savings || 0,
         genesLine: heirGenesLine(geneticTraitViews(child.geneticTraits)),
+        geneNames: geneticTraitViews(child.geneticTraits).slice(0, 3).map((v) => v.name),
       };
     });
   }, [gameState, inheritanceSummary]);
-
-  useEffect(() => {
-    const entranceAnim = Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 50,
-        friction: 7,
-        useNativeDriver: true,
-      }),
-    ]);
-    entranceAnim.start();
-
-    return () => {
-      entranceAnim.stop();
-    };
-  }, [fadeAnim, scaleAnim]);
 
   /**
    * Rewind targets.
@@ -261,7 +223,7 @@ function DeathPopup() {
   const continuingLegacyRef = useRef(false);
   const handleContinueLegacy = useCallback(async () => {
     if (!selectedHeirId) {
-      gameAlert('No Heir Selected', 'Please select a child to continue your legacy.');
+      gameAlert('No heir selected', 'Choose who carries on first.');
       return;
     }
 
@@ -371,11 +333,11 @@ function DeathPopup() {
       return;
     }
     gameAlert(
-      'Not Enough Gems',
+      'Not enough gems',
       `You need ${reviveCost.toLocaleString('en-US')} gems to revive.`,
       [
         { text: 'Not now', style: 'cancel' },
-        { text: 'Get Gems', onPress: () => bridgeToStore('gems') },
+        { text: 'Get gems', onPress: () => bridgeToStore('gems') },
       ]
     );
   }, [gameState, reviveCharacter, bridgeToStore]);
@@ -410,7 +372,7 @@ function DeathPopup() {
     ? IAP_PRODUCTS.REVIVE_NOW
     : IAP_PRODUCTS.REVIVAL_PACK;
   const cashRevivePrice = priceOf(cashReviveProductId);
-  const cashReviveTitle = repeatableReviveAvailable ? 'Revive Now' : 'Revival Pack';
+  const cashReviveTitle = repeatableReviveAvailable ? 'Revive now' : 'Revival Pack';
   const cashReviveSubtitle = repeatableReviveAvailable
     ? 'Come back to life and keep this run going.'
     : 'Revive without spending gems. One-time purchase.';
@@ -481,14 +443,14 @@ function DeathPopup() {
       const gems = gameState.stats?.gems ?? 0;
       if (gems < cost) {
         gameAlert(
-          'Not Enough Gems',
+          'Not enough gems',
           `You need ${cost.toLocaleString('en-US')} gems to rewind.`,
           [
             { text: 'Not now', style: 'cancel' },
             // Same pending+dismiss bridge as the revive path - the native Alert
             // dismisses on button press, then the death Modal suppresses and the
             // store opens once teardown settles.
-            { text: 'Get Gems', onPress: () => bridgeToStore() },
+            { text: 'Get gems', onPress: () => bridgeToStore() },
           ]
         );
         return;
@@ -500,7 +462,7 @@ function DeathPopup() {
         ? ` The Life Ambition you completed since then is undone too, and its ${ambitionGems.toLocaleString('en-US')} gems go with it.`
         : '';
       gameAlert(
-        'Rewind Time',
+        'Rewind time',
         `Spend ${cost.toLocaleString('en-US')} gems to rewind? You'll lose all progress after this checkpoint.${ambitionNote}`,
         [
           { text: 'Cancel', style: 'cancel' },
@@ -722,41 +684,6 @@ function DeathPopup() {
     }
   }, [obituary]);
 
-  // ── One scroll surface ─────────────────────────────────────────────────────
-  // The whole card scrolls: tombstone, verdict, identity card, segmented
-  // control, the active page AND its actions all live inside ONE ScrollView.
-  //
-  // The control is deliberately NOT a sticky header. The card is a gradient and
-  // the segmented control is translucent glass, so pinning it would need an
-  // opaque band that seams against the gradient sliding underneath. Instead we
-  // remember where the control sits and, on a tab switch, jump to it ONLY if it
-  // has already scrolled off the top: a player reading the bottom of Summary
-  // lands on Legacy with the control at the top, and a player still up at the
-  // hero is not yanked anywhere.
-  const scrollRef = useRef<ScrollView | null>(null);
-  const tabBarY = useRef(0);
-  const scrollY = useRef(0);
-
-  const handleTabBarLayout = useCallback((e: LayoutChangeEvent) => {
-    tabBarY.current = e.nativeEvent.layout.y;
-  }, []);
-
-  // Offset lives in a ref, not state: this fires on every frame of a drag and
-  // must not re-render the most crash-sensitive screen in the game.
-  const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    scrollY.current = e.nativeEvent.contentOffset.y;
-  }, []);
-
-  const selectTab = useCallback((tab: 'summary' | 'legacy') => {
-    setActiveTab(tab);
-    if (scrollY.current > tabBarY.current) {
-      scrollRef.current?.scrollTo({ y: tabBarY.current, animated: false });
-    }
-  }, []);
-
-  // Memoized handlers for the tab bar + secondary actions (passed to children).
-  const handleSelectSummaryTab = useCallback(() => selectTab('summary'), [selectTab]);
-  const handleSelectLegacyTab = useCallback(() => selectTab('legacy'), [selectTab]);
   const handleShowLifeStory = useCallback(() => setShowLifeStory(true), []);
   const handleHideLifeStory = useCallback(() => setShowLifeStory(false), []);
 
@@ -769,48 +696,25 @@ function DeathPopup() {
   // character who died in week one, and "7 yrs" for an age-25 one. Found by
   // photographing the death flow in the 2026-09-04 release audit.
   const weeksLived = weeksInThisLife(gameState);
-  const yearsLived = Math.floor(weeksLived / WEEKS_PER_YEAR);
+  const generation = gameState.generationNumber || 1;
 
-  // Enhanced death messages
-  const deathTitleMessages = {
-    health: ['You Died', 'Your body could no longer carry on'],
-    happiness: ['You Died', 'The weight of life became too much'],
-    age: ['A Long Life', `${age} years well lived`],
-    default: ['You Died', 'Your journey has come to an end'],
-  };
-
-  const deathTitle = deathReason === 'health'
-    ? deathTitleMessages.health[0]
-    : deathReason === 'happiness'
-    ? deathTitleMessages.happiness[0]
-    : deathReason === 'age'
-    ? deathTitleMessages.age[0]
-    : deathTitleMessages.default[0];
-
-  const deathSubtitle = deathReason === 'health'
-    ? deathTitleMessages.health[1]
-    : deathReason === 'happiness'
-    ? deathTitleMessages.happiness[1]
-    : deathReason === 'age'
-    ? deathTitleMessages.age[1]
-    : deathTitleMessages.default[1];
-
+  // The cause, once. This used to be a subtitle ("Your body could no longer
+  // carry on") over a message saying the same thing ("Your body finally gave
+  // out"); S2 M1 merged the two into the first line of "What happened".
   const deathMessage =
     deathReason === 'health'
       ? 'Your body finally gave out.'
       : deathReason === 'happiness'
       ? 'You lost the will to go on.'
       : deathReason === 'age'
-      ? 'You passed away peacefully of natural causes.'
-      : 'Your journey has ended.';
+      ? `You died peacefully of natural causes at ${age}.`
+      : 'Your life has ended.';
 
   // Calculate life summary statistics. Reads the LIVE claimed store - the
   // deprecated `achievements[].completed` flag is never set in play, so the
   // death screen told every player they had achieved nothing. GP-3.
   const claimedIds = gameState.claimedProgressAchievements || [];
-  const completedAchievements = (gameState.achievements || []).filter((a) => claimedIds.includes(a.id));
   const totalAchievements = claimedIds.length;
-  const topAchievements = completedAchievements.slice(0, 5);
 
   const completedEducation = (gameState.educations || []).filter(e => e.completed);
   const highestEducation = completedEducation.length > 0
@@ -840,73 +744,171 @@ function DeathPopup() {
     : null;
 
   const canAffordRevive = safeStats(gameState).gems >= REVIVE_GEM_COST;
-
-  // Prefer the store SDK's LOCALIZED price when the catalog has loaded - this
-  // row navigates to the store rather than charging, but a hardcoded "$2.99"
-  // shown to a non-US player next to a different real charge is still a wrong
-  // price on the screen. Fall back to the config USD label (the pre-existing
-  // behavior) only when the catalog has not loaded; a missing price hides the
-  // row rather than rendering a purchase button with no price on it. Same
-  // preference order as the store modal's resolveDisplayPrice.
   const canAffordRewind = (gameState.stats?.gems ?? 0) >= rewindCost;
-  const canContinueLegacy = heirs.length > 0 && !!selectedHeirId;
 
   // The name the player gave this character, not the `userProfile.name` handle
   // (which defaults to "player"). Shared resolver - see utils/characterName.ts.
   const displayName = characterName(gameState) || 'Unknown Soul';
+  const profile = safeUserProfile(gameState);
 
   // A real score over the whole life, not the final tick's happiness. It is the
   // number under the arc, and a number this final is one the player will check.
   const quality = lifeQuality(gameState);
 
-  // The hero band scales with the device but is capped, so a tablet does not
-  // give a third of the screen to a gravestone.
-  const heroHeight = Math.min(scale(190), windowHeight * 0.22);
+  // The stage: the home this life ended in, at night. A death with no home
+  // (homeless), or a scene that fails to resolve, gets the stone memorial -
+  // this screen must render whatever the save looks like.
+  let stageScene: DeathSceneId = 'memorial';
+  let stageLights: { window: boolean; screen: boolean; lamp: boolean } | undefined;
+  let stageLabel = 'A stone memorial with a lit candle.';
+  try {
+    const home = resolveHomeScene(gameState);
+    if (home.kind !== 'city') {
+      stageScene = home.sceneId;
+      stageLights = home.lights;
+      stageLabel = `${home.title}, at night. The lights go out one by one.`;
+    }
+  } catch (err) {
+    logger.warn('[DeathPopup] home scene unavailable, showing the memorial', { error: String(err) });
+  }
 
-  // Shared secondary action row (Read Story + Share) - appears in both footers.
-  const secondaryActions = (
-    <View style={styles.secondaryRow}>
-      <TouchableOpacity accessibilityRole="button"
-        style={styles.secondaryButton}
-        onPress={handleShowLifeStory}
-        activeOpacity={0.8}
-      >
-        <BookOpen size={16} color={c.text} />
-        <Text style={styles.secondaryButtonText}>Read Story</Text>
-      </TouchableOpacity>
+  // The heirs as the shared picker reads them (S2 M2). Inheritance is what
+  // the transition actually pays (`createChildGameState`): the estate share
+  // and the heir's own savings, each clamped at zero - the same sum
+  // PrestigeModal shows.
+  const parentSources = childParentSources(gameState);
+  const candidates: HeirCandidate[] = heirs.map(({ child, inheritance, savings, educationLevel, careerPath, age: heirAge, geneNames }) => ({
+    id: child.id,
+    name: child.name || 'Unknown',
+    age: heirAge,
+    gender: child.gender,
+    line: [
+      `Age ${heirAge}`,
+      educationLevel && educationLevel !== 'none'
+        ? educationLevel === 'university' ? 'University' : educationLevel === 'specialized' ? 'Specialized' : 'High school'
+        : null,
+      careerPath
+        ? careerPath === 'entrepreneur' ? 'Entrepreneur' : careerPath === 'professional' ? 'Professional' : careerPath === 'whiteCollar' ? 'White collar' : 'Blue collar'
+        : null,
+    ].filter(Boolean).join(' · '),
+    inheritance: Math.max(0, inheritance) + Math.max(0, savings || 0),
+    genes: geneNames,
+    source: parentSources,
+  }));
+  const selectedHeir = heirs.find((h) => h.id === selectedHeirId) ?? null;
+  const canContinueLegacy = heirs.length > 0 && !!selectedHeir;
 
-      <TouchableOpacity accessibilityRole="button"
-        style={styles.secondaryButton}
-        onPress={handleShareObituary}
-        activeOpacity={0.8}
-      >
-        <Share2 size={16} color={c.text} />
-        <Text style={styles.secondaryButtonText}>Share</Text>
-      </TouchableOpacity>
+  const ribbonIsNew =
+    !!lifeRibbon && lifeRibbon.hidden && !gameState.ribbonCollection?.discoveredIds?.includes(lifeRibbon.id);
+  const capstoneBonus = capstones.length > 0 ? capstoneLegacyBonus(gameState) : 0;
+
+  const fact = (label: string, value: React.ReactNode, last = false) => (
+    <View key={label} style={[styles.factRow, last && styles.factRowLast]}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue} numberOfLines={2}>{value}</Text>
     </View>
   );
 
-  // Universal "fresh start" button - present on both pages so the player can
-  // always move forward regardless of which tab they're on.
-  const startNewLifeButton = (
-    <TouchableOpacity
-      style={[styles.actionButton, styles.newLifeButton]}
-      onPress={handleStartNewGame}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Start a new life"
-    >
-      {/* VIS2-7: the app has one accent. This was a purple gradient; it is the
-          same flat primary fill as every other primary CTA (GradientButton). */}
-      <View style={[styles.buttonGradient, tileStyles.primaryFill]}>
-        <Sparkles size={20} color={uiPalette.white} />
-        <View>
-          <Text style={styles.buttonText}>Start New Life</Text>
-          <Text style={styles.buttonSubtext}>A new beginning awaits.</Text>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
+  const lifeFacts: [string, string][] = [];
+  if (currentJob) {
+    lifeFacts.push(['Final career', ('name' in currentJob ? currentJob.name : currentJob.levels?.[currentJob.level]?.name) || 'Unknown']);
+  }
+  if (careerLevel) lifeFacts.push(['Career level', String(careerLevel)]);
+  if (highestEducation) lifeFacts.push(['Education', highestEducation.name || 'None']);
+  lifeFacts.push(['Family', `${spouse ? `Married to ${spouse.name}` : 'Single'} · ${countOf(children.length, 'child', 'children')}`]);
+  if (ownedProperties.length > 0) lifeFacts.push(['Properties', countOf(ownedProperties.length, 'property', 'properties')]);
+  if (ownedCompanies.length > 0) lifeFacts.push(['Companies', countOf(ownedCompanies.length, 'company', 'companies')]);
+  if (totalAchievements > 0) lifeFacts.push(['Achievements', String(totalAchievements)]);
+
+  const estateFacts: [string, string][] = [
+    ['Cash', formatMoney(inheritanceSummary.cash)],
+    ['Savings', formatMoney(inheritanceSummary.bankSavings)],
+  ];
+  if (inheritanceSummary.realEstateIds.length > 0) estateFacts.push(['Properties', String(inheritanceSummary.realEstateIds.length)]);
+  if (inheritanceSummary.companyIds.length > 0) estateFacts.push(['Companies', String(inheritanceSummary.companyIds.length)]);
+  if (inheritanceSummary.debts > 0) estateFacts.push(['Debts', `-${formatMoney(inheritanceSummary.debts)}`]);
+
+  // One row per way to keep this life. Every priced row stays PRESSABLE when
+  // it cannot be afforded and dims only its price: a `disabled` row would
+  // swallow the tap that is the only route into the "not enough gems ->
+  // store" bridge the handlers implement.
+  type KeepRow = {
+    key: string;
+    icon: React.ReactNode;
+    title: string;
+    subtitle: string;
+    price?: string;
+    priceGem?: boolean;
+    short?: boolean;
+    chevron?: boolean;
+    onPress: () => void;
+    accessibilityLabel: string;
+    accessibilityHint?: string;
+  };
+  const neutralIcon = ink.textSecondary;
+  const keepRows: KeepRow[] = [];
+  // MON-5: the banked pack first, because it is already paid for.
+  if (hasBankedRevive) {
+    keepRows.push({
+      key: 'pack',
+      icon: <Heart size={scale(18)} color={neutralIcon} />,
+      title: 'Use your Revival Pack',
+      subtitle: 'Already paid for.',
+      price: 'Free',
+      onPress: handleReviveWithPack,
+      accessibilityLabel: 'Use your Revival Pack to come back to life',
+    });
+  }
+  keepRows.push({
+    key: 'gems',
+    icon: <Heart size={scale(18)} color={neutralIcon} />,
+    title: 'Revive',
+    subtitle: 'Come back to this life.',
+    price: REVIVE_GEM_COST.toLocaleString('en-US'),
+    priceGem: true,
+    short: !canAffordRevive,
+    onPress: handleRevive,
+    accessibilityLabel: `Revive for ${REVIVE_GEM_COST.toLocaleString('en-US')} gems`,
+    accessibilityHint: !canAffordRevive ? 'Not enough gems' : undefined,
+  });
+  // Revive with real money: shown only while it can still be bought (see
+  // `showCashRevive`). Its price is the store's own, unchanged.
+  if (showCashRevive) {
+    keepRows.push({
+      key: 'cash',
+      icon: <Heart size={scale(18)} color={neutralIcon} />,
+      title: cashReviveTitle,
+      subtitle: cashReviveSubtitle,
+      price: cashRevivePrice,
+      onPress: handleBuyRevivalPack,
+      accessibilityLabel: `${cashReviveTitle} for ${cashRevivePrice}, revive without spending gems`,
+    });
+  }
+  // The store bridge: a row you can tap, never something that happens to you.
+  keepRows.push({
+    key: 'store',
+    icon: <Gem size={scale(18)} color={neutralIcon} />,
+    title: 'Get more gems',
+    subtitle: 'Opens the gem shop.',
+    chevron: true,
+    onPress: handleGetMoreGems,
+    accessibilityLabel: 'Get more gems in the shop',
+  });
+  // Time Machine - rewind to a checkpoint, cheaper than revive.
+  checkpoints.slice().reverse().forEach((cp: { id: string; label: string; age: number }) => {
+    keepRows.push({
+      key: `rewind-${cp.id}`,
+      icon: <RotateCcw size={scale(18)} color={neutralIcon} />,
+      title: 'Rewind time',
+      subtitle: `Back to ${cp.label.toLowerCase()}`,
+      price: rewindCost.toLocaleString('en-US'),
+      priceGem: true,
+      short: !canAffordRewind,
+      onPress: () => handleRewind(cp.id),
+      accessibilityLabel: `Rewind time to ${cp.label}, age ${cp.age}, for ${rewindCost.toLocaleString('en-US')} gems`,
+      accessibilityHint: !canAffordRewind ? 'Not enough gems' : undefined,
+    });
+  });
 
   return (
     <>
@@ -919,7 +921,7 @@ function DeathPopup() {
       hardwareAccelerated={true}
       onDismiss={flushPendingStore}
     >
-      <View style={styles.container}>
+      <View style={styles.container} testID="death-screen">
         {/* Off-screen source for the share image. Never seen or touched; it
             only exists so shareViewAsImage has a laid-out view to capture. */}
         {obituary ? (
@@ -927,920 +929,310 @@ function DeathPopup() {
             <ObituaryShareCard ref={shareCardRef} card={obituary.card} />
           </View>
         ) : null}
-        <View style={styles.overlay} />
 
-        <Animated.View
-          style={[
-            styles.content,
-            {
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
-            },
-          ]}
+        {/* One scroll surface, full screen: the place, then the words, then
+            the choices. Nothing pinned: a pinned footer is what once left the
+            scroll area zero-high on a small phone. */}
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={true}
+          bounces={true}
         >
-          <LinearGradient
-            colors={[c.background, c.surface, c.surfaceElevated]}
-            style={styles.card}
-          >
-            {/* ── The one scroll surface ────────────────────────────────────
-                Everything from the tombstone down is inside this ScrollView:
-                hero, identity card, tab bar, the active page and its actions.
+          {/* The life's home at night, its lights going out (S2 M1). */}
+          <DeathHero
+            testID="death-stage"
+            scene={stageScene}
+            lit={stageLights}
+            mood={quality.mood}
+            accessibilityLabel={stageLabel}
+            figure={{ source: profile, seed: displayName, sex: profile.sex || 'male', age }}
+          />
 
-                The card used to pin the hero AND the action footer outside the
-                scroller, leaving it only the space left over. That space is
-                what broke: `flex: 1` on the scroller is flexBasis 0 + grow, and
-                RN defaults flexShrink to 0, so a footer taller than the
-                left-over space takes ALL of it - the scroll area resolves to
-                zero height and the footer's tail (the purple "Start New Life"
-                button) is clipped away by the card's `overflow: 'hidden'`, with
-                nothing scrollable to reach it. The Summary footer - revive,
-                revival pack, gems, one row per checkpoint, new life, secondary
-                actions - is exactly that tall on a small phone. */}
-            <ScrollView
-              ref={scrollRef}
-              style={styles.scrollView}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={true}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
-              bounces={true}
-            >
-              {/* ── Hero ──────────────────────────────────────────────────────
-                  The illustration, the verdict, and the cause. Centred, because
-                  this is the one screen in the game that is not a dashboard: it
-                  is an ending, and an ending reads down the middle.
+          <View style={styles.body}>
+            {/* Identity card - the name, not "Player": `userProfile.name` is
+                the HANDLE and defaults to that string. `characterName` is the
+                one resolver, shared with mail. */}
+            <Text style={styles.name} numberOfLines={2} accessibilityRole="header" testID="death-name">
+              {displayName}
+            </Text>
+            <Text style={styles.lifeLine} testID="death-life-line">
+              {`Age ${age} · ${weeksLived.toLocaleString('en-US')} ${weeksLived === 1 ? 'week' : 'weeks'} · Generation ${generation}`}
+            </Text>
 
-                  `DeathHero` draws the gravestone today and accepts the painted
-                  asset via `source` the moment one exists - see
-                  `docs/DEATH_SCREEN_ASSETS.md`. */}
-              <DeathHero
-                height={heroHeight}
-                mood={quality.mood}
-                source={require('@/assets/images/death/gravestone.webp')}
-              />
+            <NumberHero
+              testID="death-net-worth"
+              size="hero"
+              label="Net worth"
+              value={totalNetWorth}
+              style={styles.netWorth}
+            />
 
-              <View style={styles.hero}>
-                <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
-                  {deathTitle}
-                </Text>
-                <Text style={styles.heroSubtitle}>{deathSubtitle}</Text>
-                <Text style={styles.heroCause}>{deathMessage}</Text>
-                {/* Fair failure (Program 7): a vital death says what sat at
-                    zero, what was pulling it down - the same drains the
-                    weekly recap named - and where the fix was. "The weight
-                    of life became too much" is true; it is not an answer. */}
-                {vitalDeath && (
-                  <Text style={styles.heroCause} accessibilityLabel={`${vitalDeath.what} ${vitalDeath.why} ${vitalDeath.fix}`}>
-                    {vitalDeath.what}{vitalDeath.why ? ` ${vitalDeath.why}` : ''}{` ${vitalDeath.fix}`}
+            <View style={[styles.facts, styles.section]}>
+              {fact('Life quality', `${quality.score}%`)}
+              {fact('Peak net worth', formatMoney(maxNetWorth))}
+              {fact('Relationships', String(totalRelationships), true)}
+            </View>
+
+            {/* What happened. Fair failure (Program 7): a vital death says
+                what sat at zero, what was pulling it down - the same drains
+                the weekly recap named - and where the fix was. */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>What happened</Text>
+              <DepthCard level="inset" testID="death-cause">
+                <Text style={styles.causeLine}>{deathMessage}</Text>
+                {vitalDeath ? (
+                  <View accessible accessibilityLabel={`${vitalDeath.what} ${vitalDeath.why} ${vitalDeath.fix}`}>
+                    <Text style={styles.causeDetail}>{vitalDeath.what}</Text>
+                    {vitalDeath.why ? <Text style={styles.causeDetail}>{vitalDeath.why}</Text> : null}
+                    <Text style={styles.causeDetail}>{vitalDeath.fix}</Text>
+                  </View>
+                ) : null}
+              </DepthCard>
+            </View>
+
+            {/* The ribbon: one row. The ribbon and the score are two readings
+                of the same life; MP13's capstones say what completion paid. */}
+            {lifeRibbon ? (
+              <View style={styles.ribbonRow} testID="death-ribbon">
+                <View style={styles.ribbonBadge}>
+                  <Award size={scale(18)} color={ink.textSecondary} />
+                </View>
+                <View style={styles.ribbonText}>
+                  <Text style={styles.ribbonName}>
+                    {ribbonIsNew ? `New ribbon: ${lifeRibbon.name}` : lifeRibbon.name}
                   </Text>
-                )}
+                  <Text style={styles.ribbonDetail}>
+                    {capstoneBonus > 0
+                      ? `${capstones.map((cap) => cap.name).join(' · ')} · +${capstoneBonus} legacy points`
+                      : lifeRibbon.description}
+                  </Text>
+                </View>
               </View>
+            ) : null}
 
-              {/* Identity card - the portrait belongs here. A player who spent
-                  sixty years as this character should see their face, not a
-                  generic skull, and certainly not be eulogised as "Player":
-                  `userProfile.name` is the HANDLE and defaults to that string.
-                  `characterName` is the one resolver, shared with mail. */}
-              <View style={styles.identityCard}>
-                <View style={styles.identityAvatarRing}>
-                  <CharacterAvatar
-                    source={safeUserProfile(gameState)}
-                    seed={displayName}
-                    sex={safeUserProfile(gameState).sex || 'male'}
-                    age={age}
-                    size={scale(54)}
+            {/* Who carries on (S2 M2): the shared picker, inline. */}
+            {heirs.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Who carries on</Text>
+                <HeirPicker
+                  testID="death-heir-picker"
+                  candidates={candidates}
+                  selectedId={selectedHeir ? selectedHeir.id : null}
+                  onSelect={setSelectedHeirId}
+                  player={{ name: displayName, profile, sex: profile.sex || 'male', age }}
+                  mindsetLine={inheritedMindsetName ? `Inherits your ${inheritedMindsetName} mindset` : undefined}
+                />
+                {selectedHeir?.genesLine ? (
+                  <Text testID={`heir-genes-${selectedHeir.id}`} style={styles.note}>
+                    {selectedHeir.genesLine}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            {/* The one primary continues the story. */}
+            <View style={styles.primary}>
+              {canContinueLegacy && selectedHeir ? (
+                <>
+                  <Button
+                    testID="death-primary"
+                    label={`Continue as ${selectedHeir.name}`}
+                    onPress={handleContinueLegacy}
+                    size="lg"
+                    fullWidth
                   />
-                </View>
-                <View style={styles.identityText}>
-                  <Text style={styles.identityName} numberOfLines={1}>
-                    {displayName}
-                  </Text>
-                  <Text style={styles.identityDetails} numberOfLines={1}>
-                    <Text style={styles.identityAge}>Age {age}</Text>
-                    {'  •  '}
-                    {yearsLived > 0 ? countOf(yearsLived, 'yr') : countOf(weeksLived, 'wk')} lived
-                  </Text>
-                </View>
-              </View>
-
-              {/* TOP MENU BAR - segmented control switching between the two pages.
-                  Scrolls with the rest of the card; `onLayout` records where it
-                  sits so a tab switch can bring it back to the top. */}
-              <View style={styles.topBar} onLayout={handleTabBarLayout}>
-                <View style={styles.segmented}>
-                  <TouchableOpacity accessibilityRole="tab"
-                    accessibilityState={{ selected: activeTab === 'summary' }}
-                    style={[styles.segment, activeTab === 'summary' && styles.segmentActive]}
-                    onPress={handleSelectSummaryTab}
-                    activeOpacity={0.8}
-                  >
-                    <Sparkles size={15} color={activeTab === 'summary' ? uiPalette.white : c.textSecondary} />
-                    <Text style={[styles.segmentText, activeTab === 'summary' && styles.segmentTextActive]}>
-                      Summary
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity accessibilityRole="tab"
-                    accessibilityState={{ selected: activeTab === 'legacy' }}
-                    style={[styles.segment, activeTab === 'legacy' && styles.segmentActive]}
-                    onPress={handleSelectLegacyTab}
-                    activeOpacity={0.8}
-                  >
-                    <Crown size={15} color={activeTab === 'legacy' ? uiPalette.white : c.textSecondary} />
-                    <Text style={[styles.segmentText, activeTab === 'legacy' && styles.segmentTextActive]}>
-                      Legacy
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* ───────────────────────────── SUMMARY PAGE ───────────────────────────── */}
-              {activeTab === 'summary' && (
-                <>
-                  <View style={styles.pageContent}>
-                    {/* ── Life Summary verdict ────────────────────────────────
-                        The earned ribbon and the score, side by side, because
-                        they are two readings of the same life and separating
-                        them is how a LEGENDARY ribbon ends up sitting above a
-                        30% gauge with nothing to reconcile them. `lifeQuality`
-                        scores the same signals `classifyLife` judges. */}
-                    <View style={styles.section}>
-                      <View style={styles.sectionHeader}>
-                        <View style={styles.sectionIcon}>
-                          <Sparkles size={16} color={brandIcon} />
-                        </View>
-                        <Text style={styles.sectionTitle}>Life Summary</Text>
-                      </View>
-
-                      <View style={styles.verdictCard}>
-                        <View style={styles.verdictText}>
-                          <Text
-                            style={[
-                              styles.verdictName,
-                              lifeRibbon ? { color: lifeRibbon.color } : null,
-                            ]}
-                          >
-                            {lifeRibbon
-                              ? lifeRibbon.hidden &&
-                                !gameState.ribbonCollection?.discoveredIds?.includes(lifeRibbon.id)
-                                ? `NEW RIBBON: ${lifeRibbon.name.toUpperCase()}`
-                                : lifeRibbon.name.toUpperCase()
-                              : quality.verdict.toUpperCase()}
-                          </Text>
-                          <Text style={styles.verdictDesc}>
-                            {lifeRibbon ? lifeRibbon.description : deathMessage}
-                          </Text>
-                          {capstones.length > 0 && (
-                            <Text style={[styles.verdictDesc, styles.capstoneLine]}>
-                              {capstones.map((c) => c.name).join(' · ')} · +
-                              {capstoneLegacyBonus(gameState)} legacy points
-                            </Text>
-                          )}
-                        </View>
-
-                        <LifeQualityGauge quality={quality} darkMode={settings.darkMode} />
-                      </View>
-                    </View>
-
-                    {/* Life details */}
-                    <View style={styles.section}>
-                      <View style={styles.summaryCard}>
-                        {/* Career */}
-                        {currentJob && (
-                          <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
-                              <Briefcase size={18} color={accent.info} />
-                            </View>
-                            <View style={styles.summaryContent}>
-                              <Text style={styles.summaryLabel}>Final Career</Text>
-                              <Text style={styles.summaryValue}>
-                                {('name' in currentJob ? currentJob.name : currentJob.levels?.[currentJob.level]?.name) || 'Unknown'}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {/* Education */}
-                        {highestEducation && (
-                          <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
-                              <GraduationCap size={18} color={brandIcon} />
-                            </View>
-                            <View style={styles.summaryContent}>
-                              <Text style={styles.summaryLabel}>Education</Text>
-                              <Text style={styles.summaryValue}>
-                                {highestEducation.name || 'None'}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {/* Family */}
-                        <View style={styles.summaryRow}>
-                          <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(236, 72, 153, 0.1)' }]}>
-                            <Users size={18} color={theme.palette.reputation} />
-                          </View>
-                          <View style={styles.summaryContent}>
-                            <Text style={styles.summaryLabel}>Family</Text>
-                            <Text style={styles.summaryValue}>
-                              {spouse ? `Married to ${spouse.name}` : 'Single'} • {children.length} {children.length === 1 ? 'child' : 'children'}
-                            </Text>
-                          </View>
-                        </View>
-
-                        {/* Properties */}
-                        {ownedProperties.length > 0 && (
-                          <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                              <Home size={18} color={accent.success} />
-                            </View>
-                            <View style={styles.summaryContent}>
-                              <Text style={styles.summaryLabel}>Properties Owned</Text>
-                              <Text style={styles.summaryValue}>
-                                {ownedProperties.length} {ownedProperties.length === 1 ? 'property' : 'properties'}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {/* Companies */}
-                        {ownedCompanies.length > 0 && (
-                          <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
-                              <Building2 size={18} color={accent.warning} />
-                            </View>
-                            <View style={styles.summaryContent}>
-                              <Text style={styles.summaryLabel}>Companies Owned</Text>
-                              <Text style={styles.summaryValue}>
-                                {ownedCompanies.length} {ownedCompanies.length === 1 ? 'company' : 'companies'}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {/* Achievements */}
-                        {totalAchievements > 0 && (
-                          <View style={styles.summaryRow}>
-                            <View style={[styles.summaryIconContainer, styles.brandIconWell]}>
-                              <Trophy size={18} color={brandIcon} />
-                            </View>
-                            <View style={styles.summaryContent}>
-                              <Text style={styles.summaryLabel}>Achievements</Text>
-                              <Text style={styles.summaryValue}>
-                                {totalAchievements} {totalAchievements === 1 ? 'achievement' : 'achievements'} unlocked
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {/* Top Achievements */}
-                        {topAchievements.length > 0 && (
-                          <View style={styles.achievementsList}>
-                            {topAchievements.map((ach, idx) => (
-                              <View key={ach.id || idx} style={styles.achievementBadge}>
-                                <Trophy size={12} color={accent.warning} />
-                                <Text style={styles.achievementText}>{ach.name}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )}
-                      </View>
-                    </View>
-
-                    {/* Stats Cards */}
-                    <View style={styles.statsContainer}>
-                      <View style={[styles.statCard, tileStyles.card]}>
-                        <View style={[styles.statIconContainer, tileStyles.icon, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                          <DollarSign size={20} color={accent.success} />
-                        </View>
-                        <View style={[styles.statContent, tileStyles.content]}>
-                          <Text style={styles.statLabel} numberOfLines={1}>Net Worth</Text>
-                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                            {formatMoney(inheritanceSummary.totalNetWorth)}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.statCard, tileStyles.card]}>
-                        <View style={[styles.statIconContainer, tileStyles.icon, styles.brandIconWell]}>
-                          <Crown size={20} color={brandIcon} />
-                        </View>
-                        <View style={[styles.statContent, tileStyles.content]}>
-                          <Text style={styles.statLabel} numberOfLines={1}>Generation</Text>
-                          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                            {gameState.generationNumber || 1}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Life Statistics */}
-                    <View style={styles.section}>
-                      <View style={styles.sectionHeader}>
-                        <Calendar size={20} color={brandIcon} />
-                        <Text style={styles.sectionTitle}>Life Statistics</Text>
-                      </View>
-
-                      <View style={styles.statsGrid}>
-                        <View style={styles.statBox}>
-                          <Text style={styles.statBoxLabel}>Weeks Lived</Text>
-                          <Text style={styles.statBoxValue}>{weeksLived}</Text>
-                        </View>
-
-                        <View style={styles.statBox}>
-                          <Text style={styles.statBoxLabel}>Relationships</Text>
-                          <Text style={styles.statBoxValue}>{totalRelationships}</Text>
-                        </View>
-
-                        {careerLevel ? (
-                          <View style={styles.statBox}>
-                            <Text style={styles.statBoxLabel}>Career Level</Text>
-                            <Text style={styles.statBoxValue}>{careerLevel}</Text>
-                          </View>
-                        ) : null}
-
-                        <View style={styles.statBox}>
-                          <Text style={styles.statBoxLabel}>Peak Net Worth</Text>
-                          <Text style={styles.statBoxValue}>{formatMoney(maxNetWorth)}</Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* ENGAGEMENT: Prestige Points Preview - reframes death as investment */}
-                    {(() => {
-                      /**
-                       * F1: quote the REAL award, not a lookalike.
-                       *
-                       * This preview used its own formula -
-                       * `(netWorth/10000) + (weeksLived/5) + (achievements*20) +
-                       * (prestigeLevel*100)` - which shares not one term with
-                       * `calculatePrestigePoints`, the function that actually
-                       * awards the points. It invented a `weeksLived/5` term and a
-                       * flat `prestigeLevel*100`, paid DOUBLE per achievement and
-                       * paid for every achievement rather than only the newly
-                       * credited ones, and omitted the generation, age, career,
-                       * property, company and child bonuses, the 1.1^level
-                       * multiplier and the +25% child-path bonus entirely.
-                       *
-                       * This number is shown at the exact moment the player
-                       * decides whether to prestige, and `PrestigeModal` already
-                       * calls the real function. The two screens quoted different
-                       * figures for the same decision.
-                       */
-                      // LATE-10: measured on the figure `executePrestige` gates and
-                      // pays on (`prestigeNetWorth`), not the estate value, which
-                      // drops family businesses and vaulted items and so hid or
-                      // understated this block.
-                      const prestigeWorth = prestigeNetWorth(gameState);
-                      const earnedPoints = calculatePrestigePoints(
-                        gameState,
-                        prestigeWorth,
-                        gameState.prestige || defaultPrestigeData,
-                        'reset',
-                      ).total;
-                      // "What prestiging this life would have banked" is only
-                      // true of a life that could have prestiged. Below the
-                      // threshold `executePrestige` is a no-op, so the honest
-                      // figure is zero - showing the curve's value there
-                      // promised points no path could pay.
-                      const couldHavePrestiged =
-                        prestigeWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
-                      const canBuySmallInheritance = earnedPoints >= 500;
-                      const canBuyStatBoost = earnedPoints >= 1000;
-                      const canBuyModestInheritance = earnedPoints >= 2000;
-                      return couldHavePrestiged && earnedPoints > 0 ? (
-                        <View style={styles.section}>
-                          <View style={styles.sectionHeader}>
-                            <Crown size={20} color={accent.warning} />
-                            <Text style={styles.sectionTitle}>Prestige Points Earned</Text>
-                          </View>
-                          <View style={styles.prestigePreviewCard}>
-                            <Text style={styles.prestigePointsValue}>
-                              {earnedPoints.toLocaleString('en-US')} pts
-                            </Text>
-                            <Text style={styles.prestigeHint}>
-                              {/* Honest about the mechanics: neither button on
-                                  THIS screen awards these points. Prestige is a
-                                  while-alive action (executePrestige, reached
-                                  from the home screen); the heir path below
-                                  carries your existing balance unchanged and
-                                  the fresh start wipes it. The old caption -
-                                  "use prestige points to start your next life
-                                  stronger" - promised a payout no death-screen
-                                  path delivers. */}
-                              What prestiging this life would have banked - prestige happens while
-                              alive, from the home screen. An heir keeps points you already have.
-                            </Text>
-                            <View style={styles.prestigeBuyList}>
-                              {canBuySmallInheritance && (
-                                <View style={styles.prestigeBuyItem}>
-                                  <DollarSign size={14} color={accent.success} />
-                                  <Text style={styles.prestigeBuyText}>
-                                    +$10,000 starting money (500 pts)
-                                  </Text>
-                                </View>
-                              )}
-                              {canBuyStatBoost && (
-                                <View style={styles.prestigeBuyItem}>
-                                  <TrendingUp size={14} color={accent.info} />
-                                  <Text style={styles.prestigeBuyText}>
-                                    +5 starting fitness (1,000 pts)
-                                  </Text>
-                                </View>
-                              )}
-                              {canBuyModestInheritance && (
-                                <View style={styles.prestigeBuyItem}>
-                                  <Sparkles size={14} color={accent.warning} />
-                                  <Text style={styles.prestigeBuyText}>
-                                    +$50,000 starting money (2,000 pts)
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-                          </View>
-                        </View>
-                      ) : null;
-                    })()}
-                  </View>
-
-                  {/* ── Summary actions ─────────────────────────────────────────
-                      The tail of the scroll, not a pinned footer - see the
-                      ScrollView comment above for why pinning it was what made
-                      this page unscrollable.
-
-                      Three ways to keep this life, then one to leave it. Each is
-                      a full-width row that states what it does and what it costs
-                      on the same line, rather than a pill with the price crammed
-                      into its label.
-
-                      Every priced row stays PRESSABLE when it cannot be afforded,
-                      and dims only its price. A `disabled` button swallows the
-                      tap, and that tap is the only route into the "not enough
-                      gems → store" bridge the handlers already implement - so
-                      disabling it turned the shortest path to a purchase into a
-                      dead end. The rewind row already worked this way; revive now
-                      matches it. */}
-                  <View style={styles.actions}>
-                    {hasBankedRevive && (
-                      <TouchableOpacity
-                        style={[styles.optionRow, styles.optionRevive]}
-                        onPress={handleReviveWithPack}
-                        activeOpacity={0.85}
-                        accessibilityRole="button"
-                        accessibilityLabel="Use your Revival Pack to come back to life"
-                      >
-                        <View style={[styles.optionIcon, styles.optionIconRevive]}>
-                          <Heart size={20} color="#F472B6" fill="#F472B6" />
-                        </View>
-                        <View style={styles.optionText}>
-                          <Text style={styles.optionTitle}>Use Revival Pack</Text>
-                          <Text style={styles.optionSubtitle}>You already paid for this one.</Text>
-                        </View>
-                        <View style={[styles.optionPill, styles.optionPillRevive]}>
-                          <Text style={[styles.optionPillText, styles.optionPillTextRevive]}>Free</Text>
-                        </View>
-                      </TouchableOpacity>
-                    )}
-
-                    <TouchableOpacity
-                      style={[styles.optionRow, styles.optionRevive]}
-                      onPress={handleRevive}
-                      activeOpacity={0.85}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Revive for ${REVIVE_GEM_COST.toLocaleString('en-US')} gems`}
-                      accessibilityHint={!canAffordRevive ? 'Not enough gems' : undefined}
-                    >
-                      <View style={[styles.optionIcon, styles.optionIconRevive]}>
-                        <Heart size={20} color="#F472B6" fill="#F472B6" />
-                      </View>
-                      <View style={styles.optionText}>
-                        <Text style={styles.optionTitle}>Revive</Text>
-                        <Text style={styles.optionSubtitle}>Start over and try again.</Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.optionPill,
-                          styles.optionPillRevive,
-                          !canAffordRevive && styles.optionPillShort,
-                        ]}
-                      >
-                        <Gem size={13} color="#F472B6" />
-                        <Text style={[styles.optionPillText, styles.optionPillTextRevive]}>
-                          {REVIVE_GEM_COST.toLocaleString('en-US')}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* ── Revive with real money ──────────────────────────────
-                        Shown only while the pack can still be bought. It is a
-                        NON-CONSUMABLE, so it is purchasable exactly once per
-                        Apple/Google account, ever - after that the row would be
-                        a button that cannot do anything, which is worse than no
-                        row. (Making it repeatable is a store-side product change,
-                        not a code one.)
-
-                        It says the price is better than the gem route because it
-                        is: the pack is a few dollars and REVIVE_GEM_COST is
-                        thousands of gems. A death screen that hid that while
-                        showing the expensive option first would be taking
-                        advantage of the moment. */}
-                    {showCashRevive ? (
-                      <TouchableOpacity
-                        style={[styles.optionRow, styles.optionRevive]}
-                        onPress={handleBuyRevivalPack}
-                        activeOpacity={0.85}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${cashReviveTitle} for ${cashRevivePrice}, revive without spending gems`}
-                      >
-                        <View style={[styles.optionIcon, styles.optionIconRevive]}>
-                          <Heart size={20} color="#F472B6" fill="#F472B6" />
-                        </View>
-                        <View style={styles.optionText}>
-                          <Text style={styles.optionTitle}>{cashReviveTitle}</Text>
-                          <Text style={styles.optionSubtitle}>{cashReviveSubtitle}</Text>
-                        </View>
-                        <View style={[styles.optionPill, styles.optionPillRevive]}>
-                          <Text style={[styles.optionPillText, styles.optionPillTextRevive]}>
-                            {cashRevivePrice}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
-                    ) : null}
-
-                    {/* The store bridge. No urgency copy, and the store is still
-                        never opened automatically - this is a row you can tap,
-                        not a thing that happens to you. */}
-                    <TouchableOpacity
-                      style={styles.optionRow}
-                      onPress={handleGetMoreGems}
-                      activeOpacity={0.85}
-                      accessibilityRole="button"
-                      accessibilityLabel="Get more gems in the shop"
-                    >
-                      <View style={styles.optionIcon}>
-                        <Gem size={20} color={c.textSecondary} />
-                      </View>
-                      <View style={styles.optionText}>
-                        <Text style={styles.optionTitle}>Get more gems</Text>
-                        <Text style={styles.optionSubtitle}>Stock up and come back stronger.</Text>
-                      </View>
-                      <ChevronRight size={18} color={c.textSecondary} />
-                    </TouchableOpacity>
-
-                    {/* Time Machine - rewind to a checkpoint, cheaper than revive. */}
-                    {checkpoints.slice().reverse().map((cp: { id: string; label: string; age: number }) => (
-                      <TouchableOpacity
-                        key={cp.id}
-                        style={[styles.optionRow, styles.optionRewind]}
-                        onPress={() => handleRewind(cp.id)}
-                        activeOpacity={0.85}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Rewind time to ${cp.label}, age ${cp.age}, for ${rewindCost.toLocaleString('en-US')} gems`}
-                        accessibilityHint={!canAffordRewind ? 'Not enough gems' : undefined}
-                      >
-                        <View style={[styles.optionIcon, styles.optionIconRewind]}>
-                          <RotateCcw size={20} color={accent.warning} />
-                        </View>
-                        <View style={styles.optionText}>
-                          <Text style={[styles.optionTitle, styles.optionTitleRewind]}>Rewind Time</Text>
-                          <Text style={[styles.optionSubtitle, styles.optionSubtitleRewind]}>
-                            Go back to {cp.label.toLowerCase()} (Age {cp.age}).
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.optionPill,
-                            styles.optionPillRewind,
-                            !canAffordRewind && styles.optionPillShort,
-                          ]}
-                        >
-                          <Gem size={13} color={accent.warning} />
-                          <Text style={[styles.optionPillText, styles.optionPillTextRewind]}>
-                            {rewindCost.toLocaleString('en-US')}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
-                    ))}
-
-                    {startNewLifeButton}
-                    {secondaryActions}
-                  </View>
+                  <Button
+                    testID="death-new-life"
+                    label="Start a new life"
+                    emphasis="plain"
+                    onPress={handleStartNewGame}
+                    fullWidth
+                  />
                 </>
+              ) : (
+                <Button
+                  testID="death-primary"
+                  label="Start a new life"
+                  onPress={handleStartNewGame}
+                  size="lg"
+                  fullWidth
+                />
               )}
+            </View>
 
-              {/* ───────────────────────────── LEGACY PAGE ───────────────────────────── */}
-              {activeTab === 'legacy' && (
-                <>
-                  <View style={styles.pageContent}>
-                    {/* Your Dynasty - what continuing is FOR. Ribbon collection
-                        progress and the family record to beat, both already
-                        computed elsewhere and never shown at life end. Hidden
-                        entirely when there is nothing to say (first life, no
-                        ribbons yet). */}
-                    {dynastyContext &&
-                      (dynastyContext.ribbonsDiscovered > 0 || dynastyContext.bestLife) && (
-                        <View style={styles.section}>
-                          <Text style={styles.sectionTitle}>Your Dynasty</Text>
-                          <View style={styles.breakdownCard}>
-                            {dynastyContext.ribbonsDiscovered > 0 && (
-                              <View style={styles.breakdownRow}>
-                                <Text style={styles.breakdownLabel}>Ribbons discovered</Text>
-                                <Text style={styles.breakdownValue}>
-                                  {dynastyContext.ribbonsDiscovered} / {dynastyContext.ribbonsTotal}
-                                </Text>
-                              </View>
-                            )}
-                            {dynastyContext.bestLife && (
-                              <View style={styles.breakdownRow}>
-                                <Text style={styles.breakdownLabel}>
-                                  Family record (Gen {dynastyContext.bestLife.generation})
-                                </Text>
-                                <Text style={styles.breakdownValue}>
-                                  {formatMoney(dynastyContext.bestLife.netWorth)}
-                                </Text>
-                              </View>
-                            )}
-                            {dynastyContext.bestLife && (
-                              <View style={styles.breakdownRow}>
-                                <Text style={styles.breakdownLabel}>This life</Text>
-                                <Text
-                                  style={[
-                                    styles.breakdownValue,
-                                    dynastyContext.thisLifeNetWorth >
-                                      dynastyContext.bestLife.netWorth && {
-                                      color: accent.success,
-                                    },
-                                  ]}
-                                >
-                                  {formatMoney(dynastyContext.thisLifeNetWorth)}
-                                  {dynastyContext.thisLifeNetWorth >
-                                  dynastyContext.bestLife.netWorth
-                                    ? ' · new record'
-                                    : ''}
-                                </Text>
-                              </View>
-                            )}
-                          </View>
-                        </View>
-                      )}
-
-                    {/* Your estate. SOC-4: this used to be titled "Inheritance
-                        Breakdown", which told the player these assets pass to
-                        the heir. They do not: the heir is paid a cash share of
-                        the estate's value. */}
-                    <View style={styles.section}>
-                      <Text style={styles.sectionTitle}>Your Estate</Text>
-
-                      <View style={styles.breakdownCard}>
-                        <View style={styles.breakdownRow}>
-                          <Text style={styles.breakdownLabel}>Cash</Text>
-                          <Text style={styles.breakdownValue}>
-                            {formatMoney(inheritanceSummary.cash)}
-                          </Text>
-                        </View>
-
-                        <View style={styles.breakdownRow}>
-                          <Text style={styles.breakdownLabel}>Savings</Text>
-                          <Text style={styles.breakdownValue}>
-                            {formatMoney(inheritanceSummary.bankSavings)}
-                          </Text>
-                        </View>
-
-                        {inheritanceSummary.realEstateIds.length > 0 && (
-                          <View style={styles.breakdownRow}>
-                            <Text style={styles.breakdownLabel}>Properties</Text>
-                            <Text style={styles.breakdownValue}>
-                              {inheritanceSummary.realEstateIds.length}
-                            </Text>
-                          </View>
-                        )}
-
-                        {inheritanceSummary.companyIds.length > 0 && (
-                          <View style={styles.breakdownRow}>
-                            <Text style={styles.breakdownLabel}>Companies</Text>
-                            <Text style={styles.breakdownValue}>
-                              {inheritanceSummary.companyIds.length}
-                            </Text>
-                          </View>
-                        )}
-
-                        {inheritanceSummary.debts > 0 && (
-                          <View style={styles.breakdownRow}>
-                            <Text style={[styles.breakdownLabel, { color: accent.danger }]}>Debts</Text>
-                            <Text style={[styles.breakdownValue, { color: accent.danger }]}>
-                              -{formatMoney(inheritanceSummary.debts)}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={[styles.inheritNote, { marginTop: scale(8) }]}>
-                        {`Your heir receives ${heirShare.base}% of the estate's value (${formatMoney(inheritanceSummary.totalNetWorth)}) in cash, up to ${heirShare.max}% for a well-educated professional, plus their own savings. They do not inherit your properties or other companies.`}
-                        {familyBusinessCount > 0
-                          ? ` ${familyBusinessCount === 1 ? 'Your family business passes' : `Your ${familyBusinessCount} family businesses pass`} to them intact.`
-                          : ''}
-                      </Text>
+            {/* Keep this life: every revive and rewind, one card, prices
+                unchanged. */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Keep this life</Text>
+              <DepthCard level="e1" padding="compact" testID="death-keep-life">
+                {keepRows.map((row, i) => (
+                  <TouchableOpacity
+                    key={row.key}
+                    testID={`death-keep-${row.key}`}
+                    style={[styles.optionRow, i === keepRows.length - 1 && styles.optionRowLast]}
+                    onPress={row.onPress}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={row.accessibilityLabel}
+                    accessibilityHint={row.accessibilityHint}
+                  >
+                    <View style={styles.optionIcon}>{row.icon}</View>
+                    <View style={styles.optionText}>
+                      <Text style={styles.optionTitle}>{row.title}</Text>
+                      <Text style={styles.optionSubtitle}>{row.subtitle}</Text>
                     </View>
-
-                    {/* Legacy Bonuses */}
-                    <View style={styles.section}>
-                      <Text style={styles.sectionTitle}>Legacy Bonuses</Text>
-
-                      <View style={styles.bonusesCard}>
-                        <View style={styles.bonusItem}>
-                          <View style={[styles.bonusIconContainer, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                            <TrendingUp size={16} color={accent.success} />
-                          </View>
-                          <View style={styles.bonusContent}>
-                            <Text style={styles.bonusLabel}>Income</Text>
-                            <Text style={styles.bonusValue}>
-                              +{((inheritanceSummary.legacyBonuses.incomeMultiplier - 1) * 100).toFixed(1)}%
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.bonusItem}>
-                          <View style={[styles.bonusIconContainer, styles.brandIconWell]}>
-                            <Brain size={16} color={brandIcon} />
-                          </View>
-                          <View style={styles.bonusContent}>
-                            <Text style={styles.bonusLabel}>Learning</Text>
-                            <Text style={styles.bonusValue}>
-                              +{((inheritanceSummary.legacyBonuses.learningMultiplier - 1) * 100).toFixed(1)}%
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.bonusItem}>
-                          <View style={[styles.bonusIconContainer, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
-                            <Award size={16} color={accent.info} />
-                          </View>
-                          <View style={styles.bonusContent}>
-                            <Text style={styles.bonusLabel}>Reputation</Text>
-                            <Text style={styles.bonusValue}>
-                              +{inheritanceSummary.legacyBonuses.reputationBonus}
-                            </Text>
-                          </View>
-                        </View>
+                    {row.price ? (
+                      <View style={[styles.optionPrice, row.short && styles.optionPriceShort]}>
+                        {row.priceGem ? <Gem size={scale(13)} color={neutralIcon} /> : null}
+                        <Text style={styles.optionPriceText}>{row.price}</Text>
                       </View>
-                    </View>
-
-                    {/* Children Selection */}
-                    <View style={styles.section}>
-                      <View style={styles.sectionHeader}>
-                        <Users size={20} color={theme.palette.reputation} />
-                        <Text style={styles.sectionTitle}>Continue Legacy</Text>
-                      </View>
-
-                      {heirs.length > 0 ? (
-                        <>
-                          <Text style={styles.childrenNote}>
-                            Select a child to continue your legacy. Children under 18 will be simulated to age 18.
-                          </Text>
-                          <View style={styles.childrenList}>
-                            {heirs.map(({ child, inheritance, educationLevel, careerPath, savings, age, genesLine }) => {
-                              const isSelected = selectedHeirId === child.id;
-                              const childTotalNetWorth = inheritance + savings;
-
-                              return (
-                                <TouchableOpacity accessibilityRole="button"
-                                  accessibilityState={{ selected: isSelected }}
-                                  key={child.id}
-                                  style={[
-                                    styles.childCard,
-                                    isSelected && styles.childCardSelected
-                                  ]}
-                                  onPress={() => setSelectedHeirId(child.id)}
-                                  activeOpacity={0.8}
-                                >
-                                  <View style={styles.childCardHeader}>
-                                    <View style={styles.childImage}>
-                                      <CharacterAvatar
-                                        seed={child.id}
-                                        sex={child.gender}
-                                        age={age}
-                                        size={scale(56)}
-                                        parents={childParentSources(gameState)}
-                                      />
-                                    </View>
-                                    <View style={styles.childInfo}>
-                                      <Text style={styles.childName}>{child.name}</Text>
-                                      <Text style={styles.childDetails}>
-                                        Age {age} • {child.gender === 'male' ? 'Son' : 'Daughter'}
-                                      </Text>
-                                      {educationLevel && educationLevel !== 'none' && (
-                                        <View style={styles.badgeContainer}>
-                                          <View style={[styles.badge, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
-                                            <Text style={[styles.badgeText, { color: accent.info }]}>
-                                              {educationLevel === 'university' ? 'University' :
-                                               educationLevel === 'specialized' ? 'Specialized' : 'High School'}
-                                            </Text>
-                                          </View>
-                                        </View>
-                                      )}
-                                      {careerPath && (
-                                        <View style={styles.badgeContainer}>
-                                          <View style={[styles.badge, styles.brandIconWell]}>
-                                            <Text style={[styles.badgeText, styles.brandText]}>
-                                              {careerPath === 'entrepreneur' ? 'Entrepreneur' :
-                                               careerPath === 'professional' ? 'Professional' :
-                                               careerPath === 'whiteCollar' ? 'White Collar' : 'Blue Collar'}
-                                            </Text>
-                                          </View>
-                                        </View>
-                                      )}
-                                      {genesLine && (
-                                        <Text testID={`heir-genes-${child.id}`} style={styles.childDetails}>
-                                          {genesLine}
-                                        </Text>
-                                      )}
-                                    </View>
-                                    {isSelected && (
-                                      <View style={styles.selectedBadge}>
-                                        <Check size={20} color={accent.success} />
-                                      </View>
-                                    )}
-                                  </View>
-
-                                  <View style={styles.childNetWorthCard}>
-                                    <View style={styles.childNetWorthRow}>
-                                      <DollarSign size={16} color={accent.success} />
-                                      <Text style={styles.childNetWorthLabel}>Net Worth</Text>
-                                      <Text style={styles.childNetWorthValue}>
-                                        {formatMoney(childTotalNetWorth)}
-                                      </Text>
-                                    </View>
-                                    {inheritance > 0 && (
-                                      <Text style={styles.childInheritanceText}>
-                                        Inheritance: {formatMoney(inheritance)}
-                                      </Text>
-                                    )}
-                                    {savings > 0 && (
-                                      <Text style={styles.childInheritanceText}>
-                                        Savings: {formatMoney(savings)}
-                                      </Text>
-                                    )}
-                                  </View>
-                                </TouchableOpacity>
-                              );
-                            })}
-                          </View>
-                        </>
-                      ) : (
-                        <View style={styles.noChildrenCard}>
-                          <Users size={32} color={c.textSecondary} />
-                          <Text style={styles.noChildrenText}>
-                            You have no children to continue your legacy.
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-
-                  {/* Legacy actions - continue the bloodline, or start fresh */}
-                  <View style={styles.actions}>
-                    {/* The heir keeps the parent's Mindset (handleContinueLegacy
-                        writes it). Said out loud so it is not a hidden rule. */}
-                    {heirs.length > 0 && inheritedMindsetName ? (
-                      <Text style={styles.inheritNote}>
-                        Your heir inherits the {inheritedMindsetName} mindset.
-                      </Text>
                     ) : null}
-                    <TouchableOpacity accessibilityRole="button"
-                      style={[styles.actionButton, !canContinueLegacy && styles.disabledButton]}
-                      onPress={handleContinueLegacy}
-                      disabled={!canContinueLegacy}
-                      activeOpacity={0.8}
-                    >
-                      <View
-                        style={[styles.buttonGradient, !canContinueLegacy ? tileStyles.mutedFill : tileStyles.primaryFill]}
-                      >
-                        <Crown size={18} color={uiPalette.white} />
-                        <Text style={styles.buttonText}>
-                          {heirs.length === 0 ? 'No Children Available' : !selectedHeirId ? 'Select a Child First' : 'Continue Legacy'}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
+                    {row.chevron ? <ChevronRight size={scale(18)} color={neutralIcon} /> : null}
+                  </TouchableOpacity>
+                ))}
+              </DepthCard>
+            </View>
 
-                    {startNewLifeButton}
-                    {secondaryActions}
+            <View style={styles.plainRow}>
+              <Button
+                testID="death-read-story"
+                label="Read story"
+                emphasis="plain"
+                icon={<BookOpen size={scale(16)} color={ink.textSecondary} />}
+                onPress={handleShowLifeStory}
+              />
+              <Button
+                testID="death-share"
+                label="Share"
+                emphasis="plain"
+                icon={<Share2 size={scale(16)} color={ink.textSecondary} />}
+                onPress={handleShareObituary}
+              />
+            </View>
+
+            {/* The life in facts. */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Your life</Text>
+              <View style={styles.facts}>
+                {lifeFacts.map(([label, value], i) => fact(label, value, i === lifeFacts.length - 1))}
+              </View>
+            </View>
+
+            {/* ENGAGEMENT: Prestige Points Preview - reframes death as investment */}
+            {(() => {
+              /**
+               * F1: quote the REAL award, not a lookalike.
+               *
+               * This preview used its own formula, which shared not one term
+               * with `calculatePrestigePoints`, the function that actually
+               * awards the points. This number is shown at the exact moment
+               * the player decides whether to prestige, and `PrestigeModal`
+               * already calls the real function.
+               */
+              // LATE-10: measured on the figure `executePrestige` gates and
+              // pays on (`prestigeNetWorth`), not the estate value, which
+              // drops family businesses and vaulted items and so hid or
+              // understated this block.
+              const prestigeWorth = prestigeNetWorth(gameState);
+              const earnedPoints = calculatePrestigePoints(
+                gameState,
+                prestigeWorth,
+                gameState.prestige || defaultPrestigeData,
+                'reset',
+              ).total;
+              // "What prestiging this life would have banked" is only
+              // true of a life that could have prestiged. Below the
+              // threshold `executePrestige` is a no-op, so the honest
+              // figure is zero.
+              const couldHavePrestiged =
+                prestigeWorth >= getPrestigeThreshold((gameState.prestige || defaultPrestigeData).prestigeLevel);
+              const canBuySmallInheritance = earnedPoints >= 500;
+              const canBuyStatBoost = earnedPoints >= 1000;
+              const canBuyModestInheritance = earnedPoints >= 2000;
+              return couldHavePrestiged && earnedPoints > 0 ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Prestige points earned</Text>
+                  <Text style={styles.causeLine}>{`${earnedPoints.toLocaleString('en-US')} pts`}</Text>
+                  {/* Honest about the mechanics: neither button on THIS
+                      screen awards these points. Prestige is a while-alive
+                      action; the heir path carries your existing balance
+                      unchanged and the fresh start wipes it. */}
+                  <Text style={styles.note}>
+                    What prestiging this life would have banked. Prestige happens while alive, from the
+                    home screen. An heir keeps the points you already have.
+                  </Text>
+                  {canBuySmallInheritance ? <Text style={styles.note}>+$10,000 starting money (500 pts)</Text> : null}
+                  {canBuyStatBoost ? <Text style={styles.note}>+5 starting fitness (1,000 pts)</Text> : null}
+                  {canBuyModestInheritance ? <Text style={styles.note}>+$50,000 starting money (2,000 pts)</Text> : null}
+                </View>
+              ) : null;
+            })()}
+
+            {/* Your estate. SOC-4: this used to be titled "Inheritance
+                Breakdown", which told the player these assets pass to the
+                heir. They do not: the heir is paid a cash share of the
+                estate's value. */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Your estate</Text>
+              <View style={styles.facts}>
+                {estateFacts.map(([label, value], i) => fact(label, value, i === estateFacts.length - 1))}
+              </View>
+              <Text style={styles.note}>
+                {`Your heir receives ${heirShare.base}% of the estate's value (${formatMoney(inheritanceSummary.totalNetWorth)}) in cash, up to ${heirShare.max}% for a well-educated professional, plus their own savings. They do not inherit your properties or other companies.`}
+                {familyBusinessCount > 0
+                  ? ` ${familyBusinessCount === 1 ? 'Your family business passes' : `Your ${familyBusinessCount} family businesses pass`} to them intact.`
+                  : ''}
+              </Text>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Legacy bonuses</Text>
+              <View style={styles.facts}>
+                {fact('Income', `+${((inheritanceSummary.legacyBonuses.incomeMultiplier - 1) * 100).toFixed(1)}%`)}
+                {fact('Learning', `+${((inheritanceSummary.legacyBonuses.learningMultiplier - 1) * 100).toFixed(1)}%`)}
+                {fact('Reputation', `+${inheritanceSummary.legacyBonuses.reputationBonus}`, true)}
+              </View>
+            </View>
+
+            {/* Your dynasty - what continuing is FOR: ribbon collection
+                progress and the family record to beat. Hidden when there is
+                nothing to say (first life, no ribbons yet). */}
+            {dynastyContext &&
+              (dynastyContext.ribbonsDiscovered > 0 || dynastyContext.bestLife) ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Your dynasty</Text>
+                  <View style={styles.facts}>
+                    {dynastyContext.ribbonsDiscovered > 0
+                      ? fact('Ribbons discovered', `${dynastyContext.ribbonsDiscovered} / ${dynastyContext.ribbonsTotal}`, !dynastyContext.bestLife)
+                      : null}
+                    {dynastyContext.bestLife
+                      ? fact(`Family record (generation ${dynastyContext.bestLife.generation})`, formatMoney(dynastyContext.bestLife.netWorth))
+                      : null}
+                    {dynastyContext.bestLife
+                      ? fact(
+                          'This life',
+                          `${formatMoney(dynastyContext.thisLifeNetWorth)}${dynastyContext.thisLifeNetWorth > dynastyContext.bestLife.netWorth ? ' · new record' : ''}`,
+                          true,
+                        )
+                      : null}
                   </View>
-                </>
-              )}
-            </ScrollView>
-          </LinearGradient>
-        </Animated.View>
+                </View>
+              ) : null}
+          </View>
+        </ScrollView>
       </View>
 
       {/* NESTED inside this presented Modal (the GemShopModal ->
           OfferCenterModal pattern): on iOS a sibling root Modal cannot present
           while this one is up - the root VC is already presenting, so the
-          presentation is silently refused. Rendered as a sibling, "Read Story"
+          presentation is silently refused. Rendered as a sibling, "Read story"
           was a button that did nothing. */}
       <LifeStoryModal visible={showLifeStory} onClose={handleHideLifeStory} />
 
       {/* Same nesting for the in-game alerts. Every dialog this screen raises
-          (the "erase and start over?" confirm, the rewind confirm, "No Heir
-          Selected") goes through gameAlert, and the root AlertHost's sibling
+          (the "erase and start over?" confirm, the rewind confirm, "No heir
+          selected") goes through gameAlert, and the root AlertHost's sibling
           Modal is refused the same way - which made "Start New Life" a dead
           button for any player with meta to warn about. This nested host
           registers on top of the gameAlert stack while the death screen is
@@ -1881,17 +1273,3 @@ export function heirGenesLine(views: GeneticTraitView[]): string | null {
 // Far outside the window, so the share card is laid out (and capturable)
 // without ever being visible.
 const offscreenStyle = { position: 'absolute' as const, left: -10000, top: 0 };
-
-/**
- * VIS2-3: the two summary tiles are half the card wide. With the icon beside
- * the text, a 375-wide phone left the label ~65px and "Generation" broke as
- * "Generatio / n" and "$3.42M" as "$3.42 / M". The icon now sits above the
- * text, the column can shrink (minWidth 0), and each line is one line.
- */
-const tileStyles = StyleSheet.create({
-  card: { flexDirection: 'column', alignItems: 'flex-start' },
-  icon: { marginRight: 0, marginBottom: scale(8) },
-  content: { alignSelf: 'stretch', minWidth: 0 },
-  primaryFill: { backgroundColor: actionColors.primary },
-  mutedFill: { backgroundColor: uiPalette.muted },
-});

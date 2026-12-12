@@ -12,7 +12,6 @@
  */
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { TouchableOpacity } from 'react-native';
 import type { GameState } from '@/contexts/game/types';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { executePrestige } from '@/lib/prestige/prestigeExecution';
@@ -65,7 +64,7 @@ function text(renderer: TestRenderer.ReactTestRenderer): string {
 
 /** First tap opens the confirmation step, the second confirms. */
 function pressPrestige(modal: TestRenderer.ReactTestRenderer): void {
-  const action = () => modal.root.findAllByType(TouchableOpacity).find((n) => n.props.accessibilityState?.busy !== undefined)!;
+  const action = () => modal.root.findAll((n) => n.props.testID === 'prestige-primary' && typeof n.props.onPress === 'function' && n.props.accessibilityState !== undefined)[0];
   act(() => { action().props.onPress(); });
   act(() => { action().props.onPress(); });
 }

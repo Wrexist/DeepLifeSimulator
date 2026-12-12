@@ -136,7 +136,7 @@ describe('E14 L6: heir genes on the death screen', () => {
     return null;
   }
 
-  it('an heir row with genes shows the generated line; one without shows nothing', () => {
+  it('the selected heir with genes shows the generated line; one without shows nothing', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedDeath />
@@ -144,20 +144,23 @@ describe('E14 L6: heir genes on the death screen', () => {
       </>,
     );
     act(() => {});
-    const legacyTab = renderer.root.findAll(
-      (n: Node) =>
-        n.props?.accessibilityRole === 'tab' &&
-        n.props?.accessibilityState?.selected === false &&
-        typeof n.props?.onPress === 'function',
-    )[0];
-    expect(legacyTab).toBeDefined();
+    // S2 M2: heirs are chosen on the shared picker, inline on the one scroll.
+    const picker = () =>
+      renderer.root.find((n: Node) => n.props.testID === 'death-heir-picker' && typeof n.props.onSelect === 'function');
+    // The picker's chips are the trait names; the effect line is the screen's.
+    const withGenesCandidate = picker().props.candidates.find((c: { id: string }) => c.id === 'heir-genes');
+    expect(withGenesCandidate.genes).toEqual(geneticTraitViews(['strong_constitution']).map((v) => v.name));
     act(() => {
-      legacyTab.props.onPress();
+      picker().props.onSelect('heir-genes');
     });
     const genes = renderer.root.findAll((n: Node) => n.props.testID === 'heir-genes-heir-genes' && (n.type as unknown) === 'Text');
     expect(genes).toHaveLength(1);
     expect([genes[0].props.children].flat().join('')).toBe(heirGenesLine(geneticTraitViews(['strong_constitution'])));
+    act(() => {
+      picker().props.onSelect('heir-plain');
+    });
     expect(renderer.root.findAll((n: Node) => n.props.testID === 'heir-genes-heir-plain')).toHaveLength(0);
+    expect(renderer.root.findAll((n: Node) => n.props.testID === 'heir-genes-heir-genes')).toHaveLength(0);
     unmount();
   });
 });

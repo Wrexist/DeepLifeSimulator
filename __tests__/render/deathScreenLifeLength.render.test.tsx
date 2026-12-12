@@ -33,7 +33,7 @@ function SeedDeath({ weeksLived, lifeStartWeek }: { weeksLived: number; lifeStar
 }
 
 describe('render - DeathPopup counts the life it is eulogising', () => {
-  it('an age-25 character who died in week one has lived 1 wk, not 7 yrs (VIS2-4: not "1 wks")', () => {
+  it('an age-25 character who died in week one has lived 1 week, not 7 years (VIS2-4: not "1 weeks")', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedDeath weeksLived={365} lifeStartWeek={364} />
@@ -42,14 +42,13 @@ describe('render - DeathPopup counts the life it is eulogising', () => {
     );
     act(() => {});
     const json = JSON.stringify(renderer.toJSON());
-    expect(json).toContain('You Died');
-    expect(json).toContain('"1 wk"');
-    expect(json).not.toContain('1 wks');
-    expect(json).not.toContain('7 yrs');
+    expect(json).toContain('Age 25 · 1 week · Generation 1');
+    expect(json).not.toContain('1 weeks');
+    expect(json).not.toContain('365 weeks');
     unmount();
   });
 
-  it('three years into the same life reads 3 yrs', () => {
+  it('three years into the same life reads 156 weeks', () => {
     const { renderer, unmount } = renderWithProviders(
       <>
         <SeedDeath weeksLived={364 + 3 * 52} lifeStartWeek={364} />
@@ -58,7 +57,7 @@ describe('render - DeathPopup counts the life it is eulogising', () => {
     );
     act(() => {});
     const json = JSON.stringify(renderer.toJSON());
-    expect(json).toContain('3 yrs');
+    expect(json).toContain('Age 25 · 156 weeks · Generation 1');
     unmount();
   });
 });

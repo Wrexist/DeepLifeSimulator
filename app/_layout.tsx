@@ -658,6 +658,8 @@ const WeddingPopup = lazy(() => import('@/components/WeddingPopup'));
 // Stage 8 (S2 M6 / M10): the birth and new-home moments. Presentation only:
 // each watches game state and shows the shared MilestoneSheet.
 const BirthMilestone = lazy(() => import('@/components/moments/BirthMilestone'));
+// Stage 8 (S2 M2 / M3): the generation handover after an heir or a prestige.
+const GenerationHandover = lazy(() => import('@/components/moments/GenerationHandover'));
 // ZeroStatPopup removed from the week-advance flow - low health/happiness is now
 // surfaced passively in the player card "Health Issues" section instead of as a
 // popup, so it is no longer rendered here.
@@ -1579,6 +1581,7 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
   const showDeathPopup = useGameSelector((s) => !!s?.showDeathPopup);
   const showWeddingPopup = useGameSelector((s) => !!s?.showWeddingPopup);
   const weddingUp = useTrailingFlag(showWeddingPopup, MODAL_HANDOFF_MS);
+  const deathUp = useTrailingFlag(showDeathPopup, MODAL_HANDOFF_MS);
   // The two health modals below subscribe to the WHOLE state (`useGame()`), and
   // they used to be mounted for the entire session - re-rendering on every
   // mutation to decide they had nothing to show. Mounted only while their own
@@ -1706,6 +1709,20 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
         <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] BirthMilestone failed:', { error: error?.message })}>
           <Suspense fallback={null}>
             <BirthMilestone held={weddingUp} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      {/* Stage 8 generation handover (S2 M2 "On commit", M3 "Land"). Mounted
+          for the whole game session, death popup included, because it must
+          see the dying life's last week to prove the handover it then shows;
+          it is HELD (never presented) while the death popup is up or still
+          dismissing (`deathUp`), and while the wedding is (`weddingUp`). A
+          load or slot switch never fires it. Not a queue interruption: the
+          player confirmed the heir / prestige. */}
+      {hasStats && (
+        <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] GenerationHandover failed:', { error: error?.message })}>
+          <Suspense fallback={null}>
+            <GenerationHandover held={showDeathPopup || deathUp || weddingUp} />
           </Suspense>
         </ErrorBoundary>
       )}

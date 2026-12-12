@@ -62,7 +62,7 @@ describe('LATE-10 - the prestige preview uses the prestige net worth', () => {
     expect(prestigeNetWorth(state)).toBeGreaterThanOrEqual(threshold);
 
     const json = JSON.stringify(renderer.toJSON());
-    expect(json).toContain('Prestige Points Earned');
+    expect(json).toContain('Prestige points earned');
     const expected = calculatePrestigePoints(
       state,
       prestigeNetWorth(state),
@@ -70,7 +70,7 @@ describe('LATE-10 - the prestige preview uses the prestige net worth', () => {
       'reset',
     ).total;
     expect(expected).toBeGreaterThan(0);
-    expect(json).toContain(`"${expected.toLocaleString('en-US')}"`);
+    expect(json).toContain(`"${expected.toLocaleString('en-US')} pts"`);
     unmount();
   });
 });
