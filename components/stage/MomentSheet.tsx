@@ -76,6 +76,12 @@ export const MOMENT_TRAVEL: Record<MomentMode, number> = {
 export const MOMENT_COUNT_TICKS = 6;
 /** The shared one-shot "motes" (S2 M-kit): 12 particles, hue + white, 900 ms, no loop. */
 export const MOMENT_MOTE_COUNT = MOTES.count;
+/**
+ * The silhouette's fill: the canvas' raised surface, so an unlit object reads
+ * as a dark cut-out on the stage, the same shape the browse list uses for a
+ * locked achievement (S2 P2).
+ */
+export const SILHOUETTE = colors.dark.surfaceElevated;
 /** S2: "NumberHero counts over `duration.celebrate`" (700 ms) in every moment. */
 export const MOMENT_COUNT_DURATION = duration.celebrate;
 /** Most stats a moment shows (S2: "StatStrip of 3 real numbers"). */
@@ -217,6 +223,18 @@ export interface MomentSheetProps {
   masks?: readonly GlowMaskPart[];
   /** Read the object out when it is content ("A briefcase"). Decorative otherwise. */
   assetLabel?: string;
+  /**
+   * People or objects standing on the stage art (the couple on the plinth, the
+   * newborn). Drawn above the art, never text (S1 "never text over art").
+   * Decorative: the title and accent line say who they are.
+   */
+  figures?: React.ReactNode;
+  /**
+   * Stage 8 (S2 M8): the art starts as its own silhouette and lights to full
+   * colour at the light-up (`lightAt`), over `duration.reveal`. Reduce Motion
+   * and a settle show it lit.
+   */
+  silhouette?: boolean;
   hue: string;
   kicker?: string;
   number?: MomentNumber;
@@ -276,6 +294,8 @@ export default function MomentSheet({
   asset,
   masks,
   assetLabel,
+  figures,
+  silhouette = false,
   hue,
   kicker,
   number,
@@ -300,6 +320,8 @@ export default function MomentSheet({
   const stageOffset = useRef(new Animated.Value(timeline.travel)).current;
   const breath = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(selectedId ? 1 : 0)).current;
+  /** The silhouette veil over the art: 1 = dark shape, 0 = lit. */
+  const veil = useRef(new Animated.Value(1)).current;
 
   const [lit, setLit] = useState(false);
   const [counted, setCounted] = useState(false);
@@ -431,6 +453,31 @@ export default function MomentSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
 
+  // The silhouette lights up with the masks (S2 M8 "watch it light up").
+  // Only the light-up modes have a light-up; elsewhere the art shows lit.
+  const veiled = silhouette && (mode === 'celebrate' || mode === 'acquire');
+  useEffect(() => {
+    veil.stopAnimation();
+    if (!veiled || !shown) {
+      veil.setValue(veiled ? 1 : 0);
+      return;
+    }
+    if (!lit) {
+      veil.setValue(1);
+      return;
+    }
+    if (reduced) {
+      veil.setValue(0);
+      return;
+    }
+    Animated.timing(veil, {
+      toValue: 0,
+      duration: duration.reveal,
+      easing: easing.emphasized,
+      useNativeDriver: true,
+    }).start();
+  }, [veiled, shown, lit, reduced, veil]);
+
   // Reduce Motion switched on while open: land on the end state.
   useEffect(() => {
     if (shown && reduced) settle();
@@ -523,6 +570,28 @@ export default function MomentSheet({
           accessibilityLabel={assetLabel}
           testID={testID ? `${testID}-art` : undefined}
         >
+          {veiled ? (
+            <Animated.Image
+              source={asset}
+              resizeMode="contain"
+              fadeDuration={0}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID={testID ? `${testID}-silhouette` : undefined}
+              style={[styles.silhouette, { opacity: veil, tintColor: SILHOUETTE }]}
+            />
+          ) : null}
+          {figures ? (
+            <View
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID={testID ? `${testID}-figures` : undefined}
+              style={styles.figures}
+            >
+              {figures}
+            </View>
+          ) : null}
           {mode === 'decision' ? (
             <Animated.View
               pointerEvents="none"
@@ -678,6 +747,8 @@ const styles = StyleSheet.create({
   heroWrap: { alignSelf: 'stretch', paddingTop: responsiveSpacing.md },
   breath: { ...ABSOLUTE, alignItems: 'center', justifyContent: 'center' },
   ring: { ...ABSOLUTE, alignItems: 'center', justifyContent: 'center' },
+  silhouette: { ...ABSOLUTE, width: '100%', height: '100%' },
+  figures: { ...ABSOLUTE },
   motes: { ...ABSOLUTE, overflow: 'hidden' },
   body: { alignItems: 'center', gap: responsiveSpacing.sm, paddingTop: responsiveSpacing.sm },
   kicker: { ...kickerStyle, color: colors.dark.textMuted, textAlign: 'center' },
