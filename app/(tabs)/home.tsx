@@ -701,6 +701,11 @@ function HomeScreenContent() {
           scrollY={scrollY}
           onOpenDetails={() => setShowDetails(true)}
           onOpenNetWorth={() => setShowNetWorth(true)}
+          // The lit parts open what they mean (IM1-01). The `ts` nonce makes a
+          // repeat tap land again on a deep-linked segment (life.tsx).
+          onOpenHotspot={(target) =>
+            router.push({ pathname: target.pathname, params: { ...target.params, ts: String(Date.now()) } } as never)
+          }
         />
 
         {/* ZONE 2, THE LEAD - see `lead` above. The one e2 card, riding up

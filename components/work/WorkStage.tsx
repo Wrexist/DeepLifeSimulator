@@ -26,7 +26,7 @@ import HeroStage from '@/components/stage/HeroStage';
 import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import NumberHero from '@/components/ui/NumberHero';
-import type { WorkArtKey } from '@/lib/config/workArtwork';
+import { workLightOn, type WorkArtKey } from '@/lib/config/workArtwork';
 import { accent, colors } from '@/lib/config/theme';
 import { kicker as kickerStyle, tier1Title, tier4, textCaps } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -43,14 +43,26 @@ export const WORK_LIGHT_HUE: Readonly<Record<string, string>> = {
 const FALLBACK_PART = 'window';
 
 /**
- * The GlowMask parts for a workplace: every working light the bake has, all
- * on (`lit`) or all off. Pure, exported for the render tests.
+ * The GlowMask parts for a workplace. Without `share`: every working light
+ * the bake has, all on (`lit`) or all off. With `share` (0-1, where the job
+ * stands on its ladder, Immersive 2 IM2 W7): the screen or LED from the first
+ * rung, the lamp from `LAMP_SHARE`, and the window joins at the top rung
+ * (`workLightOn`). Pure, exported for the render tests.
  */
-export function workStageParts(artKey: WorkArtKey, lit: boolean): GlowMaskPart[] {
+export function workStageParts(artKey: WorkArtKey, lit: boolean, share?: number): GlowMaskPart[] {
   const masks = studioNightArt[artKey].masks as Record<string, ImageSourcePropType>;
   const working = Object.keys(WORK_LIGHT_HUE).filter((part) => masks[part]);
   if (working.length > 0) {
-    return working.map((part) => ({ part, source: masks[part], active: lit, hue: WORK_LIGHT_HUE[part] }));
+    const parts: GlowMaskPart[] = working.map((part) => ({
+      part,
+      source: masks[part],
+      active: lit && (share === undefined || workLightOn(part, share)),
+      hue: WORK_LIGHT_HUE[part],
+    }));
+    if (share !== undefined && masks[FALLBACK_PART]) {
+      parts.push({ part: FALLBACK_PART, source: masks[FALLBACK_PART], active: lit && workLightOn(FALLBACK_PART, share), hue: accent.warning });
+    }
+    return parts;
   }
   if (masks[FALLBACK_PART]) {
     return [{ part: FALLBACK_PART, source: masks[FALLBACK_PART], active: lit, hue: accent.warning }];
@@ -62,6 +74,8 @@ export interface WorkStageProps {
   artKey: WorkArtKey;
   /** On shift: the working lights are on. */
   lit: boolean;
+  /** 0-1, where the held job stands on its ladder; picks which lights are on. Omitted: all of them. */
+  share?: number;
   /** "Current Job" while employed; omitted without one. */
   kicker?: string;
   title: string;
@@ -71,8 +85,8 @@ export interface WorkStageProps {
   testID?: string;
 }
 
-export default function WorkStage({ artKey, lit, kicker, title, line, weeklyPay, testID = 'work-stage' }: WorkStageProps) {
-  const parts = workStageParts(artKey, lit);
+export default function WorkStage({ artKey, lit, share, kicker, title, line, weeklyPay, testID = 'work-stage' }: WorkStageProps) {
+  const parts = workStageParts(artKey, lit, share);
   const hue = lit ? (parts[0]?.hue ?? accent.brand) : accent.brand;
 
   const header = (

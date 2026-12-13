@@ -44,7 +44,9 @@ export const studioNightArt = {
   // ---- Stage 5: Home's scenes, the avatar plinth, lead-card and event objects.
   // Scenes are 720x540, objects 512x512. Window = home is fine, screen = job or
   // study, lamp / candle = a close bond (S1 H-target). Exterior house scenes
-  // only carry a window part.
+  // carry all three since Immersive 2 Stage B (IM2 W2): a study window
+  // (screen) and a living-room window (lamp) beside the home's own windows,
+  // so owning a home keeps the job and bond lights.
   city: {
     base: require('@/assets/images/studio-night/city.webp'),
     masks: {
@@ -58,42 +60,93 @@ export const studioNightArt = {
       window: require('@/assets/images/studio-night/home.mask.window.webp'),
     },
   } as StudioNightAsset<'candle' | 'window'>,
+  /** Immersive 2 Stage B (IM2 W7): the shared room and the bedsit, so the three cheapest rentals stop sharing `room`. Same four parts as `room`. */
+  roomShared: {
+    base: require('@/assets/images/studio-night/room-shared.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/room-shared.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/room-shared.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/room-shared.mask.lamp.webp'),
+      candle: require('@/assets/images/studio-night/room-shared.mask.candle.webp'),
+    },
+  } as StudioNightAsset<'window' | 'screen' | 'lamp' | 'candle'>,
+  roomBedsit: {
+    base: require('@/assets/images/studio-night/room-bedsit.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/room-bedsit.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/room-bedsit.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/room-bedsit.mask.lamp.webp'),
+      candle: require('@/assets/images/studio-night/room-bedsit.mask.candle.webp'),
+    },
+  } as StudioNightAsset<'window' | 'screen' | 'lamp' | 'candle'>,
+  /**
+   * Immersive 2 Stage B (IM2 W15): Home's static seasonal ground strip,
+   * 720x180 (the `strip` size class), one per season. No glow parts.
+   */
+  seasonWinter: {
+    base: require('@/assets/images/studio-night/season-winter.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  seasonSpring: {
+    base: require('@/assets/images/studio-night/season-spring.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  seasonSummer: {
+    base: require('@/assets/images/studio-night/season-summer.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
+  seasonAutumn: {
+    base: require('@/assets/images/studio-night/season-autumn.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
   houseStudio: {
     base: require('@/assets/images/studio-night/house-studio.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-studio.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-studio.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-studio.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   houseCondo: {
     base: require('@/assets/images/studio-night/house-condo.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-condo.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-condo.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-condo.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   houseSuburban: {
     base: require('@/assets/images/studio-night/house-suburban.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-suburban.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-suburban.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-suburban.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   houseTownhouse: {
     base: require('@/assets/images/studio-night/house-townhouse.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-townhouse.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-townhouse.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-townhouse.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   housePenthouse: {
     base: require('@/assets/images/studio-night/house-penthouse.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-penthouse.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-penthouse.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-penthouse.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   houseMansion: {
     base: require('@/assets/images/studio-night/house-mansion.webp'),
     masks: {
       window: require('@/assets/images/studio-night/house-mansion.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/house-mansion.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/house-mansion.mask.lamp.webp'),
     },
-  } as StudioNightAsset<'window'>,
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   plinth: {
     base: require('@/assets/images/studio-night/plinth.webp'),
     masks: {},
@@ -196,6 +249,15 @@ export const studioNightArt = {
       window: require('@/assets/images/studio-night/business-realestate.mask.window.webp'),
     },
   } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  /** Immersive 2 Stage B (IM2 W7): the corner office, the top tier of the default workplace (`businessRealestate`). */
+  officeExec: {
+    base: require('@/assets/images/studio-night/office-exec.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/office-exec.mask.window.webp'),
+      screen: require('@/assets/images/studio-night/office-exec.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/office-exec.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'window' | 'screen' | 'lamp'>,
   businessRestaurant: {
     base: require('@/assets/images/studio-night/business-restaurant.webp'),
     masks: {

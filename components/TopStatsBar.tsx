@@ -58,6 +58,7 @@ import { formatHudMoney, formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { accentSplit, actionColors, colors, duration, easing, nextWeek as nextWeekMotion, radius, withAlpha } from '@/lib/config/theme';
 import NumberHero from '@/components/ui/NumberHero';
+import { gemGainCounts, useLandingCount } from '@/hooks/useLandingCount';
 import { flashRing, useRingFlash, useRingPreview, type PreviewVital } from '@/utils/ringPreview';
 import { emitWeekPulse } from '@/utils/weekPulse';
 import { weekReaction } from '@/lib/home/weekReaction';
@@ -380,25 +381,11 @@ function TopStatsBarComponent() {
  {/* Gems: one quiet outline holding the balance and the '+'. */}
  <View style={styles.gemChipGroup}>
  <View pointerEvents="none" style={styles.gemChipBackground} />
- <Pressable
+ <HudGems
+ value={stats?.gems ?? 0}
+ reducedMotion={reducedMotion}
  onPress={() => openStore('gems', { wallet: true })}
- accessibilityLabel={`Gems: ${formatGems(stats?.gems ?? 0)}`}
- accessibilityRole="button"
- accessibilityHint="Opens your gem wallet, top-ups and upgrades"
- style={({ pressed }) => [styles.gemBalanceTarget, pressed && { opacity: PRESSED_OPACITY }]}
- >
- <View style={styles.gemBalanceContent}>
- <Gem size={scale(12)} color={STAT_IDENTITY.gems.color} style={styles.chipIcon} />
- <View style={styles.gemNumberContainer}>
- <Text maxFontSizeMultiplier={textCaps.chrome}
- style={[styles.chipText, styles.gemNumber]}
- numberOfLines={1}
- >
- {formatGems(stats?.gems ?? 0)}
- </Text>
- </View>
- </View>
- </Pressable>
+ />
  {/* Separate 44-point targets; both open the wallet without starting a purchase. */}
  <Pressable
  onPress={() => openStore('gems', { wallet: true })}
@@ -783,6 +770,65 @@ function HudCash({ value, weeksLived, reducedMotion }: { value: number; weeksLiv
  );
 }
 
+/**
+ * HUD gems (IM3-07). A GAIN of `GEM_COUNT_MIN` (5) or more - a claim, an
+ * achievement mint, a top-up - counts from the old balance over
+ * `duration.celebrate` with `NumberHero` in the chip's own type; a spend or a
+ * small change snaps (a balance still counting down after a purchase would
+ * show gems the player no longer has). The real figure stays mounted under
+ * the count to hold the chip's width. A tap while counting lands the count
+ * and still opens the wallet: a count never blocks input. Reduce Motion: no
+ * count. Exported for tests.
+ */
+export function HudGems({ value, reducedMotion, onPress }: { value: number; reducedMotion: boolean; onPress: () => void }) {
+ const count = useLandingCount({
+ value,
+ step: 0,
+ counts: gemGainCounts,
+ reducedMotion,
+ durationMs: duration.celebrate,
+ });
+ return (
+ <Pressable
+ testID="hud-gems"
+ onPress={() => {
+ count.skip();
+ onPress();
+ }}
+ accessibilityLabel={`Gems: ${formatGems(value)}`}
+ accessibilityRole="button"
+ accessibilityHint="Opens your gem wallet, top-ups and upgrades"
+ style={({ pressed }) => [styles.gemBalanceTarget, pressed && { opacity: PRESSED_OPACITY }]}
+ >
+ <View style={styles.gemBalanceContent}>
+ <Gem size={scale(12)} color={STAT_IDENTITY.gems.color} style={styles.chipIcon} />
+ <View style={styles.gemNumberContainer}>
+ <Text maxFontSizeMultiplier={textCaps.chrome}
+ style={[styles.chipText, styles.gemNumber, count.counting ? HUD_CASH_HIDDEN : null]}
+ numberOfLines={1}
+ >
+ {formatGems(value)}
+ </Text>
+ {count.counting && (
+ <View testID="hud-gems-count" pointerEvents="none" style={HUD_CASH_COUNT} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+ <NumberHero
+ key={count.seq}
+ value={value}
+ from={count.from}
+ countUp
+ countDuration={duration.celebrate}
+ size="medium"
+ format={formatGems}
+ numberStyle={[styles.chipText, styles.gemNumber]}
+ />
+ </View>
+ )}
+ </View>
+ </View>
+ </Pressable>
+ );
+}
+
 const HUD_CASH_HIDDEN = { opacity: 0 };
 const HUD_CASH_COUNT = { position: 'absolute' as const, top: 0, left: 0 };
 
@@ -863,6 +909,10 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  const advancingRef = useRef(false);
  const frameRef = useRef<number | null>(null);
  const landRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+ // The committed state when the last week landed: the week's reaction compares
+ // pay and housing against it, so a raise or a move made between weeks lights
+ // the week that follows (IM3-02).
+ const lastLandedRef = useRef<GameState | null>(null);
  const mountedRef = useRef(true);
  useEffect(() => {
  mountedRef.current = true;
@@ -933,7 +983,10 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // Canonical nextWeek also resolves on a rejected/no-op tick. Only a real
  // committed week may open an annual ad, and never over a pending decision.
  if (committed.weeksLived === weeksBefore + 1) {
- announceWeekLanded(before, committed, reducedRef.current, landRef);
+ const last = lastLandedRef.current;
+ const since = last && last.lineageId === before.lineageId && last.weeksLived === weeksBefore ? last : null;
+ lastLandedRef.current = committed;
+ announceWeekLanded(before, committed, reducedRef.current, landRef, since);
  const blocked = committed.showDeathPopup === true || committed.showWeddingPopup === true ||
    (committed.jailWeeks ?? 0) > 0 || !!committed.lifeMoments?.pendingMoment ||
    modalEventCount(committed) > 0;
@@ -1006,9 +1059,10 @@ export function announceWeekLanded(
  committed: GameState,
  reducedMotion: boolean,
  landRef: { current: ReturnType<typeof setTimeout> | null },
+ since: GameState | null = null,
 ): void {
  try {
- emitWeekPulse(weekReaction(before, committed));
+ emitWeekPulse(weekReaction(before, committed, since));
  } catch (error) {
  // Decoration: a reaction must never break the week flow.
  logger.debug('week reaction unavailable', { error });

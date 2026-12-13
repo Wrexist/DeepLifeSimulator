@@ -27,8 +27,8 @@
  * 2. The family total, against a ceiling sized from the PLAN, not from
  *    today: what ships now plus the program's remaining studio-night art at
  *    its class budget (below). It is a brake on drift past the plan; the real
- *    payload ceiling is `ASSET_BUDGET_MB` in `assetBudget.js` (30 MB, 18.3 MB
- *    used on 2026-12-12), which this family sits well inside.
+ *    payload ceiling is `ASSET_BUDGET_MB` in `assetBudget.js` (24 MB, 12.8 MB
+ *    used on 2026-12-13), which this family sits well inside.
  *
  * The registry-equals-disk check stays in the render test: nothing ships
  * unless `components/stage/studioNightArt.ts` names it.
@@ -59,6 +59,19 @@ const path = require('path');
  * 192 = 544 KB) became the 20 objects above at 420 KB. The family measured
  * 1,487 KB on disk once they were registered, 1,552 KB with the gem piles
  * and pill (2026-12-12).
+ *
+ * Immersive 2 Stage B (SHIPPED, measured 2026-12-13, 30 files, +151 KB):
+ *   W2: screen + lamp masks on the six house exteriors
+ *       (12 new masks, window masks shrank)             11 KB
+ *   W7: room-shared + room-bedsit scenes, 4 masks each   63 KB
+ *   W7: office-exec (corner office) scene + 3 masks      32 KB
+ *   W15: four season strips (new `strip` class, 720x180) 46 KB
+ *                                                   -------
+ *   family on disk                                   1,701 KB  (163 files)
+ * The owner approved raising this ceiling to about 2,000 KB for the
+ * Immersive 2 art (PLAN owner answers, 13 Dec 2026). Stage B fits under
+ * 1,800, so it is not raised here; Stage D (about 85-190 KB) is the stage
+ * that may need it, and raises it by what it spends.
  *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.

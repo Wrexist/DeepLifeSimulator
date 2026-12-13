@@ -68,5 +68,50 @@ export function allWorkArtKeys(): WorkArtKey[] {
     ...Object.values(STREET_JOB_ART),
     ...CAREER_ART.map(([, key]) => key),
     DEFAULT_CAREER_ART,
+    ...(Object.values(UPGRADED_ART) as WorkArtKey[]),
   ]));
+}
+
+// ---------------------------------------------------------------------------
+// Immersive 2 Stage B (IM2 W7): the workplace tells you where you are on the
+// ladder. Two things move with the career level, both presentation only:
+//
+//   1. The place itself. The default office (`businessRealestate`) becomes
+//      the corner office (`officeExec`) from UPGRADE_SHARE of the ladder up.
+//   2. Which working lights are on. The screen (or LED) from the first rung,
+//      the desk lamp from LAMP_SHARE, the window only at the top rung.
+
+/** Where the player stands on a ladder, 0 (first rung) to 1 (top). A one-rung ladder is the top. */
+export function ladderShare(level: number | undefined, levelCount: number | undefined): number {
+  const count = typeof levelCount === 'number' && Number.isFinite(levelCount) ? Math.floor(levelCount) : 0;
+  if (count <= 1) return 1;
+  const lv = typeof level === 'number' && Number.isFinite(level) ? Math.floor(level) : 0;
+  return Math.max(0, Math.min(1, lv / (count - 1)));
+}
+
+/** From this share of the ladder the default office is drawn as the corner office. */
+export const UPGRADE_SHARE = 0.6;
+/** From this share the desk lamp is on (staying late is a senior's light). */
+export const LAMP_SHARE = 0.4;
+
+/** Base workplace -> the upgraded one drawn for the upper part of the ladder. */
+export const UPGRADED_ART: Readonly<Partial<Record<WorkArtKey, WorkArtKey>>> = {
+  businessRealestate: 'officeExec',
+};
+
+/** The workplace for a career at a ladder share: the upgraded place from UPGRADE_SHARE up. */
+export function workArtworkTiered(id: string | undefined, title: string, share: number): WorkArtKey {
+  const base = workArtwork(id, title, true) ?? DEFAULT_CAREER_ART;
+  return share >= UPGRADE_SHARE ? UPGRADED_ART[base] ?? base : base;
+}
+
+/**
+ * Is a working light on at this ladder share? `screen` and `led` from the
+ * first rung, `lamp` from LAMP_SHARE, `window` at the top rung only.
+ */
+export function workLightOn(part: string, share: number): boolean {
+  if (part === 'screen' || part === 'led') return true;
+  if (part === 'lamp') return share >= LAMP_SHARE;
+  if (part === 'window') return share >= 1;
+  return false;
 }

@@ -13,7 +13,7 @@ import { raisePremiumPct } from '@/lib/careers/raisePremium';
 import { paidCareerCeiling, paidWeeklyCareerSalary, paidWeeklySalaryForLevel } from '@/lib/careers/weeklySalary';
 import { nextStepCareers, type CareerStep } from '@/lib/work/nextStep';
 import { splitOddJobs } from '@/lib/work/streetBoard';
-import { workArtwork, DEFAULT_CAREER_ART } from '@/lib/config/workArtwork';
+import { workArtwork, workArtworkTiered, ladderShare, DEFAULT_CAREER_ART } from '@/lib/config/workArtwork';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { summarizeCriminalRecord, criminalProgress } from '@/lib/crime/criminalRecord';
@@ -1107,8 +1107,11 @@ function WorkScreenContent() {
         ? (gameState.careers || []).find((c) => c.id === leadBoardId)
         : standardStepCareers(careerPlan.next)[0];
     const recommendedTitle = recommendedCareer?.levels?.[recommendedCareer.level]?.name;
+    // IM2 W7: the place and its lights follow the ladder (corner office and
+    // the window light near the top), so the stage answers "how far up am I".
+    const currentJobShare = currentJob ? ladderShare(currentJob.level, currentJob.levels?.length) : 0;
     const stageArt = currentJob && currentJobLevel
-        ? workArtwork(currentJob.id, currentJobLevel.name, true) ?? DEFAULT_CAREER_ART
+        ? workArtworkTiered(currentJob.id, currentJobLevel.name, currentJobShare)
         : recommendedCareer && recommendedTitle
             ? workArtwork(recommendedCareer.id, recommendedTitle, true) ?? DEFAULT_CAREER_ART
             : DEFAULT_CAREER_ART;
@@ -1148,6 +1151,7 @@ function WorkScreenContent() {
                             <WorkStage
                                 artKey={stageArt}
                                 lit
+                                share={currentJobShare}
                                 kicker="Current Job"
                                 title={currentJobLevel.name}
                                 line={`Lv ${currentJob.level + 1}/${currentJob.levels.length}${currentJobRaisePct > 0 ? ` · +${currentJobRaisePct}%` : ''}${currentJobAtMax ? ' · Top of the ladder' : ''}`}

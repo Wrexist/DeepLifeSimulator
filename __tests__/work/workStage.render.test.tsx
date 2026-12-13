@@ -16,6 +16,7 @@ import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { paidWeeklyCareerSalary } from '@/lib/careers/weeklySalary';
+import { ladderShare, workLightOn } from '@/lib/config/workArtwork';
 import { colors } from '@/lib/config/theme';
 import { __resetSectionCollapseForTests } from '@/utils/sectionCollapse';
 import Button from '@/components/ui/Button';
@@ -95,7 +96,13 @@ describe('Work stage - the workplace', () => {
     expect(pay.props.size).toBe('large');
     const stage = root.findAllByType(HeroStage).find((n) => n.props.testID === 'work-stage')!;
     expect(stage.props.masks.length).toBeGreaterThan(0);
-    expect(stage.props.masks.every((p: { active: boolean }) => p.active)).toBe(true);
+    // Immersive 2 IM2 W7: the lights follow the ladder. The screen is on from
+    // the first rung; every part that is on is one the rung allows.
+    const share = ladderShare(job.level, job.levels.length);
+    for (const p of stage.props.masks as { part: string; active: boolean }[]) {
+      expect([p.part, p.active]).toEqual([p.part, workLightOn(p.part, share)]);
+    }
+    expect(stage.props.masks.find((p: { part: string }) => p.part === 'screen').active).toBe(true);
     // The software job is drawn in the AI office, whose screen lights in blue.
     expect(stage.props.masks.map((p: { part: string }) => p.part)).toContain('screen');
     unmount();

@@ -20,6 +20,8 @@ export const SIZE_CLASSES = {
   hero: { width: 512, height: 512, quality: 85, alphaQuality: 95, maxBytes: 30 * 1024, maskMaxBytes: 2 * 1024 },
   // 128 pt collectibles at 3x.
   collectible: { width: 384, height: 384, quality: 80, alphaQuality: 95, maxBytes: 40 * 1024, maskMaxBytes: 2 * 1024 },
+  // 240x60 pt foreground bands at 3x: Home's seasonal ground strip (Immersive 2 Stage B, IM2 W15).
+  strip: { width: 720, height: 180, quality: 80, alphaQuality: 95, maxBytes: 14 * 1024, maskMaxBytes: 2 * 1024 },
 };
 
 export const LIMITS = {

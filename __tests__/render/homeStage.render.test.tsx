@@ -180,8 +180,10 @@ describe('lights', () => {
   });
 
   it('the label states every light in words, including one the scene cannot draw', () => {
-    const r = render(owning(0));
-    expect(sceneLabel(r)).toBe('Studio Apartment, owned home. Lights: window on, desk off, lamp off');
+    // The rented apartment's living room has no screen to draw (owned houses
+    // gained one in Immersive 2 Stage B, IM2 W2).
+    const r = render(renting('rented-apartment'));
+    expect(sceneLabel(r)).toContain('rented home. Lights: window on, desk off, lamp off');
     expect(maybeId(r, 'home-stage-scene-mask-screen')).toBeUndefined();
     r.unmount();
   });
@@ -279,7 +281,8 @@ describe('week pulse', () => {
   });
 
   it('a scene without the region gets one glow breath (quiet -> ambient -> quiet), not a loop', () => {
-    const r = render(owning(3));
+    // The city (no home) has no lamp to draw; houses gained one in IM2 W2.
+    const r = render(homeless());
     const loopsBefore = loopMock.mock.calls.length;
     timingMock.mockClear();
     pulse({ region: 'lamp', tone: 'warm' });

@@ -20,8 +20,29 @@
  *
  * Accessibility: the scene is one image whose label says every light in
  * words, including lights this scene cannot draw (SYSTEM 5.5 rule 2).
+ *
+ * Immersive 2 Stage B:
+ *   - The household stands on the plinth (IM2 W3, IM3-08): with a partner or
+ *     children, the single plinth becomes the wide one, the player stays
+ *     front and centre at full size, and the partner and up to two children
+ *     stand smaller BEHIND (a "+N" counts the rest). Existing art only
+ *     (CharacterAvatar on plinth-wide) and existing state, said in words in
+ *     the scene label, the car in use included. The car is not DRAWN yet:
+ *     the only transparent car cutouts (`lib/vehicles` `_final`) carry
+ *     real-brand grilles and badges and are photographic, and the Garage art
+ *     is an opaque navy square, so the drive waits on a studio-night car bake
+ *     (owner item). An empty household is exactly the old look.
+ *   - The week pulse marks what changed (`weekReaction`, IM3-02); a cold week
+ *     dims the region it names (the window for arrears, the screen for a lost
+ *     job) for one pulse.
+ *   - Net worth counts when a week moves it by 1% or more, landing with the
+ *     HUD cash (IM3-07); a tap on it lands the count and still opens the
+ *     breakdown. Reduce Motion: no count.
+ *   - The lit parts are buttons (`StageHotspots`, IM1-01): window -> housing,
+ *     screen -> Work (or Education), lamp -> Family. The scene element then
+ *     carries the label and one accessibility action per part.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -35,16 +56,37 @@ import {
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { accent, colors, glow as glowTokens } from '@/lib/config/theme';
-import { duration, easing } from '@/lib/config/motion';
+import { duration, easing, nextWeek as nextWeekMotion } from '@/lib/config/motion';
 import { tier3, textCaps } from '@/lib/config/hierarchy';
-import { HOME_SCENE_PARTS, resolveHomeScene, homeIdentityLine, type HomeSceneId } from '@/lib/home/homeScene';
+import {
+  HOME_SCENE_PARTS,
+  SEASON_WORDS,
+  resolveHomeScene,
+  homeIdentityLine,
+  seasonStripId,
+  type HomeSceneId,
+} from '@/lib/home/homeScene';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useScreenFocused } from '@/hooks/useAmbientActive';
 import { setHomeStageVisible, useWeekPulse, type WeekGlowRegion } from '@/utils/weekPulse';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { responsiveSpacing, scale } from '@/utils/scaling';
-import HeroStage, { CONTACT_SHADOW_SPACE, STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import HeroStage, { CONTACT_SHADOW_SPACE, PARALLAX_OBJECT, STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import StageHotspots, { type StageHotspot } from '@/components/stage/StageHotspots';
+import { SCENE_ASPECT, containFrame, hotspotTarget, sceneHotspots, type HotspotTarget } from '@/lib/home/sceneHotspots';
+import {
+  describeHousehold,
+  householdEmpty,
+  householdKey,
+  selectHousehold,
+  type HomeHousehold,
+} from '@/lib/home/homeHousehold';
+import { childFigureScale } from '@/lib/family/familyPortrait';
+import { childParentSources } from '@/lib/avatar/family';
+import { currentCareerOf } from '@/lib/careers/promotionState';
+import { countStressfulEducations } from '@/lib/education/educationStress';
+import { useLandingCount, weekShareCounts } from '@/hooks/useLandingCount';
 import Glow from '@/components/stage/Glow';
 import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
@@ -57,6 +99,8 @@ import { RECAP_CASH_LABEL } from '@/components/homeMoneyLabels';
 export interface HomeStageProps {
   onOpenDetails?: () => void;
   onOpenNetWorth?: () => void;
+  /** A lit part was tapped: open what it means. Without it the scene has no hotspots. */
+  onOpenHotspot?: (target: HotspotTarget) => void;
   scrollY?: Animated.Value;
 }
 
@@ -78,6 +122,30 @@ const PLINTH_FACE = 0.45;
 const PLINTH_BASE = 0.7;
 const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
 
+/**
+ * The household plinth: `plinth-wide.webp` (512 x 512), whose top face runs
+ * from the back near 44% down to the front near 58%, base near 64.5% (the
+ * Family stage's measurements). The player's feet land on the front; the
+ * household's on the back, smaller, beside the player.
+ */
+export const WIDE_PLINTH_SIZE = scale(168);
+const WIDE_BACK = 0.44;
+const WIDE_FRONT = 0.58;
+const WIDE_BASE = 0.645;
+const WIDE_TOP = AVATAR_SIZE - WIDE_PLINTH_SIZE * WIDE_FRONT;
+/** Household figures stand at this share of the player's size. */
+export const HOUSEHOLD_SCALE = 0.8;
+/** Horizontal offsets of the back-row figures from the plinth centre, in plinth widths. */
+const PARTNER_OFFSET = 0.27;
+const CHILD_OFFSETS = [-0.27, -0.38] as const;
+/**
+ * The season strip (720 x 180, IM2 W15): its ground runs from 32/180 to
+ * 157/180 of its canvas. It spans the scene's drawn width and its ground ends
+ * half way into the stage's contact-shadow gutter, in front of the lot.
+ */
+const STRIP_ASPECT = 720 / 180;
+const STRIP_GROUND_BOTTOM = 157 / 180;
+
 interface StageView {
   sceneId: HomeSceneId;
   window: boolean;
@@ -88,12 +156,16 @@ interface StageView {
   weekCash: number | null;
   identity: string;
   name: string;
-  profile: unknown;
+  profile: GameState['userProfile'] | undefined;
   sex: string | undefined;
   age: number;
   /** Equipped Legacy Pass cosmetics: frame -> avatar ring colour, theme -> glow tint (as IdentityCard). */
   frameColor: string | null;
   themeColor: string | null;
+  weeksLived: number;
+  ownsHome: boolean;
+  employed: boolean;
+  studying: boolean;
 }
 
 function selectStage(s: GameState): StageView {
@@ -116,19 +188,28 @@ function selectStage(s: GameState): StageView {
     age: s?.date?.age ?? 0,
     frameColor: (s?.equippedCosmetics?.frame && getCosmetic(s.equippedCosmetics.frame)?.color) || null,
     themeColor: (s?.equippedCosmetics?.theme && getCosmetic(s.equippedCosmetics.theme)?.color) || null,
+    weeksLived: typeof s?.weeksLived === 'number' && Number.isFinite(s.weeksLived) ? s.weeksLived : 0,
+    ownsHome: !!s?.realEstate?.some((p) => p?.owned && p.currentResidence === true),
+    employed: !!currentCareerOf(s),
+    studying: countStressfulEducations(s?.educations) > 0,
   };
 }
+
+const householdEqual = (a: HomeHousehold, b: HomeHousehold) => householdKey(a) === householdKey(b);
+
+const NET_WORTH_COUNTS = weekShareCounts(nextWeekMotion.cash.countUpShare);
 
 interface Flash {
   /** The mask part the pulse layer draws (kept after it ends so the fade-out keeps its shape). */
   part: string | null;
   on: boolean;
-  /** A 'cold' pulse: the window is held dark for its length. */
-  cold: boolean;
+  /** A 'cold' pulse: this region is held dark for its length. */
+  cold: WeekGlowRegion | null;
 }
 
-export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: HomeStageProps) {
+export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot, scrollY }: HomeStageProps) {
   const view = useGameSelector(selectStage, shallowEqual);
+  const household = useGameSelector(selectHousehold, householdEqual);
   const reduced = useReducedMotion();
   const focused = useScreenFocused();
   const pulse = useWeekPulse();
@@ -146,7 +227,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
   }, [focused]);
 
   // ---- Week pulse: one reveal, never a loop.
-  const [flash, setFlash] = useState<Flash>({ part: null, on: false, cold: false });
+  const [flash, setFlash] = useState<Flash>({ part: null, on: false, cold: null });
   const breath = useRef(new Animated.Value(0)).current;
   const handledSeq = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -168,16 +249,16 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
     if (timer.current) clearTimeout(timer.current);
     const end = () => {
       timer.current = null;
-      setFlash((f) => ({ ...f, on: false, cold: false }));
+      setFlash((f) => ({ ...f, on: false, cold: null }));
     };
     if (tone === 'cold') {
-      setFlash((f) => ({ ...f, on: false, cold: true }));
+      setFlash((f) => ({ ...f, on: false, cold: region }));
       timer.current = setTimeout(end, duration.reveal);
       return;
     }
     const part = regionParts[region];
     if (part && masks[part]) {
-      setFlash({ part, on: true, cold: false });
+      setFlash({ part, on: true, cold: null });
       timer.current = setTimeout(end, duration.reveal);
       return;
     }
@@ -223,7 +304,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
   for (const region of REGIONS) {
     const part = regionParts[region];
     if (!part || !masks[part]) continue;
-    const lit = view[region] && !(region === 'window' && flash.cold);
+    const lit = view[region] && flash.cold !== region;
     parts.push({ part, source: masks[part], active: lit, hue: LIGHT_HUE[region] });
   }
   if (parts.length > 0) {
@@ -242,12 +323,24 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
     if (w !== width) setWidth(w);
   };
 
+  // ---- Net worth: counts when a week moved it by 1% or more (IM3-07).
+  const worthCount = useLandingCount({
+    value: view.netWorth,
+    step: view.weeksLived,
+    counts: NET_WORTH_COUNTS,
+    reducedMotion: reduced,
+    durationMs: nextWeekMotion.cash.duration,
+  });
+
   const caption = (
     <>
       <NumberHero
         size="large"
         label="Net worth"
         value={view.netWorth}
+        countUp={worthCount.counting}
+        from={worthCount.counting ? worthCount.from : undefined}
+        countDuration={nextWeekMotion.cash.duration}
         delta={view.weekCash !== null ? { value: view.weekCash, caption: RECAP_CASH_LABEL.toLowerCase() } : undefined}
       />
       <Text style={styles.identity} numberOfLines={2} maxFontSizeMultiplier={textCaps.body}>
@@ -267,7 +360,11 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
       {onOpenNetWorth ? (
             <MotionPressable
               testID="home-stage-networth"
-              onPress={onOpenNetWorth}
+              onPress={() => {
+                // A tap lands a running count and still opens the breakdown.
+                worthCount.skip();
+                onOpenNetWorth();
+              }}
               accessibilityLabel={worthLabel}
               accessibilityHint="Opens the net worth breakdown"
             >
@@ -279,16 +376,22 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
     </View>
   );
 
-  const avatar = (
-    <View style={styles.plinth}>
-      <Image
-        source={studioNightArt.plinth.base}
-        style={styles.plinthArt}
-        resizeMode="contain"
-        resizeMethod="resize"
-        fadeDuration={0}
-        accessible={false}
-      />
+  // ---- The household on the plinth (IM2 W3, IM3-08).
+  const withHousehold = !householdEmpty(household);
+  const people = !!household.partner || household.children.length > 0;
+  const parentSources = useMemo(
+    () =>
+      childParentSources({
+        userProfile: view.profile,
+        relationships: household.partner
+          ? [{ type: household.partner.role, name: household.partner.name, gender: household.partner.gender }]
+          : [],
+      }),
+    [view.profile, household.partner],
+  );
+
+  const playerFace = (
+    <>
       {/* Paid cosmetics travel with the face (Stage 5 review S3): the equipped
           theme tints a quiet pool behind it, the frame rings it (all four
           sides, Hard Rule #7). */}
@@ -297,12 +400,16 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
           size={AVATAR_SIZE * 1.6}
           hue={view.themeColor}
           intensity="quiet"
-          style={styles.avatarTheme}
+          style={[styles.avatarTheme, people ? { left: (WIDE_PLINTH_SIZE - AVATAR_SIZE * 1.6) / 2 } : null]}
           testID="home-stage-avatar-theme"
         />
       ) : null}
       <View
-        style={[styles.avatar, view.frameColor ? [styles.avatarFrame, { borderColor: view.frameColor }] : null]}
+        style={[
+          styles.avatar,
+          people ? { left: (WIDE_PLINTH_SIZE - AVATAR_SIZE) / 2 } : null,
+          view.frameColor ? [styles.avatarFrame, { borderColor: view.frameColor }] : null,
+        ]}
         pointerEvents="none"
         testID={view.frameColor ? 'home-stage-avatar-frame' : undefined}
       >
@@ -315,8 +422,155 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
           alive
         />
       </View>
+    </>
+  );
+
+  const backFeet = WIDE_TOP + WIDE_PLINTH_SIZE * WIDE_BACK;
+  const backAdult = Math.round(AVATAR_SIZE * HOUSEHOLD_SCALE);
+  const backFigure = (key: string, size: number, offset: number, face: React.ReactNode) => (
+    <View
+      key={key}
+      testID={`home-stage-household-${key}`}
+      pointerEvents="none"
+      style={[
+        styles.figure,
+        {
+          width: size,
+          height: size,
+          top: backFeet - size,
+          left: WIDE_PLINTH_SIZE / 2 + WIDE_PLINTH_SIZE * offset - size / 2,
+        },
+      ]}
+    >
+      {face}
     </View>
   );
+
+  const avatar = people ? (
+    <View style={styles.widePlinth} testID="home-stage-household">
+      <Image
+        source={studioNightArt.plinthWide.base}
+        style={styles.widePlinthArt}
+        resizeMode="contain"
+        resizeMethod="resize"
+        fadeDuration={0}
+        accessible={false}
+        testID="home-stage-plinth-wide"
+      />
+      {/* Behind the player, smaller: the partner to the right, the children to the left. */}
+      {household.partner
+        ? backFigure(
+            'partner',
+            backAdult,
+            PARTNER_OFFSET,
+            <CharacterAvatar
+              seed={household.partner.id}
+              sex={household.partner.gender || 'female'}
+              age={household.partner.age || 25}
+              size={backAdult}
+            />,
+          )
+        : null}
+      {household.children.map((child, i) => {
+        const size = Math.round(backAdult * childFigureScale(child.age));
+        return backFigure(
+          `child-${child.id}`,
+          size,
+          CHILD_OFFSETS[i] ?? CHILD_OFFSETS[CHILD_OFFSETS.length - 1],
+          <CharacterAvatar
+            seed={child.id}
+            sex={child.gender || 'male'}
+            age={Math.floor(child.age)}
+            size={size}
+            parents={parentSources}
+          />,
+        );
+      })}
+      {household.moreChildren > 0 ? (
+        <Text
+          testID="home-stage-household-more"
+          style={styles.more}
+          maxFontSizeMultiplier={textCaps.body}
+          accessible={false}
+          importantForAccessibility="no"
+        >
+          {`+${household.moreChildren}`}
+        </Text>
+      ) : null}
+      {playerFace}
+    </View>
+  ) : (
+    <View style={styles.plinth}>
+      <Image
+        source={studioNightArt.plinth.base}
+        style={styles.plinthArt}
+        resizeMode="contain"
+        resizeMethod="resize"
+        fadeDuration={0}
+        accessible={false}
+      />
+      {playerFace}
+    </View>
+  );
+
+
+  // ---- The season, static along the front of the lot (IM2 W15). It is the
+  // calendar's season (state), so it is said in words too.
+  const stripId = seasonStripId(view.weeksLived);
+  const sceneFrame = containFrame(stageWidth, STAGE_HEIGHT.hero, SCENE_ASPECT);
+  const stripHeight = sceneFrame.width / STRIP_ASPECT;
+  const strip = (
+    <Image
+      testID="home-stage-season"
+      source={studioNightArt[stripId].base}
+      resizeMode="contain"
+      resizeMethod="resize"
+      fadeDuration={0}
+      accessible={false}
+      style={{
+        position: 'absolute',
+        left: sceneFrame.left,
+        width: sceneFrame.width,
+        height: stripHeight,
+        top: STAGE_HEIGHT.hero + CONTACT_SHADOW_SPACE.hero / 2 - stripHeight * STRIP_GROUND_BOTTOM,
+      }}
+    />
+  );
+
+  // ---- The lit parts as buttons (IM1-01).
+  const sceneWords = `${view.sceneLabel}. Season: ${SEASON_WORDS[stripId]}.`;
+  const sceneLabel = withHousehold ? `${sceneWords} ${describeHousehold(household)}` : sceneWords;
+  const hotspots: StageHotspot[] = onOpenHotspot
+    ? sceneHotspots(view.sceneId)
+        .filter((h) => !!masks[h.part])
+        .map((h) => {
+          const target = hotspotTarget(h.region, view);
+          return {
+            key: h.region,
+            label: target.label,
+            bounds: h.bounds,
+            mask: masks[h.part],
+            lit: view[h.region] && flash.cold !== h.region,
+            hue: LIGHT_HUE[h.region],
+            onActivate: () => onOpenHotspot(target),
+          };
+        })
+    : [];
+  const hotspotsOn = hotspots.length > 0;
+  const hotspotShift =
+    scrollY && !reduced
+      ? {
+          transform: [
+            {
+              translateY: scrollY.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [-PARALLAX_OBJECT, 0, PARALLAX_OBJECT],
+                extrapolate: 'extend',
+              }),
+            },
+          ],
+        }
+      : null;
 
   return (
     <View testID="home-stage" style={styles.root} onLayout={onLayout}>
@@ -348,7 +602,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
         header={header}
         idle="drift"
         parallax={scrollY}
-        accessibilityLabel={view.sceneLabel}
+        accessibilityLabel={hotspotsOn ? undefined : sceneLabel}
       >
         {leaving ? (
           <Animated.Image
@@ -361,6 +615,21 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, scrollY }: Ho
             style={[styles.fill, { opacity: fade }]}
           />
         ) : null}
+        {/* Inside the same parallax as the art, so the strip stays on the lot
+            and a box stays on its part. */}
+        <Animated.View pointerEvents="box-none" style={[styles.fill, hotspotShift]}>
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.fill}
+          >
+            {strip}
+          </View>
+          {hotspotsOn ? (
+            <StageHotspots testID="home-stage-hotspots" hotspots={hotspots} sceneLabel={sceneLabel} />
+          ) : null}
+        </Animated.View>
         <View style={styles.avatarSlot} pointerEvents="box-none">
           {onOpenDetails ? (
             <MotionPressable
@@ -393,6 +662,16 @@ const styles = StyleSheet.create({
   avatar: { position: 'absolute', top: 0 },
   avatarFrame: { borderWidth: 2, borderRadius: AVATAR_SIZE },
   avatarTheme: { position: 'absolute', top: -AVATAR_SIZE * 0.3, left: (PLINTH_SIZE - AVATAR_SIZE * 1.6) / 2 },
+  widePlinth: { width: WIDE_PLINTH_SIZE, height: WIDE_TOP + WIDE_PLINTH_SIZE * WIDE_BASE },
+  widePlinthArt: { position: 'absolute', left: 0, top: WIDE_TOP, width: WIDE_PLINTH_SIZE, height: WIDE_PLINTH_SIZE },
+  figure: { position: 'absolute' },
+  more: {
+    ...tier3,
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    color: colors.dark.textSecondary,
+  },
   captionSlot: { alignItems: 'flex-start' },
   identity: { ...tier3, color: colors.dark.textSecondary, marginTop: responsiveSpacing.xs },
 });

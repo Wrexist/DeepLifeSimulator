@@ -60,6 +60,7 @@ table:
 | scene | 720x540 | q85, alpha q95 | 28 KB | 2 KB |
 | hero | 512x512 | q85, alpha q95 | 30 KB | 2 KB |
 | collectible | 384x384 | q80, alpha q95 | 40 KB | 2 KB |
+| strip | 720x180 | q80, alpha q95 | 14 KB | 2 KB |
 
 Masks are lossy WebP with alpha quality 30: the RGB is constant white (re-whitened after the resize,
 which otherwise turns clear pixels black and makes the encoder pay for the shape twice), so only alpha costs bytes, and
@@ -88,4 +89,15 @@ with a candle, and the house-exterior kit (studio walk-up, condo, suburban, town
 mansion). Heroes carry a contact shadow only, no plinth. In the condo and the walk-up only the
 player's own floor is a `window`; the rest are `pane`, so "lights on" means this home.
 `heroCatalog` is separate from `catalog` so the v1 GLB build is unchanged.
+
+The manifest now holds 85 assets. Immersive 2 Stage B added 7: `room-shared` and `room-bedsit` (the two cheapest rentals,
+same four parts as `room`), `office-exec` (the corner office, the top tier of the default workplace),
+and four `season-*` ground strips in the `strip` class (720x180, no parts, framed frontally by a
+manifest `camera` override). Every house exterior now also carries `screen` (a study window,
+`emit-screen-study`) and `lamp` (a living-room window, `emit-lamp-living`), picked per pane by the
+`pick` option of `windows()` in models.mjs, so the render is unchanged and only the masks moved.
+
+After any bake that changes a shipped mask, run `node scripts/gen-mask-bounds.cjs`: it rewrites
+`lib/home/sceneHotspots.generated.ts` (normalised alpha bounds of every shipped mask, with a sha256
+per file that `__tests__/tooling/maskBounds.test.ts` checks).
 

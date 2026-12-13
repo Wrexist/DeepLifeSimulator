@@ -18,6 +18,7 @@ import { computeHousingWellbeing, getRentalTier } from '@/lib/realEstate/rentals
 import { currentCareerOf } from '@/lib/careers/promotionState';
 import { countStressfulEducations } from '@/lib/education/educationStress';
 import { closeCircle } from '@/lib/social/closeness';
+import { getCurrentSeason, type Season } from '@/lib/events/seasonalEvents';
 
 export type HomeSceneKind = 'city' | 'room' | 'home';
 
@@ -25,6 +26,8 @@ export type HomeSceneKind = 'city' | 'room' | 'home';
 export type HomeSceneId =
   | 'city'
   | 'room'
+  | 'roomShared'
+  | 'roomBedsit'
   | 'home'
   | 'houseStudio'
   | 'houseCondo'
@@ -36,26 +39,36 @@ export type HomeSceneId =
 /**
  * Which baked mask part shows each logical light, per scene. A region a
  * scene cannot show is absent: it is still described in words.
- *   room            window / screen (laptop) / lamp (desk lamp)
+ *   room, roomShared, roomBedsit   window / screen (laptop) / lamp (desk lamp)
  *   home            window / candle (stands in for the lamp)
- *   houses, city    window only
+ *   houses          window / screen (a study window) / lamp (a living-room
+ *                   window). Since Immersive 2 Stage B (IM2 W2): before it a
+ *                   house had a window part only, so owning a home turned off
+ *                   the job and bond lights.
+ *   city            window only (the street is never the player's home)
  */
 export const HOME_SCENE_PARTS: Record<HomeSceneId, Partial<Record<WeekGlowRegion, string>>> = {
   city: { window: 'window' },
   room: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  roomShared: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  roomBedsit: { window: 'window', screen: 'screen', lamp: 'lamp' },
   home: { window: 'window', lamp: 'candle' },
-  houseStudio: { window: 'window' },
-  houseCondo: { window: 'window' },
-  houseTownhouse: { window: 'window' },
-  houseSuburban: { window: 'window' },
-  housePenthouse: { window: 'window' },
-  houseMansion: { window: 'window' },
+  houseStudio: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  houseCondo: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  houseTownhouse: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  houseSuburban: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  housePenthouse: { window: 'window', screen: 'screen', lamp: 'lamp' },
+  houseMansion: { window: 'window', screen: 'screen', lamp: 'lamp' },
 };
 
-/** Tenancy -> scene. Unknown tiers never reach this (they resolve as homeless). */
+/**
+ * Tenancy -> scene. Unknown tiers never reach this (they resolve as homeless).
+ * The three cheapest tiers each have their own room (IM2 W7): two beds and a
+ * shared desk, a bed beside a kitchenette, and the starter studio.
+ */
 const RENTAL_SCENE: Record<string, HomeSceneId> = {
-  'shared-room': 'room',
-  bedsit: 'room',
+  'shared-room': 'roomShared',
+  bedsit: 'roomBedsit',
   'rented-studio': 'room',
   'rented-apartment': 'home',
   'rented-house': 'houseSuburban',
@@ -95,6 +108,34 @@ export function rentalSceneId(tierId: string): HomeSceneId {
 
 export function ownedSceneId(propertyId: string, price?: number): HomeSceneId {
   return OWNED_SCENE[propertyId] ?? ownedSceneByPrice(price);
+}
+
+/** The studio-night strip keys for Home's seasonal ground strip (IM2 W15). */
+export type SeasonStripId = 'seasonWinter' | 'seasonSpring' | 'seasonSummer' | 'seasonAutumn';
+
+const SEASON_STRIP: Record<Season, SeasonStripId> = {
+  winter: 'seasonWinter',
+  spring: 'seasonSpring',
+  summer: 'seasonSummer',
+  fall: 'seasonAutumn',
+};
+
+/** The words for the strip, for an accessibility label. */
+export const SEASON_WORDS: Record<SeasonStripId, string> = {
+  seasonWinter: 'winter',
+  seasonSpring: 'spring',
+  seasonSummer: 'summer',
+  seasonAutumn: 'autumn',
+};
+
+/**
+ * Home's static seasonal ground strip: the season the calendar shows
+ * (`getCurrentSeason`, the same month table the season events read), so it is
+ * state, not decoration. Presentation only; no animation.
+ */
+export function seasonStripId(weeksLived: number | undefined): SeasonStripId {
+  const season = getCurrentSeason(typeof weeksLived === 'number' ? weeksLived : 0).season;
+  return SEASON_STRIP[season] ?? 'seasonWinter';
 }
 
 /** The three lights, each one a system: home is fine, work or study, a close bond. */

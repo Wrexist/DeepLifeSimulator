@@ -116,6 +116,7 @@ import { formatMoneyCompact } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 import { withArticle } from '@/utils/grammar';
+import { rackLightLevel } from '@/lib/crypto/rigStage';
 
 /**
  * Crypto's identity hue (APP_IDENTITY gold). A SYSTEM app's hue goes in two
@@ -132,9 +133,13 @@ const SELECT_TINT = accent.brandText;
 /** Rig LEDs keep their own light colour; the gold belongs to the pool. */
 const LED_LIGHT = accent.brand;
 
-/** The rig stage's LED strip: lit while at least one rig runs. */
-export function rigLedMasks(running: boolean) {
-  return [{ part: 'led', source: studioNightArt.serverRack.masks.led, active: running, hue: LED_LIGHT }] as const;
+/**
+ * The rig stage's LED strip: dark at 0 rigs, lit in proportion to the rigs
+ * online (`rackLightLevel`, IM2 W7). `true` is a full rack (the acquire moment).
+ */
+export function rigLedMasks(rigsOnline: number | boolean) {
+  const level = rigsOnline === true ? 1 : rigsOnline === false ? 0 : rackLightLevel(rigsOnline);
+  return [{ part: 'led', source: studioNightArt.serverRack.masks.led, active: level > 0, intensity: level || 1, hue: LED_LIGHT }] as const;
 }
 
 /** S3 §1.3: a buy worth this share of cash or more gets the AcquireSheet. */
@@ -773,7 +778,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           the fleet's weekly output, above the art, never over it. */}
       <AppStage
         source={studioNightArt.serverRack.base}
-        masks={rigLedMasks(totalMiners > 0)}
+        masks={rigLedMasks(totalMiners)}
         hue={HUE}
         number={{
           value: mineEstimate.usdPerWeek,
@@ -1436,7 +1441,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
             caption is the model's hashrate, above the art. */}
         <AppStage
           source={studioNightArt.serverRack.base}
-          masks={rigLedMasks(owned > 0)}
+          masks={rigLedMasks(owned)}
           hue={HUE}
           number={{ value: tier.hashrate, format: formatHashrate, label: 'Mining rig' }}
           accessibilityLabel={owned > 0 ? `${tier.label}, ${owned} running` : `${tier.label}, not deployed`}
