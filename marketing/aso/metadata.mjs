@@ -31,7 +31,12 @@ export const APPLE = {
    *
    * `scripts/asc-release.mjs` reads this as the record to create and fill.
    */
-  storeVersion: '1.10.0',
+  // Stays at the LIVE record until submission day: the support site's LATEST
+  // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
+  // whatsNew copy below is already written for 1.10.0 (binary 2.21.0, the
+  // redesign); on submission set this to '1.10.0' and update
+  // support-site/whats-new.html in the same commit (RELEASE_RUNBOOK Part 9).
+  storeVersion: '1.9.0',
 
   /**
    * MANUAL: an approved version waits for a person to press Release in App
