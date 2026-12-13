@@ -95,8 +95,25 @@ function runtimeFiles(): string[] {
  */
 const EXCLAMATION = /[\p{L}\p{N})'"’.?]!/gu;
 
-function exclamationsIn(src: string): number {
+/**
+ * JSX text children (`<Text>Nice work!</Text>`) are not string literals, so
+ * the lexer cannot see them. Count text between a tag's `>` and the next `<`
+ * that holds no braces or code-shaped characters (jury B, swarm 3).
+ */
+const JSX_TEXT = />([^<>{}=;()]*)</g;
+
+function jsxTextExclamations(src: string): number {
+  const noComments = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   let count = 0;
+  for (const m of noComments.matchAll(JSX_TEXT)) {
+    const hits = m[1].match(EXCLAMATION);
+    if (hits) count += hits.length;
+  }
+  return count;
+}
+
+function exclamationsIn(src: string, isTsx = false): number {
+  let count = isTsx ? jsxTextExclamations(src) : 0;
   for (const piece of stringLiterals(src)) {
     const hits = piece.text.match(EXCLAMATION);
     if (hits) count += hits.length;
@@ -112,7 +129,7 @@ function measure(): { total: number; perFile: [string, number][] } {
   let total = 0;
   for (const rel of runtimeFiles()) {
     if (IN_WORLD_VOICE[rel]) continue;
-    const n = exclamationsIn(fs.readFileSync(path.join(ROOT, rel), 'utf-8'));
+    const n = exclamationsIn(fs.readFileSync(path.join(ROOT, rel), 'utf-8'), rel.endsWith('.tsx'));
     if (n > 0) {
       perFile.push([rel, n]);
       total += n;
@@ -154,6 +171,8 @@ describe('no exclamation marks in game copy (owner rule, ratchet)', () => {
     expect(exclamationsIn("const a = 'Millionaire!'; // not this!")).toBe(1);
     expect(exclamationsIn('const b = `Ate ${x}! +5 health`;')).toBe(1);
     expect(exclamationsIn("const c = a !== b ? '!' : 'ok';")).toBe(0);
+    expect(exclamationsIn('const d = <Text style={s}>Nice work!</Text>;', true)).toBe(1);
+    expect(exclamationsIn('const e = <View>{a !== b && <Text>Done</Text>}</View>;', true)).toBe(0);
   });
 });
 

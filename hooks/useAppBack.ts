@@ -20,6 +20,13 @@
  *
  * Outside a launcher (an app rendered on its own, as in tests or a preview)
  * the hook falls back to a direct `BackHandler` listener, so it still works.
+ *
+ * Constraint: the stack follows effect order, and React runs a child's effects
+ * before its parent's in one commit. Open nested levels on separate commits
+ * (one tap each, as every caller does today). A deep link that activates a
+ * parent level and a child level in the SAME commit would put the parent on
+ * top, so back would close the outer level first; give registrations a depth
+ * before adding one.
  */
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { BackHandler, Platform } from 'react-native';

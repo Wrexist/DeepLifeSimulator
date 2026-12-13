@@ -13,7 +13,7 @@ import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SCAN_DIRS = ['app', 'components', 'hooks', 'src'];
-const IDENTITY = /useGameSelector\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\s*\)/;
+const IDENTITY = /useGameSelector\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\s*,?\s*\)/;
 
 /**
  * Handed off rather than edited in the swarm 3 pass (owned by another agent).
@@ -34,15 +34,22 @@ function walk(dir: string, out: string[]): string[] {
 
 const sites = SCAN_DIRS.flatMap((d) => walk(path.join(ROOT, d), [])).flatMap((file) => {
   const rel = path.relative(ROOT, file);
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  return lines
-    .map((l, i) => ({ l, i }))
-    .filter(({ l }) => IDENTITY.test(l))
-    .map(({ i }) => ({
+  const src = fs.readFileSync(file, 'utf8');
+  const lines = src.split('\n');
+  // Scan the whole file, not line by line, so a selector split across lines
+  // (`useGameSelector(\n  (s) => s,\n)`) is still caught.
+  const found: { rel: string; line: number; reasoned: boolean }[] = [];
+  const re = new RegExp(IDENTITY.source, 'g');
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src)) !== null) {
+    const i = src.slice(0, m.index).split('\n').length - 1;
+    found.push({
       rel,
       line: i + 1,
       reasoned: lines.slice(Math.max(0, i - 5), i).some((x) => /whole-state:\s*\S/.test(x)),
-    }));
+    });
+  }
+  return found;
 });
 
 describe('identity selector guard', () => {
@@ -50,6 +57,7 @@ describe('identity selector guard', () => {
     expect(IDENTITY.test('const g = useGameSelector((s) => s);')).toBe(true);
     expect(IDENTITY.test('const g = useGameSelector(s => s) as GameState;')).toBe(true);
     expect(IDENTITY.test('const m = useGameSelector((s) => s.stats);')).toBe(false);
+    expect(IDENTITY.test('const g = useGameSelector(\n  (s) => s,\n);')).toBe(true);
   });
 
   it('every identity selector carries a whole-state reason', () => {
@@ -60,7 +68,9 @@ describe('identity selector guard', () => {
   it('identity selectors only go down', () => {
     // 16 at the audit; 3 after swarm 3 C1 (Work and Profile, reasoned; Market,
     // handed off); 2 once Market selected its slices (swarm 3 cleanup).
-    expect(sites.length).toBeLessThanOrEqual(2);
+    // Pinned to the measured count, like the other ratchets: lower it in the
+    // change that removes one.
+    expect(sites.length).toBe(2);
   });
 
   it('the handed-off list only shrinks', () => {

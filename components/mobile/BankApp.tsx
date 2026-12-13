@@ -480,7 +480,7 @@ function BankAppInner({ onBack }: BankAppProps) {
   const renderTaxDetail = () => (
     <>
       <AppHeader
-        title={`Tax · Year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`}
+        title={`Tax year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`}
         onBack={() => setSubView(null)}
         backLabel="Back to bank"
       />

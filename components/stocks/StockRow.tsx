@@ -256,7 +256,7 @@ export default function StockRow({
           </Text>
           {detail}
         </Text>
-        {owned && (
+        {owned && ((averagePrice ?? 0) > 0 || pnlPct != null) && (
           <Text style={[styles.meta, { color: theme.textMuted }]} testID={`stock-pnl-${symbol}`}>
             {(averagePrice ?? 0) > 0 ? `avg ${formatPrice(averagePrice as number)}` : ''}
             {pnlPct != null && (

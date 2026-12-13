@@ -27,11 +27,19 @@ const SCAN_DIRS = ['components', 'app', 'hooks'];
  */
 const KNOWN_UNGATED_SLIDE = new Set<string>([]);
 
+/** Developer tools players never open; named here rather than exempted by a comment. */
+const DEV_TOOL_FILES = new Set<string>([
+  'components/DevToolsModal.tsx',
+  'components/debug/AIDebugMenu.tsx',
+  'components/dev/LogViewer.tsx',
+]);
+
 const READS_MOTION =
   /useReducedMotion|useAmbientActive|isReduceMotionCached|reduceMotionChannel|\breduced\b|\breducedMotion\b/;
 const EXEMPT = /motion-exempt:\s*\S/;
 const STARTS_MOTION = /Animated\.(spring|timing|decay)\(/;
-const LITERAL_SLIDE = /animationType=["']slide["']/;
+// Also the braced forms `animationType={'slide'}` / `{"slide"}` / {`slide`}.
+const LITERAL_SLIDE = /animationType=\{?\s*["'`]slide["'`]\s*\}?/;
 
 function walk(dir: string, out: string[]): string[] {
   if (!fs.existsSync(dir)) return out;
@@ -59,9 +67,18 @@ describe('reduce motion guard', () => {
     expect(files.filter((f) => STARTS_MOTION.test(f.code)).length).toBeGreaterThan(30);
   });
 
+  it('the slide pattern catches every spelling', () => {
+    for (const src of [`animationType="slide"`, `animationType={'slide'}`, `animationType={"slide"}`, 'animationType={`slide`}']) {
+      expect(LITERAL_SLIDE.test(src)).toBe(true);
+    }
+    expect(LITERAL_SLIDE.test(`animationType={reducedMotion ? 'fade' : 'slide'}`)).toBe(false);
+  });
+
   it('no Modal slides unconditionally', () => {
     const offenders = files
-      .filter((f) => LITERAL_SLIDE.test(f.code) && !EXEMPT.test(f.src) && !KNOWN_UNGATED_SLIDE.has(f.rel))
+      // No exemption here: `motion-exempt:` is for opacity-only fades, and a
+      // comment elsewhere in the file must not let an ungated slide through.
+      .filter((f) => LITERAL_SLIDE.test(f.code) && !KNOWN_UNGATED_SLIDE.has(f.rel) && !DEV_TOOL_FILES.has(f.rel))
       .map((f) => f.rel);
     expect(offenders).toEqual([]);
   });

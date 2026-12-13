@@ -282,7 +282,7 @@ const resolvePurchaseVehicle = (
     : state.banking;
 
   return {
-    result: { success: true, message: `You are now the proud owner of ${withArticle(template.name)}.` },
+    result: { success: true, message: `Bought ${withArticle(template.name)}.` },
     next: {
       ...state,
       banking,

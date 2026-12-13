@@ -73,7 +73,7 @@ describe('phone Bank: back steps out of one page at a time', () => {
   it('tax page: back closes it, not the app, and the year is this life\'s', () => {
     const { reg, onBack, root, unmount } = mount();
     act(() => byLabel(root, 'View tax breakdown').props.onPress());
-    expect(headerTitles(root)).toContain('Tax · Year 1');
+    expect(headerTitles(root)).toContain('Tax year 1');
     expect(reg.size()).toBe(1);
     act(() => { expect(reg.handle()).toBe(true); });
     expect(headerTitles(root).some((t) => t.startsWith('Tax'))).toBe(false);

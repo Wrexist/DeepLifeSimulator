@@ -875,8 +875,8 @@ export const GOAL_REWARD_MIN_AGE_WEEKS = 8;
  * How long a completed goal the player has emptied is kept on the list. Such a
  * goal can take no contribution (it is complete), give no withdrawal (it is
  * empty) and is skipped by the tick, so it only grows the save. A year keeps
- * recent wins visible and keeps every goal stamped THIS week, which the
- * one-reward-per-week check reads.
+ * recent wins visible. A goal still in its GOAL_REWARD_HOLD_WEEKS hold holds
+ * money, so it is never pruned before its reward is read.
  */
 export const SPENT_GOAL_RETENTION_WEEKS = 52;
 
