@@ -1107,6 +1107,12 @@ including the crash screen.
   Same release, no schema: Restart Game also carries `prestige.claimedAmbitions`
   (SOC-1), both prestige builders keep the Mindset (SOC-4), and a Spark Rewind
   takes back the lifetime swipe/match/super-like counts its swipe added (SOC-2).
+  Also v60: `SavingsGoal.holdRewardSettled` (ECO-3). The goal reward moved from
+  "paid at completion" to "paid 4 weeks later if the goal is still full", so the
+  migration stamps every goal that already has a `completedWeek` as settled (the
+  old rule had paid it); without that, a goal completed in the 4 weeks before
+  the update would pay twice. An element field with absent = unsettled, so no
+  repair mirror.
 - **v24 adds `luxuryHoldings`** — per-item luxury state, an additive SIDECAR keyed
   by the same ids as `luxuryItems`, which stays the ownership source of truth. Both
   the migration and `repairGameState` backfill a holding for every already-owned id.

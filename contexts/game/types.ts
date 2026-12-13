@@ -2339,6 +2339,13 @@ export interface SavingsGoal {
    * gates the bounded completion reward so it is granted only a single time.
    */
   completedWeek?: number;
+  /**
+   * v60 (swarm 3 ECO-3): true once this goal's completion reward is settled:
+   * paid by the held-full rule, or paid at completion by the pre-v60 rule (the
+   * v60 migration stamps every goal that already carries a `completedWeek`).
+   * A settled goal never pays again. Absent = not settled.
+   */
+  holdRewardSettled?: boolean;
 }
 
 export interface BankingState {

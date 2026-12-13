@@ -151,10 +151,11 @@ export function applySavingsGoals(input: SavingsGoalsInput): SavingsGoalsResult 
     //    after completion, if the goal still holds its target. A goal that
     //    completes THIS tick is GOAL_REWARD_HOLD_WEEKS away, so never pays now.
     const reward = goalHoldRewardDue(
-      { createdWeek: goal.createdWeek, targetAmount: target, currentAmount: current, completedWeek },
+      { createdWeek: goal.createdWeek, targetAmount: target, currentAmount: current, completedWeek, holdRewardSettled: goal.holdRewardSettled },
       input.currentWeek,
     );
-    if (reward.cash > 0 || reward.happiness > 0) {
+    const paysNow = reward.cash > 0 || reward.happiness > 0;
+    if (paysNow) {
       rewardedGoalIds.push(goal.id);
       rewardCash += reward.cash;
       if (!happinessGrantedThisWeek) {
@@ -163,7 +164,9 @@ export function applySavingsGoals(input: SavingsGoalsInput): SavingsGoalsResult 
       }
     }
 
-    return { ...goal, currentAmount: current, completedWeek };
+    return paysNow
+      ? { ...goal, currentAmount: current, completedWeek, holdRewardSettled: true }
+      : { ...goal, currentAmount: current, completedWeek };
   });
 
   const kept = pruneSpentSavingsGoals(nextGoals, input.currentWeek);

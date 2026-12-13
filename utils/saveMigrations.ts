@@ -1620,8 +1620,27 @@ const migrations: Record<number, (state: any) => any> = {
    * `prestige.claimedAmbitions` (SOC-1), prestige carries the Mindset (SOC-4),
    * and a Spark Rewind takes back the lifetime swipe/match/super-like counts
    * it added (SOC-2).
+   *
+   * Also in v60: `SavingsGoal.holdRewardSettled` (ECO-3). The completion reward
+   * moved from "paid at completion" to "paid 4 weeks later if still full", so a
+   * goal completed under the old rule already HAS its reward. Every goal that
+   * already carries a `completedWeek` is stamped settled - a fact about the old
+   * rule, not a guess - so a goal completed in the 4 weeks before the update
+   * cannot pay twice (jury A P2-1, Codex review on PR #308). A goal the old
+   * one-per-week cap skipped was never going to be paid under the old rule
+   * either. Field on an ELEMENT, absent = not settled: no `repairGameState`
+   * mirror (a partial save's goals resolve as unsettled, which is the new-rule
+   * default).
    */
   60: (state) => {
+    const goals = (state as { banking?: { savingsGoals?: unknown } }).banking?.savingsGoals;
+    if (Array.isArray(goals)) {
+      for (const g of goals) {
+        if (g && typeof g === 'object' && typeof (g as { completedWeek?: unknown }).completedWeek === 'number') {
+          (g as { holdRewardSettled?: boolean }).holdRewardSettled = true;
+        }
+      }
+    }
     state.version = 60;
     return state;
   },

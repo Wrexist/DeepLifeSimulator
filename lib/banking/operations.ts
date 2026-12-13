@@ -928,10 +928,12 @@ export const GOAL_REWARD_HOLD_WEEKS = 4;
  * caller.
  */
 export function goalHoldRewardDue(
-  goal: Pick<SavingsGoal, 'createdWeek' | 'targetAmount' | 'currentAmount' | 'completedWeek'>,
+  goal: Pick<SavingsGoal, 'createdWeek' | 'targetAmount' | 'currentAmount' | 'completedWeek' | 'holdRewardSettled'>,
   currentWeek: number,
 ): { cash: number; happiness: number } {
   const none = { cash: 0, happiness: 0 };
+  // Paid already: by this rule, or at completion under the pre-v60 rule.
+  if (goal.holdRewardSettled === true) return none;
   const completedWeek = goal.completedWeek;
   if (typeof completedWeek !== 'number' || !isFinite(completedWeek)) return none;
   if (typeof currentWeek !== 'number' || !isFinite(currentWeek)) return none;

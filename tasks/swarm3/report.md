@@ -42,7 +42,7 @@ Ratchets lowered: lint 578 -> 565, hex 339 -> 314, rgba 108 -> 105, gradients 4 
 
 ## Known and accepted
 
-- A savings goal that completed in the 4 weeks before the update, and is still full, pays its bonus once more under the new rule. This is one-time, at most $500 per goal, and cannot be farmed. The alternative was a new save field.
+- (Fixed after review) A savings goal completed before the update cannot pay its bonus twice: the v60 migration marks goals the old rule already paid as settled (`SavingsGoal.holdRewardSettled`). Raised by jury A and Codex.
 - A chapter finished in an earlier life before v60 can pay its gems once more. Guessing the other way would deny gems that were never paid.
 
 ## Owner items
