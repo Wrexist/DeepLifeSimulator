@@ -181,8 +181,11 @@ export function GemCountTitle({ gems }: { gems: number }) {
   );
 }
 
+// The count is the row's number hero and must never truncate: beside a wide
+// status ("Price unavailable") it shrank to "50,0...". It holds its width, and
+// the unit wraps under it instead when the column is tight.
 const countStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'baseline', gap: responsiveSpacing.xs },
-  count: { ...numberStyles.medium, color: colors.dark.text },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: responsiveSpacing.xs },
+  count: { ...numberStyles.medium, color: colors.dark.text, flexShrink: 0 },
   unit: { ...tier4, color: colors.dark.textSecondary },
 });
