@@ -168,7 +168,7 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
           {!isFree && <View style={styles.segRow}>
             <Pressable
               accessibilityRole="radio"
-              accessibilityLabel="Pay cash"
+              accessibilityLabel={`Pay cash, cash on hand ${formatMoney(quote?.cash ?? 0)}`}
               accessibilityState={{ checked: paymentMode === 'cash', disabled: !canCash }}
               onPress={() => setMode('cash')}
               disabled={!canCash}
@@ -191,7 +191,7 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
             </Pressable>
             <Pressable
               accessibilityRole="radio"
-              accessibilityLabel="Student loan"
+              accessibilityLabel={`Student loan, ${quote?.loan ? `${quote.loan.termWeeks} weeks at ${(quote.loan.rateAPR * 100).toFixed(2)}% APR` : 'no loan needed'}`}
               accessibilityState={{ checked: paymentMode === 'loan', disabled: !canLoan }}
               onPress={() => setMode('loan')}
               disabled={!canLoan}

@@ -19,7 +19,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { NEW_LIFE_SLOT_UNSET } from '@/src/features/onboarding/slotSafety';
 import { isSaveFromFutureError, isSaveUnreadableError, SAVE_FROM_FUTURE_MESSAGE } from '@/utils/saveMigrations';
-import { checkIfAllSlotsFull } from '@/src/features/onboarding/saveSlotHelpers';
+import { checkIfAllSlotsFull, saveSlotsCtaLabel } from '@/src/features/onboarding/saveSlotHelpers';
 import {
   readSaveSlotMeta,
   ensureSaveSlotMeta,
@@ -576,15 +576,7 @@ export default function SaveSlots() {
 
       <OnboardingFooterBar>
         <OnboardingFloatingButton
-          title={
-            selectedCard?.error && !selectedCard?.hasData
-              ? 'Delete Slot to Continue'
-              : selectedCard?.hasData
-                ? selectedCard.isDead
-                  ? 'View Ending'
-                  : 'Continue Game'
-                : 'Start New Game'
-          }
+          title={saveSlotsCtaLabel(selectedSlot, selectedCard)}
           onPress={() => {
             void primaryAction();
           }}

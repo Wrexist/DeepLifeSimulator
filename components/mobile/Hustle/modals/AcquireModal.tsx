@@ -22,6 +22,7 @@ import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hqArtFor, hqSource } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 interface AcquireModalProps {
   visible: boolean;
@@ -106,7 +107,7 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
                       <View style={styles.offerText}>
                         <Text style={[styles.offerName, { color: theme.text }]}>{offer.targetName}</Text>
                         <Text style={[styles.offerSub, { color: theme.textSecondary }]}>
-                          {offer.targetIndustry} · ${(safeAnnualRevenue / 1000).toFixed(0)}K annual
+                          {offer.targetIndustry} · {formatMoney(safeAnnualRevenue)} annual
                         </Text>
                       </View>
                     </View>

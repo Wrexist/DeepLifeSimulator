@@ -54,6 +54,7 @@ import { responsiveSpacing, scale } from '@/utils/scaling';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { setPrestigeSheetOpen } from '@/utils/prestigeSheetGate';
+import { characterName } from '@/utils/characterName';
 
 interface PrestigeModalProps {
   visible: boolean;
@@ -450,7 +451,7 @@ function PrestigeModal({ visible, onClose }: PrestigeModalProps) {
                 setSelectedChildId(id);
               }}
               player={{
-                name: gameState.userProfile?.name || 'You',
+                name: characterName(gameState) || 'You',
                 profile: gameState.userProfile,
                 sex: gameState.userProfile?.sex,
                 age: gameState.date?.age ?? 18,

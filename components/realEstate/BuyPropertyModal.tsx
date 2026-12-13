@@ -117,9 +117,11 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
             <View>
               <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Down payment</Text>
-              <View style={styles.chipRow}>
+              <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Down payment">
                 {(Object.keys(DOWN_PAYMENT_FRACTIONS) as DownPaymentTier[]).map((t) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable accessibilityRole="radio"
+                    accessibilityState={{ checked: tier === t }}
+                    accessibilityLabel={`Down payment, ${TIER_LABEL[t]}`}
                     key={t}
                     onPress={() => setTier(t)}
                     style={({ pressed }) => [
@@ -142,9 +144,11 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
             {tier !== 'cash' && (
               <View>
                 <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
-                <View style={styles.chipRow}>
+                <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Term">
                   {(['15y', '30y'] as MortgageTerm[]).map((tt) => (
-                    <Pressable accessibilityRole="button"
+                    <Pressable accessibilityRole="radio"
+                      accessibilityState={{ checked: term === tt }}
+                      accessibilityLabel={`Term, ${TERM_LABEL[tt]}`}
                       key={tt}
                       onPress={() => setTerm(tt)}
                       style={({ pressed }) => [

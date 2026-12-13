@@ -1599,6 +1599,32 @@ const migrations: Record<number, (state: any) => any> = {
     state.version = 59;
     return state;
   },
+  /**
+   * v60 - adds `prestige.paidRewardIds` (SOC-5, owner decision 1, swarm 3,
+   * 2026-12-13): the account's record of one-time GEM rewards already paid in
+   * an earlier life (`chapter:<id>`, `first-prestige`). Chapter gems and the
+   * first-prestige scenario gems now pay once per account; the ledger travels
+   * wherever gems travel (prestige, heirs, Restart Game's carry-over).
+   *
+   * A CARVE-OUT: default `undefined`, so no backfill and no `repairGameState`
+   * mirror. Absence RESOLVES at read time through `paidRewardIdsOf`
+   * (lib/progress/paidRewards.ts) to facts the save already holds: this
+   * life's `completedChapters`, and `first-prestige` once
+   * `prestige.totalPrestiges > 0`. Both are monotonic within a life, so unlike
+   * v58 there is nothing a snapshot would preserve that the resolver cannot
+   * read at the next life boundary. Writing a value would be a guess: a save
+   * has no record of the chapters an EARLIER life completed, and stamping them
+   * would deny gems that were never paid under the new rule.
+   *
+   * Same release, no schema: Restart Game also carries
+   * `prestige.claimedAmbitions` (SOC-1), prestige carries the Mindset (SOC-4),
+   * and a Spark Rewind takes back the lifetime swipe/match/super-like counts
+   * it added (SOC-2).
+   */
+  60: (state) => {
+    state.version = 60;
+    return state;
+  },
 };
 
 /**

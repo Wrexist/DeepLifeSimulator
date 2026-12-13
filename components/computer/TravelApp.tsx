@@ -30,6 +30,7 @@ import CatalogArt from '@/components/ui/CatalogArt';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
 import {
   ArrowRight,
@@ -272,6 +273,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
   const [returnEvents, setReturnEvents] = useState<TripReturnResult | null>(null);
   // list → detail sub-view: presents existing destination data on its own page.
   const [detailId, setDetailId] = useState<string | null>(null);
+  useAppBack(detailId != null, () => setDetailId(null));
   // The booking moment (S3 §1.3). The last booking stays in state after Done
   // so the sheet can animate out with its content.
   const [voyage, setVoyage] = useState<{

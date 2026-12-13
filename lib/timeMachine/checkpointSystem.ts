@@ -77,7 +77,11 @@ export interface Checkpoint {
  * `cryptos[].owned` and is untouched by this. So rewinding used to roll the
  * market back too, handing the player a known-outcome window they had already
  * watched play out: rewind to before the crash, then trade it. Letting the
- * market stay where it is fixes that and costs 37 KB per snapshot.
+ * market stay where it is fixes that and costs 37 KB per snapshot. "Where it
+ * is" includes the PRICE: `cryptos[].price` and the stock board's
+ * `stocks.savedMarketPrices` are carried from the live state too
+ * (`carryLiveMarketPrices`, ECO-1), so the save, the chart and the module-level
+ * stock board all show one price.
  *
  * `repairGameState` lists `cryptoMarket` in its `subsystemObjects` recovery, so
  * an absent slice is restored to a valid default on load — the same mechanism
@@ -487,6 +491,83 @@ function carryYouthPillUsedSince(live: GameState, restored: GameState): void {
 }
 
 /**
+ * Whether a checkpoint is a valid rewind target for this state (SAV-2).
+ *
+ * For a living character every checkpoint is. For a dead one, a checkpoint
+ * taken at or after the week of death is the dying state itself (the year
+ * checkpoint used to be minted on the tick that killed you whenever that tick
+ * crossed a year boundary), so it is not a "before" and is refused. The death
+ * screen lists only the checkpoints this accepts.
+ */
+export function isRewindTargetBeforeDeath(
+  state: Pick<GameState, 'showDeathPopup' | 'weeksLived'>,
+  checkpoint: Pick<Checkpoint, 'weeksLived'> | null | undefined,
+): boolean {
+  if (!checkpoint) return false;
+  if (!state.showDeathPopup) return true;
+  const deathWeek = typeof state.weeksLived === 'number' ? state.weeksLived : Number.POSITIVE_INFINITY;
+  const cpWeek = typeof checkpoint.weeksLived === 'number' ? checkpoint.weeksLived : Number.NEGATIVE_INFINITY;
+  return cpWeek < deathWeek;
+}
+
+/**
+ * The markets stay where they are on a rewind (ECO-1, swarm 3).
+ *
+ * Both markets are WORLD simulation, not the player's position: what the
+ * player holds (`stocks.holdings`, `cryptos[].owned`) comes back from the
+ * snapshot, the prices do not. Crypto already worked this way for its market
+ * slice (`cryptoMarket` is stripped from snapshots and carried live), but two
+ * price fields still came back from the snapshot:
+ *
+ *  - `stocks.savedMarketPrices`. The stock board is a module global
+ *    (`lib/economy/stockMarket.ts`) that only the tick and `loadGame` re-point.
+ *    The rewind restored the snapshot's prices into the save while the board
+ *    kept the live ones, so one save had two price sets: trade on the board
+ *    in-session, relaunch, and `loadGame` swapped in the other set. Buy on
+ *    one, sell on the other. Keeping the live prices in the save makes the
+ *    save and the board agree by construction, for every rewind caller, with
+ *    no side effect in a state updater.
+ *  - `cryptos[].price` (and its change fields). The chart kept the live
+ *    history while the price went back, so the history ended at a price that
+ *    was not the price.
+ *
+ * Holdings' cached `currentPrice` is refreshed to the live price so the
+ * portfolio does not show last year's valuation until the next tick. A replay
+ * after a rewind still walks a NEW tape (`marketSalt`), so nothing here gives
+ * foresight.
+ */
+function carryLiveMarketPrices(currentState: GameState, restored: GameState): void {
+  const liveStocks = currentState.stocks;
+  if (restored.stocks) {
+    const livePrices = liveStocks?.savedMarketPrices;
+    const holdings = Array.isArray(restored.stocks.holdings)
+      ? restored.stocks.holdings.map((h) => {
+          const live = h && typeof h.symbol === 'string' ? livePrices?.[h.symbol.toUpperCase()] : undefined;
+          return live && typeof live.price === 'number' && Number.isFinite(live.price) && live.price > 0
+            ? { ...h, currentPrice: live.price }
+            : h;
+        })
+      : restored.stocks.holdings;
+    restored.stocks = {
+      ...restored.stocks,
+      holdings,
+      savedMarketPrices: livePrices,
+      lastWeekPrices: liveStocks?.lastWeekPrices,
+    };
+  }
+
+  const liveCoins = Array.isArray(currentState.cryptos) ? currentState.cryptos : [];
+  if (Array.isArray(restored.cryptos) && liveCoins.length > 0) {
+    const byId = new Map(liveCoins.filter((c) => c && typeof c.id === 'string').map((c) => [c.id, c]));
+    restored.cryptos = restored.cryptos.map((coin) => {
+      const live = coin ? byId.get(coin.id) : undefined;
+      if (!live || typeof live.price !== 'number' || !Number.isFinite(live.price)) return coin;
+      return { ...coin, price: live.price, change: live.change, changePercent: live.changePercent };
+    });
+  }
+}
+
+/**
  * Rewind to a checkpoint. Returns the restored GameState or null if failed.
  * Preserves cross-life data (ribbons, secrets, checkpoints array).
  */
@@ -498,6 +579,15 @@ export function rewindToCheckpoint(
   const checkpoint = checkpoints.find((c) => c.id === checkpointId);
   if (!checkpoint) {
     logger.error(`[TIME_MACHINE] Checkpoint not found: ${checkpointId}`);
+    return null;
+  }
+
+  // SAV-2 (swarm 3): a checkpoint minted in the week the character died is the
+  // dying state under a year label, not a "before". Rewinding a dead life to it
+  // is a cheap revive (or a body that dies again next tick), so it is never a
+  // valid target - checked here, inside the updater that charges for it.
+  if (!isRewindTargetBeforeDeath(currentState, checkpoint)) {
+    logger.warn(`[TIME_MACHINE] Refused rewind to a checkpoint from the death week: ${checkpointId}`);
     return null;
   }
 
@@ -568,6 +658,7 @@ export function rewindToCheckpoint(
     // basis and this year's realized gains, and reset every chart. Carry the
     // live slice instead.
     if (currentState.cryptoMarket) restored.cryptoMarket = currentState.cryptoMarket;
+    carryLiveMarketPrices(currentState, restored);
     // Claim ledgers are one-way: a rewind must never re-open a Live Ops reward
     // (docs/LIVEOPS.md) or an already-fulfilled store transaction while the
     // gems they paid carry forward below.

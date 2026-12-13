@@ -34,7 +34,8 @@ export function plusBenefitNumbers(): PlusBenefitNumber[] {
   return [
     { id: 'income_boost', value: `+${incomePct}%`, label: titleOf('income_boost') },
     { id: 'daily_gems', value: DEEP_LIFE_PLUS_DAILY_GEMS.toLocaleString('en-US'), label: titleOf('daily_gems') },
-    // "No banners or interstitials": the number of ads a member sees.
-    { id: 'no_ads', value: '0', label: titleOf('no_ads') },
+    // The number of ads a member sees. Labelled "Ads shown": "0" over the
+    // benefit title "Ad-Free Play" read as "no ad-free play" (OSM-15).
+    { id: 'no_ads', value: '0', label: 'Ads shown' },
   ];
 }

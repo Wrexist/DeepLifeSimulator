@@ -31,6 +31,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { computeWelcomeBackBonus } from '@/utils/welcomeBackBonus';
 import { primaryGoal } from '@/lib/goals';
 import { upcomingEvents } from '@/lib/anticipation';
+import { modalEventCount } from '@/lib/events/routing';
 import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { track } from '@/lib/analytics';
 import { useRouter } from 'expo-router';
@@ -313,7 +314,9 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                   // caller grants on close.
                   const welcomeBonus = computeWelcomeBackBonus(gameState, daysAway);
                   const streakCount = gameState.playStreak?.count || 0;
-                  const pendingEventsCount = (gameState.pendingEvents || []).length;
+                  // The same count as Home's Decisions row and the pill (HOME-4): letters
+                  // routed to DeepMail are not decisions waiting here.
+                  const pendingEventsCount = modalEventCount(gameState);
                   const hasCliffhanger = !!gameState.pendingCliffhanger;
                   // What's COMING, from the same anticipation engine as the
                   // home dashboard's Week Ahead card. The game does not

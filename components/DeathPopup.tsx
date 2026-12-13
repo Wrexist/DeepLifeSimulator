@@ -7,7 +7,13 @@ import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { NEW_LIFE_SLOT_UNSET } from '@/src/features/onboarding/slotSafety';
 import { useGame } from '@/contexts/GameContext';
 import { useGemStore, type GemStoreTab } from '@/contexts/GemStoreContext';
-import { getProductConfig, IAP_PRODUCTS } from '@/utils/iapConfig';
+import { IAP_PRODUCTS } from '@/utils/iapConfig';
+import {
+  getRewindCost,
+  isRewindTargetBeforeDeath,
+  rewindAmbitionGemTakeBack,
+  rewindToCheckpoint,
+} from '@/lib/timeMachine/checkpointSystem';
 import { iapService } from '@/services/IAPService';
 import { safeSettings, safeStats, safeDate, safeUserProfile } from '@/utils/safeGameState';
 import { Heart, RotateCcw, Award, BookOpen, Share2, Gem, ChevronRight } from 'lucide-react-native';
@@ -160,13 +166,24 @@ function DeathPopup() {
    * accumulate, and deleting player data to fix a pricing mistake is a trade
    * worth not making.
    */
+  //
+  // SAV-2: a checkpoint from the week of death is filtered too. Saves written
+  // before the tick stopped minting one still carry it, and it is the dying
+  // state under an "Age N" label. `rewindToCheckpoint` refuses it as well.
   const checkpoints = useMemo(
-    () => (gameState.checkpoints ?? []).filter((cp) => cp?.label !== 'Before Death'),
-    [gameState.checkpoints]
+    () =>
+      (gameState.checkpoints ?? []).filter(
+        (cp) =>
+          cp?.label !== 'Before Death' &&
+          isRewindTargetBeforeDeath(
+            { showDeathPopup: gameState.showDeathPopup, weeksLived: gameState.weeksLived },
+            cp,
+          ),
+      ),
+    [gameState.checkpoints, gameState.showDeathPopup, gameState.weeksLived]
   );
   const rewindCost = useMemo(() => {
     try {
-      const { getRewindCost } = require('@/lib/timeMachine/checkpointSystem');
       return getRewindCost(
         gameState.timeMachineUsesThisLife ?? 0,
         !!gameState.goldUpgrades?.time_machine,
@@ -345,8 +362,12 @@ function DeathPopup() {
   const priceOf = (productId: string): string | undefined => {
     const product = iapProducts.find((p) => p?.productId === productId);
     const localized = product?.displayPrice ?? product?.localizedPrice ?? product?.price;
-    return (typeof localized === 'string' && localized.trim().length > 0 ? localized : undefined)
-      ?? getProductConfig(productId)?.price;
+    // OSM-3 (swarm 3): the store's price only. The config USD figure used to
+    // fill in when the catalog had not loaded (offline, non-US storefront, a
+    // missing SKU), so the row read "$2.99" and opened a store that said
+    // "Store unavailable". A stale USD figure is a false price (the paywall
+    // rule, SubscriptionModal); with no store price the cash row is hidden.
+    return typeof localized === 'string' && localized.trim().length > 0 ? localized : undefined;
   };
 
   /**
@@ -434,7 +455,6 @@ function DeathPopup() {
 
   const handleRewind = useCallback((checkpointId: string) => {
     try {
-      const { rewindToCheckpoint, getRewindCost, rewindAmbitionGemTakeBack } = require('@/lib/timeMachine/checkpointSystem');
       const cost = getRewindCost(
         gameState.timeMachineUsesThisLife ?? 0,
         !!gameState.goldUpgrades?.time_machine,

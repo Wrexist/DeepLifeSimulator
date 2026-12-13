@@ -31,6 +31,7 @@ import { getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/th
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, LayoutChangeEvent, Pressable } from 'react-native';
 import Svg, { Polyline, Path } from 'react-native-svg';
 import {
@@ -225,6 +226,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
   const theme = getThemeColors(darkMode);
   const market = gameState.cryptoMarket ?? initialGameState.cryptoMarket!;
   const banking = gameState.banking ?? initialGameState.banking;
+  const lifeStartWeek = gameState.lifeStartWeek;
 
   // Land on the rig console once a rig exists: a miner's question is "what
   // did my rigs do", and the trade tab (the only tab with no hero) answered
@@ -233,6 +235,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     Object.values(gameState.warehouse?.miners ?? {}).some((n) => (n || 0) > 0) ? 'mine' : 'trade'
   );
   const [subView, setSubView] = useState<SubView>(null);
+  useAppBack(subView != null, () => setSubView(null));
   const [orderCoin, setOrderCoin] = useState<Crypto | null>(null);
   const [showDCA, setShowDCA] = useState(false);
   // Upgrades tab local selection state (which rig tier to upgrade; staking picker).
@@ -737,6 +740,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 key={o.id}
                 order={o}
                 darkMode={darkMode}
+                lifeStartWeek={lifeStartWeek}
                 onCancel={() => {
                   cancelCryptoOrder(setGameState, o.id);
                   queueSave();
@@ -752,7 +756,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
             <EmptyText theme={theme} darkMode={darkMode}>No fills yet.</EmptyText>
           ) : (
             (market.orderHistory ?? []).slice(0, 5).map((o) => (
-              <OrderRow key={o.id} order={o} darkMode={darkMode} />
+              <OrderRow key={o.id} order={o} darkMode={darkMode} lifeStartWeek={lifeStartWeek} />
             ))
           )}
         </View>

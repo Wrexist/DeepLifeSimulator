@@ -17,6 +17,7 @@
  * windows lit, "Open for business", the real cash counting down.
  */
 import React, { useCallback, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { StyleSheet, View } from 'react-native';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
 import { useGame } from '@/contexts/GameContext';
@@ -61,6 +62,7 @@ export default function HustleApp({ onBack }: HustleAppProps) {
   const openDetail = useCallback((companyId: string) => setRoute({ kind: 'detail', companyId }), []);
   const openCreate = useCallback(() => setRoute({ kind: 'create' }), []);
   const backToDashboard = useCallback(() => setRoute({ kind: 'dashboard' }), []);
+  useAppBack(route.kind !== 'dashboard', backToDashboard);
 
   const [founded, setFounded] = useState<FoundingMoment | null>(null);
   const [foundedOpen, setFoundedOpen] = useState(false);

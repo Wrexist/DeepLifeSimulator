@@ -34,6 +34,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  */
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import {
   View,
   Text,
@@ -126,6 +127,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { GamingStreamingState, Video } from '@/contexts/game/types';
 import VideoSummaryModal, { type VideoSummary } from './VideoSummaryModal';
 import { suggestVideoTitle } from '@/lib/content/videoTitles';
+import { characterName } from '@/utils/characterName';
 
 type TabType = 'channel' | 'record' | 'videos' | 'studio';
 type SortType = 'recent' | 'views' | 'earnings';
@@ -261,7 +263,8 @@ export default function GamingApp({ onBack }: Props) {
   const level = channel?.level ?? 1;
   const experience = channel?.experience ?? 0;
   const paidMembers = channel?.paidMembers ?? 0;
-  const channelName = gameState.userProfile?.name?.trim() || 'Your channel';
+  // `userProfile.name` is the handle and defaults to "Player" (APP-4).
+  const channelName = characterName(gameState) || 'Your channel';
 
   const ownedAccessories = useMemo(
     () =>
@@ -337,6 +340,8 @@ export default function GamingApp({ onBack }: Props) {
   }, []);
 
   const openVideo = useCallback((id: string) => setSelectedVideoId(id), []);
+  // Android back closes an open video before it leaves the app (APP-2).
+  useAppBack(selectedVideoId != null, () => setSelectedVideoId(null));
 
   const handlePublish = useCallback(() => {
     if (upload) return; // an upload is still running its progress bar

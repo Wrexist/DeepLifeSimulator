@@ -42,7 +42,7 @@ function LifeChapterCard() {
       <Card>
         <View style={styles.header}>
           <View style={styles.iconBubble}>
-            <BookOpen size={scale(18)} color="#A855F7" />
+            <BookOpen size={scale(18)} color={accent.brand} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.chapterTitle}>
@@ -74,7 +74,7 @@ function LifeChapterCard() {
     <Card>
       <View style={styles.header}>
         <View style={styles.iconBubble}>
-          <BookOpen size={scale(18)} color="#A855F7" />
+          <BookOpen size={scale(18)} color={accent.brand} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.chapterTitle}>{chapter.title}: {chapter.subtitle}</Text>
@@ -128,7 +128,7 @@ function LifeChapterCard() {
         */}
       {progress.isComplete ? (
         <View style={styles.completeBanner}>
-          <Gift size={scale(15)} color="#FBBF24" />
+          <Gift size={scale(15)} color={accent.brand} />
           <Text style={styles.completeText}>
             All goals complete - +${reward.money.toLocaleString('en-US')} and +{reward.gems} gems
             arrive when you end the week.
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   iconBubble: {
     width: scale(38), height: scale(38), borderRadius: scale(19),
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: withAlpha(accent.purple, 0.15),
+    backgroundColor: accent.tint,
   },
   chapterTitle: { fontSize: fontScale(15), fontWeight: typography.weight.bold, color: uiPalette.paper },
   chapterSub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
@@ -166,12 +166,12 @@ const styles = StyleSheet.create({
   checkBubbleDone: { backgroundColor: colors.palette.successLight, borderColor: colors.palette.successLight },
   goalTitle: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.line },
   goalTitleDone: { color: colors.palette.successLight },
-  goalDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
+  goalDesc: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(1) },
   barBg: {
     height: scale(4), borderRadius: scale(2), marginTop: scale(4),
     backgroundColor: withAlpha(uiPalette.muted, 0.2), overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.purple },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.brand },
   // Status, not a call to action: tinted fill and a full 1px border on all four
   // sides (Hard Rule #7 bans one-sided accent bars), rather than the solid amber
   // fill + bold dark text the app's real buttons use. The amber tint is the same

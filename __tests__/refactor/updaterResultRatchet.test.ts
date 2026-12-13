@@ -670,18 +670,15 @@ describe('C-9 / ARCH-1 - the read-out-of-updater ratchet', () => {
     expect(suspects().length).toBeGreaterThan(0);
   });
 
-  it('the cross-updater capture survives in exactly ONE pinned site', () => {
+  it('the cross-updater capture survives nowhere', () => {
     /**
      * It was the detector's exclusion until 2026-08-15, then its own bucket.
      * All 43 live members were converted to outer-guard reporting or to a pure
      * preview/commit resolver.
      *
-     * `processVehicleWeekly` has NO production caller - the live weekly path is
-     * `weekly/applyVehicles.ts`, whose own comment calls this "the
-     * pre-WeekContext version". Only the stress and insurance suites reach it,
-     * through a synchronous stub. It is pinned here by name rather than deleted
-     * so that wiring it into the tick trips this assertion first; the function
-     * itself carries the same warning.
+     * `processVehicleWeekly` was the last pinned site: no production caller,
+     * kept only for its own stress tests. It was deleted in swarm 3 (ECO-8),
+     * so the list is empty and any new capture fails here.
      *
      * `company.ts::upgradeWarehouse` was the one live capture the widened
      * 2026-08-16 scope found - the Mining app's warehouse upgrade button. It
@@ -700,9 +697,7 @@ describe('C-9 / ARCH-1 - the read-out-of-updater ratchet', () => {
      * detector narrower than the defect is worse than none, because its zero
      * gets quoted as proof.
      */
-    expect(captureSuspects()).toEqual([
-      'contexts/game/actions/VehicleActions.ts::processVehicleWeekly',
-    ]);
+    expect(captureSuspects()).toEqual([]);
   });
 
   describe('the capture detector still works at zero (fixtures)', () => {

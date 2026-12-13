@@ -13,6 +13,7 @@ import {
   contributeToGoal,
   withdrawFromGoal,
   GOAL_COMPLETION_REWARD_CAP,
+  GOAL_REWARD_MIN_AGE_WEEKS,
 } from '@/lib/banking/operations';
 import { applySavingsGoals } from '@/contexts/game/actions/weekly/applySavingsGoals';
 import { initialGameState } from '@/contexts/game/initialState';
@@ -29,7 +30,9 @@ function openGoal(banking: BankingState, target: number, extra: Record<string, u
     name: 'Farm',
     category: 'emergency',
     targetAmount: target,
-    createdWeek: WEEK,
+    // Old enough to pay (ECO-3), so these tests isolate the one-per-week rule.
+    // The age gate itself is pinned in swarm3EconomyFixes.test.ts.
+    createdWeek: WEEK - GOAL_REWARD_MIN_AGE_WEEKS,
     ...extra,
   } as never);
 }

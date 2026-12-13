@@ -14,10 +14,12 @@ import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import {
   LIFE_CHAPTERS,
+  earnedThisLife,
   getActiveChapter,
   getChapterProgress,
   getUpcomingChapter,
 } from '@/lib/progress/lifeChapters';
+import { formatMoney } from '@/utils/moneyFormatting';
 import { colors } from '@/lib/config/theme';
 import { kicker, rhythm, tier2, tier4 } from '@/lib/config/hierarchy';
 import { countOf } from '@/utils/grammar';
@@ -45,6 +47,21 @@ export function chapterName(chapter: { title: string; subtitle: string }): strin
   return /^chapter\s+\d+$/i.test(chapter.title.trim()) && chapter.subtitle ? chapter.subtitle : chapter.title;
 }
 
+/**
+ * The card's line under the goal title. Usually the goal's description, but a
+ * description that only restates the title gives the player nothing (WLP-14:
+ * "Earn $500" over "Earn $500 of your own", beside $1,500 of starting cash that
+ * does not count). Those goals say where the player stands instead.
+ */
+export function goalLineFor(goal: { id: string; description: string }, s: GameState): string {
+  if (goal.id === 'ch1_earn_500') {
+    const target = 500;
+    const earned = Math.max(0, Math.min(target, earnedThisLife(s)));
+    return `${formatMoney(earned)} of ${formatMoney(target)} earned. Starting cash does not count.`;
+  }
+  return goal.description;
+}
+
 export function selectChapter(s: GameState): ChapterView {
   const empty: ChapterView = { kind: 'none', number: 0, chapterTitle: '', goalTitle: '', goalLine: '', done: 0, total: 0, weeksUntil: 0 };
   try {
@@ -57,7 +74,7 @@ export function selectChapter(s: GameState): ChapterView {
         number: LIFE_CHAPTERS.indexOf(active) + 1,
         chapterTitle: chapterName(active),
         goalTitle: open?.title ?? 'Every goal done',
-        goalLine: open?.description ?? 'Collect the chapter on Home.',
+        goalLine: open ? goalLineFor(open, s) : 'Collect the chapter on Home.',
         done: progress.completedGoals,
         total: progress.totalGoals,
         weeksUntil: 0,

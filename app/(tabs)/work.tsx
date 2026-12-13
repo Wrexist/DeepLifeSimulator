@@ -56,7 +56,7 @@ import {
     growthLabel,
 } from '@/lib/careers/jobMarket';
 import { useJobActions } from '@/contexts/game/JobActionsContext';
-import { getStreetJobEnergyCost, getStreetJobTerms, MAX_TOTAL_STREET_JOBS_PER_WEEK, STREET_RANK_PAY_MAX_RANK, availableCrimeTalentPoints, spentCrimeTalentPoints } from '@/contexts/game/actions/JobActions';
+import { getStreetJobEnergyCost, getStreetJobTerms, MAX_STREET_JOB_RUNS_PER_WEEK, MAX_TOTAL_STREET_JOBS_PER_WEEK, streetJobDisplayName, streetJobMissingItemIds, STREET_RANK_PAY_MAX_RANK, availableCrimeTalentPoints, spentCrimeTalentPoints } from '@/contexts/game/actions/JobActions';
 import { useToast } from '@/contexts/ToastContext';
 import SystemInterconnectionIndicator from '@/components/depth/SystemInterconnectionIndicator';
 import {
@@ -346,9 +346,11 @@ function WorkScreenContent() {
 
     const getMissingRequirements = (job: StreetJob) => {
         const missing: string[] = [];
-        job.requirements?.forEach((req: string) => {
+        // The reducer's own predicate (WLP-1): a delivery gig's `bike` is met by
+        // any transport tier, so a scooter renter is not shown "Need Bike".
+        streetJobMissingItemIds(gameState, job).forEach((req: string) => {
             const item = (gameState.items || []).find(i => i.id === req);
-            if (!item?.owned) missing.push(item?.name || req);
+            missing.push(item?.name || req);
         });
         job.darkWebRequirements?.forEach((req: string) => {
             const item = (gameState.darkWebItems || []).find(i => i.id === req);
@@ -397,10 +399,10 @@ function WorkScreenContent() {
         const lacksEnergy = (gameState?.stats?.energy ?? 0) < getStreetJobEnergyCost(gameState, job);
         const inJail = gameState.jailWeeks > 0;
         const doneThisWeek = (gameState.weeklyStreetJobs || {})[job.id] || 0;
-        if (lacksEnergy || inJail || doneThisWeek >= 3 || streetJobsThisWeek >= MAX_TOTAL_STREET_JOBS_PER_WEEK) return true;
+        if (lacksEnergy || inJail || doneThisWeek >= MAX_STREET_JOB_RUNS_PER_WEEK || streetJobsThisWeek >= MAX_TOTAL_STREET_JOBS_PER_WEEK) return true;
         if (job.illegal) {
             const meetsCriminalLevel = !job.criminalLevelReq || gameState.criminalLevel >= job.criminalLevelReq;
-            const missingItems = (job.requirements || []).filter((id: string) => !(gameState.items || []).find(i => i.id === id)?.owned);
+            const missingItems = streetJobMissingItemIds(gameState, job);
             const missingDark = (job.darkWebRequirements || []).filter((id: string) => !(gameState.darkWebItems || []).find(i => i.id === id)?.owned);
             return !meetsCriminalLevel || missingItems.length > 0 || missingDark.length > 0;
         }
@@ -463,11 +465,11 @@ function WorkScreenContent() {
 
         if (job.illegal) {
             const meetsCriminalLevel = !job.criminalLevelReq || gameState.criminalLevel >= job.criminalLevelReq;
-            const missingItems = (job.requirements || []).filter((id: string) => !(gameState.items || []).find(i => i.id === id)?.owned);
+            const missingItems = streetJobMissingItemIds(gameState, job);
             const missingDark = (job.darkWebRequirements || []).filter((id: string) => !(gameState.darkWebItems || []).find(i => i.id === id)?.owned);
             const weeklyJobs = gameState.weeklyStreetJobs || {};
             const timesDoneThisWeek = weeklyJobs[job.id] || 0;
-            const maxPerWeek = 3;
+            const maxPerWeek = MAX_STREET_JOB_RUNS_PER_WEEK;
             const atLimit = timesDoneThisWeek >= maxPerWeek;
             // The GLOBAL weekly cap the reducer enforces. It used to be invisible
             // here, so at 8/8 every card stayed enabled and every tap bounced off
@@ -513,7 +515,7 @@ function WorkScreenContent() {
                     jobId={job.id}
                     key={job.id}
                     accent="crime"
-                    title={job.name}
+                    title={streetJobDisplayName(job)}
                     description={job.description}
                     reward={reward}
                     metadata={crimeMetadata}
@@ -535,7 +537,7 @@ function WorkScreenContent() {
         const missing = getMissingRequirements(job);
         const streetWeekly = gameState.weeklyStreetJobs || {};
         const streetDoneThisWeek = streetWeekly[job.id] || 0;
-        const streetMaxPerWeek = 3;
+        const streetMaxPerWeek = MAX_STREET_JOB_RUNS_PER_WEEK;
         const streetAtLimit = streetDoneThisWeek >= streetMaxPerWeek;
         const atGlobalLimit = streetJobsThisWeek >= MAX_TOTAL_STREET_JOBS_PER_WEEK;
         const locked = streetJobLocked(job);
@@ -577,7 +579,7 @@ function WorkScreenContent() {
                 jobId={job.id}
                 key={job.id}
                 accent="street"
-                title={job.name}
+                title={streetJobDisplayName(job)}
                 description={job.description}
                 reward={reward}
                 metadata={streetMetadata}
@@ -1247,45 +1249,6 @@ function WorkScreenContent() {
                             )}
                             {activeTab === 'street' && (
                                 <View>
-                                    {/* ONE crime-standing card: criminal level + progress
-                                        and the record's real costs together. It was two
-                                        stacked cards saying halves of the same thing.
-
-                                        `wantedLevel` was read in three places in
-                                        JobActions and displayed in NONE - its worst
-                                        effect is a background check that quietly costs up
-                                        to 30% on LEGITIMATE career applications. Shown
-                                        whenever the player has done any illegal work,
-                                        which is exactly when the gates start mattering;
-                                        clean players see nothing. */}
-                                    {(gameState.criminalXp ?? 0) > 0 || record.criminalLevel > 1 || record.wantedLevel > 0 ? (
-                                        <View style={local.progressCard}>
-                                            <Text style={local.progressTitle}>
-                                                Criminal level {crimeProgress.level}
-                                                {record.band !== 'clean' ? ` · ${record.bandLabel}` : ''}
-                                                {record.wantedLevel > 0 ? ` · wanted ${record.wantedLevel}` : ''}
-                                            </Text>
-                                            <View style={local.progressTrack}>
-                                                <View style={[local.progressFill, { width: `${Math.round(crimeProgress.fraction * 100)}%` }]} />
-                                            </View>
-                                            <Text style={local.recordLine}>
-                                                {crimeProgress.xp}/{crimeProgress.xpForNext} XP · {crimeProgress.jobsToNextLevel} more illegal job{crimeProgress.jobsToNextLevel === 1 ? '' : 's'} to level {crimeProgress.level + 1}
-                                            </Text>
-                                            {record.wantedLevel > 0 || record.criminalLevel > 0 ? (
-                                                <>
-                                                    {record.arrestBonusPct > 0 && (
-                                                        <Text style={local.recordLine}>+{record.arrestBonusPct}% chance of being caught on illegal work</Text>
-                                                    )}
-                                                    {record.hiringPenaltyPct > 0 && (
-                                                        <Text style={local.recordLine}>−{record.hiringPenaltyPct}% on legitimate job applications (background check)</Text>
-                                                    )}
-                                                    {record.raisesCrisisRate && (
-                                                        <Text style={local.recordLine}>Bad luck events are far more likely while you are wanted</Text>
-                                                    )}
-                                                </>
-                                            ) : null}
-                                        </View>
-                                    ) : null}
                                     {/* Transport gates delivery work, so it belongs
                                         above the gig list rather than buried in a
                                         vehicles screen the player has no money for. */}
@@ -1413,6 +1376,48 @@ function WorkScreenContent() {
                                         }
                                         accessibilityLabel="The city at night"
                                     />
+                                    {/* ONE crime-standing card: criminal level + progress
+                                        and the record's real costs together. It was two
+                                        stacked cards saying halves of the same thing.
+
+                                        `wantedLevel` was read in three places in
+                                        JobActions and displayed in NONE - its worst
+                                        effect is a background check that quietly costs up
+                                        to 30% on LEGITIMATE career applications. Shown
+                                        whenever the player has done any illegal work,
+                                        which is exactly when the gates start mattering;
+                                        clean players see nothing. It lives on the Crime
+                                        segment, beside the work that moves it (WLP-3); it
+                                        was left on the legal Street Hustle tab when crime
+                                        jobs moved out. */}
+                                    {(gameState.criminalXp ?? 0) > 0 || record.criminalLevel > 1 || record.wantedLevel > 0 ? (
+                                        <View style={local.progressCard}>
+                                            <Text style={local.progressTitle}>
+                                                Criminal level {crimeProgress.level}
+                                                {record.band !== 'clean' ? ` · ${record.bandLabel}` : ''}
+                                                {record.wantedLevel > 0 ? ` · wanted ${record.wantedLevel}` : ''}
+                                            </Text>
+                                            <View style={local.progressTrack}>
+                                                <View style={[local.progressFill, { width: `${Math.round(crimeProgress.fraction * 100)}%` }]} />
+                                            </View>
+                                            <Text style={local.recordLine}>
+                                                {crimeProgress.xp}/{crimeProgress.xpForNext} XP · {crimeProgress.jobsToNextLevel} more illegal job{crimeProgress.jobsToNextLevel === 1 ? '' : 's'} to level {crimeProgress.level + 1}
+                                            </Text>
+                                            {record.wantedLevel > 0 || record.criminalLevel > 0 ? (
+                                                <>
+                                                    {record.arrestBonusPct > 0 && (
+                                                        <Text style={local.recordLine}>+{record.arrestBonusPct}% chance of being caught on illegal work</Text>
+                                                    )}
+                                                    {record.hiringPenaltyPct > 0 && (
+                                                        <Text style={local.recordLine}>−{record.hiringPenaltyPct}% on legitimate job applications (background check)</Text>
+                                                    )}
+                                                    {record.raisesCrisisRate && (
+                                                        <Text style={local.recordLine}>Bad luck events are far more likely while you are wanted</Text>
+                                                    )}
+                                                </>
+                                            ) : null}
+                                        </View>
+                                    ) : null}
                                     {/* Three skills as three compact rings in ONE row; the
                                         identity hue is on each icon only. */}
                                     <View style={local.skillRow} accessibilityLabel={`Your skills: ${crimeSkillSummary}`}>
@@ -1459,7 +1464,7 @@ function WorkScreenContent() {
                                         compact
                                         // Crime jobs share the street-work weekly cap; the stage
                                         // states it, and the fold's summary keeps it when closed.
-                                        summary={`${criminalStreetJobs.length} available · ${streetJobsThisWeek}/${MAX_TOTAL_STREET_JOBS_PER_WEEK} this week`}
+                                        summary={`${criminalStreetJobs.filter((j) => !streetJobLocked(j)).length} available · ${streetJobsThisWeek}/${MAX_TOTAL_STREET_JOBS_PER_WEEK} this week`}
                                     >
                                     {criminalStreetJobs.length > 0 ? (
                                         criminalStreetJobs.map((job) => renderJobCard(job, job.id === firstOpenCrimeJobId))

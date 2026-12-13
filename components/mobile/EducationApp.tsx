@@ -29,6 +29,7 @@ import { uiPalette, getThemeColors, accent, withAlpha, typography } from '@/lib/
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   GraduationCap, BookOpen, Trophy, Briefcase, Clock, Award, Pause, Play,
@@ -373,6 +374,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
     [educations, selectedId]
   );
   const inDetail = selectedCourse != null;
+  useAppBack(selectedId != null, () => setSelectedId(null));
 
   const queueSave = useCallback(() => {
     saveGame().catch(() => {});

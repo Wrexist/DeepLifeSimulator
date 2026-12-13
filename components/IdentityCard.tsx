@@ -39,6 +39,7 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip } from '@/lib/mindset/effects';
 import { NET_WORTH_SCOPE, PROJECTED_CASH_LABEL } from '@/components/homeMoneyLabels';
 import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
+import { youthPillCountLabel, youthPillTargetAge, youthPillWouldChangeAge } from '@/lib/progress/youthPill';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so their
 // code + element tree isn't built on every home-tab render.
 const YouthPillModal = lazy(() => import('./YouthPillModal'));
@@ -197,6 +198,10 @@ function IdentityCard({
   // economy helpers) instead of the whole gameState. One shallow-equal
   // composite means the card re-renders only when one of these top-level
   // slices changes identity - not on every stat-decay tick.
+  // OSM-2: whether a pill would take any years off, and the age it resets to
+  // (Long Road aware). Two primitives, so the selector stays cheap.
+  const youthPillUseful = useGameSelector((s) => youthPillWouldChangeAge(s));
+  const youthPillAge = useGameSelector((s) => youthPillTargetAge(s));
   const gameState = useGameSelector(
     (s) => ({
       stats: s?.stats,
@@ -652,14 +657,21 @@ function IdentityCard({
               <Pressable accessibilityRole="button"
                 style={({ pressed }) => [styles.youthPillButton, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => openAfterDetails(() => setShowYouthPillModal(true))}
-                accessibilityLabel="Use Youth Pill"
+                accessibilityLabel={`Youth Pills: ${youthPillCountLabel(youthPills, gameState.settings?.unlimitedYouthPills)}`}
+                accessibilityHint={
+                  youthPillUseful
+                    ? 'Opens the Youth Pill sheet'
+                    : `You are already ${youthPillAge}, so a pill would not change your age`
+                }
               >
                 <Image
                   source={studioNightArt.pill.base}
                   style={styles.youthPillIcon}
                   resizeMode="contain"
                 />
-                <Text style={styles.youthPillButtonText}>{youthPills}</Text>
+                <Text style={styles.youthPillButtonText}>
+                  {youthPillCountLabel(youthPills, gameState.settings?.unlimitedYouthPills)}
+                </Text>
               </Pressable>
             )}
           </View>

@@ -57,7 +57,9 @@
  * fresh life already meets five), restart, claim them again; the same for a
  * Live Ops event and the daily login. Prestige and the heir path already carry
  * the first two. A ledger only ever refuses a claim, so carrying it can never
- * hand anything out. The `weeksLived` markers stay behind for the reason
+ * hand anything out. Swarm 3 added two more for the same reason: the paid Life
+ * Ambitions (SOC-1) and the one-time gem rewards ledger, `paidRewardIds`, which
+ * covers chapter gems and the first-prestige scenario gems (SOC-5, save v60). The `weeksLived` markers stay behind for the reason
  * `PURCHASED_SETTINGS_KEYS` gives: they mean nothing in the next life.
  */
 
@@ -71,6 +73,7 @@ import {
   USER_PREFERENCE_SETTINGS_KEYS,
 } from '@/lib/prestige/accountEntitlements';
 import { logger } from '@/utils/logger';
+import { paidRewardIdsOf, unionRewardIds } from '@/lib/progress/paidRewards';
 
 const log = logger.scope('NewLifeCarryOver');
 
@@ -113,6 +116,19 @@ export interface NewLifeCarryOver {
      * were lost and re-earning the XP paid the same tier gems again.
      */
     legacyPass?: GameState['legacyPass'];
+    /**
+     * Life Ambitions already paid (SOC-1). Prestige carries this set; Restart
+     * Game dropped it, so every fresh start could fulfil the same ambition for
+     * its 200-260 gems again. The gate is all-or-nothing (cash, gems and
+     * points), the same rule prestige applies.
+     */
+    claimedAmbitions?: string[];
+    /**
+     * The one-time gem rewards ledger (save v60, SOC-5): chapter gems and the
+     * first-prestige scenario gems pay once per account. Extracted RESOLVED
+     * (`paidRewardIdsOf`), so it includes the chapters this life completed.
+     */
+    paidRewardIds?: string[];
   };
 }
 
@@ -165,6 +181,12 @@ export function extractNewLifeCarryOver(state: GameState): NewLifeCarryOver {
     claims.loginStreak = state.loginStreak;
   }
   if (state?.legacyPass && typeof state.legacyPass === 'object') claims.legacyPass = state.legacyPass;
+  const ambitionIds = state?.prestige?.claimedAmbitions;
+  if (Array.isArray(ambitionIds) && ambitionIds.length > 0) {
+    claims.claimedAmbitions = ambitionIds.filter((id): id is string => typeof id === 'string');
+  }
+  const paidRewardIds = state ? paidRewardIdsOf(state) : [];
+  if (paidRewardIds.length > 0) claims.paidRewardIds = paidRewardIds;
   if (Object.keys(claims).length > 0) carry.claims = claims;
   return carry;
 }
@@ -279,6 +301,24 @@ export function applyNewLifeCarryOver<T extends GameState>(
       newState.prestige = {
         ...newState.prestige,
         claimedAchievementIds: Array.from(new Set([...own, ...carriedIds])),
+      };
+    }
+    const carriedAmbitions = Array.isArray(claims.claimedAmbitions)
+      ? claims.claimedAmbitions.filter((id): id is string => typeof id === 'string')
+      : [];
+    if (carriedAmbitions.length > 0 && newState.prestige) {
+      newState.prestige = {
+        ...newState.prestige,
+        claimedAmbitions: unionRewardIds(newState.prestige.claimedAmbitions, carriedAmbitions),
+      };
+    }
+    const carriedPaid = Array.isArray(claims.paidRewardIds)
+      ? claims.paidRewardIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    if (carriedPaid.length > 0 && newState.prestige) {
+      newState.prestige = {
+        ...newState.prestige,
+        paidRewardIds: unionRewardIds(newState.prestige.paidRewardIds, carriedPaid),
       };
     }
     const carriedMilestones = Array.isArray(claims.claimedMilestoneRewards)

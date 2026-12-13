@@ -73,7 +73,7 @@ import { proposeMarriage, cancelEngagement } from '@/contexts/game/actions/Datin
 import { updateMoney as rawUpdateMoney, applyMoneyDelta } from '@/contexts/game/actions/MoneyActions';
 import { updateStats as rawUpdateStats } from '@/contexts/game/actions/StatsActions';
 
-import { getLifeStage, WEDDING_REMAINDER_RATE, WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+import { getLifeStage, PREGNANCY_DURATION_WEEKS, WEDDING_REMAINDER_RATE, WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { familyLampOn, pickFamilyAction, type FamilyActionId } from '@/lib/family/familyPortrait';
 import FamilyStage from '@/components/family/FamilyStage';
 import DepthCard from '@/components/ui/DepthCard';
@@ -98,6 +98,8 @@ import type { ChildInfo, Relationship } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { geneticTraitViews } from '@/lib/legacy/genetics';
+import { childEducationLabel } from '@/lib/family/childEducation';
+import { childBondScore } from '@/lib/social/childBond';
 
 const c = colors.dark;
 
@@ -344,7 +346,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const pregnancyWeeks = isPregnant && babyTarget?.pregnancyStartWeek != null
  ? (gameState.weeksLived || 0) - babyTarget.pregnancyStartWeek
  : 0;
- const pregnancyProgress = Math.min(100, Math.round((pregnancyWeeks / 10) * 100));
+ const pregnancyProgress = Math.min(100, Math.round((pregnancyWeeks / PREGNANCY_DURATION_WEEKS) * 100));
 
  // The Apps tab only exists in the bar once a device is owned (see
  // `app/(tabs)/_layout.tsx`), so the empty-state CTA has to check the same
@@ -501,15 +503,19 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  }
 
  gameAlert(
- 'Have a Child',
- `Start a family with ${babyTarget.name}? Keep at least ${formatMoney(5000)} in cash to begin. Nothing is charged today; ${formatMoney(5000)} is due at birth in about 10 weeks. Unpaid birth costs become debt.`,
+ 'Have a child?',
+ `Start a family with ${babyTarget.name}? Keep at least ${formatMoney(5000)} in cash to begin. Nothing is charged today; ${formatMoney(5000)} is due at birth in about ${PREGNANCY_DURATION_WEEKS} weeks. Unpaid birth costs become debt.`,
  [
  { text: 'Cancel', style: 'cancel' },
  {
- text: 'Try for Baby',
+ text: 'Try for a baby',
  onPress: () => {
- haveChild(babyTarget.id);
- saveGame();
+ // WLP-7: the outcome comes back from the action and is shown in the
+ // game's own alert (AlertHost defers this handler until the confirm
+ // has closed, so the second dialog presents cleanly).
+ const result = haveChild(babyTarget.id);
+ if (result.success) saveGame();
+ gameAlert(result.title, result.message);
  },
  },
  ]
@@ -526,13 +532,13 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const renderPregnancy = (target: Relationship) => (
  <View style={styles.pregnancySection}>
  <View style={styles.pregnancyHeader}>
- <Baby size={scale(16)} color="#EC4899" />
+ <Baby size={scale(16)} color={accent.brand} />
  <Text style={styles.pregnancyTitle}>
- Expecting a {target.pregnancyChildGender === 'male' ? 'Boy' : 'Girl'}!
+ Expecting a {target.pregnancyChildGender === 'male' ? 'boy' : 'girl'}
  </Text>
  </View>
  <Text style={styles.pregnancySubtext}>
- {target.pregnancyChildName} {'•'} Week {pregnancyWeeks} of 10
+ {target.pregnancyChildName} {'•'} Week {pregnancyWeeks} of {PREGNANCY_DURATION_WEEKS}
  </Text>
  <View style={styles.pregnancyBarContainer}>
  <View style={styles.pregnancyBarBg}>
@@ -814,7 +820,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  `Age ${childAge}`,
  isAdult ? 'Adult' : childAge >= 13 ? 'Teen' : 'Child',
  `mood ${Math.round(mood)}%`,
- `bond ${Math.round(child.relationshipScore)}%`,
+ `bond ${Math.round(childBondScore(gameState, child.id) ?? child.relationshipScore)}%`,
  ].join(' · ');
 
  return (
@@ -868,7 +874,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <View style={styles.parentingHeader}>
  <Text style={[styles.sectionTitle, styles.parentingHeaderTitle]}>Parenting</Text>
  <View style={styles.parentingQuotaBadge}>
- <Text style={styles.parentingQuotaText}>{remaining}/{MAX_PARENTING_ACTIONS_PER_WEEK} this week</Text>
+ <Text style={styles.parentingQuotaText}>{remaining} left this week</Text>
  </View>
  </View>
 
@@ -987,7 +993,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  </View>
  <View style={styles.childStatCard}>
  <GraduationCap size={scale(18)} color={accent.info} />
- <Text style={styles.childStatValue}>{child.educationLevel || 'None'}</Text>
+ <Text style={styles.childStatValue}>{childEducationLabel(child)}</Text>
  <Text style={styles.childStatLabel}>Education</Text>
  </View>
  {childAge >= 18 && (
@@ -1697,10 +1703,10 @@ const styles = StyleSheet.create({
  marginTop: scale(4),
  marginBottom: scale(4),
  padding: scale(12),
- backgroundColor: 'rgba(236, 72, 153, 0.10)',
+ backgroundColor: accent.tint,
  borderRadius: scale(12),
  borderWidth: 1,
- borderColor: 'rgba(236, 72, 153, 0.30)',
+ borderColor: accent.tintBorder,
  },
  pregnancyHeader: {
  flexDirection: 'row',
@@ -1711,7 +1717,7 @@ const styles = StyleSheet.create({
  pregnancyTitle: {
  fontSize: fontScale(14),
  fontWeight: typography.weight.bold,
- color: '#F472B6',
+ color: accent.brandText,
  },
  pregnancySubtext: {
  fontSize: fontScale(12),
@@ -1726,19 +1732,19 @@ const styles = StyleSheet.create({
  pregnancyBarBg: {
  flex: 1,
  height: scale(8),
- backgroundColor: 'rgba(236, 72, 153, 0.20)',
+ backgroundColor: accent.tint,
  borderRadius: scale(4),
  overflow: 'hidden',
  },
  pregnancyBarFill: {
  height: '100%',
- backgroundColor: '#EC4899',
+ backgroundColor: accent.brand,
  borderRadius: scale(4),
  },
  pregnancyPercent: {
  fontSize: fontScale(12),
  fontWeight: typography.weight.bold,
- color: '#F472B6',
+ color: accent.brandText,
  minWidth: scale(32),
  textAlign: 'right',
  },

@@ -6,12 +6,18 @@ import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } 
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 
 interface Props {
   order: CryptoOrder;
   darkMode: boolean;
   /** Show a cancel X. Only renders for open orders. */
   onCancel?: () => void;
+  /**
+   * `weeksLived` when this life began. `placedWeek` is an absolute stamp, so
+   * without the baseline an age-25 start read "Week 365" on its first trade.
+   */
+  lifeStartWeek?: number;
 }
 
 function formatPrice(n?: number): string {
@@ -21,7 +27,7 @@ function formatPrice(n?: number): string {
   return `$${n.toFixed(4)}`;
 }
 
-export default function OrderRow({ order, darkMode, onCancel }: Props) {
+export default function OrderRow({ order, darkMode, onCancel, lifeStartWeek }: Props) {
   const theme = getThemeColors(darkMode);
   const sideColor = order.side === 'buy' ? accent.success : accent.danger;
   const typeLabel = order.type === 'market' ? 'Market' : order.type === 'limit' ? 'Limit' : 'Stop';
@@ -71,7 +77,7 @@ export default function OrderRow({ order, darkMode, onCancel }: Props) {
         <View style={styles.footRow}>
           <Clock size={scale(10)} color={theme.textMuted} />
           <Text style={[styles.foot, { color: theme.textMuted }]}>
-            Week {order.placedWeek}
+            {formatLifeWeek(order.placedWeek, lifeStartWeek)}
             {order.reason === 'dca' ? ' · DCA' : order.reason === 'stop-loss' ? ' · Stop-loss' : ''}
           </Text>
         </View>

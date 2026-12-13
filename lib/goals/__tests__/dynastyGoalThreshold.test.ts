@@ -67,3 +67,14 @@ describe('dream_dynasty eligibility (Codex review, PR #288)', () => {
     expect(dynasty.isEligible(atLevel(0, 1_500_000))).toBe(true);
   });
 });
+
+describe('dream_dynasty retires once reached (HOME-11)', () => {
+  it('is not eligible at or past the prestige threshold, at any level', () => {
+    for (const level of [0, 2]) {
+      const t = getPrestigeThreshold(level);
+      expect(dynasty.isEligible(atLevel(level, t))).toBe(false);
+      expect(dynasty.isEligible(atLevel(level, t * 1.3))).toBe(false);
+      expect(dynasty.isEligible(atLevel(level, t - 1_000))).toBe(true);
+    }
+  });
+});

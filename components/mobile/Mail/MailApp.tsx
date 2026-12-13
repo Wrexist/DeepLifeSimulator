@@ -46,6 +46,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import {
   View,
   Text,
@@ -215,6 +216,7 @@ function MailAppInner({ onBack }: Props) {
   const [filter, setFilter] = useState<MailFilter | null>(null);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  useAppBack(openId != null, () => setOpenId(null));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
 

@@ -5,6 +5,7 @@ import React from 'react';
 import { wantedArrestBonus, criminalXpForNextLevel, CRIMINAL_XP_PER_ILLEGAL_JOB } from '@/lib/crime/criminalRecord';
 import { GameState, CrimeSkillId, PromotionDetails, StreetJob, JailActivity } from '../types';
 import { countOf } from '@/utils/grammar';
+import { formatMoney } from '@/utils/moneyFormatting';
 import { logger } from '@/utils/logger';
 import { showLevelUpToast } from '@/utils/achievementToast';
 import { updateMoney } from './MoneyActions';
@@ -62,8 +63,48 @@ const TRANSPORT_GOVERNED_JOB_IDS = new Set(['delivery', 'food_delivery']);
  */
 export const MAX_TOTAL_STREET_JOBS_PER_WEEK = 8;
 
-/** Per-job weekly cap (each street job at most 3 times a week). */
-const MAX_STREET_JOB_RUNS_PER_WEEK = 3;
+/** Per-job weekly cap (each street job at most 3 times a week). Exported for the Work screen's lock and pips. */
+export const MAX_STREET_JOB_RUNS_PER_WEEK = 3;
+
+/**
+ * Display names that differ from the stored catalogue name.
+ *
+ * `streetJobs` is saved by value, so a rename of the stored name would need a
+ * migration (the v54 rule). `pickpocket_basic` was stored as "Street Hustle",
+ * the same words as the legal Street Hustle segment beside the Crime Jobs list
+ * (WLP-8); every surface that names a street job reads this instead.
+ */
+const STREET_JOB_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  pickpocket_basic: 'Pickpocket',
+};
+
+export function streetJobDisplayName(job: Pick<StreetJob, 'id' | 'name'>): string {
+  return (job.id && STREET_JOB_DISPLAY_NAMES[job.id]) || job.name;
+}
+
+/**
+ * The `requirements` item ids this player still lacks for a street job.
+ *
+ * ONE predicate for the reducer and the Work screen (WLP-1). The delivery gigs
+ * list `bike`, and any transport tier satisfies that for them (a rented
+ * scooter is "the way in" on a $200 wallet), but the screen counted only an
+ * OWNED bike, so a scooter renter or a car owner saw "Need Bike" on a job the
+ * reducer would have accepted. Scoped to TRANSPORT_GOVERNED_JOB_IDS, so the
+ * illegal `smuggling` job still needs the bike itself.
+ */
+export function streetJobMissingItemIds(
+  state: GameState,
+  job: Pick<StreetJob, 'id' | 'requirements'>,
+): string[] {
+  const requirements = job.requirements || [];
+  if (requirements.length === 0) return [];
+  const items = state.items || [];
+  const transportGovernsThisJob = !!job.id && TRANSPORT_GOVERNED_JOB_IDS.has(job.id);
+  const transportTier = transportGovernsThisJob ? getTransportTier(state) : 'none';
+  const satisfiedByTransport = (req: string) =>
+    transportGovernsThisJob && TRANSPORT_REQUIREMENT_ITEMS.has(req) && transportTier !== 'none';
+  return requirements.filter((req) => !satisfiedByTransport(req) && !items.find((item) => item.id === req)?.owned);
+}
 
 /**
  * True when this attempt must NOT commit against `state`: the player is in a
@@ -144,6 +185,80 @@ export const CRIME_TALENT_POINT_COSTS: Readonly<Record<string, number>> = {
 /** Points a talent costs; an unknown id (old or corrupt save) costs 1. */
 export function crimeTalentPointCost(nodeId: string): number {
   return CRIME_TALENT_POINT_COSTS[nodeId] ?? 1;
+}
+
+/** Dollars a talent costs: 100 per point, the figure the tree's CTA shows. */
+export function crimeTalentMoneyCost(nodeId: string): number {
+  return crimeTalentPointCost(nodeId) * 100;
+}
+
+/**
+ * The structure of the three talent trees: which skill a node belongs to, the
+ * skill level it needs, and the nodes it requires. The ONE copy, read by
+ * `SkillTalentTree` for its layout and lock reasons and by
+ * `resolveCrimeTalentUnlock` for the gate (WLP-6: the `requires` chain used to
+ * live only in the component, so the updater never checked it).
+ */
+export const CRIME_TALENT_RULES: Readonly<Record<string, { skill: CrimeSkillId; level: number; requires?: readonly string[] }>> = {
+  silentStep: { skill: 'stealth', level: 1 },
+  shadowBlend: { skill: 'stealth', level: 2, requires: ['silentStep'] },
+  ghost: { skill: 'stealth', level: 3, requires: ['silentStep'] },
+  nightMaster: { skill: 'stealth', level: 4, requires: ['shadowBlend', 'ghost'] },
+  shadowLord: { skill: 'stealth', level: 5, requires: ['nightMaster'] },
+  bruteForce: { skill: 'hacking', level: 1 },
+  backdoor: { skill: 'hacking', level: 2, requires: ['bruteForce'] },
+  quantumLeap: { skill: 'hacking', level: 3, requires: ['bruteForce'] },
+  deepSpoof: { skill: 'hacking', level: 4, requires: ['backdoor', 'quantumLeap'] },
+  aiOverride: { skill: 'hacking', level: 5, requires: ['deepSpoof'] },
+  quickPick: { skill: 'lockpicking', level: 1 },
+  masterKey: { skill: 'lockpicking', level: 2, requires: ['quickPick'] },
+  phantomTouch: { skill: 'lockpicking', level: 3, requires: ['quickPick'] },
+  silentDrill: { skill: 'lockpicking', level: 4, requires: ['masterKey', 'phantomTouch'] },
+  molecularKey: { skill: 'lockpicking', level: 5, requires: ['silentDrill'] },
+};
+
+/**
+ * Unlock a crime talent: every gate and the charge in one pure step, so the
+ * provider runs it inside ONE updater against `prev` (§4.4) and the screen can
+ * say why a tap did nothing (WLP-6: a short wallet used to return `prev` with
+ * no message and no save). The price is computed here from the node id, never
+ * taken from the caller.
+ */
+export function resolveCrimeTalentUnlock(
+  prev: GameState,
+  skillId: CrimeSkillId,
+  nodeId: string,
+): { state: GameState; success: boolean; message: string } {
+  const refuse = (message: string) => ({ state: prev, success: false, message });
+  const rule = CRIME_TALENT_RULES[nodeId];
+  if (!rule || rule.skill !== skillId) return refuse('That talent is not part of this tree.');
+  const skill = prev.crimeSkills?.[skillId];
+  if (!skill) return refuse('That skill is not available yet.');
+  const upgrades = skill.upgrades || [];
+  // R3-C6: re-checked against `prev`, so a same-batch double tap cannot append
+  // the node twice and burn the points twice.
+  if (upgrades.includes(nodeId)) return refuse('Already unlocked.');
+  if ((skill.level ?? 1) < rule.level) return refuse(`Reach level ${rule.level} first.`);
+  const missing = (rule.requires || []).filter((req) => !upgrades.includes(req));
+  if (missing.length > 0) return refuse('Unlock the talents before it first.');
+  // UX-2: the skill-point budget, by cost, not by node count.
+  const remainingPoints = availableCrimeTalentPoints(skill.level) - spentCrimeTalentPoints(upgrades);
+  if (remainingPoints < crimeTalentPointCost(nodeId)) return refuse('Not enough skill points.');
+  const cost = crimeTalentMoneyCost(nodeId);
+  const money = prev.stats?.money || 0;
+  if (money < cost) return refuse(`You need ${formatMoney(Math.ceil(cost - money))} more.`);
+  return {
+    success: true,
+    message: 'Talent unlocked.',
+    state: {
+      ...prev,
+      stats: { ...prev.stats, money: money - cost },
+      crimeSkills: {
+        ...prev.crimeSkills,
+        [skillId]: { ...skill, upgrades: [...upgrades, nodeId] },
+      },
+    },
+  };
 }
 
 /**
@@ -451,7 +566,7 @@ export const performStreetJob = (
   if (timesDoneThisWeek >= maxPerWeek) {
     return {
       success: false,
-      message: `You've already done "${job.name}" ${maxPerWeek} times this week. Advance to next week to do more.`
+      message: `You've already done "${streetJobDisplayName(job)}" ${maxPerWeek} times this week. Advance to next week to do more.`
     };
   }
 
@@ -482,16 +597,10 @@ export const performStreetJob = (
     // way to move. Any transport tier satisfies it now - a rented scooter is a
     // valid (if slower and lower-paid) way to run deliveries, which is the
     // whole point of the rental being reachable on a $200 starting wallet.
-    const transportTier = getTransportTier(gameState);
-    // Scoped to the delivery gigs - see TRANSPORT_GOVERNED_JOB_IDS. Without the
-    // job-id check this also unlocked the illegal `smuggling` job (which lists
-    // `bike` as a requirement) off a $5 scooter rental.
-    const transportGovernsThisJob = !!job.id && TRANSPORT_GOVERNED_JOB_IDS.has(job.id);
-    const satisfiedByTransport = (req: string) =>
-      transportGovernsThisJob && TRANSPORT_REQUIREMENT_ITEMS.has(req) && transportTier !== 'none';
-    const missingItems = job.requirements.filter(
-      req => !satisfiedByTransport(req) && !items.find(item => item.id === req)?.owned
-    );
+    // Scoped to the delivery gigs (TRANSPORT_GOVERNED_JOB_IDS), so the illegal
+    // `smuggling` job is not unlocked off a $5 scooter rental. The Work screen
+    // reads the same predicate, so its lock and this gate cannot disagree.
+    const missingItems = streetJobMissingItemIds(gameState, job);
     if (missingItems.length > 0) {
       const itemNames = missingItems.map(id => {
         const item = items.find(i => i.id === id);

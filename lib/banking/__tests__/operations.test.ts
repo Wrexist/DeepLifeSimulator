@@ -22,6 +22,7 @@ import {
   transferBetweenAccounts,
   withdrawFromAccount,
 } from '../operations';
+import { LOAN_APR_FLOOR } from '../rateEnvironment';
 
 function emptyBanking(): BankingState {
   return {
@@ -403,18 +404,21 @@ describe('loans', () => {
     }
   });
 
-  it('Private Banking aprCap caps the offered APR at the VIP 3% rate (never below the 2.5% floor)', () => {
+  it('Private Banking aprCap caps the offered APR, never below LOAN_APR_FLOOR', () => {
     const req = { principal: 5000, termWeeks: 52, type: 'personal' as const, weeklyIncome: 2000 };
     const base = quoteLoan(emptyBanking(), [], req);
-    const capped = quoteLoan(emptyBanking(), [], { ...req, aprCap: 0.03 });
+    const capped = quoteLoan(emptyBanking(), [], { ...req, aprCap: 0.06 });
+    // A cap under the floor is honoured only down to the floor (ECO-4): the
+    // floor sits above the deposit cap so no loan can fund a carry.
+    const belowFloor = quoteLoan(emptyBanking(), [], { ...req, aprCap: 0.03 });
     expect(base.rejected).toBe(false);
     expect(capped.rejected).toBe(false);
-    if (!base.rejected && !capped.rejected) {
-      // A normal personal loan prices well above 3%; the cap brings it down.
-      expect(base.offeredAPR).toBeGreaterThan(0.03);
-      expect(capped.offeredAPR).toBeLessThanOrEqual(0.03);
-      expect(capped.offeredAPR).toBeGreaterThanOrEqual(0.025);
+    expect(belowFloor.rejected).toBe(false);
+    if (!base.rejected && !capped.rejected && !belowFloor.rejected) {
+      expect(base.offeredAPR).toBeGreaterThan(0.06);
+      expect(capped.offeredAPR).toBeCloseTo(0.06, 10);
       expect(capped.weeklyPayment).toBeLessThan(base.weeklyPayment);
+      expect(belowFloor.offeredAPR).toBeCloseTo(LOAN_APR_FLOOR, 10);
     }
   });
 

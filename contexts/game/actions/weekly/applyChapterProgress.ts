@@ -27,6 +27,7 @@
 import type { GameState } from '@/contexts/game/types';
 import { LIFE_CHAPTERS, getActiveChapter, getChapterProgress } from '@/lib/progress/lifeChapters';
 import { featuresUnlockedAtTier, type UnlockTier, unlockTier } from '@/lib/progress/featureUnlocks';
+import { chapterRewardFor } from '@/lib/progress/paidRewards';
 
 export interface ChapterProgressInput {
   /** The state as it stands after this tick's other subsystems. */
@@ -90,9 +91,11 @@ export function applyChapterProgress(input: ChapterProgressInput): ChapterProgre
   const progress = getChapterProgress(active, state);
   if (!progress.isComplete) return EMPTY;
 
-  const totalGoals = active.goals.length;
-  const money = active.completionReward.money + active.perGoalReward.money * totalGoals;
-  const gems = active.completionReward.gems + active.perGoalReward.gems * totalGoals;
+  // Cash pays in every life; the gems pay once per account (SOC-5, owner
+  // decision 1). `completedChapters` resets with each life while gems carry,
+  // so Restart Game used to re-pay Chapter 1's gems every ~6 weeks. The
+  // account-level record is `prestige.paidRewardIds` (lib/progress/paidRewards.ts).
+  const { money, gems } = chapterRewardFor(state, active);
 
   // The tier this completion takes the player TO - its index in the ordered
   // chapter list, plus one. Read from the catalogue rather than counting the
@@ -106,6 +109,11 @@ export function applyChapterProgress(input: ChapterProgressInput): ChapterProgre
   // apps they had been using for six weeks. A reward message that describes an
   // unlock that never happened teaches the player to skim rewards. Program 6.
   const unlocked = unlockTier(state) >= tier ? '' : unlockAnnouncement(tier);
+  // Name only what is actually paid: no "+0 gems" on a chapter whose gems an
+  // earlier life already collected.
+  const rewardLine = gems > 0
+    ? `+$${money.toLocaleString('en-US')}, +${gems} gems.`
+    : `+$${money.toLocaleString('en-US')}.`;
 
   return {
     newlyCompleted: [active.id],
@@ -114,9 +122,7 @@ export function applyChapterProgress(input: ChapterProgressInput): ChapterProgre
     notifications: [{
       id: `chapter-complete-${active.id}`,
       title: `📖 ${active.title} complete - ${active.subtitle}`,
-      message: unlocked
-        ? `${unlocked} +$${money.toLocaleString('en-US')}, +${gems} gems.`
-        : `+$${money.toLocaleString('en-US')}, +${gems} gems.`,
+      message: unlocked ? `${unlocked} ${rewardLine}` : rewardLine,
     }],
   };
 }

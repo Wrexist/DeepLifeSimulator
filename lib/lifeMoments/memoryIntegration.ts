@@ -1,6 +1,7 @@
 import type { GameState } from '@/contexts/game/types';
 import type { Memory } from '@/lib/legacy/memories';
 import { generateMemoryId } from '@/lib/legacy/memories';
+import { characterName } from '@/utils/characterName';
 
 /**
  * Create a memory from a choice
@@ -18,7 +19,8 @@ export function createMemoryFromChoice(
     description: memoryText,
     category: 'story',
     generation: state.generationNumber || 1,
-    ancestorName: state.userProfile?.name || 'You',
+    // The character's name, not the handle (defaults to "Player"; APP-4).
+    ancestorName: characterName(state) || 'You',
     date: Date.now(),
     unlocked: true,
     tags: [eventId, choiceId],

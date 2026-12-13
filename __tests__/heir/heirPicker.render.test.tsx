@@ -189,7 +189,7 @@ describe('HeirPicker', () => {
     expect(m.props.accessibilityLabel).toBe('Maya, age 19, inherits $1.2M');
     expect(m.props.accessibilityState).toEqual({ selected: true });
     expect(pressable(r, 'heir-figure-kid-leo').props.accessibilityState).toEqual({ selected: false });
-    expect(heirFigureLabel(leo)).toBe('Leo, age 12, inherits $400k');
+    expect(heirFigureLabel(leo)).toBe('Leo, age 12, inherits $400K');
   });
 
   it('no candidates: the empty plinth and one line', () => {

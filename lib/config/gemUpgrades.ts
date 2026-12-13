@@ -80,7 +80,7 @@ export const GEM_UPGRADES: readonly GemUpgrade[] = [
   {
     id: 'immortality',
     name: 'Immortality',
-    description: 'Never die of old age (skips age-80+ death rolls)',
+    description: 'Never die of old age',
     cost: 50000,
   },
   {

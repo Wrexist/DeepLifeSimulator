@@ -38,7 +38,7 @@ describe('render - SubscriptionModal (DeepLife+ paywall)', () => {
     );
     expect(renderer.toJSON()).not.toBeNull();
     // The benefits are the reason to subscribe and must always render.
-    expect(json).toContain('Ad-Free Play');
+    expect(json).toContain('Ads shown'); // OSM-15: the no_ads number's label
     expect(json).not.toContain('Ad-Free Forever');
     expect(json).toContain('Daily Gem Drop');
     expect(json).toContain('Bigger Paychecks');
@@ -145,7 +145,7 @@ describe('render - SubscriptionModal (DeepLife+ paywall)', () => {
     // anyone who also holds a subscription they may want to cancel).
     expect(json).not.toContain('["Manage subscription"]');
     // The benefits still render - they are what the player owns.
-    expect(json).toContain('Ad-Free Play');
+    expect(json).toContain('Ads shown'); // OSM-15: the no_ads number's label
     unmount();
   });
 

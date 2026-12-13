@@ -164,7 +164,9 @@ export function buildGoalRows(
         system: 'chapter',
         title: next.title,
         progress: next.progress,
-        fraction: `${progress.completedGoals}/${progress.totalGoals} goals`,
+        // Labelled as the CHAPTER's count: a bare "0/3 goals" beside "Earn
+        // $500" read as this goal's own progress (HOME-17).
+        fraction: `chapter ${progress.completedGoals} of ${progress.totalGoals} done`,
       });
     }
   }

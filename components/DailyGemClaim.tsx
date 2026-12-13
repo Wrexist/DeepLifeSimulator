@@ -56,9 +56,6 @@ import { claimDailyGems, canClaimDailyGemsFor } from '@/contexts/game/actions/Su
 // LinearGradient: the app's is a flat fallback (expo-linear-gradient crashes
 // on New Arch).
 const GOLD = accent.gold;
-const INK = '#1A1206';
-const GREEN = '#22C55E';
-const RED = accent.danger;
 // Light-mode amber (readable on a light card): amber-800 text, amber-700 accents.
 const AMBER_DEEP = '#92400E';
 const AMBER_BRAND = '#B45309';
@@ -71,14 +68,18 @@ const AMBER_BRAND = '#B45309';
 function DayDot({
   cell,
   dotStyle,
+  light,
   pop,
   reducedMotion,
 }: {
   cell: WeekDayCell;
   dotStyle: Record<WeekDayCell['status'], object>;
+  light: boolean;
   pop: boolean;
   reducedMotion: boolean;
 }) {
+  const markColor = light ? colors.light.textSecondary : colors.dark.textSecondary;
+  const missedColor = light ? colors.light.textMuted : colors.dark.textMuted;
   const scaleV = useRef(new Animated.Value(1)).current;
   const iconV = useRef(new Animated.Value(1)).current;
 
@@ -98,16 +99,20 @@ function DayDot({
     <Animated.View style={[styles.dot, dotStyle[cell.status], { transform: [{ scale: scaleV }] }]}>
       {cell.status === 'claimed' ? (
         <Animated.View style={{ opacity: iconV, transform: [{ scale: iconV }] }}>
-          <Check size={scale(12)} color={INK} strokeWidth={3} />
+          <Check size={scale(12)} color={markColor} strokeWidth={3} />
         </Animated.View>
       ) : cell.status === 'missed' ? (
-        <X size={scale(11)} color={uiPalette.white} strokeWidth={3} />
+        <X size={scale(11)} color={missedColor} strokeWidth={2} />
       ) : null}
     </Animated.View>
   );
 }
 
-/** Mon→Sun streak strip: green check for claimed days, red cross for missed. */
+/**
+ * Mon→Sun streak strip: a check on a neutral disc for claimed days, a muted
+ * cross in an outline for missed ones. Today is the one accent (OSM-13: the
+ * green and red fills broke the file's own "the strip is neutral" rule).
+ */
 function WeekStrip({
   cells,
   light,
@@ -128,6 +133,7 @@ function WeekStrip({
           <DayDot
             cell={c}
             dotStyle={dotStyle}
+            light={light}
             pop={c.status === 'claimed' && c.key === justClaimedKey}
             reducedMotion={reducedMotion}
           />
@@ -468,19 +474,19 @@ const styles = StyleSheet.create({
 
 // Per-status dot appearance for the streak strip (dark surface).
 const DOT_STYLE: Record<WeekDayCell['status'], object> = {
-  claimed: { backgroundColor: GREEN, borderColor: GREEN },
-  missed: { backgroundColor: RED, borderColor: RED },
+  claimed: { backgroundColor: withAlpha(uiPalette.white, 0.1), borderColor: withAlpha(uiPalette.white, 0.14) },
+  missed: { backgroundColor: 'transparent', borderColor: withAlpha(uiPalette.white, 0.14) },
   today: { backgroundColor: accent.tint, borderColor: accent.brand },
   future: { backgroundColor: 'transparent', borderColor: withAlpha(uiPalette.white, 0.14) },
   inactive: { backgroundColor: 'transparent', borderColor: withAlpha(uiPalette.white, 0.07) },
 };
 
 // Light-mode strip: the empty-day rings use dark translucent borders (the white
-// ones above are invisible on a light card); claimed/missed/today keep their
-// vivid fills, which read on any background.
+// ones above are invisible on a light card). Claimed and missed stay neutral
+// here too; only today carries the accent.
 const DOT_STYLE_LIGHT: Record<WeekDayCell['status'], object> = {
-  claimed: { backgroundColor: GREEN, borderColor: GREEN },
-  missed: { backgroundColor: RED, borderColor: RED },
+  claimed: { backgroundColor: withAlpha(colors.palette.black, 0.08), borderColor: withAlpha(colors.palette.black, 0.2) },
+  missed: { backgroundColor: 'transparent', borderColor: withAlpha(colors.palette.black, 0.2) },
   today: { backgroundColor: accent.tint, borderColor: accent.brand },
   future: { backgroundColor: 'transparent', borderColor: withAlpha(colors.palette.black, 0.2) },
   inactive: { backgroundColor: 'transparent', borderColor: withAlpha(colors.palette.black, 0.1) },

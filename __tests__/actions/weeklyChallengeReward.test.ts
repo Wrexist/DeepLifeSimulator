@@ -92,7 +92,7 @@ async function tick() {
   });
 }
 
-// The 'wc_scholar' challenge: 2 completed educations, $10K+, 40+ reputation,
+// The 'wc_scholar' challenge: 2 educations graduated on the tick (weeksRemaining 0; CEM-3), $10K+, 40+ reputation,
 // 60+ health. We craft state comfortably above every threshold so the in-tick
 // stat decay / income never drops an objective below target. startedAt = now so
 // getOrRotateWeeklyChallenge keeps our injected challenge (no rotation).
@@ -101,8 +101,8 @@ function injectCompletableScholarChallenge(prev: GameState): GameState {
     ...prev,
     stats: { ...prev.stats, money: 250_000, reputation: 80, health: 100, gems: 100 },
     educations: [
-      { id: 'edu_a', name: 'A', description: '', cost: 0, duration: 0, completed: true } as any,
-      { id: 'edu_b', name: 'B', description: '', cost: 0, duration: 0, completed: true } as any,
+      { id: 'edu_a', name: 'A', description: '', cost: 0, duration: 0, completed: true, weeksRemaining: 0 } as any,
+      { id: 'edu_b', name: 'B', description: '', cost: 0, duration: 0, completed: true, weeksRemaining: 0 } as any,
     ],
     weeklyChallenge: {
       challengeId: 'wc_scholar',

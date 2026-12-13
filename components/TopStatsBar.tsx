@@ -1,23 +1,23 @@
 // components/TopStatsBar.tsx
-import React, { useState, useRef, useEffect, useMemo, useCallback, Suspense } from 'react';
+import React, { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import AutoSaveIndicator from '@/components/AutoSaveIndicator';
 import { View,
  Text,
  Pressable,
- Animated,
- Easing } from 'react-native';
+ Animated } from 'react-native';
 import { scale } from '@/utils/scaling';
 import { useGameActions } from '@/contexts/GameContext';
 import { useGameSelector, useSetGameState, useGameStateGetter, shallowEqual } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { useGemStore } from '@/contexts/GemStoreContext';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { maybeShowInterstitialForWeek } from '@/lib/ads/interstitial';
 import { maybeOfferYearEndBreak } from '@/lib/ads/yearEndTrigger';
 import { isPayingPlayer } from '@/lib/ads/yearEndBreak';
 import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { modalEventCount } from '@/lib/events/routing';
+import { applyMoneyDelta } from '@/lib/economy/moneyDelta';
+import { isPlayerJailed } from '@/contexts/game/actions/_guards';
 import { useError } from '@/contexts/UIUXContext';
 import { logger } from '@/utils/logger';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
@@ -119,6 +119,8 @@ function TopStatsBarComponent() {
  const date = useGameSelector((s) => s?.date, shallowEqual);
  // Needed by the quick-action week gate below.
  const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
+ // Quick actions refuse in jail (HOME-14).
+ const jailWeeks = useGameSelector((s) => s?.jailWeeks ?? 0);
  const userProfile = useGameSelector((s) => s?.userProfile);
  // Press-to-preview (S1 N5): while the player presses in on an event choice,
  // the rings that choice touches light up (`glow.active`, no loop).
@@ -140,28 +142,11 @@ function TopStatsBarComponent() {
  const [showQuickActions, setShowQuickActions] = useState<string | null>(null);
  const closeModal = useCallback(() => setOpenModal(null), []);
 
- // Glow anims (native driver) - drives a native opacity overlay; memoized so
- // the value identities stay stable across renders.
- const glowAnimations = useMemo(() => ({
- health: new Animated.Value(0),
- happiness: new Animated.Value(0),
- energy: new Animated.Value(0),
- }), []);
- // The low-vital glow is an ambient attention cue: it only starts while the
- // screen is visible, and an in-flight glow is parked at rest when the screen
- // blurs or the app backgrounds. Read through a ref so the stat effect below
- // keeps its deps (a refocus must not replay the cue).
- const ambient = useAmbientActive();
+ // The low-vital glow loops that lived here are gone (PERF-2): nothing in the
+ // bar read their values after the overlay they drove was removed, so every
+ // vital change at >= 90 or <= 20 started three native loops for nobody, with
+ // no Reduce Motion path.
  const reducedMotion = useReducedMotion();
- const ambientRef = useRef(ambient);
- ambientRef.current = ambient;
- useEffect(() => {
- if (ambient) return;
- (Object.keys(glowAnimations) as (keyof typeof glowAnimations)[]).forEach((key) => {
- glowAnimations[key].stopAnimation();
- glowAnimations[key].setValue(0);
- });
- }, [ambient, glowAnimations]);
 
  // Stat anims (JS driver) - must be initialized before early return (Rules of Hooks)
  const animatedStats = useRef({
@@ -169,8 +154,6 @@ function TopStatsBarComponent() {
  happiness: new Animated.Value(stats?.happiness ?? 0),
  energy: new Animated.Value(stats?.energy ?? 0),
  }).current;
-
- const shouldGlow = (value: number) => value >= 90 || value <= 20;
 
  // Read at tap time for the workout toast's Peak Performance scaling, without
  // subscribing the HUD to the life-skill tree.
@@ -180,42 +163,9 @@ function TopStatsBarComponent() {
  buttonPress();
  setShowQuickActions(null);
 
- const clamp = (v: number) => Math.max(0, Math.min(100, v));
-
- // ONE USE PER ACTION PER GAME WEEK.
- //
- // The comment that used to sit here claimed each action was "a self-limiting
- // trade (spends a resource) so none is a free, spammable win". That was false:
- // `rest` had no gate of any kind, so rest -> social netted +6 energy and
- // +5 happiness per cycle, repeatable forever from the always-visible HUD, and
- // `exercise` then turned the free energy into free fitness and health. Energy
- // is the currency that gates street jobs, crime, health activities and
- // hobbies, so this was a general-purpose bypass of the whole weekly budget.
- // 2026-07-30 audit UX-R1-02.
- // `Number.isFinite`, not `typeof === 'number'`, and both sides normalized.
- // `NaN === NaN` is false, so a save carrying a NaN `weeksLived` - or a NaN
- // mark - made this return false unconditionally and reopened the very bypass
- // the gate exists to close. A non-finite value means "unknown week", which
- // must fall back to the gate being CLOSED for a mark that exists at all.
- const usedThisWeek = (prev: GameState, id: string): boolean => {
- const mark = prev?.settings?.quickActionWeeks?.[id];
- if (typeof mark !== 'number') return false;
- const week = prev?.weeksLived;
- if (!Number.isFinite(mark) || !Number.isFinite(week)) return true;
- return mark === week;
- };
-
- /** Can `prev` pay this action's cost? Checked against `prev`, never a snapshot. */
- const canPay = (
- prev: GameState,
- deltas: { money?: number; energy?: number },
- ): boolean => {
- const st = prev.stats ?? ({} as GameState['stats']);
- if (deltas.money != null && deltas.money < 0 && (st.money ?? 0) < -deltas.money) return false;
- if (deltas.energy != null && deltas.energy < 0 && (st.energy ?? 0) < -deltas.energy) return false;
- return true;
- };
-
+ // The weekly gate, the jail refusal and the cost re-check all live in
+ // `applyHudQuickAction` (below the component), which the updater calls
+ // against `prev`. Its comments carry the history of each rule.
  // One refusal path, so the two callers below cannot drift in wording or
  // haptic. (Review of this change flagged the duplication.)
  const refuseWeeklyGate = () => {
@@ -224,40 +174,12 @@ function TopStatsBarComponent() {
  };
 
  const apply = (
- deltas: Partial<{ health: number; happiness: number; energy: number; fitness: number; money: number }>,
+ deltas: HudQuickActionDeltas,
  msg: string,
  ) => {
- setGameState(prev => {
- // Re-check against `prev`, not the captured selector value, so two taps
- // in the same React batch cannot both pass - the weekly gate AND the
- // cost. The cost matters on its own: `social` (−8 energy) and `exercise`
- // (−12 energy) are different actions, so the weekly gate lets both
- // through in one batch, and both would read the same stale 15 energy
- // from the selector snapshot and pass. Charging against `prev` refuses
- // the second instead of clamping the balance at 0 and granting anyway.
- if (usedThisWeek(prev, action) || !canPay(prev, deltas)) return prev;
- const st = prev.stats;
- return {
- ...prev,
- settings: {
- ...prev.settings,
- quickActionWeeks: { ...(prev.settings?.quickActionWeeks ?? {}), [action]: prev.weeksLived ?? 0 },
- },
- stats: {
- ...st,
- health: deltas.health != null ? clamp((st.health ?? 0) + deltas.health) : st.health,
- // Through the happiness taper, like every other gain (CLAUDE.md
- // 4.3). A loss passes through unscaled.
- happiness: deltas.happiness != null
- ? clamp((st.happiness ?? 0) + scaledHappinessGain(st.happiness ?? 0, deltas.happiness))
- : st.happiness,
- energy: deltas.energy != null ? clamp((st.energy ?? 0) + deltas.energy) : st.energy,
- // Through Peak Performance, like the gym and the health activities.
- fitness: deltas.fitness != null ? clamp((st.fitness ?? 0) + fitnessGainAfterSkills(prev, deltas.fitness)) : st.fitness,
- money: deltas.money != null ? Math.max(0, (st.money ?? 0) + deltas.money) : st.money,
- },
- };
- });
+ // Re-checked against `prev`, never the captured selector value, so two
+ // taps in the same React batch cannot both pass (§4.4).
+ setGameState(prev => applyHudQuickAction(prev, action, deltas));
  haptic('success');
  success(msg);
  // Persist the grant AND the weekly marker. Without this the whole tick lives
@@ -277,7 +199,14 @@ function TopStatsBarComponent() {
  // authoritative for state. The two can only disagree for two taps inside a
  // single React batch, where the worst case is an optimistic toast for a
  // second tap that correctly changed nothing - no grant, no exploit.
- if (usedThisWeek({ settings, weeksLived } as GameState, action)) {
+ // Jail first: the tabs hide while jailed but the HUD stays up, so these
+ // were the one way to socialise or eat out from a cell (HOME-14).
+ if (jailWeeks > 0) {
+ haptic('warning');
+ info("Not while you're inside.");
+ return;
+ }
+ if (quickActionUsedThisWeek(settings?.quickActionWeeks?.[action], weeksLived)) {
  refuseWeeklyGate();
  return;
  }
@@ -307,7 +236,7 @@ function TopStatsBarComponent() {
  break;
  }
  }
- }, [buttonPress, haptic, success, info, setGameState, stats, settings, weeksLived, saveGame, readStateForQuickAction]);
+ }, [buttonPress, haptic, success, info, setGameState, stats, settings, weeksLived, jailWeeks, saveGame, readStateForQuickAction]);
 
 
 
@@ -348,64 +277,15 @@ function TopStatsBarComponent() {
  }).filter((a): a is Animated.CompositeAnimation => a !== null);
  if (statAnimations.length) Animated.parallel(statAnimations).start();
 
- const runGlow = (key: 'health'|'happiness'|'energy', value: number) => {
- // R-perf: native driver, so the loop never touches the JS thread. Note
- // (Stage 2, S2C): nothing in the bar READS `glowAnimations` - the overlay it
- // once drove (`progressFill`) was removed before Stage 1. The behaviour is
- // kept exactly as Stage 1 left it (gated on `ambientRef`, no replay on
- // refocus); rendering it as `glow.critical` is S1 U1 follow-up work.
- if (shouldGlow(value) && ambientRef.current) {
- // NOISE: pulse a few cycles as an attention cue, then rest. The old
- // unbounded loop kept the HUD pulsing for as long as the stat stayed
- // low - which early-game is basically always.
- const glowLoop = Animated.loop(
- Animated.sequence([
- Animated.timing(glowAnimations[key], {
- toValue: 1,
- duration: duration.celebrate,
- useNativeDriver: true,
- easing: Easing.inOut(Easing.ease)
- }),
- Animated.timing(glowAnimations[key], {
- toValue: 0,
- duration: duration.celebrate,
- useNativeDriver: true,
- easing: Easing.inOut(Easing.ease)
- }),
- ]),
- { iterations: 3 }
- );
- glowLoop.start();
- return glowLoop;
- } else {
- const glowStop = Animated.timing(glowAnimations[key], {
- toValue: 0,
- duration: duration.base,
- useNativeDriver: true,
- easing: Easing.out(Easing.ease)
- });
- glowStop.start();
- return glowStop;
- }
- };
-
- const activeGlowAnimations = [
- runGlow('health', stats.health),
- runGlow('happiness', stats.happiness),
- runGlow('energy', stats.energy)
- ].filter(Boolean);
-
  // Cleanup function
  return () => {
  animatedStats.health.stopAnimation();
  animatedStats.happiness.stopAnimation();
  animatedStats.energy.stopAnimation();
- activeGlowAnimations.forEach(anim => anim?.stop());
  };
  // P1-5: drop `stats` (object identity changes every save under the new
- // GameStateProvider behaviour) - primitive deps suffice. `animatedStats` and
- // `glowAnimations` are stable refs from useRef. `ambient` is deliberately NOT
- // a dep (read through `ambientRef`): a refocus must not replay the glow.
+ // GameStateProvider behaviour) - primitive deps suffice. `animatedStats` is a
+ // stable ref from useRef.
  }, [stats?.health, stats?.happiness, stats?.energy, reducedMotion]);
 
  // The per-stat delta arrows and their ~90-line prediction memo are gone
@@ -465,29 +345,6 @@ function TopStatsBarComponent() {
 
  // Don't render if no game state or if we're in onboarding
  if (!stats ||!userProfile) return null;
-
- const formatGems = (amount: number) => {
- const a = Math.floor(amount || 0);
- // Always remove decimals in TopStatsBar for better readability
- if (a >= 1_000_000_000_000_000) {
- return `${Math.floor(a / 1_000_000_000_000_000)}Q`;
- }
- if (a >= 1_000_000_000_000) {
- return `${Math.floor(a / 1_000_000_000_000)}T`;
- }
- if (a >= 1_000_000_000) {
- return `${Math.floor(a / 1_000_000_000)}B`;
- }
- if (a >= 1_000_000) {
- return `${Math.floor(a / 1_000_000)}M`;
- }
- if (a > 10_000) {
- // Thousands (K) - only for numbers above 10,000
- return `${Math.floor(a / 1_000)}K`;
- }
- // Regular numbers (0-10,000) - show full number
- return a.toLocaleString('en-US');
- };
 
  const { line: dateLine, spoken: dateSpoken } = describeHudDate(date);
  const age = Math.floor(date?.age || 0);
@@ -772,6 +629,96 @@ function TopStatsBarComponent() {
 }
 
 /**
+ * The HUD gem count. Full digits up to 99,999 (five digits fit the chip at
+ * 375 pt), then one decimal, ROUNDED DOWN so the chip never shows a balance the
+ * player does not have. It used to floor to whole thousands from 10,001, so
+ * 14,999 read "14K" - one gem short of the 15,000 Skill Mastery and showing the
+ * same as 14,001 (HOME-15). Exported for tests.
+ */
+export function formatGems(amount: number): string {
+ const a = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0));
+ if (a < 100_000) return a.toLocaleString('en-US');
+ const units: [number, string][] = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+ for (const [size, suffix] of units) {
+ if (a >= size) {
+ const whole = a / size;
+ // String(14) is "14", String(14.9) is "14.9": no trailing ".0".
+ return whole >= 100 ? `${Math.floor(whole)}${suffix}` : `${Math.floor(whole * 10) / 10}${suffix}`;
+ }
+ }
+ return a.toLocaleString('en-US');
+}
+
+/** The deltas a HUD quick action applies. */
+export type HudQuickActionDeltas = Partial<{ health: number; happiness: number; energy: number; fitness: number; money: number }>;
+
+/**
+ * ONE USE PER ACTION PER GAME WEEK.
+ *
+ * A comment that used to sit in the handler claimed each action was "a
+ * self-limiting trade (spends a resource) so none is a free, spammable win".
+ * That was false: `rest` had no gate of any kind, so rest -> social netted +6
+ * energy and +5 happiness per cycle, repeatable forever from the always-visible
+ * HUD (2026-07-30 audit UX-R1-02).
+ *
+ * `Number.isFinite`, not `typeof === 'number'`, and both sides normalized.
+ * `NaN === NaN` is false, so a save carrying a NaN `weeksLived` - or a NaN
+ * mark - would reopen the bypass. A non-finite value means "unknown week",
+ * which falls back to the gate being CLOSED for a mark that exists at all.
+ * Exported for tests.
+ */
+export function quickActionUsedThisWeek(mark: unknown, weeksLived: unknown): boolean {
+ if (typeof mark !== 'number') return false;
+ if (!Number.isFinite(mark) || !Number.isFinite(weeksLived)) return true;
+ return mark === weeksLived;
+}
+
+/**
+ * The quick-action updater, pure so it can be tested: returns `prev` unchanged
+ * to refuse. Every check runs against `prev`, never a snapshot, so two taps in
+ * one React batch cannot both pass - the weekly gate AND the cost (`social`
+ * and `exercise` are different actions, so the gate lets both through in one
+ * batch, and both would read the same stale energy). Refuses in jail
+ * (HOME-14), and charges cash through `applyMoneyDelta` (§4.4), so the meal
+ * lands in the daily summary and the ceiling clamp like every other charge.
+ * Exported for tests.
+ */
+export function applyHudQuickAction(prev: GameState, action: string, deltas: HudQuickActionDeltas): GameState {
+ if (!prev?.stats) return prev;
+ if (isPlayerJailed(prev)) return prev;
+ if (quickActionUsedThisWeek(prev.settings?.quickActionWeeks?.[action], prev.weeksLived)) return prev;
+ const st = prev.stats;
+ if (deltas.energy != null && deltas.energy < 0 && (st.energy ?? 0) < -deltas.energy) return prev;
+ let base: GameState = prev;
+ if (deltas.money != null && deltas.money !== 0) {
+ const spend = applyMoneyDelta(prev, deltas.money, `Quick action: ${action}`);
+ if (!spend) return prev;
+ base = { ...prev, ...spend };
+ }
+ const clamp = (v: number) => Math.max(0, Math.min(100, v));
+ const bs = base.stats;
+ return {
+ ...base,
+ settings: {
+ ...prev.settings,
+ quickActionWeeks: { ...(prev.settings?.quickActionWeeks ?? {}), [action]: prev.weeksLived ?? 0 },
+ },
+ stats: {
+ ...bs,
+ health: deltas.health != null ? clamp((bs.health ?? 0) + deltas.health) : bs.health,
+ // Through the happiness taper, like every other gain (CLAUDE.md 4.3). A
+ // loss passes through unscaled.
+ happiness: deltas.happiness != null
+ ? clamp((bs.happiness ?? 0) + scaledHappinessGain(bs.happiness ?? 0, deltas.happiness))
+ : bs.happiness,
+ energy: deltas.energy != null ? clamp((bs.energy ?? 0) + deltas.energy) : bs.energy,
+ // Through Peak Performance, like the gym and the health activities.
+ fitness: deltas.fitness != null ? clamp((bs.fitness ?? 0) + fitnessGainAfterSkills(prev, deltas.fitness)) : bs.fitness,
+ },
+ };
+}
+
+/**
  * True when a cash change is big enough to COUNT (SYSTEM 3.8 step 3): at least
  * `nextWeek.cash.countUpShare` (1%) of the cash it moved from. From zero or
  * below, any whole-dollar move counts. Exported for tests.
@@ -853,7 +800,7 @@ export const HUD_MONTHS_LONG = [
 
 /**
  * The HUD date as one short line ("Feb · wk 4") plus the full spoken form
- * ("February 2025, week 4 of 4, age 20"). Exported for tests.
+ * ("February 2025, week 4, age 20"). Exported for tests.
  *
  * The line ALWAYS uses a 3-letter month. `date.month` is stored as the full
  * name, and "February · wk 4" needs ~103 pt where row 1 leaves ~78 at 375 pt,
@@ -878,12 +825,16 @@ export function describeHudDate(date?: { week?: number; year?: number; month?: s
  return known ?? cleaned;
  })();
  const shortMonth = longMonth.slice(0, 3);
- const week = Math.min(4, Math.max(1, Math.floor(date?.week ?? 1)));
+ // A month is 52/12 = 4.33 weeks, so `resolveCalendar` gives four months a
+ // year a fifth week. Clamping to 4 froze the line on "wk 4" for two presses
+ // and VoiceOver said "week 4 of 4" twice (HOME-1). No "of N" either: the
+ // month's length is not fixed.
+ const week = Math.min(5, Math.max(1, Math.floor(date?.week ?? 1)));
  const year = Math.floor(date?.year || 2025);
  const age = Math.floor(date?.age || 0);
  return {
  line: shortMonth ? `${shortMonth} · wk ${week}` : `wk ${week}`,
- spoken: `${longMonth ? `${longMonth} ` : ''}${year}, week ${week} of 4, age ${age}`,
+ spoken: `${longMonth ? `${longMonth} ` : ''}${year}, week ${week}, age ${age}`,
  };
 }
 

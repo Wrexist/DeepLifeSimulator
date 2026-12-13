@@ -853,8 +853,9 @@ export const achievements: Achievement[] = [
   {
     id: 'social_dating_casanova',
     title: 'Casanova',
-    description: 'Get 25 matches on Spark',
-    progressSpec: { kind: 'counter', current: gs => gs.datingMatches?.length ?? 0, goal: 25 },
+    description: 'Get 12 matches on Spark',
+    // Goal sized to one life's deck: see DATING_ACHIEVEMENT_GOALS_NOTE below.
+    progressSpec: { kind: 'counter', current: gs => gs.datingMatches?.length ?? 0, goal: 12 },
     goldReward: 75,
     group: 'social',
   },
@@ -1124,11 +1125,12 @@ export const achievements: Achievement[] = [
   {
     id: 'relationship_serial_dater',
     title: 'Serial Dater',
-    description: 'Get 50 dating matches.',
+    description: 'Get 20 dating matches.',
+    // Goal sized to one life's deck: see DATING_ACHIEVEMENT_GOALS_NOTE below.
     progressSpec: {
       kind: 'counter',
       current: gs => gs.datingMatches?.length ?? 0,
-      goal: 50,
+      goal: 20,
     },
     goldReward: 100,
     group: 'relationship',
@@ -1592,6 +1594,27 @@ export const achievements: Achievement[] = [
 
   // ── Spark Dating App Achievements (v15+) ─────────────────────────────
   // Triggered by progress on the Spark in-game dating app.
+  //
+  // DATING_ACHIEVEMENT_GOALS_NOTE (SOC-3, owner decision 2, swarm 3). Every
+  // dating counter is per LIFE: `sparkApp` and `datingMatches` start empty in
+  // each new life, and the deck shows each of the 52 `DATING_PROFILES` once
+  // (25 female, 27 male), filtered by who the player is seeking. So one life
+  // holds at most 25 swipes and 25 matches for a player seeking women, 27 for
+  // one seeking men and 52 for a bisexual one; a Rewind now takes its swipe
+  // and match back (SOC-2). The old goals (100 swipes, 50 and 250 matches, 25
+  // and 50 unique matches) were out of reach or reachable only through the
+  // Rewind farm. The goals are sized to the SMALLEST deck, 25 profiles, so
+  // they are reachable whoever the player is seeking:
+  // - swipes 20: 80% of that deck, leaving room for profiles reported away.
+  // - Casanova 12 / Heartbreaker 15: about what a mid-profile player (match
+  //   odds near 0.6) gets from liking the whole deck (expected 15).
+  // - Serial Dater 20: needs odds near 0.8 or a few retries.
+  // - Celebrity Dater 22: the top tier. Odds are capped at 0.95, where 22 of
+  //   25 lands 97% of the time; at 0.85 about half the time, and a Rewind
+  //   lets a missed like be tried again the next week.
+  // `__tests__/achievements/datingAchievementGoals.test.ts` recomputes the
+  // deck from the data and fails if a goal outgrows it. Ids and rewards are
+  // unchanged, so claim records keep their meaning: a claimed id stays claimed.
   {
     id: 'spark_first_swipe',
     title: 'First Spark',
@@ -1611,16 +1634,16 @@ export const achievements: Achievement[] = [
   {
     id: 'spark_serial_swiper',
     title: 'Serial Swiper',
-    description: 'Swipe on 100 profiles on Spark.',
-    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalSwipes ?? 0, goal: 100 },
+    description: 'Swipe on 20 profiles on Spark.',
+    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalSwipes ?? 0, goal: 20 },
     goldReward: 50,
     group: 'spark',
   },
   {
     id: 'spark_heartbreaker',
     title: 'Heartbreaker',
-    description: 'Get 50 matches on Spark.',
-    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalMatches ?? 0, goal: 50 },
+    description: 'Get 15 matches on Spark.',
+    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalMatches ?? 0, goal: 15 },
     goldReward: 150,
     group: 'spark',
   },
@@ -1667,8 +1690,8 @@ export const achievements: Achievement[] = [
   {
     id: 'spark_celebrity_dater',
     title: 'Celebrity Dater',
-    description: 'Match with 250 people on Spark.',
-    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalMatches ?? 0, goal: 250 },
+    description: 'Match with 22 people on Spark.',
+    progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalMatches ?? 0, goal: 22 },
     goldReward: 500,
     group: 'spark',
   },

@@ -52,6 +52,7 @@ import { scale, responsiveSpacing } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { isPurchaseCancel, offerDisplayBlurb, offerDisplayName, purchaseReceiptBody } from '@/components/store/storeCopy';
 
 interface OfferCenterModalProps {
   visible: boolean;
@@ -165,7 +166,13 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
     setPurchasingId(offer.productId);
     try {
       const result = await iapService.purchaseProduct(offer.productId);
-      if (!result.success && result.message) gameAlert('Purchase', result.message);
+      // OSM-8: the gem shop's handling. A success says what arrived; a cancel
+      // is the player's own "no" and stays quiet; only a real failure alerts.
+      if (result.success) {
+        gameAlert('Purchase complete', purchaseReceiptBody(offer.productId));
+      } else if (!isPurchaseCancel(result)) {
+        gameAlert('Purchase failed', result.message || 'Unable to complete purchase. Please try again.');
+      }
     } finally {
       setPurchasingId(null);
     }
@@ -233,8 +240,8 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                 )
               ) : null}
               <View style={styles.featuredCopy}>
-                <Text style={styles.featuredName} maxFontSizeMultiplier={textCaps.body}>{featured.name}</Text>
-                <Text style={styles.featuredBlurb} maxFontSizeMultiplier={textCaps.body}>{featured.blurb}</Text>
+                <Text style={styles.featuredName} maxFontSizeMultiplier={textCaps.body}>{offerDisplayName(featured)}</Text>
+                <Text style={styles.featuredBlurb} maxFontSizeMultiplier={textCaps.body}>{offerDisplayBlurb(featured)}</Text>
               </View>
 
               {/* What you actually get. Sourced from PRODUCT_DISPLAY_META, whose
@@ -291,10 +298,10 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                   disabled={featuredOwned || !featuredPrice.purchasable || purchasingId === featured.productId}
                   accessibilityLabel={
                     featuredOwned
-                      ? `${featured.name}, already owned`
+                      ? `${offerDisplayName(featured)}, already owned`
                       : featuredPrice.purchasable
-                        ? `Buy ${featured.name} for ${featuredPrice.displayPrice}`
-                        : `${featured.name}, unavailable`
+                        ? `Buy ${offerDisplayName(featured)} for ${featuredPrice.displayPrice}`
+                        : `${offerDisplayName(featured)}, unavailable`
                   }
                   testID="offer-featured-buy"
                 />
@@ -312,19 +319,19 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
             <DepthCard level="e1" inList padding="compact">
               <View style={styles.historyRow}>
                 <Text style={styles.historyWhen}>Last week</Text>
-                <Text style={styles.historyName}>{window.previous.offer.name}</Text>
+                <Text style={styles.historyName}>{offerDisplayName(window.previous.offer)}</Text>
               </View>
             </DepthCard>
             <DepthCard selected inList padding="compact" testID="offer-rotation-current">
               <View style={styles.historyRow} accessibilityState={{ selected: true }}>
                 <Text style={styles.historyWhenCurrent}>This week</Text>
-                <Text style={styles.historyNameCurrent}>{featured.name}</Text>
+                <Text style={styles.historyNameCurrent}>{offerDisplayName(featured)}</Text>
               </View>
             </DepthCard>
             <DepthCard level="e1" inList padding="compact">
               <View style={styles.historyRow}>
                 <Text style={styles.historyWhen}>Next week</Text>
-                <Text style={styles.historyName}>{window.next.offer.name}</Text>
+                <Text style={styles.historyName}>{offerDisplayName(window.next.offer)}</Text>
               </View>
             </DepthCard>
 

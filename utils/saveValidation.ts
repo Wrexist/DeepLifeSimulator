@@ -2843,6 +2843,20 @@ export async function deleteSaveSlot(
     slotStorageGeneration++;
   }
 
+  // SAV-5 (swarm 3): the sidecar key went with the multiRemove above, so the
+  // session's "already written" fingerprint for this slot must go too, or the
+  // next save of a life with the same checkpoint ids skips the sidecar write
+  // and its checkpoints are lost on reload. Dynamic import: checkpointSidecar
+  // imports this module.
+  try {
+    const sidecar = await import('@/utils/checkpointSidecar');
+    if (typeof sidecar.forgetCheckpointSidecarSession === 'function') {
+      sidecar.forgetCheckpointSidecarSession(slot);
+    }
+  } catch (error) {
+    logger.warn('[deleteSaveSlot] Could not reset the checkpoint sidecar session (non-critical)', { slot, error });
+  }
+
   // Pending and journalled writes for this slot belong to the life just
   // deleted; a startup replay would otherwise resurrect it (audit SAVE-8).
   // Dynamic import: saveQueue imports this module. Best-effort and guarded,

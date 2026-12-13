@@ -8017,14 +8017,14 @@ exports[`subsystem tick equivalence - runDarkWebWeeklyTick midGame 1`] = `
       {
         "category": "stolenAccounts",
         "costBtc": 0.028524,
-        "description": "Verified spotify family x5.",
+        "description": "Verified tunewave family x5.",
         "heatCost": 6,
         "id": "vendor-shadow-251-2",
         "lifetimeWeeks": 5,
         "minBuyerRep": 10,
         "postedWeek": 251,
         "tier": "pro",
-        "title": "Spotify Family x5",
+        "title": "Tunewave Family x5",
         "vendorId": "vendor-shadow",
         "xpReward": {
           "amount": 10,
@@ -8554,14 +8554,14 @@ exports[`subsystem tick equivalence - runDarkWebWeeklyTick wealthyGame 1`] = `
       {
         "category": "stolenAccounts",
         "costBtc": 0.037203,
-        "description": "Verified spotify family x5.",
+        "description": "Verified tunewave family x5.",
         "heatCost": 6,
         "id": "vendor-zerocool-1501-1",
         "lifetimeWeeks": 4,
         "minBuyerRep": 10,
         "postedWeek": 1501,
         "tier": "pro",
-        "title": "Spotify Family x5",
+        "title": "Tunewave Family x5",
         "vendorId": "vendor-zerocool",
         "xpReward": {
           "amount": 10,

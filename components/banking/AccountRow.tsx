@@ -3,7 +3,7 @@ import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Wallet, PiggyBank, Landmark, Lock, ChevronRight, TrendingUp, Clock } from 'lucide-react-native';
 import { BankAccount } from '@/contexts/game/types';
-import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
+import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
 import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { getGlassCard, getGlassIconContainer, getGlassButton } from '@/utils/glassmorphismStyles';
 import { isReadOnlyMirror, canCloseAccount } from '@/lib/banking/operations';
@@ -87,6 +87,15 @@ export function accountPalette(type: BankAccount['type']): { rgb: string; hex: s
       // savings, highYieldSavings, moneyMarket
       return { rgb: '16, 185, 129', hex: accent.success };
   }
+}
+
+/**
+ * The CD lock line. `lockUntilWeek` is an absolute `weeksLived` stamp, so
+ * printing it ("Locked until week 470") showed an age-seeded number no other
+ * screen uses (swarm 3 APP-1). The countdown is the fact the player needs.
+ */
+export function unlockLabel(weeksUntilUnlock: number): string {
+  return `Unlocks in ${weeksUntilUnlock} ${weeksUntilUnlock === 1 ? 'week' : 'weeks'}`;
 }
 
 function accountGlyph(type: BankAccount['type']) {
@@ -248,13 +257,13 @@ export default function AccountRow({
             <View style={styles.cardMetaRow}>
               <Lock size={scale(11)} color={accent.warning} />
               <Text style={[styles.cardMeta, { color: accent.warning }]} numberOfLines={1}>
-                Locked until week {account.lockUntilWeek} ({weeksUntilUnlock} more {weeksUntilUnlock === 1 ? 'week' : 'weeks'})
+                {unlockLabel(weeksUntilUnlock)}
               </Text>
             </View>
           )}
           </Pressable>
 
-          {/* actions - labeled + >=36pt; mirrored accounts stay read-only */}
+          {/* actions - labeled + >=44pt; mirrored accounts stay read-only */}
           {showActions ? (
             <View style={styles.cardActions}>
               {onPress && (
@@ -288,7 +297,7 @@ export default function AccountRow({
                   accessibilityState={{ disabled: isLocked }}
                   style={({ pressed }) => [getGlassButton(darkMode), styles.cardBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
                 >
-                  <Text style={[styles.cardBtnText, { color: accent.danger }]}>Close</Text>
+                  <Text style={[styles.cardBtnText, { color: accent.dangerText }]}>Close</Text>
                 </Pressable>
               )}
             </View>
@@ -324,9 +333,10 @@ export default function AccountRow({
     <View
       style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }]}
     >
-      <Pressable accessibilityRole="button"
+      <Pressable accessibilityRole={onPress ? 'button' : undefined}
         onPress={onPress}
         disabled={!onPress}
+        accessibilityLabel={`${account.name}, ${accountTypeLabel(account.type)}, balance ${formatMoney(account.balance)}`}
         style={({ pressed }) => [styles.mainRow, pressed && { opacity: onPress ? 0.7 : 1 }]}
       >
         <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(bubbleColor, 0.15), borderWidth: 1, borderColor: withAlpha(bubbleColor, 0.3) }]}>
@@ -349,8 +359,7 @@ export default function AccountRow({
             <View style={styles.lockRow}>
               <Lock size={scale(10)} color={theme.textMuted} />
               <Text style={[styles.lockText, { color: theme.textMuted }]}>
-                Locked until week {account.lockUntilWeek} ({weeksUntilUnlock} more{' '}
-                {weeksUntilUnlock === 1 ? 'week' : 'weeks'})
+                {unlockLabel(weeksUntilUnlock)}
               </Text>
             </View>
           )}
@@ -366,6 +375,7 @@ export default function AccountRow({
           {onPress && (
             <Pressable accessibilityRole="button"
               onPress={onPress}
+              accessibilityLabel={`Deposit to ${account.name}`}
               style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.actionText, { color: theme.text }]}>Deposit</Text>
@@ -375,6 +385,8 @@ export default function AccountRow({
             <Pressable accessibilityRole="button"
               onPress={onWithdraw}
               disabled={isLocked}
+              accessibilityLabel={`Withdraw from ${account.name}`}
+              accessibilityState={{ disabled: isLocked }}
               style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.actionText, { color: theme.text }]}>Withdraw</Text>
@@ -384,9 +396,11 @@ export default function AccountRow({
             <Pressable accessibilityRole="button"
               onPress={closeAction}
               disabled={isLocked}
+              accessibilityLabel={`Close ${account.name}`}
+              accessibilityState={{ disabled: isLocked }}
               style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
             >
-              <Text style={[styles.actionText, { color: accent.danger }]}>Close</Text>
+              <Text style={[styles.actionText, { color: accent.dangerText }]}>Close</Text>
             </Pressable>
           )}
         </View>
@@ -461,6 +475,8 @@ const styles = StyleSheet.create({
   actionBtn: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: touchTargets.minimum,
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
   },
@@ -468,7 +484,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   actionText: {
-    fontSize: responsiveFontSize.xs,
+    fontSize: responsiveFontSize.sm,
     fontWeight: typography.weight.bold,
   },
 
@@ -542,7 +558,7 @@ const styles = StyleSheet.create({
   cardBtn: {
     flexGrow: 1,
     flexBasis: scale(88),
-    minHeight: scale(38),
+    minHeight: touchTargets.minimum,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: responsiveSpacing.sm,

@@ -168,7 +168,10 @@ describe('S3 B2 / B8 - flat accent CTAs', () => {
 
 describe('S3 A6 - Bank ad bonus as a plain row', () => {
   it('Bank renders the bonus with the row variant', () => {
-    expect(code('components/mobile/BankApp.tsx')).toMatch(/<WatchAdRewardButton\s+variant="row"/);
+    // Both bank apps render the shared row (APP-3), which uses the row variant.
+    expect(code('components/banking/AdCashBonusRow.tsx')).toMatch(/<WatchAdRewardButton\s+variant="row"/);
+    expect(code('components/mobile/BankApp.tsx')).toMatch(/<AdCashBonusRow\b/);
+    expect(code('components/computer/AdvancedBankApp.tsx')).toMatch(/<AdCashBonusRow\b/);
   });
 
   it('the row variant is the neutral surface with no accent fill, and still presses', async () => {

@@ -1,4 +1,4 @@
-import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, colors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * WeekAheadCard - "what is coming?"
  *
@@ -115,8 +115,8 @@ function WeekAheadCard() {
   return (
     <Card>
       <View style={styles.header}>
-        <IconBubble color="#A78BFA">
-          <CalendarClock size={scale(18)} color="#A78BFA" />
+        <IconBubble color={accent.brand}>
+          <CalendarClock size={scale(18)} color={accent.brand} />
         </IconBubble>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>Weeks ahead</Text>
@@ -135,7 +135,7 @@ function WeekAheadCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: financeColors.investment, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: colors.dark.textMuted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(uiPalette.muted, 0.08),
   },
   rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: typography.weight.bold },
-  rowDetail: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
-  rowWhen: { fontSize: fontScale(11), fontWeight: typography.weight.bold },
+  rowDetail: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(2) },
+  rowWhen: { fontSize: fontScale(12), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(WeekAheadCard);

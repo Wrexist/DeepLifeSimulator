@@ -429,7 +429,7 @@ export const SCENARIOS: Scenario[] = [
         type: 'netWorth',
         operator: '>=',
         value: 5000000,
-        description: 'Build $5M real estate portfolio',
+        description: 'Reach $5M net worth',
       },
     ],
     rewards: {

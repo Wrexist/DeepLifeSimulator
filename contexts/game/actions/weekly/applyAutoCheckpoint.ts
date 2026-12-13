@@ -5,8 +5,9 @@
  * (~30 lines) spread into the final state-merge object. ONE gate:
  *
  *   1. Year boundary. `shouldAutoCheckpoint(nextWeeksLived)` is true
- *      every WEEKS_PER_YEAR weeks. Label: `Age <yearAge>` where
- *      `yearAge = floor(ADULTHOOD_AGE + nextWeeksLived / WEEKS_PER_YEAR)`.
+ *      every WEEKS_PER_YEAR weeks, except on the tick that killed the
+ *      character (SAV-2). Label: `Age <yearAge>` where `yearAge` is
+ *      `floor(getAge(snapshot))`, so a Youth Pill is honoured (SAV-3).
  *      Snapshot uses `postTickState` - the tick's fully assembled next
  *      state - so the checkpoint is a state the game was actually in (see
  *      the field's note for what the old synthetic snapshot duplicated).
@@ -36,6 +37,7 @@ import {
   addCheckpoint,
 } from '@/lib/timeMachine/checkpointSystem';
 import { decayCommitmentLevels, recordCommitmentActivity } from '@/lib/commitments/commitmentSystem';
+import { getAge } from '@/lib/progress/lifeChapters';
 
 export interface AutoCheckpointInput {
   prevState: GameState;
@@ -115,10 +117,26 @@ export function applyAutoCheckpoint(input: AutoCheckpointInput): AutoCheckpointR
     // means an undefined slice becomes `[]` in the final state. Preserved 1:1.
     let currentCheckpoints = input.prevState.checkpoints ?? [];
 
-    if (shouldAutoCheckpoint(input.nextWeeksLived)) {
-      const yearAge = Math.floor(ADULTHOOD_AGE + input.nextWeeksLived / WEEKS_PER_YEAR);
+    // SAV-2 (swarm 3): never on the tick that killed the character. A year
+    // checkpoint of the dying state is the "Before Death" snapshot again under
+    // an "Age N" label - a 500-gem rewind back to life (or, for a zero-stat
+    // death, a body that dies on the next tick). The previous year's checkpoint
+    // stays the rewind target.
+    const diedThisTick = input.postTickState?.showDeathPopup === true;
+    if (shouldAutoCheckpoint(input.nextWeeksLived) && !diedThisTick) {
       const snapshot = input.postTickState
         ?? { ...input.prevState, stats: input.newStats, weeksLived: input.nextWeeksLived };
+      // SAV-3: the label reads the character's real age through the canonical
+      // reader, so a Youth Pill (`ageOffsetWeeks`) is honoured. The raw
+      // `18 + weeksLived / 52` labelled a pilled 25-year-old "Age 67".
+      // Only a v43+ life (`lifeStartWeek` stamped) derives its age from the
+      // counter - and only there can a pill offset apply. A legacy state keeps
+      // the old formula, because `getAge` would fall back to a stored
+      // `date.age` that the synthetic snapshot has not advanced.
+      const derivedAge = typeof snapshot.lifeStartWeek === 'number' ? getAge(snapshot) : NaN;
+      const yearAge = Number.isFinite(derivedAge) && derivedAge >= ADULTHOOD_AGE
+        ? Math.floor(derivedAge)
+        : Math.floor(ADULTHOOD_AGE + input.nextWeeksLived / WEEKS_PER_YEAR);
       const cp = createCheckpoint(snapshot, `Age ${yearAge}`);
       currentCheckpoints = addCheckpoint(currentCheckpoints, cp);
     }

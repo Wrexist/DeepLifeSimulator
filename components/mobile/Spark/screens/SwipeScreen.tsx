@@ -347,7 +347,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
       {/* Status row: the week's allowance, nothing to press. */}
       <View style={styles.statusRow}>
         <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-          {remaining === Number.POSITIVE_INFINITY ? '∞ swipes' : `${remaining} swipes left`}
+          {remaining === Number.POSITIVE_INFINITY ? '∞ swipes' : `${remaining} ${remaining === 1 ? 'swipe' : 'swipes'} left`}
           {' · '}
           {remainingSuper} super
         </Text>

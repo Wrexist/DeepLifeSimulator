@@ -22,6 +22,7 @@ import { acceptBrandDeal, brandDealBreachPenalty, breachBrandDeal, declineBrandD
 import type { PulseBrandOffer, PulseActiveBrandDeal, PulseDealHistoryEntry, PulseRecentPost } from '@/contexts/game/types';
 import { brandPostShare, isStreamedBrandDeal } from '@/lib/social/brandPartnerships';
 import { gameAlert } from '@/utils/gameAlert';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 
 type BrandTab = 'inbox' | 'active' | 'history';
 
@@ -186,7 +187,7 @@ export default function BrandDealsScreen({ onBack }: BrandDealsScreenProps) {
           history
             .slice()
             .reverse()
-            .map((h) => <HistoryRow key={h.id + h.completedWeek} entry={h} theme={theme} />)}
+            .map((h) => <HistoryRow key={h.id + h.completedWeek} entry={h} theme={theme} lifeStartWeek={gameState.lifeStartWeek} />)}
       </ScrollView>
     </View>
   );
@@ -305,7 +306,7 @@ function ActiveDealCard({
   );
 }
 
-function HistoryRow({ entry, theme }: { entry: PulseDealHistoryEntry; theme: any }) {
+function HistoryRow({ entry, theme, lifeStartWeek }: { entry: PulseDealHistoryEntry; theme: any; lifeStartWeek?: number }) {
   const color =
     entry.result === 'success'
       ? PULSE_COLORS.success
@@ -318,7 +319,7 @@ function HistoryRow({ entry, theme }: { entry: PulseDealHistoryEntry; theme: any
       <View style={styles.histText}>
         <Text style={[styles.histBrand, { color: theme.text }]}>{entry.brandName}</Text>
         <Text style={[styles.histSub, { color: theme.textSecondary }]}>
-          {entry.result.charAt(0).toUpperCase() + entry.result.slice(1)} · ${entry.totalPaid.toLocaleString('en-US')} · week {entry.completedWeek}
+          {entry.result.charAt(0).toUpperCase() + entry.result.slice(1)} · ${entry.totalPaid.toLocaleString('en-US')} · {formatLifeWeek(entry.completedWeek, lifeStartWeek).toLowerCase()}
         </Text>
       </View>
     </View>

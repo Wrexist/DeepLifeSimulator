@@ -12,7 +12,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  * danger, so it moved to the Settings list beside Help & FAQ (VIS-19).
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { View, Text, Modal, StyleSheet, Pressable } from 'react-native';
 import { X } from 'lucide-react-native';
@@ -40,8 +40,16 @@ export default function DangerZone({ onModalClose }: Props) {
   const { t } = useTranslation();
   const { gameState, setGameState, currentSlot } = useGame();
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
+  // WLP-13: one restart per confirm. A double tap used to run the stash, the
+  // backup snapshot and the slot delete twice. A ref, not state, so the second
+  // tap in the same frame already sees it.
+  const restartInFlight = useRef(false);
+  const [restarting, setRestarting] = useState(false);
 
   const confirmRestart = async () => {
+    if (restartInFlight.current) return;
+    restartInFlight.current = true;
+    setRestarting(true);
     try {
       // Restart is the THIRD builder that starts from `initialGameState`, and
       // it was the one that never carried purchases. `accountEntitlements.ts`
@@ -133,7 +141,11 @@ export default function DangerZone({ onModalClose }: Props) {
       router.push(mainMenuPath);
     } catch (error) {
       logger.error('Failed to restart game:', error);
-      gameAlert('Error', 'Failed to restart game. Please try again.');
+      // Released only on failure, so the player can try again. On success the
+      // screen is leaving for the menus.
+      restartInFlight.current = false;
+      setRestarting(false);
+      gameAlert('Restart failed', 'The game could not restart. Try again.');
     }
   };
 
@@ -159,7 +171,7 @@ export default function DangerZone({ onModalClose }: Props) {
         <View style={styles.overlay}>
           <View style={styles.confirmModal}>
             <View style={styles.confirmHeader}>
-              <Text style={styles.confirmTitle}>Restart Game</Text>
+              <Text style={styles.confirmTitle}>Restart the game?</Text>
               <Pressable
                 onPress={() => setShowRestartConfirm(false)}
                 style={({ pressed }) => [styles.closeButton, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
@@ -172,17 +184,26 @@ export default function DangerZone({ onModalClose }: Props) {
 
             <View style={styles.confirmContent}>
               <Text style={styles.confirmDescription}>
-                Are you sure you want to restart? All progress will be lost. Purchases you have paid for are kept.
+                This life is deleted and you go back to the main menu. It cannot be undone. Purchases you have paid for are kept.
               </Text>
               <View style={styles.confirmActions}>
                 <Pressable accessibilityRole="button"
                   style={({ pressed }) => [styles.cancelButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setShowRestartConfirm(false)}
+                  disabled={restarting}
+                  testID="restart-cancel"
                 >
-                  <Text style={styles.cancelButtonText}>No</Text>
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" style={({ pressed }) => [styles.confirmButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={confirmRestart}>
-                  <Text style={styles.confirmButtonText}>Yes</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: restarting, busy: restarting }}
+                  style={({ pressed }) => [styles.confirmButton, pressed && { opacity: PRESSED_OPACITY }]}
+                  onPress={confirmRestart}
+                  disabled={restarting}
+                  testID="restart-confirm"
+                >
+                  <Text style={styles.confirmButtonText}>Restart and delete this life</Text>
                 </Pressable>
               </View>
             </View>
@@ -241,10 +262,13 @@ const styles = StyleSheet.create({
   },
   confirmActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: 12,
   },
   cancelButton: {
+    minHeight: scale(44),
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: responsiveBorderRadius.md,
@@ -256,6 +280,9 @@ const styles = StyleSheet.create({
     color: uiPalette.secondary,
   },
   confirmButton: {
+    minHeight: scale(44),
+    justifyContent: 'center',
+    flexShrink: 1,
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: responsiveBorderRadius.md,

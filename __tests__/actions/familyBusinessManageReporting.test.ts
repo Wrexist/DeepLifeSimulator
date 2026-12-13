@@ -186,7 +186,7 @@ describe('manageFamilyBusiness under REAL React batching', () => {
       r = manageFamilyBusiness(observed, setter, 'co1', 'marketing');
     });
 
-    expect(`${r!.success} :: ${r!.message}`).toBe('true :: marketing completed successfully');
+    expect(`${r!.success} :: ${r!.message}`).toMatch(/^true :: Marketing done: brand \d+\.$/);
     expect(observed.stats.money).toBe(40_096_831 - 10_000);
     expect(observed.familyBusinesses?.[0].brandValue).toBe(5);
   });

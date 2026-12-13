@@ -18,6 +18,7 @@ import { launchIPO, quoteIPO } from '@/contexts/game/actions/HustleActions';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 const FLOAT_OPTIONS = [10, 25, 40] as const;
 
@@ -100,7 +101,7 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
                         <TrendingDown size={fontScale(14)} color={HUSTLE_COLORS.danger} />
                       )}
                       <Text style={[styles.earningsText, { color: theme.text }]}>
-                        Life week {weeksSinceLifeStart(e.week, gameState.lifeStartWeek)} · ${(e.revenue / 1000).toFixed(0)}K revenue · {e.beat ? 'Beat' : 'Missed'}
+                        Life week {weeksSinceLifeStart(e.week, gameState.lifeStartWeek)} · {formatMoney(e.revenue)} revenue · {e.beat ? 'Beat' : 'Missed'}
                       </Text>
                     </View>
                   ))

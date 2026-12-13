@@ -24,7 +24,7 @@
  * Presentation only: every action is navigation or a callback the screen
  * already had.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight, X } from 'lucide-react-native';
@@ -33,10 +33,9 @@ import Button from '@/components/ui/Button';
 import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import FirstSessionCoach from '@/components/FirstSessionCoach';
-import { buildGoalRows, type GoalsCardRow } from '@/components/GoalsCard';
+import { type GoalsCardRow } from '@/components/GoalsCard';
+import { useGoalRows } from '@/components/home/useGoalRows';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
-import type { GameState } from '@/contexts/game/types';
-import { useLiveOps } from '@/hooks/useLiveOps';
 import { accent, colors } from '@/lib/config/theme';
 import { kicker, rhythm, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 import {
@@ -48,6 +47,8 @@ import {
   type ContextualTipType,
 } from '@/lib/goals/vitalAlerts';
 import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
+import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
+import { netWorth } from '@/lib/progress/achievements';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
@@ -212,8 +213,24 @@ export interface HomeLeadCardProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/**
+ * The Prestige lead's line. It measures `prestigeNetWorth`, which leaves out an
+ * inherited family business, while the stage right above it shows the full
+ * `netWorth()`. With a family business the two read "$62M" and "$12M net
+ * worth" on one screen (HOME-12), so the line names what it counts and the bar
+ * it is measured against. Exported for tests.
+ */
+export function prestigeLeadLine(worth: number, threshold: number, fullNetWorth: number): string {
+  const counted = Math.round(fullNetWorth) > Math.round(worth)
+    ? `${formatMoney(worth)} earned this life (family business not counted)`
+    : `${formatMoney(worth)} net worth`;
+  return `${counted}, of ${formatMoney(threshold)} needed. Begin a new life with your legacy.`;
+}
+
 function PrestigeLead({ onPrestige, style }: { onPrestige: () => void; style?: StyleProp<ViewStyle> }) {
   const worth = useGameSelector((s) => prestigeNetWorth(s));
+  const threshold = useGameSelector((s) => getPrestigeThreshold(s.prestige?.prestigeLevel ?? 0));
+  const fullNetWorth = useGameSelector((s) => netWorth(s));
   return (
     <DepthCard level="e2" style={[styles.card, style]} testID="home-lead-card">
       <LeadBody
@@ -221,7 +238,7 @@ function PrestigeLead({ onPrestige, style }: { onPrestige: () => void; style?: S
         hue={accent.gold}
         lit
         title="Prestige available"
-        line={`${formatMoney(worth)} net worth. Begin a new life with your legacy.`}
+        line={prestigeLeadLine(worth, threshold, fullNetWorth)}
       />
       <Button label="Prestige" onPress={onPrestige} fullWidth testID="home-lead-action" />
     </DepthCard>
@@ -310,11 +327,9 @@ export function CoachGoalList({ rows, pressFor }: { rows: readonly GoalsCardRow[
 
 function GoalsLead({ onShowGoalDetails, style }: { onShowGoalDetails: () => void; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
-  // GoalsCard's own read: every source system reads arbitrary fields.
-  const state = useGameSelector((s) => s) as GameState;
-  const { events } = useLiveOps();
-  const rows = useMemo(() => buildGoalRows(state, events), [state, events]);
-  const homeless = useMemo(() => (state ? computeHousingWellbeing(state).homeless : false), [state]);
+  // GoalsCard's own rows, re-rendering only when a row changes (HOME-16).
+  const rows = useGoalRows();
+  const homeless = useGameSelector((s) => (s ? computeHousingWellbeing(s).homeless : false));
 
   const pressFor = (row: GoalsCardRow): (() => void) =>
     row.route ? () => router.push(withTs(row.route!) as never) : onShowGoalDetails;

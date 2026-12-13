@@ -1055,6 +1055,23 @@ export async function restoreFromBackup(
     // that does allow legacy reads. Non-critical: the pointer already wins.
     await safeRemoveItem(mainSaveKey).catch(() => {});
 
+    // SAV-4 (swarm 3): queued and journalled writes for this slot belong to
+    // the timeline the restore just replaced. The replay's only rollback guard
+    // compares against the slot meta, which a restore deletes and which is
+    // then regenerated from the OLDER restored blob, so a journalled op from
+    // the abandoned timeline always passed it and overwrote the restore on the
+    // next launch. Same call `deleteSaveSlot` makes (audit SAVE-8). We hold
+    // the save lock, so no write for this slot is in flight. Dynamic import:
+    // saveQueue imports this module. Best-effort - the restore has landed.
+    try {
+      const { saveQueue } = await import('@/utils/saveQueue');
+      if (saveQueue && typeof saveQueue.discardSlot === 'function') {
+        await saveQueue.discardSlot(slot);
+      }
+    } catch (discardError) {
+      logger.warn(`[restoreFromBackup] Could not discard queued saves for slot ${slot} (non-critical)`, { error: discardError });
+    }
+
     // The slot blob was just OVERWRITTEN with the backup, so the cached per-slot
     // summary is now stale - invalidate it BEFORE reporting success so no caller
     // can navigate to a menu that still reads the pre-restore name/age.

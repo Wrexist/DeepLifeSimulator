@@ -20,7 +20,7 @@ import {
 } from '@/contexts/game/types';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { SAVINGS_BALANCE_SOFT_CAP, SAVINGS_CAP_EFFICIENCY } from '@/lib/economy/constants';
-import { effectiveDepositAPR, effectiveLoanAPR } from './rateEnvironment';
+import { effectiveDepositAPR, effectiveLoanAPR, LOAN_APR_FLOOR } from './rateEnvironment';
 import {
   calculatePeriodicPayment,
   creditScoreAPRAdjustment,
@@ -851,13 +851,79 @@ export function addSavingsGoal(
     currentAmount: 0,
     ...goal,
   };
-  return { banking: { ...banking, savingsGoals: [...banking.savingsGoals, full] }, goal: full };
+  const kept = pruneSpentSavingsGoals(banking.savingsGoals, goal.createdWeek);
+  return { banking: { ...banking, savingsGoals: [...kept, full] }, goal: full };
 }
 
 /** Completion reward cap for a manually-funded goal: min(1% of target, $500). */
 export const GOAL_COMPLETION_REWARD_CAP = 500;
 /** Happiness granted on completing a savings goal. */
 export const GOAL_COMPLETION_HAPPINESS = 4;
+
+/**
+ * A goal must be this many weeks old (from its stored `createdWeek`) when it
+ * completes for the completion reward to pay (ECO-3, swarm 3).
+ *
+ * The reward was capped at one per week but cost nothing: open a $50k goal,
+ * fund it, withdraw it, $500 and +4 happiness, every week, on money that never
+ * left the player's hands. A goal has to exist for two months before it pays.
+ */
+export const GOAL_REWARD_MIN_AGE_WEEKS = 8;
+
+/**
+ * How long a completed goal the player has emptied is kept on the list. Such a
+ * goal can take no contribution (it is complete), give no withdrawal (it is
+ * empty) and is skipped by the tick, so it only grows the save. A year keeps
+ * recent wins visible and keeps every goal stamped THIS week, which the
+ * one-reward-per-week check reads.
+ */
+export const SPENT_GOAL_RETENTION_WEEKS = 52;
+
+/** Was this goal old enough, at `completedWeek`, for its completion to pay? */
+export function goalOldEnoughForReward(
+  goal: Pick<SavingsGoal, 'createdWeek'>,
+  completedWeek: number,
+): boolean {
+  const created = goal.createdWeek;
+  // A goal with no usable creation week cannot prove its age, so it does not pay.
+  if (typeof created !== 'number' || !isFinite(created)) return false;
+  return completedWeek - created >= GOAL_REWARD_MIN_AGE_WEEKS;
+}
+
+/**
+ * The completion reward a goal earns when it completes at `currentWeek`, or
+ * zero when it is too young. One definition for the manual contribute path and
+ * the weekly auto-contribute sweep. The one-per-week rule stays with the caller,
+ * which knows what else completed this week.
+ */
+export function goalCompletionReward(
+  goal: Pick<SavingsGoal, 'createdWeek' | 'targetAmount'>,
+  currentWeek: number,
+): { cash: number; happiness: number } {
+  if (!goalOldEnoughForReward(goal, currentWeek)) return { cash: 0, happiness: 0 };
+  const target = safe(goal.targetAmount);
+  return {
+    cash: Math.max(0, Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(target * 0.01))),
+    happiness: GOAL_COMPLETION_HAPPINESS,
+  };
+}
+
+/**
+ * Drop goals that are completed, empty, and were completed at least
+ * `SPENT_GOAL_RETENTION_WEEKS` before `currentWeek`. Everything else is kept,
+ * in order. Returns the same array when nothing is dropped.
+ */
+export function pruneSpentSavingsGoals(goals: SavingsGoal[], currentWeek: number): SavingsGoal[] {
+  if (!Array.isArray(goals)) return [];
+  if (typeof currentWeek !== 'number' || !isFinite(currentWeek)) return goals;
+  const kept = goals.filter((g) => {
+    if (!g || typeof g !== 'object') return true;
+    if (typeof g.completedWeek !== 'number') return true;
+    if (safe(g.currentAmount) > 0) return true;
+    return currentWeek - g.completedWeek < SPENT_GOAL_RETENTION_WEEKS;
+  });
+  return kept.length === goals.length ? goals : kept;
+}
 
 /**
  * Contribute REAL money to a savings goal (audit no-op fix). Previously this only
@@ -946,12 +1012,16 @@ export function contributeToGoal(
     // a funded goal can be withdrawn: create, fund, withdraw, repeat paid $500
     // and +4 happiness per tap with no week passing. Goals are never deleted,
     // so another goal stamped with this week is a reliable record.
+    // A goal completed this week that was too young to pay did not use the
+    // week's reward, so it does not block one that is old enough.
     const rewardedThisWeek = banking.savingsGoals.some(
-      (g, i) => i !== idx && g?.completedWeek === currentWeek,
+      (g, i) => i !== idx && g?.completedWeek === currentWeek && goalOldEnoughForReward(g, currentWeek),
     );
     if (!rewardedThisWeek) {
-      happinessDelta = GOAL_COMPLETION_HAPPINESS;
-      rewardCash = Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(target * 0.01));
+      // ECO-3: and only for a goal that has existed GOAL_REWARD_MIN_AGE_WEEKS.
+      const reward = goalCompletionReward(goal, currentWeek);
+      happinessDelta = reward.happiness;
+      rewardCash = reward.cash;
     }
   }
 
@@ -978,13 +1048,13 @@ export function quoteLoan(
     /** Political-perk APR reduction (decimal, e.g. 0.05 = 5% off). Computed by the caller from gameState.politics. */
     aprReduction?: number;
     /**
-     * Hard floor for the offered APR, overriding the default 0.025.
+     * Hard floor for the offered APR, raising the default `LOAN_APR_FLOOR`.
      *
      * Callers applying an `aprReduction` that could otherwise cross the deposit
      * hard cap pass this. `SAVINGS_APR_HARD_CAP` is 5.5% and the anti-arbitrage
      * contract (rateEnvironment.ts:12-21) requires the cheapest loan to stay
-     * strictly above it - the 0.025 default does not, so any large reduction
-     * opens a risk-free borrow-low/save-high carry. R3-M2.
+     * strictly above it. The default floor now does that by itself (ECO-4);
+     * this stays for callers that want a higher one (the politics floor). R3-M2.
      */
     aprFloor?: number;
     /** Hard APR cap (decimal) from the Private Banking IAP - caps the offered rate (e.g. 0.03 = "VIP 3% APR"). */
@@ -992,7 +1062,7 @@ export function quoteLoan(
     /**
      * Live-rate-environment additive loan delta (decimal APR; +raises, −cheapens).
      * Sourced from `banking.rateEnvironment.loanDelta`. Applied AFTER the credit /
-     * politics adjustments and floored at the same 0.025 floor via `effectiveLoanAPR`.
+     * politics adjustments and floored at `LOAN_APR_FLOOR` via `effectiveLoanAPR`.
      */
     loanDelta?: number;
     /**
@@ -1021,21 +1091,23 @@ export function quoteLoan(
     mortgage: 0.065,
   };
   const aprReduction = Math.max(0, Math.min(0.2, safe(request.aprReduction, 0)));
+  // LOAN_APR_FLOOR sits above the deposit hard cap, so no combination of the
+  // discounts below can price a loan a deposit out-earns (ECO-4).
   const aprFloor = typeof request.aprFloor === 'number' && isFinite(request.aprFloor)
-    ? Math.max(0.025, request.aprFloor)
-    : 0.025;
+    ? Math.max(LOAN_APR_FLOOR, request.aprFloor)
+    : LOAN_APR_FLOOR;
   const aprAdjustment = safe(request.aprAdjustment, 0);
   let offeredAPR = Math.max(
     aprFloor,
     baseByType[request.type] + creditScoreAPRAdjustment(banking.creditScore.score) - aprReduction + aprAdjustment
   );
-  // Private Banking IAP caps the rate (never below the 0.025 floor).
+  // Private Banking IAP caps the rate (never below the floor).
   if (typeof request.aprCap === 'number' && isFinite(request.aprCap)) {
     offeredAPR = Math.min(offeredAPR, Math.max(aprFloor, request.aprCap));
   }
   // Live rate environment: recession/crash raise the offered rate, boom cheapens
-  // it. Floored at the same 0.025 floor. The rateEnvironment invariant test keeps
-  // the cheapest boom-adjusted loan above the deposit hard cap (no arbitrage).
+  // it. `effectiveLoanAPR` floors it at LOAN_APR_FLOOR, which the
+  // rateEnvironment invariant test keeps above the deposit hard cap.
   if (typeof request.loanDelta === 'number' && isFinite(request.loanDelta) && request.loanDelta !== 0) {
     offeredAPR = effectiveLoanAPR(offeredAPR, { depositMult: 1, loanDelta: request.loanDelta });
   }

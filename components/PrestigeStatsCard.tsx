@@ -8,7 +8,7 @@ import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { tier2 } from '@/lib/config/hierarchy';
-import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius, scale } from '@/utils/scaling';
 
 
 interface PrestigeStatsCardProps {
@@ -50,7 +50,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.iconContainer}>
-              <Crown size={24} color="#F59E0B" />
+              <Crown size={scale(24)} color={accent.brand} />
             </View>
             <View style={styles.titleContainer}>
               <Text style={[styles.title, darkMode && styles.titleDark]} numberOfLines={1} ellipsizeMode="tail">
@@ -72,8 +72,8 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
                   onInfoPress();
                 }}
               >
-                <View style={[styles.infoButtonGradient, { backgroundColor: accent.info }]}>
-                  <Text style={styles.infoButtonText}>Info</Text>
+                <View style={[styles.infoButtonGradient, { backgroundColor: accent.tint, borderWidth: 1, borderColor: accent.tintBorder }]}>
+                  <Text style={[styles.infoButtonText, { color: accent.brandText }]}>Info</Text>
                 </View>
               </Pressable>
             )}
@@ -87,7 +87,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
                   onShopPress();
                 }}
               >
-                <View style={[styles.shopButtonGradient, { backgroundColor: '#8B5CF6' }]}>
+                <View style={[styles.shopButtonGradient, { backgroundColor: accent.fill }]}>
                   <Text style={styles.shopButtonText}>Shop</Text>
                 </View>
               </Pressable>
@@ -97,7 +97,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
 
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Crown size={16} color="#F59E0B" />
+            <Crown size={scale(16)} color={colors.dark.textMuted} />
             <Text style={[styles.statValue, darkMode && styles.statValueDark]}>
               {(prestigeData.prestigePoints ?? 0).toLocaleString('en-US')}
             </Text>
@@ -106,7 +106,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
             </Text>
           </View>
           <View style={styles.statItem}>
-            <Award size={16} color="#3B82F6" />
+            <Award size={scale(16)} color={colors.dark.textMuted} />
             <Text style={[styles.statValue, darkMode && styles.statValueDark]}>
               {prestigeData.unlockedBonuses?.length ?? 0}
             </Text>
@@ -115,7 +115,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
             </Text>
           </View>
           <View style={styles.statItem}>
-            <DollarSign size={16} color="#10B981" />
+            <DollarSign size={scale(16)} color={colors.dark.textMuted} />
             <Text style={[styles.statValue, darkMode && styles.statValueDark]}>
               {formatMoney(prestigeData.lifetimeStats?.maxNetWorth ?? 0)}
             </Text>
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   statLabel: {
-    fontSize: fontScale(11),
+    fontSize: fontScale(12),
     color: uiPalette.lightMuted,
     marginTop: 2,
   },
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   progressText: {
-    fontSize: fontScale(11),
+    fontSize: fontScale(12),
     color: uiPalette.muted,
   },
   progressTextDark: {

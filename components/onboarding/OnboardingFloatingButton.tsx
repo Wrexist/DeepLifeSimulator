@@ -1,5 +1,7 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import Button from '@/components/ui/Button';
+import { glassOpaque, radius } from '@/lib/config/theme';
 
 interface OnboardingFloatingButtonProps {
   title: string;
@@ -34,18 +36,32 @@ export default function OnboardingFloatingButton({
   icon,
 }: OnboardingFloatingButtonProps) {
   const inert = disabled || loading;
+  // OSM-10: the disabled Button is half opacity, and the footer bar is
+  // translucent glass, so the card text scrolling under it read through the
+  // label ("Social Butterfly" behind "Continue to identity"). An opaque plate
+  // of the bar's own colour sits behind the button; the bar stays glass.
   return (
-    <Button
-      testID="onboarding-cta"
-      label={title}
-      onPress={onPress}
-      emphasis="primary"
-      size="lg"
-      fullWidth
-      disabled={disabled}
-      loading={loading}
-      cue={null}
-      iconRight={!inert && icon ? icon : undefined}
-    />
+    <View style={styles.plate} testID="onboarding-cta-plate">
+      <Button
+        testID="onboarding-cta"
+        label={title}
+        onPress={onPress}
+        emphasis="primary"
+        size="lg"
+        fullWidth
+        disabled={disabled}
+        loading={loading}
+        cue={null}
+        iconRight={!inert && icon ? icon : undefined}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  plate: {
+    alignSelf: 'stretch',
+    borderRadius: radius.control,
+    backgroundColor: glassOpaque.bar,
+  },
+});

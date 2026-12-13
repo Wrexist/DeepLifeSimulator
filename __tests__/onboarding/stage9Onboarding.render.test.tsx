@@ -335,9 +335,10 @@ describe('O5: the portrait stage and its age scrubber', () => {
 
 describe('O7: one Intro stage across three chapters', () => {
   it('the beats: room dark, room with the screen lit, home with the window lit and two people', () => {
-    expect(introStageState(0)).toEqual({ scene: 'room', windowLit: false, screenLit: false, family: false });
-    expect(introStageState(1)).toEqual({ scene: 'room', windowLit: false, screenLit: true, family: false });
-    expect(introStageState(2)).toEqual({ scene: 'home', windowLit: true, screenLit: false, family: true });
+    expect(introStageState(0)).toEqual({ scene: 'room', windowLit: false, screenLit: false, lampLit: false, family: false });
+    // OSM-23: two lights change in ch2, so it reads as a new page.
+    expect(introStageState(1)).toEqual({ scene: 'room', windowLit: false, screenLit: true, lampLit: true, family: false });
+    expect(introStageState(2)).toEqual({ scene: 'home', windowLit: true, screenLit: false, lampLit: false, family: true });
   });
 
   it('renders each beat on the masks, and the pair on the wide plinth in chapter 3', () => {

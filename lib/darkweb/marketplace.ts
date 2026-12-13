@@ -152,7 +152,9 @@ export function updatePlayerReputation(
 // which is how a title added here without a mapping would slip straight back
 // into "bought it, got nothing".
 export const TITLES_BY_CATEGORY: Record<MarketCategory, string[]> = {
-  stolenAccounts: ['Netflix Premium x10', 'Spotify Family x5', 'Bank Login Bundle', 'Streaming Pack', 'Social Inbox'],
+  // Made-up services only (owner decision, swarm 3 APP-9): real brands on a
+  // stolen-goods shelf are an App Review 5.2.1 risk. Same slots, prices and effects.
+  stolenAccounts: ['Flickstream Premium x10', 'Tunewave Family x5', 'Bank Login Bundle', 'Streaming Pack', 'Social Inbox'],
   cardedItems:    ['Electronics Bundle', 'Luxury Goods', 'Gift Card Stack', 'Designer Apparel', 'Mystery Box'],
   fakeIds:        ['Driver\'s License', 'Passport (EU)', 'Student ID', 'Work Permit', 'New Identity Kit'],
   hackingTools:   ['Zero-Day Exploit', 'Phishing Kit', 'Ransomware-as-a-Service', 'RAT Builder', 'SQL Injection Pack'],

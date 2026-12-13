@@ -26,6 +26,7 @@
 import { netWorth } from '@/lib/progress/achievements';
 import { getSatisfiedAchievementIds } from '@/lib/progress/earnedAchievements';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
+import { earnedEducationCount } from '@/lib/progress/lifeChapters';
 import type { GameState } from '@/contexts/game/types';
 import type { LiveObjectiveDefinition } from './types';
 
@@ -138,12 +139,15 @@ export const LIVE_OBJECTIVES: readonly LiveObjectiveDefinition[] = [
   },
   {
     id: 'educations_completed',
-    label: 'Complete {target} educations',
-    labelSingular: 'Complete {target} education',
-    // `educations` holds every enrolment; a COMPLETED one is the milestone.
-    // Same read as the weekly challenge's `education_2` objective, so the two
-    // systems cannot disagree about what "completed an education" means.
-    read: (s) => arr(s.educations).filter((e) => !!(e as { completed?: boolean })?.completed).length,
+    label: 'Graduate from {target} programmes in this life',
+    labelSingular: 'Graduate from {target} programme in this life',
+    // Counts degrees GRADUATED on the tick, not every `completed` entry: the
+    // scenario seed, the Legacy Shop and the prestige unlocks all write
+    // `completed: true` too, so the old read paid this leg for a grant on
+    // frame one (CEM-3; Chapter 4 closed the same class on 2026-10-23). Same
+    // helper as the weekly challenge's `education_2`, so the two systems
+    // cannot disagree about what "graduated" means.
+    read: (s) => earnedEducationCount(s),
   },
 
   // ── Meta ──

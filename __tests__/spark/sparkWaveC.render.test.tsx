@@ -183,6 +183,13 @@ describe('SwipeScreen - deck, actions and handlers', () => {
     expect(calls.map((c) => c[3])).toEqual(['left', 'right', 'super']);
     expect(calls[0][2]).toBe(calls[1][2]);
   });
+
+  it('pluralises the swipe count: "1 swipe left", "2 swipes left" (SOC-7)', () => {
+    mockState.sparkApp!.swipesUsedThisWeek = 29; // free tier: 30 a week
+    expect(textOf(mount().root)).toContain('1 swipe left');
+    mockState.sparkApp!.swipesUsedThisWeek = 28;
+    expect(textOf(mount().root)).toContain('2 swipes left');
+  });
 });
 
 describe('MatchBanner - one pulse, no loop', () => {

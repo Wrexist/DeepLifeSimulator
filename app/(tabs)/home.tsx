@@ -36,7 +36,7 @@ import WeekAheadCard from '@/components/WeekAheadCard';
 import AmbitionPickerCard from '@/components/AmbitionPickerCard';
 import ElderCard from '@/components/ElderCard';
 import FirstSessionCoach from '@/components/FirstSessionCoach';
-import { buildGoalRows } from '@/components/GoalsCard';
+import { useGoalRows } from '@/components/home/useGoalRows';
 import HomeStage from '@/components/home/HomeStage';
 import HomeLeadCard, { CoachGoalList, coachGoalRows } from '@/components/home/HomeLeadCard';
 import DepthCard from '@/components/ui/DepthCard';
@@ -50,7 +50,6 @@ import { RETIREMENT_AGE } from '@/lib/retirement/constants';
 import DiscoveryIndicator from '@/components/depth/DiscoveryIndicator';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { useTheme } from '@/hooks/useTheme';
-import { useLiveOps } from '@/hooks/useLiveOps';
 import { formatMoney } from '@/utils/moneyFormatting';
 import {
   readDiscordClaim,
@@ -65,7 +64,8 @@ import {
   type InviteOfferRecord,
 } from '@/utils/communityInvitePrompt';
 import { DISCORD_URL } from '@/lib/config/appConfig';
-import { discordJoinRewardMoney, DAILY_LOGIN_REWARDS, LOGIN_STREAK_GRACE_HOURS } from '@/lib/config/gameConstants';
+import { discordJoinRewardMoney, DAILY_LOGIN_REWARDS } from '@/lib/config/gameConstants';
+import { nextLoginStreak } from '@/lib/home/loginStreak';
 import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { applyWelcomeBackBonus, welcomeBackClaimed, refreshSessionClock } from '@/utils/welcomeBackBonus';
 import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
@@ -164,6 +164,13 @@ function HomeScreenContent() {
   // the Net Worth breakdown. Both sheets live in IdentityCard's `sheets` mode.
   const [showDetails, setShowDetails] = useState(false);
   const [showNetWorth, setShowNetWorth] = useState(false);
+  // IdentityCard subscribes to ~60 slices and recomputes net worth, passive
+  // income and expenses on every change, so it mounts on the first open of
+  // either sheet rather than on Home's first frame (HOME-16). It stays mounted
+  // after that: its Details sheet hands off to its own Youth Pill and timeline
+  // sheets after closing, which an unmount on close would cut off.
+  const [identityMounted, setIdentityMounted] = useState(false);
+  if (!identityMounted && (showDetails || showNetWorth)) setIdentityMounted(true);
   // The feed's scroll, native-driven, for the stage's parallax.
   const scrollY = useRef(new Animated.Value(0)).current;
   const onScroll = useMemo(
@@ -324,13 +331,8 @@ function HomeScreenContent() {
     const currentStreak = gameState.loginStreak || 0;
     const lastLogin = gameState.lastLoginDate;
 
-    let newStreak = 1;
-    if (lastLogin) {
-      const hoursSinceLast = (Date.now() - new Date(lastLogin).getTime()) / (1000 * 60 * 60);
-      if (hoursSinceLast <= LOGIN_STREAK_GRACE_HOURS) {
-        newStreak = currentStreak + 1;
-      }
-    }
+    // By day key, so the one-day grace actually forgives a missed day (HOME-9).
+    const newStreak = nextLoginStreak(currentStreak, lastLogin, today);
 
     const rewardIndex = (newStreak - 1) % DAILY_LOGIN_REWARDS.length;
     const gemReward = DAILY_LOGIN_REWARDS[rewardIndex] || 25;
@@ -786,14 +788,14 @@ function HomeScreenContent() {
 
       {/* The stage's sheets: Details (avatar) and the Net Worth breakdown
           (number). IdentityCard keeps owning both, without its strip. */}
-      <IdentityCard
+      {identityMounted && <IdentityCard
         variant="sheets"
         detailsOpen={showDetails}
         onCloseDetails={() => setShowDetails(false)}
         netWorthOpen={showNetWorth}
         onCloseNetWorth={() => setShowNetWorth(false)}
         onOpenPrestigeShop={() => setShowPrestigeShop(true)}
-      />
+      />}
 
       {/* NOISE: light popup coordination. The root layout owns blocking modals
           (death/wedding) - no celebration/reward popup may present on top of
@@ -982,9 +984,8 @@ function DecisionsRow() {
 /** Row 4: the top goal, when the lead card is something else. */
 function NextGoalRow({ onOpenMore }: { onOpenMore: () => void }) {
   const router = useRouter();
-  const state = useGameSelector((s) => s) as GameState;
-  const { events } = useLiveOps();
-  const goalRows = useMemo(() => buildGoalRows(state, events), [state, events]);
+  // Re-renders only when a goal row changes (HOME-16).
+  const goalRows = useGoalRows();
   const top = goalRows[0];
   const pressFor = (row: { route?: string }) => {
     const route = row.route;

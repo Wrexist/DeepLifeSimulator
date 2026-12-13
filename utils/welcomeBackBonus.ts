@@ -2,7 +2,7 @@
  * Welcome-back cash bonus.
  *
  * Scaled by the player's current weekly salary and how long they were away
- * (capped at 7 days). Lives in its own module so both the popup (which displays
+ * (capped at 7 days, and at the game weeks played since the last grant). Lives in its own module so both the popup (which displays
  * it) and the home screen (which grants it on close) share one source of truth —
  * the amount shown must always equal the amount granted. Pure; reads only the
  * player's career list + currentJob.
@@ -11,6 +11,7 @@
 import { MS_PER_DAY } from '@/lib/config/gameConstants';
 import { applyMoneyDelta } from '@/lib/economy/moneyDelta';
 import type { GameState } from '@/contexts/game/types';
+import { weeksSinceLifeStart } from '@/utils/weekCounters';
 
 interface CareerLike {
   id?: string;
@@ -19,15 +20,44 @@ interface CareerLike {
   levels?: { salary?: number }[];
 }
 
+interface WelcomeBackStateLike {
+  careers?: CareerLike[];
+  currentJob?: string;
+  weeksLived?: number;
+  lifeStartWeek?: number;
+  settings?: { lastWelcomeBackWeek?: number } | null;
+}
+
+/**
+ * Game weeks PLAYED since the last welcome-back grant (HOME-2).
+ *
+ * v44 capped the grant at one per game week, but the SIZE still scaled with
+ * the device-clock gap, so one forward scrub per played week paid 3.5 weeks of
+ * salary each time. The size is now bounded by game time as well: at most one
+ * reward-week per played week. With no usable marker (never claimed, or a
+ * marker left by an earlier life that reads ahead of this one) the weeks
+ * played in THIS life stand in, so a new life cannot reopen the farm.
+ */
+export function weeksPlayedSinceWelcomeBack(state: WelcomeBackStateLike | null | undefined): number {
+  const now = resolveWeek(state?.weeksLived);
+  const marker = state?.settings?.lastWelcomeBackWeek;
+  if (typeof marker === 'number' && Number.isFinite(marker) && marker <= now) {
+    return now - marker;
+  }
+  return weeksSinceLifeStart(state?.weeksLived, state?.lifeStartWeek);
+}
+
 export function computeWelcomeBackBonus(
-  gameState: { careers?: CareerLike[]; currentJob?: string },
+  gameState: WelcomeBackStateLike,
   daysAway: number,
 ): number {
   const currentCareer = gameState.careers?.find(
     (c) => c?.id === gameState.currentJob && c?.accepted,
   );
   const weeklySalary = currentCareer?.levels?.[currentCareer?.level || 0]?.salary || 0;
-  const rewardWeeks = Math.min(Math.max(daysAway, 1), 7);
+  // Days away (the device clock) can only LOWER the figure; the ceiling is the
+  // game weeks played since the last grant, which no clock change can move.
+  const rewardWeeks = Math.max(1, Math.min(Math.max(daysAway, 1), 7, weeksPlayedSinceWelcomeBack(gameState)));
   return Math.max(100, Math.round(weeklySalary * rewardWeeks * 0.5));
 }
 

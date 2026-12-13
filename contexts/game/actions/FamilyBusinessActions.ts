@@ -89,6 +89,29 @@ const MANAGE_EFFECTS: Record<
   reputation: { cost: 25000, brandGain: 0, reputationGain: 10 },
 };
 
+/**
+ * Would `action` move any meter on this business? Brand and reputation both
+ * cap at 100, so an action whose every gain is already capped buys nothing.
+ * The resolver refuses it before charging, and the screen can read the same
+ * answer to disable the row (ECO-5, swarm 3).
+ */
+export function familyBusinessManageWouldChange(
+  business: { brandValue: number; reputation: number },
+  action: FamilyBusinessManageAction,
+): boolean {
+  const effect = MANAGE_EFFECTS[action];
+  if (!effect) return false;
+  const brand = Number.isFinite(business.brandValue) ? business.brandValue : 0;
+  const rep = Number.isFinite(business.reputation) ? business.reputation : 0;
+  return (effect.brandGain > 0 && brand < 100) || (effect.reputationGain > 0 && rep < 100);
+}
+
+const MANAGE_LABELS: Record<FamilyBusinessManageAction, string> = {
+  marketing: 'Marketing',
+  branding: 'Branding',
+  reputation: 'Reputation work',
+};
+
 export type FamilyBusinessManageOutcome =
   | { ok: false; message: string; next?: undefined }
   | { ok: true; message: string; next: GameState };
@@ -130,6 +153,15 @@ export function resolveFamilyBusinessManage(
   const effect = MANAGE_EFFECTS[action];
   if (!effect) return { ok: false, message: `Unknown family business action "${action}"` };
 
+  // ECO-5: charging full price for a push that moves nothing reported
+  // "completed successfully" over meters already at 100. Refuse before the charge.
+  if (!familyBusinessManageWouldChange(business, action)) {
+    const meters = effect.brandGain > 0 && effect.reputationGain > 0
+      ? 'Brand and reputation are'
+      : effect.brandGain > 0 ? 'Brand is' : 'Reputation is';
+    return { ok: false, message: `${meters} already at 100. Nothing to gain.` };
+  }
+
   // Mirror applyMoneyDelta's NaN/Infinity guard so a corrupted balance reads as
   // 0 (unaffordable) rather than making every comparison below false.
   const raw = state.stats.money;
@@ -155,19 +187,22 @@ export function resolveFamilyBusinessManage(
     };
   }
 
+  const nextBrand = Math.min(100, business.brandValue + effect.brandGain);
+  const nextRep = Math.min(100, business.reputation + effect.reputationGain);
+  // Name the meters that moved, with their new values.
+  const moved: string[] = [];
+  if (nextBrand > business.brandValue) moved.push(`brand ${Math.round(nextBrand)}`);
+  if (nextRep > business.reputation) moved.push(`reputation ${Math.round(nextRep)}`);
+
   return {
     ok: true,
-    message: `${action} completed successfully`,
+    message: `${MANAGE_LABELS[action]} done: ${moved.join(', ')}.`,
     next: {
       ...state,
       ...spend,
       familyBusinesses: state.familyBusinesses?.map(fb =>
         fb.companyId === companyId
-          ? {
-              ...fb,
-              brandValue: Math.min(100, fb.brandValue + effect.brandGain),
-              reputation: Math.min(100, fb.reputation + effect.reputationGain),
-            }
+          ? { ...fb, brandValue: nextBrand, reputation: nextRep }
           : fb
       ),
     },

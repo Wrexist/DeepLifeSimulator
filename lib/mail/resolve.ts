@@ -96,6 +96,16 @@ export function applyCareerOffer(
     };
   }
 
+  // The letter answers ONE pending application. Once that application is
+  // gone (withdrawn, or the job started and was later quit) the letter is
+  // stale, and so is any hire it would make: a lapse used to re-hire a player
+  // into the job they had just quit, overwrite a different current job (two
+  // careers left `accepted`), un-retire a pensioner or hire from a cell
+  // (CEM-1). The checks mirror `applyForJob`'s, because this is a hire path.
+  if (!career.applied) {
+    return { state: prev, outcome: 'This offer is no longer open.' };
+  }
+
   const next = [...careers];
 
   if (choiceId === 'decline') {
@@ -104,6 +114,16 @@ export function applyCareerOffer(
       state: { ...prev, careers: next },
       outcome: 'Offer declined. Your application has been withdrawn.',
     };
+  }
+
+  if (prev.currentJob) {
+    return { state: prev, outcome: 'You took another job. This offer is no longer open.' };
+  }
+  if (prev.isRetired) {
+    return { state: prev, outcome: 'You have retired. This offer is no longer open.' };
+  }
+  if ((prev.jailWeeks ?? 0) > 0) {
+    return { state: prev, outcome: 'You could not start while in jail. This offer is no longer open.' };
   }
 
   const negotiated = choiceId === 'negotiate';
@@ -118,6 +138,11 @@ export function applyCareerOffer(
     ...career,
     accepted: true,
     applicationWeeksPending: 0,
+    // Tenure restarts with the hire, as on the other two hire paths
+    // (`applyForJob`, `applyCareerApplications`). Without it a rehire kept the
+    // old stint's start and walked past the experience gate, and a first hire
+    // read the raise cooldown baseline as -Infinity (CEM-2).
+    startedWeeksLived: prev.weeksLived || 0,
     // Writes the SAME field the raise system writes, through the SAME clamp —
     // an existing lever moved to where it belongs, not a second pay multiplier
     // that could stack past the cap.

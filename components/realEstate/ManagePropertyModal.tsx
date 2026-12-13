@@ -199,9 +199,11 @@ export default function ManagePropertyModal({
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Rental mode</Text>
               </View>
 
-              <View style={styles.chipRow}>
+              <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Rental mode">
                 {(['longTerm', 'airbnb', ...(allowCommercial ? ['commercial' as RentMode] : [])] as RentMode[]).map((m) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable accessibilityRole="radio"
+                    accessibilityState={{ checked: chosenMode === m }}
+                    accessibilityLabel={`Rental mode, ${MODE_LABEL[m]}`}
                     key={m}
                     onPress={() => setChosenMode(m)}
                     style={({ pressed }) => [

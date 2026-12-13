@@ -222,6 +222,44 @@ describe('Random event resolution audit', () => {
     expect((captured!.state.pendingEvents || []).find(e => e.id === 'overdraw_event')).toBeUndefined();
   });
 
+  // CEM-6 (swarm 3): the fallback skips the stat block, and now the bond and
+  // karma GAINS too; a loss still applies.
+  it('resolveEvent: the unaffordable fallback withholds bond and karma gains, keeps losses', () => {
+    mounted = mountGame();
+    const friend: Relationship = {
+      id: 'fallback_pal', name: 'Pal', type: 'friend', relationshipScore: 50,
+      personality: 'cool', gender: 'male', age: 26,
+    };
+    act(() => captured!.setGameState(prev => ({
+      ...prev,
+      relationships: [...(prev.relationships || []), friend],
+    })));
+    injectEvent({
+      id: 'fallback_gain',
+      relationId: 'fallback_pal',
+      choices: [
+        { id: 'cheap', effects: { money: -40_000, relationship: 20, karma: { dimension: 'generosity', amount: 10, reason: 't' } } },
+        { id: 'dear', effects: { money: -90_000 } },
+      ],
+    });
+    const karmaBefore = JSON.stringify(captured!.state.karma ?? null);
+    act(() => captured!.game.resolveEvent('fallback_gain', 'cheap'));
+    expect((captured!.state.pendingEvents || []).find(e => e.id === 'fallback_gain')).toBeUndefined();
+    expect(captured!.state.relationships?.find(r => r.id === 'fallback_pal')?.relationshipScore).toBe(50);
+    expect(JSON.stringify(captured!.state.karma ?? null)).toBe(karmaBefore);
+
+    injectEvent({
+      id: 'fallback_loss',
+      relationId: 'fallback_pal',
+      choices: [
+        { id: 'cheap', effects: { money: -40_000, relationship: -10 } },
+        { id: 'dear', effects: { money: -90_000 } },
+      ],
+    });
+    act(() => captured!.game.resolveEvent('fallback_loss', 'cheap'));
+    expect(captured!.state.relationships?.find(r => r.id === 'fallback_pal')?.relationshipScore).toBe(40);
+  });
+
   // ── STAT CLAMPING ──────────────────────────────────────────────────────
   it('resolveEvent: stat changes clamp to [0, 100]', () => {
     mounted = mountGame();

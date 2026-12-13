@@ -19,7 +19,8 @@ interface MessagesScreenProps {
 export default function MessagesScreen({ onBack }: MessagesScreenProps) {
   return (
     <View style={styles.root}>
-      <DMSystem onBack={onBack} />
+      {/* Pulse draws the header and the back control (APP-6). */}
+      <DMSystem onBack={onBack} embedded />
     </View>
   );
 }

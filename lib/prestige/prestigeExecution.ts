@@ -40,6 +40,7 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { prestigeNetWorth } from './prestigeNetWorth';
 import { buildHeirChildren, findHeirCoParent } from './heirKin';
 import { applyGeneticStartingStats, geneticTraitsOf, rollChildGenes } from '@/lib/legacy/genetics';
+import { FIRST_PRESTIGE_REWARD_ID, isRewardPaid, paidRewardIdsOf, unionRewardIds } from '@/lib/progress/paidRewards';
 
 
 /**
@@ -185,11 +186,19 @@ export function executePrestige(
     // prestige would clear them and re-enable the ambition/achievement gem farms.
     claimedAmbitions: [...(prestigeData.claimedAmbitions ?? [])],
     claimedAchievementIds: [...(prestigeData.claimedAchievementIds ?? [])],
+    // Save v60 (SOC-5): the one-time gem rewards ledger absorbs this life's
+    // completed chapters and records that the account's first prestige has
+    // happened. Like the stamps above, it must be carried explicitly.
+    paidRewardIds: unionRewardIds(paidRewardIdsOf(gameState), [FIRST_PRESTIGE_REWARD_ID]),
   };
 
   // Award challenge scenario gems only on first prestige
   let gemsToAward = 0;
-  const isFirstPrestige = prestigeData.totalPrestiges === 0;
+  // "First" means the ACCOUNT's first (SOC-5, owner decision 1): Restart Game
+  // resets `totalPrestiges`, so on its own it re-armed this bonus every time.
+  // The paid-rewards ledger crosses that boundary with the gems.
+  const isFirstPrestige = prestigeData.totalPrestiges === 0
+    && !isRewardPaid(gameState, FIRST_PRESTIGE_REWARD_ID);
 
   if (isFirstPrestige) {
     // Award the chosen challenge scenario's gems if it was completed.
@@ -278,6 +287,19 @@ export function executePrestige(
   }
 
   return newGameState;
+}
+
+/** A deep copy of the outgoing life's Mindset, or `fallback` when it has none. */
+function copyMindset(
+  mindset: GameState['mindset'],
+  fallback: GameState['mindset'],
+): GameState['mindset'] {
+  if (!mindset || typeof mindset !== 'object' || typeof mindset.activeTraitId !== 'string') return fallback;
+  try {
+    return JSON.parse(JSON.stringify(mindset)) as GameState['mindset'];
+  } catch {
+    return { ...mindset };
+  }
 }
 
 /**
@@ -398,6 +420,13 @@ function createResetGameState(
 
   // Preserve progress
   newState.progress = JSON.parse(JSON.stringify(oldState.progress || { achievements: [] }));
+
+  // SOC-4: keep the Mindset. It is picked once at onboarding and there is no
+  // in-game way to pick it again, so dropping it here left every Mindset seam
+  // neutral for the whole next life. The reset path is the same character; the
+  // heir path inherits it, exactly as the death screen's heir flow does
+  // (CLAUDE.md §4.9).
+  newState.mindset = copyMindset(oldState.mindset, newState.mindset);
 
   // Preserve lineage data
   // NOTE: Generation is NOT incremented on prestige reset - only when continuing as child
@@ -719,6 +748,9 @@ export function continueAsChild(
   const prestigeData: PrestigeData = {
     ...basePrestige,
     lifetimeStats: calculateLifetimeStats(gameState, basePrestige.lifetimeStats),
+    // Save v60 (SOC-5): the heir's life starts with an empty `completedChapters`
+    // while the gems carry, so the ledger absorbs the chapters this life paid.
+    paidRewardIds: paidRewardIdsOf(gameState),
   };
 
   // Create new state using createChildGameState but with preserved prestige
@@ -792,6 +824,13 @@ function createChildGameState(
 
   // Preserve progress
   newState.progress = JSON.parse(JSON.stringify(oldState.progress || { achievements: [] }));
+
+  // SOC-4: keep the Mindset. It is picked once at onboarding and there is no
+  // in-game way to pick it again, so dropping it here left every Mindset seam
+  // neutral for the whole next life. The reset path is the same character; the
+  // heir path inherits it, exactly as the death screen's heir flow does
+  // (CLAUDE.md §4.9).
+  newState.mindset = copyMindset(oldState.mindset, newState.mindset);
 
   // Preserve lineage data
   newState.generationNumber = (oldState.generationNumber || 1) + 1; // Increment generation for child

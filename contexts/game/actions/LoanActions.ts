@@ -13,7 +13,8 @@ import { isPlayerBlocked } from './_guards';
 import { applyMoneyDelta } from './MoneyActions';
 import {
   quoteLoan,
-  MIRRORED_ACCOUNT_IDS,
+  LEGACY_CHECKING_ACCOUNT_ID,
+  LEGACY_SAVINGS_ACCOUNT_ID,
 } from '@/lib/banking/operations';
 import {
   calculatePeriodicPayment,
@@ -21,7 +22,7 @@ import {
   exceedsDTI,
   MIN_SCORE_BY_LOAN_TYPE,
 } from '@/lib/banking/amortization';
-import { effectiveLoanAPR } from '@/lib/banking/rateEnvironment';
+import { effectiveLoanAPR, LOAN_APR_FLOOR } from '@/lib/banking/rateEnvironment';
 import {
   DOWN_PAYMENT_FRACTIONS,
   HIGH_DOWN_APR_DISCOUNT,
@@ -29,8 +30,31 @@ import {
   TERM_OPTIONS_WEEKS,
 } from '@/lib/realEstate/mortgage';
 import { AUTO_TERM_WEEKS } from '@/lib/vehicles/auto';
+import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
+import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
+import { householdPartnerIncome } from './weekly/applyIncome';
 
 const log = logger.scope('LoanActions');
+
+/**
+ * The weekly income a loan application is judged on (the DTI gate) and the
+ * "Income" both bank apps show beside it: career salary, what the companies
+ * actually pay, and the partner's household share, each through the function
+ * the weekly tick pays it with.
+ *
+ * ECO-2 (swarm 3): Bank Pro summed all three and the phone Bank only the first
+ * two, so a married player's loan could be approved on the computer and refused
+ * on the phone. Both apps now read this one function. Partner income counts
+ * because the tick pays it into the same wallet the loan is drawn from.
+ */
+export function loanAffordabilityIncome(state: GameState): number {
+  const parts = [
+    weeklyCareerSalary(state),
+    companyIncomePaidWeekly(state),
+    householdPartnerIncome(state.relationships),
+  ];
+  return parts.reduce((sum, n) => sum + (typeof n === 'number' && Number.isFinite(n) ? n : 0), 0);
+}
 
 function ensureBanking(state: GameState): GameState {
   if (state.banking) return state;
@@ -369,6 +393,8 @@ export const prepayLoan = (
   amount: number
 ) => {
   setGameState((prev) => {
+    // ECO-7: no transactions once the player is dead.
+    if (isPlayerBlocked(prev)) return prev;
     const state = ensureBanking(prev);
     if (!state.banking || !state.loans) return prev;
     const loanIdx = state.loans.findIndex((l) => l.id === loanId);
@@ -378,15 +404,20 @@ export const prepayLoan = (
     if (acctIdx === -1) return prev;
     const account = state.banking.accounts[acctIdx];
 
-    // The mirrored checking account's `balance` is only re-synced from
-    // stats.money on the weekly tick, so mid-week it can be stale in either
-    // direction. The pay modal caps against LIVE cash - validate and clamp
-    // against the same source, or a stale-low mirror silently under-pays and
-    // a stale-high mirror pays with money the player no longer has.
-    const fundedFromCash = MIRRORED_ACCOUNT_IDS.has(fromAccountId);
+    // The two mirror accounts are only re-synced from their legacy fields on
+    // the weekly tick, so mid-week they can be stale in either direction. The
+    // pay modal caps against the LIVE pool - validate and clamp against the
+    // same source, or a stale-low mirror silently under-pays and a stale-high
+    // mirror pays with money the player no longer has. Each mirror has its OWN
+    // pool: checking is cash, savings is `bankSavings`. ECO-7: savings used to
+    // be treated as cash too, so a prepay from it took cash and left savings.
+    const fundedFromCash = fromAccountId === LEGACY_CHECKING_ACCOUNT_ID;
+    const fundedFromSavings = fromAccountId === LEGACY_SAVINGS_ACCOUNT_ID;
     const liveCash =
       typeof state.stats.money === 'number' && isFinite(state.stats.money) ? state.stats.money : 0;
-    const fundingBalance = fundedFromCash ? liveCash : account.balance;
+    const liveSavings =
+      typeof state.bankSavings === 'number' && isFinite(state.bankSavings) ? Math.max(0, state.bankSavings) : 0;
+    const fundingBalance = fundedFromCash ? liveCash : fundedFromSavings ? liveSavings : account.balance;
 
     const payAmount = Math.min(fundingBalance, amount, loan.remaining);
     if (payAmount <= 0) return prev;
@@ -420,6 +451,11 @@ export const prepayLoan = (
         banking,
         stats: { ...state.stats, money: Math.max(0, currentMoney - payAmount) },
       };
+    }
+    // Same reasoning for the savings mirror: the authoritative pool is
+    // `bankSavings`, which the next mirror tick copies into the account.
+    if (fundedFromSavings) {
+      return { ...state, loans, banking, bankSavings: Math.max(0, liveSavings - payAmount) };
     }
 
     return { ...state, loans, banking };
@@ -519,7 +555,7 @@ export function resolveRefinanceLoan(
   // than through `quoteLoan`, so it needs the politics floor applied here or
   // it becomes the cheaper route to the sub-deposit-cap rate. R3-M2.
   const politicsReduction = politicsAprReduction(state);
-  const floor = politicsReduction > 0 ? POLITICS_LOAN_APR_FLOOR : 0.025;
+  const floor = politicsReduction > 0 ? POLITICS_LOAN_APR_FLOOR : LOAN_APR_FLOOR;
   // ECON-5: the mortgage's PMI / high-down adjustment goes in with the credit
   // terms, ahead of the floor, the cap and the rate environment - the order
   // `quoteLoan` uses at origination.

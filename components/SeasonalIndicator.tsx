@@ -30,6 +30,20 @@ interface SeasonalIndicatorProps {
   inlineStyle?: StyleProp<ViewStyle>;
 }
 
+/**
+ * When the next season starts, counted in Next Week presses (HOME-10).
+ *
+ * `weekInSeason` is 0-based, so on week 1/13 the next season is 13 presses
+ * away, and on 13/13 it is the next one. The 2026-09-04 version printed
+ * `13 - 1 - weekInSeason` ("weeks left after this one") under the words "in N
+ * weeks", which read one short everywhere except the last week. Exported for
+ * tests.
+ */
+export function nextSeasonLine(nextSeason: string, weekInSeason: number): string {
+  const presses = Math.max(1, WEEKS_PER_SEASON - Math.max(0, Math.floor(weekInSeason)));
+  return presses === 1 ? `${nextSeason} next week` : `${nextSeason} in ${presses} weeks`;
+}
+
 export default function SeasonalIndicator({
   size = 22,
   variant = 'disc',
@@ -42,17 +56,6 @@ export default function SeasonalIndicator({
   const weeksLived = useGameSelector((s) => s.weeksLived);
   const [showInfo, setShowInfo] = useState(false);
   const seasonData = getCurrentSeason(weeksLived || 0);
-
-  /**
-   * Weeks left BEFORE the next season starts.
-   *
-   * This was `13 - weekInSeason`, which mixes the 0-based index with the
-   * `weekInSeason + 1` printed one row above it in the same card: on "Week in
-   * Season 8 / 13" it claimed the next season was 6 weeks away when 5 weeks
-   * remain (screenshot report, 2026-09-04). The two lines are derived from one
-   * number and have to agree.
-   */
-  const weeksUntilNext = Math.max(0, WEEKS_PER_SEASON - 1 - seasonData.weekInSeason);
 
   const getSeasonConfig = () => {
     switch (seasonData.season) {
@@ -219,9 +222,7 @@ export default function SeasonalIndicator({
             <View style={styles.infoTextContainer}>
               <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Next season</Text>
               <Text style={[styles.infoValue, { color: theme.text }]}>
-                {weeksUntilNext === 0
-                  ? `${config.nextSeason} next week`
-                  : `${config.nextSeason} in ${weeksUntilNext} week${weeksUntilNext === 1 ? '' : 's'}`}
+                {nextSeasonLine(config.nextSeason, seasonData.weekInSeason)}
               </Text>
             </View>
           </View>

@@ -2,8 +2,8 @@
  * Legacy Pass engine (seasonal battle pass) — pure logic, no side effects.
  *
  * A dual-track (free + premium) reward pass themed around the game's prestige /
- * "Legacy" loop. XP is earned from EXISTING engagement signals (daily/weekly
- * challenges, milestones, prestige) — see `LEGACY_PASS_XP`. Rewards are cosmetics,
+ * "Legacy" loop. XP is earned from EXISTING engagement signals (daily and weekly
+ * challenges, first-time achievements, prestige) — see `LEGACY_PASS_XP`. Rewards are cosmetics,
  * youth pills and gems only — **never** raw power, so the economy's 2.0× income
  * soft-cap is never threatened (no pay-to-win).
  *
@@ -91,14 +91,28 @@ export function xpToNextTier(xp: number): number {
   return XP_PER_TIER - xpIntoCurrentTier(safeXp);
 }
 
-// ── XP sources (for later wiring into the game loop) ─────────────────────────
+// ── XP sources ───────────────────────────────────────────────────────────────
+// Every key here has a caller that awards it (home.tsx for the daily challenge,
+// the weekly tick, the first mint of an achievement, prestige). A `milestone`
+// source sat here with no caller while the header listed it (SOC-7), so it is
+// gone: a number in this table that nothing awards is a promise, not a source.
 export const LEGACY_PASS_XP = {
   dailyChallenge: 10,
   weeklyChallenge: 50,
-  milestone: 25,
   achievement: 15,
   prestige: 200,
 } as const;
+
+/**
+ * One plain line naming how XP is earned, built from `LEGACY_PASS_XP` so it
+ * cannot name a source or a number the game does not award (SOC-7: the pass
+ * screen said "80 XP to next tier" and never said where XP comes from).
+ */
+export function legacyPassXpSourcesLine(): string {
+  const x = LEGACY_PASS_XP;
+  return `Earn XP from the daily challenge (${x.dailyChallenge}), weekly challenges (${x.weeklyChallenge}), `
+    + `achievements the first time you earn them (${x.achievement}) and prestige (${x.prestige}).`;
+}
 
 // ── Rewards ──────────────────────────────────────────────────────────────────
 export type LegacyPassRewardKind = 'gems' | 'youthPills' | 'cosmetic';

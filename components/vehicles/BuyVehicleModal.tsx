@@ -90,9 +90,11 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
 
             <View>
               <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Down payment</Text>
-              <View style={styles.chipRow}>
+              <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Down payment">
                 {(Object.keys(AUTO_DOWN_FRACTIONS) as AutoDownTier[]).map((t) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable accessibilityRole="radio"
+                    accessibilityState={{ checked: tier === t }}
+                    accessibilityLabel={`Down payment, ${TIER_LABEL[t]}`}
                     key={t}
                     onPress={() => setTier(t)}
                     style={({ pressed }) => [
@@ -110,9 +112,11 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
             {tier !== 'cash' && (
               <View>
                 <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
-                <View style={styles.chipRow}>
+                <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Term">
                   {(['3y', '5y', '7y'] as AutoTerm[]).map((tt) => (
-                    <Pressable accessibilityRole="button"
+                    <Pressable accessibilityRole="radio"
+                      accessibilityState={{ checked: term === tt }}
+                      accessibilityLabel={`Term, ${TERM_LABEL[tt]}`}
                       key={tt}
                       onPress={() => setTerm(tt)}
                       style={({ pressed }) => [

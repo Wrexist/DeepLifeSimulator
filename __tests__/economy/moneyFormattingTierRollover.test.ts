@@ -31,8 +31,8 @@ describe('a mantissa that rounds to 1000 moves up a tier', () => {
     expect(formatMoney(250_000)).toBe('$250K');
     expect(formatMoney(1_500_000)).toBe('$1.5M');
     expect(formatMoney(2_000_000_000_000_000_000)).toBe('$2000Q');
-    expect(formatMoneyCompact(12_345)).toBe('$12.3k');
-    expect(formatMoneyCompact(10_000)).toBe('$10k');
+    expect(formatMoneyCompact(12_345)).toBe('$12.3K');
+    expect(formatMoneyCompact(10_000)).toBe('$10K');
     expect(formatMoneyCompact(9_999)).toBe('$9,999');
   });
 });

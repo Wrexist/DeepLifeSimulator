@@ -55,7 +55,7 @@ function AmbitionCard() {
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
-            <Target size={scale(13)} color={uiPalette.blue} />
+            <Target size={scale(13)} color={accent.brand} />
             <Text style={styles.kicker}>Life ambition</Text>
           </View>
           <Text style={styles.title}>{ambition.name}</Text>
@@ -65,7 +65,7 @@ function AmbitionCard() {
         </View>
         {alreadyClaimed ? (
           <View style={styles.doneBadge}>
-            <Trophy size={scale(16)} color="#FBBF24" />
+            <Trophy size={scale(16)} color={accent.brand} />
           </View>
         ) : null}
       </View>
@@ -99,7 +99,7 @@ function AmbitionCard() {
 
       {alreadyClaimed ? (
         <View style={styles.rewardHint}>
-          <Trophy size={scale(13)} color="#FBBF24" />
+          <Trophy size={scale(13)} color={accent.brand} />
           <Text style={styles.doneText}>Ambition fulfilled - reward claimed</Text>
         </View>
       ) : readyToClaim ? (
@@ -115,7 +115,7 @@ function AmbitionCard() {
         // owns the payout precisely because this card used to hold the only
         // call to `grantAmbitionPayout` in the app.
         <View style={styles.completeBanner}>
-          <Trophy size={scale(15)} color="#FBBF24" />
+          <Trophy size={scale(15)} color={accent.brand} />
           <Text style={styles.completeText}>
             Fulfilled - {rewardLine} arrives when you end the week.
           </Text>
@@ -125,7 +125,7 @@ function AmbitionCard() {
           <View style={styles.rewardChips}>
             {payoff.gems ? (
               <View style={styles.rewardChip}>
-                <Gem size={scale(12)} color="#FBBF24" />
+                <Gem size={scale(12)} color={accent.brand} />
                 <Text style={styles.rewardChipText}>{payoff.gems}</Text>
               </View>
             ) : null}
@@ -136,7 +136,7 @@ function AmbitionCard() {
             ) : null}
             {payoff.prestigePoints ? (
               <View style={styles.rewardChip}>
-                <Star size={scale(12)} color="#A855F7" />
+                <Star size={scale(12)} color={accent.brand} />
                 <Text style={styles.rewardChipText}>{payoff.prestigePoints}</Text>
               </View>
             ) : null}
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   crestEmoji: { fontSize: fontScale(24) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: uiPalette.blue },
+  kicker: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: colors.dark.textMuted },
   title: { fontSize: fontScale(16), fontWeight: typography.weight.bold, color: uiPalette.paper, marginTop: scale(1) },
   sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
   doneBadge: {
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   checkBubbleDone: { backgroundColor: colors.palette.successLight, borderColor: colors.palette.successLight },
   rowTitle: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.line },
   rowTitleDone: { color: colors.palette.successLight },
-  rowDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
+  rowDesc: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(1) },
   barBg: {
     height: scale(4),
     borderRadius: scale(2),
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(uiPalette.muted, 0.2),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.info },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.brand },
   // Status, not a call to action - see the comment at the render site. Matches
   // LifeChapterCard's banner exactly: the two sit together on the home screen,
   // and the amber tint is the same value `doneBadge` above already uses. Copy
@@ -231,8 +231,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
   },
-  rewardChipText: { fontSize: fontScale(11), fontWeight: typography.weight.bold, color: uiPalette.paper },
-  rewardHintText: { fontSize: fontScale(11), color: uiPalette.muted, fontWeight: '600' },
+  rewardChipText: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: uiPalette.paper },
+  rewardHintText: { fontSize: fontScale(12), color: uiPalette.muted, fontWeight: '600' },
   doneText: { fontSize: fontScale(12), color: colors.palette.warningLight, fontWeight: typography.weight.bold },
 });
 

@@ -20,6 +20,7 @@ import { uiPalette, getThemeColors, accent, withAlpha, actionColors, typography 
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   Briefcase,
@@ -42,6 +43,7 @@ import {
   LogOut,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
@@ -214,6 +216,15 @@ interface Rung {
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
+/**
+ * The "current" rung's line. Rung 0 is Citizen: being on it means holding no
+ * office, so it never reads "In office" (CEM-4).
+ */
+export function rungCurrentLabel(r: Pick<Rung, 'index' | 'salaryWeekly'>): string {
+  if (r.index === 0) return 'Not in office';
+  return r.salaryWeekly > 0 ? `In office · ${formatMoney(r.salaryWeekly)}/wk` : 'In office';
+}
+
 // Approval band label (mirrors components/politics/ApprovalGauge).
 function bandLabel(a: number): string {
   if (a >= 75) return 'Beloved';
@@ -299,6 +310,8 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
 
   const [activeTab, setActiveTab] = useState<Tab>('office');
   const [subView, setSubView] = useState<SubView>(null);
+  // Android back closes a detail page before it leaves the app (APP-2).
+  useAppBack(subView != null, () => setSubView(null));
   const [showRaiseClean, setShowRaiseClean] = useState(false);
   const [showRaiseDirty, setShowRaiseDirty] = useState(false);
   const [showPACSpend, setShowPACSpend] = useState(false);
@@ -543,11 +556,18 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         source={officeArt.source}
         masks={officeArt.masks}
         accessibilityLabel={officeArt.accessibilityLabel}
-        number={{
-          value: Math.round(politics.approvalRating ?? 50),
-          label: `Approval · ${bandLabel(politics.approvalRating ?? 50)}`,
-          format: (n) => `${n}%`,
-        }}
+        number={
+          careerLevel === 0
+            ? // CEM-4: a private citizen holds no office, so there is no
+              // approval rating to show; the default 50 read "Divisive 50%".
+              { value: 0, label: 'Approval', format: () => 'No rating yet', testID: 'political-stage-approval' }
+            : {
+                value: Math.round(politics.approvalRating ?? 50),
+                label: `Approval · ${bandLabel(politics.approvalRating ?? 50)}`,
+                format: (n) => `${n}%`,
+                testID: 'political-stage-approval',
+              }
+        }
         style={styles.stage}
       />
       <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
@@ -583,7 +603,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
             </Text>
             <Text style={[styles.rungMeta, { color: theme.textMuted }]} numberOfLines={1}>
               {r.status === 'held' && 'Previously held'}
-              {r.status === 'current' && (r.salaryWeekly > 0 ? `In office · ${formatMoney(r.salaryWeekly)}/wk` : 'In office')}
+              {r.status === 'current' && rungCurrentLabel(r)}
               {r.status === 'next' && (r.cost > 0 ? `Next office · ${formatMoney(r.cost)} to run` : 'Next office')}
               {r.status === 'locked' && 'Requires higher office first'}
             </Text>
@@ -682,6 +702,11 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
     const pot = skimmablePot({ campaignFunds: politics.campaignFunds, pacCleanUSD: politics.pac?.cleanUSD });
     const skimAllowance = maxWeeklySkim(pot);
     const skimmedAlready = skimmedThisWeek(embezzlement, gameState.weeksLived);
+    const divertLine = skimmedAlready
+      ? 'Already moved money this week'
+      : skimAllowance > 0
+        ? `Divert funds (up to ${formatMoney(skimAllowance)} this week)`
+        : 'Not enough in the chest to be worth the risk';
 
     const politicalCareer = (gameState.careers ?? []).find((c) => c.id === 'political');
     const weeksInOffice = typeof politicalCareer?.startedWeeksLived === 'number'
@@ -791,7 +816,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
               <View style={[getGlassCard(darkMode, 6), styles.lifeCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.lifeCardTitle, { color: theme.text }]}>{appointment.title}</Text>
                 <Text style={[styles.lifeCardMeta, { color: theme.textSecondary }]}>
-                  {formatMoney(appointment.weeklySalary)}/wk · serving since week {politics.appointment?.startedWeek ?? 0}
+                  {formatMoney(appointment.weeklySalary)}/wk · serving since {formatLifeWeek(politics.appointment?.startedWeek, gameState.lifeStartWeek).toLowerCase()}
                 </Text>
                 <Pressable
                   onPress={handleResignAppointment}
@@ -879,16 +904,11 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 (skimAllowance <= 0 || skimmedAlready) && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
               accessibilityState={{ disabled: skimAllowance <= 0 || skimmedAlready }}
-              accessibilityLabel="Divert campaign funds into your personal accounts"
+              // A11Y-7: the label carries what the face shows (the cap, or why it is off).
+              accessibilityLabel={`Divert campaign funds into your personal accounts. ${divertLine}`}
             >
               <Banknote size={scale(15)} color={accent.warning} />
-              <Text style={[styles.secondaryCtaText, { color: accent.warning }]}>
-                {skimmedAlready
-                  ? 'Already moved money this week'
-                  : skimAllowance > 0
-                    ? `Divert funds (up to ${formatMoney(skimAllowance)} this week)`
-                    : 'Not enough in the chest to be worth the risk'}
-              </Text>
+              <Text style={[styles.secondaryCtaText, { color: accent.warning }]}>{divertLine}</Text>
             </Pressable>
           </View>
         </CollapsibleSection>
@@ -1044,7 +1064,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         {alliances.length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>No political alliances formed.</EmptyText>
         ) : (
-          alliances.map((a) => <AllyRow key={a.id} ally={a} theme={theme} darkMode={darkMode} />)
+          alliances.map((a) => <AllyRow key={a.id} ally={a} theme={theme} darkMode={darkMode} lifeStartWeek={gameState.lifeStartWeek} />)
         )}
         <Pressable
           onPress={() => setSubView({ kind: 'formAlliance' })}
@@ -1104,7 +1124,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                   {r.name}
                 </Text>
                 <Chip
-                  label={r.status === 'held' ? 'Held' : r.status === 'current' ? 'In office' : r.status === 'next' ? 'Next' : 'Locked'}
+                  label={r.status === 'held' ? 'Held' : r.status === 'current' ? (r.index === 0 ? 'Not in office' : 'In office') : r.status === 'next' ? 'Next' : 'Locked'}
                   tint={r.status === 'current' ? LINK : r.status === 'held' ? accent.success : undefined}
                 />
               </View>
@@ -1758,10 +1778,12 @@ function AllyRow({
   ally,
   theme,
   darkMode,
+  lifeStartWeek,
 }: {
   ally: PoliticalAlliance;
   theme: ReturnType<typeof getThemeColors>;
   darkMode: boolean;
+  lifeStartWeek?: number;
 }) {
   const meterPct = clamp((ally.influence / 50) * 100, 6, 100);
   return (
@@ -1772,7 +1794,7 @@ function AllyRow({
       <View style={{ flex: 1, gap: scale(4) }}>
         <Text style={[styles.rosterName, { color: theme.text }]} numberOfLines={1}>{ally.name}</Text>
         <Text style={[styles.rosterMeta, { color: theme.textMuted }]} numberOfLines={1}>
-          Ally since week {ally.formedWeek}
+          Ally since {formatLifeWeek(ally.formedWeek, lifeStartWeek).toLowerCase()}
         </Text>
         <ProgressBar value={meterPct / 100} color={LINK} height={scale(5)} label="Influence" style={styles.meterBar} />
       </View>

@@ -65,7 +65,7 @@ export const SYSTEM_ROUTES: Readonly<Record<string, SystemRoute>> = {
   company: { pathname: APPS, appId: 'company', label: 'Open Hustle' },
   politics: { pathname: APPS, appId: 'political', label: 'Open Politics' },
   socialMedia: { pathname: APPS, appId: 'social', label: 'Open Pulse' },
-  darkWeb: { pathname: APPS, appId: 'onion', label: 'Open Onion Browser' },
+  darkWeb: { pathname: APPS, appId: 'onion', label: 'Open Dark Web' },
   gamingStreaming: { pathname: APPS, appId: 'streaming', label: 'Open Streaming' },
 
   prestige: { pathname: '/(tabs)/progression', label: 'Open Profile' },

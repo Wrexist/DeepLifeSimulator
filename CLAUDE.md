@@ -15,7 +15,7 @@ in sync across all three when they change.
 - **Routing:** `expo-router` v6 (file-based), entry point `./app/entry.ts`
 - **Platforms:** iOS (App Store) + Android (Google Play) + a web preview target
 - **Bundle / package id:** `com.deeplife.simulator` · EAS project `55bb8510-…` · owner `isacm`
-- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 59`
+- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 60`
 - **Binary version:** whatever `package.json` `version` says (2.9.0 at the time of
   writing — read the file, do not trust this line) — see §9
 
@@ -125,7 +125,7 @@ Path alias: `@/*` → repo root (tsconfig + jest `moduleNameMapper` + metro).
 
 ### 4.2 Time: `week` vs `weeksLived`
 
-- `gameState.week` cycles **1–4** (week-of-month) — **display only**.
+- `gameState.week` cycles **1–4, or 1–5** in the four months a year that get a fifth week (week-of-month, from `resolveCalendar`) — **display only**.
 - `gameState.weeksLived` is the absolute counter — **use it for every comparison,
   cooldown, timestamp and history entry**. Helpers: `weeksInThisLife`
   (`lib/progress/lifeChapters.ts`) when you hold a `GameState`, and
@@ -543,7 +543,7 @@ including the crash screen.
 
 ## 7. Save Format
 
-- **Canonical `STATE_VERSION = 59`** — single source of truth in
+- **Canonical `STATE_VERSION = 60`** — single source of truth in
   `contexts/game/initialState.ts` (re-exported as `CURRENT_STATE_VERSION` in
   `utils/saveMigrations.ts`). Keep `DEV.md` / `WORKFLOW.md` in sync when it bumps.
 - Any field added to `initialState.ts` must ship in the **same change** with
@@ -1084,6 +1084,29 @@ including the crash screen.
   mirror for the catalogue half (repair restores a missing catalogue from the
   current defaults). A player already at L4/L5 is paid the new number from the
   first week after the load, which is the point of the bump.
+- **v60 adds `prestige.paidRewardIds`** (SOC-5, owner decision 1, swarm 3,
+  2026-12-13) - the account's record of one-time GEM rewards paid in an
+  earlier life: `chapter:<id>` and `first-prestige`. Gems cross every life
+  boundary, and the two guards that made these rewards one-time did not:
+  `completedChapters` resets with each life and `totalPrestiges` resets with
+  Restart Game, so Restart re-paid Chapter 1's 35 gems every ~6 weeks and the
+  scenario bonus on the next "first" prestige. Chapter CASH still pays every
+  life (it does not cross a boundary); the gems and the first-prestige scenario
+  gems pay once per account. The ledger lives on `prestige` so heirs inherit it
+  with the object; `executePrestige` carries it field by field and
+  `continueAsChild` folds the outgoing life in; Restart Game carries it in the
+  new-life carry-over. It is written only at those boundaries, never on the
+  tick: within a life `completedChapters` already refuses a second payment.
+  Default `undefined`, so a CARVE-OUT: version bumped, NO backfill and no
+  `repairGameState` mirror. Absence RESOLVES through `paidRewardIdsOf`
+  (`lib/progress/paidRewards.ts`) to facts the save holds: this life's
+  completed chapters, plus `first-prestige` once a prestige has happened. Both
+  only grow within a life, so no migration snapshot is needed (the v58 reason
+  does not apply). Chapters an earlier life completed before v60 left no record
+  and can pay their gems once more; stamping them would deny gems never paid.
+  Same release, no schema: Restart Game also carries `prestige.claimedAmbitions`
+  (SOC-1), both prestige builders keep the Mindset (SOC-4), and a Spark Rewind
+  takes back the lifetime swipe/match/super-like counts its swipe added (SOC-2).
 - **v24 adds `luxuryHoldings`** — per-item luxury state, an additive SIDECAR keyed
   by the same ids as `luxuryItems`, which stays the ownership source of truth. Both
   the migration and `repairGameState` backfill a holding for every already-owned id.

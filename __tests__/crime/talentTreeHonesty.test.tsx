@@ -12,22 +12,36 @@ import {
   CRIME_TALENT_POINT_COSTS,
   TALENT_SUCCESS_BONUS_PCT,
   availableCrimeTalentPoints,
+  crimeTalentMoneyCost,
   crimeTalentPointCost,
+  resolveCrimeTalentUnlock,
   spentCrimeTalentPoints,
 } from '@/contexts/game/actions/JobActions';
 import SkillTalentTree, { TALENT_TREES } from '@/components/SkillTalentTree';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 
-const mockUnlock = jest.fn();
+const mockUnlock = jest.fn(() => ({ success: true, message: 'Talent unlocked.' }));
+const mockSave = jest.fn();
+const mockShowWarning = jest.fn();
+const mockShowSuccess = jest.fn();
 let mockState = createTestGameState();
 jest.mock('@/contexts/GameContext', () => ({
-  useGame: () => ({ gameState: mockState, unlockCrimeSkillUpgrade: mockUnlock }),
+  useGame: () => ({ gameState: mockState, unlockCrimeSkillUpgrade: mockUnlock, saveGame: mockSave }),
+}));
+jest.mock('@/contexts/ToastContext', () => ({
+  useToast: () => ({ showSuccess: mockShowSuccess, showWarning: mockShowWarning, showError: jest.fn(), showInfo: jest.fn() }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
 const allNodes = Object.values(TALENT_TREES).flatMap((t) => t.nodes);
+
+/** The Pressable whose subtree carries exactly this text. */
+const pressableWithText = (root: ReactTestRenderer['root'], text: string) =>
+  root.findAll((n) => n.type === Pressable && typeof n.props.onPress === 'function'
+    && n.findAll((c) => [].concat(c.props?.children ?? []).join('') === text).length > 0)
+    .pop();
 
 describe('talent node copy matches the job math', () => {
   it.each(allNodes.map((n) => [n.id, n]))('%s', (_id, node) => {
@@ -78,10 +92,83 @@ describe('SkillTalentTree close button', () => {
 });
 
 describe('the unlock gate checks the same budget', () => {
-  it('unlockCrimeSkillUpgrade re-checks summed points on prev', () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'contexts/game/JobActionsContext.tsx'), 'utf8');
-    expect(source).toMatch(
-      /availableCrimeTalentPoints\(skill\.level\)\s*\n\s*- JobActions\.spentCrimeTalentPoints\(skill\.upgrades\);\s*\n\s*if \(remainingPoints < JobActions\.crimeTalentPointCost\(upgradeId\)\) \{\s*\n\s*return prevState;/,
-    );
+  it('resolveCrimeTalentUnlock re-checks summed points on prev', () => {
+    // Level 3 stealth has 2 points; silentStep (1) + shadowBlend (1) spend them.
+    const base = createTestGameState();
+    const s = createTestGameState({
+      stats: { ...base.stats, money: 10_000 },
+      crimeSkills: { ...base.crimeSkills, stealth: { ...base.crimeSkills.stealth, level: 3, upgrades: ['silentStep', 'shadowBlend'] } },
+    });
+    const r = resolveCrimeTalentUnlock(s, 'stealth', 'ghost');
+    expect(r.success).toBe(false);
+    expect(r.state).toBe(s);
+  });
+});
+
+describe('WLP-6: unlocking with too little cash', () => {
+  const lowCash = () => {
+    const base = createTestGameState();
+    return createTestGameState({
+      stats: { ...base.stats, money: 50 },
+      crimeSkills: { ...base.crimeSkills, stealth: { ...base.crimeSkills.stealth, level: 3, upgrades: [] } },
+    });
+  };
+
+  it('the gate refuses with a message that names the cash, and charges nothing', () => {
+    const s = lowCash();
+    const r = resolveCrimeTalentUnlock(s, 'stealth', 'silentStep');
+    expect(r.success).toBe(false);
+    expect(r.message).toMatch(/\$50 more/);
+    expect(r.state).toBe(s);
+  });
+
+  it('the gate re-checks the requires chain, not only the UI', () => {
+    const base = createTestGameState();
+    const s = createTestGameState({
+      stats: { ...base.stats, money: 10_000 },
+      crimeSkills: { ...base.crimeSkills, stealth: { ...base.crimeSkills.stealth, level: 3, upgrades: [] } },
+    });
+    expect(resolveCrimeTalentUnlock(s, 'stealth', 'ghost').success).toBe(false);
+    const ok = resolveCrimeTalentUnlock(s, 'stealth', 'silentStep');
+    expect(ok.success).toBe(true);
+    expect(ok.state.stats.money).toBe(10_000 - crimeTalentMoneyCost('silentStep'));
+    expect(ok.state.crimeSkills.stealth.upgrades).toEqual(['silentStep']);
+    // A second commit of the same node (a same-batch double tap) changes nothing.
+    expect(resolveCrimeTalentUnlock(ok.state, 'stealth', 'silentStep').state).toBe(ok.state);
+  });
+
+  it('the tree offers no Unlock CTA and says how much cash is missing', () => {
+    mockState = lowCash();
+    let tree: ReactTestRenderer | undefined;
+    act(() => {
+      tree = create(<SkillTalentTree skillId="stealth" visible onClose={() => {}} />);
+    });
+    const node = pressableWithText(tree!.root, 'Silent Step')!;
+    expect(node).toBeDefined();
+    act(() => node.props.onPress());
+    expect(pressableWithText(tree!.root, 'Unlock Silent Step')).toBeUndefined();
+    expect(JSON.stringify(tree!.toJSON())).toContain('Need $50 more');
+    act(() => tree!.unmount());
+  });
+
+  it('a successful unlock toasts and saves', () => {
+    const base = createTestGameState();
+    mockState = createTestGameState({
+      stats: { ...base.stats, money: 10_000 },
+      crimeSkills: { ...base.crimeSkills, stealth: { ...base.crimeSkills.stealth, level: 3, upgrades: [] } },
+    });
+    mockSave.mockClear();
+    let tree: ReactTestRenderer | undefined;
+    act(() => {
+      tree = create(<SkillTalentTree skillId="stealth" visible onClose={() => {}} />);
+    });
+    const node = pressableWithText(tree!.root, 'Silent Step')!;
+    act(() => node.props.onPress());
+    const cta = pressableWithText(tree!.root, 'Unlock Silent Step');
+    expect(cta).toBeDefined();
+    act(() => cta!.props.onPress());
+    expect(mockUnlock).toHaveBeenCalledWith('stealth', 'silentStep');
+    expect(mockSave).toHaveBeenCalled();
+    act(() => tree!.unmount());
   });
 });

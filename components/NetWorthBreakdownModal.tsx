@@ -1,4 +1,4 @@
-import { financeColors, uiPalette, accent, actionColors, colors, withAlpha, typography } from '@/lib/config/theme';
+import { accent, typography } from '@/lib/config/theme';
 
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -7,9 +7,9 @@ import type { LucideIcon } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { buildNetWorthItemisation, NetWorthGroup } from '@/utils/netWorthItemisation';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { scale, fontScale } from '@/utils/scaling';
-import { getPlatformShadows } from '@/utils/glassmorphismStyles';
-import BaseModal from '@/components/ui/BaseModal';
+import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
+import Sheet from '@/components/ui/Sheet';
+import NumberHero from '@/components/ui/NumberHero';
 import { useTheme } from '@/hooks/useTheme';
 
 interface NetWorthBreakdownModalProps {
@@ -22,22 +22,26 @@ interface NetWorthBreakdownModalProps {
  * only - the grouping, the ordering and the arithmetic all live in that pure
  * module, which is where the "rows must add up to the headline" invariant is
  * tested (`__tests__/economy/netWorthItemisation.test.ts`).
+ *
+ * No per-category hue (HOME-8): the nine colours said nothing the label does
+ * not, so the icons are neutral and the numbers carry the sheet. The only
+ * colour left is red on what is owed.
  */
-const GROUP_PRESENTATION: Record<NetWorthGroup, { label: string; icon: LucideIcon; color: string }> = {
-  cash: { label: 'Cash', icon: DollarSign, color: financeColors.cash },
-  savings: { label: 'Bank Savings', icon: Wallet, color: accent.info },
-  accounts: { label: 'Your Accounts', icon: Landmark, color: '#0EA5E9' },
-  crypto: { label: 'Crypto', icon: Bitcoin, color: accent.amber },
-  stocks: { label: 'Stocks', icon: TrendingUp, color: financeColors.investment },
-  luxury: { label: 'Luxury', icon: Gem, color: '#EC4899' },
-  property: { label: 'Real Estate', icon: Home, color: financeColors.property },
-  vehicle: { label: 'Vehicles', icon: Car, color: financeColors.vehicle },
-  business: { label: 'Businesses', icon: Building2, color: financeColors.business },
+const GROUP_PRESENTATION: Record<NetWorthGroup, { label: string; icon: LucideIcon }> = {
+  cash: { label: 'Cash', icon: DollarSign },
+  savings: { label: 'Bank savings', icon: Wallet },
+  accounts: { label: 'Your accounts', icon: Landmark },
+  crypto: { label: 'Crypto', icon: Bitcoin },
+  stocks: { label: 'Stocks', icon: TrendingUp },
+  luxury: { label: 'Luxury', icon: Gem },
+  property: { label: 'Real estate', icon: Home },
+  vehicle: { label: 'Vehicles', icon: Car },
+  business: { label: 'Businesses', icon: Building2 },
 };
 
 export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBreakdownModalProps) {
   const { gameState } = useGame();
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
 
   const { breakdown, rows, possessions } = useMemo(() => buildNetWorthItemisation(gameState), [gameState]);
 
@@ -51,90 +55,61 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
     [rows],
   );
 
+  const rule = { borderColor: theme.border };
+
   return (
-    <BaseModal visible={visible} onClose={onClose} title="Net Worth">
-      {/* Total Net Worth */}
-      <View
-        style={[
-          styles.totalCard,
-          { backgroundColor: isDark ? '#064E3B' : '#F0FDF4' },
-        ]}
-      >
-        <Text style={[styles.totalLabel, { color: isDark ? colors.palette.successLight : '#059669' }]}>Total Net Worth</Text>
-        <Text style={[styles.totalValue, { color: isDark ? '#6EE7B7' : accent.success }]}>
-          {formatMoney(breakdown.netWorth)}
-        </Text>
-        <View style={styles.totalBreakdown}>
-          <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : actionColors.success }]}>
-            Total Assets: {formatMoney(breakdown.totalAssets)}
-          </Text>
-          {breakdown.totalLiabilities > 0 && (
-            <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : actionColors.success }]}>
-              Total Liabilities: -{formatMoney(breakdown.totalLiabilities)}
-            </Text>
-          )}
+    <Sheet visible={visible} onClose={onClose} title="Net worth">
+      {/* The total is the hero: a white number, no coloured card (HOME-8). */}
+      <NumberHero
+        value={breakdown.netWorth}
+        format={formatMoney}
+        label="Total net worth"
+        testID="net-worth-hero"
+      />
+      <View style={[styles.totals, rule]}>
+        <View style={styles.totalRow}>
+          <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Assets</Text>
+          <Text style={[styles.totalValue, { color: theme.text }]}>{formatMoney(breakdown.totalAssets)}</Text>
         </View>
+        {breakdown.totalLiabilities > 0 && (
+          <View style={styles.totalRow}>
+            <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Owed</Text>
+            <Text style={[styles.totalValue, { color: accent.dangerText }]} testID="net-worth-liabilities">
+              -{formatMoney(breakdown.totalLiabilities)}
+            </Text>
+          </View>
+        )}
       </View>
 
-      {/* Asset Breakdown */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>
-          Assets Breakdown
-        </Text>
-
-        {assetDetails.map((asset, index) => {
-          const Icon = asset.icon;
-          const percentage = breakdown.totalAssets > 0
-            ? ((asset.value / breakdown.totalAssets) * 100).toFixed(1)
-            : '0.0';
-
-          return (
-            <View
-              key={index}
-              style={[
-                styles.assetCard,
-                {
-                  backgroundColor: isDark ? uiPalette.slate : uiPalette.paper,
-                  borderColor: isDark ? uiPalette.lightSecondary : uiPalette.line,
-                },
-              ]}
-            >
-              <View style={styles.assetHeader}>
-                <View style={[styles.assetIconContainer, { backgroundColor: withAlpha(asset.color, 0.13) }]}>
-                  <Icon size={scale(20)} color={asset.color} />
-                </View>
-                <View style={styles.assetInfo}>
-                  <Text style={[styles.assetLabel, { color: theme.text }]}>
-                    {asset.label}
-                  </Text>
-                  <Text style={[styles.assetPercentage, { color: theme.textSecondary }]}>
-                    {percentage}% of assets
-                  </Text>
-                </View>
-                <Text style={[styles.assetValue, { color: isDark ? colors.palette.successLight : accent.success }]}>
-                  {formatMoney(asset.value)}
-                </Text>
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>Assets</Text>
+      {assetDetails.map((asset, index) => {
+        const Icon = asset.icon;
+        const percentage = breakdown.totalAssets > 0
+          ? ((asset.value / breakdown.totalAssets) * 100).toFixed(1)
+          : '0.0';
+        return (
+          <View key={index} style={[styles.assetRow, index > 0 && styles.ruled, rule]}>
+            <View style={styles.assetHeader}>
+              <Icon size={scale(18)} color={theme.textSecondary} />
+              <View style={styles.assetInfo}>
+                <Text style={[styles.assetLabel, { color: theme.text }]}>{asset.label}</Text>
+                <Text style={[styles.assetPercentage, { color: theme.textSecondary }]}>{percentage}% of assets</Text>
               </View>
-
-              {asset.items && asset.items.length > 0 && (
-                <View style={styles.assetItems}>
-                  {asset.items.map((item, itemIndex) => (
-                    <View key={itemIndex} style={styles.assetItem}>
-                      <View style={styles.assetItemDot} />
-                      <Text style={[styles.assetItemName, { color: theme.textSecondary }]}>
-                        {item.name}
-                      </Text>
-                      <Text style={[styles.assetItemValue, { color: theme.text }]}>
-                        {formatMoney(item.value)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
+              <Text style={[styles.assetValue, { color: theme.text }]}>{formatMoney(asset.value)}</Text>
             </View>
-          );
-        })}
-      </View>
+            {asset.items && asset.items.length > 0 && (
+              <View style={styles.assetItems}>
+                {asset.items.map((item, itemIndex) => (
+                  <View key={itemIndex} style={styles.assetItem}>
+                    <Text style={[styles.assetItemName, { color: theme.textSecondary }]}>{item.name}</Text>
+                    <Text style={[styles.assetItemValue, { color: theme.text }]}>{formatMoney(item.value)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        );
+      })}
 
       {/* Belongings: owned, listed, never counted (VIS2-2). Net worth here is
           the same figure Home and Bank show, and that figure leaves them out. */}
@@ -144,108 +119,83 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
           <Text style={[styles.assetPercentage, styles.belongingsNote, { color: theme.textSecondary }]}>
             Not counted in net worth
           </Text>
-          <View
-            style={[
-              styles.assetCard,
-              {
-                backgroundColor: isDark ? uiPalette.slate : uiPalette.paper,
-                borderColor: isDark ? uiPalette.lightSecondary : uiPalette.line,
-              },
-            ]}
-          >
-            {possessions.map((p, i) => (
-              <View key={`${p.name}-${i}`} style={styles.assetItem}>
-                <View style={[styles.assetItemDot, { backgroundColor: theme.textSecondary }]} />
-                <Text style={[styles.assetItemName, { color: theme.textSecondary }]}>{p.name}</Text>
-                {p.sellValue !== undefined && (
-                  <Text style={[styles.assetItemValue, { color: theme.text }]}>
-                    Sells for {formatMoney(p.sellValue)}
-                  </Text>
-                )}
-              </View>
-            ))}
-          </View>
+          {possessions.map((p, i) => (
+            <View key={`${p.name}-${i}`} style={styles.assetItem}>
+              <Text style={[styles.assetItemName, { color: theme.textSecondary }]}>{p.name}</Text>
+              {p.sellValue !== undefined && (
+                <Text style={[styles.assetItemValue, { color: theme.text }]}>
+                  Sells for {formatMoney(p.sellValue)}
+                </Text>
+              )}
+            </View>
+          ))}
         </View>
       )}
 
-      {/* Summary */}
-      <View style={[styles.summaryCard, { backgroundColor: isDark ? uiPalette.slate : uiPalette.lightSurface }]}>
-        <Text style={[styles.summaryTitle, { color: theme.text }]}>
-          How Net Worth is Calculated
-        </Text>
+      <View style={[styles.section, styles.ruled, rule]}>
+        <Text style={[styles.summaryTitle, { color: theme.text }]}>How net worth is worked out</Text>
         <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
-          • Cash: Your current wallet balance{'\n'}
-          • Bank Savings: Money in your savings{'\n'}
-          • Your Accounts: Balances in accounts you opened{'\n'}
-          • Crypto: Coins held, at today's price{'\n'}
-          • Stocks: Shares held, at today's price{'\n'}
-          • Luxury: Resale value, condition included{'\n'}
-          • Real Estate: Current market value of owned properties{'\n'}
-          • Vehicles: Depreciated value based on condition and mileage{'\n'}
-          • Businesses: One year of income (52x weekly), your share only{'\n'}
+          • Cash: your current wallet balance{'\n'}
+          • Bank savings: money in your savings{'\n'}
+          • Your accounts: balances in accounts you opened{'\n'}
+          • Crypto: coins held, at today's price{'\n'}
+          • Stocks: shares held, at today's price{'\n'}
+          • Luxury: resale value, condition included{'\n'}
+          • Real estate: current market value of owned properties{'\n'}
+          • Vehicles: depreciated value based on condition and mileage{'\n'}
+          • Businesses: one year of income (52x weekly), your share only{'\n'}
           • Loans, card debt and unpaid bills are subtracted{'\n'}
           • Belongings like phones and bikes are not counted{'\n'}
           {'\n'}
-          Net Worth = Total Assets - Total Liabilities
+          Net worth = assets - what you owe
         </Text>
       </View>
-    </BaseModal>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  // NOTE: colours are supplied at render time from useTheme() in the component
-  // body - the old static `*Dark` twin keys are gone on purpose.
-  totalCard: {
-    borderRadius: scale(16),
-    padding: scale(20),
-    marginBottom: scale(24),
-    borderWidth: 2,
-    borderColor: accent.success,
-    ...getPlatformShadows(6, 0.25, 4, 14),
+  // Colours come from useTheme() at render time. Rules are full-width
+  // hairlines between rows (a structural divider, Hard Rule #7's exception).
+  totals: {
+    marginTop: responsiveSpacing.md,
+    paddingTop: responsiveSpacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: scale(4),
+    marginBottom: responsiveSpacing.lg,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
   },
   totalLabel: {
-    fontSize: fontScale(16),
-    fontWeight: '600',
-    marginBottom: scale(8),
+    fontSize: fontScale(15),
   },
   totalValue: {
-    fontSize: fontScale(32),
-    fontWeight: typography.weight.bold,
-    marginBottom: scale(12),
-  },
-  totalBreakdown: {
-    gap: scale(4),
-  },
-  totalBreakdownText: {
-    fontSize: fontScale(14),
+    fontSize: fontScale(15),
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   section: {
-    marginBottom: scale(24),
+    marginTop: responsiveSpacing.lg,
   },
   sectionTitle: {
-    fontSize: fontScale(20),
+    fontSize: fontScale(17),
     fontWeight: typography.weight.bold,
-    marginBottom: scale(16),
+    marginBottom: responsiveSpacing.sm,
   },
-  assetCard: {
-    borderRadius: scale(12),
-    padding: scale(16),
-    marginBottom: scale(12),
-    borderWidth: 1,
+  assetRow: {
+    paddingVertical: responsiveSpacing.sm,
+  },
+  ruled: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: responsiveSpacing.sm,
   },
   assetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: scale(12),
-  },
-  assetIconContainer: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: scale(12),
+    gap: scale(12),
   },
   assetInfo: {
     flex: 1,
@@ -253,36 +203,29 @@ const styles = StyleSheet.create({
   assetLabel: {
     fontSize: fontScale(16),
     fontWeight: '600',
-    marginBottom: scale(2),
   },
   assetPercentage: {
-    fontSize: fontScale(12),
+    fontSize: fontScale(13),
+    marginTop: scale(2),
   },
   assetValue: {
     fontSize: fontScale(18),
     fontWeight: typography.weight.bold,
+    fontVariant: ['tabular-nums'],
   },
   belongingsNote: {
-    marginTop: -scale(12),
-    marginBottom: scale(12),
+    marginTop: 0,
+    marginBottom: responsiveSpacing.sm,
   },
   assetItems: {
-    marginTop: scale(8),
-    paddingTop: scale(12),
-    borderTopWidth: 1,
-    borderTopColor: withAlpha(colors.palette.black, 0.1),
+    marginTop: responsiveSpacing.sm,
+    marginLeft: scale(30),
+    gap: scale(6),
   },
   assetItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: scale(8),
-  },
-  assetItemDot: {
-    width: scale(6),
-    height: scale(6),
-    borderRadius: scale(3),
-    backgroundColor: accent.success,
-    marginRight: scale(8),
+    gap: scale(8),
   },
   assetItemName: {
     flex: 1,
@@ -291,11 +234,7 @@ const styles = StyleSheet.create({
   assetItemValue: {
     fontSize: fontScale(14),
     fontWeight: '600',
-  },
-  summaryCard: {
-    borderRadius: scale(12),
-    padding: scale(16),
-    marginTop: scale(8),
+    fontVariant: ['tabular-nums'],
   },
   summaryTitle: {
     fontSize: fontScale(16),

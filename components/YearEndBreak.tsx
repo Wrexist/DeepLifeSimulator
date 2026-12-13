@@ -12,8 +12,9 @@
  * View still blocks touches to the tabs, so Next Week cannot be tapped under it.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Gem } from 'lucide-react-native';
+import { AccessibilityInfo, Image, StyleSheet, Text, View } from 'react-native';
+import Button from '@/components/ui/Button';
+import { studioNightArt } from '@/components/stage/studioNightArt';
 import { useTheme } from '@/hooks/useTheme';
 import { useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -28,9 +29,9 @@ import {
   subscribeYearEndOffer,
   type YearEndOffer,
 } from '@/lib/ads/yearEndBreak';
-import { colors, uiPalette, withAlpha } from '@/lib/config/theme';
+import { radius, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 import { Z_INDEX } from '@/utils/zIndexConstants';
-import { fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
+import { fontScale, responsiveSpacing, scale } from '@/utils/scaling';
 import { logger } from '@/utils/logger';
 
 /** How long an offer may wait for the interruption slot before it is dropped. */
@@ -120,9 +121,15 @@ export default function YearEndBreak() {
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
       <View style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-        <View style={styles.iconCircle}>
-          <Gem size={scale(26)} color={uiPalette.white} strokeWidth={2.4} />
-        </View>
+        {/* The gem object the player is offered (studio-night bake), not a
+            purple disc behind a glyph (HOME-6; the daily reward's P1-3). */}
+        <Image
+          source={studioNightArt.gem.base}
+          style={styles.gemObject}
+          resizeMode="contain"
+          accessible={false}
+          testID="year-end-gem"
+        />
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
           Year {offer.yearNumber} complete
         </Text>
@@ -133,22 +140,22 @@ export default function YearEndBreak() {
           Ad starts in {secondsLeft}s
         </Text>
         <View style={styles.row}>
-          <Pressable
+          <Button
+            label="No thanks"
+            emphasis="secondary"
             onPress={() => closeYearEndOffer()}
-            accessibilityRole="button"
             accessibilityLabel="No thanks, skip the ad"
-            style={[styles.button, styles.secondary, { borderColor: theme.border }]}
-          >
-            <Text style={[styles.secondaryText, { color: theme.text }]}>No thanks</Text>
-          </Pressable>
-          <Pressable
+            style={styles.buttonSlot}
+            testID="year-end-skip"
+          />
+          <Button
+            label="Watch now"
+            emphasis="primary"
             onPress={() => { void play(); }}
-            accessibilityRole="button"
             accessibilityLabel={`Watch the ad now for ${YEAR_END_BREAK.rewardGems} gems`}
-            style={[styles.button, styles.primary]}
-          >
-            <Text style={styles.primaryText}>Watch now</Text>
-          </Pressable>
+            style={styles.buttonSlot}
+            testID="year-end-watch"
+          />
         </View>
       </View>
     </View>
@@ -168,23 +175,19 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: scale(360),
-    borderRadius: scale(20),
+    borderRadius: radius.card,
     borderWidth: 1,
     padding: responsiveSpacing.lg,
     alignItems: 'flex-start',
   },
-  iconCircle: {
-    width: scale(52),
-    height: scale(52),
-    borderRadius: scale(26),
-    backgroundColor: colors.palette.fitness,
-    alignItems: 'center',
-    justifyContent: 'center',
+  gemObject: {
+    width: scale(56),
+    height: scale(56),
     marginBottom: responsiveSpacing.sm,
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: '600',
+    fontWeight: typography.weight.bold,
     textAlign: 'left',
   },
   body: {
@@ -202,27 +205,7 @@ const styles = StyleSheet.create({
     marginTop: responsiveSpacing.md,
     alignSelf: 'stretch',
   },
-  button: {
+  buttonSlot: {
     flex: 1,
-    minHeight: touchTargets.minimum,
-    borderRadius: scale(12),
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: responsiveSpacing.sm,
-  },
-  secondary: {
-    borderWidth: 1,
-  },
-  primary: {
-    backgroundColor: colors.palette.fitness,
-  },
-  secondaryText: {
-    fontSize: fontScale(15),
-    fontWeight: '600',
-  },
-  primaryText: {
-    color: uiPalette.white,
-    fontSize: fontScale(15),
-    fontWeight: '600',
   },
 });

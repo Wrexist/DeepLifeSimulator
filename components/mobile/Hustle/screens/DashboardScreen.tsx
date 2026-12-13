@@ -307,7 +307,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   const dragLine = empire.lost > 0
     ? `$${empire.gross.toLocaleString('en-US')} earned · $${empire.lost.toLocaleString('en-US')} to ${[
         empire.managementDrag ? 'management overhead' : null,
-        empire.overCap ? `the $${(empire.cap / 1000).toFixed(0)}K/wk ceiling` : null,
+        empire.overCap ? `the ${formatMoney(empire.cap)}/wk ceiling` : null,
         empire.softCap < 1 ? `net-worth overhead (${Math.round(empire.softCap * 100)}%)` : null,
       ].filter(Boolean).join(' + ')}`
     : `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}${

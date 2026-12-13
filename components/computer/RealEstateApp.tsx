@@ -34,6 +34,7 @@ import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
 import Svg, { Polyline, Circle } from 'react-native-svg';
 import {
@@ -57,6 +58,7 @@ import {
   Layers,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { RealEstate } from '@/contexts/game/types';
@@ -255,6 +257,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
   const [route, setRoute] = useState<Route>({ kind: 'list' });
   const [buyTarget, setBuyTarget] = useState<RealEstate | null>(null);
   const [manageTarget, setManageTarget] = useState<RealEstate | null>(null);
+  useAppBack(route.kind === 'detail', () => setRoute({ kind: 'list' }));
   // The buy / move-in moment (S3 §1.3). The last one stays in state after
   // Done so the sheet paints it through its exit (the BitcoinMiningApp rig
   // pattern); `acquiredOpen` is what shows it.
@@ -913,7 +916,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               </Text>
               <View style={styles.activityMeta}>
                 <Text style={[styles.activityWeek, { color: theme.textMuted }]}>
-                  Week {e.weeksLived ?? e.week ?? '?'}
+                  {e.weeksLived != null ? formatLifeWeek(e.weeksLived, gameState.lifeStartWeek) : `Week ${e.week ?? '?'}`}
                 </Text>
                 {e.category ? (
                   <View style={[styles.catChip, { backgroundColor: theme.surfaceElevated }]}>
@@ -1063,7 +1066,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
               <Text style={[styles.satPct, { color: theme.textSecondary }]}>{Math.round(p.tenant.satisfaction)}%</Text>
             </View>
             <Text style={[styles.detailFoot, { color: theme.textMuted }]}>
-              {formatMoney(p.tenant.weeklyRent)}/wk · tenant since week {p.tenant.movedInWeek}
+              {formatMoney(p.tenant.weeklyRent)}/wk · tenant since {formatLifeWeek(p.tenant.movedInWeek, gameState.lifeStartWeek).toLowerCase()}
             </Text>
           </View>
         )}

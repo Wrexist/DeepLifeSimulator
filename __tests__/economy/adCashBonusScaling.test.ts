@@ -164,14 +164,15 @@ describe('the ceiling', () => {
 });
 
 describe('the quoted number is the paid number', () => {
-  it('the Bank screen reads the amount from this same helper', () => {
+  it('the Bank row reads the amount from this same helper', () => {
     // A reward that advertises one figure and grants another is the shape of
-    // every silent-rejection finding in this repo.
+    // every silent-rejection finding in this repo. Both bank apps render the
+    // one shared row (APP-3), so the quote lives there.
     const src = require('fs').readFileSync(
-      require('path').join(__dirname, '../../components/mobile/BankApp.tsx'),
+      require('path').join(__dirname, '../../components/banking/AdCashBonusRow.tsx'),
       'utf8',
     ) as string;
-    expect(src).toMatch(/const adCashBonus = getAdCashBonusAmount\(gameState\)/);
-    expect(src).toMatch(/\+\$\{?formatMoney\(adCashBonus\)/);
+    expect(src).toMatch(/const amount = getAdCashBonusAmount\(gameState\)/);
+    expect(src).toMatch(/\+\$\{?formatMoney\(amount\)/);
   });
 });

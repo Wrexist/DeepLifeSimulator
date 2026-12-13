@@ -40,7 +40,7 @@ describe('Profile achievements - one count, one source', () => {
     const card = findByLabel(renderer.root, 'Achievements, ');
     expect(card).toBeDefined();
     const label: string = card!.props.accessibilityLabel;
-    const total = Number(/of (\d+) complete/.exec(label)?.[1]);
+    const total = Number(/of (\d+) claimed/.exec(label)?.[1]);
     // Gold entries claimed on this device are hidden from the list, so the
     // total can only be the live catalogue or a little under it - never 42.
     expect(total).toBeGreaterThan(42);

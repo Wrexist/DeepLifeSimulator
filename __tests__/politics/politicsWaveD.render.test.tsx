@@ -113,8 +113,10 @@ describe('officeStageArt: office rank -> existing art', () => {
     const [stage] = citizen.root.findAllByType(AppStage);
     expect(stage.props.source).toBe(studioNightArt.briefcase.base);
     expect(stage.props.hue).toBe(appStageHue('political'));
-    expect(stage.props.number.value).toBe(42);
-    expect(stage.props.number.label).toBe('Approval · Divisive');
+    // Swarm 3 CEM-4: a citizen holds no office, so there is no approval to show
+    // (the default 50, or any stored figure, read as a rating they never earned).
+    expect(stage.props.number.label).toBe('Approval');
+    expect(stage.props.number.format(stage.props.number.value)).toBe('No rating yet');
     // Never text over art: the masthead line lives below the stage.
     expect(stage.props.children).toBeUndefined();
     citizen.unmount();
@@ -124,6 +126,7 @@ describe('officeStageArt: office rank -> existing art', () => {
     expect(desk.props.source).toBe(studioNightArt.desk.base);
     expect(desk.props.masks[0]).toMatchObject({ part: 'lamp', active: true });
     expect(desk.props.number.label).toBe('Approval · Beloved');
+    expect(desk.props.number.value).toBe(80);
     mayor.unmount();
   });
 });

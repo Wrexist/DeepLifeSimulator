@@ -32,6 +32,16 @@ import { DAILY_LOGIN_REWARDS } from '@/lib/config/gameConstants';
  * correctly on day 1. The old "Day 1 streak" read as a bug on such a life; say
  * what it counts instead.
  */
+/**
+ * The next claim. A claim needs a new day AND a played week (the
+ * `canClaimDailyGemsFor` week gate), so "Tomorrow: +N gems" promised gems to a
+ * player who opened the app the next day without playing (HOME-17). Exported
+ * for tests.
+ */
+export function nextClaimLine(nextDayReward: number): string {
+ return `Next claim: +${nextDayReward} gems, on a new day after you play a week`;
+}
+
 export function dailyStreakLine(loginStreak: number): string {
  const n = Number.isFinite(loginStreak) ? Math.max(1, Math.floor(loginStreak)) : 1;
  return n <= 1 ? 'Login streak: day 1, started today' : `Login streak: ${n} days in a row`;
@@ -247,7 +257,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  <View style={styles.infoRow}>
  <Calendar size={scale(14)} color={palette.subtitle} />
  <Text style={[styles.infoText, { color: palette.infoText }]}>
- Tomorrow: +{nextDayReward} gems (Day {loginStreak + 1})
+ {nextClaimLine(nextDayReward)}
  </Text>
  </View>
  <View style={styles.infoRow}>

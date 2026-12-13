@@ -27,6 +27,10 @@ describe('withAlpha', () => {
 describe('AppLauncher hosts every app inside one ErrorBoundary', () => {
   it('wraps <AppComponent> in <ErrorBoundary>', () => {
     const src = read('components/launcher/AppLauncher.tsx');
-    expect(src).toMatch(/<ErrorBoundary>\s*<AppComponent onBack=\{handleCloseApp\} \/>\s*<\/ErrorBoundary>/);
+    // The app-back provider (swarm 3 APP-2) may sit between the boundary and
+    // the app; the boundary must still be the outer wrapper.
+    expect(src).toMatch(
+      /<ErrorBoundary>\s*(?:<AppBackContext\.Provider value=\{appBack\}>\s*)?<AppComponent onBack=\{handleCloseApp\} \/>\s*(?:<\/AppBackContext\.Provider>\s*)?<\/ErrorBoundary>/,
+    );
   });
 });

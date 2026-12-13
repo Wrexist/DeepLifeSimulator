@@ -550,7 +550,18 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  } else {
  // `true` only when the write landed; a permanent failure settles `false`
  // (and a mocked queue resolves undefined), and neither may arm the skip.
- persisted = (await queueSave(slotToUse, gameData)) === true;
+ const queued = await queueSave(slotToUse, gameData);
+ persisted = queued === true;
+ if (queued === false) {
+ // SAV-1 (swarm 3): the queue RESOLVES `false` (it never rejects) when the
+ // write failed permanently after its retries, and it has already shown the
+ // "Save Failed" toast. Reporting success here let the Discord claim
+ // finalize on a write that never landed, and scheduled the cloud upload of
+ // that same unsaved state. Say false, and upload nothing.
+ lastPersistedRef.current = null;
+ logger.warn('Queued save failed permanently; reporting the save as not persisted', { slot: slotToUse });
+ return false;
+ }
  }
  lastPersistedRef.current = persisted && stateToPersist === currentState
  ? { slot: slotToUse, state: currentState, generation: getSlotStorageGeneration() }
@@ -561,7 +572,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // CLOUD BACKUP (flag-gated, `cloudSave`). THIS is the seam, and it is here
  // rather than in `saveQueue` for three reasons:
  //   (a) it only ever sees a SUCCESSFUL save - every failure path above
- //       returns false or throws into the catch below, and the queue write has
+ //       returns false or throws into the catch below (including a queued
+ //       write that settled `false`, SAV-1), and the queue write has
  //       already resolved (F-9: `queueSave` resolves on COMPLETION, not on
  //       enqueue), so nothing is uploaded for a save that did not land;
  //   (b) it never holds the save/load mutex across network IO -
@@ -4473,7 +4485,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (rel.id === targetRelId) {
  const updated = {
 ...rel,
- relationshipScore: Math.max(0, Math.min(100, (rel.relationshipScore ?? 50) + effects.relationship!)),
+ // CEM-6: on the unaffordable fallback the bond GAIN is withheld like
+ // the stat block; a loss still applies (withholding it would be a gift).
+ relationshipScore: Math.max(0, Math.min(100, (rel.relationshipScore ?? 50) + (effectsAffordable ? effects.relationship! : Math.min(0, effects.relationship!)))),
  };
  // Wedding event: promote partner to spouse when player chooses 'marry'.
  //
@@ -4516,13 +4530,15 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Apply pet changes
  let updatedPets = prevState.pets || [];
  if (effects.pet && event.relationId) {
+ // CEM-6: gains withheld on the unaffordable fallback, losses kept.
+ const petDelta = (d: number | undefined) => (effectsAffordable ? (d || 0) : Math.min(0, d || 0));
  updatedPets = updatedPets.map(pet => {
  if (pet.id === event.relationId) {
  return {
 ...pet,
- hunger: Math.max(0, Math.min(100, (pet.hunger ?? 50) + (effects.pet!.hunger || 0))),
- happiness: Math.max(0, Math.min(100, (pet.happiness ?? 50) + (effects.pet!.happiness || 0))),
- health: Math.max(0, Math.min(100, (pet.health ?? 50) + (effects.pet!.health || 0))),
+ hunger: Math.max(0, Math.min(100, (pet.hunger ?? 50) + petDelta(effects.pet!.hunger))),
+ happiness: Math.max(0, Math.min(100, (pet.happiness ?? 50) + petDelta(effects.pet!.happiness))),
+ health: Math.max(0, Math.min(100, (pet.health ?? 50) + petDelta(effects.pet!.health))),
  };
  }
  return pet;
@@ -4863,7 +4879,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // Apply karma change if the choice has a karma effect
  let updatedKarma = prevState.karma;
- if (effects.karma) {
+ // CEM-6: a karma GAIN is withheld on the unaffordable fallback, like stats.
+ if (effects.karma && (effectsAffordable || effects.karma.amount < 0)) {
  // R3-A: karma helpers are ES imports.
  updatedKarma = applyKarmaChange(
  prevState.karma || INITIAL_KARMA,

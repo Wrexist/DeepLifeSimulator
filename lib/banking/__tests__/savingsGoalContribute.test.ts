@@ -6,7 +6,7 @@
  *     linked account balance (assets conserved) when linkedAccountId is set;
  *   - marks completedWeek once and returns a bounded completion reward.
  */
-import { addSavingsGoal, contributeToGoal, GOAL_COMPLETION_REWARD_CAP } from '../operations';
+import { addSavingsGoal, contributeToGoal, GOAL_COMPLETION_REWARD_CAP, GOAL_REWARD_MIN_AGE_WEEKS } from '../operations';
 import type { BankingState } from '@/contexts/game/types';
 
 function banking(over: Partial<BankingState> = {}): BankingState {
@@ -69,7 +69,8 @@ describe('contributeToGoal - cash-funded (unlinked)', () => {
   it('reward never exceeds the $500 cap even for a huge goal', () => {
     const { banking: b, goal } = addSavingsGoal(banking(), { name: 'House', targetAmount: 1_000_000, category: 'house', createdWeek: 0 });
     // Fund to target in one shot (clamped to target).
-    const r = contributeToGoal(b, goal.id, 1_000_000, 1);
+    // At the minimum goal age (ECO-3), so the reward is eligible at all.
+    const r = contributeToGoal(b, goal.id, 1_000_000, GOAL_REWARD_MIN_AGE_WEEKS);
     expect(r.completed).toBe(true);
     expect(r.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
   });

@@ -15,6 +15,7 @@ import { uiPalette, withAlpha, radius } from '@/lib/config/theme';
  * uses DatingActions via the existing WeddingPlanningModal etc.
  */
 import React, { useCallback, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Crown, Flame, Heart, MessageCircle, Pencil, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +61,11 @@ export default function SparkApp({ onBack }: SparkAppProps) {
   const [showProfileEdit, setShowProfileEdit] = useState(false);
   const [jealousyDismissed, setJealousyDismissed] = useState(false);
   const [matchBanner, setMatchBanner] = useState<{ matchId: string; profile: DatingProfile } | null>(null);
+  // Android back: the partner profile (opened from a chat) closes first, then the chat.
+  useAppBack(openProfileId != null || openChatId != null, () => {
+    if (openProfileId != null) setOpenProfileId(null);
+    else setOpenChatId(null);
+  });
 
   const sp = gameState.sparkApp;
   const isPremium = sp?.premium?.active === true;
@@ -366,7 +372,7 @@ function ProfileTab({ onEditProfile }: { onEditProfile: () => void }) {
         title="All stats"
         defaultCollapsed
         tint={SPARK_COLORS.accent}
-        summary={`${stats?.totalSwipes ?? 0} swipes · ${premiumTier}`}
+        summary={`${stats?.totalSwipes ?? 0} ${(stats?.totalSwipes ?? 0) === 1 ? 'swipe' : 'swipes'} · ${premiumTier}`}
       >
         <StatRow label="Profile strength" value={`${profileScore}/100`} theme={theme} />
         <StatRow label="Total swipes" value={String(stats?.totalSwipes ?? 0)} theme={theme} />

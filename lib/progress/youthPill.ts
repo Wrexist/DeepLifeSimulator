@@ -57,3 +57,26 @@ export function applyYouthPill(prev: GameState): GameState {
     date: { ...prev.date, age: YOUTH_PILL_AGE + Math.floor((weeksLived - offset) / WEEKS_PER_YEAR) },
   };
 }
+
+/**
+ * Whether a pill would take any years off THIS character right now (OSM-2).
+ * `applyYouthPill` always spends the pill, so at the target age (18, or the
+ * Long Road age) a tap cost a paid consumable for nothing. The modal disables
+ * Use on this and the Profile entry says why; the reducer is unchanged.
+ * Reads `date.age`, the same age the modal shows as "Current age".
+ */
+export function youthPillWouldChangeAge(state: GameState | undefined | null): boolean {
+  const age = state?.date?.age;
+  const current = typeof age === 'number' && Number.isFinite(age) ? Math.floor(age) : YOUTH_PILL_AGE;
+  return current > youthPillTargetAge(state);
+}
+
+/**
+ * The pill count as the player should read it. The Mega bundle's "Unlimited
+ * Youth Pills" is stored as a 999999 count plus `settings.unlimitedYouthPills`
+ * (IAPService), so the raw number printed "999999" (OSM-11).
+ */
+export function youthPillCountLabel(count: number, unlimited: boolean | undefined): string {
+  if (unlimited) return 'Unlimited';
+  return String(Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0);
+}

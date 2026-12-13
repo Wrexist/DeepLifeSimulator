@@ -60,6 +60,7 @@ import AppScaffold from '@/components/stage/AppScaffold';
 import { hqArtFor, hqIsLit, hqSource, hqStageParts } from '../utils/hqStage';
 import { appStageHue } from '@/lib/config/appIdentity';
 import { gameAlert } from '@/utils/gameAlert';
+import { countOf } from '@/utils/grammar';
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const CAMPAIGN_LABEL: Record<string, string> = {
@@ -400,7 +401,7 @@ export default function CompanyDetailScreen({
         <View style={styles.stageBody}>
           {/* employees already INCLUDES named hires - do not sum them */}
           <Text style={[styles.stageLine, { color: theme.textSecondary }]}>
-            {`${company.employees} employees${namedHires.length > 0 ? ` (incl. ${namedHires.length} key ${namedHires.length === 1 ? 'hire' : 'hires'})` : ''} · ×${factors.multiplier.toFixed(2)}`}
+            {`${countOf(company.employees, 'employee')}${namedHires.length > 0 ? ` (incl. ${namedHires.length} key ${namedHires.length === 1 ? 'hire' : 'hires'})` : ''} · ×${factors.multiplier.toFixed(2)}`}
           </Text>
           <Text style={[styles.stageLine, { color: theme.textMuted }]}>
             Base ${base.toLocaleString('en-US')}{lift > 0 ? ` + $${lift.toLocaleString('en-US')} lift` : ''}
@@ -428,7 +429,7 @@ export default function CompanyDetailScreen({
         <CollapsibleSection
           id="hustle-detail-staff"
           title="Staff"
-          summary={`${company.employees} employees · ${namedHires.length} key`}
+          summary={`${countOf(company.employees, 'employee')} · ${namedHires.length} key`}
         >
 
         {/* Named-hire roster with Face avatars + morale/performance meters */}
@@ -514,7 +515,7 @@ export default function CompanyDetailScreen({
           icon={Users}
           color={accentTokens.brand}
           title="Hiring pipeline"
-          subtitle={`${overlay?.hiringPipeline?.candidates?.length ?? 0} candidates · ${namedHires.length} hired`}
+          subtitle={`${countOf(overlay?.hiringPipeline?.candidates?.length ?? 0, 'candidate')} · ${namedHires.length} hired`}
           theme={theme}
           onPress={() => { hustleHaptics.tap(); onOpenHire(); }}
         />
@@ -579,7 +580,7 @@ export default function CompanyDetailScreen({
           id="hustle-detail-growth"
           title="Growth &amp; markets"
           defaultCollapsed
-          summary={isPublic ? `Public · ${pendingAcqCount} offers` : `Private · ${pendingAcqCount} offers`}
+          summary={`${isPublic ? 'Public' : 'Private'} · ${countOf(pendingAcqCount, 'offer')}`}
         >
           {/* WHY the income multiplier is what it is. It used to be a caption
               under the hero number, where a four-clause formula competed with
@@ -618,7 +619,7 @@ export default function CompanyDetailScreen({
                 {overlay.ipo.recentEarnings.slice(-4).map((e, i) => (
                   <Chip
                     key={`${e.week}-${i}`}
-                    label={`${e.beat ? 'Beat' : 'Miss'} $${Math.round(e.revenue / 1000)}K`}
+                    label={`${e.beat ? 'Beat' : 'Miss'} ${formatMoney(e.revenue)}`}
                     tone={e.beat ? 'success' : 'danger'}
                   />
                 ))}
@@ -698,7 +699,7 @@ export default function CompanyDetailScreen({
           icon={Building2}
           color={HUSTLE_COLORS.factory}
           title="Acquisitions"
-          subtitle={pendingAcqCount > 0 ? `${pendingAcqCount} open offers` : 'No pending offers'}
+          subtitle={pendingAcqCount > 0 ? `${pendingAcqCount} open ${pendingAcqCount === 1 ? 'offer' : 'offers'}` : 'No pending offers'}
           theme={theme}
           onPress={() => { hustleHaptics.tap(); onOpenAcquisitions(); }}
           badge={pendingAcqCount}

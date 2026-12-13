@@ -199,7 +199,7 @@ describe('the floor is passed at every quote site', () => {
 
   it('refinance applies the floor too - it recomputes APR without quoteLoan', () => {
     const source = read('contexts/game/actions/LoanActions.ts');
-    expect(source).toMatch(/const floor = politicsReduction > 0 \? POLITICS_LOAN_APR_FLOOR : 0\.025;/);
+    expect(source).toMatch(/const floor = politicsReduction > 0 \? POLITICS_LOAN_APR_FLOOR : LOAN_APR_FLOOR;/);
     expect(source).toMatch(/newAPR = Math\.max\(\s*floor,/);
   });
 });

@@ -64,6 +64,7 @@ import { featureForAppId } from '@/lib/analytics/featureRoutes';
 import { gameAlert } from '@/utils/gameAlert';
 import { setFullscreenApp } from '@/utils/fullscreenAppStore';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
+import { AppBackContext, createAppBackRegistry } from '@/hooks/useAppBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
@@ -154,6 +155,21 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
       setActiveApp(initialApp);
     } else if (requested) {
       gameAlert(requested.name, unlockRequirement(state, `app:${initialApp}`));
+    } else {
+      // APP-8: a deep link (a Discovery card's "Open Travel") to an app this
+      // host does not carry - a computer-only app on the phone - used to do
+      // nothing at all. Explain it with the same sheet the phone's
+      // computer-app tiles open.
+      const known = APP_CATALOG.find((app) => app.id === initialApp);
+      if (known && host === 'phone' && !known.onPhone) {
+        setLockedApp({
+          name: known.name,
+          icon: getAppIconAsset(known.id) ?? undefined,
+          Glyph: known.icon,
+          hue: lockedAppHue(known.id, known.tint),
+          needsComputer: true,
+        });
+      }
     }
     onInitialAppConsumed?.();
   }, [initialApp, onInitialAppConsumed, getState, host]);
@@ -195,12 +211,18 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   // only way out and the system gesture popped the navigator instead - dumping
   // the player on Home while `activeApp` stayed set. Returning true consumes
   // the press only while an app is open.
+  //
+  // Inside the app, back steps back ONE level first (APP-2): an app with a
+  // sub-view open registers a handler through `useAppBack`, and only when none
+  // is registered does back close the app.
+  const [appBack] = useState(createAppBackRegistry);
   useHardwareBack(
     useCallback(() => {
       if (!activeApp) return false;
+      if (appBack.handle()) return true;
       handleCloseApp();
       return true;
-    }, [activeApp, handleCloseApp])
+    }, [activeApp, handleCloseApp, appBack])
   );
 
   // Reset to the grid when this launcher's tab is pressed again.
@@ -306,7 +328,9 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
             it; the ones that still wrap themselves simply nest, and the
             innermost boundary wins. */}
         <ErrorBoundary>
-          <AppComponent onBack={handleCloseApp} />
+          <AppBackContext.Provider value={appBack}>
+            <AppComponent onBack={handleCloseApp} />
+          </AppBackContext.Provider>
         </ErrorBoundary>
       </View>
     );

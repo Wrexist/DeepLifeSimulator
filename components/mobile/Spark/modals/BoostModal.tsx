@@ -71,33 +71,39 @@ export default function BoostModal({ visible, onDismiss }: BoostModalProps) {
         <Text style={[styles.costValue, { color: theme.text }]}>{BOOST_COST}</Text>
         <Text style={[styles.costLabel, { color: theme.textSecondary }]}>gems</Text>
       </View>
-      <Text style={[styles.balance, { color: canAfford ? theme.textSecondary : SPARK_COLORS.danger }]}>
+      <Text style={[styles.balance, { color: theme.textSecondary }]}>
         You have {gems.toLocaleString('en-US')} gems
       </Text>
 
-      <Pressable
-        onPress={handle}
-        disabled={!canBuy}
-        accessibilityRole="button"
-        accessibilityLabel={boostRunning ? `Boost active for ${weeksLeft} more ${weeksLeft === 1 ? 'week' : 'weeks'}` : canAfford ? `Spend ${BOOST_COST} gems to boost` : 'Not enough gems'}
-        accessibilityState={{ disabled: !canBuy }}
-        style={[
-          styles.cta,
-          { backgroundColor: canBuy ? SPARK_COLORS.accent : theme.border },
-          !canBuy && styles.ctaDisabled,
-        ]}
-      >
-        {boostRunning ? (
-          <Text style={styles.ctaText}>{`Boost active · ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left`}</Text>
-        ) : canAfford ? (
-          <View style={styles.ctaRow}>
-            <Text style={styles.ctaText}>{`Boost for ${BOOST_COST}`}</Text>
-            <Gem size={fontScale(16)} color={uiPalette.white} />
-          </View>
-        ) : (
-          <Text style={styles.ctaText}>Not enough gems</Text>
-        )}
-      </Pressable>
+      {/* Short of gems: a muted "Need N more" where the button would be, the
+          store's pattern (Stage 10, P1-5), never a dead disabled button (APP-20). */}
+      {!boostRunning && !canAfford ? (
+        <Text testID="spark-boost-shortfall" style={[styles.shortfall, { color: theme.textSecondary }]}>
+          {`Need ${(BOOST_COST - gems).toLocaleString('en-US')} more gems`}
+        </Text>
+      ) : (
+        <Pressable
+          onPress={handle}
+          disabled={!canBuy}
+          accessibilityRole="button"
+          accessibilityLabel={boostRunning ? `Boost active for ${weeksLeft} more ${weeksLeft === 1 ? 'week' : 'weeks'}` : `Spend ${BOOST_COST} gems to boost`}
+          accessibilityState={{ disabled: !canBuy }}
+          style={[
+            styles.cta,
+            { backgroundColor: canBuy ? SPARK_COLORS.accent : theme.border },
+            !canBuy && styles.ctaDisabled,
+          ]}
+        >
+          {boostRunning ? (
+            <Text style={styles.ctaText}>{`Boost active · ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left`}</Text>
+          ) : (
+            <View style={styles.ctaRow}>
+              <Text style={styles.ctaText}>{`Boost for ${BOOST_COST}`}</Text>
+              <Gem size={fontScale(16)} color={uiPalette.white} />
+            </View>
+          )}
+        </Pressable>
+      )}
     </BaseModal>
   );
 }
@@ -145,6 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaDisabled: { opacity: 0.6 },
+  shortfall: { fontSize: fontScale(15), paddingVertical: responsiveSpacing.md },
   ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ctaText: {
     color: uiPalette.white,

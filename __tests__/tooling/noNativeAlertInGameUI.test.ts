@@ -13,7 +13,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const ROOT = path.resolve(__dirname, '../..');
-const SCAN_DIRS = ['app', 'components', 'src'];
+// `contexts` joined the scan in swarm 3 (WLP-7): the pregnancy announcement and
+// the family-planning refusal were native alerts fired from SocialActionsContext,
+// invisible to a scan of the screen folders alone.
+const SCAN_DIRS = ['app', 'components', 'src', 'contexts', 'hooks'];
 
 /**
  * ErrorBoundary runs when the React tree is already broken, so the host may be
@@ -64,6 +67,11 @@ describe('player-facing UI uses the in-game alert, not the OS dialog', () => {
     for (const rel of ALLOWED) {
       expect(fs.existsSync(path.join(ROOT, rel))).toBe(true);
     }
+  });
+
+  it('the scan reaches the provider tree, where the last two native alerts lived (WLP-7)', () => {
+    const rels = files.map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
+    expect(rels).toContain('contexts/game/SocialActionsContext.tsx');
   });
 
   it('the scanner can see the pattern it is written for (the control)', () => {

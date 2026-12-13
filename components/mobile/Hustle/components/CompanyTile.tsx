@@ -22,6 +22,7 @@ import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hqArtFor, hqSource } from '../utils/hqStage';
 import type { Company, HustleCompanyOverlay } from '@/contexts/game/types';
 import { companyIncomeFactors } from '@/lib/business/hustleLogic';
+import { countOf } from '@/utils/grammar';
 
 interface CompanyTileProps {
   company: Company;
@@ -79,7 +80,7 @@ export default function CompanyTile({ company, overlay, onPress, weekly: weeklyP
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Open ${company.name}`}
-      accessibilityHint={`$${weekly.toLocaleString('en-US')} per week, brand ${brand}, ${company.employees} employees`}
+      accessibilityHint={`$${weekly.toLocaleString('en-US')} per week, brand ${brand}, ${countOf(company.employees, 'employee')}`}
       style={({ pressed }) => [
         getGlassCard(isDark, 6),
         styles.card,
@@ -107,7 +108,7 @@ export default function CompanyTile({ company, overlay, onPress, weekly: weeklyP
             {company.name}
           </Text>
           <Text style={[styles.industry, { color: theme.textSecondary }]}>
-            {company.type.charAt(0).toUpperCase() + company.type.slice(1)} · {company.employees} employees
+            {company.type.charAt(0).toUpperCase() + company.type.slice(1)} · {countOf(company.employees, 'employee')}
           </Text>
         </View>
         {isPublic ? <Chip label="Public" /> : null}

@@ -1,4 +1,4 @@
-import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, colors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * WeeklyChallengeCard - the front door for a system that had none.
  *
@@ -82,12 +82,12 @@ function WeeklyChallengeCard() {
   return (
     <Card style={claimed && styles.cardDone}>
       <View style={styles.header}>
-        <IconBubble color="#F472B6">
+        <IconBubble color={accent.brand}>
           <Text style={styles.crestEmoji}>{definition.emoji || '🎯'}</Text>
         </IconBubble>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
-            <Swords size={scale(13)} color="#F472B6" />
+            <Swords size={scale(13)} color={accent.brand} />
             <Text style={styles.kicker}>Weekly challenge</Text>
           </View>
           <Text style={styles.title} numberOfLines={1}>
@@ -104,11 +104,11 @@ function WeeklyChallengeCard() {
         </View>
         {claimed ? (
           <View style={styles.doneBadge}>
-            <Trophy size={scale(16)} color="#FBBF24" />
+            <Trophy size={scale(16)} color={accent.brand} />
           </View>
         ) : (
           <View style={styles.rewardChip}>
-            <Gem size={scale(12)} color="#FBBF24" />
+            <Gem size={scale(12)} color={accent.brand} />
             <Text style={styles.rewardChipText}>{definition.reward}</Text>
           </View>
         )}
@@ -173,9 +173,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   crestEmoji: { fontSize: fontScale(20) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: financeColors.property, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: colors.dark.textMuted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
-  sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
+  sub: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(1) },
   doneBadge: {
     width: scale(30),
     height: scale(30),
@@ -218,10 +218,10 @@ const styles = StyleSheet.create({
     marginTop: scale(5),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: financeColors.property },
-  rowDesc: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(3) },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.brand },
+  rowDesc: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(3) },
   footer: { flexDirection: 'row', alignItems: 'center', gap: scale(7) },
-  footerText: { flex: 1, color: uiPalette.muted, fontSize: fontScale(11) },
+  footerText: { flex: 1, color: uiPalette.muted, fontSize: fontScale(12) },
 });
 
 export default React.memo(WeeklyChallengeCard);

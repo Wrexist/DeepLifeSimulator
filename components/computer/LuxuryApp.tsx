@@ -609,7 +609,10 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
           items={[
             { label: 'Collection value', value: formatMoney(collectionValue) },
             { label: 'Upkeep/wk', value: formatMoney(weeklyUpkeep) },
-            { label: 'Owned', value: `${owned.length}/${LUXURY_LIFE_MIN_ITEMS}`, sub: `+${totalPrestige} prestige` },
+            // The count alone (APP-7): "/6" here beside the cabinet's "/ 12"
+            // read as two different catalogue sizes. The Luxury Life target
+            // (6) is the Browse tab's stage.
+            { label: 'Owned', value: `${owned.length}`, sub: `+${totalPrestige} prestige` },
           ]}
         />
 

@@ -157,7 +157,11 @@ describe('the seasonal card', () => {
   it('derives "next season in N weeks" from the same index it prints', () => {
     // `13 - weekInSeason` mixed the 0-based index with the `weekInSeason + 1`
     // printed one row above, so "week 8 / 13" claimed 6 weeks when 5 remain.
+    // HOME-10 (swarm 3): the "- 1" that replaced it printed weeks left AFTER
+    // this one under "in N weeks", one short of the presses. The line now comes
+    // from `nextSeasonLine`, whose count is checked against the calendar in
+    // __tests__/render/seasonCountdown.test.ts.
     expect(indicator).not.toMatch(/13 - seasonData\.weekInSeason/);
-    expect(indicator).toMatch(/WEEKS_PER_SEASON - 1 - seasonData\.weekInSeason/);
+    expect(indicator).toMatch(/nextSeasonLine\(config\.nextSeason, seasonData\.weekInSeason\)/);
   });
 });
