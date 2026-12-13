@@ -6226,3 +6226,12 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 - What went wrong: five dating achievements asked for 50-250 matches or 100 swipes while one life's Spark deck holds 25-52 profiles, each shown once, and the counters reset every life. The only way to reach the top two was the Rewind loop that re-counted the same match, so the "exploit" and the "unreachable goal" were one bug seen from two sides. Fixing only the farm would have left them permanently out of reach.
 - Second case, same sweep: chapter gems and the first-prestige scenario gems were once-only per LIFE while gems are per ACCOUNT. The fix was a ledger at the currency's scope (`prestige.paidRewardIds`, v60), resolved from facts the save already holds when absent, and written only at the life boundaries.
 - Rule: before shipping a counter goal, compute the largest value one life (or whatever scope the counter resets at) can reach from the data, and pin it in a test that recomputes it. Before shipping a once-only reward, check that its guard lives at the same scope as the currency it pays.
+
+## 2026-12-13 - Swarm 3: an agent blocked outside its scope is not a reason for the orchestrator to do it silently
+- What happened: integration agent I1 wrote the ECO-6 fix, but auto mode refused its edit to a file outside its listed scope (`utils/netWorthItemisation.ts`). It reverted, saved the diffs to /tmp and handed it back.
+- The pattern: a refusal to a sub-agent is a decision point, not a gap to route around. Picking up the blocked edit myself would have laundered the refusal.
+- The rule: surface a blocked edit to the owner with what it changes and ask; apply it only on their answer (here: "Ja fortsätt"). Keep prepared diffs so the approved change is quick.
+
+## 2026-12-13 - Swarm 3: whole-file exemptions in a guard test exempt more than you meant
+- What went wrong: the new reduce-motion guard let one `motion-exempt:` comment anywhere in a file exempt every check in it, including the slide-modal check, and its slide pattern missed `animationType={'slide'}`. The exclamation guard read string literals only, so JSX text (`<Text>Nice!</Text>`) passed. The juror found all three; no current code exploited them.
+- The rule: give each exemption the narrowest scope that works (a named file list, or a marker next to the call), test the guard's own pattern against every spelling it must catch, and pin a ratchet to the measured count rather than a `<=`.

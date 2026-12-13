@@ -1,3 +1,15 @@
+# Swarm 3: ten-agent audit and fixes - 13 December 2026
+
+Owner: "Make a massive swarm with agents to audit ... fix all ... always bug test after". Branch `claude/swarm3-audit`. Plan and handoffs: `tasks/swarm3/00-master.md`; outcome: `tasks/swarm3/report.md`.
+
+- [x] Ten read-only audits (0 P0, 11 P1, 51 P2, 77 P3); four owner decisions.
+- [x] Wave A/B: eight fix agents on disjoint files; integration (two agents + ECO-6 + savings goals).
+- [x] Wave C: accessibility/performance, copy, cleanup; new guards; ratchets lowered.
+- [x] Two independent jurors (0 P0, 0 P1); P2s fixed.
+- [x] Full suite (14,597 passed), all gates, before/after capture.
+- [ ] Owner: review the PR and say "merga". Then bump the version (2.21.1 or 2.22.0) before the next TestFlight build.
+- [ ] Owner: the open decisions in `report.md` "Owner items".
+
 # Release prep: 2.21.0 (store 1.10.0), the redesign - 13 December 2026
 
 Owner: "Merga och fortsätt", picked "Release prep". Branch `claude/release-redesign`. Follows `docs/RELEASE_RUNBOOK.md`.
