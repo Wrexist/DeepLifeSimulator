@@ -15,7 +15,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { TrendingDown, TrendingUp, Activity, Zap } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 
 type EconomyState = 'normal' | 'recession' | 'boom' | 'crash';
 
@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: responsiveFontSize.sm, fontWeight: '800' },
+  title: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   copy: { fontSize: responsiveFontSize.xs, marginTop: 2 },
 });

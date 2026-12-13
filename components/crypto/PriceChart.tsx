@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { responsiveFontSize, responsiveSpacing } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
+import { getThemeColors, accent, withAlpha, colors } from '@/lib/config/theme';
 
 interface Props {
   /** Oldest-first list of price points. */
@@ -58,7 +58,7 @@ export default function PriceChart({ history, darkMode, height = 64, color }: Pr
   const last = prices[prices.length - 1];
   const up = last >= first;
   const strokeColor = color ?? (up ? accent.success : accent.danger);
-  const trackColor = up ? 'rgba(16, 185, 129, 0.08)' : 'rgba(239, 68, 68, 0.08)';
+  const trackColor = up ? withAlpha(colors.palette.success, 0.08) : withAlpha(colors.palette.danger, 0.08);
 
   return (
     <View style={[styles.wrap, { height, backgroundColor: trackColor }]}>
@@ -88,19 +88,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: 2,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     gap: 1,
     overflow: 'hidden',
   },
   col: {
     flex: 1,
     minWidth: 1,
-    borderRadius: 1,
+    borderRadius: responsiveBorderRadius.xs,
   },
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     padding: responsiveSpacing.sm,
   },
   emptyText: {

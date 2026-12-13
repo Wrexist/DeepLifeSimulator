@@ -58,7 +58,7 @@ describe('StockRow - grouped list variant', () => {
   it('and the standalone card keeps a full four-sided, neutral border (the control)', () => {
     // Pinned so the two variants cannot drift back apart: the card border is
     // the neutral hairline colour, on all four sides, never a stripe.
-    expect(STOCK_ROW).toMatch(/borderColor: theme\.border \}\]\}/);
+    expect(STOCK_ROW).toMatch(/borderColor: theme\.border \}(?:, pressed && \{ opacity: [^}]+\})?\]\}/);
     expect(STOCK_ROW).toMatch(/cardOuter: \{ borderRadius: [^,]+, borderWidth: 1 \}/);
   });
 });
@@ -70,7 +70,7 @@ describe('StocksApp - order rows', () => {
   });
 
   it('still carries the buy/sell colour, now as a row tint', () => {
-    expect(STOCKS_APP).toMatch(/backgroundColor: `\$\{sideColor\}0F`/);
+    expect(STOCKS_APP).toMatch(/backgroundColor: withAlpha\(sideColor, 0\.06\)/);
   });
 
   it('and the side is still stated in text, not only in colour (the control)', () => {

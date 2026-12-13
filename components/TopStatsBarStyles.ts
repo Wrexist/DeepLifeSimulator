@@ -26,6 +26,7 @@ import {
   glass,
   glassOpaque,
   radius,
+  typography,
 } from '@/lib/config/theme';
 import { numberStyles, tier3, tier4 } from '@/lib/config/hierarchy';
 
@@ -138,14 +139,14 @@ export const styles = StyleSheet.create({
   },
   cashText: {
     ...numberStyles.medium,
-    color: '#FFFFFF',
+    color: colors.palette.white,
     flexShrink: 0,
   },
 
   // ── Row 1: gems ─────────────────────────────────────────────────────────
   /** The gem figure (and the base of every white HUD number). */
   chipText: {
-    color: '#FFFFFF',
+    color: colors.palette.white,
     fontWeight: '600',
     /**
      * PLAYER REPORT (1.4 bug-reports): "the money, savings, and diamonds (or
@@ -241,7 +242,7 @@ export const styles = StyleSheet.create({
     borderRadius: radius.control,
   },
   nextWeekLabel: {
-    color: '#FFFFFF',
+    color: colors.palette.white,
     fontSize: responsiveFontSize.base,
     lineHeight: fontScale(18),
     fontWeight: '600',
@@ -283,7 +284,7 @@ export const styles = StyleSheet.create({
   /** The vital's number: white, like every HUD number (the identity hue is
    *  on the ring and glyph; state paints only the number - Program 4). */
   vitalRingValue: {
-    color: '#FFFFFF',
+    color: colors.palette.white,
     fontSize: responsiveFontSize.base,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
@@ -293,13 +294,13 @@ export const styles = StyleSheet.create({
    *  so the one number that needs a decision is the one that reads bold. */
   vitalRingValueCritical: {
     color: accentSplit.dangerText,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   vitalRingDisease: {
     position: 'absolute',
     top: -scale(3),
     right: -scale(5),
-    backgroundColor: '#F59E0B',
+    backgroundColor: colors.palette.warning,
     borderRadius: scale(7),
     width: scale(14),
     height: scale(14),
@@ -310,7 +311,7 @@ export const styles = StyleSheet.create({
     zIndex: 10,
   },
   diseaseIndicatorSerious: {
-    backgroundColor: '#EF4444',
+    backgroundColor: colors.palette.danger,
   },
   diseaseIndicatorCritical: {
     backgroundColor: '#DC2626',

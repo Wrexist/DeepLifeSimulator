@@ -1,6 +1,6 @@
 import { formatStudyDuration } from '@/utils/educationFormatting';
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, GraduationCap, AlertCircle, BookOpen, Check } from 'lucide-react-native';
 import Button from '@/components/ui/Button';
@@ -15,9 +15,10 @@ import {
 } from '@/lib/education/educationSystem';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 export interface EnrollTemplate {
   id: string;
@@ -117,9 +118,9 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
               {formatStudyDuration(quote?.adjustedDuration ?? template.duration)} of study
             </Text>
           </View>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -165,19 +166,20 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
           )}
 
           {!isFree && <View style={styles.segRow}>
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="radio"
               accessibilityLabel="Pay cash"
               accessibilityState={{ checked: paymentMode === 'cash', disabled: !canCash }}
               onPress={() => setMode('cash')}
               disabled={!canCash}
-              style={[
+              style={({ pressed }) => [
                 styles.segBtn,
                 {
                   borderColor: paymentMode === 'cash' && canCash ? accent.tintBorder : theme.border,
                   backgroundColor: paymentMode === 'cash' && canCash ? accent.tint : theme.surfaceElevated,
                   opacity: canCash ? 1 : 0.45,
                 },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <Text style={[styles.segText, { color: paymentMode === 'cash' && canCash ? accent.brandText : theme.text }]}>
@@ -186,20 +188,21 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
               <Text style={[styles.segSub, { color: theme.textMuted }]}>
                 Cash on hand: {formatMoney(quote?.cash ?? 0)}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Pressable>
+            <Pressable
               accessibilityRole="radio"
               accessibilityLabel="Student loan"
               accessibilityState={{ checked: paymentMode === 'loan', disabled: !canLoan }}
               onPress={() => setMode('loan')}
               disabled={!canLoan}
-              style={[
+              style={({ pressed }) => [
                 styles.segBtn,
                 {
                   borderColor: paymentMode === 'loan' && canLoan ? accent.tintBorder : theme.border,
                   backgroundColor: paymentMode === 'loan' && canLoan ? accent.tint : theme.surfaceElevated,
                   opacity: canLoan ? 1 : 0.45,
                 },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <Text style={[styles.segText, { color: paymentMode === 'loan' && canLoan ? accent.brandText : theme.text }]}>
@@ -208,7 +211,7 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
               <Text style={[styles.segSub, { color: theme.textMuted }]}>
                 {quote?.loan ? `${quote.loan.termWeeks} weeks · ${(quote.loan.rateAPR * 100).toFixed(2)}% APR` : 'No loan needed'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>}
 
           {isFree && (
@@ -273,20 +276,21 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
                 const on = selected.includes(c.id);
                 const atCap = !on && selected.length >= MAX_CLASSES_PER_SEMESTER;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={c.id}
                     onPress={() => toggleClass(c.id)}
                     disabled={atCap}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on, disabled: atCap }}
                     accessibilityLabel={`${c.name}${on ? ', selected' : ''}`}
-                    style={[
+                    style={({ pressed }) => [
                       styles.classTile,
                       {
                         borderColor: on ? accent.tintBorder : theme.border,
                         backgroundColor: on ? accent.tint : theme.surfaceElevated,
                         opacity: atCap ? 0.45 : 1,
                       },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <View style={{ flex: 1 }}>
@@ -305,7 +309,7 @@ export default function EnrollModal({ visible, template, gameState, darkMode, on
                     >
                       {on && <Check size={scale(12)} color={theme.text} />}
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
               <Text style={[styles.classHint, { color: theme.textMuted }]}>
@@ -375,7 +379,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.sm, marginTop: 2 },
   body: { fontSize: responsiveFontSize.sm },
   quoteCard: {
@@ -387,10 +391,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: responsiveSpacing.xs },
   rowLabel: { fontSize: responsiveFontSize.sm, flexShrink: 1 },
   rowValue: { fontSize: responsiveFontSize.sm, flexShrink: 1 },
-  eligibilityText: { fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  eligibilityText: { fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
   eligibilityRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5), marginTop: scale(4) },
   classHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
-  classHeader: { flex: 1, fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  classHeader: { flex: 1, fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   classCount: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
   classTile: {
     flexDirection: 'row',
@@ -420,7 +424,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
   },
-  segText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  segText: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   segSub: { fontSize: responsiveFontSize.xs, marginTop: 2 },
   errorRow: {
     flexDirection: 'row',

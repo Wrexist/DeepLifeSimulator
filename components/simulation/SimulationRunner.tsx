@@ -1,15 +1,16 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * React component for running app simulations
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { useGame } from '@/contexts/GameContext';
 import { AppSimulator, SimulationResult, APP_DEFINITIONS } from '@/lib/simulation/AppSimulator';
 import { RealActionSimulator, RealActionResult } from '@/lib/simulation/RealActionSimulator';
 import { logger } from '@/utils/logger';
-import { responsivePadding, responsiveFontSize } from '@/utils/scaling';
+import { responsivePadding, responsiveFontSize, responsiveBorderRadius } from '@/utils/scaling';
 
 interface SimulationRunnerProps {
   onComplete?: (results: SimulationResult[]) => void;
@@ -186,8 +187,8 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
         </Text>
         
         <View style={styles.modeSelector}>
-          <TouchableOpacity
-            style={[styles.modeButton, testMode === 'ui' && styles.modeButtonActive]}
+          <Pressable
+            style={({ pressed }) => [styles.modeButton, testMode === 'ui' && styles.modeButtonActive, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setTestMode('ui')}
           >
             <Text 
@@ -198,9 +199,9 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
             >
               UI Tests
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.modeButton, testMode === 'real' && styles.modeButtonActive]}
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.modeButton, testMode === 'real' && styles.modeButtonActive, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setTestMode('real')}
           >
             <Text 
@@ -211,9 +212,9 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
             >
               Real Actions
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.modeButton, testMode === 'both' && styles.modeButtonActive]}
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.modeButton, testMode === 'both' && styles.modeButtonActive, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setTestMode('both')}
           >
             <Text 
@@ -224,7 +225,7 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
             >
               Both
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -246,13 +247,13 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
           <Text style={styles.startText}>
             Click &quot;Run Simulation&quot; to test all apps and features
           </Text>
-          <TouchableOpacity
-            style={styles.runButton}
+          <Pressable
+            style={({ pressed }) => [styles.runButton, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={runSimulation}
             disabled={!simulator}
           >
             <Text style={styles.runButtonText}>Run Simulation</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 
@@ -433,12 +434,12 @@ export default function SimulationRunner({ onComplete }: SimulationRunnerProps) 
           </ScrollView>
 
           {!isRunning && (
-            <TouchableOpacity
-              style={styles.runButton}
+            <Pressable
+              style={({ pressed }) => [styles.runButton, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={runSimulation}
             >
               <Text style={styles.runButtonText}>Run Again</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
       )}
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 8,
   },
@@ -467,20 +468,20 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     backgroundColor: uiPalette.navy,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     padding: 20,
     marginBottom: 20,
   },
   progressBar: {
     height: 8,
     backgroundColor: uiPalette.slate,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
     overflow: 'hidden',
     marginBottom: 12,
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: accent.success,
   },
   progressText: {
     fontSize: responsiveFontSize.base,
@@ -507,10 +508,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   runButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: accent.success,
     paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
   },
   runButtonText: {
     color: uiPalette.white,
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     backgroundColor: uiPalette.navy,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     padding: 16,
     marginBottom: 20,
   },
@@ -538,21 +539,21 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   passed: {
-    color: '#10B981',
+    color: accent.success,
   },
   failed: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   resultsList: {
     flex: 1,
   },
   appResult: {
     backgroundColor: uiPalette.navy,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     padding: 16,
     marginBottom: 12,
   },
@@ -580,13 +581,13 @@ const styles = StyleSheet.create({
   appProgressBar: {
     height: 4,
     backgroundColor: uiPalette.slate,
-    borderRadius: 2,
+    borderRadius: responsiveBorderRadius.xs,
     overflow: 'hidden',
     marginTop: 8,
   },
   appProgressFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: accent.success,
   },
   failuresContainer: {
     marginTop: 12,
@@ -597,12 +598,12 @@ const styles = StyleSheet.create({
   failuresTitle: {
     fontSize: responsiveFontSize.sm,
     fontWeight: '600',
-    color: '#EF4444',
+    color: accent.danger,
     marginBottom: 8,
   },
   failureItem: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     padding: 10,
     marginBottom: 8,
   },
@@ -613,7 +614,7 @@ const styles = StyleSheet.create({
   },
   failureError: {
     fontSize: responsiveFontSize.xs,
-    color: '#EF4444',
+    color: accent.danger,
     fontFamily: 'monospace',
     marginTop: 4,
   },
@@ -626,24 +627,24 @@ const styles = StyleSheet.create({
     marginTop: 20,
     padding: 16,
     backgroundColor: uiPalette.surface,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: accent.danger,
   },
   allFailuresTitle: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: 'bold',
-    color: '#EF4444',
+    fontWeight: typography.weight.bold,
+    color: accent.danger,
     marginBottom: 12,
   },
   detailedFailure: {
     backgroundColor: uiPalette.navy,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     padding: 12,
     marginBottom: 10,
     // Plain full border, no side stripe (DEV.md Hard Rule 7).
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: accent.danger,
   },
   detailedFailureApp: {
     fontSize: responsiveFontSize.base,
@@ -658,7 +659,7 @@ const styles = StyleSheet.create({
   },
   detailedFailureError: {
     fontSize: responsiveFontSize.sm,
-    color: '#EF4444',
+    color: accent.danger,
     fontFamily: 'monospace',
     marginTop: 6,
     marginBottom: 4,
@@ -679,7 +680,7 @@ const styles = StyleSheet.create({
     minWidth: 100,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     backgroundColor: uiPalette.slate,
     borderWidth: 1,
     borderColor: uiPalette.lightSecondary,
@@ -687,8 +688,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modeButtonActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: accent.success,
+    borderColor: accent.success,
   },
   modeButtonText: {
     fontSize: responsiveFontSize.sm,
@@ -705,13 +706,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 12,
   },
   categoryResult: {
     backgroundColor: uiPalette.navy,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     padding: 12,
     marginBottom: 8,
   },

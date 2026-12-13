@@ -1,7 +1,7 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
-import { actionColors, colors, uiPalette, withAlpha, accent as themeAccent } from '@/lib/config/theme';
+import { actionColors, colors, uiPalette, withAlpha, accent as themeAccent, duration, typography } from '@/lib/config/theme';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View, Pressable } from 'react-native';
 import { Check, Heart } from 'lucide-react-native';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 // Aliased: this component's own prop is called `accent` (vitality / diet).
@@ -84,14 +84,14 @@ export default function HealthCard({
       Animated.sequence([
         Animated.timing(feedbackAnim, {
           toValue: 1,
-          duration: 220,
+          duration: duration.fast,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.delay(2200),
         Animated.timing(feedbackAnim, {
           toValue: 0,
-          duration: 220,
+          duration: duration.fast,
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -121,7 +121,7 @@ export default function HealthCard({
           <Text
             style={[
               styles.price,
-              { color: locked ? 'rgba(226, 232, 240, 0.45)' : priceLabel === 'Free' ? themeAccent.success : palette.reward },
+              { color: locked ? withAlpha(colors.palette.light200, 0.45) : priceLabel === 'Free' ? themeAccent.success : palette.reward },
             ]}
             numberOfLines={1}
           >
@@ -146,10 +146,10 @@ export default function HealthCard({
                 const magnitude = Math.abs(delta);
                 return (
                   <View key={stat} style={styles.statCell}>
-                    <View style={[styles.statIcon, { backgroundColor: meta.color + '18', borderColor: meta.color + '40' }]}>
+                    <View style={[styles.statIcon, { backgroundColor: withAlpha(meta.color, 0.09), borderColor: withAlpha(meta.color, 0.25) }]}>
                       <meta.Icon size={scale(12)} color={meta.color} />
                     </View>
-                    <Text style={[styles.statValue, { color: positive ? uiPalette.line : 'rgba(248, 113, 113, 0.95)' }]}>
+                    <Text style={[styles.statValue, { color: positive ? uiPalette.line : withAlpha(colors.palette.dangerLight, 0.95) }]}>
                       {sign}{magnitude}
                     </Text>
                     <Text style={styles.statLabel}>{meta.label}</Text>
@@ -160,14 +160,13 @@ export default function HealthCard({
           </>
         ) : null}
 
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel={buttonText}
           accessibilityState={{ disabled: locked }}
-          activeOpacity={0.85}
           disabled={locked}
           onPress={onPress}
-          style={styles.buttonWrap}
+          style={({ pressed }) => [styles.buttonWrap, pressed && { opacity: 0.85 }]}
         >
           {emphasis === 'primary' && !locked && !active ? (
             <View style={[styles.button, styles.buttonPrimary]}>
@@ -179,7 +178,7 @@ export default function HealthCard({
               <Text style={[styles.buttonText, styles.buttonTextTonal, locked && styles.buttonTextLocked]}>{buttonText}</Text>
             </View>
           )}
-        </TouchableOpacity>
+        </Pressable>
 
         {feedback ? (
           <Animated.View
@@ -206,12 +205,12 @@ const styles = StyleSheet.create({
     marginBottom: layoutSpace.sm,
     borderRadius: responsiveBorderRadius.md,
     overflow: 'hidden',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
   },
   cardActive: {
-    borderColor: 'rgba(52, 211, 153, 0.45)',
+    borderColor: withAlpha(colors.palette.successLight, 0.45),
   },
   activeStripe: {
     alignSelf: 'flex-start',
@@ -221,21 +220,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: layoutSpace.sm,
     paddingVertical: layoutSpace.xs,
     borderRadius: scale(999),
-    backgroundColor: 'rgba(52, 211, 153, 0.12)',
+    backgroundColor: withAlpha(colors.palette.successLight, 0.12),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(52, 211, 153, 0.4)',
+    borderColor: withAlpha(colors.palette.successLight, 0.4),
     zIndex: 1,
   },
   activeDot: {
     width: scale(6),
     height: scale(6),
     borderRadius: layoutRadius.sm,
-    backgroundColor: '#34D399',
+    backgroundColor: colors.palette.successLight,
   },
   activeLabel: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    color: '#34D399',
+    color: colors.palette.successLight,
   },
   body: {
     padding: responsiveSpacing.md,
@@ -255,24 +254,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: fontScale(17),
     lineHeight: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     letterSpacing: -0.2,
   },
   price: {
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
   description: {
     fontSize: fontScale(13),
     lineHeight: fontScale(18),
-    color: 'rgba(226, 232, 240, 0.68)',
+    color: withAlpha(colors.palette.light200, 0.68),
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: withAlpha(colors.palette.white, 0.08),
     marginVertical: layoutSpace.xs,
   },
   statsRow: {
@@ -296,14 +295,14 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(13),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.2,
   },
   statLabel: {
     fontSize: fontScale(11),
     fontWeight: '500',
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(colors.palette.light200, 0.55),
   },
   buttonWrap: {
     marginTop: layoutSpace.xs,
@@ -347,7 +346,7 @@ const styles = StyleSheet.create({
   },
   feedback: {
     alignSelf: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.88),
     paddingHorizontal: layoutSpace.compact,
     paddingVertical: layoutSpace.xs,
     borderRadius: responsiveBorderRadius.full,

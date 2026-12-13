@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback, Suspense } fr
 import AutoSaveIndicator from '@/components/AutoSaveIndicator';
 import { View,
  Text,
- TouchableOpacity,
+ Pressable,
  Animated,
  Easing } from 'react-native';
 import { scale } from '@/utils/scaling';
@@ -61,6 +61,7 @@ import { useRingPreview } from '@/utils/ringPreview';
 import { emitWeekPulse } from '@/utils/weekPulse';
 import { weekReaction } from '@/lib/home/weekReaction';
 import { cue } from '@/utils/cue';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
 // longer sit permanently mounted with visible={false} (which kept their trees
 // built on every TopStatsBar render).
@@ -88,7 +89,7 @@ const VITAL_MORE_HINT_ON_RING = {
 // hitSlop (`GEM_PURCHASE_SLOP`), so the touch target is still 44pt while the
 // cash gets the room.
 /** Ring track: the identity hue is on the arc; the track is neutral. */
-const RING_TRACK = withAlpha('#94A3B8', 0.18);
+const RING_TRACK = withAlpha(colors.palette.light400, 0.18);
 
 const SettingsModal = React.lazy(() => import('./SettingsModal'));
 // GemShopModal is no longer mounted here - the app-level GemStoreProvider
@@ -361,13 +362,13 @@ function TopStatsBarComponent() {
  Animated.sequence([
  Animated.timing(glowAnimations[key], {
  toValue: 1,
- duration: 1200,
+ duration: duration.celebrate,
  useNativeDriver: true,
  easing: Easing.inOut(Easing.ease)
  }),
  Animated.timing(glowAnimations[key], {
  toValue: 0,
- duration: 1200,
+ duration: duration.celebrate,
  useNativeDriver: true,
  easing: Easing.inOut(Easing.ease)
  }),
@@ -379,7 +380,7 @@ function TopStatsBarComponent() {
  } else {
  const glowStop = Animated.timing(glowAnimations[key], {
  toValue: 0,
- duration: 300,
+ duration: duration.base,
  useNativeDriver: true,
  easing: Easing.out(Easing.ease)
  });
@@ -504,33 +505,31 @@ function TopStatsBarComponent() {
  {/* ROW 1: cash, gems, the date line, Next week (the one fill). */}
  <View style={styles.row} testID="hud-row-1">
  {/* Cash: white, 20 pt tabular, never shrunk (Stage 0). */}
- <TouchableOpacity
+ <Pressable
  onPress={() => {
  buttonPress();
  setOpenModal('moneyBreakdown');
  }}
- activeOpacity={0.7}
  accessibilityLabel={`Cash: ${formatMoney(stats?.money ?? 0)}`}
  accessibilityRole="button"
  accessibilityHint="Tap to see your cash, savings and investments"
- style={styles.moneyChipTarget}
+ style={({ pressed }) => [styles.moneyChipTarget, pressed && { opacity: PRESSED_OPACITY }]}
  >
  <HudCash value={stats?.money ?? 0} weeksLived={weeksLived} reducedMotion={reducedMotion} />
- </TouchableOpacity>
+ </Pressable>
 
  {/* Gems: one quiet outline holding the balance and the '+'. */}
  <View style={styles.gemChipGroup}>
  <View pointerEvents="none" style={styles.gemChipBackground} />
- <TouchableOpacity
+ <Pressable
  onPress={() => {
  buttonPress();
  openStore('gems', { wallet: true });
  }}
- activeOpacity={0.7}
  accessibilityLabel={`Gems: ${formatGems(stats?.gems ?? 0)}`}
  accessibilityRole="button"
  accessibilityHint="Opens your gem wallet, top-ups and upgrades"
- style={styles.gemBalanceTarget}
+ style={({ pressed }) => [styles.gemBalanceTarget, pressed && { opacity: PRESSED_OPACITY }]}
  >
  <View style={styles.gemBalanceContent}>
  <Gem size={scale(12)} color={STAT_IDENTITY.gems.color} style={styles.chipIcon} />
@@ -543,9 +542,9 @@ function TopStatsBarComponent() {
  </Text>
  </View>
  </View>
- </TouchableOpacity>
+ </Pressable>
  {/* Separate 44-point targets; both open the wallet without starting a purchase. */}
- <TouchableOpacity
+ <Pressable
  onPress={() => {
  buttonPress();
  openStore('gems', { wallet: true });
@@ -553,13 +552,13 @@ function TopStatsBarComponent() {
  accessibilityLabel="Buy gems"
  accessibilityRole="button"
  accessibilityHint="Opens the gem store"
- style={styles.gemPurchaseTarget}
+ style={({ pressed }) => [styles.gemPurchaseTarget, pressed && { opacity: PRESSED_OPACITY }]}
  hitSlop={GEM_PURCHASE_SLOP}
  >
  <View style={styles.gemChipPlus}>
  <Plus size={scale(12)} color={colors.dark.textSecondary} />
  </View>
- </TouchableOpacity>
+ </Pressable>
  </View>
 
  {/* The date as ONE line with the season glyph inline; tapping it opens
@@ -590,8 +589,8 @@ function TopStatsBarComponent() {
 
  return (
  <View key={key} style={styles.vitalRingCell}>
- <TouchableOpacity
- style={styles.vitalRingTouchable}
+ <Pressable
+ style={({ pressed }) => [styles.vitalRingTouchable, pressed && { opacity: PRESSED_OPACITY }]}
  onLongPress={() => setShowQuickActions(showQuickActions === key ? null: key)}
  onPress={() => {
  if (key === 'energy') {
@@ -604,7 +603,6 @@ function TopStatsBarComponent() {
  buttonPress();
  }
  }}
- activeOpacity={0.7}
  // The number is IN the label: an explicit label overrides the child
  // Text (a child of an accessible element is hidden on iOS), so
  // "Health level, button" never told a VoiceOver player their health.
@@ -636,12 +634,12 @@ function TopStatsBarComponent() {
  </HudVitalRing>
  {/* Disease badge - corner of the health ring */}
  {key ==='health'&& hasDiseases && (
- <TouchableOpacity
- style={[
+ <Pressable
+ style={({ pressed }) => [[
  styles.vitalRingDisease,
  hasCriticalDisease && styles.diseaseIndicatorCritical,
  hasSeriousDisease &&!hasCriticalDisease && styles.diseaseIndicatorSerious,
- ]}
+ ], pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => {
  buttonPress();
  // Manually trigger sickness modal by setting showSicknessModal to true
@@ -650,13 +648,12 @@ function TopStatsBarComponent() {
  showSicknessModal: true,
  }));
  }}
- activeOpacity={0.7}
  hitSlop={hitSlopToMinTarget(scale(14))}
  accessibilityLabel={`${diseases.length} active disease${diseases.length!== 1 ?'s': ''}`}
  accessibilityRole="button"accessibilityHint="Tap to view disease details"
  >
  <AlertTriangle size={scale(8)} color="#FFFFFF" />
- </TouchableOpacity>
+ </Pressable>
  )}
  {/* Visible long-press affordance. The quick actions (Rest / Eat /
  Exercise / Socialize) are the fastest way to fix a low vital - the
@@ -679,7 +676,7 @@ function TopStatsBarComponent() {
  {Math.round(value)}
  </Text>
  </View>
- </TouchableOpacity>
+ </Pressable>
 
  {/* Quick actions: a popover on the opaque sheet glass with tonal
      (secondary) buttons - the HUD's one fill stays Next week. */}
@@ -691,11 +688,10 @@ function TopStatsBarComponent() {
  // so the tap explains itself.
  const used = settings?.quickActionWeeks?.[action.id] === weeksLived;
  return (
- <TouchableOpacity
+ <Pressable
  key={index}
- style={[styles.quickActionButton, used && { opacity: 0.45 }]}
+ style={({ pressed }) => [[styles.quickActionButton, used && { opacity: 0.45 }], pressed && { opacity: PRESSED_OPACITY }]}
  onPress={action.action}
- activeOpacity={0.7}
  // Drawn 44 pt tall (QUICK_ACTION_HEIGHT), so no slop: the
  // stacked buttons sit one xs gap apart and a slop would
  // reach into the neighbour (A11Y-14).
@@ -707,7 +703,7 @@ function TopStatsBarComponent() {
  <action.icon size={scale(14)} color={accentSplit.brandText}/>
  <Text maxFontSizeMultiplier={textCaps.chrome} style={styles.quickActionText}>{used ? `${action.label} · Used` : action.label}</Text>
  </View>
- </TouchableOpacity>
+ </Pressable>
  );
  })}
  </View>
@@ -739,10 +735,9 @@ function TopStatsBarComponent() {
  </View>
 
  <View style={styles.discRow}>
- <TouchableOpacity
+ <Pressable
  onPress={() => { buttonPress(); setOpenModal('settings'); }}
- style={styles.iconButton}
- activeOpacity={0.85}
+ style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.85 }]}
  accessibilityLabel="Open Settings"
  accessibilityRole="button"
  accessibilityHint={ACCESSIBILITY_HINTS.BUTTONS.SETTINGS}
@@ -750,7 +745,7 @@ function TopStatsBarComponent() {
  <LiquidGlassDisc>
  <Settings size={scale(18)} color={colors.dark.textSecondary} />
  </LiquidGlassDisc>
- </TouchableOpacity>
+ </Pressable>
  {/* Gold (owner decision): the store keeps its finish; only its size
      follows the other disc. Same 44 pt target. */}
  <GoldStoreButton
@@ -964,7 +959,7 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  return (
  <View style={styles.nextWeekContainer}>
  <AnimatedView style={animatedStyle}>
- <TouchableOpacity
+ <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => {
  // Claim synchronously: two taps can arrive before React renders disabled.
  if (advancingRef.current) return;
@@ -1024,7 +1019,6 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  }}
  onPressIn={onPressIn}
  onPressOut={onPressOut}
- activeOpacity={0.7}
  disabled={isAdvancingWeek}
  // Drawn 36 pt tall; the slop brings the primary action to 44 pt.
  hitSlop={NEXT_WEEK_SLOP}
@@ -1047,7 +1041,7 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  </Text>
  {isAdvancingWeek && <NextWeekSweep progress={sweep} />}
  </View>
- </TouchableOpacity>
+ </Pressable>
  </AnimatedView>
  </View>
  );

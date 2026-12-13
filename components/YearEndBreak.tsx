@@ -28,7 +28,7 @@ import {
   subscribeYearEndOffer,
   type YearEndOffer,
 } from '@/lib/ads/yearEndBreak';
-import { uiPalette } from '@/lib/config/theme';
+import { colors, uiPalette, withAlpha } from '@/lib/config/theme';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
 import { logger } from '@/utils/logger';
@@ -158,7 +158,7 @@ export default function YearEndBreak() {
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(11, 20, 35, 0.6)',
+    backgroundColor: withAlpha(uiPalette.navy, 0.6),
     justifyContent: 'center',
     alignItems: 'center',
     padding: responsiveSpacing.lg,
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     width: scale(52),
     height: scale(52),
     borderRadius: scale(26),
-    backgroundColor: '#8B5CF6',
+    backgroundColor: colors.palette.fitness,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: responsiveSpacing.sm,
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   primary: {
-    backgroundColor: '#8B5CF6',
+    backgroundColor: colors.palette.fitness,
   },
   secondaryText: {
     fontSize: fontScale(15),

@@ -31,7 +31,7 @@ import { getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/th
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, LayoutChangeEvent } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, LayoutChangeEvent, Pressable } from 'react-native';
 import Svg, { Polyline, Path } from 'react-native-svg';
 import {
   TrendingUp,
@@ -67,7 +67,7 @@ import AppStage from '@/components/stage/AppStage';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { appStageHue } from '@/lib/config/appIdentity';
-import { purchaseGetsMoment } from '@/lib/config/motion';
+import { purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
 import { useToast } from '@/contexts/ToastContext';
 import { initialGameState } from '@/contexts/game/initialState';
 import { MINER_PRICES } from '@/lib/economy/constants';
@@ -899,9 +899,8 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           const dur = owned > 0 ? (minerDurability[tier.id] ?? 100) : 0;
           const band = healthBand(dur);
           return (
-            <TouchableOpacity
+            <Pressable
               key={tier.id}
-              activeOpacity={0.85}
               onPress={() => setSubView({ kind: 'rig', tierId: tier.id })}
               accessibilityRole="button"
               accessibilityLabel={`View ${tier.label} rig details. ${owned} owned.`}
@@ -911,7 +910,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'buy' && !buyDisabled) handleBuyMiner(tier.id);
               }}
-              style={[getGlassCard(darkMode, 6), styles.rigCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              style={({ pressed }) => [getGlassCard(darkMode, 6), styles.rigCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
             >
               <View style={styles.rigHeader}>
                 <View style={{ flex: 1 }}>
@@ -931,13 +930,11 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
 
               {owned > 0 && <ProgressBar value={dur / 100} color={band.color} label={`${tier.label} durability`} />}
 
-              <TouchableOpacity
+              <Pressable
                 disabled={buyDisabled}
                 onPress={() => handleBuyMiner(tier.id)}
-                style={[
-                  styles.buyBtn,
-                  { backgroundColor: buyDisabled ? theme.surfaceElevated : withAlpha(actionColors.primary, 0.16) },
-                ]}
+                style={({ pressed }) => [styles.buyBtn,
+                  { backgroundColor: buyDisabled ? theme.surfaceElevated : withAlpha(actionColors.primary, 0.16) }, pressed && { opacity: PRESSED_OPACITY }]}
                 accessibilityRole="button"
                 accessibilityLabel={
                   fleetAtCap
@@ -951,9 +948,9 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 <Text style={[styles.buyBtnText, { color: buyDisabled ? theme.textMuted : theme.text }]}>
                   {fleetAtCap ? 'Fleet at $100K/wk cap' : `Buy · ${formatMoneyCompact(price)}`}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
 
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -1041,10 +1038,10 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                       </View>
                       <Chip label={`Lv ${level}/${def.maxLevel}`} tint={SELECT_TINT} selected={level > 0} />
                     </View>
-                    <TouchableOpacity
+                    <Pressable
                       disabled={disabled}
                       onPress={() => handleBuyMinerUpgrade(def.id, effectiveTierId)}
-                      style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
+                      style={({ pressed }) => [styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }, pressed && { opacity: PRESSED_OPACITY }]}
                       accessibilityRole="button"
                       accessibilityLabel={maxed ? `${def.name} at maximum level` : `Buy ${def.name} for ${formatMoneyCompact(cost)}`}
                       accessibilityState={{ disabled }}
@@ -1053,7 +1050,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                       <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                         {maxed ? 'Maxed out' : cash < cost ? `Need ${formatMoneyCompact(cost)}` : `Upgrade · ${formatMoneyCompact(cost)}`}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 );
               })}
@@ -1099,10 +1096,10 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Chip label={`Bonus +${Math.round((pool.bonusMultiplier - 1) * 100)}%`} />
                   <Chip label={`Fee ${Math.round(pool.fee * 100)}%`} />
                 </View>
-                <TouchableOpacity
+                <Pressable
                   disabled={disabled}
                   onPress={() => handleJoinPool(pool.id)}
-                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
+                  style={({ pressed }) => [styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }, pressed && { opacity: PRESSED_OPACITY }]}
                   accessibilityRole="button"
                   accessibilityLabel={isActive ? `${pool.name} is your active pool` : `Join ${pool.name}`}
                   accessibilityState={{ disabled }}
@@ -1110,7 +1107,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                     {isActive ? 'Active pool' : matches ? 'Join pool' : `Mine ${pool.cryptoId.toUpperCase()} to join`}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             );
           })}
@@ -1185,17 +1182,17 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               </Text>
               <View style={styles.specRow}>
                 {([0.25, 0.5, 1] as const).map((f) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={f}
                     disabled={stakeOwned <= 0}
                     onPress={() => handleStake(f, effectiveStakeCoinId)}
-                    style={[styles.buyBtn, { flex: 1, backgroundColor: stakeOwned <= 0 ? theme.surfaceElevated : accent.tint }]}
+                    style={({ pressed }) => [styles.buyBtn, { flex: 1, backgroundColor: stakeOwned <= 0 ? theme.surfaceElevated : accent.tint }, pressed && { opacity: PRESSED_OPACITY }]}
                     accessibilityRole="button"
                     accessibilityLabel={`Stake ${f === 1 ? 'the maximum' : `${f * 100} percent`} of ${stakeCoin?.symbol ?? 'holdings'}`}
                     accessibilityState={{ disabled: stakeOwned <= 0 }}
                   >
                     <Text style={[styles.buyBtnText, { color: stakeOwned <= 0 ? theme.textMuted : accent.brandText }]}>{f === 1 ? 'Max' : `${f * 100}%`}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             </View>
@@ -1221,10 +1218,10 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   </View>
                   {installed ? <Chip label="Installed" tint={SELECT_TINT} selected /> : null}
                 </View>
-                <TouchableOpacity
+                <Pressable
                   disabled={disabled}
                   onPress={() => handleUpgradeEnergy(et)}
-                  style={[styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }]}
+                  style={({ pressed }) => [styles.buyBtn, { backgroundColor: disabled ? theme.surfaceElevated : accent.tint }, pressed && { opacity: PRESSED_OPACITY }]}
                   accessibilityRole="button"
                   accessibilityLabel={installed ? `${energy.name} already installed` : `Install ${energy.name} for ${formatMoneyCompact(cost)}`}
                   accessibilityState={{ disabled }}
@@ -1232,7 +1229,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                   <Text style={[styles.buyBtnText, { color: disabled ? theme.textMuted : accent.brandText }]}>
                     {installed ? 'Installed' : cash < cost ? `Need ${formatMoneyCompact(cost)}` : `Install · ${formatMoneyCompact(cost)}`}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             );
           })}
@@ -1251,10 +1248,10 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               </View>
               <Chip label={`${automationLevel}/5`} tint={SELECT_TINT} selected />
             </View>
-            <TouchableOpacity
+            <Pressable
               disabled={automationDisabled}
               onPress={handleUpgradeAutomation}
-              style={[styles.buyBtn, { backgroundColor: automationDisabled ? theme.surfaceElevated : accent.tint }]}
+              style={({ pressed }) => [styles.buyBtn, { backgroundColor: automationDisabled ? theme.surfaceElevated : accent.tint }, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel={automationMaxed ? 'Automation at maximum level' : `Upgrade automation for ${formatMoneyCompact(automationCost)}`}
               accessibilityState={{ disabled: automationDisabled }}
@@ -1263,7 +1260,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
               <Text style={[styles.buyBtnText, { color: automationDisabled ? theme.textMuted : accent.brandText }]}>
                 {automationMaxed ? 'Maxed out' : cash < automationCost ? `Need ${formatMoneyCompact(automationCost)}` : `Upgrade · ${formatMoneyCompact(automationCost)}`}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -1487,13 +1484,11 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                 {/* Repair CTA - the old "$X" readout is now an actionable inset
                     chip (single loud CTA reserved for Buy). Restores durability to
                     100% and debits the displayed cost. Disabled at full health. */}
-                <TouchableOpacity
+                <Pressable
                   disabled={!canRepair}
                   onPress={() => handleRepairRig(tier.id)}
-                  style={[
-                    styles.buyBtn,
-                    { backgroundColor: canRepair ? accent.tint : theme.surfaceElevated, marginTop: responsiveSpacing.xs },
-                  ]}
+                  style={({ pressed }) => [styles.buyBtn,
+                    { backgroundColor: canRepair ? accent.tint : theme.surfaceElevated, marginTop: responsiveSpacing.xs }, pressed && { opacity: PRESSED_OPACITY }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Repair ${tier.label} for ${formatMoneyCompact(repairNow)}`}
                   accessibilityState={{ disabled: !canRepair }}
@@ -1506,7 +1501,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
                         ? `Repair · need ${formatMoneyCompact(repairNow)}`
                         : `Repair now · ${formatMoneyCompact(repairNow)}`}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </>
             ) : (
               <Text style={[styles.emptyText, { color: theme.textSecondary }]}>

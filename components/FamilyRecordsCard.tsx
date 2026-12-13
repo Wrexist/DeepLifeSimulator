@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors } from '@/lib/config/theme';
 /**
  * FamilyRecordsCard - the dynasty's personal bests, and where this life
  * stands against them.
@@ -84,21 +84,21 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     backgroundColor: 'rgba(30, 41, 59, 0.75)',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.28)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.28),
     gap: scale(10),
   },
   cardLight: { backgroundColor: uiPalette.white, borderColor: 'rgba(217, 119, 6, 0.3)' },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(7) },
-  title: { color: uiPalette.paper, fontSize: fontScale(13.5), fontWeight: '800', letterSpacing: 0.3 },
+  title: { color: uiPalette.paper, fontSize: fontScale(14), fontWeight: typography.weight.bold, letterSpacing: 0.3 },
   titleLight: { color: uiPalette.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
   rowLabel: { color: uiPalette.line, fontSize: fontScale(12), fontWeight: '600' },
   rowLabelLight: { color: uiPalette.slate },
-  rowHolder: { color: uiPalette.muted, fontSize: fontScale(10.5), marginTop: scale(1) },
+  rowHolder: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
   rowValues: { alignItems: 'flex-end' },
-  rowBest: { color: uiPalette.paper, fontSize: fontScale(12.5), fontWeight: '700' },
+  rowBest: { color: uiPalette.paper, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   rowBestLight: { color: uiPalette.surface },
-  rowBeaten: { color: '#34D399' },
+  rowBeaten: { color: colors.palette.successLight },
   rowCurrent: { color: uiPalette.lightMuted, fontSize: fontScale(10), marginTop: scale(1) },
 });
 

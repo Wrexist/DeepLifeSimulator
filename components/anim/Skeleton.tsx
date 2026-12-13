@@ -9,6 +9,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, ViewStyle } from 'react-native';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
+import { duration } from '@/lib/config/theme';
 
 interface SkeletonProps {
   height?: number;
@@ -28,8 +29,8 @@ export default function Skeleton({ height = 16, radius = 4, style }: SkeletonPro
     }
     const pulse = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.65, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.35, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.65, duration: duration.celebrate, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.35, duration: duration.celebrate, useNativeDriver: true }),
       ])
     );
     pulse.start();

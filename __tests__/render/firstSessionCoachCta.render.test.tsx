@@ -52,7 +52,9 @@ it('uses one CTA fill for the find-work, advance and paid steps', async () => {
   const textColors: unknown[] = [];
   const read = (cta: string) => {
     const button = tree.root.findByProps({ accessibilityLabel: cta });
-    fills.push(flatten(button.props.style).backgroundColor);
+    // The CTA is a Pressable: resolve its style function in the resting state.
+    const style = typeof button.props.style === 'function' ? button.props.style({ pressed: false }) : button.props.style;
+    fills.push(flatten(style).backgroundColor);
     const label = button.findAll((n) => n.props.children === cta && n.props.style !== undefined)[0];
     textColors.push(flatten(label.props.style).color);
     return button;

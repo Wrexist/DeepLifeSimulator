@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useMemo } from 'react';
 import { Briefcase, GraduationCap, Coffee, Home, Package, Utensils } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -81,7 +81,7 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
           : cause.label,
         value: cause.energy,
         icon: CAUSE_ICONS[cause.id] ?? Coffee,
-        color: cause.energy > 0 ? '#10B981' : cause.id === 'education' ? '#F59E0B' : '#EF4444',
+        color: cause.energy > 0 ? accent.success : cause.id === 'education' ? accent.warning : accent.danger,
         description: describeEnergyCause(cause),
       };
       if (cause.energy > 0) incomes.push(entry);

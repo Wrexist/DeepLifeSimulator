@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, radius, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * Styles for SicknessModal. Extracted verbatim to slim the component file.
  * Static module-level StyleSheet.
@@ -26,7 +26,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     padding: scale(20),
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: withAlpha(colors.palette.white, 0.1),
   },
   headerLeft: {
     flexDirection: 'row',
@@ -41,13 +41,13 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -2,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 8,
+    backgroundColor: withAlpha(colors.palette.white, 0.9),
+    borderRadius: radius.control,
     padding: 2,
   },
   title: {
     fontSize: fontScale(24),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     letterSpacing: -0.5,
   },
@@ -74,12 +74,12 @@ export const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
   },
   closeButtonInnerDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: withAlpha(colors.palette.white, 0.1),
   },
   scrollView: {
     flex: 1,
@@ -106,7 +106,7 @@ export const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     letterSpacing: -0.3,
   },
@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
     borderRadius: scale(16),
     padding: scale(16),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: withAlpha(colors.palette.white, 0.2),
   },
   effectsGrid: {
     flexDirection: 'row',
@@ -127,7 +127,7 @@ export const styles = StyleSheet.create({
   effectItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    backgroundColor: withAlpha(colors.palette.white, 0.3),
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
     borderRadius: scale(12),
@@ -144,13 +144,13 @@ export const styles = StyleSheet.create({
   },
   effectValue: {
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   positiveEffect: {
-    color: '#10B981',
+    color: colors.palette.success,
   },
   negativeEffect: {
-    color: '#EF4444',
+    color: colors.palette.danger,
   },
   diseaseCardWrapper: {
     marginBottom: scale(16),
@@ -159,11 +159,11 @@ export const styles = StyleSheet.create({
     borderRadius: scale(16),
     padding: scale(16),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: withAlpha(colors.palette.white, 0.2),
   },
   urgentDiseaseCard: {
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.6)',
+    borderColor: withAlpha(colors.palette.white, 0.6),
   },
   diseaseHeader: {
     marginBottom: scale(12),
@@ -177,7 +177,7 @@ export const styles = StyleSheet.create({
   },
   diseaseName: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     flex: 1,
   },
@@ -192,14 +192,14 @@ export const styles = StyleSheet.create({
   severityText: {
     color: uiPalette.white,
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: 0.5,
   },
   diseaseDescription: {
     marginTop: scale(12),
     marginBottom: scale(12),
     padding: scale(12),
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.white, 0.2),
     borderRadius: scale(12),
   },
   descriptionHeader: {
@@ -228,7 +228,7 @@ export const styles = StyleSheet.create({
     marginTop: scale(12),
     marginBottom: scale(12),
     padding: scale(12),
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.white, 0.2),
     borderRadius: scale(12),
   },
   timelineHeader: {
@@ -267,7 +267,7 @@ export const styles = StyleSheet.create({
   },
   countdownTitle: {
     fontSize: fontScale(13),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: '#DC2626',
     marginLeft: scale(6),
   },
@@ -276,11 +276,11 @@ export const styles = StyleSheet.create({
   },
   urgentText: {
     color: '#DC2626',
-    fontWeight: '800',
+    fontWeight: typography.weight.extrabold,
   },
   progressBar: {
     height: scale(8),
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    backgroundColor: withAlpha(colors.palette.black, 0.2),
     borderRadius: scale(4),
     overflow: 'hidden',
   },
@@ -292,7 +292,7 @@ export const styles = StyleSheet.create({
     marginTop: scale(12),
     marginBottom: scale(12),
     padding: scale(12),
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: withAlpha(colors.palette.success, 0.2),
     borderRadius: scale(12),
   },
   recoveryHeader: {
@@ -312,7 +312,7 @@ export const styles = StyleSheet.create({
   diseaseEffects: {
     marginTop: scale(12),
     padding: scale(12),
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.white, 0.2),
     borderRadius: scale(12),
   },
   effectsTitle: {
@@ -359,7 +359,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   curableTextDark: {
-    color: '#10B981',
+    color: colors.palette.success,
   },
   treatmentButtons: {
     flexDirection: 'row',
@@ -382,7 +382,7 @@ export const styles = StyleSheet.create({
   treatmentButtonText: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginTop: scale(8),
     textAlign: 'center',
     width: '100%',
@@ -400,7 +400,7 @@ export const styles = StyleSheet.create({
     borderRadius: scale(16),
     padding: scale(16),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: withAlpha(colors.palette.white, 0.2),
   },
   historyStats: {
     flexDirection: 'row',
@@ -412,7 +412,7 @@ export const styles = StyleSheet.create({
   },
   historyStatValue: {
     fontSize: fontScale(24),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   historyStatValueDark: {
@@ -455,7 +455,7 @@ export const styles = StyleSheet.create({
     borderRadius: scale(16),
     padding: scale(16),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: withAlpha(colors.palette.white, 0.2),
   },
   recommendationText: {
     fontSize: fontScale(13),
@@ -471,7 +471,7 @@ export const styles = StyleSheet.create({
   },
   diseaseRecommendationTitle: {
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     marginBottom: scale(6),
   },
@@ -480,12 +480,12 @@ export const styles = StyleSheet.create({
   },
   urgentRecommendation: {
     color: '#DC2626',
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   footer: {
     padding: scale(20),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: withAlpha(colors.palette.white, 0.1),
   },
   continueButton: {
     borderRadius: scale(16),
@@ -498,6 +498,6 @@ export const styles = StyleSheet.create({
   buttonText: {
     color: uiPalette.white,
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

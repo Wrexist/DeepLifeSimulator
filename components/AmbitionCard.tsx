@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors, accent } from '@/lib/config/theme';
 /**
  * AmbitionCard - the in-game front door for the Life Ambition chosen at
  * character creation.
@@ -50,7 +50,7 @@ function AmbitionCard() {
   return (
     <Card style={alreadyClaimed && styles.cardDone}>
       <View style={styles.header}>
-        <View style={[styles.crest, { backgroundColor: `${ambition.color}22`, borderColor: `${ambition.color}66` }]}>
+        <View style={[styles.crest, { backgroundColor: withAlpha(ambition.color, 0.13), borderColor: withAlpha(ambition.color, 0.4) }]}>
           <Text style={styles.crestEmoji}>{ambition.emoji}</Text>
         </View>
         <View style={{ flex: 1 }}>
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   // Container comes from components/ui/Card. This override is a STATE, not an
   // identity hue: the border turns amber only when the ambition is fulfilled.
   cardDone: {
-    borderColor: 'rgba(251, 191, 36, 0.45)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.45),
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
   crest: {
@@ -165,18 +165,18 @@ const styles = StyleSheet.create({
   },
   crestEmoji: { fontSize: fontScale(24) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: uiPalette.blue },
-  title: { fontSize: fontScale(15.5), fontWeight: '800', color: uiPalette.paper, marginTop: scale(1) },
-  sub: { fontSize: fontScale(11.5), color: uiPalette.muted, marginTop: scale(2) },
+  kicker: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: uiPalette.blue },
+  title: { fontSize: fontScale(16), fontWeight: typography.weight.bold, color: uiPalette.paper, marginTop: scale(1) },
+  sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
   doneBadge: {
     width: scale(34),
     height: scale(34),
     borderRadius: scale(17),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(251, 191, 36, 0.15)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.15),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.5)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.5),
   },
   list: { gap: scale(9) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
@@ -185,22 +185,22 @@ const styles = StyleSheet.create({
     height: scale(20),
     borderRadius: scale(10),
     borderWidth: 1.5,
-    borderColor: 'rgba(148, 163, 184, 0.5)',
+    borderColor: withAlpha(uiPalette.muted, 0.5),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkBubbleDone: { backgroundColor: '#34D399', borderColor: '#34D399' },
+  checkBubbleDone: { backgroundColor: colors.palette.successLight, borderColor: colors.palette.successLight },
   rowTitle: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.line },
-  rowTitleDone: { color: '#34D399' },
-  rowDesc: { fontSize: fontScale(10.5), color: uiPalette.muted, marginTop: scale(1) },
+  rowTitleDone: { color: colors.palette.successLight },
+  rowDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
   barBg: {
     height: scale(4),
     borderRadius: scale(2),
     marginTop: scale(4),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: '#3B82F6' },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.info },
   // Status, not a call to action - see the comment at the render site. Matches
   // LifeChapterCard's banner exactly: the two sit together on the home screen,
   // and the amber tint is the same value `doneBadge` above already uses. Copy
@@ -213,27 +213,27 @@ const styles = StyleSheet.create({
     paddingVertical: scale(10),
     paddingHorizontal: scale(11),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(251, 191, 36, 0.15)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.15),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.4)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.4),
   },
-  completeText: { flex: 1, fontSize: fontScale(12.5), fontWeight: '700', color: uiPalette.paper },
+  completeText: { flex: 1, fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.paper },
   rewardHint: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   rewardChips: { flexDirection: 'row', alignItems: 'center', gap: scale(6), flexWrap: 'wrap' },
   rewardChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(4),
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: withAlpha(uiPalette.white, 0.08),
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(uiPalette.white, 0.12),
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
   },
-  rewardChipText: { fontSize: fontScale(11), fontWeight: '800', color: uiPalette.paper },
+  rewardChipText: { fontSize: fontScale(11), fontWeight: typography.weight.bold, color: uiPalette.paper },
   rewardHintText: { fontSize: fontScale(11), color: uiPalette.muted, fontWeight: '600' },
-  doneText: { fontSize: fontScale(12), color: '#FBBF24', fontWeight: '700' },
+  doneText: { fontSize: fontScale(12), color: colors.palette.warningLight, fontWeight: typography.weight.bold },
 });
 
 export default React.memo(AmbitionCard);

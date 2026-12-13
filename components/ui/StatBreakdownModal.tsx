@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
-import { accent } from '@/lib/config/theme';
+import { accent, withAlpha, typography } from '@/lib/config/theme';
 /**
  * StatBreakdownModal - the shared chassis for the HUD stat breakdown modals
  * (Energy / Health / Happiness / Bank / Money / Gems).
@@ -190,7 +190,7 @@ export default function StatBreakdownModal({
                 style={[styles.itemCard, { backgroundColor: itemBg, borderColor: itemBorder }]}
               >
                 <View style={styles.itemHeader}>
-                  <View style={[styles.itemIconContainer, { backgroundColor: `${entry.color}20` }]}>
+                  <View style={[styles.itemIconContainer, { backgroundColor: withAlpha(entry.color, 0.13) }]}>
                     <Icon size={scale(16)} color={entry.iconColor ?? entry.color} />
                   </View>
                   <View style={styles.itemInfo}>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: fontScale(28),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     marginBottom: layoutSpace.sm,
   },
   totalBreakdown: {
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   itemCard: {
     padding: layoutSpace.compact,
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   itemValue: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   // When a sub-value (gain/loss) stacks under the value, the value picks up
   // the small gap Bank used between the two lines.
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   },
   summaryTitle: {
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginBottom: layoutSpace.sm,
   },
   summaryText: {

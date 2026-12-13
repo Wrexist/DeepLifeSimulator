@@ -1,4 +1,5 @@
-import { uiPalette , getThemeColors } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, withAlpha, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Inline deposit / withdraw for an account detail page.
  *
@@ -21,7 +22,7 @@ import { uiPalette , getThemeColors } from '@/lib/config/theme';
  * release builds are deliberately thin (CLAUDE.md §4.6).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, PanResponder, LayoutChangeEvent } from 'react-native';
+import { View, Text, StyleSheet, PanResponder, LayoutChangeEvent, Pressable } from 'react-native';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 
@@ -156,23 +157,24 @@ export default function AccountTransferPanel({
           const active = direction === d;
           const Icon = d === 'deposit' ? ArrowDownToLine : ArrowUpFromLine;
           return (
-            <TouchableOpacity
+            <Pressable
               key={d}
               onPress={() => switchTo(d)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               accessibilityLabel={d === 'deposit' ? 'Deposit money' : 'Withdraw money'}
-              style={[
+              style={({ pressed }) => [
                 styles.segmentBtn,
-                active && { backgroundColor: `${tint}26`, borderColor: `${tint}59` },
+                active && { backgroundColor: withAlpha(tint, 0.15), borderColor: withAlpha(tint, 0.35) },
                 !active && { borderColor: 'transparent' },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <Icon size={scale(14)} color={active ? tint : theme.textMuted} />
               <Text style={[styles.segmentText, { color: active ? tint : theme.textMuted }]}>
                 {d === 'deposit' ? 'Deposit' : 'Withdraw'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -260,29 +262,30 @@ export default function AccountTransferPanel({
           const value = niceStep(max * p, max);
           const disabled = max <= 0;
           return (
-            <TouchableOpacity
+            <Pressable
               key={p}
               onPress={() => setAmount(value)}
               disabled={disabled}
               accessibilityRole="button"
               accessibilityLabel={`${percentLabel(p)} - ${formatMoney(value)}`}
               accessibilityState={{ disabled }}
-              style={[
+              style={({ pressed }) => [
                 styles.chip,
                 { borderColor: theme.border, backgroundColor: theme.surfaceElevated },
                 disabled && styles.chipDisabled,
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <Text style={[styles.chipText, { color: disabled ? theme.textMuted : theme.text }]}>
                 {percentLabel(p)}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
 
       {/* 5 - one confirm */}
-      <TouchableOpacity
+      <Pressable
         onPress={() => {
           if (!canSubmit) return;
           onSubmit(direction, amount);
@@ -292,7 +295,7 @@ export default function AccountTransferPanel({
         accessibilityRole="button"
         accessibilityLabel={`${isDeposit ? 'Deposit' : 'Withdraw'} ${formatMoney(amount)}`}
         accessibilityState={{ disabled: !canSubmit }}
-        style={[styles.cta, canSubmit ? getPlatformShadows(5, 0.3, 2, 8) : null]}
+        style={({ pressed }) => [styles.cta, canSubmit ? getPlatformShadows(5, 0.3, 2, 8) : null, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <View
           style={[
@@ -308,7 +311,7 @@ export default function AccountTransferPanel({
                 : `Choose an amount`}
           </Text>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -336,9 +339,9 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
   },
-  segmentText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  segmentText: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   readout: { alignItems: 'center', gap: scale(2) },
-  amount: { fontSize: responsiveFontSize['3xl'], fontWeight: '800', letterSpacing: -0.5 },
+  amount: { fontSize: responsiveFontSize['3xl'], fontWeight: typography.weight.bold, letterSpacing: -0.5 },
   source: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
   // Generous vertical hit area around a thin visual track - the bar is 6px but
   // the finger target is not.
@@ -361,7 +364,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipDisabled: { opacity: 0.45 },
-  chipText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  chipText: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   cta: { borderRadius: responsiveBorderRadius.lg, overflow: 'hidden' },
   ctaInner: {
     paddingVertical: responsiveSpacing.md,
@@ -369,5 +372,5 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
   },
-  ctaText: { fontSize: responsiveFontSize.base, fontWeight: '800' },
+  ctaText: { fontSize: responsiveFontSize.base, fontWeight: typography.weight.bold },
 });

@@ -5,7 +5,7 @@
  * the difference comes back as hitSlop, so the touch target is unchanged.
  */
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
+import { Pressable } from 'react-native';
 import TopStatsBar from '@/components/TopStatsBar';
 import { scale } from '@/utils/scaling';
 import { MIN_TOUCH_TARGET } from '@/utils/touchTargets';
@@ -15,13 +15,15 @@ import { renderWithProviders } from './helpers/renderWithProviders';
 /** The jest RN mock's StyleSheet.flatten is the identity; merge arrays here. */
 type Style = Record<string, unknown>;
 function flatten(style: unknown): Style {
+  // A Pressable's style may be a function of its press state; read it at rest.
+  if (typeof style === 'function') return flatten((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<Style>((acc, s) => ({ ...acc, ...flatten(s) }), {});
   return style && typeof style === 'object' ? (style as Style) : {};
 }
 
 it('the gem + gives its layout width back to the wallet without shrinking its target', () => {
   const r = renderWithProviders(<TopStatsBar />);
-  const buyGems = r.renderer.root.findAllByType(TouchableOpacity)
+  const buyGems = r.renderer.root.findAllByType(Pressable)
     .find((node) => node.props.accessibilityLabel === 'Buy gems');
   expect(buyGems).toBeDefined();
 
@@ -38,7 +40,7 @@ it('the gem + gives its layout width back to the wallet without shrinking its ta
 
 it('Next week is the brand primary, the same fill as the first-session coach CTA (VIS-6)', () => {
   const r = renderWithProviders(<TopStatsBar />);
-  const next = r.renderer.root.findAllByType(TouchableOpacity)
+  const next = r.renderer.root.findAllByType(Pressable)
     .find((node) => node.props.accessibilityLabel === 'Advance to next week');
   expect(next).toBeDefined();
   const fills = next!.findAll((n) => {

@@ -836,7 +836,7 @@ export default function CompanyDetailScreen({
                     state={maxed ? 'done' : 'active'}
                     accentColor={HUSTLE_COLORS.warning}
                     positiveColor={HUSTLE_COLORS.success}
-                    trackColor={isDark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.20)'}
+                    trackColor={isDark ? withAlpha(uiPalette.muted, 0.22) : withAlpha(uiPalette.lightMuted, 0.2)}
                     label={`${def.name} level ${level} of ${def.maxLevel}`}
                     style={styles.upgradeRing}
                   >
@@ -1357,7 +1357,7 @@ const styles = StyleSheet.create({
     height: scale(40),
     borderRadius: scale(20),
     borderWidth: 1,
-    backgroundColor: 'rgba(148,163,184,0.15)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.15),
   },
   rosterText: { flex: 1, gap: 3 },
   rosterName: {
@@ -1576,7 +1576,7 @@ const styles = StyleSheet.create({
     minWidth: 20,
     minHeight: 20,
     paddingHorizontal: 6,
-    borderRadius: 10,
+    borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1680,7 +1680,7 @@ const styles = StyleSheet.create({
   unreadDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: responsiveBorderRadius.sm,
   },
   unreadSpacer: { width: 6 },
   notifText: {

@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, financeColors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * NextGoalsCard - "what should I be working toward?"
  *
@@ -15,7 +15,7 @@ import { uiPalette } from '@/lib/config/theme';
  * cannot reshuffle between renders (CLAUDE.md §35).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check, ChevronRight, Compass, Flag, Sparkles, Target } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -32,19 +32,18 @@ const HORIZON_META: Record<
   GoalHorizon,
   { label: string; color: string; tint: string; Icon: typeof Target }
 > = {
-  now: { label: 'Now', color: '#34D399', tint: 'rgba(52, 211, 153, 0.13)', Icon: Target },
-  soon: { label: 'Soon', color: uiPalette.blue, tint: 'rgba(96, 165, 250, 0.13)', Icon: Flag },
-  dream: { label: 'Dream', color: '#C084FC', tint: 'rgba(192, 132, 252, 0.13)', Icon: Sparkles },
+  now: { label: 'Now', color: colors.palette.successLight, tint: withAlpha(colors.palette.successLight, 0.13), Icon: Target },
+  soon: { label: 'Soon', color: uiPalette.blue, tint: withAlpha(uiPalette.blue, 0.13), Icon: Flag },
+  dream: { label: 'Dream', color: accent.premiumText, tint: withAlpha(accent.premiumText, 0.13), Icon: Sparkles },
 };
 
 function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void }) {
   const meta = HORIZON_META[goal.horizon];
   const { Icon } = meta;
   return (
-    <TouchableOpacity
-      style={styles.row}
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       onPress={onPress}
-      activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={`${meta.label}: ${goal.title}. ${goal.progressLabel}.`}
     >
@@ -70,7 +69,7 @@ function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void
         <Text style={styles.rowProgress}>{goal.progressLabel}</Text>
       </View>
       <ChevronRight size={scale(16)} color={uiPalette.lightMuted} />
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -187,8 +186,8 @@ function NextGoalsCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800' },
-  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
+  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) },
   rowIcon: {
@@ -200,18 +199,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: scale(2),
   },
-  rowKicker: { fontSize: fontScale(9), fontWeight: '800' },
-  rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: '700', marginTop: scale(1) },
-  rowRationale: { color: uiPalette.muted, fontSize: fontScale(10.5), marginTop: scale(2) },
+  rowKicker: { fontSize: fontScale(9), fontWeight: typography.weight.bold },
+  rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: typography.weight.bold, marginTop: scale(1) },
+  rowRationale: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
   barBg: {
     height: scale(4),
     borderRadius: scale(2),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     marginTop: scale(6),
     overflow: 'hidden',
   },
   barFill: { height: '100%', borderRadius: scale(2) },
-  rowProgress: { color: uiPalette.secondary, fontSize: fontScale(10.5), fontWeight: '600', marginTop: scale(4) },
+  rowProgress: { color: uiPalette.secondary, fontSize: fontScale(11), fontWeight: '600', marginTop: scale(4) },
   reachedRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -219,10 +218,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(10),
     paddingVertical: scale(8),
     borderRadius: scale(10),
-    backgroundColor: 'rgba(52, 211, 153, 0.10)',
+    backgroundColor: withAlpha(colors.palette.successLight, 0.1),
     // Hard Rule #7: all four sides.
     borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderColor: withAlpha(colors.palette.successLight, 0.35),
   },
   reachedIcon: {
     width: scale(22),
@@ -230,9 +229,9 @@ const styles = StyleSheet.create({
     borderRadius: scale(11),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    backgroundColor: withAlpha(colors.palette.successLight, 0.16),
   },
-  reachedText: { flex: 1, color: '#A7F3D0', fontSize: fontScale(12), fontWeight: '700' },
+  reachedText: { flex: 1, color: '#A7F3D0', fontSize: fontScale(12), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(NextGoalsCard);

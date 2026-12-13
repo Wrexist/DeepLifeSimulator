@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, duration } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * System Interconnection Indicator
  * Visual indicator showing system effects when performing actions
@@ -9,8 +10,8 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Animated,
+  Pressable,
 } from 'react-native';
 import {
   ArrowRight,
@@ -78,7 +79,7 @@ export default function SystemInterconnectionIndicator({
   React.useEffect(() => {
     Animated.timing(animation, {
       toValue: expanded ? 1 : 0,
-      duration: 200,
+      duration: duration.fast,
       useNativeDriver: false,
     }).start();
   }, [expanded, animation]);
@@ -106,13 +107,12 @@ export default function SystemInterconnectionIndicator({
 
   return (
     <Animated.View style={[styles.container, { height }, darkMode && styles.containerDark]}>
-      <TouchableOpacity accessibilityRole="button"
+      <Pressable accessibilityRole="button"
         onPress={handleToggle}
-        activeOpacity={0.7}
-        style={styles.header}
+        style={({ pressed }) => [styles.header, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <View style={styles.headerContent}>
-          <LinkIcon size={scale(16)} color={darkMode ? uiPalette.blue : '#3B82F6'} />
+          <LinkIcon size={scale(16)} color={darkMode ? uiPalette.blue : colors.palette.info} />
           <Text style={[styles.headerText, darkMode && styles.headerTextDark]}>
             Affects {activeInterconnections.length} system{activeInterconnections.length !== 1 ? 's' : ''}
           </Text>
@@ -124,7 +124,7 @@ export default function SystemInterconnectionIndicator({
             )
           )}
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {expanded && (
         <View style={styles.interconnectionsList}>

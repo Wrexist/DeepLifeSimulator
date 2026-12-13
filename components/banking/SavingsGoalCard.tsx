@@ -1,6 +1,6 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Target, Plus, Minus } from 'lucide-react-native';
 import { SavingsGoal } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
@@ -9,6 +9,7 @@ import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   goal: SavingsGoal;
@@ -58,18 +59,8 @@ const CATEGORY_COLOR: Record<string, string> = {
   emergency: accent.danger,
   house: accent.info,
   vacation: '#06b6d4',
-  retirement: '#a855f7',
+  retirement: accent.purple,
   other: uiPalette.lightMuted,
-};
-
-// RGB triplets that mirror CATEGORY_COLOR - used for the Recipe C tinted bubble
-// (15% fill / 30% rim) so the categorical hue survives while its volume drops.
-const CATEGORY_RGB: Record<string, string> = {
-  emergency: '239, 68, 68',
-  house: '59, 130, 246',
-  vacation: '6, 182, 212',
-  retirement: '168, 85, 247',
-  other: '100, 116, 139',
 };
 
 export default function SavingsGoalCard({ goal, darkMode, onContribute, onWithdraw }: Props) {
@@ -77,13 +68,12 @@ export default function SavingsGoalCard({ goal, darkMode, onContribute, onWithdr
   const progress = goal.targetAmount > 0 ? goal.currentAmount / goal.targetAmount : 0;
   const pct = Math.max(0, Math.min(1, progress));
   const color = CATEGORY_COLOR[goal.category] ?? uiPalette.lightMuted;
-  const rgb = CATEGORY_RGB[goal.category] ?? '100, 116, 139';
   const complete = pct >= 1;
 
   return (
     <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }]}>
       <View style={styles.headerRow}>
-        <View style={[getGlassIconContainer(darkMode, 32), { backgroundColor: `rgba(${rgb}, 0.15)`, borderWidth: 1, borderColor: `rgba(${rgb}, 0.30)` }]}>
+        <View style={[getGlassIconContainer(darkMode, 32), { backgroundColor: withAlpha(color, 0.15), borderWidth: 1, borderColor: withAlpha(color, 0.3) }]}>
           <Target size={scale(16)} color={color} />
         </View>
         <View style={{ flex: 1 }}>
@@ -103,26 +93,26 @@ export default function SavingsGoalCard({ goal, darkMode, onContribute, onWithdr
           several cards.
         */}
         {onWithdraw && goal.currentAmount > 0 && (
-          <TouchableOpacity
+          <Pressable
             onPress={onWithdraw}
             hitSlop={WITHDRAW_HIT_SLOP}
             accessibilityRole="button"
             accessibilityLabel={`Withdraw from ${goal.name}`}
-            style={[styles.addBtn, { backgroundColor: `rgba(${rgb}, 0.15)`, borderColor: `rgba(${rgb}, 0.30)` }]}
+            style={({ pressed }) => [styles.addBtn, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Minus size={scale(14)} color={color} />
-          </TouchableOpacity>
+          </Pressable>
         )}
         {onContribute && !complete && (
-          <TouchableOpacity
+          <Pressable
             onPress={onContribute}
             hitSlop={DEPOSIT_HIT_SLOP}
             accessibilityRole="button"
             accessibilityLabel={`Add to ${goal.name}`}
-            style={[styles.addBtn, { backgroundColor: `rgba(${rgb}, 0.15)`, borderColor: `rgba(${rgb}, 0.30)` }]}
+            style={({ pressed }) => [styles.addBtn, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Plus size={scale(14)} color={color} />
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
       <View style={[styles.track, { backgroundColor: theme.surfaceElevated }]}>
@@ -147,7 +137,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   sub: {
     fontSize: responsiveFontSize.sm,

@@ -8,10 +8,10 @@ import {
   eventPillPlacement,
   tabBarHeightFor,
 } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, duration, typography } from '@/lib/config/theme';
 import { UserRound , Home, Briefcase, Smartphone, ShoppingCart, Heart, Monitor, Bell, LayoutGrid, Activity } from 'lucide-react-native';
 import { Tabs, useRouter, useSegments } from 'expo-router';
-import { Platform, View, Text, TouchableOpacity, Animated, Easing, useWindowDimensions } from 'react-native';
+import { Platform, View, Text, Animated, Easing, useWindowDimensions, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { modalEventCount, modalEvents } from '@/lib/events/routing';
@@ -90,13 +90,13 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
     const entrance = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 200,
+        duration: duration.fast,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 200,
+        duration: duration.fast,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
@@ -115,12 +115,11 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
         transform: [{ translateY }],
       }}
     >
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${count} decision${count === 1 ? '' : 's'} waiting`}
-        style={{
+        style={({ pressed }) => [{
           flexDirection: 'row',
           alignItems: 'center',
           gap: layoutSpace.sm,
@@ -134,14 +133,14 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
           // label ("Re[tir]ement", VIS-8).
           backgroundColor: uiPalette.navy,
           borderWidth: 1,
-          borderColor: 'rgba(96, 165, 250, 0.5)',
-        }}
+          borderColor: withAlpha(colors.palette.infoLight, 0.5),
+        }, pressed && { opacity: 0.85 }]}
       >
         <Bell size={scale(15)} color={uiPalette.blue} />
-        <Text style={{ color: uiPalette.paper, fontWeight: '700', fontSize: fontScale(13) }}>
+        <Text style={{ color: uiPalette.paper, fontWeight: typography.weight.bold, fontSize: fontScale(13) }}>
           {compact ? count : `${count} decision${count === 1 ? '' : 's'} waiting`}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -384,7 +383,7 @@ export default function TabLayout() {
           fontWeight: '600',
           marginTop: -2,
         },
-        tabBarActiveTintColor: isDark ? uiPalette.blue : '#3B82F6',
+        tabBarActiveTintColor: isDark ? uiPalette.blue : colors.palette.info,
         tabBarInactiveTintColor: isDark ? uiPalette.muted : uiPalette.lightMuted,
         // Hide tab bar completely when in prison
         tabBarStyle: (isInPrison || fullscreenApp) ? { display: 'none' } : {

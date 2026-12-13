@@ -1,12 +1,7 @@
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
-import { accent, colors, uiPalette } from '@/lib/config/theme';
+import { accent, colors, uiPalette, withAlpha } from '@/lib/config/theme';
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect, lazy, Suspense } from 'react';
-import { View,
-  Text,
-  Image,
-  Pressable,
-  TouchableOpacity,
-  ScrollView } from 'react-native';
+import { View, Text, Image, Pressable, ScrollView } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { ChevronLeft, ChevronRight, DollarSign, Star, Heart, TrendingUp, Crown, Brain, History, X, Flame, Home, Building2, Smartphone, FlaskConical, Sparkles, Gamepad2, CreditCard, Zap, Car, Utensils, Scale } from 'lucide-react-native';
 import { getKarmaColor, getKarmaLabel, getKarmaTier, karmaEffectLines } from '@/lib/karma/karmaSystem';
@@ -43,7 +38,7 @@ import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip } from '@/lib/mindset/effects';
 import { NET_WORTH_SCOPE, PROJECTED_CASH_LABEL } from '@/components/homeMoneyLabels';
-import { duration } from '@/lib/config/motion';
+import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so their
 // code + element tree isn't built on every home-tab render.
 const YouthPillModal = lazy(() => import('./YouthPillModal'));
@@ -83,10 +78,10 @@ function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModal
   };
   
   const Icon = getIcon();
-  const iconColor = title.includes('Cash Flow') || title.includes('cash') ? '#10B981' :
-                    title.includes('Perk') ? '#F59E0B' :
-                    title.includes('Trait') ? '#EF4444' :
-                    title.includes('Modifier') ? '#3B82F6' : '#10B981';
+  const iconColor = title.includes('Cash Flow') || title.includes('cash') ? accent.success :
+                    title.includes('Perk') ? accent.warning :
+                    title.includes('Trait') ? accent.danger :
+                    title.includes('Modifier') ? accent.info : accent.success;
   
   if (embedded) {
     // Inside the Details sheet: the sheet's own X closes everything, the back
@@ -137,14 +132,14 @@ function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModal
             {title}
           </Text>
         </View>
-        <TouchableOpacity
+        <Pressable
           onPress={onClose}
-          style={styles.modalCloseButton}
+          style={({ pressed }) => [styles.modalCloseButton, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={hitSlopToMinTarget(scale(40))}
           {...CLOSE_BUTTON_A11Y}
         >
-          <X size={scale(24)} color={darkMode ? uiPalette.white : '#000'} />
-        </TouchableOpacity>
+          <X size={scale(24)} color={darkMode ? uiPalette.white : colors.palette.black} />
+        </Pressable>
       </View>
       
       <ScrollView 
@@ -638,7 +633,7 @@ function IdentityCard({
   // The one number that moves week to week rides under net worth, signed
   // and coloured by direction; the breakdown stays one tap away in Details.
   const cashFlowLabel = `${cashFlow >= 0 ? '+' : '-'}${formatMoney(Math.abs(cashFlow))}`;
-  const cashFlowColor = cashFlow > 0 ? '#34D399' : cashFlow < 0 ? '#F87171' : uiPalette.muted;
+  const cashFlowColor = cashFlow > 0 ? colors.palette.successLight : cashFlow < 0 ? accent.dangerText : uiPalette.muted;
 
   const detailsBody = (
       <>
@@ -654,8 +649,8 @@ function IdentityCard({
               {Math.floor(date?.age ?? 18)}
             </Text>
             {youthPills > 0 && (
-              <TouchableOpacity accessibilityRole="button"
-                style={styles.youthPillButton}
+              <Pressable accessibilityRole="button"
+                style={({ pressed }) => [styles.youthPillButton, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => openAfterDetails(() => setShowYouthPillModal(true))}
                 accessibilityLabel="Use Youth Pill"
               >
@@ -665,7 +660,7 @@ function IdentityCard({
                   resizeMode="contain"
                 />
                 <Text style={styles.youthPillButtonText}>{youthPills}</Text>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </View>
           <View style={styles.statItem}>
@@ -705,7 +700,7 @@ function IdentityCard({
           </View>
         </View>
       <View style={[styles.list, { backgroundColor: colors.dark.surfaceInset }]}>
-        <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowCash(true)}>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowCash(true)}>
           <View style={styles.listItemContent}>
             <DollarSign size={20} color="#10B981" />
             <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -713,8 +708,8 @@ function IdentityCard({
             </Text>
           </View>
           <ChevronRight size={20} color={uiPalette.muted} />
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowPerks(true)}>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowPerks(true)}>
           <View style={styles.listItemContent}>
             <Star size={20} color="#F59E0B" />
             <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -722,8 +717,8 @@ function IdentityCard({
             </Text>
           </View>
           <ChevronRight size={20} color={uiPalette.muted} />
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowTraits(true)}>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowTraits(true)}>
           <View style={styles.listItemContent}>
             <Heart size={20} color="#EF4444" />
             <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -731,9 +726,9 @@ function IdentityCard({
             </Text>
           </View>
           <ChevronRight size={20} color={uiPalette.muted} />
-        </TouchableOpacity>
+        </Pressable>
         {gameState.mindset?.activeTraitId && (
-          <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowMindset(true)}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowMindset(true)}>
             <View style={styles.listItemContent}>
               <Brain size={20} color="#8B5CF6" />
               <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -741,11 +736,11 @@ function IdentityCard({
               </Text>
             </View>
             <ChevronRight size={20} color={uiPalette.muted} />
-          </TouchableOpacity>
+          </Pressable>
         )}
         {/* LATE-15: karma moved election odds, bond growth, street-crime
             success and scandal risk with no surface at all. */}
-        <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowKarma(true)}>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowKarma(true)}>
           <View style={styles.listItemContent}>
             <Scale size={20} color={karmaColor} />
             <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -753,9 +748,9 @@ function IdentityCard({
             </Text>
           </View>
           <ChevronRight size={20} color={uiPalette.muted} />
-        </TouchableOpacity>
+        </Pressable>
         {hasRememberedLives(gameState.previousLives, archivedLifeCount) && (
-          <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => openAfterDetails(() => setShowLegacyTimeline(true))}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => openAfterDetails(() => setShowLegacyTimeline(true))}>
             <View style={styles.listItemContent}>
               <History size={20} color="#8B5CF6" />
               <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -765,9 +760,9 @@ function IdentityCard({
               </Text>
             </View>
             <ChevronRight size={20} color={uiPalette.muted} />
-          </TouchableOpacity>
+          </Pressable>
         )}
-        <TouchableOpacity accessibilityRole="button" style={styles.listItem} onPress={() => setShowModifiers(true)}>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setShowModifiers(true)}>
           <View style={styles.listItemContent}>
             <TrendingUp size={20} color="#3B82F6" />
             <Text style={[styles.listLabel, styles.listLabelDark]}>
@@ -775,7 +770,7 @@ function IdentityCard({
             </Text>
           </View>
           <ChevronRight size={20} color={uiPalette.muted} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
       </>
   );
@@ -1754,7 +1749,7 @@ function IdentityCard({
             />
           </View>
           <View
-            style={[styles.avatarGlow, compact && styles.compactAvatarGlow, equippedTheme ? { backgroundColor: `${equippedTheme.color}33` } : null]}
+            style={[styles.avatarGlow, compact && styles.compactAvatarGlow, equippedTheme ? { backgroundColor: withAlpha(equippedTheme.color, 0.2) } : null]}
           />
           {gameState?.prestige?.prestigeLevel !== undefined && (gameState?.prestige?.prestigeLevel ?? 0) > 0 && (
             /* The badge used to be a TouchableOpacity whose onPress was an empty
@@ -1763,22 +1758,21 @@ function IdentityCard({
                Prestige Shop through `onOpenPrestigeShop`, and degrades to a
                plain View when no handler is supplied. */
             onOpenPrestigeShop ? (
-              <TouchableOpacity
-                style={styles.prestigeBadge}
+              <Pressable
+                style={({ pressed }) => [styles.prestigeBadge, pressed && { opacity: 0.8 }]}
                 onPress={onOpenPrestigeShop}
-                activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel={`Prestige level ${gameState?.prestige?.prestigeLevel ?? 0}`}
                 accessibilityHint="Opens the Prestige Shop"
               >
-                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
+                <View style={[styles.prestigeBadgeGradient, { backgroundColor: accent.warning }]}>
                   <Crown size={14} color={uiPalette.white} />
                   <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ) : (
               <View style={styles.prestigeBadge}>
-                <View style={[styles.prestigeBadgeGradient, { backgroundColor: '#F59E0B' }]}>
+                <View style={[styles.prestigeBadgeGradient, { backgroundColor: accent.warning }]}>
                   <Crown size={14} color={uiPalette.white} />
                   <Text style={styles.prestigeBadgeText}>P{gameState?.prestige?.prestigeLevel ?? 0}</Text>
                 </View>
@@ -1806,10 +1800,9 @@ function IdentityCard({
             </View>
           )}
         </View>
-        <TouchableOpacity
-          style={styles.stripWorth}
+        <Pressable
+          style={({ pressed }) => [styles.stripWorth, pressed && { opacity: PRESSED_OPACITY }]}
           onPress={() => setShowNetWorth(true)}
-          activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel={`${t('game.netWorth')} ${formatMoney(netWorth)}, ${NET_WORTH_SCOPE}. ${PROJECTED_CASH_LABEL} ${cashFlowLabel}`}
           accessibilityHint="Opens the net worth breakdown"
@@ -1832,7 +1825,7 @@ function IdentityCard({
             {PROJECTED_CASH_LABEL}{' '}
             <Text style={{ color: cashFlowColor }}>{cashFlowLabel}</Text>
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* Reference, not news: the five identity facts and the breakdown

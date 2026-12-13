@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
-import { colors, uiPalette, withAlpha } from '@/lib/config/theme';
+import { colors, uiPalette, withAlpha, typography } from '@/lib/config/theme';
 /**
  * GymCard - the $50 gym session, on the Health screen with the other
  * activities.
@@ -15,7 +15,7 @@ import { colors, uiPalette, withAlpha } from '@/lib/config/theme';
  * pins (it reads this file's source).
  */
 import React, { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { Dumbbell } from 'lucide-react-native';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { useGame } from '@/contexts/GameContext';
@@ -30,10 +30,10 @@ import { fitnessGainAfterSkills } from '@/lib/skillTrees/lifeSkillEffects';
 const GYM_FITNESS_GAIN = 5;
 
 
-const GLASS_BG = 'rgba(15, 23, 42, 0.55)';
-const GLASS_BORDER = 'rgba(255, 255, 255, 0.08)';
+const GLASS_BG = withAlpha(uiPalette.ink, 0.55);
+const GLASS_BORDER = withAlpha(colors.palette.white, 0.08);
 const TEXT = uiPalette.paper;
-const TEXT_MUTED = 'rgba(226, 232, 240, 0.45)';
+const TEXT_MUTED = withAlpha(colors.palette.light200, 0.45);
 
 export default function GymCard() {
   const { t } = useTranslation();
@@ -183,11 +183,10 @@ export default function GymCard() {
             <Text style={styles.gymCostValue}>$50 · 20 {t('game.energy')}</Text>
           </View>
 
-          <TouchableOpacity accessibilityRole="button"
+          <Pressable accessibilityRole="button"
             onPress={handleGym}
             disabled={!canUseGym}
-            activeOpacity={0.85}
-            style={[styles.gymButton, !canUseGym && styles.gymButtonDisabled]}
+            style={({ pressed }) => [styles.gymButton, !canUseGym && styles.gymButtonDisabled, pressed && { opacity: 0.85 }]}
           >
             <Text style={[styles.gymButtonText, !canUseGym && styles.gymButtonTextDisabled]}>
               {gymGainsAllZero && !gymTimerStale ? "You're in top shape" :
@@ -195,7 +194,7 @@ export default function GymCard() {
                   gameState.stats.energy < 20 ? t('market.notEnoughEnergy') :
                     t('market.startWorkout')}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
 
           <Text style={styles.gymTip}>
             Consistent sessions raise fitness - which unlocks better jobs.
@@ -226,11 +225,11 @@ const styles = StyleSheet.create({
     width: scale(44),
     height: scale(44),
     borderRadius: layoutRadius.lg,
-    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    backgroundColor: withAlpha(colors.palette.info, 0.15),
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 130, 246, 0.4)',
+    borderColor: withAlpha(colors.palette.info, 0.4),
   },
   gymTitleContainer: {
     flex: 1,
@@ -238,7 +237,7 @@ const styles = StyleSheet.create({
   // The one >600 weight on this card: the card's own heading.
   gymCardTitle: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: TEXT,
     letterSpacing: -0.3,
     marginBottom: layoutSpace.xs,
@@ -249,15 +248,15 @@ const styles = StyleSheet.create({
     color: '#93C5FD',
   },
   membershipWarningContainer: {
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: withAlpha(colors.palette.warning, 0.1),
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(245, 158, 11, 0.35)',
+    borderColor: withAlpha(colors.palette.warning, 0.35),
   },
   membershipWarningText: {
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: '#FCD34D',
     marginBottom: layoutSpace.xs,
   },
@@ -312,7 +311,7 @@ const styles = StyleSheet.create({
     color: colors.dark.textMuted,
   },
   gymTip: {
-    fontSize: fontScale(11.5),
+    fontSize: fontScale(12),
     color: TEXT_MUTED,
     lineHeight: fontScale(16),
   },

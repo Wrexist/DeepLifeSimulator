@@ -1,4 +1,4 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { uiPalette, withAlpha, radius } from '@/lib/config/theme';
 /**
  * SparkApp - root shell for the in-game Spark dating platform.
  *
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     backgroundColor: SPARK_COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.minimum,
     paddingHorizontal: responsiveSpacing.md,
     paddingVertical: responsiveSpacing.sm,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
     marginTop: responsiveSpacing.md,
   },

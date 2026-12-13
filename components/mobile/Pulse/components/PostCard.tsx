@@ -34,7 +34,7 @@ import { bookmarkPost, likePost, repostPost } from '@/contexts/game/actions/Puls
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { formatRelativeWeek } from '../utils/formatRelativeTime';
 import { pulseHaptics } from '../utils/pulseHaptics';
-import { PULSE_COLORS } from '../styles/pulseTheme';
+import { PULSE_COLORS, PULSE_MOTION } from '../styles/pulseTheme';
 import {
   normalizePulseHandle,
   pulseAuthorPhoto,
@@ -312,7 +312,7 @@ function EngagementButton({ Icon, count, active, activeColor, mutedColor, onPres
       ]).start();
     } else if (isRepostBtn) {
       spinAnim.setValue(0);
-      Animated.timing(spinAnim, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+      Animated.timing(spinAnim, { toValue: 1, duration: PULSE_MOTION.repostSpin, useNativeDriver: true }).start();
     }
   }, [onPress, isLikeBtn, isRepostBtn, isBookmarkBtn, scaleAnim, spinAnim, reduced]);
 

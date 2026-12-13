@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { CreditCard, ChevronRight, AlertTriangle } from 'lucide-react-native';
 import { Loan } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -34,13 +34,12 @@ export default function LoanRow({ loan, darkMode, onPress }: Props) {
   const hasMissed = (loan.latePayments ?? 0) > 0;
 
   return (
-    <TouchableOpacity
-      activeOpacity={onPress ? 0.7 : 1}
+    <Pressable
       onPress={onPress}
-      style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }, pressed && { opacity: onPress ? 0.7 : 1 }]}
     >
       <View style={styles.headerRow}>
-        <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: 'rgba(59, 130, 246, 0.15)', borderWidth: 1, borderColor: 'rgba(59, 130, 246, 0.30)' }]}>
+        <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: withAlpha(colors.palette.info, 0.15), borderWidth: 1, borderColor: withAlpha(colors.palette.info, 0.3) }]}>
           <CreditCard size={scale(18)} color={accent.info} />
         </View>
         <View style={styles.body}>
@@ -77,7 +76,7 @@ export default function LoanRow({ loan, darkMode, onPress }: Props) {
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -96,7 +95,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   sub: {
     fontSize: responsiveFontSize.sm,
@@ -107,7 +106,7 @@ const styles = StyleSheet.create({
   },
   remaining: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   tailSub: {

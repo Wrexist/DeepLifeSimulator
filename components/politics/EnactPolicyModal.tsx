@@ -18,7 +18,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
 import {
@@ -27,11 +27,12 @@ import {
   responsiveBorderRadius,
   scale,
 } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, radius, typography } from '@/lib/config/theme';
 import { getAvailablePolicies } from '@/lib/politics/policies';
 import type { Policy } from '@/lib/politics/policies';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -81,9 +82,9 @@ export default function EnactPolicyModal({
               Office level: {careerLevel} · Cash: {formatMoney(cash)}
             </Text>
           </View>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         {available.length === 0 ? (
@@ -153,7 +154,7 @@ function PolicyRow({
         },
       ]}
     >
-      <TouchableOpacity accessibilityRole="button" onPress={onToggle} activeOpacity={0.7} style={styles.rowHeader}>
+      <Pressable accessibilityRole="button" onPress={onToggle} style={({ pressed }) => [styles.rowHeader, pressed && { opacity: PRESSED_OPACITY }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.policyName, { color: theme.text }]} numberOfLines={1}>
             {policy.name}
@@ -174,7 +175,7 @@ function PolicyRow({
             </Text>
           </View>
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {expanded ? (
         <View style={styles.detail}>
@@ -197,18 +198,19 @@ function PolicyRow({
             ) : null}
           </View>
 
-          <TouchableOpacity accessibilityRole="button"
+          <Pressable accessibilityRole="button"
             disabled={!affordable}
             onPress={onEnact}
-            style={[
+            style={({ pressed }) => [
               styles.enactBtn,
               { backgroundColor: affordable ? accent.info : theme.border },
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Text style={styles.enactText}>
               {affordable ? 'Enact policy' : `Need ${formatMoney(policy.implementationCost)}`}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -239,7 +241,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     fontSize: responsiveFontSize.sm,
@@ -282,7 +284,7 @@ const styles = StyleSheet.create({
   tag: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
   tagText: {
@@ -297,11 +299,11 @@ const styles = StyleSheet.create({
   },
   approvalText: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   costText: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginLeft: 'auto',
   },
   detail: {
@@ -336,6 +338,6 @@ const styles = StyleSheet.create({
   enactText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

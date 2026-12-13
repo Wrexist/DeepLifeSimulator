@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Modal, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { X, AlertCircle, Home, CheckCircle2 } from 'lucide-react-native';
 import { GameState, RealEstate } from '@/contexts/game/types';
 import { isCommercialCatalogId } from '@/lib/realEstate/catalog';
 import { currentHome } from '@/lib/realEstate/residence';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import {
   DownPaymentTier,
   MortgageTerm,
@@ -15,6 +15,7 @@ import {
 } from '@/contexts/game/actions/RealEstateActions';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -94,9 +95,8 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <TouchableOpacity
+        <Pressable
           style={styles.backdropTouch}
-          activeOpacity={1}
           onPress={onClose}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -109,9 +109,9 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
                 {formatMoney(quote?.effectivePrice ?? property?.price ?? 0)} · Cash on hand {formatMoney(cash)}
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
               <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -119,21 +119,22 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
               <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Down payment</Text>
               <View style={styles.chipRow}>
                 {(Object.keys(DOWN_PAYMENT_FRACTIONS) as DownPaymentTier[]).map((t) => (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     key={t}
                     onPress={() => setTier(t)}
-                    style={[
+                    style={({ pressed }) => [
                       styles.chip,
                       {
                         borderColor: tier === t ? accent.info : theme.border,
                         backgroundColor: tier === t ? accent.info : theme.surfaceElevated,
                       },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <Text style={[styles.chipText, { color: tier === t ? 'white' : theme.text }]}>
                       {TIER_LABEL[t]}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             </View>
@@ -143,30 +144,31 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
                 <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
                 <View style={styles.chipRow}>
                   {(['15y', '30y'] as MortgageTerm[]).map((tt) => (
-                    <TouchableOpacity accessibilityRole="button"
+                    <Pressable accessibilityRole="button"
                       key={tt}
                       onPress={() => setTerm(tt)}
-                      style={[
+                      style={({ pressed }) => [
                         styles.chip,
                         {
                           borderColor: term === tt ? accent.info : theme.border,
                           backgroundColor: term === tt ? accent.info : theme.surfaceElevated,
                         },
+                        pressed && { opacity: PRESSED_OPACITY },
                       ]}
                     >
                       <Text style={[styles.chipText, { color: term === tt ? 'white' : theme.text }]}>
                         {TERM_LABEL[tt]}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                 </View>
               </View>
             )}
 
             {!commercial && (
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setAsResidence(!asResidence)}
-                style={[styles.residenceRow, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                style={({ pressed }) => [styles.residenceRow, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                 accessibilityRole="checkbox"
                 accessibilityLabel="Make this my primary residence"
                 accessibilityState={{ checked: asResidence }}
@@ -184,11 +186,11 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
                     <Text style={[styles.residenceNote, { color: theme.textMuted }]}>{residenceNote}</Text>
                   ) : null}
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             )}
 
             {quote && quote.rejected && (
-              <View style={[styles.errorRow, { backgroundColor: 'rgba(239,68,68,0.1)' }]}>
+              <View style={[styles.errorRow, { backgroundColor: withAlpha(colors.palette.danger, 0.1) }]}>
                 <AlertCircle size={scale(14)} color={accent.danger} />
                 <Text style={[styles.errorText, { color: accent.danger }]}>{quote.reason}</Text>
               </View>
@@ -221,18 +223,19 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
             )}
           </ScrollView>
 
-          <TouchableOpacity accessibilityRole="button"
+          <Pressable accessibilityRole="button"
             disabled={!quote || quote.rejected}
             onPress={() => onConfirm({ tier, term, asResidence: commercial ? false : asResidence })}
-            style={[
+            style={({ pressed }) => [
               styles.confirm,
               { backgroundColor: quote && !quote.rejected ? accent.info : theme.border },
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Text style={styles.confirmText}>
               {tier === 'cash' ? 'Buy with Cash' : 'Sign Mortgage'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
     </Modal>
@@ -253,7 +256,7 @@ function Row({ theme, label, value, highlight }: { theme: ReturnType<typeof getT
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     padding: responsiveSpacing.lg,
   },
@@ -266,7 +269,7 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.sm, marginTop: 2 },
   fieldLabel: { fontSize: responsiveFontSize.sm, fontWeight: '600', marginBottom: responsiveSpacing.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
@@ -276,7 +279,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
   },
-  chipText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  chipText: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   residenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -309,5 +312,5 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
   },
-  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: '700' },
+  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
 });

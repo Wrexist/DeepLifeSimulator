@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, financeColors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * LiveEventsCard - the front door for live events.
  *
@@ -284,53 +284,53 @@ function LiveEventsCard(): React.ReactElement | null {
 // app-wide (Hard Rule 7) and RN curls it into a crescent against borderRadius.
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.25)',
+    borderColor: withAlpha(financeColors.business, 0.25),
     padding: scale(14),
     gap: scale(10),
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   kicker: {
     fontSize: fontScale(10),
-    fontWeight: '800',
-    color: '#38BDF8',
+    fontWeight: typography.weight.bold,
+    color: financeColors.business,
   },
   event: {
     backgroundColor: 'rgba(30, 41, 59, 0.6)',
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: withAlpha(uiPalette.muted, 0.18),
     padding: scale(11),
     gap: scale(8),
   },
   eventDone: { opacity: 0.72 },
   eventHeader: { flexDirection: 'row', alignItems: 'center', gap: scale(9) },
   emoji: { fontSize: fontScale(20) },
-  title: { fontSize: fontScale(14), fontWeight: '700', color: uiPalette.lightSurface },
+  title: { fontSize: fontScale(14), fontWeight: typography.weight.bold, color: uiPalette.lightSurface },
   sub: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
   rewardChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(4),
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.12),
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.3)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.3),
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
   },
-  rewardChipText: { fontSize: fontScale(10), fontWeight: '700', color: '#FBBF24' },
+  rewardChipText: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: colors.palette.warningLight },
   doneBadge: {
     width: scale(28),
     height: scale(28),
     borderRadius: responsiveBorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.3)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.3),
   },
   urgencyRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
   urgencyText: { fontSize: fontScale(10), fontWeight: '600', color: '#FCA5A5' },
@@ -342,21 +342,21 @@ const styles = StyleSheet.create({
     height: scale(18),
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.4)',
+    borderColor: withAlpha(uiPalette.muted, 0.4),
     alignItems: 'center',
     justifyContent: 'center',
   },
   bubbleDone: { backgroundColor: '#4ADE80', borderColor: '#4ADE80' },
-  rowTitle: { fontSize: fontScale(11.5), color: uiPalette.secondary },
+  rowTitle: { fontSize: fontScale(12), color: uiPalette.secondary },
   rowTitleDone: { color: uiPalette.lightMuted, textDecorationLine: 'line-through' },
   barBg: {
     height: scale(3),
     borderRadius: responsiveBorderRadius.full,
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     marginTop: scale(4),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', backgroundColor: '#38BDF8', borderRadius: responsiveBorderRadius.full },
+  barFill: { height: '100%', backgroundColor: financeColors.business, borderRadius: responsiveBorderRadius.full },
   claimButton: {
     backgroundColor: '#22C55E',
     borderRadius: responsiveBorderRadius.md,
@@ -365,8 +365,8 @@ const styles = StyleSheet.create({
     paddingVertical: scale(9),
     alignItems: 'center',
   },
-  claimText: { fontSize: fontScale(13), fontWeight: '800', color: '#052E16' },
-  refusal: { fontSize: fontScale(10.5), color: '#FCD34D' },
+  claimText: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: '#052E16' },
+  refusal: { fontSize: fontScale(11), color: '#FCD34D' },
 });
 
 export default React.memo(LiveEventsCard);

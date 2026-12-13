@@ -43,6 +43,7 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
+import { colors as themeColors } from '@/lib/config/theme';
 
 export interface GradientProps {
   /** Two or more colours. Hex, `rgb()`, `rgba()` and `transparent` all work. */
@@ -62,10 +63,10 @@ export interface GradientProps {
 
 /** SVG needs colour and alpha separately, so `rgba()` has to be split. */
 function splitColor(input: unknown): { color: string; opacity: number } {
-  if (typeof input !== 'string') return { color: '#000000', opacity: 1 };
+  if (typeof input !== 'string') return { color: themeColors.palette.black, opacity: 1 };
   const value = input.trim();
 
-  if (value === 'transparent') return { color: '#000000', opacity: 0 };
+  if (value === 'transparent') return { color: themeColors.palette.black, opacity: 0 };
 
   const rgba = value.match(
     /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i

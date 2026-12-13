@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, accent, withAlpha, colors } from '@/lib/config/theme';
 /**
  * DeepLifePlusUpsell - one component, three looks, all opening the DeepLife+
  * paywall via the shared `useDeepLifePlusUpsell` hook and all self-hiding for
@@ -15,7 +15,7 @@ import { uiPalette } from '@/lib/config/theme';
  * RevenueCat paywall isn't available), so you can drop it anywhere.
  */
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, ImageBackground, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Image, ImageBackground, StyleProp, ViewStyle, Pressable } from 'react-native';
 import { Crown, ChevronRight } from 'lucide-react-native';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useDeepLifePlusUpsell } from '@/hooks/useDeepLifePlusUpsell';
@@ -38,7 +38,7 @@ const BANNER_ART = require('@/assets/images/deeplife-plus-banner.webp');
 const CREST_ART = require('@/assets/images/deeplife-plus-crest.webp');
 
 
-const GOLD = '#FACC15';
+const GOLD = accent.gold;
 const GOLD_SOFT = '#FDE68A';
 
 // QA/testing escape hatch: when this build-time env is 'true', the upsell renders
@@ -87,18 +87,18 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   if (variant === 'badge') {
     return (
       <>
-        <TouchableOpacity
+        <Pressable
           onPress={present}
-          activeOpacity={0.85}
+
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel={`Open DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}`}
-          style={[styles.badgeWrap, style]}
+          style={({ pressed }) => [styles.badgeWrap, style, pressed && { opacity: 0.85 }]}
         >
           <View style={styles.badgeCrest}>
             <Image source={CREST_ART} style={styles.badgeCrestArt} resizeMode="contain" />
           </View>
-        </TouchableOpacity>
+        </Pressable>
         {modal}
       </>
     );
@@ -108,19 +108,19 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   if (variant === 'inline') {
     return (
       <>
-        <TouchableOpacity
+        <Pressable
           onPress={present}
-          activeOpacity={0.85}
+
           accessibilityRole="button"
           accessibilityLabel="Remove ads with DeepLife Plus"
-          style={[styles.inline, style]}
+          style={({ pressed }) => [styles.inline, style, pressed && { opacity: 0.85 }]}
         >
           <Crown size={fontScale(15)} color={GOLD} fill={GOLD} />
           <Text style={styles.inlineText}>
             Tired of ads? Go ad-free with <Text style={styles.inlineBrand}>DeepLife+</Text>
           </Text>
           <ChevronRight size={fontScale(15)} color={GOLD_SOFT} />
-        </TouchableOpacity>
+        </Pressable>
         {modal}
       </>
     );
@@ -129,12 +129,12 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
   // ── Store banner: the full-width card over the owner's crown art ──
   return (
     <>
-      <TouchableOpacity
+      <Pressable
         onPress={present}
-        activeOpacity={0.9}
+
         accessibilityRole="button"
         accessibilityLabel={`DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}. Ad-free, plus ${INCOME_BOOST_PCT} percent career income and daily gems`}
-        style={[styles.banner, style]}
+        style={({ pressed }) => [styles.banner, style, pressed && { opacity: 0.9 }]}
       >
         <ImageBackground
           source={BANNER_ART}
@@ -163,7 +163,7 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
 
           <ChevronRight size={fontScale(22)} color={GOLD_SOFT} />
         </ImageBackground>
-      </TouchableOpacity>
+      </Pressable>
       {modal}
     </>
   );
@@ -171,7 +171,7 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
 
 /** Legibility over the banner art: the kicker and the sub-line share one shadow. */
 const BANNER_TEXT_SHADOW = {
-  textShadowColor: 'rgba(0, 0, 0, 0.7)',
+  textShadowColor: withAlpha(colors.palette.black, 0.7),
   textShadowOffset: { width: 0, height: 1 },
   textShadowRadius: 4,
 } as const;
@@ -215,12 +215,12 @@ const styles = StyleSheet.create({
     paddingVertical: scale(9),
     paddingHorizontal: scale(12),
     borderRadius: scale(14),
-    backgroundColor: 'rgba(250, 204, 21, 0.10)',
+    backgroundColor: withAlpha(GOLD, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(250, 204, 21, 0.40)',
+    borderColor: withAlpha(GOLD, 0.4),
   },
-  inlineText: { flexShrink: 1, color: GOLD_SOFT, fontSize: fontScale(12.5), fontWeight: '700' },
-  inlineBrand: { color: GOLD, fontWeight: '700' },
+  inlineText: { flexShrink: 1, color: GOLD_SOFT, fontSize: fontScale(13), fontWeight: typography.weight.bold },
+  inlineBrand: { color: GOLD, fontWeight: typography.weight.bold },
 
   // Shop banner
   banner: { borderRadius: scale(18), overflow: 'hidden', marginBottom: scale(14) },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     paddingVertical: scale(14),
     paddingHorizontal: scale(16),
     borderWidth: 1,
-    borderColor: 'rgba(250, 204, 21, 0.45)',
+    borderColor: withAlpha(GOLD, 0.45),
     borderRadius: scale(18),
   },
   bannerImg: { borderRadius: scale(18) },
@@ -247,15 +247,15 @@ const styles = StyleSheet.create({
   bannerTitle: {
     color: uiPalette.white,
     fontSize: fontScale(18),
-    fontWeight: '700',
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
+    fontWeight: typography.weight.bold,
+    textShadowColor: withAlpha(colors.palette.black, 0.7),
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
   },
   bannerPlus: { color: GOLD },
   bannerSub: {
-    color: 'rgba(253, 230, 138, 0.95)',
-    fontSize: fontScale(11.5),
+    color: withAlpha(GOLD_SOFT, 0.95),
+    fontSize: fontScale(12),
     fontWeight: '600',
     ...BANNER_TEXT_SHADOW,
   },

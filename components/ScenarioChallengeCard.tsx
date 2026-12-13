@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * ScenarioChallengeCard - the run the player signed up for, finally visible.
  *
@@ -120,18 +120,18 @@ function ScenarioChallengeCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest = the challenge object. The amber
   // cardDone border is a STATE (all conditions met), not an identity hue.
-  cardDone: { borderColor: 'rgba(251, 191, 36, 0.35)' },
+  cardDone: { borderColor: withAlpha(colors.palette.warningLight, 0.35) },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: '#38BDF8', fontSize: fontScale(10), fontWeight: '800' },
+  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.extrabold },
   difficultyChip: {
     paddingHorizontal: scale(6),
     paddingVertical: scale(1),
     borderRadius: scale(6),
     borderWidth: 1,
   },
-  difficultyText: { fontSize: fontScale(8.5), fontWeight: '800' },
-  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
+  difficultyText: { fontSize: fontScale(9), fontWeight: typography.weight.extrabold },
+  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
   doneBadge: {
     width: scale(30),
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(10),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(251, 191, 36, 0.14)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.14),
   },
   rewardChip: {
     flexDirection: 'row',
@@ -148,11 +148,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(9),
     paddingVertical: scale(5),
     borderRadius: scale(9),
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.3)',
+    borderColor: withAlpha(colors.palette.warningLight, 0.3),
   },
-  rewardChipText: { color: '#FBBF24', fontSize: fontScale(12), fontWeight: '800' },
+  rewardChipText: { color: colors.palette.warningLight, fontSize: fontScale(12), fontWeight: typography.weight.extrabold },
   list: { gap: scale(9) },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) },
   checkBubble: {
@@ -160,22 +160,22 @@ const styles = StyleSheet.create({
     height: scale(18),
     borderRadius: scale(9),
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.45)',
+    borderColor: withAlpha(uiPalette.muted, 0.45),
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: scale(1),
   },
-  checkBubbleDone: { backgroundColor: '#34D399', borderColor: '#34D399' },
-  rowTitle: { color: uiPalette.line, fontSize: fontScale(12.5), fontWeight: '600' },
+  checkBubbleDone: { backgroundColor: colors.palette.successLight, borderColor: colors.palette.successLight },
+  rowTitle: { color: uiPalette.line, fontSize: fontScale(13), fontWeight: '600' },
   rowTitleDone: { color: uiPalette.muted, textDecorationLine: 'line-through' },
   barBg: {
     height: scale(4),
     borderRadius: scale(2),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     marginTop: scale(5),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: '#38BDF8' },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: financeColors.business },
   footerText: { color: uiPalette.muted, fontSize: fontScale(11) },
 });
 

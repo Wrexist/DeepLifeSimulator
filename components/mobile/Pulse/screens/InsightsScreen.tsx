@@ -22,7 +22,7 @@ import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
-import { scale, fontScale, responsiveSpacing, responsiveIconSize, getAppScreenBottomPadding } from '@/utils/scaling';
+import { scale, fontScale, responsiveSpacing, responsiveIconSize, getAppScreenBottomPadding, responsiveBorderRadius } from '@/utils/scaling';
 import InfluenceMeter from '../components/InfluenceMeter';
 import EmptyState from '../components/EmptyState';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   },
   sparkBar: {
     flex: 1,
-    borderRadius: 2,
+    borderRadius: responsiveBorderRadius.xs,
     minWidth: 2,
   },
   sparkMetaRow: {

@@ -13,7 +13,7 @@
  */
 import React, { useEffect } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, Pressable } from 'react-native';
 import BuyPropertyModal from '@/components/realEstate/BuyPropertyModal';
 import ManagePropertyModal from '@/components/realEstate/ManagePropertyModal';
 import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
@@ -53,9 +53,9 @@ function renderBuy(state: GameState, property: RealEstate = RESIDENTIAL_CATALOG[
     );
   });
   const toggle = () =>
-    tree.root.findAll((n) => n.type === TouchableOpacity && n.props.accessibilityLabel === 'Make this my primary residence')[0];
+    tree.root.findAll((n) => n.type === Pressable && n.props.accessibilityLabel === 'Make this my primary residence')[0];
   const confirm = () => {
-    const button = tree.root.findAll((n) => n.type === TouchableOpacity && n.props.disabled === false)[0];
+    const button = tree.root.findAll((n) => n.type === Pressable && n.props.disabled === false)[0];
     act(() => button.props.onPress());
   };
   return { tree, onConfirm, toggle, confirm };
@@ -164,7 +164,7 @@ describe('ManagePropertyModal - "Make this my home"', () => {
     const view = renderManage(seed, home);
     expect(computeHousingWellbeing(getState()).homeless).toBe(true);
 
-    const button = () => view.renderer.root.findAll((n) => n.type === TouchableOpacity && n.props.accessibilityLabel === 'Make this my home')[0];
+    const button = () => view.renderer.root.findAll((n) => n.type === Pressable && n.props.accessibilityLabel === 'Make this my home')[0];
     expect(button().props.disabled).toBe(false);
     expect(JSON.stringify(view.renderer.toJSON())).toContain('moving in stops the weekly health, happiness and energy loss');
 
@@ -180,7 +180,7 @@ describe('ManagePropertyModal - "Make this my home"', () => {
     const rentedOut = house({ status: 'rented', rentMode: 'longTerm', rent: 500 });
     const seed = (s: GameState): GameState => ({ ...s, realEstate: [rentedOut], rental: undefined });
     const view = renderManage(seed, rentedOut);
-    const button = view.renderer.root.findAll((n) => n.type === TouchableOpacity && n.props.accessibilityLabel === 'Make this my home')[0];
+    const button = view.renderer.root.findAll((n) => n.type === Pressable && n.props.accessibilityLabel === 'Make this my home')[0];
     expect(button.props.disabled).toBe(true);
     const json = JSON.stringify(view.renderer.toJSON());
     expect(json).toContain(`${rentedOut.name} is rented out. Stop renting it first, then move in.`);
@@ -208,7 +208,7 @@ describe('ManagePropertyModal - the sale dialog states what the sale pays', () =
     const view = renderManage(seed, property, 84_000);
 
     const sell = view.renderer.root.findAll(
-      (n) => n.type === TouchableOpacity && n.findAll((c) => c.type === Text && textOf(c).startsWith('Sell for')).length > 0,
+      (n) => n.type === Pressable && n.findAll((c) => c.type === Text && textOf(c).startsWith('Sell for')).length > 0,
     )[0];
     act(() => sell.props.onPress());
 
@@ -241,7 +241,7 @@ describe('ManagePropertyModal - the sale dialog states what the sale pays', () =
     const seed = (s: GameState): GameState => ({ ...s, realEstate: [property], rental: undefined });
     const view = renderManage(seed, property, 200_000);
     const sell = view.renderer.root.findAll(
-      (n) => n.type === TouchableOpacity && n.findAll((c) => c.type === Text && textOf(c).startsWith('Sell for')).length > 0,
+      (n) => n.type === Pressable && n.findAll((c) => c.type === Text && textOf(c).startsWith('Sell for')).length > 0,
     )[0];
     act(() => sell.props.onPress());
     const message = alertMock.mock.calls[0][1] ?? '';

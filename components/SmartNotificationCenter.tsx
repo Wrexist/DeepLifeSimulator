@@ -1,9 +1,9 @@
-import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
+import { actionColors, colors, elevationStyle, getThemeColors, radius, uiPalette, withAlpha } from '@/lib/config/theme';
 import React, { useState } from 'react';
-import { Platform, View,
+import { View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Dimensions } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
@@ -29,6 +29,7 @@ import { useFeedback } from '@/utils/feedbackSystem';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface SmartNotificationCenterProps {
   visible: boolean;
@@ -100,12 +101,12 @@ export default function SmartNotificationCenter({
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'achievement': return <Check size={20} color="#10B981" />;
-      case 'milestone': return <Calendar size={20} color="#3B82F6" />;
-      case 'warning': return <AlertCircle size={20} color="#F59E0B" />;
-      case 'tip': return <Lightbulb size={20} color="#F59E0B" />;
+      case 'achievement': return <Check size={20} color={colors.palette.success} />;
+      case 'milestone': return <Calendar size={20} color={colors.palette.info} />;
+      case 'warning': return <AlertCircle size={20} color={colors.palette.warning} />;
+      case 'tip': return <Lightbulb size={20} color={colors.palette.warning} />;
       case 'reminder': return <Bell size={20} color={uiPalette.lightMuted} />;
-      case 'celebration': return <PartyPopper size={20} color="#8B5CF6" />;
+      case 'celebration': return <PartyPopper size={20} color={colors.palette.fitness} />;
       case 'suggestion': return <MessageSquare size={20} color="#06B6D4" />;
       default: return <Info size={20} color={uiPalette.lightMuted} />;
     }
@@ -114,8 +115,8 @@ export default function SmartNotificationCenter({
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'critical': return '#DC2626';
-      case 'high': return '#EF4444';
-      case 'medium': return '#F59E0B';
+      case 'high': return colors.palette.danger;
+      case 'medium': return colors.palette.warning;
       case 'low': return uiPalette.lightMuted;
       default: return uiPalette.lightMuted;
     }
@@ -123,11 +124,11 @@ export default function SmartNotificationCenter({
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'wealth': return '#10B981';
-      case 'health': return '#EF4444';
-      case 'social': return '#3B82F6';
-      case 'career': return '#F59E0B';
-      case 'family': return '#8B5CF6';
+      case 'wealth': return colors.palette.success;
+      case 'health': return colors.palette.danger;
+      case 'social': return colors.palette.info;
+      case 'career': return colors.palette.warning;
+      case 'family': return colors.palette.fitness;
       case 'education': return '#06B6D4';
       case 'general': return uiPalette.lightMuted;
       default: return uiPalette.lightMuted;
@@ -194,38 +195,38 @@ export default function SmartNotificationCenter({
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Bell size={24} color="#3B82F6" />
+          <Bell size={24} color={colors.palette.info} />
           <Text style={[styles.headerTitle, gameState.settings.darkMode && styles.headerTitleDark]}>
             Smart Notifications
           </Text>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity
+          <Pressable
             onPress={() => {
               buttonPress();
               haptic('light');
               setShowSettings(!showSettings);
             }}
-            style={styles.headerButton}
+            style={({ pressed }) => [styles.headerButton, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(36)}
             accessibilityRole="button"
             accessibilityLabel="Notification preferences"
             accessibilityState={{ expanded: showSettings }}
           >
             <Settings size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Pressable>
+          <Pressable
             onPress={() => {
               buttonPress();
               haptic('light');
               onClose();
             }}
-            style={styles.headerButton}
+            style={({ pressed }) => [styles.headerButton, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(36)}
             {...CLOSE_BUTTON_A11Y}
           >
             <X size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -237,69 +238,69 @@ export default function SmartNotificationCenter({
           </Text>
           
           <View style={styles.settingsList}>
-            <TouchableOpacity
+            <Pressable
               onPress={() => handlePreferenceToggle('showTips')}
-              style={styles.settingItem}
+              style={({ pressed }) => [styles.settingItem, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="switch"
               accessibilityLabel="Show Tips"
               accessibilityState={{ checked: !!notificationPreferences.showTips }}
             >
               <View style={styles.settingInfo}>
-                <Lightbulb size={20} color="#F59E0B" />
+                <Lightbulb size={20} color={colors.palette.warning} />
                 <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
                   Show Tips
                 </Text>
               </View>
               {notificationPreferences.showTips ? (
-                <Check size={20} color="#10B981" />
+                <Check size={20} color={colors.palette.success} />
               ) : (
                 <X size={20} color={uiPalette.lightMuted} />
               )}
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => handlePreferenceToggle('showMilestones')}
-              style={styles.settingItem}
+              style={({ pressed }) => [styles.settingItem, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="switch"
               accessibilityLabel="Show Milestones"
               accessibilityState={{ checked: !!notificationPreferences.showMilestones }}
             >
               <View style={styles.settingInfo}>
-                <Calendar size={20} color="#3B82F6" />
+                <Calendar size={20} color={colors.palette.info} />
                 <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
                   Show Milestones
                 </Text>
               </View>
               {notificationPreferences.showMilestones ? (
-                <Check size={20} color="#10B981" />
+                <Check size={20} color={colors.palette.success} />
               ) : (
                 <X size={20} color={uiPalette.lightMuted} />
               )}
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => handlePreferenceToggle('showWarnings')}
-              style={styles.settingItem}
+              style={({ pressed }) => [styles.settingItem, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="switch"
               accessibilityLabel="Show Warnings"
               accessibilityState={{ checked: !!notificationPreferences.showWarnings }}
             >
               <View style={styles.settingInfo}>
-                <AlertCircle size={20} color="#F59E0B" />
+                <AlertCircle size={20} color={colors.palette.warning} />
                 <Text style={[styles.settingLabel, gameState.settings.darkMode && styles.settingLabelDark]}>
                   Show Warnings
                 </Text>
               </View>
               {notificationPreferences.showWarnings ? (
-                <Check size={20} color="#10B981" />
+                <Check size={20} color={colors.palette.success} />
               ) : (
                 <X size={20} color={uiPalette.lightMuted} />
               )}
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => handlePreferenceToggle('showSuggestions')}
-              style={styles.settingItem}
+              style={({ pressed }) => [styles.settingItem, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="switch"
               accessibilityLabel="Show Suggestions"
               accessibilityState={{ checked: !!notificationPreferences.showSuggestions }}
@@ -311,20 +312,20 @@ export default function SmartNotificationCenter({
                 </Text>
               </View>
               {notificationPreferences.showSuggestions ? (
-                <Check size={20} color="#10B981" />
+                <Check size={20} color={colors.palette.success} />
               ) : (
                 <X size={20} color={uiPalette.lightMuted} />
               )}
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
-          <TouchableOpacity accessibilityRole="button"
+          <Pressable accessibilityRole="button"
             onPress={handleClearAll}
-            style={styles.clearButton}
+            style={({ pressed }) => [styles.clearButton, pressed && { opacity: PRESSED_OPACITY }]}
           >
-            <Trash2 size={16} color="#EF4444" />
+            <Trash2 size={16} color={colors.palette.danger} />
             <Text style={styles.clearButtonText}>Clear All History</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 
@@ -339,16 +340,16 @@ export default function SmartNotificationCenter({
               { key: 'warning', label: 'Warnings' },
               { key: 'tip', label: 'Tips' },
             ].map(filter => (
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 key={filter.key}
                 onPress={() => handleFilterChange(filter.key as typeof selectedFilter)}
                 testID={`notif-filter-${filter.key}`}
                 accessibilityState={{ selected: selectedFilter === filter.key }}
-                style={[
+                style={({ pressed }) => [[
                   styles.filterButton,
                   themed.filterChip,
                   selectedFilter === filter.key && themed.filterChipActive,
-                ]}
+                ], pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Text style={[
                   styles.filterButtonText,
@@ -357,7 +358,7 @@ export default function SmartNotificationCenter({
                 ]}>
                   {filter.label}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         </ScrollView>
@@ -379,12 +380,11 @@ export default function SmartNotificationCenter({
           </View>
         ) : (
           filteredNotifications.map(notification => (
-            <TouchableOpacity accessibilityRole="button"
+            <Pressable accessibilityRole="button"
               key={notification.id}
               onPress={() => handleNotificationPress(notification)}
-              style={[styles.notificationCard, themed.card]}
+              style={({ pressed }) => [[styles.notificationCard, themed.card], pressed && { opacity: 0.8 }]}
               testID={`notif-card-${notification.id}`}
-              activeOpacity={0.8}
             >
               <View style={styles.notificationHeader}>
                 <View style={styles.notificationIcon}>
@@ -418,7 +418,7 @@ export default function SmartNotificationCenter({
                   {notification.priority}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           ))
         )}
       </ScrollView>
@@ -474,13 +474,13 @@ const styles = StyleSheet.create({
   },
   headerButton: {
     padding: 8,
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-    borderRadius: 8,
+    backgroundColor: withAlpha(colors.palette.info, 0.1),
+    borderRadius: radius.control,
   },
   settingsPanel: {
     marginHorizontal: 20,
     marginBottom: 16,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
   },
   settingsTitle: {
@@ -520,13 +520,13 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 12,
     paddingVertical: 8,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 8,
+    backgroundColor: withAlpha(colors.palette.danger, 0.1),
+    borderRadius: radius.control,
   },
   clearButtonText: {
     fontSize: fontScale(14),
     fontWeight: '500',
-    color: '#EF4444',
+    color: colors.palette.danger,
   },
   filtersContainer: {
     paddingHorizontal: 20,
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   filterButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   filterButtonText: {
@@ -576,21 +576,11 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   notificationCard: {
-    borderRadius: 12,
+    borderRadius: radius.card,
     borderWidth: 1,
     padding: 16,
     marginBottom: 12,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
-    elevation: 2,
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-      },
-    }),
+    ...elevationStyle('e1'),
   },
   notificationHeader: {
     flexDirection: 'row',
@@ -600,8 +590,8 @@ const styles = StyleSheet.create({
   notificationIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    borderRadius: radius.pill,
+    backgroundColor: withAlpha(colors.palette.info, 0.1),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -632,12 +622,12 @@ const styles = StyleSheet.create({
   priorityIndicator: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
   },
   categoryIndicator: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
   },
   notificationFooter: {
     flexDirection: 'row',

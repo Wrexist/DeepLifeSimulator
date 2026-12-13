@@ -1,4 +1,5 @@
-import { accent, uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * RestoreBackupSheet - the recovery surface the app never had.
  *
@@ -22,8 +23,8 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
+  Pressable,
 } from 'react-native';
 import { Clock, History, RotateCcw, ShieldCheck, X } from 'lucide-react-native';
 import { listBackups, restoreFromBackup, type BackupMetadata } from '@/utils/saveBackup';
@@ -183,15 +184,15 @@ function RestoreBackupSheet({ visible, slot, onClose, onRestored }: Props) {
               <Text style={styles.title}>Restore slot {slot ?? ''}</Text>
               <Text style={styles.subtitle}>Pick the moment you want to go back to.</Text>
             </View>
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close restore points"
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={styles.close}
+              style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <X size={scale(18)} color={uiPalette.muted} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* A restore is reversible - say so before they choose, not after. */}
@@ -220,14 +221,13 @@ function RestoreBackupSheet({ visible, slot, onClose, onRestored }: Props) {
                 const highlighted = HIGHLIGHTED_REASONS.has(meta.reason);
                 const busy = restoringId === meta.id;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={meta.id}
                     accessibilityRole="button"
                     accessibilityLabel={`Restore ${describeRestorePoint(meta)}, ${relativeTime(meta.timestamp)}`}
-                    activeOpacity={0.85}
                     disabled={!!restoringId}
                     onPress={() => void restore(meta.id)}
-                    style={[styles.entry, highlighted && styles.entryHighlighted, busy && styles.entryBusy]}
+                    style={({ pressed }) => [styles.entry, highlighted && styles.entryHighlighted, busy && styles.entryBusy, pressed && { opacity: 0.85 }]}
                   >
                     <View style={styles.entryBody}>
                       <Text style={styles.entryTitle} numberOfLines={1}>
@@ -242,7 +242,7 @@ function RestoreBackupSheet({ visible, slot, onClose, onRestored }: Props) {
                     ) : (
                       <RotateCcw size={scale(16)} color={highlighted ? '#38BDF8' : uiPalette.lightMuted} />
                     )}
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </ScrollView>
@@ -264,10 +264,10 @@ const styles = StyleSheet.create({
     zIndex: Z_INDEX.MODAL,
   },
   sheet: {
-    backgroundColor: '#0B1220',
+    backgroundColor: colors.palette.dark900,
     borderRadius: scale(20),
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderColor: withAlpha(colors.palette.light400, 0.18),
     padding: scale(18),
     maxHeight: '78%',
   },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   headerIcon: { width: scale(38), height: scale(38), borderRadius: scale(12), overflow: 'hidden' },
   headerIconFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
-  title: { color: uiPalette.paper, fontSize: fontScale(17), fontWeight: '700' },
+  title: { color: uiPalette.paper, fontSize: fontScale(17), fontWeight: typography.weight.bold },
   subtitle: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: verticalScale(2) },
   close: { padding: scale(4) },
   reassurance: {
@@ -286,9 +286,9 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(9),
     paddingHorizontal: scale(11),
     borderRadius: scale(11),
-    backgroundColor: 'rgba(16, 185, 129, 0.10)',
+    backgroundColor: withAlpha(colors.palette.success, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.22)',
+    borderColor: withAlpha(colors.palette.success, 0.22),
   },
   reassuranceText: { flex: 1, color: '#A7F3D0', fontSize: fontScale(11), lineHeight: fontScale(15) },
   // `flexShrink: 1` pairs with the sheet's `maxHeight: '78%'` - RN defaults
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(13),
     backgroundColor: 'rgba(30, 41, 59, 0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.14)',
+    borderColor: withAlpha(colors.palette.light400, 0.14),
   },
   entryHighlighted: {
     backgroundColor: 'rgba(14, 165, 233, 0.10)',

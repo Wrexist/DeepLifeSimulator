@@ -1,4 +1,5 @@
-import { actionColors, colors, uiPalette } from '@/lib/config/theme';
+import { actionColors, colors, uiPalette, withAlpha, typography, elevationStyle } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * BugReportSheet - Modal for composing and sending bug reports via email.
  * Extracted from SettingsModal to reduce its size.
@@ -9,12 +10,12 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   Modal,
   ScrollView,
   Platform,
   KeyboardAvoidingView,
   StyleSheet,
+  Pressable,
 } from 'react-native';
 import { X, Mail, Share2, MessageCircle } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
@@ -93,9 +94,9 @@ export default function BugReportSheet({ visible, onClose }: Props) {
         <View style={styles.modal}>
           <View style={styles.header}>
             <Text style={styles.title}>Report a Problem</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)}>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)}>
               <X size={24} color={uiPalette.secondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView
@@ -126,20 +127,20 @@ export default function BugReportSheet({ visible, onClose }: Props) {
           </ScrollView>
 
           <View style={styles.actions}>
-            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.tonalButton]} onPress={handleDiscord} testID="bug-report-discord">
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.actionButton, styles.tonalButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={handleDiscord} testID="bug-report-discord">
               <MessageCircle size={18} color={uiPalette.white} />
               <Text style={styles.sendButtonText} numberOfLines={1}>Discord</Text>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.tonalButton]} onPress={handleShare} testID="bug-report-share">
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.actionButton, styles.tonalButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={handleShare} testID="bug-report-share">
               <Share2 size={18} color={uiPalette.white} />
               <Text style={styles.sendButtonText} numberOfLines={1}>Share</Text>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity accessibilityRole="button" style={[styles.actionButton, styles.primaryButton]} onPress={handleEmail} testID="bug-report-email">
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.actionButton, styles.primaryButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={handleEmail} testID="bug-report-email">
               <Mail size={18} color={uiPalette.white} />
               <Text style={styles.sendButtonText} numberOfLines={1}>Email</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: withAlpha(colors.palette.black, 0.6),
   },
   modal: {
     backgroundColor: uiPalette.surface,
@@ -166,16 +167,7 @@ const styles = StyleSheet.create({
     maxWidth: 450,
     width: '90%',
     maxHeight: '80%',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.25)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 12,
-      },
-    }),
-    elevation: 10,
+    ...elevationStyle('e3'),
     overflow: 'hidden',
   },
   header: {
@@ -185,11 +177,11 @@ const styles = StyleSheet.create({
     padding: responsivePadding.large,
     paddingBottom: responsivePadding.medium,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(229, 231, 235, 0.15)',
+    borderBottomColor: withAlpha(colors.palette.light200, 0.15),
   },
   title: {
     fontSize: responsiveFontSize.xl,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
   },
   closeButton: {
@@ -198,6 +190,7 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     maxHeight: 400,
+    flexShrink: 1,
   },
   content: {
     padding: responsivePadding.large,
@@ -210,9 +203,9 @@ const styles = StyleSheet.create({
     lineHeight: fontScale(22),
   },
   input: {
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.6),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
     borderRadius: responsiveBorderRadius.lg,
     padding: responsivePadding.medium,
     fontSize: responsiveFontSize.base,
@@ -230,7 +223,7 @@ const styles = StyleSheet.create({
     padding: responsivePadding.large,
     gap: scale(10),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(229, 231, 235, 0.15)',
+    borderTopColor: withAlpha(colors.palette.light200, 0.15),
   },
   actionButton: {
     flex: 1,

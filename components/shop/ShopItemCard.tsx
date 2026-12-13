@@ -1,6 +1,6 @@
-import { actionColors, uiPalette } from '@/lib/config/theme';
+import { actionColors, uiPalette, colors, withAlpha, typography } from '@/lib/config/theme';
 import React from 'react';
-import { Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ImageSourcePropType, StyleSheet, Text, View, Pressable } from 'react-native';
 import { Check, Gem } from 'lucide-react-native';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
@@ -77,10 +77,10 @@ interface ShopItemCardProps {
 }
 
 const ACCENT_BUTTON: Record<ShopAccent, [string, string, string]> = {
-  upgrades: ['#10B981', '#059669', '#047857'], // gem-purchased - green
-  gems: ['#6366F1', '#4F46E5', '#4338CA'], // real-money gem packs - indigo
+  upgrades: [colors.palette.success, '#059669', actionColors.success], // gem-purchased - green
+  gems: [colors.palette.gems, '#4F46E5', '#4338CA'], // real-money gem packs - indigo
   packs: ['#8B5CF6', '#7C3AED', '#6D28D9'], // bundles - violet
-  perks: ['#F59E0B', '#D97706', '#B45309'], // perks - amber
+  perks: [colors.palette.warning, '#D97706', '#B45309'], // perks - amber
 };
 
 const DISABLED_FILL = uiPalette.surface;
@@ -153,12 +153,12 @@ export default function ShopItemCard({
       {priceIsDuplicated ? null : (
         <View style={styles.priceRow}>
           {priceKind === 'gems' ? (
-            <Gem size={scale(13)} color={owned ? 'rgba(226, 232, 240, 0.45)' : '#A5B4FC'} />
+            <Gem size={scale(13)} color={owned ? withAlpha(colors.palette.light200, 0.45) : '#A5B4FC'} />
           ) : null}
           <Text
             style={[
               hero ? styles.heroPrice : styles.price,
-              { color: owned ? 'rgba(226, 232, 240, 0.45)' : uiPalette.paper },
+              { color: owned ? withAlpha(colors.palette.light200, 0.45) : uiPalette.paper },
             ]}
           >
             {priceLabel}
@@ -173,29 +173,28 @@ export default function ShopItemCard({
   );
 
   const cta = (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? buttonText}
       accessibilityState={{ disabled: buttonDisabled }}
-      activeOpacity={0.85}
       disabled={buttonDisabled}
       onPress={onPress}
-      style={hero ? styles.heroButtonWrap : styles.buttonWrap}
+      style={({ pressed }) => [hero ? styles.heroButtonWrap : styles.buttonWrap, pressed && { opacity: 0.85 }]}
     >
       <View testID="shop-card-cta-fill" style={[hero ? styles.heroButton : styles.button, { backgroundColor: buttonFill }]}>
         {owned ? <Check size={scale(14)} color={uiPalette.white} style={{ marginRight: scale(6) }} /> : null}
         <Text style={[styles.buttonText, buttonDisabled && styles.buttonTextDisabled]}>{buttonText}</Text>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 
   if (hero) {
     return (
-      <View style={[styles.card, styles.heroCard, { borderColor: buttonPalette[1] + '4D' }]}>
+      <View style={[styles.card, styles.heroCard, { borderColor: withAlpha(buttonPalette[1], 0.3) }]}>
         <BlurViewFallback intensity={18} tint="dark" style={StyleSheet.absoluteFill} />
         <View style={styles.heroBody}>
           <View style={styles.heroTopRow}>
-            <View style={[styles.heroIconWrap, { borderColor: buttonPalette[1] + '66' }]}>{media}</View>
+            <View style={[styles.heroIconWrap, { borderColor: withAlpha(buttonPalette[1], 0.4) }]}>{media}</View>
             <View style={styles.heroTitleColumn}>
               {badgeRow}
               <Text style={styles.heroTitle} numberOfLines={2}>
@@ -225,7 +224,7 @@ export default function ShopItemCard({
 
       <View style={styles.body}>
         <View style={styles.topRow}>
-          <View style={[styles.iconWrap, { borderColor: buttonPalette[1] + '55' }]}>{media}</View>
+          <View style={[styles.iconWrap, { borderColor: withAlpha(buttonPalette[1], 0.33) }]}>{media}</View>
 
           <View style={styles.titleColumn}>
             {badgeRow}
@@ -256,9 +255,9 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(10),
     borderRadius: responsiveBorderRadius.md,
     overflow: 'hidden',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
   },
   heroCard: {
     marginBottom: verticalScale(12),
@@ -282,9 +281,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
     borderRadius: scale(999),
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.65),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
   },
   badgeDot: {
     width: scale(5),
@@ -307,7 +306,7 @@ const styles = StyleSheet.create({
     width: scale(48),
     height: scale(48),
     borderRadius: scale(12),
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -324,13 +323,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     letterSpacing: -0.2,
   },
   description: {
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.65)',
+    color: withAlpha(colors.palette.light200, 0.65),
     marginTop: 2,
     lineHeight: fontScale(17),
   },
@@ -347,7 +346,7 @@ const styles = StyleSheet.create({
     width: scale(64),
     height: scale(64),
     borderRadius: scale(16),
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.5),
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -360,13 +359,13 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: fontScale(18),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     letterSpacing: -0.3,
   },
   heroDescription: {
-    fontSize: fontScale(12.5),
-    color: 'rgba(226, 232, 240, 0.72)',
+    fontSize: fontScale(13),
+    color: withAlpha(colors.palette.light200, 0.72),
     marginTop: 3,
     lineHeight: fontScale(18),
   },
@@ -377,7 +376,7 @@ const styles = StyleSheet.create({
     gap: scale(12),
     paddingTop: verticalScale(4),
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: withAlpha(colors.palette.white, 0.08),
     marginTop: verticalScale(2),
   },
   featureList: {
@@ -398,7 +397,7 @@ const styles = StyleSheet.create({
   featureText: {
     flex: 1,
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.72)',
+    color: withAlpha(colors.palette.light200, 0.72),
     fontWeight: '500',
   },
   footer: {
@@ -407,7 +406,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: verticalScale(2),
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: withAlpha(colors.palette.white, 0.08),
     marginTop: verticalScale(4),
     gap: scale(12),
   },
@@ -423,13 +422,13 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
   heroPrice: {
     fontSize: fontScale(20),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   },
@@ -471,6 +470,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   buttonTextDisabled: {
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(colors.palette.light200, 0.55),
   },
 });

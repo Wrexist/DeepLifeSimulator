@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, radius } from '@/lib/config/theme';
 /**
  * StoriesRail - horizontal scroller above the feed.
  *
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     backgroundColor: PULSE_COLORS.danger,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: radius.pill,
   },
   liveTagText: {
     color: uiPalette.white,

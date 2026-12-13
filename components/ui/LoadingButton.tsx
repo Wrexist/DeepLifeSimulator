@@ -1,6 +1,6 @@
 import { actionColors, uiPalette } from '@/lib/config/theme';
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle, View } from 'react-native';
+import { Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle, View, Pressable } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { responsiveSpacing, responsiveFontSize, responsiveBorderRadius } from '@/utils/scaling';
 import { getButtonAccessibilityProps } from '@/utils/accessibility';
@@ -79,17 +79,17 @@ export default function LoadingButton({
   });
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={() => {
         haptic.light();
         return onPress();
       }}
       disabled={isDisabled}
-      activeOpacity={0.85}
-      style={[
+      style={({ pressed }) => [
         styles.button,
 
         style,
+        pressed && { opacity: 0.85 },
       ]}
       accessibilityLabel={accessibilityProps.accessibilityLabel}
       accessibilityRole={accessibilityProps.accessibilityRole as any}
@@ -129,7 +129,7 @@ export default function LoadingButton({
           </Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

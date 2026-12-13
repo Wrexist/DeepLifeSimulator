@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, accent, withAlpha, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Discovery & Depth Indicators
  * Show discovery progress and depth engagement
@@ -9,9 +10,9 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Modal,
   ScrollView,
+  Pressable,
 } from 'react-native';
 import {
   Compass,
@@ -59,31 +60,29 @@ export default function DiscoveryIndicator({
 
   if (compact) {
     return (
-      <TouchableOpacity accessibilityRole="button"
+      <Pressable accessibilityRole="button"
         onPress={handlePress}
-        style={[styles.compactContainer, darkMode && styles.compactContainerDark]}
-        activeOpacity={0.7}
+        style={({ pressed }) => [styles.compactContainer, darkMode && styles.compactContainerDark, pressed && { opacity: PRESSED_OPACITY }]}
       >
-        <Compass size={scale(16)} color={darkMode ? uiPalette.blue : '#3B82F6'} />
+        <Compass size={scale(16)} color={darkMode ? uiPalette.blue : colors.palette.info} />
         <Text style={[styles.compactText, darkMode && styles.compactTextDark]}>
           {discoveryProgress.discoveredSystems}/{discoveryProgress.totalSystems}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
   return (
     <>
-      <TouchableOpacity accessibilityRole="button"
+      <Pressable accessibilityRole="button"
         onPress={handlePress}
-        style={[styles.container, darkMode && styles.containerDark]}
-        activeOpacity={0.7}
+        style={({ pressed }) => [styles.container, darkMode && styles.containerDark, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <View
           style={[styles.gradient, { backgroundColor: darkMode ? uiPalette.surface : uiPalette.lightSurface }]}
         >
           <View style={styles.header}>
-            <Compass size={scale(20)} color={darkMode ? uiPalette.blue : '#3B82F6'} />
+            <Compass size={scale(20)} color={darkMode ? uiPalette.blue : colors.palette.info} />
             <Text style={[styles.title, darkMode && styles.titleDark]}>
               Discovery progress
             </Text>
@@ -120,7 +119,7 @@ export default function DiscoveryIndicator({
             </Text>
             <View style={[styles.depthScoreBar, darkMode && styles.depthScoreBarDark]}>
               <View
-                style={[styles.depthScoreFill, { backgroundColor: '#F59E0B', width: `${discoveryProgress.depthScore}%` }]}
+                style={[styles.depthScoreFill, { backgroundColor: accent.warning, width: `${discoveryProgress.depthScore}%` }]}
               />
             </View>
           </View>
@@ -157,7 +156,7 @@ export default function DiscoveryIndicator({
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       <DiscoveryModal
         visible={modalVisible}
@@ -229,9 +228,9 @@ function DiscoveryModal({
             <Text style={[styles.modalTitle, darkMode && styles.modalTitleDark]}>
               Discovery center
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.modalCloseButton} hitSlop={hitSlopToMinTarget(scale(28))} {...CLOSE_BUTTON_A11Y}>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.modalCloseButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={hitSlopToMinTarget(scale(28))} {...CLOSE_BUTTON_A11Y}>
               <X size={scale(20)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
@@ -253,16 +252,9 @@ function DiscoveryModal({
                 const route = routeForSystem(system.systemId);
                 // A system with no single home stays a plain card rather than a
                 // button that lies about where it goes.
-                const Card = route ? TouchableOpacity : View;
-                return (
-                  <Card
-                    key={system.systemId}
-                    onPress={route ? () => goToSystem(system.systemId) : undefined}
-                    accessibilityRole={route ? 'button' : undefined}
-                    accessibilityLabel={route ? `${system.systemName}. ${route.label}` : undefined}
-                    activeOpacity={0.85}
-                    style={[styles.systemCard, darkMode && styles.systemCardDark]}
-                  >
+                const cardStyle = [styles.systemCard, darkMode && styles.systemCardDark];
+                const body = (
+                  <>
                     <View style={styles.systemCardHeader}>
                       <Text style={[styles.systemName, darkMode && styles.systemNameDark]}>
                         {system.systemName}
@@ -288,7 +280,24 @@ function DiscoveryModal({
                         </View>
                       )}
                     </View>
-                  </Card>
+                                    </>
+                );
+                // A system with a home is a button that dims while held; the rest
+                // stay plain cards.
+                return route ? (
+                  <Pressable
+                    key={system.systemId}
+                    onPress={() => goToSystem(system.systemId)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${system.systemName}. ${route.label}`}
+                    style={({ pressed }) => [cardStyle, pressed && { opacity: 0.85 }]}
+                  >
+                    {body}
+                  </Pressable>
+                ) : (
+                  <View key={system.systemId} style={cardStyle}>
+                    {body}
+                  </View>
                 );
               })
               )}
@@ -347,9 +356,9 @@ function DiscoveryModal({
 }
 
 function getMasteryColor(masteryLevel: number): string {
-  if (masteryLevel >= 80) return '#10B981';
-  if (masteryLevel >= 50) return '#3B82F6';
-  if (masteryLevel >= 25) return '#F59E0B';
+  if (masteryLevel >= 80) return accent.success;
+  if (masteryLevel >= 50) return colors.palette.info;
+  if (masteryLevel >= 25) return accent.warning;
   return uiPalette.lightMuted;
 }
 
@@ -391,7 +400,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   titleDark: {
@@ -416,7 +425,7 @@ const styles = StyleSheet.create({
   progressValue: {
     fontSize: fontScale(14),
     fontWeight: '600',
-    color: '#3B82F6',
+    color: colors.palette.info,
   },
   progressValueDark: {
     color: uiPalette.blue,
@@ -461,12 +470,12 @@ const styles = StyleSheet.create({
   },
   depthScoreValue: {
     fontSize: fontScale(16),
-    fontWeight: '700',
-    color: '#F59E0B',
+    fontWeight: typography.weight.bold,
+    color: accent.warning,
     marginBottom: responsiveSpacing.xs,
   },
   depthScoreValueDark: {
-    color: '#FBBF24',
+    color: colors.palette.warningLight,
   },
   depthScoreBar: {
     height: scale(12),
@@ -502,7 +511,7 @@ const styles = StyleSheet.create({
   },
   categoryValue: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   categoryValueDark: {
@@ -518,7 +527,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     alignItems: 'center',
     padding: responsivePadding.horizontal,
@@ -542,7 +551,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   modalTitleDark: {
@@ -631,7 +640,7 @@ const styles = StyleSheet.create({
   },
   systemGoText: {
     fontSize: fontScale(12),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.blue,
   },
   systemStats: {

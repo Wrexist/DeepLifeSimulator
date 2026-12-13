@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * DangerZone - the Restart Game row and its confirmation modal.
  *
@@ -13,7 +14,7 @@ import { uiPalette } from '@/lib/config/theme';
 
 import React, { useState } from 'react';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
+import { View, Text, Modal, StyleSheet, Pressable } from 'react-native';
 import { X } from 'lucide-react-native';
 import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { useRouter, type Href } from 'expo-router';
@@ -159,14 +160,14 @@ export default function DangerZone({ onModalClose }: Props) {
           <View style={styles.confirmModal}>
             <View style={styles.confirmHeader}>
               <Text style={styles.confirmTitle}>Restart Game</Text>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setShowRestartConfirm(false)}
-                style={[styles.closeButton, minTouchTargetStyle]}
+                style={({ pressed }) => [styles.closeButton, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
                 hitSlop={hitSlopToMinTarget(scale(24))}
                 {...CLOSE_BUTTON_A11Y}
               >
                 <X size={24} color={uiPalette.secondary} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <View style={styles.confirmContent}>
@@ -174,15 +175,15 @@ export default function DangerZone({ onModalClose }: Props) {
                 Are you sure you want to restart? All progress will be lost. Purchases you have paid for are kept.
               </Text>
               <View style={styles.confirmActions}>
-                <TouchableOpacity accessibilityRole="button"
-                  style={styles.cancelButton}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.cancelButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setShowRestartConfirm(false)}
                 >
                   <Text style={styles.cancelButtonText}>No</Text>
-                </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" style={styles.confirmButton} onPress={confirmRestart}>
+                </Pressable>
+                <Pressable accessibilityRole="button" style={({ pressed }) => [styles.confirmButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={confirmRestart}>
                   <Text style={styles.confirmButtonText}>Yes</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           </View>
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: withAlpha(colors.palette.black, 0.6),
   },
   confirmModal: {
     backgroundColor: uiPalette.surface,
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   },
   confirmTitle: {
     fontSize: responsiveFontSize.xl,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
   },
   closeButton: {
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: '#EF4444',
+    backgroundColor: colors.palette.danger,
   },
   confirmButtonText: {
     fontSize: responsiveFontSize.base,

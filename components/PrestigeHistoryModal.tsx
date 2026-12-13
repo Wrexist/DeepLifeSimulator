@@ -1,12 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, typography, radius } from '@/lib/config/theme';
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, Crown, Calendar, DollarSign, TrendingUp, Users, RotateCcw } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -14,8 +8,9 @@ import { safeSettings } from '@/utils/safeGameState';
 import { PrestigeRecord } from '@/lib/prestige/prestigeTypes';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
-import { fontScale } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 
@@ -74,9 +69,9 @@ export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHisto
             </Text>
           </View>
         </View>
-        <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={hitSlopToMinTarget(36)} {...CLOSE_BUTTON_A11Y}>
+        <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={hitSlopToMinTarget(36)} {...CLOSE_BUTTON_A11Y}>
           <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* History List */}
@@ -104,7 +99,7 @@ export default function PrestigeHistoryModal({ visible, onClose }: PrestigeHisto
                 ]}
               >
                 <View style={[styles.historyGradient, { backgroundColor: (index === 0
-                      ? ['#F59E0B', '#D97706']
+                      ? [accent.warning, '#D97706']
                       : darkMode
                       ? [uiPalette.slate, uiPalette.surface]
                       : [uiPalette.lightSurface, uiPalette.line])[0] }]}>
@@ -252,7 +247,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -278,7 +273,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.pill,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -309,12 +304,12 @@ const styles = StyleSheet.create({
   },
   historyCard: {
     marginBottom: 16,
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     overflow: 'hidden',
   },
   historyCardDark: {
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: colors.dark.border,
   },
   historyGradient: {
     padding: 16,
@@ -337,12 +332,12 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: responsiveBorderRadius.lg,
+    backgroundColor: colors.dark.borderStrong,
   },
   prestigeNumberText: {
     fontSize: fontScale(12),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   historyInfo: {
@@ -377,8 +372,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: radius.control,
+    backgroundColor: colors.dark.borderStrong,
   },
   pathText: {
     fontSize: fontScale(11),
@@ -417,7 +412,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: colors.dark.border,
   },
   achievementsTitle: {
     fontSize: fontScale(12),
@@ -436,8 +431,8 @@ const styles = StyleSheet.create({
   achievementBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: radius.control,
+    backgroundColor: colors.dark.borderStrong,
   },
   achievementText: {
     fontSize: fontScale(10),

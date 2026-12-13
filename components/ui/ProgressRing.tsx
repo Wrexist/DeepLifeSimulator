@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace , fontScale, scale } from '@/utils/scaling';
-import { uiPalette , accent as themeAccent } from '@/lib/config/theme';
+import { uiPalette, accent as themeAccent, withAlpha, colors, duration, typography } from '@/lib/config/theme';
 /**
  * ProgressRing - a premium circular-progress ring for long-running/ongoing
  * state (e.g. a career's promotion progress). React Native port of the classic
@@ -74,9 +74,9 @@ export default function ProgressRing({
   state = 'active',
   accentColor = themeAccent.info,
   positiveColor = themeAccent.success,
-  trackColor = 'rgba(148, 163, 184, 0.22)',
+  trackColor = withAlpha(colors.palette.light400, 0.22),
   surfaceColor = uiPalette.navy,
-  borderColor = 'rgba(255, 255, 255, 0.12)',
+  borderColor = withAlpha(colors.palette.white, 0.12),
   inkColor = uiPalette.paper,
   showPill = true,
   ambient = true,
@@ -112,7 +112,7 @@ export default function ProgressRing({
     }
     Animated.timing(dashOffset, {
       toValue: targetOffset,
-      duration: 700,
+      duration: duration.celebrate,
       easing: Easing.bezier(0.22, 1, 0.36, 1), // ease-out-back
       useNativeDriver: false, // SVG props can't use the native driver
     }).start();
@@ -216,13 +216,13 @@ const styles = StyleSheet.create({
   },
   pillValue: {
     fontSize: fontScale(13),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.3,
   },
   pillPct: {
     fontSize: fontScale(9),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginLeft: layoutSpace.xs,
   },
 });

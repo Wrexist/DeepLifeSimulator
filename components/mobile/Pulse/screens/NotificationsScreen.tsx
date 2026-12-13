@@ -6,13 +6,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, Bell, Briefcase, Heart, MessageCircle, Play, Repeat2, UserPlus, AtSign, Crown, Star } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
-import { scale, fontScale, responsiveSpacing, responsiveIconSize, touchTargets } from '@/utils/scaling';
+import { scale, fontScale, responsiveSpacing, responsiveIconSize, touchTargets, responsiveBorderRadius } from '@/utils/scaling';
 import EmptyState from '../components/EmptyState';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { markAllNotificationsRead, markNotificationRead } from '@/contexts/game/actions/PulseActions';
 import { formatRelativeRealTime } from '../utils/formatRelativeTime';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseNotification, PulseNotificationType } from '@/contexts/game/types';
+import { withAlpha } from '@/lib/config/theme';
 
 // Priority-ordered groups for display
 const GROUP_ORDER: { key: string; label: string; types: PulseNotificationType[] }[] = [
@@ -239,7 +240,7 @@ export default function NotificationsScreen({
                 ]}
               >
                 {!n.read ? <View style={[styles.unreadDot, { backgroundColor: PULSE_COLORS.accent }]} /> : <View style={styles.unreadSpacer} />}
-                <View style={[styles.iconWrap, { backgroundColor: color + '22' }]}>
+                <View style={[styles.iconWrap, { backgroundColor: withAlpha(color, 0.13) }]}>
                   <Icon size={responsiveIconSize.sm} color={color} strokeWidth={2.2} />
                 </View>
                 <View style={styles.body}>
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   unreadDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: responsiveBorderRadius.sm,
     marginTop: scale(10),
   },
   unreadSpacer: {

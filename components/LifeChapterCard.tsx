@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * LifeChapterCard - the front door for the Life Chapters spine.
  *
@@ -152,30 +152,30 @@ const styles = StyleSheet.create({
   iconBubble: {
     width: scale(38), height: scale(38), borderRadius: scale(19),
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(168, 85, 247, 0.15)',
+    backgroundColor: withAlpha(accent.purple, 0.15),
   },
-  chapterTitle: { fontSize: fontScale(15), fontWeight: '700', color: uiPalette.paper },
-  chapterSub: { fontSize: fontScale(11.5), color: uiPalette.muted, marginTop: scale(2) },
+  chapterTitle: { fontSize: fontScale(15), fontWeight: typography.weight.bold, color: uiPalette.paper },
+  chapterSub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
   goalList: { gap: scale(9) },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
   checkBubble: {
     width: scale(20), height: scale(20), borderRadius: scale(10),
-    borderWidth: 1.5, borderColor: 'rgba(148, 163, 184, 0.5)',
+    borderWidth: 1.5, borderColor: withAlpha(uiPalette.muted, 0.5),
     alignItems: 'center', justifyContent: 'center',
   },
-  checkBubbleDone: { backgroundColor: '#34D399', borderColor: '#34D399' },
+  checkBubbleDone: { backgroundColor: colors.palette.successLight, borderColor: colors.palette.successLight },
   goalTitle: { fontSize: fontScale(13), fontWeight: '600', color: uiPalette.line },
-  goalTitleDone: { color: '#34D399' },
-  goalDesc: { fontSize: fontScale(10.5), color: uiPalette.muted, marginTop: scale(1) },
+  goalTitleDone: { color: colors.palette.successLight },
+  goalDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
   barBg: {
     height: scale(4), borderRadius: scale(2), marginTop: scale(4),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)', overflow: 'hidden',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2), overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: '#A855F7' },
+  barFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.purple },
   // Status, not a call to action: tinted fill and a full 1px border on all four
   // sides (Hard Rule #7 bans one-sided accent bars), rather than the solid amber
   // fill + bold dark text the app's real buttons use. The amber tint is the same
-  // `rgba(251, 191, 36, 0.15)` AmbitionCard uses for its own non-button badge,
+  // `withAlpha(colors.palette.warningLight, 0.15)` AmbitionCard uses for its own non-button badge,
   // directly below this card on the home screen.
   //
   // The COPY is `chapterTitle`'s `#F8FAFC`, not amber. The card paints its own
@@ -188,12 +188,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: scale(8),
     paddingVertical: scale(10), paddingHorizontal: scale(11),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(251, 191, 36, 0.15)',
-    borderWidth: 1, borderColor: 'rgba(251, 191, 36, 0.4)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.15),
+    borderWidth: 1, borderColor: withAlpha(colors.palette.warningLight, 0.4),
   },
-  completeText: { flex: 1, fontSize: fontScale(12.5), fontWeight: '700', color: uiPalette.paper },
+  completeText: { flex: 1, fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.paper },
   rewardHint: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-  rewardHintText: { fontSize: fontScale(11.5), color: uiPalette.muted, fontWeight: '600' },
+  rewardHintText: { fontSize: fontScale(12), color: uiPalette.muted, fontWeight: '600' },
 });
 
 export default React.memo(LifeChapterCard);

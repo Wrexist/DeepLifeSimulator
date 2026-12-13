@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * LifeGoalsPanel - the perk catalogue and how close the player is to each one.
  *
@@ -46,10 +46,10 @@ import { responsiveSpacing, scale, fontScale } from '@/utils/scaling';
  *  card that varies per perk and means something at a glance. */
 const RARITY_COLORS: Record<string, string> = {
   Common: uiPalette.muted,
-  Uncommon: '#34D399',
+  Uncommon: colors.palette.successLight,
   Rare: uiPalette.blue,
   Epic: '#A78BFA',
-  Legendary: '#FBBF24',
+  Legendary: colors.palette.warningLight,
 };
 
 function rarityColor(rarity: string): string {
@@ -77,7 +77,7 @@ function PerkRow({ perk, unlocked, darkMode }: RowProps) {
         unlocked ? perk.description : perk.requirement
       }`}
     >
-      <View style={[styles.iconBubble, { borderColor: `${accent}55` }]}>
+      <View style={[styles.iconBubble, { borderColor: withAlpha(accent, 0.33) }]}>
         {/* The perk object: lit when unlocked, a silhouette until then. */}
         <EntryObject art={perkArt(perk.id)} size={scale(30)} lit={unlocked} silhouette={!unlocked} />
       </View>
@@ -212,14 +212,14 @@ const styles = StyleSheet.create({
     width: scale(32),
     height: scale(32),
     borderRadius: scale(10),
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    backgroundColor: withAlpha(colors.palette.warning, 0.14),
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: withAlpha(colors.palette.warning, 0.3),
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerText: { flex: 1, minWidth: 0 },
-  headerTitle: { fontSize: fontScale(16), fontWeight: '800', letterSpacing: -0.2 },
+  headerTitle: { fontSize: fontScale(16), fontWeight: typography.weight.bold, letterSpacing: -0.2 },
   headerSub: { fontSize: fontScale(11), fontWeight: '500', marginTop: scale(1) },
 
   summary: {
@@ -239,11 +239,11 @@ const styles = StyleSheet.create({
     fontSize: fontScale(12),
     fontWeight: '600',
   },
-  summaryValue: { fontSize: fontScale(13), fontWeight: '800', fontVariant: ['tabular-nums'] },
+  summaryValue: { fontSize: fontScale(13), fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
   track: { height: scale(6), borderRadius: scale(3), overflow: 'hidden' },
-  trackDark: { backgroundColor: 'rgba(148, 163, 184, 0.18)' },
-  trackLight: { backgroundColor: 'rgba(15, 23, 42, 0.1)' },
-  trackFill: { height: '100%', borderRadius: scale(3), backgroundColor: '#10B981' },
+  trackDark: { backgroundColor: withAlpha(colors.palette.light400, 0.18) },
+  trackLight: { backgroundColor: withAlpha(uiPalette.ink, 0.1) },
+  trackFill: { height: '100%', borderRadius: scale(3), backgroundColor: colors.palette.success },
 
   sectionLabel: {
     fontSize: fontScale(13),
@@ -265,9 +265,9 @@ const styles = StyleSheet.create({
     paddingVertical: scale(9),
     marginBottom: scale(7),
   },
-  rowDark: { backgroundColor: 'rgba(30, 41, 59, 0.7)', borderColor: 'rgba(255, 255, 255, 0.08)' },
-  rowLight: { backgroundColor: 'rgba(255, 255, 255, 0.92)', borderColor: 'rgba(15, 23, 42, 0.08)' },
-  rowUnlocked: { borderColor: 'rgba(16, 185, 129, 0.38)' },
+  rowDark: { backgroundColor: 'rgba(30, 41, 59, 0.7)', borderColor: withAlpha(colors.palette.white, 0.08) },
+  rowLight: { backgroundColor: withAlpha(colors.palette.white, 0.92), borderColor: withAlpha(uiPalette.ink, 0.08) },
+  rowUnlocked: { borderColor: withAlpha(colors.palette.success, 0.38) },
 
   iconBubble: {
     width: scale(40),
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   },
 
   rowBody: { flex: 1, minWidth: 0 },
-  title: { fontSize: fontScale(13.5), fontWeight: '700', letterSpacing: -0.2 },
+  title: { fontSize: fontScale(14), fontWeight: typography.weight.bold, letterSpacing: -0.2 },
   titleDark: { color: uiPalette.paper },
   titleLight: { color: uiPalette.navy },
   rarity: { fontSize: fontScale(11), fontWeight: '600', marginBottom: scale(1) },
@@ -299,11 +299,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusPipDone: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderColor: 'rgba(16, 185, 129, 0.4)',
+    backgroundColor: withAlpha(colors.palette.success, 0.15),
+    borderColor: withAlpha(colors.palette.success, 0.4),
   },
   statusPipLocked: {
-    backgroundColor: 'rgba(100, 116, 139, 0.14)',
-    borderColor: 'rgba(100, 116, 139, 0.3)',
+    backgroundColor: withAlpha(colors.palette.dark500, 0.14),
+    borderColor: withAlpha(colors.palette.dark500, 0.3),
   },
 });

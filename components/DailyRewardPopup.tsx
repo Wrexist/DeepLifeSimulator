@@ -1,6 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors, duration } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Modal, View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import {
  Gift,
  Gem,
@@ -126,7 +126,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  fadeAnim.setValue(0);
  Animated.parallel([
  Animated.spring(scaleAnim, { toValue: 1, tension: 60, friction: 9, useNativeDriver: true }),
- Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
+ Animated.timing(fadeAnim, { toValue: 1, duration: duration.fast, useNativeDriver: true }),
  ]).start();
  }
  }, [visible, scaleAnim, fadeAnim]);
@@ -146,25 +146,25 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  };
  setTimeout(finish, 400);
  Animated.parallel([
- Animated.timing(scaleAnim, { toValue: 0.96, duration: 160, useNativeDriver: true }),
- Animated.timing(fadeAnim, { toValue: 0, duration: 160, useNativeDriver: true }),
+ Animated.timing(scaleAnim, { toValue: 0.96, duration: duration.fast, useNativeDriver: true }),
+ Animated.timing(fadeAnim, { toValue: 0, duration: duration.fast, useNativeDriver: true }),
  ]).start(finish);
  };
 
  const palette = isDarkMode
  ? {
- backdrop: 'rgba(0, 0, 0, 0.65)',
+ backdrop: withAlpha(colors.palette.black, 0.65),
  sheet: uiPalette.navy,
- border: 'rgba(255,255,255,0.06)',
+ border: withAlpha(uiPalette.white, 0.06),
  title: uiPalette.paper,
  subtitle: uiPalette.muted,
- infoBg: 'rgba(255,255,255,0.04)',
+ infoBg: withAlpha(uiPalette.white, 0.04),
  infoText: uiPalette.secondary,
  }
 : {
- backdrop: 'rgba(15, 23, 42, 0.55)',
+ backdrop: withAlpha(uiPalette.ink, 0.55),
  sheet: uiPalette.white,
- border: 'rgba(15,23,42,0.06)',
+ border: withAlpha(uiPalette.ink, 0.06),
  title: uiPalette.navy,
  subtitle: uiPalette.lightMuted,
  infoBg: uiPalette.lightSurface,
@@ -183,9 +183,9 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  {/* Tapping outside closes it, like Android back. The gems are already
  credited, so nothing rides on the button; a modal that silently ate the
  player's 'Next week' taps behind it read as a frozen game (VIS-26). */}
- <TouchableOpacity
+ <Pressable
  style={StyleSheet.absoluteFill}
- activeOpacity={1}
+
  onPress={handleClaim}
  accessibilityLabel="Close daily reward"
  accessibilityRole="button"
@@ -238,10 +238,10 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  </View>
 
  {bonusMode && (
- <TouchableOpacity
- style={styles.adButton}
+ <Pressable
+ style={({ pressed }) => [styles.adButton, pressed && { opacity: 0.88 }]}
  onPress={() => { void handleWatchAd(); }}
- activeOpacity={0.88}
+
  accessibilityRole="button"
  accessibilityLabel={bonusMode === 'perk'
  ? `${AD_FREE_PERK_LABEL}: claim ${adBonus} more gems`
@@ -255,16 +255,16 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  ? `${AD_FREE_PERK_LABEL}: +${adBonus.toLocaleString('en-US')} more gems`
  : `Watch ad: +${adBonus.toLocaleString('en-US')} more gems`}
  </Text>
- </TouchableOpacity>
+ </Pressable>
  )}
  {adNote && (
  <Text style={[styles.adNote, { color: palette.subtitle }]}>{adNote}</Text>
  )}
 
- <TouchableOpacity
- style={styles.claimButton}
+ <Pressable
+ style={({ pressed }) => [styles.claimButton, pressed && { opacity: 0.88 }]}
  onPress={handleClaim}
- activeOpacity={0.88}
+
  accessibilityRole="button"
  // The day's gems are credited when the popup opens, so the button
  // closes rather than claims - 'Claim Reward' promised a grant that had
@@ -272,7 +272,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  accessibilityLabel="Close daily reward. Your gems are already in your wallet"
  >
  <Text style={styles.claimButtonText}>Done</Text>
- </TouchableOpacity>
+ </Pressable>
  </Animated.View>
  </View>
  </Modal>
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
  },
  title: {
  fontSize: responsiveFontSize.xl,
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  textAlign: 'left',
  },
  subtitle: {
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
  },
  rewardAmount: {
  fontSize: responsiveFontSize.lg,
- fontWeight: '800',
+ fontWeight: typography.weight.bold,
  letterSpacing: 0.2,
  },
  infoBlock: {
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
  claimButtonText: {
  color: uiPalette.white,
  fontSize: responsiveFontSize.base,
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  letterSpacing: 0.3,
  },
 });

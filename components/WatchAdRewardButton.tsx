@@ -1,4 +1,4 @@
-import { actionColors, uiPalette } from '@/lib/config/theme';
+import { actionColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * WatchAdRewardButton - a reusable, self-contained "watch ad → reward" CTA that
  * any in-app screen can drop in to offer an optional rewarded ad.
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   label: {
     color: uiPalette.white,
     fontSize: fontScale(14),
-    fontWeight: '800',
+    fontWeight: typography.weight.extrabold,
   },
   row: {
     flexDirection: 'row',
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   sublabel: {
-    color: 'rgba(255,255,255,0.85)',
+    color: withAlpha(uiPalette.white, 0.85),
     fontSize: fontScale(11),
     fontWeight: '600',
     marginTop: 1,

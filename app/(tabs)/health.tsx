@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, scale, getTabBarSafePadding } from '@/utils/scaling';
-import { uiPalette, accent, colors } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -557,26 +557,26 @@ const styles = StyleSheet.create({
   },
   protectionTitle: {
     fontSize: fontScale(12),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: '#22C55E',
   },
   protectionBody: {
     fontSize: fontScale(11),
     fontWeight: '600',
-    color: 'rgba(148, 163, 184, 0.95)',
+    color: withAlpha(colors.palette.light400, 0.95),
   },
   sectionDescription: {
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.6)',
+    color: withAlpha(colors.palette.light200, 0.6),
     lineHeight: fontScale(17),
     marginBottom: layoutSpace.xs,
   },
   sectionDescriptionDark: {
-    color: 'rgba(226, 232, 240, 0.6)',
+    color: withAlpha(colors.palette.light200, 0.6),
   },
   activeDietFooter: {
     fontSize: fontScale(11),
-    color: 'rgba(52, 211, 153, 0.75)',
+    color: withAlpha(colors.palette.successLight, 0.75),
     fontWeight: '600',
     marginTop: layoutSpace.xs,
     fontVariant: ['tabular-nums'],

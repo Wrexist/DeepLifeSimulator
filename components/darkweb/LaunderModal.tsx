@@ -1,13 +1,14 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, Droplets } from 'lucide-react-native';
 import { DarkWebMixerTier } from '@/contexts/game/types';
 import { MIXER_TIERS, effectiveMixerParams, frontDiscount } from '@/lib/darkweb/laundering';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -23,7 +24,7 @@ interface Props {
 const TIER_COLOR: Record<DarkWebMixerTier, string> = {
   cheap: accent.warning,
   standard: accent.info,
-  premium: '#a855f7',
+  premium: accent.purple,
 };
 
 const TIER_LABEL: Record<DarkWebMixerTier, string> = {
@@ -69,9 +70,9 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Launder Dirty BTC</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         {/*
@@ -93,7 +94,7 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
           keyboardShouldPersistTaps="handled"
         >
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Dirty wallet: <Text style={{ color: theme.text, fontWeight: '700' }}>{dirtyBtc.toFixed(4)} ₿</Text>
+          Dirty wallet: <Text style={{ color: theme.text, fontWeight: typography.weight.bold }}>{dirtyBtc.toFixed(4)} ₿</Text>
         </Text>
 
         <View>
@@ -103,16 +104,17 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
               const active = t === tier;
               const params = MIXER_TIERS[t];
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   key={t}
                   onPress={() => setTier(t)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.tierCard,
                     {
                       borderColor: active ? TIER_COLOR[t] : theme.border,
                       backgroundColor: active ? TIER_COLOR[t] : theme.surfaceElevated,
                       borderWidth: active ? 2 : 1,
                     },
+                    pressed && { opacity: PRESSED_OPACITY },
                   ]}
                 >
                   <Droplets size={scale(14)} color={active ? 'white' : TIER_COLOR[t]} />
@@ -125,7 +127,7 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
                   <Text style={[styles.tierMeta, { color: active ? 'white' : theme.textMuted }]}>
                     {(params.failProbability * 100).toFixed(1)}% fail
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -135,9 +137,9 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
           <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Amount (BTC)</Text>
           <View style={[styles.fieldRow, { borderColor: theme.border }]}>
             <AmountSlider value={amountText} onChangeText={setAmountText} accessibilityLabel="Amount" maxAmount={dirtyBtc} unit={'BTC '} precision={8} darkMode={darkMode} />
-            <TouchableOpacity accessibilityRole="button" onPress={() => setAmountText(String(dirtyBtc))} style={styles.maxBtn}>
+            <Pressable accessibilityRole="button" onPress={() => setAmountText(String(dirtyBtc))} style={({ pressed }) => [styles.maxBtn, pressed && { opacity: PRESSED_OPACITY }]}>
               <Text style={[styles.maxText, { color: theme.textSecondary }]}>Max</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
 
@@ -162,13 +164,13 @@ export default function LaunderModal({ visible, dirtyBtc, launderingSkillLevel, 
         )}
         </ScrollView>
 
-        <TouchableOpacity accessibilityRole="button"
+        <Pressable accessibilityRole="button"
           disabled={!canSubmit}
           onPress={() => onSubmit(tier, amount)}
-          style={[styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.confirmText}>Submit to Mixer</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.sm },
   fieldLabel: {
     fontSize: responsiveFontSize.sm,
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     gap: 2,
   },
-  tierName: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  tierName: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   tierMeta: { fontSize: responsiveFontSize.xs },
   fieldRow: {
     flexDirection: 'row',
@@ -214,11 +216,11 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     paddingVertical: responsiveSpacing.md,
   },
   maxBtn: { paddingHorizontal: responsiveSpacing.xs },
-  maxText: { fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  maxText: { fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
   summary: {
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
@@ -226,11 +228,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   summaryRow: { fontSize: responsiveFontSize.sm },
-  summaryHighlight: { fontSize: responsiveFontSize.md, fontWeight: '800', marginTop: responsiveSpacing.xs },
+  summaryHighlight: { fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold, marginTop: responsiveSpacing.xs },
   confirm: {
     paddingVertical: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
   },
-  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: '700' },
+  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
 });

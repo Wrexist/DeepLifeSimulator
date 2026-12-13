@@ -1,4 +1,5 @@
-import { uiPalette, accent } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Ring selection for marriage proposals.
  *
@@ -7,7 +8,7 @@ import { uiPalette, accent } from '@/lib/config/theme';
  * charged a flat $5,000 and never offered a ring at all.
  */
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, ScrollView, Pressable } from 'react-native';
 import { X, Gem, Heart } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from '@/utils/safeGameState';
@@ -68,9 +69,9 @@ export default function RingSelectionModal({
               <Gem size={22} color="#8B5CF6" />
               <Text style={[styles.title, darkMode && styles.textDark]}>Choose a ring</Text>
             </View>
-            <TouchableOpacity onPress={onClose} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)}>
+            <Pressable onPress={onClose} {...CLOSE_BUTTON_A11Y} hitSlop={hitSlopToMinTarget(24)} style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}>
               <X size={24} color={darkMode ? uiPalette.paper : uiPalette.navy} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <Text style={[styles.subtitle, darkMode && styles.textMuted]}>
@@ -81,16 +82,14 @@ export default function RingSelectionModal({
             {rings.map(({ ring, affordable, successRate }) => {
               const isSelected = ring.id === selectedRingId;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={ring.id}
                   disabled={!affordable}
                   onPress={() => setSelectedRingId(ring.id)}
-                  style={[
-                    styles.ringCard,
+                  style={({ pressed }) => [styles.ringCard,
                     darkMode && styles.ringCardDark,
                     isSelected && { borderColor: getTierColor(ring.qualityTier), borderWidth: 2 },
-                    !affordable && styles.ringCardDisabled,
-                  ]}
+                    !affordable && styles.ringCardDisabled, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <View style={[styles.tierDot, { backgroundColor: getTierColor(ring.qualityTier) }]} />
                   <View style={styles.ringInfo}>
@@ -108,17 +107,17 @@ export default function RingSelectionModal({
                       </View>
                     </View>
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
 
-          <TouchableOpacity
+          <Pressable
             disabled={!selected}
             onPress={() => {
               if (selected) onPropose(selected.ring.id);
             }}
-            style={[styles.proposeButton, !selected && { opacity: 0.5 }]}
+            style={({ pressed }) => [styles.proposeButton, !selected && { opacity: 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <View style={[styles.proposeGradient, { backgroundColor: selected ? accent.fill : uiPalette.lightMuted }]}>
               <Gem size={18} color={uiPalette.white} />
@@ -128,7 +127,7 @@ export default function RingSelectionModal({
                   : 'Select a ring'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
     </Modal>
@@ -138,7 +137,7 @@ export default function RingSelectionModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: withAlpha(colors.palette.black, 0.55),
     justifyContent: 'flex-end',
   },
   content: {
@@ -165,7 +164,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   subtitle: {
@@ -220,11 +219,11 @@ const styles = StyleSheet.create({
   },
   ringPrice: {
     fontSize: fontScale(13),
-    fontWeight: '700',
-    color: '#10B981',
+    fontWeight: typography.weight.bold,
+    color: accent.success,
   },
   priceUnaffordable: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   successChip: {
     flexDirection: 'row',
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
   proposeText: {
     color: uiPalette.white,
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   textDark: {
     color: uiPalette.paper,

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Shield } from 'lucide-react-native';
 import { CreditBand, bandLabel } from '@/lib/banking/creditScore';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 
 interface Props {
@@ -80,12 +80,12 @@ const styles = StyleSheet.create({
     marginTop: responsiveSpacing.xs,
   },
   score: {
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   band: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   track: {
     height: scale(6),

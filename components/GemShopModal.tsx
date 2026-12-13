@@ -1,8 +1,8 @@
 import { accent, colors, financeColors, glassOpaque, radius, scrim } from '@/lib/config/theme';
 import { kicker as kickerStyle, textCaps, tier1Title, tier2, tier4 } from '@/lib/config/hierarchy';
-import { duration, easing } from '@/lib/config/motion';
+import { duration, easing, PRESSED_OPACITY } from '@/lib/config/motion';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Platform } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Animated, Platform, Pressable } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useMoneyActions } from '@/contexts/game/MoneyActionsContext';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -939,9 +939,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       onShow={() => setSheetShown(true)}
     >
       <View style={styles.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
           <View style={[StyleSheet.absoluteFill, styles.scrim]} />
-        </TouchableOpacity>
+        </Pressable>
 
         <Animated.View style={[styles.sheet, { opacity: progress, transform: [{ translateY: sheetTranslate }] }]}>
           {/* Pull handle */}
@@ -963,9 +963,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               <Text style={styles.balanceValue} maxFontSizeMultiplier={textCaps.number}>{gems.toLocaleString('en-US')}</Text>
               <Text style={styles.balanceLabel} maxFontSizeMultiplier={textCaps.body}>Gems</Text>
             </View>}
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close store">
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close store">
               <X size={scale(18)} color={colors.dark.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Wallet: the gem object and the balance as the hero number. */}
@@ -990,11 +990,11 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               const Icon = tabItem.icon;
               const isSelected = tab === tabItem.id;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={tabItem.id}
                   onPress={() => setTab(tabItem.id)}
-                  activeOpacity={0.8}
-                  style={styles.tabBtn}
+
+                  style={({ pressed }) => [styles.tabBtn, pressed && { opacity: 0.8 }]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${tabItem.label} tab`}
@@ -1012,7 +1012,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                     </Text>
                   </View>
                   {isSelected ? <View style={styles.tabUnderline} /> : null}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -1147,11 +1147,11 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               is its own breathing room; the old 12pt padding on both sides ate
               enough of an SE viewport to cut the lead card's value line. */}
           <View testID="gem-shop-footer" style={[styles.footer, { paddingBottom: Math.max(insets.bottom, responsiveSpacing.xs) }]}>
-            <TouchableOpacity
+            <Pressable
               onPress={handleRestorePurchases}
               disabled={iapBusy}
-              activeOpacity={0.7}
-              style={styles.restoreBtn}
+
+              style={({ pressed }) => [styles.restoreBtn, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel={restoring ? 'Restoring purchases' : 'Restore purchases'}
               accessibilityState={{ busy: restoring, disabled: iapBusy }}
@@ -1162,7 +1162,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                 <RefreshCw size={scale(13)} color={colors.dark.textSecondary} />
               )}
               <Text style={styles.restoreText}>{restoring ? 'Restoring…' : 'Restore purchases'}</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </Animated.View>
       </View>

@@ -1,13 +1,14 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X } from 'lucide-react-native';
 import { BankAccount, Crypto } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -68,9 +69,9 @@ export default function DCAModal({ visible, cryptos, accounts, cashAvailable, da
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Recurring buy</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -137,16 +138,16 @@ export default function DCAModal({ visible, cryptos, accounts, cashAvailable, da
         {amount > 0 && <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           ${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {cadence === 'weekly' ? 'every week' : 'every 4 weeks'}
         </Text>}
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Schedule recurring buy"
           accessibilityState={{ disabled: !canSubmit }}
           disabled={!canSubmit}
           onPress={() => { if (canSubmit) onSubmit({ cryptoId, amount, fromAccountId: accountId, cadence }); }}
-          style={[styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: canSubmit ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.confirmText}>Schedule</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -164,21 +165,22 @@ function Chip({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.chip,
         {
           borderColor: active ? accent.info : theme.border,
           backgroundColor: active ? accent.info : theme.surfaceElevated,
         },
+        pressed && { opacity: PRESSED_OPACITY },
       ]}
     >
       <Text style={[styles.chipText, { color: active ? 'white' : theme.text }]}>{label}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -196,7 +198,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    flexShrink: 1, fontSize: responsiveFontSize.lg, fontWeight: '700' },
+    flexShrink: 1, fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.sm },
   fieldLabel: {
     fontSize: responsiveFontSize.sm,
@@ -211,11 +213,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.md,
     gap: responsiveSpacing.xs,
   },
-  currency: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  currency: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   input: {
     flex: 1,
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     paddingVertical: responsiveSpacing.md,
   },
   chipRow: {
@@ -238,5 +240,5 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
   },
-  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: '700' },
+  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
 });

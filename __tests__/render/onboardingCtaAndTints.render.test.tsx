@@ -25,6 +25,8 @@ import { BUTTON_SKINS } from '@/components/ui/Button';
 type FlatStyle = { backgroundColor?: string; shadowColor?: string; shadowOpacity?: number; color?: string; opacity?: number };
 // The jest RN mock's StyleSheet.flatten is the identity, so flatten by hand.
 const flat = (style: unknown): FlatStyle => {
+  // A Pressable's style may be a function of its press state: read it at rest.
+  if (typeof style === 'function') return flat((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<FlatStyle>((acc, s) => ({ ...acc, ...flat(s) }), {});
   return style && typeof style === 'object' ? (style as FlatStyle) : {};
 };

@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useMemo } from 'react';
 import { TrendingDown, Briefcase, GraduationCap, Utensils, Home, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -39,7 +39,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: 'Natural Decay',
         value: decayCause.happiness,
         icon: TrendingDown,
-        color: '#EF4444',
+        color: accent.danger,
         description: 'Happiness naturally decreases over time; wealth slows it, never speeds it',
       });
     }
@@ -55,7 +55,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
             label,
             value: jobCause.happiness,
             icon: Briefcase,
-            color: '#EF4444',
+            color: accent.danger,
             description: `Working costs ${Math.abs(jobCause.happiness)} happiness per week`,
           });
         } else {
@@ -63,7 +63,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
             label,
             value: jobCause.happiness,
             icon: Briefcase,
-            color: '#10B981',
+            color: accent.success,
             description: `You enjoy the work: +${jobCause.happiness} happiness per week`,
           });
         }
@@ -78,7 +78,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: educationCause?.label ?? 'Studying',
         value: (educationCause?.happiness ?? 0),
         icon: GraduationCap,
-        color: '#F59E0B',
+        color: accent.warning,
         description: `Studying costs ${Math.abs((educationCause?.happiness ?? 0))} happiness per week`,
       });
     }
@@ -102,7 +102,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: dietCause?.label ?? 'Diet',
         value: (dietCause?.happiness ?? 0),
         icon: Utensils,
-        color: '#10B981',
+        color: accent.success,
         description: `Active diet plan provides ${(dietCause?.happiness ?? 0)} happiness per week`,
       });
     }
@@ -118,7 +118,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: 'Your housing',
         value: housing.happiness,
         icon: Home,
-        color: '#10B981',
+        color: accent.success,
         description: `Your home adds ${housing.happiness} happiness per week`,
       });
     } else if (housing.happiness < 0) {
@@ -126,7 +126,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: housing.homeless ? 'No place to live' : 'Your housing',
         value: housing.happiness,
         icon: Home,
-        color: '#EF4444',
+        color: accent.danger,
         description: housing.homeless
           ? `Sleeping rough costs ${Math.abs(housing.happiness)} happiness per week - rent or buy a home`
           : `Your housing costs ${Math.abs(housing.happiness)} happiness per week`,
@@ -155,7 +155,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: circle.length === 1 ? `${circle[0].name}` : `${circle.length} close relationships`,
         value: circleHappiness,
         icon: Users,
-        color: '#10B981',
+        color: accent.success,
         description:
           circle.length >= CLOSE_BOND_HAPPINESS_CAP
             ? `The people you are closest to add ${circleHappiness} happiness per week - the most a circle can give`

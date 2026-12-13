@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, scale } from '@/utils/scaling';
-import { uiPalette, accent, colors } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha } from '@/lib/config/theme';
 /**
  * Health issues - every active problem and how to fix it, in one card ON the
  * Health screen.
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     padding: layoutSpace.compact,
     backgroundColor: uiPalette.surface,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
+    borderColor: withAlpha(colors.palette.danger, 0.35),
   },
   header: {
     flexDirection: 'row',
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   issueTitle: {
-    fontSize: fontScale(13.5),
+    fontSize: fontScale(14),
     fontWeight: '600',
     color: uiPalette.lightSurface,
   },

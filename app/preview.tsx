@@ -1,9 +1,10 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography } from '@/lib/config/theme';
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Platform, Pressable } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { setViewportOverride } from '@/utils/scaling';
+import { setViewportOverride, responsiveBorderRadius, fontScale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const PRESETS = [
   // iPhone SE and older
@@ -83,13 +84,13 @@ function PreviewContent({ apply }: { apply: (w?: number, h?: number) => void }) 
 
         <View style={styles.row}>
           {PRESETS.map(p => (
-            <TouchableOpacity key={p.label} style={styles.button} onPress={() => apply(p.w, p.h)}>
+            <Pressable key={p.label} style={({ pressed }) => [styles.button, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => apply(p.w, p.h)}>
               <Text style={styles.buttonText}>{p.label}</Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
-          <TouchableOpacity style={[styles.button, styles.reset]} onPress={() => apply(undefined, undefined)}>
+          <Pressable style={({ pressed }) => [styles.button, styles.reset, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => apply(undefined, undefined)}>
             <Text style={styles.buttonText}>Reset</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         {/* The app itself renders below with its full layout. */}
@@ -118,13 +119,13 @@ const styles = StyleSheet.create({
     backgroundColor: uiPalette.white,
   },
   container: { padding: 16, gap: 16 },
-  title: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: fontScale(18), fontWeight: typography.weight.bold },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { backgroundColor: uiPalette.navy, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10 },
+  button: { backgroundColor: uiPalette.navy, paddingVertical: 10, paddingHorizontal: 12, borderRadius: responsiveBorderRadius.md },
   reset: { backgroundColor: uiPalette.slate },
-  buttonText: { color: uiPalette.white, fontWeight: '700' },
+  buttonText: { color: uiPalette.white, fontWeight: typography.weight.bold },
   frameOuter: {
-    borderWidth: 1, borderColor: uiPalette.line, padding: 8, borderRadius: 12, backgroundColor: uiPalette.paper
+    borderWidth: 1, borderColor: uiPalette.line, padding: 8, borderRadius: responsiveBorderRadius.lg, backgroundColor: uiPalette.paper
   },
   frame: { width: '100%', flex: 1 },
   hint: { opacity: 0.7, marginTop: 8 },

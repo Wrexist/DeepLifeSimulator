@@ -1,4 +1,4 @@
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, duration, financeColors, typography, withAlpha } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -10,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import {
@@ -40,6 +39,7 @@ import {
   crimeTalentPointCost,
   spentCrimeTalentPoints,
 } from '@/contexts/game/actions/JobActions';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 // expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -99,7 +99,7 @@ export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
   hacking: {
     name: 'Digital Dominion',
     description: `Command the network. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to hacking jobs.`,
-    accent: ['#0369A1', '#38BDF8'],
+    accent: ['#0369A1', financeColors.business],
     nodes: talentNodes('hacking', [
       { id: 'bruteForce', name: 'Brute Force', description: 'Unlock the secrets of digital architecture.', level: 1, row: 0, column: 1, icon: Brain },
       { id: 'backdoor', name: 'Backdoor', description: 'Dissolve digital barriers like mist.', level: 2, row: 1, column: 0, requires: ['bruteForce'], icon: Zap },
@@ -111,7 +111,7 @@ export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
   lockpicking: {
     name: 'Lock Mastery',
     description: `Open anything. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to lockpicking jobs.`,
-    accent: ['#EA580C', '#FB923C'],
+    accent: ['#EA580C', financeColors.vehicle],
     nodes: talentNodes('lockpicking', [
       { id: 'quickPick', name: 'Quick Pick', description: 'Feel the tumblers dance to your touch.', level: 1, row: 0, column: 1, icon: Target },
       { id: 'masterKey', name: 'Master Key', description: 'Forge keys that open any door.', level: 2, row: 1, column: 0, requires: ['quickPick'], icon: Sword },
@@ -187,13 +187,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
       Animated.parallel([
         Animated.timing(slideY, {
           toValue: 0,
-          duration: 320,
+          duration: duration.base,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(backdropOpacity, {
           toValue: 1,
-          duration: 220,
+          duration: duration.fast,
           useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start();
@@ -207,13 +207,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
     Animated.parallel([
       Animated.timing(slideY, {
         toValue: SHEET_HEIGHT,
-        duration: 220,
+        duration: duration.fast,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(backdropOpacity, {
         toValue: 0,
-        duration: 180,
+        duration: duration.fast,
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start(() => onClose());
@@ -273,7 +273,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
 
           {/* Header */}
           <View style={styles.header}>
-            <View style={[styles.headerIcon, { borderColor: accentPrimary + '55' }]}>
+            <View style={[styles.headerIcon, { borderColor: withAlpha(accentPrimary, 0.33) }]}>
               <SkillIcon size={scale(20)} color={accentPrimary} />
             </View>
             <View style={styles.headerText}>
@@ -282,9 +282,9 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                 {skillId.charAt(0).toUpperCase() + skillId.slice(1)} • Level {skillLevel}
               </Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" onPress={handleDismiss} style={styles.closeBtn} accessibilityLabel="Close" hitSlop={CLOSE_HIT_SLOP}>
-              <X size={scale(18)} color="rgba(226, 232, 240, 0.7)" />
-            </TouchableOpacity>
+            <Pressable accessibilityRole="button" onPress={handleDismiss} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} accessibilityLabel="Close" hitSlop={CLOSE_HIT_SLOP}>
+              <X size={scale(18)} color={withAlpha(colors.palette.light200, 0.7)} />
+            </Pressable>
           </View>
 
           {/* Stats strip */}
@@ -321,22 +321,21 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                 ? accentPrimary
                 : status === 'available'
                   ? accentPrimary
-                  : 'rgba(226, 232, 240, 0.35)';
+                  : withAlpha(colors.palette.light200, 0.35);
 
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   key={node.id}
                   onPress={() => handleNodePress(node)}
-                  activeOpacity={0.85}
-                  style={[
+                  style={({ pressed }) => [[
                     styles.talentRow,
-                    isSelected && { borderColor: accentPrimary + '88' },
-                    status === 'available' && !isSelected && { borderColor: accentPrimary + '40' },
-                  ]}
+                    isSelected && { borderColor: withAlpha(accentPrimary, 0.53) },
+                    status === 'available' && !isSelected && { borderColor: withAlpha(accentPrimary, 0.25) },
+                  ], pressed && { opacity: 0.85 }]}
                 >
                   <View style={[styles.talentIcon, { borderColor: tierColor + '55' }]}>
                     {status === 'locked' ? (
-                      <Lock size={scale(16)} color="rgba(226, 232, 240, 0.45)" />
+                      <Lock size={scale(16)} color={withAlpha(colors.palette.light200, 0.45)} />
                     ) : (
                       <Icon size={scale(16)} color={tierColor} />
                     )}
@@ -352,7 +351,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                       <Text style={[styles.talentName, status === 'locked' && styles.talentNameLocked]} numberOfLines={1}>
                         {node.name}
                       </Text>
-                      <Text style={[styles.talentEffect, status === 'locked' && styles.talentEffectLocked, { color: status === 'locked' ? 'rgba(226, 232, 240, 0.35)' : accentPrimary }]}>
+                      <Text style={[styles.talentEffect, status === 'locked' && styles.talentEffectLocked, { color: status === 'locked' ? withAlpha(colors.palette.light200, 0.35) : accentPrimary }]}>
                         {`+${TALENT_SUCCESS_BONUS_PCT}%`}
                       </Text>
                     </View>
@@ -373,13 +372,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                       <Text style={[styles.talentTier, styles.talentTierLocked]}>Lv {node.level}</Text>
                     )}
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
 
             {selectedNode && getNodeStatus(selectedNode) === 'locked' ? (
               <View style={styles.lockedInfoBox}>
-                <AlertCircle size={scale(14)} color="rgba(251, 191, 36, 0.92)" />
+                <AlertCircle size={scale(14)} color={withAlpha(colors.palette.warningLight, 0.92)} />
                 <Text style={styles.lockedInfoText}>{renderLockedReason(selectedNode) || 'Not yet available.'}</Text>
               </View>
             ) : null}
@@ -389,7 +388,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
           {selectedNode && getNodeStatus(selectedNode) === 'available' ? (
             <View style={[styles.stickyCta, { paddingBottom: verticalScale(12) + Math.max(insets.bottom, verticalScale(8)) }]}>
               <BlurViewFallback intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-              <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={handleUnlock} style={styles.unlockBtnWrap}>
+              <Pressable accessibilityRole="button" onPress={handleUnlock} style={({ pressed }) => [styles.unlockBtnWrap, pressed && { opacity: 0.85 }]}>
                 <View style={[styles.unlockBtn, { backgroundColor: tree.accent[0] }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.unlockBtnTitle}>Unlock {selectedNode.name}</Text>
@@ -399,7 +398,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                   </View>
                   <ChevronDown size={scale(18)} color={uiPalette.white} style={{ transform: [{ rotate: '-90deg' }] }} />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ) : null}
         </Animated.View>
@@ -419,11 +418,11 @@ const styles = StyleSheet.create({
   },
   sheet: {
     height: SHEET_HEIGHT,
-    backgroundColor: 'rgba(15, 23, 42, 0.94)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.94),
     borderTopLeftRadius: responsiveBorderRadius.xl,
     borderTopRightRadius: responsiveBorderRadius.xl,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
     overflow: 'hidden',
   },
   handle: {
@@ -431,7 +430,7 @@ const styles = StyleSheet.create({
     width: scale(40),
     height: scale(4),
     borderRadius: scale(2),
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: withAlpha(colors.palette.white, 0.18),
     marginTop: verticalScale(8),
     marginBottom: verticalScale(8),
   },
@@ -447,7 +446,7 @@ const styles = StyleSheet.create({
     height: scale(40),
     borderRadius: scale(12),
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.6),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -456,13 +455,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.6)',
+    color: withAlpha(colors.palette.light200, 0.6),
     marginTop: 1,
   },
   closeBtn: {
@@ -471,9 +470,9 @@ const styles = StyleSheet.create({
     borderRadius: scale(16),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.6),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
   },
   statsStrip: {
     flexDirection: 'row',
@@ -481,9 +480,9 @@ const styles = StyleSheet.create({
     marginHorizontal: responsiveSpacing.md,
     paddingVertical: verticalScale(12),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: withAlpha(colors.palette.white, 0.06),
   },
   statCell: {
     flex: 1,
@@ -491,25 +490,25 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(17),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.3,
   },
   statLabel: {
     fontSize: fontScale(10),
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(colors.palette.light200, 0.55),
     marginTop: 2,
     fontWeight: '600',
   },
   statDivider: {
     width: StyleSheet.hairlineWidth,
     height: '60%',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: withAlpha(colors.palette.white, 0.08),
   },
   description: {
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.65)',
+    color: withAlpha(colors.palette.light200, 0.65),
     paddingHorizontal: responsiveSpacing.md,
     paddingTop: verticalScale(10),
     paddingBottom: verticalScale(4),
@@ -529,9 +528,9 @@ const styles = StyleSheet.create({
     gap: scale(12),
     padding: responsiveSpacing.sm,
     paddingHorizontal: responsiveSpacing.md,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: withAlpha(colors.palette.white, 0.06),
     borderRadius: responsiveBorderRadius.md,
   },
   talentIcon: {
@@ -551,7 +550,7 @@ const styles = StyleSheet.create({
     height: scale(14),
     borderRadius: scale(7),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15, 23, 42, 0.95)',
+    borderColor: withAlpha(uiPalette.ink, 0.95),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -567,16 +566,16 @@ const styles = StyleSheet.create({
   talentName: {
     flex: 1,
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     letterSpacing: -0.2,
   },
   talentNameLocked: {
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(colors.palette.light200, 0.55),
   },
   talentEffect: {
     fontSize: fontScale(12),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   talentEffectLocked: {
@@ -585,12 +584,12 @@ const styles = StyleSheet.create({
   },
   talentDesc: {
     fontSize: fontScale(12),
-    color: 'rgba(226, 232, 240, 0.65)',
+    color: withAlpha(colors.palette.light200, 0.65),
     marginTop: 2,
     lineHeight: fontScale(16),
   },
   talentDescLocked: {
-    color: 'rgba(226, 232, 240, 0.5)',
+    color: withAlpha(colors.palette.light200, 0.5),
     fontStyle: 'italic',
   },
   talentRight: {
@@ -598,7 +597,7 @@ const styles = StyleSheet.create({
   },
   talentTier: {
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   talentTierLocked: {
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.
@@ -610,15 +609,15 @@ const styles = StyleSheet.create({
     gap: scale(8),
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+    backgroundColor: withAlpha(colors.palette.warning, 0.08),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(245, 158, 11, 0.2)',
+    borderColor: withAlpha(colors.palette.warning, 0.2),
     marginTop: verticalScale(4),
   },
   lockedInfoText: {
     flex: 1,
     fontSize: fontScale(12),
-    color: 'rgba(251, 191, 36, 0.92)',
+    color: withAlpha(colors.palette.warningLight, 0.92),
     fontWeight: '600',
   },
   stickyCta: {
@@ -629,7 +628,7 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.md,
     paddingBottom: verticalScale(20),
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: withAlpha(colors.palette.white, 0.08),
   },
   unlockBtnWrap: {
     borderRadius: responsiveBorderRadius.md,
@@ -644,14 +643,14 @@ const styles = StyleSheet.create({
   },
   unlockBtnTitle: {
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     letterSpacing: 0.2,
   },
   unlockBtnMeta: {
     fontSize: fontScale(11),
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: withAlpha(colors.palette.white, 0.78),
     marginTop: 1,
     fontVariant: ['tabular-nums'],
   },

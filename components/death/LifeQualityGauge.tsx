@@ -37,7 +37,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Frown, Meh, Smile, Laugh, Angry } from 'lucide-react-native';
-import { getThemeColors, uiPalette } from '@/lib/config/theme';
+import { getThemeColors, uiPalette, typography } from '@/lib/config/theme';
 import { MOOD_HUE } from '@/components/death/DeathHero';
 import { fontScale, scale } from '@/utils/scaling';
 import type { LifeQuality } from '@/lib/legacy/lifeQuality';
@@ -170,8 +170,8 @@ const makeStyles = (darkMode: boolean, size: number) => {
       alignItems: 'center',
       justifyContent: 'flex-end',
     },
-    label: { fontSize: fontScale(11.5), color: c.textSecondary, marginTop: scale(5) },
-    value: { fontSize: fontScale(22), fontWeight: '700' },
+    label: { fontSize: fontScale(12), color: c.textSecondary, marginTop: scale(5) },
+    value: { fontSize: fontScale(22), fontWeight: typography.weight.bold },
   });
 };
 

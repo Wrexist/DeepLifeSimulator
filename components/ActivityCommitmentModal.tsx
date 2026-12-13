@@ -1,13 +1,13 @@
-import { actionColors, getThemeColors, uiPalette } from '@/lib/config/theme';
+import { actionColors, getThemeColors, uiPalette, typography, accent, withAlpha, colors, radius, elevationStyle } from '@/lib/config/theme';
 import { countOf } from '@/utils/grammar';
 import React, { useState, useMemo } from 'react';
-import { Platform, View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Modal, ScrollView } from 'react-native';
 import BlurViewFallback from '@/components/fallbacks/BlurViewFallback';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from "@/utils/safeGameState";
 import { X, Target, Briefcase, Heart, Dumbbell, GraduationCap, Clock, TrendingUp, AlertCircle } from 'lucide-react-native';
-import { scale, fontScale, responsivePadding } from '@/utils/scaling';
+import { scale, fontScale, responsivePadding, responsiveBorderRadius } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import {
   getCommitmentBonuses,
@@ -23,6 +23,7 @@ import { useGameActions } from '@/contexts/game/GameActionsContext';
 import type { GameState } from '@/contexts/game/types';
 import { tier1Title } from '@/lib/config/hierarchy';
 import AlertHost from '@/components/ui/AlertHost';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 const BlurView = BlurViewFallback;
 
 interface ActivityCommitmentModalProps {
@@ -34,7 +35,7 @@ const AREA_CONFIG: Record<CommitmentArea, { label: string; icon: typeof Briefcas
   career: {
     label: 'Career',
     icon: Briefcase,
-    color: '#3B82F6',
+    color: accent.info,
     description: 'Focus on work and career advancement',
   },
   // Internal key stays 'hobbies' (avoids a save migration), but hobbies were
@@ -49,13 +50,13 @@ const AREA_CONFIG: Record<CommitmentArea, { label: string; icon: typeof Briefcas
   relationships: {
     label: 'Relationships',
     icon: Heart,
-    color: '#EF4444',
+    color: accent.danger,
     description: 'Focus on social connections and relationships',
   },
   health: {
     label: 'Health',
     icon: Dumbbell,
-    color: '#10B981',
+    color: accent.success,
     description: 'Focus on fitness and health activities',
   },
 };
@@ -172,14 +173,12 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
     const { bonuses, penalties } = getAreaBonuses(area);
 
     return (
-      <TouchableOpacity accessibilityRole="button"
+      <Pressable accessibilityRole="button"
         key={area}
-        style={[
-          styles.areaCard,
+        style={({ pressed }) => [styles.areaCard,
           settings.darkMode && styles.areaCardDark,
           isPrimary && { borderColor: config.color, borderWidth: 3 },
-          isSecondary && !isPrimary && { borderColor: config.color, borderWidth: 2, borderStyle: 'dashed' },
-        ]}
+          isSecondary && !isPrimary && { borderColor: config.color, borderWidth: 2, borderStyle: 'dashed' }, pressed && { opacity: PRESSED_OPACITY }]}
         onPress={() => {
           if (isPrimary) {
             setSelectedPrimary(undefined);
@@ -199,7 +198,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
         }}
       >
         <View style={styles.areaHeader}>
-          <View style={[styles.iconContainer, { backgroundColor: config.color + '20' }]}>
+          <View style={[styles.iconContainer, { backgroundColor: withAlpha(config.color, 0.13) }]}>
             <Icon size={24} color={config.color} />
           </View>
           <View style={styles.areaInfo}>
@@ -270,7 +269,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
             </View>
           )}
         </View>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -314,8 +313,8 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerLeft}>
-                <View style={[styles.headerIcon, { backgroundColor: '#F59E0B20' }]}>
-                  <Target size={24} color="#F59E0B" />
+                <View style={[styles.headerIcon, { backgroundColor: withAlpha(accent.warning, 0.13) }]}>
+                  <Target size={24} color={accent.warning} />
                 </View>
                 <View style={styles.headerText} testID="commitments-header-text">
                   <Text style={[styles.title, settings.darkMode && styles.textDark]} numberOfLines={1}>
@@ -326,19 +325,17 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                   </Text>
                 </View>
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={onClose}
-                style={[
-                  styles.closeButton,
+                style={({ pressed }) => [styles.closeButton,
                   minTouchTargetStyle,
-                  { backgroundColor: settings.darkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)' },
-                ]}
+                  { backgroundColor: settings.darkMode ? withAlpha(uiPalette.white, 0.08) : withAlpha(uiPalette.ink, 0.06) }, pressed && { opacity: PRESSED_OPACITY }]}
                 hitSlop={hitSlopToMinTarget(scale(24))}
                 testID="commitments-close"
                 {...CLOSE_BUTTON_A11Y}
               >
                 <X size={20} color={getThemeColors(settings.darkMode).textSecondary} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <ScrollView
@@ -381,19 +378,17 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
 
             {/* Footer */}
             <View style={styles.footer}>
-              <TouchableOpacity accessibilityRole="button"
-                style={[styles.cancelButton, settings.darkMode && styles.cancelButtonDark]}
+              <Pressable accessibilityRole="button"
+                style={({ pressed }) => [styles.cancelButton, settings.darkMode && styles.cancelButtonDark, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={onClose}
               >
                 <Text style={[styles.cancelButtonText, settings.darkMode && styles.textDark]}>
                   Cancel
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button"
-                style={[
-                  styles.saveButton,
-                  (!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary)) && styles.saveButtonDisabled,
-                ]}
+              </Pressable>
+              <Pressable accessibilityRole="button"
+                style={({ pressed }) => [styles.saveButton,
+                  (!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary)) && styles.saveButtonDisabled, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={handleSave}
                 disabled={!canChange || (selectedPrimary === commitments?.primary && selectedSecondary === commitments?.secondary)}
               >
@@ -412,7 +407,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                 >
                   <Text style={styles.saveButtonText}>Save Changes</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -432,7 +427,7 @@ const styles = StyleSheet.create({
     flex: 1,
     // A real dim. The blur fallback resolves to ~8% alpha, which read as "the
     // game screen, but frozen" rather than "a modal is open".
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: colors.dark.overlay,
   },
   centering: {
     ...StyleSheet.absoluteFillObject,
@@ -447,18 +442,9 @@ const styles = StyleSheet.create({
     // NOT be `flex: 1` for the same reason.
     maxHeight: '100%',
     flexShrink: 1,
-    borderRadius: 20,
+    borderRadius: responsiveBorderRadius['2xl'],
     overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 8,
+    ...elevationStyle('e3'),
   },
   header: {
     flexDirection: 'row',
@@ -478,7 +464,7 @@ const styles = StyleSheet.create({
   headerIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -612,7 +598,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   levelSection: {
@@ -627,7 +613,7 @@ const styles = StyleSheet.create({
     height: scale(8),
     // A subdued track. `uiPalette.line` is near-white, so on the dark card an
     // EMPTY bar (0/100) read as a full one (tester pass, 2026-10-10).
-    backgroundColor: 'rgba(148, 163, 184, 0.22)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.22),
     borderRadius: scale(4),
     overflow: 'hidden',
   },
@@ -645,12 +631,12 @@ const styles = StyleSheet.create({
   },
   bonusText: {
     fontSize: fontScale(12),
-    color: '#10B981',
+    color: accent.success,
     fontWeight: '500',
   },
   penaltyText: {
     fontSize: fontScale(12),
-    color: '#EF4444',
+    color: accent.danger,
     fontWeight: '500',
   },
   footer: {

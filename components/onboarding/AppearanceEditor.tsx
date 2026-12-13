@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
 /**
  * The appearance editor - the part of character creation where you choose a face.
  *
@@ -50,7 +50,7 @@ import { uiPalette } from '@/lib/config/theme';
  * about mounting dozens). Switching category unmounts the previous rail.
  */
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, Pressable } from 'react-native';
 import { Check } from 'lucide-react-native';
 import VectorAvatar from '@/components/avatar/VectorAvatar';
 import { haptic } from '@/utils/haptics';
@@ -211,19 +211,18 @@ function AppearanceEditorImpl({
         {categories.map((entry, index) => {
           const isSelected = entry.field === category.field;
           return (
-            <TouchableOpacity
-              activeOpacity={0.75}
+            <Pressable
               key={entry.field}
               accessibilityRole="button"
               accessibilityLabel={`${entry.label} options`}
               accessibilityState={{ selected: isSelected }}
               onPress={() => handleCategory(index)}
-              style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}
+              style={({ pressed }) => [styles.categoryChip, isSelected && styles.categoryChipSelected, pressed && { opacity: 0.75 }]}
             >
               <Text style={[styles.categoryLabel, isSelected && styles.categoryLabelSelected]}>
                 {entry.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -248,14 +247,13 @@ function AppearanceEditorImpl({
           const label = `${category.label} ${option.label}`;
 
           return (
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <Pressable
               key={`${category.field}-${index}`}
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityState={{ selected: isSelected }}
               onPress={() => handleOption(index)}
-              style={styles.cell}
+              style={({ pressed }) => [styles.cell, pressed && { opacity: 0.8 }]}
             >
               <View style={[styles.tile, isSelected && styles.tileSelected]}>
                 {category.kind === 'color' ? (
@@ -287,7 +285,7 @@ function AppearanceEditorImpl({
                   {option.label}
                 </Text>
               )}
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </ScrollView>
@@ -302,17 +300,16 @@ function AppearanceEditorImpl({
           {category.tint.options.map((option, index) => {
             const isSelected = tintSelected === index;
             return (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <Pressable
                 key={`${category.tint!.field}-${index}`}
                 accessibilityRole="button"
                 accessibilityLabel={`${category.tint!.label} ${option.label}`}
                 accessibilityState={{ selected: isSelected }}
                 onPress={() => handleTint(index)}
-                style={[styles.tintDot, isSelected && styles.tintDotSelected]}
+                style={({ pressed }) => [styles.tintDot, isSelected && styles.tintDotSelected, pressed && { opacity: 0.8 }]}
               >
                 <View style={[styles.tintFill, { backgroundColor: option.color }]} />
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
@@ -334,18 +331,18 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: withAlpha(colors.palette.white, 0.06),
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: verticalScale(7),
   },
   categoryChipSelected: {
-    backgroundColor: 'rgba(59, 130, 246, 0.22)',
-    borderColor: 'rgba(96, 165, 250, 0.85)',
+    backgroundColor: withAlpha(colors.palette.info, 0.22),
+    borderColor: withAlpha(colors.palette.infoLight, 0.85),
   },
-  categoryLabel: { fontSize: fontScale(12), fontWeight: '700', color: uiPalette.secondary },
+  categoryLabel: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: uiPalette.secondary },
   categoryLabelSelected: { color: uiPalette.white },
 
   /**
@@ -369,7 +366,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     padding: scale(8),
   },
-  tintDotSelected: { borderColor: 'rgba(96, 165, 250, 0.95)' },
+  tintDotSelected: { borderColor: withAlpha(colors.palette.infoLight, 0.95) },
   tintFill: { flex: 1, borderRadius: responsiveBorderRadius.full },
 
   railHeader: {
@@ -378,7 +375,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: verticalScale(2),
   },
-  railTitle: { fontSize: fontScale(13), fontWeight: '800', color: uiPalette.paper },
+  railTitle: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.paper },
   railCount: { fontSize: fontScale(11), fontWeight: '600', color: uiPalette.muted },
 
   // A fixed height is what stops the page reflowing when you switch from Hair
@@ -395,10 +392,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: 'transparent',
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: withAlpha(colors.palette.white, 0.04),
     overflow: 'visible',
   },
-  tileSelected: { borderColor: uiPalette.blue, backgroundColor: 'rgba(59, 130, 246, 0.16)' },
+  tileSelected: { borderColor: uiPalette.blue, backgroundColor: withAlpha(colors.palette.info, 0.16) },
 
   swatchFill: {
     width: THUMB,

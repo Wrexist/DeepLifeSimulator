@@ -1,15 +1,16 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, TextInput, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, PiggyBank, Lock, TrendingUp, Briefcase } from 'lucide-react-native';
 import { BankAccountType } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { MATURED_CD_APR } from '@/lib/banking/operations';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface AccountProduct {
   type: BankAccountType;
@@ -116,9 +117,9 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Open Account</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
@@ -126,7 +127,7 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
             const active = selected?.type === p.type;
             const Icon = p.icon;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={p.type}
                 accessibilityRole="radio"
                 accessibilityLabel={p.name}
@@ -135,13 +136,14 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
                   setSelected(p);
                   if (!name) setName(p.name);
                 }}
-                style={[
+                style={({ pressed }) => [
                   styles.product,
                   {
                     backgroundColor: theme.surfaceElevated,
                     borderColor: active ? accent.info : theme.border,
                     borderWidth: active ? 2 : 1,
                   },
+                  pressed && { opacity: PRESSED_OPACITY },
                 ]}
               >
                 <View style={[styles.icon, { backgroundColor: theme.surface }]}>
@@ -158,7 +160,7 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
                     {p.lockWeeks > 0 ? ` · Locked ${p.lockWeeks}w` : ''}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
 
@@ -193,7 +195,7 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
 
         </ScrollView>
         {selected && deposit !== null && <Text style={[styles.meta, { color: theme.textSecondary }]}>{selected.name}: ${deposit.toLocaleString('en-US', { maximumFractionDigits: 2 })} deposit</Text>}
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open account"
           accessibilityState={{ disabled: !canOpen }}
@@ -209,10 +211,10 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
               minBalance: selected.type === 'moneyMarket' ? selected.minDeposit : undefined,
             });
           }}
-          style={[styles.confirm, { backgroundColor: canOpen ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: canOpen ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.confirmText}>Open Account</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -238,7 +240,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   product: {
     flexDirection: 'row',
@@ -263,12 +265,12 @@ const styles = StyleSheet.create({
   },
   productName: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   apr: {
     fontSize: responsiveFontSize.sm,
     color: accent.success,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   productDesc: {
     fontSize: responsiveFontSize.sm,
@@ -304,6 +306,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

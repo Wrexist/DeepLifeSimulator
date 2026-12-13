@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, ViewProps, StyleSheet } from 'react-native';
+import { withAlpha, colors } from '@/lib/config/theme';
 
 export interface BlurViewFallbackProps extends ViewProps {
   intensity?: number;
@@ -34,7 +35,7 @@ export default function BlurViewFallback({
   const opacity = Math.min(Math.max(intensity / 100, 0), 1);
   
   // Determine background color based on tint
-  let backgroundColor = 'rgba(0, 0, 0, 0.1)'; // Default semi-transparent dark
+  let backgroundColor = withAlpha(colors.palette.black, 0.1); // Default semi-transparent dark
   if (tint === 'light') {
     backgroundColor = `rgba(255, 255, 255, ${opacity * 0.3})`;
   } else if (tint === 'dark') {

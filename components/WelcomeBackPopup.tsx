@@ -1,11 +1,11 @@
-import { accent, uiPalette } from '@/lib/config/theme';
+import { accent, colors, duration, elevationStyle, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 import { playStreakBonusPercent } from '@/lib/economy/playStreak';
 import React, { useEffect, useRef } from 'react';
-import { Platform, Modal,
+import { Modal,
   View,
   Text,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   Animated,
   Dimensions } from 'react-native';
@@ -109,7 +109,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
         }),
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: duration.base,
           useNativeDriver: true,
         }),
         Animated.spring(slideAnim, {
@@ -142,12 +142,12 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
     Animated.parallel([
       Animated.timing(scaleAnim, {
         toValue: 0.9,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }),
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -423,19 +423,18 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
 
             {/* Action Button - pinned OUTSIDE the scroller, because it is the
                 only way to dismiss this popup. */}
-            <TouchableOpacity
-              style={styles.continueButton}
+            <Pressable
+              style={({ pressed }) => [styles.continueButton, pressed && { opacity: 0.8 }]}
               onPress={continueGoal}
               accessibilityRole="button"
               accessibilityLabel={nextGoal ? `Continue: ${nextGoal.title}` : 'Continue playing'}
               accessibilityHint="Closes the summary and opens your next goal"
-              activeOpacity={0.8}
             >
               <View style={[styles.continueButtonGradient, { backgroundColor: accent.fill }]}>
                 <Text style={styles.continueButtonText}>{nextGoal ? nextGoal.title : 'Continue'}</Text>
                 <ArrowRight size={scale(20)} color={uiPalette.white} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </Animated.View>
       </View>
@@ -446,7 +445,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: withAlpha(colors.palette.black, 0.7),
     justifyContent: 'center',
     alignItems: 'center',
     padding: responsivePadding.horizontal,
@@ -468,18 +467,8 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     flexShrink: 1,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.3)',
-    ...Platform.select({
-      web: { boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-      },
-    }),
-    elevation: 12,
+    borderColor: withAlpha(colors.palette.white, 0.1),
+    ...elevationStyle('e3'),
   },
   scrollArea: {
     flexShrink: 1,
@@ -511,7 +500,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
@@ -543,13 +532,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
-    backgroundColor: 'rgba(59, 130, 246, 0.05)',
+    backgroundColor: withAlpha(colors.palette.info, 0.05),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
   },
   statCardDark: {
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.info, 0.1),
+    borderColor: withAlpha(colors.palette.white, 0.2),
   },
   statIconContainer: {
     width: scale(44),
@@ -557,7 +546,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(22),
     // Neutral slate chip - reads correctly behind any icon color (the previous
     // fixed green tint clashed with the red Heart in the Life Progress card).
-    backgroundColor: 'rgba(148,163,184,0.12)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.12),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: responsiveSpacing.md,
@@ -577,7 +566,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: responsiveFontSize.base,
     color: uiPalette.surface,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   statValueDark: {
     color: uiPalette.white,
@@ -598,7 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(16),
     // Neutral slate chip - reads correctly behind every icon color used in the
     // info rows (green, amber, blue, purple, red) instead of a fixed purple.
-    backgroundColor: 'rgba(148,163,184,0.12)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.12),
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: responsiveSpacing.md,
@@ -629,7 +618,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'center',
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
 });

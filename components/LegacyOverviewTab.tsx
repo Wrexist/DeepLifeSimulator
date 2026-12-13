@@ -1,7 +1,7 @@
-import { colors } from '@/lib/config/theme';
+import { colors, withAlpha, typography, radius } from '@/lib/config/theme';
 import { useTheme } from '@/hooks/useTheme';
 import React, { useMemo, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Dimensions, Pressable } from 'react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { X, Users, BookOpen, Crown } from 'lucide-react-native';
 import FamilyTreeModal from './FamilyTreeModal';
@@ -9,7 +9,8 @@ import MemoryBookModal from './MemoryBookModal';
 import { getDynastyProgress } from '@/lib/legacy/dynasty';
 import { geneticTraitViews } from '@/lib/legacy/genetics';
 import { tier1Title, tier1Value, tier2 } from '@/lib/config/hierarchy';
-import { fontScale } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const { width, height } = Dimensions.get('window');
 
@@ -45,9 +46,9 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
             <Text style={[styles.title, { color: theme.text }]}>
               Legacy & Lineage
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
               <X size={24} color={theme.text} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={styles.scrollContainer}>
@@ -93,21 +94,21 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
 
             {/* Quick Actions */}
             <View style={styles.actionGrid}>
-              <TouchableOpacity accessibilityRole="button" 
-                style={[styles.actionButton, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              <Pressable accessibilityRole="button" 
+                style={({ pressed }) => [styles.actionButton, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setShowTree(true)}
               >
                 <Users size={24} color={theme.textSecondary} />
                 <Text style={[styles.actionText, { color: theme.text }]}>Family Tree</Text>
-              </TouchableOpacity>
+              </Pressable>
               
-              <TouchableOpacity accessibilityRole="button" 
-                style={[styles.actionButton, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              <Pressable accessibilityRole="button" 
+                style={({ pressed }) => [styles.actionButton, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setShowMemories(true)}
               >
                 <BookOpen size={24} color={theme.textSecondary} />
                 <Text style={[styles.actionText, { color: theme.text }]}>Memories</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {/* SOC-5: an heir's genes, written into `activeTraits` at the
@@ -169,14 +170,14 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     alignItems: 'center',
   },
   content: {
     width: width * 0.95,
     height: height * 0.85,
-    borderRadius: 20,
+    borderRadius: responsiveBorderRadius['2xl'],
     padding: 20,
     overflow: 'hidden',
   },
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   },
   genHeader: {
     padding: 20,
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -215,23 +216,23 @@ const styles = StyleSheet.create({
   rankCard: {
     marginTop: 12,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: radius.card,
     // Full border on all four sides - a one-sided coloured stripe is banned
     // app-wide (Hard Rule #7).
     borderWidth: 1,
   },
   rankHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rankTitle: { ...tier2 },
-  rankScore: { fontSize: fontScale(15), fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rankScore: { fontSize: fontScale(15), fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
   rankDesc: { fontSize: fontScale(12), marginTop: 4 },
   rankTrack: {
     height: 8,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
     overflow: 'hidden',
     marginTop: 8,
     marginBottom: 6,
   },
-  rankFill: { height: '100%', borderRadius: 4 },
+  rankFill: { height: '100%', borderRadius: responsiveBorderRadius.sm },
   actionGrid: {
     flexDirection: 'row',
     gap: 12,
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
   actionButton: {
     flex: 1,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.card,
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   section: {
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
     padding: 16,
     marginBottom: 16,
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   },
   geneName: {
     fontSize: fontScale(14),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });
 

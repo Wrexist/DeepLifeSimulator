@@ -1,5 +1,5 @@
 import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors as themeColors, withAlpha, duration, typography, elevationStyle } from '@/lib/config/theme';
 /**
  * StatChangeIndicator Component
  * 
@@ -26,12 +26,12 @@ interface StatChangeIndicatorProps {
 }
 
 const STAT_COLORS: Record<string, { positive: string; negative: string }> = {
-    health: { positive: '#10B981', negative: '#EF4444' },
-    happiness: { positive: '#F59E0B', negative: '#EF4444' },
-    energy: { positive: '#3B82F6', negative: '#EF4444' },
-    money: { positive: '#10B981', negative: '#EF4444' },
-    gems: { positive: '#8B5CF6', negative: '#EF4444' },
-    fitness: { positive: '#06B6D4', negative: '#EF4444' },
+    health: { positive: themeColors.palette.success, negative: themeColors.palette.danger },
+    happiness: { positive: themeColors.palette.warning, negative: themeColors.palette.danger },
+    energy: { positive: themeColors.palette.info, negative: themeColors.palette.danger },
+    money: { positive: themeColors.palette.success, negative: themeColors.palette.danger },
+    gems: { positive: '#8B5CF6', negative: themeColors.palette.danger },
+    fitness: { positive: '#06B6D4', negative: themeColors.palette.danger },
 };
 
 const STAT_LABELS: Record<string, string> = {
@@ -65,7 +65,7 @@ function FloatingText({ change, index, onComplete }: FloatingTextProps) {
                 // Fade in
                 Animated.timing(opacity, {
                     toValue: 1,
-                    duration: 200,
+                    duration: duration.fast,
                     useNativeDriver: true,
                 }),
                 // Pop in effect
@@ -83,7 +83,7 @@ function FloatingText({ change, index, onComplete }: FloatingTextProps) {
             Animated.parallel([
                 Animated.timing(opacity, {
                     toValue: 0,
-                    duration: 400,
+                    duration: duration.reveal,
                     useNativeDriver: true,
                 }),
                 ...(reduced
@@ -91,7 +91,7 @@ function FloatingText({ change, index, onComplete }: FloatingTextProps) {
                     : [
                           Animated.timing(translateY, {
                               toValue: -30,
-                              duration: 400,
+                              duration: duration.reveal,
                               useNativeDriver: true,
                           }),
                       ]),
@@ -209,26 +209,17 @@ const styles = StyleSheet.create({
         paddingHorizontal: layoutSpace.compact,
         paddingVertical: layoutSpace.xs,
         borderRadius: layoutRadius.lg,
-        ...Platform.select({
-          web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.3)' } as any,
-          default: {
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.3,
-            shadowRadius: 4,
-          },
-        }),
-        elevation: 5,
+        ...elevationStyle('e2'),
     },
     floatingText: {
         color: uiPalette.white,
         fontSize: fontScale(14),
-        fontWeight: '700',
+        fontWeight: typography.weight.bold,
         textAlign: 'center',
         ...Platform.select({
           web: { textShadow: '0px 1px 2px rgba(0,0,0,0.3)' } as any,
           default: {
-            textShadowColor: 'rgba(0,0,0,0.3)',
+            textShadowColor: withAlpha(themeColors.palette.black, 0.3),
             textShadowOffset: { width: 0, height: 1 },
             textShadowRadius: 2,
           },

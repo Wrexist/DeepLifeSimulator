@@ -1,13 +1,14 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, TextInput, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X } from 'lucide-react-native';
 import { BankAccount, BudgetCategory } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -76,9 +77,9 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Add Bill</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -152,7 +153,7 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
             ${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {cadence === 'weekly' ? 'every week' : 'every 4 weeks'}
           </Text>
         )}
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Add bill"
           accessibilityState={{ disabled: !canAdd }}
@@ -169,10 +170,10 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
               source: 'subscription',
             });
           }}
-          style={[styles.confirm, { backgroundColor: canAdd ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: canAdd ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.confirmText}>Add Bill</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -199,21 +200,22 @@ function Chip({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.chip,
         {
           borderColor: active ? accent.info : theme.border,
           backgroundColor: active ? accent.info : theme.surfaceElevated,
         },
+        pressed && { opacity: PRESSED_OPACITY },
       ]}
     >
       <Text style={[styles.chipText, { color: active ? 'white' : theme.text }]}>{label}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -232,7 +234,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   fieldLabel: {
     fontSize: responsiveFontSize.sm,
@@ -255,7 +257,7 @@ const styles = StyleSheet.create({
   },
   currency: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   chipRow: {
     flexDirection: 'row',
@@ -282,6 +284,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Settings → Cloud backup → "Move to a new phone" / "I have a code".
  *
@@ -18,7 +19,15 @@ import { uiPalette } from '@/lib/config/theme';
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  Pressable,
 } from 'react-native';
 import { claimTransferCode, mintTransferCode } from '@/lib/progress/cloud';
 import { resolveDeviceId } from '@/utils/deviceIdentity';
@@ -152,30 +161,31 @@ export default function CloudTransferModal({ visible, mode, onClose, onClaimed }
                   if (!busy && entered.length === CODE_LENGTH) void handleClaim();
                 }}
               />
-              <TouchableOpacity
+              <Pressable
                 accessibilityRole="button"
                 disabled={busy || entered.length !== CODE_LENGTH}
                 onPress={() => void handleClaim()}
-                style={[
+                style={({ pressed }) => [
                   styles.primary,
                   (busy || entered.length !== CODE_LENGTH) && styles.primaryDisabled,
+                  pressed && { opacity: PRESSED_OPACITY },
                 ]}
               >
                 <Text style={styles.primaryText}>{busy ? 'Checking…' : 'Use this code'}</Text>
-              </TouchableOpacity>
+              </Pressable>
             </>
           )}
 
           {message ? <Text style={styles.message}>{message}</Text> : null}
 
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             onPress={onClose}
-            style={styles.close}
+            style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(scale(30))}
           >
             <Text style={styles.closeText}>Done</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -186,40 +196,40 @@ export default function CloudTransferModal({ visible, mode, onClose, onClaimed }
 const styles = StyleSheet.create({
   backdrop: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: withAlpha(colors.palette.black, 0.7),
     flex: 1,
     justifyContent: 'center',
     padding: responsiveSpacing.lg,
   },
   card: {
     backgroundColor: uiPalette.navy,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
     gap: verticalScale(8),
     padding: responsiveSpacing.lg,
     width: '100%',
   },
-  title: { color: uiPalette.paper, fontSize: fontScale(16), fontWeight: '700' },
+  title: { color: uiPalette.paper, fontSize: fontScale(16), fontWeight: typography.weight.bold },
   body: { color: uiPalette.muted, fontSize: fontScale(12) },
   spinner: { marginVertical: verticalScale(12) },
   code: {
     color: '#38BDF8',
     fontSize: fontScale(26),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     letterSpacing: scale(3),
     marginVertical: verticalScale(8),
     textAlign: 'center',
   },
-  warning: { color: '#FBBF24', fontSize: fontScale(11) },
+  warning: { color: colors.palette.warningLight, fontSize: fontScale(11) },
   input: {
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.9),
+    borderColor: withAlpha(colors.palette.white, 0.15),
     borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
     color: uiPalette.paper,
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: scale(2),
     marginTop: verticalScale(6),
     paddingHorizontal: responsiveSpacing.md,
@@ -234,8 +244,8 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(10),
   },
   primaryDisabled: { opacity: 0.5 },
-  primaryText: { color: uiPalette.paper, fontSize: fontScale(13), fontWeight: '700' },
+  primaryText: { color: uiPalette.paper, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   message: { color: '#CBD5F5', fontSize: fontScale(12), marginTop: verticalScale(4) },
   close: { alignItems: 'center', marginTop: verticalScale(8), paddingVertical: verticalScale(6) },
-  closeText: { color: uiPalette.muted, fontSize: fontScale(12), fontWeight: '700' },
+  closeText: { color: uiPalette.muted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
 });

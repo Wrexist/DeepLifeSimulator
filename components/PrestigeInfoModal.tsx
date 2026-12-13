@@ -1,12 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, radius } from '@/lib/config/theme';
 import React, { useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, Crown, Award, TrendingUp, Unlock, Settings, Star, Check, Sparkles } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -23,6 +17,7 @@ import {
 } from '@/lib/prestige/applyQOLBonuses';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -266,9 +261,9 @@ export default function PrestigeInfoModal({ visible, onClose }: PrestigeInfoModa
             Prestige Bonuses
           </Text>
         </View>
-        <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
           <X size={24} color={darkMode ? uiPalette.white : uiPalette.surface} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* Summary */}
@@ -359,7 +354,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -376,7 +371,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.pill,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -385,7 +380,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   summaryItem: {
     alignItems: 'center',
@@ -433,13 +428,13 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   bonusItem: {
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
-    borderRadius: 12,
+    backgroundColor: withAlpha(uiPalette.white, 0.5),
+    borderRadius: radius.card,
     padding: 12,
     marginBottom: 8,
   },
   bonusItemDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: withAlpha(uiPalette.white, 0.05),
   },
   bonusItemHeader: {
     flexDirection: 'row',

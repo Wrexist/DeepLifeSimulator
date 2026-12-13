@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha } from '@/lib/config/theme';
 /**
  * MatchBanner - celebratory full-screen overlay when a match lands.
  *
@@ -16,7 +16,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { duration, easing } from '@/lib/config/motion';
+import { duration, easing, PRESSED_OPACITY } from '@/lib/config/motion';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { SPARK_COLORS, SPARK_MOTION } from '../styles/sparkTheme';
@@ -172,7 +172,7 @@ export default function MatchBanner({
           onPress={onDismiss}
           accessibilityRole="button"
           accessibilityLabel="Keep swiping"
-          style={({ pressed }) => [styles.btnSecondary, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.btnSecondary, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.btnSecondaryText}>Keep swiping</Text>
         </Pressable>
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: uiPalette.white,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: withAlpha(uiPalette.white, 0.15),
   },
   avatar: {
     width: '100%',
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     width: scale(64),
     height: scale(64),
     borderRadius: scale(32),
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: withAlpha(uiPalette.white, 0.18),
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: scale(-12),
@@ -244,10 +244,10 @@ const styles = StyleSheet.create({
   title: {
     color: uiPalette.white,
     fontSize: fontScale(36),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
-    color: 'rgba(255,255,255,0.92)',
+    color: withAlpha(uiPalette.white, 0.92),
     fontSize: fontScale(15),
     marginTop: 6,
     marginBottom: responsiveSpacing.xl,
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.md,
     borderRadius: scale(14),
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.6)',
+    borderColor: withAlpha(uiPalette.white, 0.6),
     alignItems: 'center',
   },
   btnSecondaryText: {

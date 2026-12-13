@@ -121,6 +121,7 @@ describe('the Discovery Center uses it', () => {
   });
 
   it('a system with no destination stays a plain card', () => {
-    expect(code).toMatch(/const Card = route \? TouchableOpacity : View;/);
+    expect(code).toMatch(/return route \? \(\s*<Pressable/);
+    expect(code).toMatch(/<View key=\{system\.systemId\} style=\{cardStyle\}>/);
   });
 });

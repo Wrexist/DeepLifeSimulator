@@ -30,8 +30,8 @@ import {
   Image,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   type ImageSourcePropType,
+  Pressable,
 } from 'react-native';
 import { Crown, Gem, ShoppingBag } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
@@ -225,15 +225,14 @@ function LuxuryCard({
 
   return (
     <press.AnimatedView style={press.animatedStyle}>
-      <TouchableOpacity
-        activeOpacity={0.9}
+      <Pressable
         onPress={() => onOpen(item)}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         accessibilityRole="button"
         accessibilityLabel={`${kicker}. ${item.name}, ${formatMoney(item.price)}. ${line}. View details`}
         testID={`luxury-lot-${item.id}`}
-        style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.9 }]}
       >
         <LotArt item={item} />
         <View style={styles.cardBody}>
@@ -250,7 +249,7 @@ function LuxuryCard({
             {line}
           </Text>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     </press.AnimatedView>
   );
 }
@@ -274,13 +273,12 @@ function CabinetPlinth({
   onOpen: (item: LuxuryItem) => void;
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
       onPress={() => onOpen(item)}
       accessibilityRole="button"
       accessibilityLabel={`${item.name}, ${isOwned ? 'owned' : 'Not owned'}`}
       testID={`luxury-plinth-${item.id}`}
-      style={styles.bay}
+      style={({ pressed }) => [styles.bay, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.bayStage} pointerEvents="none" importantForAccessibility="no-hide-descendants">
         {isOwned && glow ? (
@@ -312,7 +310,7 @@ function CabinetPlinth({
       <Text style={[styles.bayName, { color: isOwned ? theme.text : theme.textMuted }]} numberOfLines={2}>
         {item.name}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -756,12 +754,11 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                     const availability = getHostingAvailability(gameState, item.id, spec.tier);
                     if (!quote) return null;
                     return (
-                      <TouchableOpacity
+                      <Pressable
                         key={spec.tier}
-                        activeOpacity={availability.available ? 0.85 : 1}
                         disabled={!availability.available}
                         onPress={() => runHost(item.id, spec.tier)}
-                        style={[styles.verbRow, !availability.available && styles.verbRowDisabled]}
+                        style={({ pressed }) => [styles.verbRow, !availability.available && styles.verbRowDisabled, pressed && { opacity: (availability.available ? 0.85 : 1) }]}
                         accessibilityRole="button"
                         accessibilityLabel={`${spec.label} for ${formatMoney(quote.cost)}`}
                       >
@@ -781,7 +778,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                         >
                           {formatMoney(quote.cost)}
                         </Text>
-                      </TouchableOpacity>
+                      </Pressable>
                     );
                   })}
                 </View>
@@ -809,10 +806,9 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                       </Text>
                     </View>
 
-                    <TouchableOpacity
-                      activeOpacity={0.85}
+                    <Pressable
                       onPress={() => runInsure(item.id, !insured)}
-                      style={styles.verbRow}
+                      style={({ pressed }) => [styles.verbRow, pressed && { opacity: 0.85 }]}
                       accessibilityRole="button"
                       accessibilityLabel={insured ? `Cancel insurance on ${item.name}` : `Insure ${item.name}`}
                     >
@@ -829,13 +825,12 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                       <Text style={[styles.verbCta, { color: accent.brandText }]}>
                         {insured ? 'Stop' : formatMoney(premium)}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
 
-                    <TouchableOpacity
-                      activeOpacity={restoreCost > 0 ? 0.85 : 1}
+                    <Pressable
                       disabled={restoreCost <= 0}
                       onPress={() => runRestore(item.id)}
-                      style={[styles.verbRow, restoreCost <= 0 && styles.verbRowDisabled]}
+                      style={({ pressed }) => [styles.verbRow, restoreCost <= 0 && styles.verbRowDisabled, pressed && { opacity: (restoreCost > 0 ? 0.85 : 1) }]}
                       accessibilityRole="button"
                       accessibilityLabel={
                         restoreCost > 0 ? `Repair ${item.name} for ${formatMoney(restoreCost)}` : `${item.name} needs no repair`
@@ -852,7 +847,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                       <Text style={[styles.verbCta, { color: restoreCost > 0 ? accent.brandText : theme.textMuted }]}>
                         {restoreCost > 0 ? formatMoney(restoreCost) : '-'}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 );
               })() : null}
@@ -862,12 +857,11 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                   {verbsForItem(item.id).map((verb) => {
                     const availability = getVerbAvailability(verb, gameState);
                     return (
-                      <TouchableOpacity
+                      <Pressable
                         key={verb.id}
-                        activeOpacity={availability.available ? 0.85 : 1}
                         disabled={!availability.available}
                         onPress={() => runVerb(verb.id)}
-                        style={[styles.verbRow, !availability.available && styles.verbRowDisabled]}
+                        style={({ pressed }) => [styles.verbRow, !availability.available && styles.verbRowDisabled, pressed && { opacity: (availability.available ? 0.85 : 1) }]}
                         accessibilityRole="button"
                         accessibilityLabel={verb.label}
                       >
@@ -885,7 +879,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
                         >
                           {verb.cost > 0 ? formatMoney(verb.cost) : 'Go'}
                         </Text>
-                      </TouchableOpacity>
+                      </Pressable>
                     );
                   })}
                 </View>

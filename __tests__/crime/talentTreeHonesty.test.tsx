@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { TouchableOpacity } from 'react-native';
+import { Pressable } from 'react-native';
 import {
   CRIME_TALENT_POINT_COSTS,
   TALENT_SUCCESS_BONUS_PCT,
@@ -67,7 +67,7 @@ describe('SkillTalentTree close button', () => {
       tree = create(<SkillTalentTree skillId="stealth" visible onClose={() => {}} />);
     });
     const close = tree!.root.findAll(
-      (n) => n.type === TouchableOpacity && n.props.accessibilityLabel === 'Close',
+      (n) => n.type === Pressable && n.props.accessibilityLabel === 'Close',
     )[0];
     expect(close).toBeDefined();
     const slop = close.props.hitSlop as { top: number; bottom: number; left: number; right: number };

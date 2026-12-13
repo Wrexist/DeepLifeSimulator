@@ -1,5 +1,5 @@
 import GameAudioBridge from '@/components/feedback/GameAudioBridge';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
 /**
  * Root Layout Component
  *
@@ -35,18 +35,18 @@ import StatusBarFallback from '@/components/fallbacks/StatusBarFallback';
 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { View, StyleSheet, Platform, TouchableOpacity, Text, ScrollView, InteractionManager, LogBox } from 'react-native';
+import { View, StyleSheet, Platform, Text, ScrollView, InteractionManager, LogBox, Pressable } from 'react-native';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useTrailingFlag } from '@/hooks/useTrailingFlag';
-import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
 import { useGameSelector, useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { initializeDebugContext, setStateGetter } from '@/src/debug/aiDebugConfig';
 import { STATE_VERSION } from '@/contexts/game/initialState';
 import TopStatsBar from '@/components/TopStatsBar';
 import { useFullscreenApp } from '@/utils/fullscreenAppStore';
-import { scale, fontScale } from '@/utils/scaling';
+import { scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import DeathFallback from '@/components/DeathFallback';
 import OfflineIndicator from '@/components/OfflineIndicator';
@@ -776,34 +776,31 @@ export class SlotRenderBoundary extends Component<SlotRenderBoundaryProps, SlotR
                   : 'This screen keeps failing. Go back to the main menu.'}
               </Text>
               {retriesLeft ? (
-                <TouchableOpacity
+                <Pressable
                   accessibilityRole="button"
-                  style={styles.fatalButton}
+                  style={({ pressed }) => [styles.fatalButton, pressed && { opacity: 0.8 }]}
                   onPress={this.handleRetry}
-                  activeOpacity={0.8}
                 >
                   <Text style={styles.fatalButtonText}>Try Again</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
-              <TouchableOpacity
+              <Pressable
                 accessibilityRole="button"
-                style={[styles.fatalButton, styles.fatalButtonSecondary]}
+                style={({ pressed }) => [styles.fatalButton, styles.fatalButtonSecondary, pressed && { opacity: 0.8 }]}
                 onPress={this.handleGoHome}
-                activeOpacity={0.8}
               >
                 <Text style={styles.fatalButtonText}>Go Home</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Pressable>
+              <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: this.state.showDetails }}
-                style={styles.fatalDetailsToggle}
+                style={({ pressed }) => [styles.fatalDetailsToggle, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={this.toggleDetails}
-                activeOpacity={0.7}
               >
                 <Text style={styles.fatalDetailsToggleText}>
                   {this.state.showDetails ? 'Hide details' : 'Details'}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
               {this.state.showDetails ? (
                 <View style={styles.fatalErrorBox}>
                   <Text style={styles.fatalStack} selectable>{diag}</Text>
@@ -866,13 +863,12 @@ function ExpoRouterErrorBoundary({ children }: { children: React.ReactNode }) {
             <Text style={styles.fatalHint}>
               This usually indicates a routing configuration issue. Try restarting the app.
             </Text>
-            <TouchableOpacity
-              style={[styles.fatalButton, { marginTop: 16 }]}
+            <Pressable
+              style={({ pressed }) => [styles.fatalButton, { marginTop: 16 }, pressed && { opacity: 0.8 }]}
               onPress={() => setRouterError(null)}
-              activeOpacity={0.8}
             >
               <Text style={styles.fatalButtonText}>Try Again</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -1197,16 +1193,15 @@ export default function RootLayout() {
                     : 'Try restarting the app. If the issue persists, please contact support.'
                 }
               </Text>
-              <TouchableOpacity
-                style={[styles.fatalButton, isRecovering && styles.fatalButtonDisabled]}
+              <Pressable
+                style={({ pressed }) => [styles.fatalButton, isRecovering && styles.fatalButtonDisabled, pressed && { opacity: 0.8 }]}
                 onPress={clearFatalError}
-                activeOpacity={0.8}
                 disabled={isRecovering}
               >
                 <Text style={styles.fatalButtonText}>
                   {isRecovering ? 'Retrying...' : 'Try Again'}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -1788,7 +1783,7 @@ const styles = StyleSheet.create({
   },
   fatalTitle: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   fatalSubtitle: {
@@ -1797,10 +1792,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   fatalErrorBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: withAlpha(colors.palette.danger, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    borderRadius: 12,
+    borderColor: withAlpha(colors.palette.white, 0.3),
+    borderRadius: responsiveBorderRadius.lg,
     padding: 16,
     gap: 8,
   },
@@ -1813,9 +1808,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: uiPalette.muted,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: withAlpha(colors.palette.black, 0.3),
     padding: 12,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     marginTop: 8,
   },
   fatalHint: {
@@ -1827,15 +1822,15 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingVertical: 14,
     paddingHorizontal: 24,
-    backgroundColor: '#3B82F6',
-    borderRadius: 12,
+    backgroundColor: colors.palette.info,
+    borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
   },
   fatalButtonSecondary: {
     marginTop: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: withAlpha(colors.palette.white, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(colors.palette.white, 0.3),
   },
   fatalDetailsToggle: {
     alignSelf: 'center',

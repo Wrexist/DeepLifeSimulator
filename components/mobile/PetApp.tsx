@@ -29,7 +29,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import {
   Smile,
   HeartPulse,
@@ -106,7 +106,7 @@ import Button from '@/components/ui/Button';
 import PetStage, { PetPortrait, petArtSource } from '@/components/pets/PetStage';
 import PetMeter from '@/components/pets/PetMeter';
 import PetPager from '@/components/pets/PetPager';
-import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
@@ -907,14 +907,14 @@ export default function PetApp({ onBack }: PetAppProps) {
                     <Text style={[styles.cardName, { color: theme.text }]}>{s.name}</Text>
                     <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{s.description}</Text>
                   </View>
-                  <TouchableOpacity
-                    style={[styles.tileBtn, styles.svcBtn, styles.secondaryBtn]}
+                  <Pressable
+                    style={({ pressed }) => [styles.tileBtn, styles.svcBtn, styles.secondaryBtn, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => handleVet(p.id, s.id)}
                     accessibilityRole="button"
                     accessibilityLabel={`Book ${s.name} for ${formatMoney(price)}`}
                   >
                     <Text style={[styles.chipText, { color: theme.text }]}>Book {formatMoney(price)}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
                 <View style={styles.chipWrap}>
                   {s.healthBonus ? <Chip label={`+${s.healthBonus} health`} tint={HEALTH_C} icon={<HeartPulse size={scale(11)} color={HEALTH_C} />} /> : null}
@@ -1006,7 +1006,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                     size={56}
                     strokeWidth={6}
                     accentColor={eligible ? accent.brand : accent.warning}
-                    trackColor={darkMode ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.20)'}
+                    trackColor={darkMode ? withAlpha(uiPalette.muted, 0.22) : withAlpha(uiPalette.lightMuted, 0.2)}
                     surfaceColor={theme.surface}
                     borderColor={theme.border}
                     inkColor={theme.text}
@@ -1032,8 +1032,8 @@ export default function PetApp({ onBack }: PetAppProps) {
                         : `Needs ${requirementLabel(c)} ${c.minValue}+ · has ${evalResult.gatingValue}`}
                     </Text>
                   </View>
-                  <TouchableOpacity
-                    style={[styles.tileBtn, styles.svcBtn, eligible ? styles.secondaryBtn : { backgroundColor: theme.surfaceElevated }]}
+                  <Pressable
+                    style={({ pressed }) => [styles.tileBtn, styles.svcBtn, eligible ? styles.secondaryBtn : { backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => handleCompete(p.id, c.id)}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !eligible }}
@@ -1042,7 +1042,7 @@ export default function PetApp({ onBack }: PetAppProps) {
                     <Text style={[styles.chipText, { color: eligible ? theme.text : theme.textMuted }]}>
                       {competedThisWeek ? 'Done' : evalResult.meetsRequirement ? 'Enter' : 'Locked'}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               );
             })}
@@ -1085,22 +1085,22 @@ export default function PetApp({ onBack }: PetAppProps) {
         scrollable={false}
         footer={
           <View style={styles.modalActions}>
-            <TouchableOpacity
-              style={[styles.chipBase, { backgroundColor: theme.surfaceElevated }]}
+            <Pressable
+              style={({ pressed }) => [styles.chipBase, { backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => setBuyModal(null)}
               accessibilityRole="button"
               accessibilityLabel="Cancel"
             >
               <Text style={[styles.chipText, { color: theme.textSecondary }]}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.chipBase, styles.primaryCta, getPlatformShadows(5, 0.3, 2, 8)]}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.chipBase, styles.primaryCta, getPlatformShadows(5, 0.3, 2, 8), pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => buyModal && handleBuy(buyModal, petName.trim())}
               accessibilityRole="button"
               accessibilityLabel="Adopt"
             >
               <Text style={[styles.chipText, { color: uiPalette.white }]}>Adopt</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         }
       >

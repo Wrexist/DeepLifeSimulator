@@ -15,8 +15,8 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
+  Pressable,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
@@ -63,6 +63,7 @@ import { haptic } from '@/utils/haptics';
 import WhatsNewModal from '@/components/WhatsNewModal';
 import { hasUnseenWhatsNew } from '@/utils/whatsNewSeen';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // SettingsModal eagerly pulls in DevToolsModal + several heavy modals. Nothing
 // imports MainMenu (so this isn't a require cycle) - but a failed module-eval of
@@ -199,7 +200,7 @@ function HeroLine({
     }
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 620,
+      duration: duration.celebrate,
       delay: 60 + index * 70,
       easing: Easing.bezier(0.16, 1, 0.3, 1),
       useNativeDriver: true,
@@ -364,7 +365,7 @@ export default function MainMenu() {
     }
     Animated.timing(bgOpacity, {
       toValue: 1,
-      duration: 350,
+      duration: duration.reveal,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
@@ -847,18 +848,17 @@ export default function MainMenu() {
 
             {/* What's New: reachable, but quiet - a plain icon, no disc. A
                 small dot (the one accent) flags an unseen release. */}
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               accessibilityLabel="What's New"
               accessibilityHint="See the latest updates and improvements"
-              activeOpacity={0.7}
               onPress={openWhatsNew}
-              style={styles.whatsNewButton}
+              style={({ pressed }) => [styles.whatsNewButton, pressed && { opacity: PRESSED_OPACITY }]}
               testID="menu-whats-new"
             >
               <Megaphone size={scale(20)} color={colors.dark.textSecondary} />
               {whatsNewUnseen ? <View testID="menu-whats-new-dot" style={styles.whatsNewDot} /> : null}
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* The stage: the starter room, its window lighting once it lands. */}

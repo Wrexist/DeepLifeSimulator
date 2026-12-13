@@ -1,12 +1,13 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Repeat, Trash2 } from 'lucide-react-native';
 import { CryptoDCARule } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   rule: CryptoDCARule;
@@ -46,15 +47,15 @@ export default function DCARuleRow({ rule, currentWeek, darkMode, onDelete }: Pr
         )}
       </View>
       {onDelete && (
-        <TouchableOpacity
+        <Pressable
           onPress={onDelete}
           hitSlop={hitSlopToMinTarget(scale(14))}
-          style={[styles.delBtn, minTouchTargetStyle]}
+          style={({ pressed }) => [styles.delBtn, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
           accessibilityRole="button"
           accessibilityLabel="Delete this recurring buy rule"
         >
           <Trash2 size={scale(14)} color={accent.danger} />
-        </TouchableOpacity>
+        </Pressable>
       )}
     </View>
   );
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   sub: {
     fontSize: responsiveFontSize.xs,

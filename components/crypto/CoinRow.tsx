@@ -18,12 +18,13 @@
  * and muted when the price did not move.
  */
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
+import { Image, StyleSheet, Text, View, type LayoutChangeEvent, Pressable } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { CoinMarket, Crypto } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   coin: Crypto;
@@ -123,14 +124,13 @@ export default function CoinRow({ coin, market, darkMode, onPress, showHoldings,
   const signed = `${change > 0 ? '+' : ''}${change.toFixed(2)}%`;
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
-      activeOpacity={0.7}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${coin.name}, ${coin.symbol}, ${formatPrice(coin.price)}, ${signed} this week${held ? `, holding ${formatCoin(coin.owned)}` : ''}`}
       testID={`coin-row-${coin.id}`}
-      style={[styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}
+      style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <Image
         source={studioNightArt.coin.base}
@@ -158,7 +158,7 @@ export default function CoinRow({ coin, market, darkMode, onPress, showHoldings,
           <Text style={[styles.pillText, { color: pillText }]}>{signed}</Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

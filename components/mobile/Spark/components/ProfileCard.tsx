@@ -1,4 +1,4 @@
-import { accent, colors, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, colors, uiPalette, withAlpha, radius } from '@/lib/config/theme';
 /**
  * ProfileCard - single swipeable dating profile card.
  *
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: withAlpha(accent.danger, 0.85),
   },
   catfishChipText: {
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: CHIP_FILL,
   },
   chipText: {

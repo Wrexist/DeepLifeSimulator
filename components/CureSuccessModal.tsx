@@ -1,6 +1,6 @@
-import { accent, uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette, typography, withAlpha, colors } from '@/lib/config/theme';
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { X, CheckCircle, Check } from 'lucide-react-native';
 import { useGame } from '@/contexts/game';
 import { safeSettings } from '@/utils/safeGameState';
@@ -8,10 +8,11 @@ import { useFeedback } from '@/utils/feedbackSystem';
 import Sheet from '@/components/ui/Sheet';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 // Success accent - the whole card means "cured", so it's always green.
-const ACCENT = '#34D399';
+const ACCENT = colors.palette.successLight;
 
 export default function CureSuccessModal() {
   const { gameState, dismissCureSuccessModal } = useGame();
@@ -66,16 +67,16 @@ export default function CureSuccessModal() {
       surface="dark"
       testID="cure-success-sheet"
     >
-      <TouchableOpacity
+      <Pressable
         onPress={dismiss}
-        style={styles.close}
-        activeOpacity={0.7}
+        style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
+
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
       >
-        <X size={scale(18)} color="rgba(226, 232, 240, 0.75)" />
-      </TouchableOpacity>
+        <X size={scale(18)} color={withAlpha(uiPalette.line, 0.75)} />
+      </Pressable>
 
       {/* Header (fixed) */}
       <View style={styles.header}>
@@ -111,11 +112,11 @@ export default function CureSuccessModal() {
       </ScrollView>
 
       {/* Action (fixed) */}
-      <TouchableOpacity style={styles.button} onPress={dismiss} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Done">
+      <Pressable style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]} onPress={dismiss} accessibilityRole="button" accessibilityLabel="Done">
         <View style={[styles.buttonInner, { backgroundColor: accent.fill }]}>
           <Text style={styles.buttonText}>Done</Text>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     </Sheet>
   );
 }
@@ -136,9 +137,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: scale(15),
-    backgroundColor: 'rgba(148, 163, 184, 0.14)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.14),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: withAlpha(uiPalette.white, 0.12),
   },
   header: {
     alignItems: 'flex-start',
@@ -149,23 +150,23 @@ const styles = StyleSheet.create({
     width: scale(52),
     height: scale(52),
     borderRadius: scale(26),
-    backgroundColor: `${ACCENT}1F`,
+    backgroundColor: withAlpha(ACCENT, 0.12),
     borderWidth: 1,
-    borderColor: `${ACCENT}55`,
+    borderColor: withAlpha(ACCENT, 0.33),
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: verticalScale(12),
   },
   title: {
     fontSize: fontScale(21),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     textAlign: 'left',
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: fontScale(14),
-    color: 'rgba(226, 232, 240, 0.7)',
+    color: withAlpha(uiPalette.line, 0.7),
     textAlign: 'left',
     marginTop: verticalScale(4),
   },
@@ -176,16 +177,16 @@ const styles = StyleSheet.create({
     paddingBottom: verticalScale(2),
   },
   panel: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: `${ACCENT}3D`,
+    borderColor: withAlpha(ACCENT, 0.24),
     padding: responsiveSpacing.md,
   },
   panelTitle: {
     fontSize: fontScale(12),
-    fontWeight: '700',
-    color: `${ACCENT}`,
+    fontWeight: typography.weight.bold,
+    color: ACCENT,
     marginBottom: verticalScale(10),
   },
   curedItem: {
@@ -201,8 +202,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   note: {
-    fontSize: fontScale(12.5),
-    color: 'rgba(148, 163, 184, 0.9)',
+    fontSize: fontScale(13),
+    color: withAlpha(uiPalette.muted, 0.9),
     lineHeight: fontScale(18),
     textAlign: 'left',
     marginTop: verticalScale(12),
@@ -213,7 +214,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: verticalScale(16),
     ...getPlatformShadows(6, 0.2, 3, 8),
-    elevation: 3,
   },
   buttonInner: {
     paddingVertical: verticalScale(14),
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
 });

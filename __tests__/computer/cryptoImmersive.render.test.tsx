@@ -70,7 +70,8 @@ describe('Trade: Coinbase rows', () => {
       expect(glyph.props.source).toBe(studioNightArt.coin.base);
       // The row itself has no fill of its own (it was surfaceElevated).
       const row = byTestID(view, `coin-row-${coin.id}`).find((n) => typeof n.props.onPress === 'function')!;
-      const flat = JSON.stringify(row.props.style);
+      const style = typeof row.props.style === 'function' ? row.props.style({ pressed: false }) : row.props.style;
+      const flat = JSON.stringify(style);
       expect(flat).not.toContain('backgroundColor');
     }
     // The rows sit in one grouped e1 card.

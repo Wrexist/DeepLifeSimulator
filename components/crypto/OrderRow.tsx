@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Clock, X } from 'lucide-react-native';
 import { CryptoOrder } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   order: CryptoOrder;
@@ -76,15 +77,15 @@ export default function OrderRow({ order, darkMode, onCancel }: Props) {
         </View>
       </View>
       {onCancel && order.status === 'open' && (
-        <TouchableOpacity
+        <Pressable
           onPress={onCancel}
-          style={[styles.cancelBtn, minTouchTargetStyle]}
+          style={({ pressed }) => [styles.cancelBtn, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={hitSlopToMinTarget(scale(16))}
           accessibilityRole="button"
           accessibilityLabel="Cancel this open order"
         >
           <X size={scale(16)} color={accent.danger} />
-        </TouchableOpacity>
+        </Pressable>
       )}
     </View>
   );
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   typeChip: {
     paddingHorizontal: responsiveSpacing.xs,
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   metaRow: {
     flexDirection: 'row',

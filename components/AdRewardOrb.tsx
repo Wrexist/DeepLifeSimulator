@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, colors, withAlpha, duration } from '@/lib/config/theme';
 /**
  * AdRewardOrb - a small "watch ad → reward" orb that drifts in from the LEFT
  * edge of the screen at random during play. Each appearance randomly offers one
@@ -44,7 +44,7 @@ import type { GameState } from '@/contexts/game/types';
 import { noFillOnCooldown, stampNoFillGrant } from '@/lib/ads/noFillCourtesy';
 import { AD_FREE_PERK_LABEL, rewardOrbUnlocked } from '@/lib/ads/orbGates';
 
-const MONEY_GRADIENT = ['#059669', '#34D399'] as const;
+const MONEY_GRADIENT = ['#059669', colors.palette.successLight] as const;
 const VITALITY_GRADIENT = ['#E11D48', '#FB7185'] as const;
 
 // Reward kinds offered by the orb, one picked at random per appearance.
@@ -93,7 +93,7 @@ function pickKind(): RewardKind {
 // The three stats a vitality reward refills, with their icon + accent.
 const VITALITY_ROWS = [
   { key: 'health', label: 'Health', icon: Heart, color: '#FB7185' },
-  { key: 'happiness', label: 'Happiness', icon: Smile, color: '#FBBF24' },
+  { key: 'happiness', label: 'Happiness', icon: Smile, color: colors.palette.warningLight },
   { key: 'energy', label: 'Energy', icon: Zap, color: '#38BDF8' },
 ] as const;
 
@@ -299,7 +299,7 @@ function AdRewardOrb() {
   };
 
   const hideOrb = useCallback(() => {
-    Animated.timing(slideX, { toValue: -160, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+    Animated.timing(slideX, { toValue: -160, duration: duration.base, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
       setPhase('hidden');
     });
     pulseLoop.current?.stop();
@@ -682,7 +682,7 @@ function AdRewardOrb() {
                 </View>
               )}
               <Pressable onPress={dismissOrb} hitSlop={hitSlopToMinTarget(scale(18))} accessibilityRole="button" accessibilityLabel="Dismiss" style={styles.orbClose}>
-                <X size={scale(12)} color="rgba(255,255,255,0.85)" />
+                <X size={scale(12)} color={withAlpha(uiPalette.white, 0.85)} />
               </Pressable>
             </Pressable>
           </Animated.View>
@@ -797,11 +797,10 @@ const styles = StyleSheet.create({
     borderRadius: scale(26),
     borderWidth: 1,
     ...getPlatformShadows(8, 0.4, 6, 14),
-    elevation: 8,
   },
   orbCash: {
     backgroundColor: 'rgba(6, 78, 59, 0.92)',
-    borderColor: 'rgba(52, 211, 153, 0.5)',
+    borderColor: withAlpha(colors.palette.successLight, 0.5),
   },
   orbVitality: {
     backgroundColor: 'rgba(76, 5, 25, 0.92)',
@@ -824,13 +823,13 @@ const styles = StyleSheet.create({
   orbAmount: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   orbSub: {
     color: 'rgba(209, 250, 229, 0.85)',
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: 0.3,
     marginTop: 1,
   },
@@ -840,13 +839,13 @@ const styles = StyleSheet.create({
     borderRadius: scale(9),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.28)',
+    backgroundColor: withAlpha(colors.palette.black, 0.28),
     marginLeft: scale(2),
   },
   // ── sheet ──
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.dark.overlay,
     justifyContent: 'flex-end',
     zIndex: Z_INDEX.MODAL,
   },
@@ -877,7 +876,7 @@ const styles = StyleSheet.create({
   title: {
     textAlign: 'left',
     fontSize: fontScale(22),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     textAlign: 'left',
@@ -900,7 +899,7 @@ const styles = StyleSheet.create({
   },
   rewardValue: {
     fontSize: fontScale(28),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   rewardLabel: {
@@ -922,7 +921,7 @@ const styles = StyleSheet.create({
   },
   vitalityValue: {
     fontSize: fontScale(17),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   note: {
@@ -941,7 +940,7 @@ const styles = StyleSheet.create({
   ctaText: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
   },
 });
 

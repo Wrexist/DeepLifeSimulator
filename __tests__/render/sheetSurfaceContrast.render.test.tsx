@@ -15,7 +15,7 @@
  * counts as each of its stops, worst case wins). Each must reach 4.5:1.
  */
 import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import Sheet from '@/components/ui/Sheet';
 import BaseModal from '@/components/ui/BaseModal';
@@ -370,7 +370,7 @@ const CASES: Case[] = [
         journal: [{ id: 'j1', atWeek: 3, title: 'First job', details: 'Started at the diner.', tags: [] }],
       });
       const row = r.root
-        .findAllByType(TouchableOpacity)
+        .findAllByType(Pressable)
         .find((n) => n.findAllByType(Text).some((t) => t.children.includes('First job')));
       if (!row) throw new Error('journal row not rendered');
       tap(row);
@@ -394,7 +394,7 @@ const CASES: Case[] = [
       const details = r.root.findByProps({ accessibilityLabel: 'Details' });
       if (!details.props.accessibilityState.expanded) tap(details);
       const cash = r.root
-        .findAllByType(TouchableOpacity)
+        .findAllByType(Pressable)
         .find((n) => n.findAllByType(Text).some((t) => t.children.some((c) => typeof c === 'string' && /cash flow/i.test(c))));
       if (!cash) throw new Error('cash-flow row not reachable');
       tap(cash);

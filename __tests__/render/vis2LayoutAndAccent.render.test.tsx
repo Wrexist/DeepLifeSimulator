@@ -31,6 +31,8 @@ type FlatStyle = Record<string, unknown>;
 
 // The RN mock's StyleSheet.flatten returns arrays untouched, so flatten here.
 function flattenStyle(style: unknown): FlatStyle {
+  // A Pressable's style may be a function of its press state; read it at rest.
+  if (typeof style === 'function') return flattenStyle((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<FlatStyle>((acc, s) => ({ ...acc, ...flattenStyle(s) }), {});
   return style && typeof style === 'object' ? (style as FlatStyle) : {};
 }
@@ -237,7 +239,7 @@ describe('VIS2-31 the vital long-press hint is not read as a decimal point', () 
     const src = read('components/TopStatsBar.tsx');
     const labelRowStart = src.indexOf('<View style={styles.vitalRingLabelRow}>');
     expect(labelRowStart).toBeGreaterThan(-1);
-    const labelRow = src.slice(labelRowStart, src.indexOf('</TouchableOpacity>', labelRowStart));
+    const labelRow = src.slice(labelRowStart, src.indexOf('</Pressable>', labelRowStart));
     expect(labelRow).not.toContain('vitalRingMoreDot');
     const ringStart = src.indexOf('<View style={styles.vitalRingWrap}>');
     const ring = src.slice(ringStart, labelRowStart);

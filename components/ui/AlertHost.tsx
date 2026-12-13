@@ -1,5 +1,5 @@
 import { responsiveBorderRadius as layoutRadius , fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, typography, elevationStyle } from '@/lib/config/theme';
 /**
  * AlertHost - renders the app's in-game alerts, one at a time.
  *
@@ -24,7 +24,7 @@ import { uiPalette, colors } from '@/lib/config/theme';
  * them to the next host down the stack, or to `Alert.alert` when there is none.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, Text, View, Pressable } from 'react-native';
 import { AlertCircle, AlertTriangle, CheckCircle, HelpCircle } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -73,10 +73,10 @@ const EASE_OUT = Easing?.bezier ? Easing.bezier(0.23, 1, 0.32, 1) : undefined;
 type Tone = 'default' | 'warning' | 'danger' | 'success';
 
 const TONE_ACCENT: Record<Tone, readonly [string, string]> = {
-  default: ['#3B82F6', uiPalette.blue],
-  warning: ['#F59E0B', '#FBBF24'],
-  danger: ['#EF4444', '#F87171'],
-  success: ['#10B981', '#34D399'],
+  default: [colors.palette.info, uiPalette.blue],
+  warning: [colors.palette.warning, colors.palette.warningLight],
+  danger: [colors.palette.danger, colors.palette.dangerLight],
+  success: [colors.palette.success, colors.palette.successLight],
 };
 
 const TONE_ICON = {
@@ -250,7 +250,7 @@ export default function AlertHost() {
 
     if (isCancel) {
       return (
-        <TouchableOpacity
+        <Pressable
           key={`${button.text}-${index}`}
           onPress={() => {
             haptic.light();
@@ -258,20 +258,20 @@ export default function AlertHost() {
           }}
           accessibilityRole="button"
           accessibilityLabel={button.text}
-          activeOpacity={0.8}
-          style={[
+          style={({ pressed }) => [
             styles.ghostBtn,
             { borderColor: theme.borderStrong },
             sideBySide && styles.flexBtn,
+            pressed && { opacity: 0.8 },
           ]}
         >
           <Text style={[styles.ghostText, { color: theme.text }]}>{button.text}</Text>
-        </TouchableOpacity>
+        </Pressable>
       );
     }
 
     return (
-      <TouchableOpacity
+      <Pressable
         key={`${button.text}-${index}`}
         onPress={() => {
           if (isDestructive) haptic.warning();
@@ -280,13 +280,12 @@ export default function AlertHost() {
         }}
         accessibilityRole="button"
         accessibilityLabel={button.text}
-        activeOpacity={0.85}
-        style={[styles.filledBtn, sideBySide && styles.flexBtn]}
+        style={({ pressed }) => [styles.filledBtn, sideBySide && styles.flexBtn, pressed && { opacity: 0.85 }]}
       >
         <View style={[styles.filledFill, { backgroundColor: fill[0] }]}>
           <Text style={styles.filledText}>{button.text}</Text>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -351,11 +350,7 @@ const styles = StyleSheet.create({
     borderRadius: layoutRadius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
     padding: responsiveSpacing.lg,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 20,
-    elevation: 12,
+    ...elevationStyle('e3'),
   },
   badge: {
     alignSelf: 'flex-start',
@@ -368,7 +363,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
   },
@@ -417,6 +412,6 @@ const styles = StyleSheet.create({
   filledText: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

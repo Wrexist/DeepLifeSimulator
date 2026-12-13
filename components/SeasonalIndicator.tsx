@@ -1,6 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, financeColors, uiPalette } from '@/lib/config/theme';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Leaf, Sun, Snowflake, Heart, Ghost, Trees, Sparkles, Rabbit, Flag, Utensils, ShoppingBag } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { getCurrentSeason, WEEKS_PER_SEASON } from '@/lib/events/seasonalEvents';
@@ -9,6 +9,7 @@ import BaseModal from '@/components/ui/BaseModal';
 import { useTheme } from '@/hooks/useTheme';
 import LiquidGlassDisc from '@/components/ui/LiquidGlassDisc';
 import { tier2 } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface SeasonalIndicatorProps {
   size?: number;
@@ -58,38 +59,38 @@ export default function SeasonalIndicator({
       case 'spring':
         return {
           icon: Leaf,
-          color: '#10B981',
+          color: colors.palette.success,
           name: 'Spring',
           nextSeason: 'Summer',
           nextIcon: Sun,
-          nextColor: '#F59E0B',
+          nextColor: colors.palette.warning,
         };
       case 'summer':
         return {
           icon: Sun,
-          color: '#F59E0B',
+          color: colors.palette.warning,
           name: 'Summer',
           nextSeason: 'Fall',
           nextIcon: Leaf,
-          nextColor: '#EF4444',
+          nextColor: colors.palette.danger,
         };
       case 'fall':
         return {
           icon: Leaf, // Using Leaf for fall (LeafFall doesn't exist in lucide-react-native)
-          color: '#EF4444',
+          color: colors.palette.danger,
           name: 'Fall',
           nextSeason: 'Winter',
           nextIcon: Snowflake,
-          nextColor: '#3B82F6',
+          nextColor: colors.palette.info,
         };
       case 'winter':
         return {
           icon: Snowflake,
-          color: '#3B82F6',
+          color: colors.palette.info,
           name: 'Winter',
           nextSeason: 'Spring',
           nextIcon: Leaf,
-          nextColor: '#10B981',
+          nextColor: colors.palette.success,
         };
     }
   };
@@ -108,16 +109,16 @@ export default function SeasonalIndicator({
     // lookup fell through to null and the holiday card did not render on those
     // weeks even though the events themselves were firing.
     const holidays = {
-      newyear: { name: 'New Year', icon: Sparkles, color: '#3B82F6' },
-      valentines: { name: "Valentine's Day", icon: Heart, color: '#EC4899' },
+      newyear: { name: 'New Year', icon: Sparkles, color: colors.palette.info },
+      valentines: { name: "Valentine's Day", icon: Heart, color: colors.palette.reputation },
       // Rabbit, not Egg: the egg outline at HUD size read as an empty circle
       // or a broken icon (VIS-26).
-      easter: { name: 'Easter', icon: Rabbit, color: '#A78BFA' },
-      independence: { name: 'Independence Day', icon: Flag, color: '#3B82F6' },
-      halloween: { name: 'Halloween', icon: Ghost, color: '#F59E0B' },
+      easter: { name: 'Easter', icon: Rabbit, color: financeColors.investment },
+      independence: { name: 'Independence Day', icon: Flag, color: colors.palette.info },
+      halloween: { name: 'Halloween', icon: Ghost, color: colors.palette.warning },
       thanksgiving: { name: 'Thanksgiving', icon: Utensils, color: '#D97706' },
       blackfriday: { name: 'Black Friday', icon: ShoppingBag, color: uiPalette.muted },
-      christmas: { name: 'Christmas', icon: Trees, color: '#10B981' },
+      christmas: { name: 'Christmas', icon: Trees, color: colors.palette.success },
     };
     
     return holidays[seasonData.holiday as keyof typeof holidays] || null;
@@ -147,13 +148,12 @@ export default function SeasonalIndicator({
       {/* One control, two shapes: the 44 pt disc, or the HUD date line where
           the season glyph sits inline before the date (S1 U1). Either way the
           tap opens the season sheet below. */}
-      <TouchableOpacity
+      <Pressable
         testID={variant === 'inline' ? 'hud-date-line' : undefined}
-        style={variant === 'inline'
+        style={({ pressed }) => [variant === 'inline'
           ? [styles.inline, inlineStyle]
-          : [styles.container, { width: containerSize, height: containerSize, borderRadius }]}
+          : [styles.container, { width: containerSize, height: containerSize, borderRadius }], pressed && { opacity: PRESSED_OPACITY }]}
         onPress={() => setShowInfo(true)}
-        activeOpacity={0.7}
         // The modal's close button was labelled; the button that OPENS it was
         // not, so a screen reader announced the HUD's season control as an
         // unnamed button. It is also what a UI capture has to find it by.
@@ -182,7 +182,7 @@ export default function SeasonalIndicator({
             {glyph}
           </LiquidGlassDisc>
         )}
-      </TouchableOpacity>
+      </Pressable>
 
       {/* BaseModal's standard neutral header and round close button (VIS2-23).
           This used to be a full saturated slab in the season colour with white

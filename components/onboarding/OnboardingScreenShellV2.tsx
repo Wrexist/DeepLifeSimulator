@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, duration } from '@/lib/config/theme';
 import React from 'react';
 import {
   Animated,
@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingScreenAnimation } from '@/hooks/useOnboardingScreenAnimation';
 import OnboardingFooterBar from './OnboardingFooterBar';
+import { responsiveBorderRadius } from '@/utils/scaling';
 
 
 interface OnboardingScreenShellV2Props {
@@ -33,7 +34,7 @@ export default function OnboardingScreenShellV2({
 }: OnboardingScreenShellV2Props) {
   const insets = useSafeAreaInsets();
   const { opacity, translateY, rotate } = useOnboardingScreenAnimation({
-    duration: 1000,
+    duration: duration.celebrate,
     offsetY: 50,
     // No drifting background orbs any more (the plain pass); only the
     // optional particles still read `rotate`.
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 4,
     height: 4,
-    backgroundColor: 'rgba(59,130,246,0.3)',
-    borderRadius: 2,
+    backgroundColor: withAlpha(colors.palette.info, 0.3),
+    borderRadius: responsiveBorderRadius.xs,
   },
 });

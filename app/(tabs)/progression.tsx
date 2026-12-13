@@ -19,7 +19,7 @@ import {
 } from 'lucide-react-native';
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -67,6 +67,7 @@ import ProfileHall from '@/components/profile/ProfileHall';
 import ProfileChapterCard from '@/components/profile/ProfileChapterCard';
 import TrophyShelf from '@/components/profile/TrophyShelf';
 import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 function ProgressionScreen() {
   return (
@@ -399,14 +400,14 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           {/* Journal draws its own "Life Journal" title, so the sheet head
               only carries the Done button (it used to show two titles). */}
           <View style={styles.journalSheetHead}>
-            <TouchableOpacity
+            <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}
               onPress={closeModal}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               accessibilityRole="button"
               accessibilityLabel="Close journal"
             >
               <Text style={[styles.journalSheetClose, { color: theme.textSecondary }]}>Done</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
           {/* No ScrollView around it: Journal's entry list is a FlatList, and
               nesting it in an unbounded ScrollView made it measure to full

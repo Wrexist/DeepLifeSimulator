@@ -1,4 +1,4 @@
-import { financeColors , uiPalette } from '@/lib/config/theme';
+import { financeColors, uiPalette, accent, actionColors, colors, withAlpha, typography } from '@/lib/config/theme';
 
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -25,9 +25,9 @@ interface NetWorthBreakdownModalProps {
  */
 const GROUP_PRESENTATION: Record<NetWorthGroup, { label: string; icon: LucideIcon; color: string }> = {
   cash: { label: 'Cash', icon: DollarSign, color: financeColors.cash },
-  savings: { label: 'Bank Savings', icon: Wallet, color: '#3B82F6' },
+  savings: { label: 'Bank Savings', icon: Wallet, color: accent.info },
   accounts: { label: 'Your Accounts', icon: Landmark, color: '#0EA5E9' },
-  crypto: { label: 'Crypto', icon: Bitcoin, color: '#F97316' },
+  crypto: { label: 'Crypto', icon: Bitcoin, color: accent.amber },
   stocks: { label: 'Stocks', icon: TrendingUp, color: financeColors.investment },
   luxury: { label: 'Luxury', icon: Gem, color: '#EC4899' },
   property: { label: 'Real Estate', icon: Home, color: financeColors.property },
@@ -60,16 +60,16 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
           { backgroundColor: isDark ? '#064E3B' : '#F0FDF4' },
         ]}
       >
-        <Text style={[styles.totalLabel, { color: isDark ? '#34D399' : '#059669' }]}>Total Net Worth</Text>
-        <Text style={[styles.totalValue, { color: isDark ? '#6EE7B7' : '#10B981' }]}>
+        <Text style={[styles.totalLabel, { color: isDark ? colors.palette.successLight : '#059669' }]}>Total Net Worth</Text>
+        <Text style={[styles.totalValue, { color: isDark ? '#6EE7B7' : accent.success }]}>
           {formatMoney(breakdown.netWorth)}
         </Text>
         <View style={styles.totalBreakdown}>
-          <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : '#047857' }]}>
+          <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : actionColors.success }]}>
             Total Assets: {formatMoney(breakdown.totalAssets)}
           </Text>
           {breakdown.totalLiabilities > 0 && (
-            <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : '#047857' }]}>
+            <Text style={[styles.totalBreakdownText, { color: isDark ? '#6EE7B7' : actionColors.success }]}>
               Total Liabilities: -{formatMoney(breakdown.totalLiabilities)}
             </Text>
           )}
@@ -100,7 +100,7 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
               ]}
             >
               <View style={styles.assetHeader}>
-                <View style={[styles.assetIconContainer, { backgroundColor: `${asset.color}20` }]}>
+                <View style={[styles.assetIconContainer, { backgroundColor: withAlpha(asset.color, 0.13) }]}>
                   <Icon size={scale(20)} color={asset.color} />
                 </View>
                 <View style={styles.assetInfo}>
@@ -111,7 +111,7 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
                     {percentage}% of assets
                   </Text>
                 </View>
-                <Text style={[styles.assetValue, { color: isDark ? '#34D399' : '#10B981' }]}>
+                <Text style={[styles.assetValue, { color: isDark ? colors.palette.successLight : accent.success }]}>
                   {formatMoney(asset.value)}
                 </Text>
               </View>
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     padding: scale(20),
     marginBottom: scale(24),
     borderWidth: 2,
-    borderColor: '#10B981',
+    borderColor: accent.success,
     ...getPlatformShadows(6, 0.25, 4, 14),
   },
   totalLabel: {
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: fontScale(32),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     marginBottom: scale(12),
   },
   totalBreakdown: {
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginBottom: scale(16),
   },
   assetCard: {
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   assetValue: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
   },
   belongingsNote: {
     marginTop: -scale(12),
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     marginTop: scale(8),
     paddingTop: scale(12),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
   },
   assetItem: {
     flexDirection: 'row',
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     width: scale(6),
     height: scale(6),
     borderRadius: scale(3),
-    backgroundColor: '#10B981',
+    backgroundColor: accent.success,
     marginRight: scale(8),
   },
   assetItemName: {

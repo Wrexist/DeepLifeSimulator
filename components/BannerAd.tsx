@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { adMobService } from '@/services/AdMobService';
 import type { AdMobPaidEvent } from '@/lib/ads/adRevenueTracking';
 import { iapService } from '@/services/IAPService';
@@ -12,6 +12,7 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { useGemStore } from '@/contexts/GemStoreContext';
 import { getThemeColors } from '@/lib/config/theme';
 import { scale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface BannerAdProps {
   style?: any;
@@ -145,14 +146,14 @@ export default function BannerAd({ style }: BannerAdProps) {
           banner - never overlapping it, and only ever rendered while ads are
           active (the component returns null when ads are removed). hitSlop lifts
           the tap target to ≥ touchTargets.minimum without changing layout. */}
-      <TouchableOpacity
+      <Pressable
         onPress={handleRemoveAdsPress}
         hitSlop={{ top: scale(16), bottom: scale(16), left: scale(16), right: scale(16) }}
         accessibilityRole="button"
         accessibilityLabel="Remove ads"
-      >
+       style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}>
         <Text style={[styles.removeAdsText, { color: removeAdsColor }]}>Remove ads</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }

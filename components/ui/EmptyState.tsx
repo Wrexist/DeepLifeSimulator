@@ -14,10 +14,10 @@
  * below to start earning"). Avoid database-speak ("No items").
  */
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { fontScale, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { useTheme } from '@/hooks/useTheme';
-import { accent } from '@/lib/config/theme';
+import { accent, withAlpha, colors } from '@/lib/config/theme';
 import { haptic } from '@/utils/haptics';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 
@@ -56,7 +56,7 @@ export default function EmptyState({
             styles.iconBubble,
             compact && styles.iconBubbleCompact,
             {
-              backgroundColor: isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(100, 116, 139, 0.08)',
+              backgroundColor: isDark ? withAlpha(colors.palette.light400, 0.08) : withAlpha(colors.palette.dark500, 0.08),
               borderColor: theme.border,
             },
           ]}
@@ -69,18 +69,17 @@ export default function EmptyState({
       <Text style={[styles.observation, { color: theme.text }]}>{observation}</Text>
       {nudge ? <Text style={[styles.nudge, { color: theme.textSecondary }]}>{nudge}</Text> : null}
       {ctaLabel && onCtaPress ? (
-        <TouchableOpacity
-          style={[styles.cta, { borderColor: accent.info, backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}
+        <Pressable
+          style={({ pressed }) => [styles.cta, { borderColor: accent.info, backgroundColor: withAlpha(colors.palette.info, 0.1) }, pressed && { opacity: 0.85 }]}
           onPress={() => {
             haptic.light();
             onCtaPress();
           }}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel={ctaLabel}
         >
           <Text style={[styles.ctaText, { color: accent.info }]}>{ctaLabel}</Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
       {children ? <View style={styles.ctaWrap}>{children}</View> : null}
     </View>

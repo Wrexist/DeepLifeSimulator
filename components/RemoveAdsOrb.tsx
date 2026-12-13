@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, duration, radius, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * RemoveAdsOrb - a small circular OFFER that drifts in from the LEFT edge and
  * sells the Remove Ads IAP. Sibling of `AdRewardOrb`: same footprint and
@@ -90,7 +90,7 @@ export default function RemoveAdsOrb() {
   const hide = useCallback(() => {
     Animated.timing(slideX, {
       toValue: -160,
-      duration: 260,
+      duration: duration.base,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => setVisible(false));
@@ -176,7 +176,7 @@ export default function RemoveAdsOrb() {
           accessibilityLabel="Dismiss"
           style={styles.orbClose}
         >
-          <X size={scale(12)} color="rgba(255,255,255,0.85)" />
+          <X size={scale(12)} color={withAlpha(uiPalette.white, 0.85)} />
         </Pressable>
       </Pressable>
     </Animated.View>
@@ -191,21 +191,21 @@ const styles = StyleSheet.create({
     paddingVertical: scale(6),
     paddingLeft: scale(4),
     paddingRight: scale(12),
-    borderRadius: 999,
-    backgroundColor: 'rgba(15,23,42,0.92)',
+    borderRadius: radius.pill,
+    backgroundColor: withAlpha(uiPalette.ink, 0.92),
     gap: scale(8),
     maxWidth: scale(210),
   },
   orbCircle: {
     width: scale(40),
     height: scale(40),
-    borderRadius: 999,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#4F46E5',
   },
   orbLabel: { flexShrink: 1 },
   orbAmount: { color: uiPalette.paper, fontSize: fontScale(13), fontWeight: '600', fontVariant: ['tabular-nums'] },
-  orbSub: { color: 'rgba(226,232,240,0.72)', fontSize: fontScale(11), fontWeight: '500' },
+  orbSub: { color: withAlpha(colors.palette.light200, 0.72), fontSize: fontScale(11), fontWeight: '500' },
   orbClose: { marginLeft: scale(4), padding: scale(2) },
 });

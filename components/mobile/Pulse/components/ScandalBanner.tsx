@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * ScandalBanner - sticky banner shown when an active scandal exists.
  *
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   subtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: withAlpha(uiPalette.white, 0.85),
     fontSize: fontScale(11),
     marginTop: 2,
   },

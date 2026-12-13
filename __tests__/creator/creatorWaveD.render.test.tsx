@@ -84,6 +84,8 @@ function mount(state: GameState, ui: React.ReactElement) {
 
 type Style = Record<string, unknown>;
 const flat = (style: unknown): Style => {
+  // A Pressable's style may be a function of its press state: read it at rest.
+  if (typeof style === 'function') return flat((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<Style>((acc, s) => ({ ...acc, ...flat(s) }), {});
   return style && typeof style === 'object' ? (style as Style) : {};
 };

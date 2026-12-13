@@ -1,16 +1,8 @@
-import { uiPalette, accent, actionColors, getThemeColors, withAlpha } from '@/lib/config/theme';
+import { uiPalette, accent, actionColors, getThemeColors, withAlpha, colors, typography, duration, elevationStyle } from '@/lib/config/theme';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { incomeGainFromPurchase, incomeMultiplierHeadroom, isIncomeBonusWasted } from '@/lib/prestige/incomeHeadroom';
 import { inertBonusReason, redundantBonusReason } from '@/lib/prestige/inertBonuses';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-  ScrollView,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, Animated, ScrollView, Pressable } from 'react-native';
 import { Crown, X, Sparkles, TrendingUp, Unlock, Settings, Star, Check, Lock, Users } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useMoneyActions } from '@/contexts/game/MoneyActionsContext';
@@ -34,6 +26,7 @@ import { ClaimableBadge } from '@/components/ClaimableBadge';
 import DynastyBoard from '@/components/prestige/DynastyBoard';
 import { scale, fontScale } from '@/utils/scaling';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 /** The shop's tab set: the prestige-point categories, plus the Legacy tree. */
@@ -111,7 +104,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
     if (visible) {
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }).start();
     } else {
@@ -150,13 +143,13 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
       case 'common':
         return uiPalette.muted;
       case 'uncommon':
-        return '#10B981';
+        return accent.success;
       case 'rare':
-        return '#3B82F6';
+        return accent.info;
       case 'epic':
         return '#8B5CF6';
       case 'legendary':
-        return '#F59E0B';
+        return accent.warning;
       default:
         return uiPalette.lightMuted;
     }
@@ -167,18 +160,17 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <TouchableOpacity 
-          style={StyleSheet.absoluteFill} 
-          activeOpacity={1} 
+        <Pressable 
+          style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessible={false}
           importantForAccessibility="no"
           accessibilityElementsHidden
         >
           <View
-            style={[StyleSheet.absoluteFill, { backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.5)' }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: isDarkMode ? withAlpha(colors.palette.black, 0.7) : withAlpha(colors.palette.black, 0.5) }]}
           />
-        </TouchableOpacity>
+        </Pressable>
         
         <Animated.View
           style={[
@@ -218,17 +210,16 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                   </Text>
                 )}
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={onClose}
-                style={styles.closeButton}
-                activeOpacity={0.7}
+                style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
                 hitSlop={hitSlopToMinTarget(scale(36))}
                 {...CLOSE_BUTTON_A11Y}
               >
                 <View style={[styles.closeButtonInner, isDarkMode && styles.closeButtonInnerDark]}>
                   <X size={18} color={isDarkMode ? uiPalette.white : uiPalette.surface} />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {/* Category Tabs */}
@@ -243,11 +234,10 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                   const Icon = getCategoryIcon(category);
                   const isSelected = selectedCategory === category;
                   return (
-                    <TouchableOpacity accessibilityRole="button"
+                    <Pressable accessibilityRole="button"
                       key={category}
-                      style={styles.categoryTabWrapper}
+                      style={({ pressed }) => [styles.categoryTabWrapper, pressed && { opacity: PRESSED_OPACITY }]}
                       onPress={() => setSelectedCategory(category)}
-                      activeOpacity={0.7}
                     >
                       {/* Flat fill. A tab is a control, not a surface worth
                           decorating - and six two-stop gradients in one
@@ -263,8 +253,8 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                             backgroundColor: isSelected
                               ? actionColors.primary
                               : isDarkMode
-                                ? 'rgba(51, 65, 85, 0.6)'
-                                : 'rgba(243, 244, 246, 0.9)',
+                                ? withAlpha(uiPalette.slate, 0.6)
+                                : withAlpha(uiPalette.lightSurface, 0.9),
                           },
                         ]}
                       >
@@ -274,7 +264,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                         </Text>
                       </View>
                       {category === 'dynasty' && <ClaimableBadge count={claimableContracts} />}
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </ScrollView>
@@ -291,14 +281,14 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                 style={[
                   styles.headroomBanner,
                   incomeHeadroom.atCap || incomeHeadroom.diminished
-                    ? { borderColor: 'rgba(245, 158, 11, 0.35)', backgroundColor: 'rgba(245, 158, 11, 0.10)' }
-                    : { borderColor: 'rgba(16, 185, 129, 0.35)', backgroundColor: 'rgba(16, 185, 129, 0.10)' },
+                    ? { borderColor: withAlpha(accent.warning, 0.35), backgroundColor: withAlpha(accent.warning, 0.1) }
+                    : { borderColor: withAlpha(accent.success, 0.35), backgroundColor: withAlpha(accent.success, 0.1) },
                 ]}
               >
                 <Text
                   style={[
                     styles.capNote,
-                    { marginTop: 0, color: incomeHeadroom.atCap || incomeHeadroom.diminished ? '#f59e0b' : '#10b981' },
+                    { marginTop: 0, color: incomeHeadroom.atCap || incomeHeadroom.diminished ? accent.warning : accent.success },
                   ]}
                 >
                   {incomeHeadroom.atCap
@@ -345,9 +335,8 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                     CONTRACTS · Long-haul goals that pay legacy points
                   </Text>
                   {getAllContractProgress(gameState).map((p) => (
-                    <TouchableOpacity
+                    <Pressable
                       key={p.contract.id}
-                      activeOpacity={p.claimable ? 0.8 : 1}
                       onPress={() => {
                         if (!p.claimable) return;
                         claimLegacyContract(p.contract.id);
@@ -355,27 +344,27 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !p.claimable }}
                       accessibilityLabel={`${p.contract.name}: ${p.current.toLocaleString('en-US')} of ${p.target.toLocaleString('en-US')}`}
-                      style={{
+                      style={({ pressed }) => [{
                         padding: scale(10),
                         marginBottom: scale(6),
                         borderRadius: scale(12),
                         // Full border all round - Hard Rule #7.
                         borderWidth: 1,
                         borderColor: p.claimable
-                          ? 'rgba(16, 185, 129, 0.55)'
-                          : isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-                        backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.6)' : 'rgba(243, 244, 246, 0.7)',
+                          ? withAlpha(accent.success, 0.55)
+                          : isDarkMode ? colors.dark.border : colors.light.border,
+                        backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.6)' : withAlpha(uiPalette.lightSurface, 0.7),
                         opacity: p.claimed ? 0.6 : 1,
-                      }}
+                      }, pressed && p.claimable && { opacity: 0.8 }]}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
                         {p.claimed ? (
                           <Check size={16} color="#10B981" />
                         ) : (
-                          <Sparkles size={16} color={p.claimable ? '#10B981' : uiPalette.muted} />
+                          <Sparkles size={16} color={p.claimable ? accent.success : uiPalette.muted} />
                         )}
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontWeight: '700' }]}>
+                          <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontWeight: typography.weight.bold }]}>
                             {p.contract.name}
                           </Text>
                           <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontSize: fontScale(11) }]}>
@@ -384,14 +373,14 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               : `${p.contract.description}  ·  ${p.current.toLocaleString('en-US')} / ${p.target.toLocaleString('en-US')}`}
                           </Text>
                         </View>
-                        <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { fontWeight: '800', color: p.claimable ? '#10B981' : undefined }]}>
+                        <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { fontWeight: typography.weight.bold, color: p.claimable ? accent.success : undefined }]}>
                           {p.claimed ? 'Claimed' : p.claimable ? 'Claim' : `+${p.contract.reward.toLocaleString('en-US')}`}
                         </Text>
                       </View>
-                      <View style={{ height: scale(6), borderRadius: scale(3), overflow: 'hidden', marginTop: scale(8), backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}>
-                        <View style={{ height: '100%', borderRadius: scale(3), width: `${Math.max(2, p.progress * 100)}%`, backgroundColor: p.complete ? '#10B981' : '#D97706' }} />
+                      <View style={{ height: scale(6), borderRadius: scale(3), overflow: 'hidden', marginTop: scale(8), backgroundColor: isDarkMode ? withAlpha(uiPalette.white, 0.08) : colors.light.border }}>
+                        <View style={{ height: '100%', borderRadius: scale(3), width: `${Math.max(2, p.progress * 100)}%`, backgroundColor: p.complete ? accent.success : '#D97706' }} />
                       </View>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
 
                   {LEGACY_BRANCHES.map((branch) => (
@@ -407,9 +396,8 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                         const parent = node.requires ? getLegacyUpgrade(node.requires) : undefined;
 
                         return (
-                          <TouchableOpacity
+                          <Pressable
                             key={node.id}
-                            activeOpacity={owned || !unlocked || !affordable ? 1 : 0.8}
                             onPress={() => {
                               if (owned || !unlocked || !affordable) return;
                               buyLegacyUpgrade(node.id);
@@ -417,7 +405,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                             accessibilityRole="button"
                             accessibilityState={{ disabled: owned || !unlocked || !affordable }}
                             accessibilityLabel={`${node.name}, ${node.cost} legacy points`}
-                            style={{
+                            style={({ pressed }) => [{
                               flexDirection: 'row',
                               alignItems: 'center',
                               gap: scale(10),
@@ -428,11 +416,11 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               // coloured stripe is banned app-wide (Hard Rule #7).
                               borderWidth: 1,
                               borderColor: owned
-                                ? 'rgba(16, 185, 129, 0.5)'
-                                : isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-                              backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.6)' : 'rgba(243, 244, 246, 0.7)',
+                                ? withAlpha(accent.success, 0.5)
+                                : isDarkMode ? colors.dark.border : colors.light.border,
+                              backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.6)' : withAlpha(uiPalette.lightSurface, 0.7),
                               opacity: unlocked ? 1 : 0.55,
-                            }}
+                            }, pressed && !(owned || !unlocked || !affordable) && { opacity: 0.8 }]}
                           >
                             {owned ? (
                               <Check size={16} color="#10B981" />
@@ -442,7 +430,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               <Lock size={16} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
                             )}
                             <View style={{ flex: 1 }}>
-                              <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontWeight: '700' }]}>
+                              <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontWeight: typography.weight.bold }]}>
                                 {node.name}
                               </Text>
                               <Text style={[styles.emptyText, isDarkMode && styles.emptyTextDark, { textAlign: 'left', fontSize: fontScale(11) }]}>
@@ -457,12 +445,12 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               style={[
                                 styles.emptyText,
                                 isDarkMode && styles.emptyTextDark,
-                                { fontWeight: '800', color: owned ? '#10B981' : affordable && unlocked ? '#D97706' : undefined },
+                                { fontWeight: typography.weight.bold, color: owned ? accent.success : affordable && unlocked ? '#D97706' : undefined },
                               ]}
                             >
                               {owned ? 'Owned' : node.cost.toLocaleString('en-US')}
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
                         );
                       })}
                     </View>
@@ -535,7 +523,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                                 <View
                                   style={[
                                     styles.rarityBadge,
-                                    { backgroundColor: getRarityColor(bonus.rarity) + '40' },
+                                    { backgroundColor: withAlpha(getRarityColor(bonus.rarity), 0.25) },
                                   ]}
                                 >
                                   <Text style={styles.rarityText}>{bonus.rarity.charAt(0).toUpperCase() + bonus.rarity.slice(1)}</Text>
@@ -556,19 +544,19 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                                 differs from the headline - including the case
                                 where it is zero. */}
                             {inertReason ? (
-                              <Text style={[styles.capNote, { color: '#f59e0b' }]}>
+                              <Text style={[styles.capNote, { color: accent.warning }]}>
                                 No effect - {inertReason}
                               </Text>
                             ) : redundantReason ? (
-                              <Text style={[styles.capNote, { color: '#f59e0b' }]}>
+                              <Text style={[styles.capNote, { color: accent.warning }]}>
                                 No effect - {redundantReason}
                               </Text>
                             ) : incomeWasted ? (
-                              <Text style={[styles.capNote, { color: '#f59e0b' }]}>
+                              <Text style={[styles.capNote, { color: accent.warning }]}>
                                 No effect - income bonus is already at its +{Math.round((incomeHeadroom.cap - 1) * 100)}% hard cap
                               </Text>
                             ) : realIncomeGain > 0 ? (
-                              <Text style={[styles.capNote, { color: '#10b981' }]}>
+                              <Text style={[styles.capNote, { color: accent.success }]}>
                                 Actually grants +{Math.round(realIncomeGain * 100)}% income
                               </Text>
                             ) : null}
@@ -607,11 +595,10 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                               </Text>
                             </View>
                           )}
-                          <TouchableOpacity accessibilityRole="button"
-                            style={[styles.purchaseButtonWrapper, isAtMaxLevel && styles.purchaseButtonWrapperMaxLevel]}
+                          <Pressable accessibilityRole="button"
+                            style={({ pressed }) => [styles.purchaseButtonWrapper, isAtMaxLevel && styles.purchaseButtonWrapperMaxLevel, pressed && { opacity: PRESSED_OPACITY }]}
                             onPress={() => handlePurchase(bonus.id)}
                             disabled={!canPurchase || !canAfford}
-                            activeOpacity={0.7}
                           >
                             {/* Flat: the brand primary when it can be bought,
                                 a neutral inset when it cannot. */}
@@ -646,7 +633,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                                   : 'Buy'}
                               </Text>
                             </View>
-                          </TouchableOpacity>
+                          </Pressable>
                         </View>
                       </View>
                     </View>
@@ -676,18 +663,14 @@ const styles = StyleSheet.create({
     maxHeight: '85%',
     borderRadius: scale(24),
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: scale(20) },
-    shadowOpacity: 0.4,
-    shadowRadius: scale(30),
-    elevation: 20,
+    ...elevationStyle('e3'),
   },
   content: {
     flex: 1,
     borderRadius: scale(24),
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: colors.dark.borderStrong,
   },
   header: {
     flexDirection: 'row',
@@ -695,7 +678,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: scale(20),
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   headerLeft: {
     flex: 1,
@@ -709,11 +692,11 @@ const styles = StyleSheet.create({
     width: scale(40),
     height: scale(40),
     borderRadius: scale(20),
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    backgroundColor: withAlpha(accent.warning, 0.2),
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(uiPalette.white, 0.3),
   },
   pointsLabel: {
     fontSize: fontScale(12),
@@ -726,7 +709,7 @@ const styles = StyleSheet.create({
   },
   pointsText: {
     fontSize: fontScale(24),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   pointsTextDark: {
@@ -743,16 +726,16 @@ const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: colors.dark.border,
   },
   closeButtonInnerDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: colors.dark.border,
   },
   categoryTabsContainer: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   categoryTabs: {
     maxHeight: scale(70),
@@ -773,10 +756,10 @@ const styles = StyleSheet.create({
     gap: scale(8),
     borderRadius: scale(12),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: colors.dark.border,
   },
   categoryTabSelected: {
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(uiPalette.white, 0.3),
   },
   categoryTabText: {
     fontSize: fontScale(13),
@@ -785,7 +768,7 @@ const styles = StyleSheet.create({
   },
   categoryTabTextSelected: {
     color: uiPalette.white,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   categoryTabTextDark: {
     color: uiPalette.secondary,
@@ -838,7 +821,7 @@ const styles = StyleSheet.create({
   },
   bonusName: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   bonusNameDark: {
@@ -849,11 +832,11 @@ const styles = StyleSheet.create({
     paddingVertical: scale(3),
     borderRadius: scale(6),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: colors.dark.borderStrong,
   },
   rarityText: {
     fontSize: fontScale(9),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   bonusDescription: {
@@ -863,7 +846,7 @@ const styles = StyleSheet.create({
     marginBottom: scale(8),
     marginTop: scale(4),
   },
-  capNote: { fontSize: 11, marginTop: 4, fontWeight: '600' },
+  capNote: { fontSize: fontScale(11), marginTop: 4, fontWeight: '600' },
   headroomBanner: {
     marginHorizontal: scale(16),
     marginBottom: scale(6),
@@ -895,9 +878,9 @@ const styles = StyleSheet.create({
     borderRadius: scale(16),
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: withAlpha(accent.success, 0.2),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(uiPalette.white, 0.3),
   },
   bonusFooter: {
     flexDirection: 'row',
@@ -906,7 +889,7 @@ const styles = StyleSheet.create({
     marginTop: scale(12),
     paddingTop: scale(12),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: colors.dark.border,
     gap: scale(12),
   },
   costContainer: {
@@ -916,20 +899,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
     borderRadius: scale(10),
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: colors.dark.border,
   },
   costText: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   costTextDark: {
     color: uiPalette.white,
   },
   costTextInsufficient: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   purchaseButtonWrapper: {
     minWidth: scale(110),
@@ -948,7 +931,7 @@ const styles = StyleSheet.create({
   },
   purchaseButtonText: {
     fontSize: fontScale(13),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
 });

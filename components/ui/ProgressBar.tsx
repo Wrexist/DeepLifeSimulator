@@ -11,7 +11,7 @@ import React, { useRef, useEffect } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Animated, StyleSheet, View, ViewStyle } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
-import { accent, withAlpha } from '@/lib/config/theme';
+import { accent, withAlpha, duration } from '@/lib/config/theme';
 import { responsiveBorderRadius, scale } from '@/utils/scaling';
 
 export default function ProgressBar({
@@ -37,7 +37,7 @@ export default function ProgressBar({
   useEffect(() => {
     progress.stopAnimation();
     if (reduced) { progress.setValue(pct); return; }
-    const motion = Animated.timing(progress, { toValue: pct, duration: 220, useNativeDriver: false, isInteraction: false });
+    const motion = Animated.timing(progress, { toValue: pct, duration: duration.fast, useNativeDriver: false, isInteraction: false });
     motion.start();
     return () => motion.stop();
   }, [pct, progress, reduced]);

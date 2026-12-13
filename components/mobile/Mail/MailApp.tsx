@@ -1,4 +1,5 @@
 import { AppBackButton } from '@/components/ui/AppHeader';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * DeepMail - the game's paper trail, and the one channel the player has to judge.
  *
@@ -50,9 +51,9 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   TextInput,
   Modal,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -75,7 +76,7 @@ import type { MailFolder, MailMessage } from '@/contexts/game/types';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { shallowEqual, useGameSelector, useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/GameContext';
-import { getThemeColors } from '@/lib/config/theme';
+import { getThemeColors, typography, withAlpha, colors } from '@/lib/config/theme';
 import {
   deriveAddress,
   findMessage,
@@ -436,26 +437,26 @@ function MailAppInner({ onBack }: Props) {
             accessibilityLabel="Search mail"
           />
           {query.length > 0 ? (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setQuery('')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel="Clear search" style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}
             >
               <X size={scale(15)} color={theme.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           ) : null}
         </View>
 
-        <TouchableOpacity
+        <Pressable
           onPress={() => setDrawerOpen(true)}
-          style={s.iconBtn}
+          style={({ pressed }) => [s.iconBtn, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel="Open mail folders"
         >
           <Menu size={scale(20)} color={theme.text} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* Filter chips. The location chip comes first whenever the player is
@@ -537,13 +538,13 @@ function MailAppInner({ onBack }: Props) {
               together whichever one you were standing in, behind a button
               that just said "Empty". */}
           {(folder === 'spam' || folder === 'trash') && !searching && visible.length > 0 ? (
-            <TouchableOpacity
+            <Pressable
               onPress={() => emptyMailBin(setGameState, folder)}
               accessibilityRole="button"
-              accessibilityLabel={`Empty ${folderLabel.toLowerCase()}`}
+              accessibilityLabel={`Empty ${folderLabel.toLowerCase()}`} style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}
             >
               <Text style={s.folderAction}>Empty {folderLabel.toLowerCase()}</Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : null}
         </View>
       )}
@@ -625,9 +626,8 @@ function MailAppInner({ onBack }: Props) {
             "Close folders" button that hid every folder from VoiceOver. It
             stays a named button here: the drawer has no X of its own. */}
         <View style={s.scrim}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
+          <Pressable
+            style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { opacity: 1 }]}
             onPress={() => setDrawerOpen(false)}
             accessibilityRole="button"
             accessibilityLabel="Close folders"
@@ -643,8 +643,8 @@ function MailAppInner({ onBack }: Props) {
                 anywhere. This is the only queue in the app that expires, and
                 until now the drawer said nothing about it at all. */}
             {waiting > 0 ? (
-              <TouchableOpacity
-                style={[s.drawerRow, s.drawerRowWaiting]}
+              <Pressable
+                style={({ pressed }) => [s.drawerRow, s.drawerRowWaiting, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => {
                   setFolder('inbox');
                   setFilter('decisions');
@@ -659,7 +659,7 @@ function MailAppInner({ onBack }: Props) {
                   Waiting on a reply
                 </Text>
                 <Text style={[s.drawerCount, s.drawerRowTextWaiting]}>{waiting}</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {/* Every folder carries its count. Showing one for the Inbox alone
@@ -668,9 +668,9 @@ function MailAppInner({ onBack }: Props) {
               const active = key === folder;
               const count = counts[key];
               return (
-                <TouchableOpacity
+                <Pressable
                   key={key}
-                  style={[s.drawerRow, active && s.drawerRowActive]}
+                  style={({ pressed }) => [s.drawerRow, active && s.drawerRowActive, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => {
                     setFolder(key);
                     setFilter(null);
@@ -688,12 +688,12 @@ function MailAppInner({ onBack }: Props) {
                   <Icon size={scale(18)} color={active ? pal.link : theme.text} />
                   <Text style={[s.drawerRowText, active && s.drawerRowTextActive]}>{label}</Text>
                   {count > 0 ? <Text style={s.drawerCount}>{count}</Text> : null}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
 
-            <TouchableOpacity
-              style={s.drawerRow}
+            <Pressable
+              style={({ pressed }) => [s.drawerRow, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => {
                 markFolderRead(setGameState, 'inbox');
                 setDrawerOpen(false);
@@ -703,7 +703,7 @@ function MailAppInner({ onBack }: Props) {
             >
               <MailCheck size={scale(18)} color={theme.text} />
               <Text style={s.drawerRowText}>Mark inbox read</Text>
-            </TouchableOpacity>
+            </Pressable>
 
             {/* Exposure panel. The player should always be able to find out why
                 they are getting targeted - a hidden risk multiplier reads as
@@ -743,7 +743,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       paddingVertical: responsiveSpacing.sm,
       backgroundColor: pal.banner,
     },
-    bannerText: { fontSize: fontScale(12.5), color: theme.text, fontWeight: '600' },
+    bannerText: { fontSize: fontScale(13), color: theme.text, fontWeight: '600' },
     searchWrap: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -791,11 +791,11 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     folderHeaderText: { fontSize: fontScale(15), fontWeight: '600', color: theme.text },
     folderAction: {
-      fontSize: fontScale(12.5),
+      fontSize: fontScale(13),
       fontWeight: '600',
       color: pal.link,
     },
-    scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', flexDirection: 'row' },
+    scrim: { flex: 1, backgroundColor: withAlpha(colors.palette.black, 0.45), flexDirection: 'row' },
     drawer: {
       width: '78%',
       maxWidth: scale(320),
@@ -805,9 +805,9 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       borderTopRightRadius: responsiveBorderRadius.lg,
       borderBottomRightRadius: responsiveBorderRadius.lg,
     },
-    drawerTitle: { fontSize: fontScale(18), fontWeight: '700', color: theme.text },
+    drawerTitle: { fontSize: fontScale(18), fontWeight: typography.weight.bold, color: theme.text },
     drawerAddress: {
-      fontSize: fontScale(11.5),
+      fontSize: fontScale(12),
       color: theme.textSecondary,
       marginBottom: responsiveSpacing.md,
     },
@@ -824,7 +824,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       backgroundColor: pal.warnSurface,
       marginBottom: scale(4),
     },
-    drawerRowText: { flex: 1, fontSize: fontScale(13.5), color: theme.text },
+    drawerRowText: { flex: 1, fontSize: fontScale(14), color: theme.text },
     drawerRowTextActive: { color: pal.link, fontWeight: '600' },
     drawerRowTextWaiting: { color: pal.warn, fontWeight: '600' },
     drawerCount: { fontSize: fontScale(12), fontWeight: '600', color: theme.textSecondary },
@@ -837,7 +837,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       gap: scale(3),
     },
     riskHead: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-    riskTitle: { flex: 1, fontSize: fontScale(12.5), fontWeight: '600', color: theme.text },
+    riskTitle: { flex: 1, fontSize: fontScale(13), fontWeight: '600', color: theme.text },
     riskValue: { fontSize: fontScale(13), fontWeight: '600', color: theme.text },
     riskReason: {
       fontSize: fontScale(11),

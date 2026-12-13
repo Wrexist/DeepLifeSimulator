@@ -1,14 +1,15 @@
 import React from 'react';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Wallet, PiggyBank, Landmark, Lock, ChevronRight, TrendingUp, Clock } from 'lucide-react-native';
 import { BankAccount } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { getGlassCard, getGlassIconContainer, getGlassButton } from '@/utils/glassmorphismStyles';
 import { isReadOnlyMirror, canCloseAccount } from '@/lib/banking/operations';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   account: BankAccount;
@@ -81,7 +82,7 @@ export function accountPalette(type: BankAccount['type']): { rgb: string; hex: s
     case 'checking':
       return { rgb: '59, 130, 246', hex: accent.info };
     case 'cd':
-      return { rgb: '168, 85, 247', hex: '#a855f7' };
+      return { rgb: '168, 85, 247', hex: accent.purple };
     default:
       // savings, highYieldSavings, moneyMarket
       return { rgb: '16, 185, 129', hex: accent.success };
@@ -174,20 +175,19 @@ export default function AccountRow({
           {/* per-type flat tint wash (a plain View - no gradient needed / spent) */}
           <View
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${pal.rgb}, ${darkMode ? 0.14 : 0.1})` }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(pal.hex, darkMode ? 0.14 : 0.1) }]}
           />
           {darkMode && (
             <View
               pointerEvents="none"
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255, 255, 255, 0.08)' }}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: withAlpha(colors.palette.white, 0.08) }}
             />
           )}
 
           {/* The tap-to-detail region: everything ABOVE the action row. Kept as
               its own pressable so the buttons below are siblings, not children,
               of an interactive element. */}
-          <TouchableOpacity
-            activeOpacity={cardTap ? 0.85 : 1}
+          <Pressable style={({ pressed }) => [pressed && { opacity: cardTap ? 0.85 : 1 }]}
             onPress={cardTap}
             disabled={!cardTap}
             accessibilityRole={cardTap ? 'button' : undefined}
@@ -202,7 +202,7 @@ export default function AccountRow({
             <View
               style={[
                 getGlassIconContainer(darkMode, 40),
-                { backgroundColor: `rgba(${pal.rgb}, 0.15)`, borderWidth: 1, borderColor: `rgba(${pal.rgb}, 0.30)` },
+                { backgroundColor: withAlpha(pal.hex, 0.15), borderWidth: 1, borderColor: withAlpha(pal.hex, 0.3) },
               ]}
             >
               <Icon size={scale(20)} color={pal.hex} />
@@ -229,7 +229,7 @@ export default function AccountRow({
               {formatMoney(account.balance)}
             </Text>
             {account.baseAPR > 0 && (
-              <View style={[styles.aprChipLg, { backgroundColor: `rgba(${pal.rgb}, 0.15)`, borderColor: `rgba(${pal.rgb}, 0.30)` }]}>
+              <View style={[styles.aprChipLg, { backgroundColor: withAlpha(pal.hex, 0.15), borderColor: withAlpha(pal.hex, 0.3) }]}>
                 <TrendingUp size={scale(11)} color={pal.hex} />
                 <Text style={[styles.aprTextLg, { color: pal.hex }]}>{(account.baseAPR * 100).toFixed(2)}% APR</Text>
               </View>
@@ -252,44 +252,44 @@ export default function AccountRow({
               </Text>
             </View>
           )}
-          </TouchableOpacity>
+          </Pressable>
 
           {/* actions - labeled + >=36pt; mirrored accounts stay read-only */}
           {showActions ? (
             <View style={styles.cardActions}>
               {onPress && (
-                <TouchableOpacity
+                <Pressable
                   onPress={onPress}
                   accessibilityRole="button"
                   accessibilityLabel={`Deposit to ${account.name}`}
-                  style={[styles.cardBtn, { backgroundColor: `rgba(${pal.rgb}, 0.15)`, borderColor: `rgba(${pal.rgb}, 0.30)`, borderWidth: 1 }]}
+                  style={({ pressed }) => [styles.cardBtn, { backgroundColor: withAlpha(pal.hex, 0.15), borderColor: withAlpha(pal.hex, 0.3), borderWidth: 1 }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={[styles.cardBtnText, { color: pal.hex }]}>Deposit</Text>
-                </TouchableOpacity>
+                </Pressable>
               )}
               {onWithdraw && (
-                <TouchableOpacity
+                <Pressable
                   onPress={onWithdraw}
                   disabled={isLocked}
                   accessibilityRole="button"
                   accessibilityLabel={`Withdraw from ${account.name}`}
                   accessibilityState={{ disabled: isLocked }}
-                  style={[getGlassButton(darkMode), styles.cardBtn, isLocked && styles.actionDisabled]}
+                  style={({ pressed }) => [getGlassButton(darkMode), styles.cardBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={[styles.cardBtnText, { color: theme.text }]}>Withdraw</Text>
-                </TouchableOpacity>
+                </Pressable>
               )}
               {closeAction && (
-                <TouchableOpacity
+                <Pressable
                   onPress={closeAction}
                   disabled={isLocked}
                   accessibilityRole="button"
                   accessibilityLabel={`Close ${account.name}`}
                   accessibilityState={{ disabled: isLocked }}
-                  style={[getGlassButton(darkMode), styles.cardBtn, isLocked && styles.actionDisabled]}
+                  style={({ pressed }) => [getGlassButton(darkMode), styles.cardBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={[styles.cardBtnText, { color: accent.danger }]}>Close</Text>
-                </TouchableOpacity>
+                </Pressable>
               )}
             </View>
           ) : (
@@ -307,7 +307,6 @@ export default function AccountRow({
   // Recipe C tinted bubble: checking = identity info, savings variants get a
   // small semantic success tint (matches the green APR chip they carry).
   const isChecking = account.type === 'checking';
-  const bubbleRGB = isChecking ? '59, 130, 246' : '16, 185, 129';
   const bubbleColor = isChecking ? accent.info : accent.success;
 
   return (
@@ -325,13 +324,12 @@ export default function AccountRow({
     <View
       style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }]}
     >
-      <TouchableOpacity accessibilityRole="button"
-        activeOpacity={onPress ? 0.7 : 1}
+      <Pressable accessibilityRole="button"
         onPress={onPress}
         disabled={!onPress}
-        style={styles.mainRow}
+        style={({ pressed }) => [styles.mainRow, pressed && { opacity: onPress ? 0.7 : 1 }]}
       >
-        <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: `rgba(${bubbleRGB}, 0.15)`, borderWidth: 1, borderColor: `rgba(${bubbleRGB}, 0.30)` }]}>
+        <View style={[getGlassIconContainer(darkMode, 40), { backgroundColor: withAlpha(bubbleColor, 0.15), borderWidth: 1, borderColor: withAlpha(bubbleColor, 0.3) }]}>
           <Icon size={scale(20)} color={bubbleColor} />
         </View>
         <View style={styles.body}>
@@ -361,35 +359,35 @@ export default function AccountRow({
           <Text style={[styles.balance, { color: theme.text }]}>{formatMoney(account.balance)}</Text>
           {onPress && <ChevronRight size={scale(16)} color={theme.textMuted} />}
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {showActions && (
         <View style={styles.actionsRow}>
           {onPress && (
-            <TouchableOpacity accessibilityRole="button"
+            <Pressable accessibilityRole="button"
               onPress={onPress}
-              style={[getGlassButton(darkMode), styles.actionBtn]}
+              style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.actionText, { color: theme.text }]}>Deposit</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
           {onWithdraw && (
-            <TouchableOpacity accessibilityRole="button"
+            <Pressable accessibilityRole="button"
               onPress={onWithdraw}
               disabled={isLocked}
-              style={[getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled]}
+              style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.actionText, { color: theme.text }]}>Withdraw</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
           {closeAction && (
-            <TouchableOpacity accessibilityRole="button"
+            <Pressable accessibilityRole="button"
               onPress={closeAction}
               disabled={isLocked}
-              style={[getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled]}
+              style={({ pressed }) => [getGlassButton(darkMode), styles.actionBtn, isLocked && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.actionText, { color: accent.danger }]}>Close</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
       )}
@@ -417,7 +415,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   type: {
     fontSize: responsiveFontSize.sm,
@@ -427,7 +425,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: withAlpha(colors.palette.success, 0.15),
     paddingHorizontal: responsiveSpacing.xs,
     paddingVertical: 2,
     borderRadius: responsiveBorderRadius.sm,
@@ -435,7 +433,7 @@ const styles = StyleSheet.create({
   aprText: {
     fontSize: responsiveFontSize.xs,
     color: accent.success,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   lockRow: {
     flexDirection: 'row',
@@ -453,7 +451,7 @@ const styles = StyleSheet.create({
   },
   balance: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   actionsRow: {
@@ -471,7 +469,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 
   // ── Card face ─────────────────────────────────────────────────────────────
@@ -495,7 +493,7 @@ const styles = StyleSheet.create({
   },
   cardName: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginTop: 1,
   },
   cardBalanceRow: {
@@ -507,7 +505,7 @@ const styles = StyleSheet.create({
   cardBalance: {
     flexShrink: 1,
     fontSize: responsiveFontSize['3xl'],
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   aprChipLg: {
@@ -522,7 +520,7 @@ const styles = StyleSheet.create({
   },
   aprTextLg: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   cardMetaRow: {
@@ -552,7 +550,7 @@ const styles = StyleSheet.create({
   },
   cardBtnText: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   roChip: {
     flexDirection: 'row',

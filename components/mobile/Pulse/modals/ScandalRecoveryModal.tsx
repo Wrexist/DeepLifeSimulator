@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, accent } from '@/lib/config/theme';
 /**
  * ScandalRecoveryModal - three response options for an active scandal.
  *
@@ -34,7 +34,7 @@ const OPTION_BLURBS: Record<
   apology: {
     title: 'Apologize publicly',
     Icon: MessagesSquare,
-    iconColor: '#3B82F6',
+    iconColor: colors.palette.info,
     preview: 'Severity drops 25/wk · small follower & reputation cost',
   },
   silence: {
@@ -52,7 +52,7 @@ const OPTION_BLURBS: Record<
   lawsuit: {
     title: 'Sue ($5,000)',
     Icon: Scale,
-    iconColor: '#F59E0B',
+    iconColor: accent.warning,
     preview: 'Deepfake/cancel only · 70% wins clear it · loss leaves scandal active',
   },
 };

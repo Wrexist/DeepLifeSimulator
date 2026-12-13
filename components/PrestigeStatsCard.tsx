@@ -1,6 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography, radius, elevationStyle } from '@/lib/config/theme';
 import React from 'react';
-import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Crown, Award, DollarSign } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
@@ -8,7 +8,7 @@ import { getPrestigeThreshold } from '@/lib/prestige/prestigeTypes';
 import { prestigeNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { tier2 } from '@/lib/config/hierarchy';
-import { fontScale } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 
 
 interface PrestigeStatsCardProps {
@@ -29,10 +29,9 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
   if (!prestigeData) return null;
 
   return (
-    <TouchableOpacity
-      style={[styles.container, darkMode && styles.containerDark]}
+    <Pressable
+      style={({ pressed }) => [styles.container, darkMode && styles.containerDark, pressed && { opacity: 0.8 }]}
       onPress={onPress}
-      activeOpacity={0.8}
       accessibilityRole="button"
       // Info and Shop are drawn inside this card, which hides them from
       // VoiceOver; expose them as custom actions on the card.
@@ -64,36 +63,34 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
           </View>
           <View style={styles.buttonRow}>
             {onInfoPress && (
-              <TouchableOpacity
-                style={styles.infoButton}
+              <Pressable
+                style={({ pressed }) => [styles.infoButton, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
                 accessibilityLabel="Prestige info"
                 onPress={e => {
                   e.stopPropagation();
                   onInfoPress();
                 }}
-                activeOpacity={0.8}
               >
-                <View style={[styles.infoButtonGradient, { backgroundColor: '#3B82F6' }]}>
+                <View style={[styles.infoButtonGradient, { backgroundColor: accent.info }]}>
                   <Text style={styles.infoButtonText}>Info</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             )}
             {onShopPress && (
-              <TouchableOpacity
-                style={styles.shopButton}
+              <Pressable
+                style={({ pressed }) => [styles.shopButton, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
                 accessibilityLabel="Prestige shop"
                 onPress={e => {
                   e.stopPropagation();
                   onShopPress();
                 }}
-                activeOpacity={0.8}
               >
                 <View style={[styles.shopButtonGradient, { backgroundColor: '#8B5CF6' }]}>
                   <Text style={styles.shopButtonText}>Shop</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </View>
         </View>
@@ -144,7 +141,7 @@ function PrestigeStatsCard({ onPress, onShopPress, onInfoPress }: PrestigeStatsC
           </View>
         )}
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -156,18 +153,9 @@ const styles = StyleSheet.create({
     // No change needed
   },
   card: {
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     padding: 16,
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 4,
+    ...elevationStyle('e1'),
   },
   header: {
     flexDirection: 'row',
@@ -190,8 +178,8 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    borderRadius: radius.pill,
+    backgroundColor: withAlpha(accent.warning, 0.2),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -217,7 +205,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   infoButton: {
-    borderRadius: 8,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
   infoButtonGradient: {
@@ -230,7 +218,7 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   shopButton: {
-    borderRadius: 8,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
   shopButtonGradient: {
@@ -255,7 +243,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(16),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     marginTop: 4,
     textAlign: 'center',
@@ -297,14 +285,14 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: 6,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
-    borderRadius: 3,
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
+    borderRadius: radius.pill,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#F59E0B',
-    borderRadius: 3,
+    backgroundColor: accent.warning,
+    borderRadius: radius.pill,
   },
 });
 

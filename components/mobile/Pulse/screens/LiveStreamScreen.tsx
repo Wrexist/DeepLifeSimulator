@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography } from '@/lib/config/theme';
 /**
  * LiveStreamScreen - 3-phase state machine: setup → live → summary.
  *
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(24),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     fontSize: fontScale(13),

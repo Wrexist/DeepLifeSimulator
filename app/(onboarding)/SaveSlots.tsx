@@ -1,5 +1,5 @@
 import { responsivePadding, responsiveSpacing, verticalScale } from '@/utils/scaling';
-import { uiPalette, withAlpha } from '@/lib/config/theme';
+import { uiPalette, withAlpha, duration } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -77,7 +77,7 @@ function RevealItem({
     }
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 240,
+      duration: duration.base,
       delay: index * 55,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,

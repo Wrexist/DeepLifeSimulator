@@ -1,12 +1,12 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import React, { useState, useEffect } from 'react';
 import { askRentOverage } from '@/lib/realEstate/askRentGuidance';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Modal, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { X, Wrench, Users, DoorOpen, Trash2, Building2, Sparkles, Plus, ArrowUpCircle, Home } from 'lucide-react-native';
 import { RealEstate } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { maintenanceCost, quotePropertySale, SALE_CLOSING_COST_RATE, SaleQuote } from '@/lib/realEstate/operations';
 import { PROPERTY_GAINS_TAX_RATE } from '@/lib/economy/taxLedger';
 import { DECOR_ITEMS, ROOM_ADDITIONS, getUpgradeTier, getUpgradeTierCost, getUpgradeRentBonus } from '@/lib/realEstate/housing';
@@ -20,6 +20,7 @@ import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Whole dollars - the sale dialog states exact figures, not `formatMoney`'s "$162.35K". */
 const dollars = (n: number): string => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -144,9 +145,8 @@ export default function ManagePropertyModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <TouchableOpacity
+        <Pressable
           style={styles.backdropTouch}
-          activeOpacity={1}
           onPress={onClose}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -159,9 +159,9 @@ export default function ManagePropertyModal({
                 Value {formatMoney(value)} · Equity {formatMoney(equity)} · Cond. {Math.round(property.condition ?? 90)}%
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
               <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -178,16 +178,16 @@ export default function ManagePropertyModal({
                 ) : (
                   <>
                     <Text style={[styles.helpText, { color: theme.textMuted }]}>{moveInConsequence(moveIn)}</Text>
-                    <TouchableOpacity
+                    <Pressable
                       disabled={!moveIn.allowed}
                       onPress={handleMakeHome}
-                      style={[styles.btn, { backgroundColor: moveIn.allowed ? accent.info : theme.border }]}
+                      style={({ pressed }) => [styles.btn, { backgroundColor: moveIn.allowed ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                       accessibilityRole="button"
                       accessibilityLabel="Make this my home"
                       accessibilityState={{ disabled: !moveIn.allowed }}
                     >
                       <Text style={styles.btnText}>Make this my home</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </>
                 )}
               </View>
@@ -201,21 +201,22 @@ export default function ManagePropertyModal({
 
               <View style={styles.chipRow}>
                 {(['longTerm', 'airbnb', ...(allowCommercial ? ['commercial' as RentMode] : [])] as RentMode[]).map((m) => (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     key={m}
                     onPress={() => setChosenMode(m)}
-                    style={[
+                    style={({ pressed }) => [
                       styles.chip,
                       {
                         borderColor: chosenMode === m ? accent.info : theme.border,
                         backgroundColor: chosenMode === m ? accent.info : theme.surfaceElevated,
                       },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <Text style={[styles.chipText, { color: chosenMode === m ? 'white' : theme.text }]}>
                       {MODE_LABEL[m]}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
 
@@ -246,20 +247,20 @@ export default function ManagePropertyModal({
               )}
 
               <View style={styles.btnRow}>
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   disabled={rent <= 0}
                   onPress={() => onSetRentMode(chosenMode, rent)}
-                  style={[styles.btn, { backgroundColor: rent > 0 ? accent.info : theme.border }]}
+                  style={({ pressed }) => [styles.btn, { backgroundColor: rent > 0 ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={styles.btnText}>Rent out</Text>
-                </TouchableOpacity>
+                </Pressable>
                 {property.status === 'rented' && (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     onPress={onStopRenting}
-                    style={[styles.btn, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}
+                    style={({ pressed }) => [styles.btn, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }, pressed && { opacity: PRESSED_OPACITY }]}
                   >
                     <Text style={[styles.btnText, { color: theme.textSecondary }]}>Stop renting</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 )}
               </View>
 
@@ -273,18 +274,18 @@ export default function ManagePropertyModal({
               {property.tenant && (
                 <View style={styles.tenantRow}>
                   <Text style={[styles.tenantText, { color: theme.textSecondary }]}>
-                    Current tenant: <Text style={{ color: theme.text, fontWeight: '700' }}>{property.tenant.name}</Text> (
+                    Current tenant: <Text style={{ color: theme.text, fontWeight: typography.weight.bold }}>{property.tenant.name}</Text> (
                     sat {Math.round(property.tenant.satisfaction)}%)
                   </Text>
-                  <TouchableOpacity
+                  <Pressable
                     onPress={onEvict}
-                    style={minTouchTargetStyle}
+                    style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
                     hitSlop={hitSlopToMinTarget(scale(14))}
                     accessibilityRole="button"
                     accessibilityLabel="Evict the tenant"
                   >
                     <Trash2 size={scale(14)} color={accent.danger} />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               )}
             </View>
@@ -297,21 +298,22 @@ export default function ManagePropertyModal({
               <Text style={[styles.helpText, { color: theme.textMuted }]}>
                 Restore condition to 100%. Cost scales with property value and how much damage there is.
               </Text>
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 disabled={maintCost === 0 || availableCash < maintCost}
                 onPress={onMaintain}
-                style={[
+                style={({ pressed }) => [
                   styles.btn,
                   {
                     backgroundColor:
                       maintCost > 0 && availableCash >= maintCost ? accent.success : theme.border,
                   },
+                  pressed && { opacity: PRESSED_OPACITY },
                 ]}
               >
                 <Text style={styles.btnText}>
                   {maintCost === 0 ? 'Property in mint condition' : `Pay ${formatMoney(maintCost)} to fix up`}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {showImprove && (
@@ -326,12 +328,13 @@ export default function ManagePropertyModal({
 
                 {/* Upgrade tier */}
                 {onUpgrade && (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     disabled={!nextTier || availableCash < nextTierCost}
                     onPress={onUpgrade}
-                    style={[
+                    style={({ pressed }) => [
                       styles.improveRow,
                       { borderColor: theme.border, opacity: nextTier && availableCash >= nextTierCost ? 1 : 0.5 },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <ArrowUpCircle size={scale(15)} color={accent.success} />
@@ -346,7 +349,7 @@ export default function ManagePropertyModal({
                       )}
                     </View>
                     {nextTier && <Text style={[styles.improveCost, { color: accent.success }]}>{formatMoney(nextTierCost)}</Text>}
-                  </TouchableOpacity>
+                  </Pressable>
                 )}
 
                 {/* Room additions */}
@@ -356,11 +359,11 @@ export default function ManagePropertyModal({
                     {availableRooms.map((r) => {
                       const affordable = availableCash >= r.cost;
                       return (
-                        <TouchableOpacity accessibilityRole="button"
+                        <Pressable accessibilityRole="button"
                           key={r.id}
                           disabled={!affordable}
                           onPress={() => onAddRoom(r.id)}
-                          style={[styles.improveRow, { borderColor: theme.border, opacity: affordable ? 1 : 0.5 }]}
+                          style={({ pressed }) => [styles.improveRow, { borderColor: theme.border, opacity: affordable ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
                         >
                           <Plus size={scale(15)} color={accent.info} />
                           <View style={{ flex: 1 }}>
@@ -368,7 +371,7 @@ export default function ManagePropertyModal({
                             <Text style={[styles.improveMeta, { color: theme.textMuted }]}>+{r.happinessBonus} comfort/wk</Text>
                           </View>
                           <Text style={[styles.improveCost, { color: theme.textSecondary }]}>{formatMoney(r.cost)}</Text>
-                        </TouchableOpacity>
+                        </Pressable>
                       );
                     })}
                   </>
@@ -381,11 +384,11 @@ export default function ManagePropertyModal({
                     {availableDecor.map((d) => {
                       const affordable = availableCash >= d.cost;
                       return (
-                        <TouchableOpacity accessibilityRole="button"
+                        <Pressable accessibilityRole="button"
                           key={d.id}
                           disabled={!affordable}
                           onPress={() => onInstallDecor(d.id)}
-                          style={[styles.improveRow, { borderColor: theme.border, opacity: affordable ? 1 : 0.5 }]}
+                          style={({ pressed }) => [styles.improveRow, { borderColor: theme.border, opacity: affordable ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
                         >
                           <Sparkles size={scale(15)} color={theme.textMuted} />
                           <View style={{ flex: 1 }}>
@@ -393,7 +396,7 @@ export default function ManagePropertyModal({
                             <Text style={[styles.improveMeta, { color: theme.textMuted }]}>+{d.happiness} comfort/wk · {d.room}</Text>
                           </View>
                           <Text style={[styles.improveCost, { color: theme.textSecondary }]}>{formatMoney(d.cost)}</Text>
-                        </TouchableOpacity>
+                        </Pressable>
                       );
                     })}
                   </>
@@ -416,14 +419,14 @@ export default function ManagePropertyModal({
                 <Text style={[styles.helpText, { color: theme.textMuted }]}>
                   Use this commercial property to launder dark-web BTC. Each active front cuts mixer fees and shortens delays.
                 </Text>
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   onPress={onToggleLaunderingFront}
-                  style={[styles.btn, { backgroundColor: property.launderingFront ? accent.danger : accent.purple }]}
+                  style={({ pressed }) => [styles.btn, { backgroundColor: property.launderingFront ? accent.danger : accent.purple }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={styles.btnText}>
                     {property.launderingFront ? 'Disable front' : 'Enable as front'}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             )}
 
@@ -436,7 +439,7 @@ export default function ManagePropertyModal({
                 Sells at market value. {percent(SALE_CLOSING_COST_RATE)} closing costs and {percent(PROPERTY_GAINS_TAX_RATE)} tax
                 on any gain come out first, then any mortgage is paid off. You would receive {dollars(sale.proceeds)}.
               </Text>
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 onPress={() => {
                   gameAlert(
                     'Sell property?',
@@ -447,10 +450,10 @@ export default function ManagePropertyModal({
                     ]
                   );
                 }}
-                style={[styles.btn, { backgroundColor: accent.danger }]}
+                style={({ pressed }) => [styles.btn, { backgroundColor: accent.danger }, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Text style={styles.btnText}>Sell for {formatMoney(value)}</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </ScrollView>
         </View>
@@ -468,7 +471,7 @@ export default function ManagePropertyModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     padding: responsiveSpacing.lg,
   },
@@ -481,7 +484,7 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.xs, marginTop: 2 },
   section: {
     padding: responsiveSpacing.md,
@@ -490,7 +493,7 @@ const styles = StyleSheet.create({
     gap: responsiveSpacing.sm,
   },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
-  sectionTitle: { fontSize: responsiveFontSize.md, fontWeight: '700' },
+  sectionTitle: { fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
   helpText: { fontSize: responsiveFontSize.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.xs },
   chip: {
@@ -499,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
   },
-  chipText: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  chipText: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -507,16 +510,16 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     paddingHorizontal: responsiveSpacing.md,
   },
-  inputPrefix: { fontSize: responsiveFontSize.md, fontWeight: '700' },
+  inputPrefix: { fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
   inputSuffix: { fontSize: responsiveFontSize.xs },
   capNote: { fontSize: responsiveFontSize.xs, marginTop: responsiveSpacing.xs, lineHeight: responsiveFontSize.md },
   input: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: '600', paddingVertical: responsiveSpacing.sm },
   btnRow: { flexDirection: 'row', gap: responsiveSpacing.xs },
   btn: { flex: 1, paddingVertical: responsiveSpacing.sm, borderRadius: responsiveBorderRadius.lg, alignItems: 'center' },
-  btnText: { color: 'white', fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  btnText: { color: 'white', fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   tenantRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
   tenantText: { flex: 1, fontSize: responsiveFontSize.xs },
-  improveGroup: { fontSize: responsiveFontSize.xs, fontWeight: '700', marginTop: responsiveSpacing.xs },
+  improveGroup: { fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold, marginTop: responsiveSpacing.xs },
   improveRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -528,5 +531,5 @@ const styles = StyleSheet.create({
   },
   improveName: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   improveMeta: { fontSize: responsiveFontSize.xs, marginTop: 1 },
-  improveCost: { fontSize: responsiveFontSize.sm, fontWeight: '700' },
+  improveCost: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
 });

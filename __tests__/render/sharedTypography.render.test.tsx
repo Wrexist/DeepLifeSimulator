@@ -1,13 +1,16 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, Pressable } from 'react-native';
 import KeyValueRow from '@/components/ui/KeyValueRow';
 import Chip from '@/components/ui/Chip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { StatTile } from '@/components/ui/StatStrip';
 
 // The repository RN mock leaves StyleSheet.flatten as identity. Resolve nested style arrays here.
-const flatten = (style: unknown): Record<string, unknown> => Array.isArray(style)
+// A Pressable's style may be a function of its press state; read the resting state.
+const flatten = (style: unknown): Record<string, unknown> => typeof style === 'function'
+  ? flatten(style({ pressed: false }))
+  : Array.isArray(style)
   ? Object.assign({}, ...style.map(flatten))
   : style && typeof style === 'object' ? style as Record<string, unknown> : {};
 
@@ -31,7 +34,7 @@ it('keeps small action chips tappable and retains selection callbacks', () => {
   const onPress = jest.fn();
   let tree!: TestRenderer.ReactTestRenderer;
   act(() => { tree = TestRenderer.create(<Chip label="A longer selected filter" selected onPress={onPress} />); });
-  const button = tree.root.findByType(TouchableOpacity);
+  const button = tree.root.findByType(Pressable);
   expect(flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(44);
   expect(button.props.accessibilityState.selected).toBe(true);
   act(() => button.props.onPress());

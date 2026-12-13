@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors } from '@/lib/config/theme';
 /**
  * RewardedAdModal - watch ad for a follower boost.
  *
@@ -243,7 +243,7 @@ export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalP
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: withAlpha(colors.palette.black, 0.6),
     justifyContent: 'flex-end',
     zIndex: Z_INDEX.MODAL,
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },  // the one headline in this sheet
   subtitle: {
     fontSize: fontScale(13),
