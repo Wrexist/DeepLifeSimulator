@@ -89,7 +89,7 @@ interface GestureHandlerModule {
     activeOffsetY?: number[];
     children: React.ReactNode;
   }>;
-  State: { END: number; CANCELLED: number; FAILED: number };
+  State: { ACTIVE: number; END: number; CANCELLED: number; FAILED: number };
 }
 let gestureHandlerCache: GestureHandlerModule | null | undefined;
 function gestureHandler(): GestureHandlerModule | null {
@@ -321,15 +321,31 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
       }),
     [pan, trackZone],
   );
+  // Only a gesture that went ACTIVE (moved past the offsets) may release. A
+  // plain touch goes BEGAN -> FAILED; treating that as a release sprang the
+  // card back to 0 and cancelled an in-flight fling, so a like or pass that
+  // was already thrown was silently never committed. END is only ever reached
+  // from ACTIVE; CANCELLED can come from BEGAN, so it snaps back only after
+  // an ACTIVE was seen.
+  const panActiveRef = useRef(false);
   const onHandlerStateChange = useCallback(
     (event: PanHandlerEvent) => {
       if (!gh) return;
       const { state, translationX, translationY, velocityX, velocityY } = event.nativeEvent;
+      if (state === gh.State.ACTIVE) {
+        panActiveRef.current = true;
+        return;
+      }
       if (state === gh.State.END) {
+        panActiveRef.current = false;
         // RNGH velocity is px/s; `release` takes PanResponder's px/ms.
         release({ dx: translationX, dy: translationY, vx: velocityX / 1000, vy: velocityY / 1000 });
-      } else if (state === gh.State.CANCELLED || state === gh.State.FAILED) {
-        release({ dx: 0, dy: 0, vx: 0, vy: 0 });
+      } else if (state === gh.State.CANCELLED) {
+        const wasActive = panActiveRef.current;
+        panActiveRef.current = false;
+        if (wasActive) release({ dx: 0, dy: 0, vx: 0, vy: 0 });
+      } else if (state === gh.State.FAILED) {
+        panActiveRef.current = false; // a touch that never moved: nothing to undo.
       }
     },
     [gh, release],

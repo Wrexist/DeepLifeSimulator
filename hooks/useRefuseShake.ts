@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated } from 'react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { armRefuseTarget, disarmRefuseTarget, runRefuseShake, signalRefusal, type RefuseTarget } from '@/utils/refuse';
+import { armRefuseTarget, disarmRefuseTarget, runArmed, runRefuseShake, signalRefusal, type RefuseTarget } from '@/utils/refuse';
 import type { PreviewVital } from '@/utils/ringPreview';
 
 /**
  * A control that shakes when a gate says no (IM1-02, `utils/refuse.ts`).
  *
- *   const { shakeStyle, arm, refuse } = useRefuseShake();
+ *   const { shakeStyle, armedPress, refuse } = useRefuseShake();
  *   <Animated.View style={shakeStyle}>
- *     <Pressable onPressIn={arm} onPress={() => { if (!ok) refuse('energy'); }} />
+ *     <Pressable onPress={() => armedPress(onPress)} />
  *   </Animated.View>
  *
- * `arm` (on press-in) lets a refusal toast raised elsewhere find this control;
- * `refuse(lacking?)` refuses directly. Reduce Motion: no shake, the haptic and
+ * `armedPress(fn)` runs the press handler with this control armed, so a
+ * refusal toast its synchronous part raises (several modules away) finds it;
+ * the arm drops right after, and a press-in that turns into a scroll never
+ * arms at all. `refuse(lacking?)` refuses directly. Reduce Motion: no shake, the haptic and
  * the ring still answer. Native driver, translateX only.
  */
 export function useRefuseShake() {
@@ -27,6 +29,7 @@ export function useRefuseShake() {
   );
   useEffect(() => () => disarmRefuseTarget(target), [target]);
   const arm = useCallback(() => armRefuseTarget(target), [target]);
+  const armedPress = useCallback(<T,>(fn: () => T): T => runArmed(target, fn), [target]);
   const refuse = useCallback(
     (lacking?: PreviewVital | null, message?: string) => {
       armRefuseTarget(target);
@@ -35,7 +38,7 @@ export function useRefuseShake() {
     [target],
   );
   const shakeStyle = useMemo(() => ({ transform: [{ translateX: offset }] }), [offset]);
-  return { offset, shakeStyle, arm, refuse } as const;
+  return { offset, shakeStyle, arm, armedPress, refuse } as const;
 }
 
 export default useRefuseShake;

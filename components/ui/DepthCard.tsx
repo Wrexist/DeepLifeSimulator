@@ -136,7 +136,7 @@ export default function DepthCard({
   testID,
   children,
 }: DepthCardProps) {
-  const { scale, shake, onPressIn, onPressOut } = usePressMotion(disabled || !onPress);
+  const { scale, shake, onPressIn, onPressOut, armedPress } = usePressMotion(disabled || !onPress);
   const surface = depthCardSurface({ level, selected, state, glow, inList });
 
   const body = (
@@ -166,7 +166,7 @@ export default function DepthCard({
     <Animated.View style={{ transform: [{ translateX: shake }, { scale }] }}>
       <Pressable
         testID={testID}
-        onPress={disabled ? undefined : onPress}
+        onPress={disabled ? undefined : () => armedPress(onPress)}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
         disabled={disabled}

@@ -59,9 +59,8 @@ import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { accentSplit, actionColors, colors, duration, easing, nextWeek as nextWeekMotion, radius, withAlpha } from '@/lib/config/theme';
 import NumberHero from '@/components/ui/NumberHero';
 import { gemGainCounts, useLandingCount } from '@/hooks/useLandingCount';
-import { flashRing, useRingFlash, useRingPreview, type PreviewVital } from '@/utils/ringPreview';
-import { emitWeekPulse } from '@/utils/weekPulse';
-import { weekReaction } from '@/lib/home/weekReaction';
+import { useRingFlash, useRingPreview, type PreviewVital } from '@/utils/ringPreview';
+import { announceWeekLanded } from '@/utils/weekLand';
 import { cue } from '@/utils/cue';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
@@ -173,7 +172,8 @@ function TopStatsBarComponent() {
  // One refusal path, so the two callers below cannot drift in wording or
  // haptic. (Review of this change flagged the duplication.)
  // A refusal answers in the world (IM1-02): the `refuse` cue, and the ring of
- // the vital the action wanted flashes once. The toast is the reason.
+ // the vital the action wanted flashes once. The toast is the reason; it
+ // reads as a refusal too, and `signalRefusal` coalesces it into this one.
  const refuse = (message: string, lacking: PreviewVital | null = null) => {
  signalRefusal({ lacking, message, key: `quick:${message}` });
  showGlobalToast(message, 'info');
@@ -1043,74 +1043,10 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  );
 });
 
-/**
- * After a committed week: emit the ONE reaction for the Home stage now, and
- * fire the land cue (`light` haptic) once the numbers have landed. If a vital
- * crossed into critical this week, the land fires `warning` instead and that
- * ring flashes once (IM1-02). The `week`
- * SOUND is not played here: `GameAudioBridge` already plays it for every
- * committed week, so the cue is asked for its haptic only (`soundEnabled:
- * false`) rather than playing the sound twice. Keyed on the week, so the cue's
- * de-dupe can never fire it twice for one week. Reduce Motion: the numbers
- * jump, so the land is immediate (haptic unchanged). Exported for tests.
- */
-export function announceWeekLanded(
- before: GameState,
- committed: GameState,
- reducedMotion: boolean,
- landRef: { current: ReturnType<typeof setTimeout> | null },
- since: GameState | null = null,
-): void {
- try {
- emitWeekPulse(weekReaction(before, committed, since));
- } catch (error) {
- // Decoration: a reaction must never break the week flow.
- logger.debug('week reaction unavailable', { error });
- }
- const crossed = criticalCrossing(before, committed);
- const land = () => {
- landRef.current = null;
- const key = `week:${committed.lineageId}:${committed.weeksLived}`;
- if (crossed) {
- // A vital crossed into critical this week (IM1-02 `warning`): the land's
- // one haptic is the warning instead of the light tap, and that ring
- // flashes once. Still one beat: the `week` sound is GameAudioBridge's,
- // so this cue's own sound stays off. Keyed on the week and the vital,
- // so it fires once per crossing and never repeats while it stays low.
- cue('warning', { soundEnabled: false, key: `${key}:${crossed}` });
- flashRing(crossed);
- return;
- }
- // Sound off here on purpose: GameAudioBridge plays `week` at this same
- // land moment and is its one player (no double play).
- cue('weekAdvance', { soundEnabled: false, key });
- };
- if (reducedMotion) {
- land();
- return;
- }
- landRef.current = setTimeout(land, duration.reveal);
-}
-
-/**
- * The vital this week pushed INTO the critical band (above `CRITICAL_VITAL`
- * before, at or under it after), or null. Several at once: the lowest. A vital
- * that was already critical is not a crossing, so a low week does not warn
- * again. Committed state only. Exported for tests.
- */
-export function criticalCrossing(before: GameState, committed: GameState): PreviewVital | null {
- const vitals: PreviewVital[] = ['health', 'energy', 'happiness'];
- let worst: { vital: PreviewVital; value: number } | null = null;
- for (const vital of vitals) {
- const was = before.stats?.[vital];
- const now = committed.stats?.[vital];
- if (typeof was !== 'number' || typeof now !== 'number') continue;
- if (was > CRITICAL_VITAL && now <= CRITICAL_VITAL && (!worst || now < worst.value)) {
- worst = { vital, value: now };
- }
- }
- return worst ? worst.vital : null;
-}
+// `announceWeekLanded` / `criticalCrossing` live in `utils/weekLand.ts` so the
+// jail's "Serve a Week" path lands the week the same way (re-exported here for
+// the existing importers).
+export { announceWeekLanded, criticalCrossing } from '@/utils/weekLand';
 
 /**
  * The 2 pt progress sweep along the Next week button's own border (SYSTEM 3.8

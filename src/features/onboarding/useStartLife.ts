@@ -189,7 +189,9 @@ export function useStartLife() {
         }, origin);
 
         if (!result.success) {
-          signalRefusal();
+          // The save or the slot failed: something went wrong, nothing was
+          // refused, so the `failure` cue rather than the refusal shake.
+          cue('failure', { key: 'start-life-failed' });
           if (result.slotProblem) {
             // Don't dead-end them on an alert four screens deep - the fix is a
             // slot choice, so take them to where that choice is made. Their

@@ -24,6 +24,11 @@ export const sparkHaptics = {
   boost: () => cue('success'),
   /** Jealousy event banner / catfish exposed warning. */
   warning: () => cue('caution'),
+  /**
+   * Something bad HAPPENED (money lost to a scam): the `failure` cue. Not a
+   * refusal: nothing was refused, so nothing shakes and no ring flashes.
+   */
+  loss: () => cue('failure', { key: 'spark-loss' }),
   /** Insufficient gems / energy / quota exhausted: the pressed control shakes. */
   error: () => {
     signalRefusal();

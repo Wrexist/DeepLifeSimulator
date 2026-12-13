@@ -187,17 +187,17 @@ describe('refusals answer in the world (IM1-02)', () => {
 });
 
 describe('a choice outcome cue comes from the committed result (IM1-08)', () => {
-  function Probe({ s, armKey }: { s: GameState; armKey: { arm?: (k: string) => void } }) {
+  function Probe({ s, armKey }: { s: GameState; armKey: { arm?: (k: string, resolved: (s: GameState) => boolean) => void } }) {
     armKey.arm = useChoiceOutcomeCue(s, () => 10000);
     return null;
   }
 
   it('fires once on the next committed state, and nothing for a refused (unchanged) one', () => {
     const before = state({ money: 1000 });
-    const holder: { arm?: (k: string) => void } = {};
+    const holder: { arm?: (k: string, resolved: (s: GameState) => boolean) => void } = {};
     let r!: TestRenderer.ReactTestRenderer;
     act(() => { r = TestRenderer.create(<Probe s={before} armKey={holder} />); });
-    act(() => holder.arm!('e1:c1'));
+    act(() => holder.arm!('e1:c1', () => true));
     act(() => r.update(<Probe s={before} armKey={holder} />));
     expect(jest.mocked(cue)).not.toHaveBeenCalled();
     const after = { ...before, stats: { ...before.stats, money: 1500 } };

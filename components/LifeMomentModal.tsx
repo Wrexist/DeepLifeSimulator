@@ -195,7 +195,7 @@ export default function LifeMomentModal() {
               key={choice.id}
               style={styles.choiceButton}
               onPress={() => {
-                armOutcome(`${moment.id}:${choice.id}`);
+                armOutcome(`${moment.id}:${choice.id}`, (s) => s.lifeMoments?.pendingMoment?.id !== moment.id);
                 handleChoice(choice.id);
               }}
               // Reigns-style preview: the HUD rings this choice touches

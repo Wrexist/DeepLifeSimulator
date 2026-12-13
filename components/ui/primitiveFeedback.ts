@@ -10,8 +10,10 @@
  * (routine taps are silent, owner rule). The haptic goes through `cue()` with
  * its sound off, so the de-dupe and the settings switches apply (IM1-03).
  *
- * The press also ARMS the control as the refuse target (IM1-02,
- * `utils/refuse.ts`): if the action it starts is refused, the control shakes.
+ * `armedPress` runs the press handler with the control ARMED as the refuse
+ * target (IM1-02, `utils/refuse.ts`): if the action it starts is refused, the
+ * control shakes. Press-in never arms, so a press that becomes a scroll
+ * cannot be shaken by a refusal raised elsewhere.
  */
 import { useCallback, useRef } from 'react';
 import { Animated } from 'react-native';
@@ -66,12 +68,9 @@ export function usePressMotion(disabled = false) {
     [scale, reduced, disabled],
   );
 
-  const { offset: shake, arm } = useRefuseShake();
-  const onPressIn = useCallback(() => {
-    arm();
-    animateTo(PRESS_SCALE);
-  }, [animateTo, arm]);
+  const { offset: shake, armedPress } = useRefuseShake();
+  const onPressIn = useCallback(() => animateTo(PRESS_SCALE), [animateTo]);
   const onPressOut = useCallback(() => animateTo(1), [animateTo]);
 
-  return { scale, shake, onPressIn, onPressOut, reduced } as const;
+  return { scale, shake, onPressIn, onPressOut, armedPress, reduced } as const;
 }
