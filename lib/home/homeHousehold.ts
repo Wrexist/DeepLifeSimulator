@@ -74,7 +74,7 @@ export function selectHousehold(state: HouseholdState | null | undefined): HomeH
   const vehicles = Array.isArray(state.vehicles) ? state.vehicles : [];
   const active = vehicles.find((v) => v?.id === state.activeVehicleId && v.owned !== false);
   const car = active && (active.type === 'car' || active.type === 'motorcycle')
-    ? { id: active.id, name: active.name || 'Your car', kind: active.type }
+    ? { id: active.id, name: active.name || (active.type === 'motorcycle' ? 'Your motorcycle' : 'Your car'), kind: active.type }
     : null;
 
   if (!partner && ordered.length === 0 && !car) return EMPTY;
@@ -108,6 +108,6 @@ export function describeHousehold(h: HomeHousehold): string {
   if (h.moreChildren > 0) people.push(`and ${h.moreChildren} more ${h.moreChildren === 1 ? 'child' : 'children'}`);
   const parts: string[] = [];
   if (people.length > 0) parts.push(`With you: ${people.join('; ')}.`);
-  if (h.car) parts.push(`Your car: ${h.car.name}.`);
+  if (h.car) parts.push(`Your ${h.car.kind === 'motorcycle' ? 'motorcycle' : 'car'}: ${h.car.name}.`);
   return parts.join(' ');
 }

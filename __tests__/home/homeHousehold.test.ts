@@ -86,3 +86,10 @@ describe('selectHousehold', () => {
     expect(householdEmpty(selectHousehold(null))).toBe(true);
   });
 });
+
+describe('jury B: a motorcycle is not called a car', () => {
+  it('says motorcycle in the label', () => {
+    const h = { partner: null, children: [], moreChildren: 0, car: { id: 'm', name: 'Street 500', kind: 'motorcycle' as const } };
+    expect(describeHousehold(h)).toBe('Your motorcycle: Street 500.');
+  });
+});

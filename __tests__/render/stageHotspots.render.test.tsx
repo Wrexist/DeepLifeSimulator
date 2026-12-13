@@ -70,12 +70,12 @@ describe('StageHotspots', () => {
     expect(rect(l).height).toBeGreaterThanOrEqual(44);
   });
 
-  it('a tap fires cue(select) and opens the part', () => {
+  it('a tap opens the part with the silent press cue (navigation is a routine tap)', () => {
     const onWindow = jest.fn();
     const r = render(spots(onWindow));
     act(() => button(r, 'window').props.onPress());
     expect(onWindow).toHaveBeenCalledTimes(1);
-    expect(cue).toHaveBeenCalledWith('select', expect.objectContaining({ key: 'hotspot:window' }));
+    expect(cue).toHaveBeenCalledWith('press', expect.objectContaining({ key: 'hotspot:window' }));
   });
 
   it('holding a lit part brightens it on the native driver, once, and lets go', () => {

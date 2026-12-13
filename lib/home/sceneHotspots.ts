@@ -30,6 +30,12 @@ export interface HotspotFacts {
   employed: boolean;
   /** A course is under way. */
   studying: boolean;
+  /**
+   * A computer is owned. Real Estate is a computer-only app, so an owner
+   * without one would land on the "needs a computer" sheet (jury B P2-5).
+   * Optional: absent reads as owned, the earlier behaviour.
+   */
+  ownsComputer?: boolean;
 }
 
 export interface HotspotTarget {
@@ -51,7 +57,7 @@ export interface HotspotTarget {
 export function hotspotTarget(region: WeekGlowRegion, facts: HotspotFacts): HotspotTarget {
   switch (region) {
     case 'window':
-      return facts.ownsHome
+      return facts.ownsHome && facts.ownsComputer !== false
         ? { pathname: '/(tabs)/apps', params: { app: 'realestate' }, label: 'Open your home' }
         : { pathname: '/(tabs)/life', params: { segment: 'shop' }, label: 'Open housing' };
     case 'screen':
@@ -166,7 +172,7 @@ export function layoutHotspots(
     width: Math.max(0, (x1 - x0) * frame.width),
     height: Math.max(0, (y1 - y0) * frame.height),
   }));
-  const rects: Rect[] = raws.map((raw) => {
+  const grown: Rect[] = raws.map((raw) => {
     const w = Math.min(width, Math.max(MIN_TARGET, raw.width));
     const h = Math.min(height, Math.max(MIN_TARGET, raw.height));
     const cx = raw.left + raw.width / 2;
@@ -178,6 +184,7 @@ export function layoutHotspots(
       height: h,
     };
   });
+  const rects: Rect[] = grown.map((r) => ({ ...r }));
   for (let i = 0; i < rects.length; i++) {
     for (let j = i + 1; j < rects.length; j++) {
       const a = rects[i];
@@ -214,6 +221,22 @@ export function layoutHotspots(
         second.height = Math.max(0, secondBottom - second.top);
       }
     }
+  }
+  // 44 pt floor (jury B P2-2), but never at a neighbour's expense: a part the
+  // cut left under MIN_TARGET gets its whole grown box back only when that box
+  // covers no other part's mask centre. Where two parts sit closer than 44 pt
+  // (the small rooms' lamp and screen), the cut stands: a smaller target that
+  // always opens the right part beats a 44 pt one that opens its neighbour.
+  // Every part stays reachable through the scene's accessibility actions.
+  const centres = raws.map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }));
+  const inside = (r: Rect, p: { x: number; y: number }) =>
+    p.x >= r.left && p.x <= r.left + r.width && p.y >= r.top && p.y <= r.top + r.height;
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    const g = grown[i];
+    if (r.width >= MIN_TARGET && r.height >= MIN_TARGET) continue;
+    const stealsCentre = centres.some((c, j) => j !== i && !nested(raws[i], raws[j]) && inside(g, c));
+    if (!stealsCentre) rects[i] = { ...g };
   }
   return rects;
 }

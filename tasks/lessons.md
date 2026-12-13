@@ -6235,3 +6235,11 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 ## 2026-12-13 - Swarm 3: whole-file exemptions in a guard test exempt more than you meant
 - What went wrong: the new reduce-motion guard let one `motion-exempt:` comment anywhere in a file exempt every check in it, including the slide-modal check, and its slide pattern missed `animationType={'slide'}`. The exclamation guard read string literals only, so JSX text (`<Text>Nice!</Text>`) passed. The juror found all three; no current code exploited them.
 - The rule: give each exemption the narrowest scope that works (a named file list, or a marker next to the call), test the guard's own pattern against every spelling it must catch, and pin a ratchet to the measured count rather than a `<=`.
+
+## 2026-12-13 - A worktree's node_modules is a symlink, and `node_modules/` does not ignore it
+- What went wrong: Stage B ran in a git worktree with `node_modules` symlinked from the main checkout. `git add -A` committed both symlinks (root and art/studio-night), because the ignore rule `node_modules/` (trailing slash) only matches directories. On a Windows clone they turn into plain files and break `npm install`. The Stage B juror caught it.
+- The rule: the ignore rule is now `node_modules` (no slash). In a worktree, check `git status --short` for `node_modules` before the first commit, and never `git add -A` without looking at the list.
+
+## 2026-12-13 - A 44 pt floor that covers a neighbour's centre is worse than a small target
+- What went wrong: my first fix for the juror's "hotspots under 44 pt" grew every cut target back to 44 pt. In the small rooms the lamp's box then covered the screen's centre, so a tap on the screen opened Family. The test that caught it checks that every part's own mask centre resolves to that part in paint order.
+- The rule: a touch-target floor applies only where it takes no other target's own area. Test hit areas by resolving real points (mask centres) through the paint order, not only by box sizes.

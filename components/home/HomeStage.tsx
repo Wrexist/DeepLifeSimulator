@@ -177,6 +177,7 @@ interface StageView {
   ownsHome: boolean;
   employed: boolean;
   studying: boolean;
+  ownsComputer: boolean;
 }
 
 function selectStage(s: GameState): StageView {
@@ -203,6 +204,7 @@ function selectStage(s: GameState): StageView {
     ownsHome: !!s?.realEstate?.some((p) => p?.owned && p.currentResidence === true),
     employed: !!currentCareerOf(s),
     studying: countStressfulEducations(s?.educations) > 0,
+    ownsComputer: (s?.items ?? []).some((item) => item?.id === 'computer' && item.owned),
   };
 }
 

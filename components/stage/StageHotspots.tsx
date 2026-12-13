@@ -145,7 +145,8 @@ export default function StageHotspots({
   };
 
   const activate = (spot: StageHotspot) => {
-    fire('select', { key: `hotspot:${spot.key}` });
+    // Navigation is a routine tap: silent (owner rule; jury B P2-3).
+    fire('press', { key: `hotspot:${spot.key}` });
     spot.onActivate();
   };
 

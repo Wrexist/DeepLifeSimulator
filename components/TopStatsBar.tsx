@@ -984,7 +984,7 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // committed week may open an annual ad, and never over a pending decision.
  if (committed.weeksLived === weeksBefore + 1) {
  const last = lastLandedRef.current;
- const since = last && last.lineageId === before.lineageId && last.weeksLived === weeksBefore ? last : null;
+ const since = last && last.lineageId === before.lineageId && last.generationNumber === before.generationNumber && last.weeksLived === weeksBefore ? last : null;
  lastLandedRef.current = committed;
  announceWeekLanded(before, committed, reducedRef.current, landRef, since);
  const blocked = committed.showDeathPopup === true || committed.showWeddingPopup === true ||
