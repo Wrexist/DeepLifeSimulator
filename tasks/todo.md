@@ -1,3 +1,12 @@
+# Immersive Stage 10: sweeps and acceptance - 13 December 2026
+
+Owner: "Merga och fortsätt". Branch `claude/immersive-stage-10`. Spec: `audit/SYSTEM.md` §6.2 goals; `README.md` §4 Stage 10.
+
+- [x] Literal sweeps by five agents on disjoint directories (touchables, radii, shadows, half steps, weights, durations, same-value colours); one shared press opacity; ratchets lowered.
+- [x] TestFlight device checklist (`testflight-checklist.md`) and release notes draft (`release-notes-redesign.md`).
+- [ ] Full-app capture on main and on the branch; pixel diff; gap list against the audit targets and the concept board.
+- [ ] Review, full suite, gates, report, PR.
+
 # Immersive Stage 9: onboarding and the store - 12 December 2026
 
 Owner: "Merga och starta nästa". Branch `claude/immersive-stage-9`. Spec: `audit/S1.md` O1-O8, `audit/S2.md` G1-G5, `audit/ASSETS.md` §4.8-4.9, read through the plain rules (no caps, no decorative glow or gradient, left-aligned, plain copy). Presentation only: prices, SKUs, offer order and purchase code untouched.
@@ -9,7 +18,7 @@ Owner: "Merga och starta nästa". Branch `claude/immersive-stage-9`. Spec: `audi
 - [x] Delete the cartoon families once nothing requires them (Scenarios, Mindsets, Perks, iap, portraits, entry-* props no longer used); payload before/after.
 - [x] Review, full suite (also in-band), both type-checks, gates, ratchets lowered, before/after shots, `stage-9-report.md`, PR.
 - [ ] Owner: see `tasks/immersive/stage-9-report.md` (home tier on slots, paywall CTA colour, generated-art batch, and five more).
-- [ ] Next: Stage 10 (sweeps and acceptance).
+- [x] Merged as #305 (owner: "Merga och fortsätt").
 
 # Immersive Stage 8 wave B: death, heir, next life, prestige, share card - 12 December 2026
 

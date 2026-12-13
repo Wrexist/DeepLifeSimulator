@@ -123,14 +123,14 @@ const styles = StyleSheet.create({
   cardDone: { borderColor: withAlpha(colors.palette.warningLight, 0.35) },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.extrabold },
+  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.bold },
   difficultyChip: {
     paddingHorizontal: scale(6),
     paddingVertical: scale(1),
     borderRadius: scale(6),
     borderWidth: 1,
   },
-  difficultyText: { fontSize: fontScale(9), fontWeight: typography.weight.extrabold },
+  difficultyText: { fontSize: fontScale(9), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(1) },
   doneBadge: {
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: withAlpha(colors.palette.warningLight, 0.3),
   },
-  rewardChipText: { color: colors.palette.warningLight, fontSize: fontScale(12), fontWeight: typography.weight.extrabold },
+  rewardChipText: { color: colors.palette.warningLight, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   list: { gap: scale(9) },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) },
   checkBubble: {

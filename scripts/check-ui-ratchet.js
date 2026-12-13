@@ -237,7 +237,7 @@ const METRICS = {
     // 526 -> 505 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 469 -> 0 on 2026-12-13 (immersive Stage 10: the literal sweep).
     max: 0,
-    goal: 0, // reached in Stage 10; the goal follows the ceiling down. // in-phone apps may keep theirs
+    goal: 0, // reached in Stage 10; the goal follows the ceiling down.
     pattern: /<TouchableOpacity\b/g,
   },
   /** shadowColor in UI code. Shadows come from elevationStyle() in lib/config/depth.ts. */

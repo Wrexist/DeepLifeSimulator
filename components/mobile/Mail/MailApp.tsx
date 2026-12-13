@@ -627,7 +627,7 @@ function MailAppInner({ onBack }: Props) {
             stays a named button here: the drawer has no X of its own. */}
         <View style={s.scrim}>
           <Pressable
-            style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { opacity: 1 }]}
+            style={StyleSheet.absoluteFill}
             onPress={() => setDrawerOpen(false)}
             accessibilityRole="button"
             accessibilityLabel="Close folders"

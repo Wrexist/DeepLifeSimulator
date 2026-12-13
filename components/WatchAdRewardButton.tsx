@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   label: {
     color: uiPalette.white,
     fontSize: fontScale(14),
-    fontWeight: typography.weight.extrabold,
+    fontWeight: typography.weight.bold,
   },
   row: {
     flexDirection: 'row',

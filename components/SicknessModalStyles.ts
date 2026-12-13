@@ -276,7 +276,7 @@ export const styles = StyleSheet.create({
   },
   urgentText: {
     color: '#DC2626',
-    fontWeight: typography.weight.extrabold,
+    fontWeight: typography.weight.bold,
   },
   progressBar: {
     height: scale(8),

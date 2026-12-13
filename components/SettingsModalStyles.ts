@@ -360,7 +360,7 @@ export const styles = StyleSheet.create({
   },
   rewardAmountText: {
     fontSize: fontScale(26),
-    fontWeight: typography.weight.extrabold,
+    fontWeight: typography.weight.bold,
     color: colors.dark.text,
   },
   rewardAmountLabel: {

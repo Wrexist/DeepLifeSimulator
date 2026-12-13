@@ -195,7 +195,6 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
     <Pressable accessibilityRole="button"
       onPress={() => setShowDetails(!showDetails)}
       style={({ pressed }) => [containerStyle, pressed && { opacity: PRESSED_OPACITY }]}
-
     >
       <View style={styles.statusRow}>
         {getStatusIcon()}

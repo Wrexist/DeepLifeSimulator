@@ -280,7 +280,7 @@ function DiscoveryModal({
                         </View>
                       )}
                     </View>
-                                    </>
+                  </>
                 );
                 // A system with a home is a button that dims while held; the rest
                 // stay plain cards.

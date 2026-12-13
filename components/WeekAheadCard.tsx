@@ -135,7 +135,7 @@ function WeekAheadCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: financeColors.investment, fontSize: fontScale(10), fontWeight: typography.weight.extrabold },
+  kicker: { color: financeColors.investment, fontSize: fontScale(10), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   rowDetail: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
-  rowWhen: { fontSize: fontScale(11), fontWeight: typography.weight.extrabold },
+  rowWhen: { fontSize: fontScale(11), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(WeekAheadCard);
