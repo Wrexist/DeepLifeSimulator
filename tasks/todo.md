@@ -4,8 +4,9 @@ Owner: "Merga och fortsätt". Branch `claude/immersive-stage-10`. Spec: `audit/S
 
 - [x] Literal sweeps by five agents on disjoint directories (touchables, radii, shadows, half steps, weights, durations, same-value colours); one shared press opacity; ratchets lowered.
 - [x] TestFlight device checklist (`testflight-checklist.md`) and release notes draft (`release-notes-redesign.md`).
-- [ ] Full-app capture on main and on the branch; pixel diff; gap list against the audit targets and the concept board.
-- [ ] Review, full suite, gates, report, PR.
+- [x] Full-app capture on main and on the branch (redone after the popup bug); pixel diff; gap list (`acceptance-gaps.md`); P1 gaps fixed.
+- [x] Review, full suite, gates, report (`stage-10-report.md`).
+- [ ] Owner: see `stage-10-report.md` §6.
 
 # Immersive Stage 9: onboarding and the store - 12 December 2026
 

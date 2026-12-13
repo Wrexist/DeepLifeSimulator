@@ -1,3 +1,5 @@
+> **Status (13 Dec, after this report):** the capture runner is fixed and both captures were redone with the popups closed; P1-1 to P1-6 and P1-8, the §4 text bugs and the store/wallet price rule are fixed on this branch (see `stage-10-report.md` §2). P1-7's banner is a flat row now; the image file stays for the owner. P2/P3 items remain as listed.
+
 # Stage 10 acceptance: where the app still misses the targets
 
 Auditor pass, 13 December 2026, branch `claude/immersive-stage-10` (HEAD `8e5f9f1`; the web build used is
