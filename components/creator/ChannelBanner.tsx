@@ -10,11 +10,13 @@
  * keeps one stage per tab and the pool glows behind the number on the
  * banner instead of in a separate band below it.
  *
- * Text over art is allowed here ONLY because it is the platform's own DNA, and
- * then only on the scrim: the name and the number sit in the darkened lower
- * band, to the RIGHT of the avatar, so they never cross a face (the avatar's or
- * one in the art's lit upper half). Everything else about the channel stays
- * below the banner as one muted line.
+ * The name and the number sit UNDER the banner, on the canvas, beside the
+ * avatar that overlaps the banner's bottom edge - the YouTube mobile channel
+ * layout. They used to sit on the art inside the scrim band, and the quadratic
+ * scrim is still light at the height of a kicker: over the bright lamp in the
+ * key art "Subscribers" was unreadable (acceptance §4). The scrim stays on
+ * the banner so the avatar ring has a dark edge to sit on; no text crosses
+ * the art now.
  *
  * Full-bleed inside a padded ScrollView: the caller passes the negative
  * horizontal margin it uses for its stage (`style`).
@@ -37,7 +39,7 @@ import { colors, elevation, scrim } from '@/lib/config/theme';
 import { responsiveFontSize as fs, responsiveSpacing as sp, scale } from '@/utils/scaling';
 
 /** Banner height: a 3:1-ish band on a phone, the YouTube mobile banner ratio. */
-export const BANNER_HEIGHT = scale(176);
+export const BANNER_HEIGHT = scale(140);
 export const BANNER_AVATAR_SIZE = scale(56);
 
 export interface ChannelBannerProps {
@@ -69,16 +71,18 @@ export default function ChannelBanner({
   testID = 'youvideo-banner',
 }: ChannelBannerProps) {
   return (
-    <ImageBackground
-      testID={testID}
-      source={art}
-      resizeMode="cover"
-      resizeMethod="resize"
-      style={[styles.banner, style]}
-      accessibilityIgnoresInvertColors
-    >
-      <ImageScrim height={0.75} strength={scrim.image.strength} color={scrim.image.color} />
-      <View style={styles.bottomRow}>
+    <View testID={testID} style={style}>
+      <ImageBackground
+        testID={`${testID}-art`}
+        source={art}
+        resizeMode="cover"
+        resizeMethod="resize"
+        style={styles.banner}
+        accessibilityIgnoresInvertColors
+      >
+        <ImageScrim height={0.75} strength={scrim.image.strength} color={scrim.image.color} />
+      </ImageBackground>
+      <View style={styles.identityRow}>
         <View style={styles.avatarRing} testID={`${testID}-avatar`}>
           <CharacterAvatar
             source={profile ?? undefined}
@@ -89,7 +93,8 @@ export default function ChannelBanner({
             circular
           />
         </View>
-        <View style={styles.textCol}>
+        {/* On the canvas, below the art: legible whatever the key art is. */}
+        <View style={styles.textCol} testID={`${testID}-identity`}>
           <Text style={styles.name} numberOfLines={1}>{channelName}</Text>
           <AppStage
             testID={stageTestID}
@@ -99,18 +104,20 @@ export default function ChannelBanner({
           />
         </View>
       </View>
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { height: BANNER_HEIGHT, justifyContent: 'flex-end', overflow: 'hidden' },
-  bottomRow: {
+  banner: { height: BANNER_HEIGHT, overflow: 'hidden' },
+  // The avatar overlaps the banner's bottom edge by half its height; the
+  // text column starts below that edge, on the canvas.
+  identityRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     gap: sp.md,
     paddingHorizontal: sp.md,
-    paddingBottom: sp.xs,
+    marginTop: -BANNER_AVATAR_SIZE / 2,
   },
   avatarRing: {
     borderRadius: BANNER_AVATAR_SIZE,
@@ -119,9 +126,9 @@ const styles = StyleSheet.create({
     backgroundColor: elevation.inset.fill,
     overflow: 'hidden',
   },
-  textCol: { flex: 1, minWidth: 0 },
+  textCol: { flex: 1, minWidth: 0, paddingTop: BANNER_AVATAR_SIZE / 2 + sp.xs },
   name: { color: colors.dark.text, fontSize: fs.md, fontWeight: '600' },
-  // The stage sits in the scrim band: no minimum height, no caption inset
-  // (the column already starts beside the avatar).
+  // No minimum height, no caption inset (the column already starts beside
+  // the avatar).
   stage: { minHeight: 0, marginLeft: -sp.md },
 });

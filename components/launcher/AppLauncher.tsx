@@ -104,6 +104,20 @@ type DecoratedApp = LauncherApp & {
  */
 const NEEDS_COMPUTER = 'Needs a Computer';
 
+/**
+ * Home-screen labels for apps whose full name does not fit a quarter-width
+ * tile. "Political Office" cut to "Political Of…" (acceptance §4); a home
+ * screen shows a short name and the app keeps its full one everywhere else
+ * (title bar, accessibility label, locked sheet).
+ */
+const LAUNCHER_SHORT_LABELS: Readonly<Record<string, string>> = {
+  political: 'Politics',
+};
+
+export function launcherLabel(appId: string, name: string): string {
+  return LAUNCHER_SHORT_LABELS[appId] ?? name;
+}
+
 export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: AppLauncherProps) {
   const { t } = useTranslation();
   const { width: screenWidth, fontScale: textScale } = useWindowDimensions();
@@ -330,7 +344,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           setActiveApp(app.id);
         }}
         accessibilityRole="button"
-        // The FULL name: the label may truncate ("Political Office").
+        // The FULL name: the tile shows the home-screen label ("Politics").
         accessibilityLabel={app.locked ? `${name}, locked` : `Open ${name}`}
         accessibilityHint={app.locked ? app.lockReason || 'Not available yet' : `Launch the ${name} app`}
       >
@@ -356,7 +370,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           numberOfLines={1}
           ellipsizeMode="tail"
         >
-          {name}
+          {launcherLabel(app.id, name)}
         </Text>
       </MotionPressable>
     );

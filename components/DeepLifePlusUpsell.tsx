@@ -1,10 +1,10 @@
-import { uiPalette, typography, accent, withAlpha, colors } from '@/lib/config/theme';
+import { typography, accent, withAlpha, colors } from '@/lib/config/theme';
 /**
  * DeepLifePlusUpsell - one component, three looks, all opening the DeepLife+
  * paywall via the shared `useDeepLifePlusUpsell` hook and all self-hiding for
  * existing members.
  *
- *   variant="banner"  - the full-width card over the owner's crown art, for the store.
+ *   variant="banner"  - a flat e1 row with the crest object, for the store.
  *   variant="inline"  - a compact "go ad-free" pill for the rewarded-ad sheet.
  *   variant="badge"   - the crest, pinned beside the player avatar.
  *
@@ -15,21 +15,24 @@ import { uiPalette, typography, accent, withAlpha, colors } from '@/lib/config/t
  * RevenueCat paywall isn't available), so you can drop it anywhere.
  */
 import React from 'react';
-import { View, Text, StyleSheet, Image, ImageBackground, StyleProp, ViewStyle, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Image, StyleProp, ViewStyle, Pressable } from 'react-native';
+import DepthCard from '@/components/ui/DepthCard';
 import { Crown, ChevronRight } from 'lucide-react-native';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useDeepLifePlusUpsell } from '@/hooks/useDeepLifePlusUpsell';
 import { useEntryPointTrialDays } from '@/hooks/useEntryPointTrialDays';
 import { scale, fontScale } from '@/utils/scaling';
-import { kicker as kickerStyle } from '@/lib/config/hierarchy';
+import { kicker as kickerStyle, textCaps, tier2, tier4 } from '@/lib/config/hierarchy';
 import { DEEP_LIFE_PLUS_INCOME_MULTIPLIER } from '@/lib/subscription/deepLifePlus';
 
 /** "+25%": the career-income boost, from the constant payroll multiplies by. */
 const INCOME_BOOST_PCT = Math.round((DEEP_LIFE_PLUS_INCOME_MULTIPLIER - 1) * 100);
 
-// Bespoke banner art: a glowing gold crown anchored left over a dark navy field,
-// with a deliberately clean center so the DeepLife+ copy stays legible on top.
-const BANNER_ART = require('@/assets/images/deeplife-plus-banner.webp');
+// The store banner used to sit on `assets/images/deeplife-plus-banner.webp`, a
+// gold bokeh photo with light streaks and sparkles - decorative glow the owner's
+// plain rules rule out (Stage 10, P1-7). It is a flat row with the crest object
+// now. The banner file stays in the repo (an owner call whether to delete it);
+// nothing renders it.
 
 // The DeepLife+ crest: the illustrated gold crown on its dark gold-framed plate.
 // Shared with the paywall hero (components/SubscriptionModal.tsx) so the badge a
@@ -126,55 +129,40 @@ export default function DeepLifePlusUpsell({ variant = 'banner', surface, style 
     );
   }
 
-  // ── Store banner: the full-width card over the owner's crown art ──
+  // ── Store banner: a flat e1 row with the crest object ──
+  //
+  // The same crest the paywall hero shows, so the row a player taps and the
+  // sheet they land on carry one mark. Gold lives only in the crest and the "+"
+  // of the wordmark; the row itself is the store's ordinary card.
   return (
     <>
-      <Pressable
+      <DepthCard
+        level="e1"
+        padding="compact"
         onPress={present}
-
-        accessibilityRole="button"
         accessibilityLabel={`DeepLife Plus${showTrial ? `, ${trialDays}-day free trial` : ''}. Ad-free, plus ${INCOME_BOOST_PCT} percent career income and daily gems`}
-        style={({ pressed }) => [styles.banner, style, pressed && { opacity: 0.9 }]}
+        style={[styles.banner, style]}
+        testID="deeplife-plus-banner"
       >
-        <ImageBackground
-          source={BANNER_ART}
-          style={styles.bannerFill}
-          imageStyle={styles.bannerImg}
-          resizeMode="cover"
-        >
-          {/* The art keeps the crown on the left; reserve that zone so the copy
-              lands on the dark center. Text shadows on the title/subtitle keep
-              them legible no matter how the art crops across screen widths.
-              (No scrim overlay: this component's LinearGradient is the flat
-              the flat gradient stub, which could not render a directional scrim, and
-              a flat tint would dim the crown the design depends on.) */}
-          <View style={styles.bannerCrownSpacer} pointerEvents="none" />
-
+        <View style={styles.bannerRow}>
+          <Image source={CREST_ART} style={styles.bannerCrest} resizeMode="contain" accessible={false} />
           <View style={styles.bannerBody}>
             {/* The offer word as a sentence-case kicker, not a gold flag. */}
-            <Text style={styles.bannerKicker}>{trialText}</Text>
-            <Text style={styles.bannerTitle}>
+            <Text style={styles.bannerKicker} maxFontSizeMultiplier={textCaps.kicker}>{trialText}</Text>
+            <Text style={styles.bannerTitle} maxFontSizeMultiplier={textCaps.body}>
               DeepLife<Text style={styles.bannerPlus}>+</Text>
             </Text>
-            <Text style={styles.bannerSub} numberOfLines={2}>
+            <Text style={styles.bannerSub} numberOfLines={2} maxFontSizeMultiplier={textCaps.body}>
               Ad-free · +{INCOME_BOOST_PCT}% career income · daily gems
             </Text>
           </View>
-
-          <ChevronRight size={fontScale(22)} color={GOLD_SOFT} />
-        </ImageBackground>
-      </Pressable>
+          <ChevronRight size={fontScale(18)} color={colors.dark.textMuted} />
+        </View>
+      </DepthCard>
       {modal}
     </>
   );
 }
-
-/** Legibility over the banner art: the kicker and the sub-line share one shadow. */
-const BANNER_TEXT_SHADOW = {
-  textShadowColor: withAlpha(colors.palette.black, 0.7),
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 4,
-} as const;
 
 const styles = StyleSheet.create({
   // Avatar badge
@@ -222,41 +210,13 @@ const styles = StyleSheet.create({
   inlineText: { flexShrink: 1, color: GOLD_SOFT, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   inlineBrand: { color: GOLD, fontWeight: typography.weight.bold },
 
-  // Shop banner
-  banner: { borderRadius: scale(18), overflow: 'hidden', marginBottom: scale(14) },
-  bannerFill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(12),
-    minHeight: scale(88),
-    paddingVertical: scale(14),
-    paddingHorizontal: scale(16),
-    borderWidth: 1,
-    borderColor: withAlpha(GOLD, 0.45),
-    borderRadius: scale(18),
-  },
-  bannerImg: { borderRadius: scale(18) },
-  // Leaves the art's left-anchored crown uncovered; the copy sits on the dark center.
-  bannerCrownSpacer: { width: '30%' },
-  bannerBody: { flex: 1, gap: scale(3) },
-  bannerKicker: {
-    ...kickerStyle,
-    color: GOLD_SOFT,
-    ...BANNER_TEXT_SHADOW,
-  },
-  bannerTitle: {
-    color: uiPalette.white,
-    fontSize: fontScale(18),
-    fontWeight: typography.weight.bold,
-    textShadowColor: withAlpha(colors.palette.black, 0.7),
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
-  },
+  // Shop banner: a flat row, the store's ordinary card.
+  banner: { marginBottom: scale(14) },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
+  bannerCrest: { width: scale(48), height: scale(48) },
+  bannerBody: { flex: 1, minWidth: 0, gap: scale(2) },
+  bannerKicker: { ...kickerStyle, color: colors.dark.textSecondary },
+  bannerTitle: { ...tier2, color: colors.dark.text },
   bannerPlus: { color: GOLD },
-  bannerSub: {
-    color: withAlpha(GOLD_SOFT, 0.95),
-    fontSize: fontScale(12),
-    fontWeight: '600',
-    ...BANNER_TEXT_SHADOW,
-  },
+  bannerSub: { ...tier4, color: colors.dark.textSecondary },
 });

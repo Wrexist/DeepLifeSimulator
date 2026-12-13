@@ -115,6 +115,15 @@ describe('Settings: grouped list (production build)', () => {
     unmount();
   });
 
+  it('a toggle subtitle may wrap to two lines beside its Switch (acceptance §4: "Respects silent mo…")', () => {
+    const { renderer, unmount } = renderSettings(Settings);
+    const prefs = renderer.root.findAll((n: Node) => n.props.testID === 'settings-group-preferences')[0];
+    const sound = prefs.findAll((n: Node) => (n.type as unknown) === 'Text' && n.props.children === 'Soft feedback. Respects silent mode.')[0];
+    expect(sound).toBeDefined();
+    expect(sound.props.numberOfLines).toBe(2);
+    unmount();
+  });
+
   it('Discord\'s reward is the row\'s secondary text, not a pill', () => {
     const { renderer, unmount } = renderSettings(Settings);
     const row = renderer.root.findAll((n: Node) => n.props.testID === 'settings-row-discord')[0];

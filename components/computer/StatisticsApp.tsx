@@ -405,13 +405,10 @@ export default function StatisticsApp({ onBack }: Props) {
         Icon={Zap}
         color={STAT_IDENTITY.money.color}
         series={earningsSeries}
-        current={`${formatMoney(earningsTrend.recentAverage)}/wk`}
+        current={earningsReadout(earningsTrend).current}
+        note={earningsReadout(earningsTrend).note}
         trend={earningsTrend}
-        footer={[
-          { label: 'Recent avg / wk', value: formatMoney(earningsTrend.recentAverage) },
-          { label: 'Sample', value: `${earningsTrend.sampleSize}wk` },
-          { label: 'Baseline / wk', value: formatMoney(earningsTrend.baselineAverage) },
-        ]}
+        footer={earningsReadout(earningsTrend).footer}
         theme={theme}
         darkMode={darkMode}
         onPress={() => setDetail({ kind: 'metric', id: 'earnings' })}
@@ -882,7 +879,7 @@ export default function StatisticsApp({ onBack }: Props) {
           number={{
             value: isNW ? Math.round(netWorth) : earningsTrend.recentAverage,
             label: isNW ? 'Net worth' : 'Weekly earnings',
-            format: isNW ? undefined : (n) => `${formatMoney(n)}/wk`,
+            format: isNW ? undefined : () => earningsReadout(earningsTrend).current,
           }}
           style={styles.stage}
         >
@@ -1101,12 +1098,45 @@ function Sparkline({
   );
 }
 
+/**
+ * What the Weekly earnings card prints. The card averages the sampled
+ * earnings history; with no sample that average is 0, and it printed as
+ * "$0/wk" on a life drawing $3,750 a week (acceptance §4). An empty history
+ * is "no data", not zero: a dash and the reason, never a number.
+ */
+export function earningsReadout(trend: ReturnType<typeof trendOf>): {
+  current: string;
+  note?: string;
+  footer: { label: string; value: string }[];
+} {
+  if (trend.sampleSize === 0) {
+    return {
+      current: '—',
+      note: 'No paid weeks yet',
+      footer: [
+        { label: 'Recent avg / wk', value: '—' },
+        { label: 'Sample', value: '0 wk' },
+        { label: 'Baseline / wk', value: '—' },
+      ],
+    };
+  }
+  return {
+    current: `${formatMoney(trend.recentAverage)}/wk`,
+    footer: [
+      { label: 'Recent avg / wk', value: formatMoney(trend.recentAverage) },
+      { label: 'Sample', value: `${trend.sampleSize} wk` },
+      { label: 'Baseline / wk', value: formatMoney(trend.baselineAverage) },
+    ],
+  };
+}
+
 function MetricTrendCard({
   title,
   Icon,
   color,
   series,
   current,
+  note,
   trend,
   footer,
   theme,
@@ -1118,6 +1148,8 @@ function MetricTrendCard({
   color: string;
   series: number[];
   current: string;
+  /** A muted line under the value (why there is no number yet). */
+  note?: string;
   trend: ReturnType<typeof trendOf>;
   footer: { label: string; value: string }[];
   theme: Theme;
@@ -1138,6 +1170,7 @@ function MetricTrendCard({
         <View style={{ flex: 1 }}>
           <Text style={[styles.metricTitle, { color: theme.text }]}>{title}</Text>
           <Text style={[styles.metricCurrent, { color: theme.text }]} numberOfLines={2}>{current}</Text>
+          {note ? <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{note}</Text> : null}
         </View>
         <TrendChip trend={trend} />
         <ChevronRight size={scale(16)} color={theme.textMuted} />

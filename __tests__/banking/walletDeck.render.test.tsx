@@ -13,6 +13,7 @@
  * Render-level throughout: the assertions read what the screen draws.
  */
 import React, { useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import WalletDeck, {
   walletCardsFor,
@@ -255,6 +256,26 @@ describe('Bank (S3 A6)', () => {
     expect(buttons.length).toBeGreaterThanOrEqual(3);
     expect(buttons.every((b) => b.props.emphasis === 'secondary')).toBe(true);
     expect(buttons.map((b) => b.props.label)).toEqual(expect.arrayContaining(['Deposit', 'Withdraw', 'Open account']));
+    view.unmount();
+  });
+
+  // Acceptance P1-6: equal `flex: 1` thirds clipped "Open account" at 393 and
+  // 375. Each button now takes its label's width (never shrinks below it) and
+  // the row wraps on a narrow screen.
+  it('the action row sizes each button to its label and wraps rather than clipping one', () => {
+    const view = render();
+    const open = view.renderer.root.findAllByType(Button).find((b) => b.props.label === 'Open account')!;
+    const btn = StyleSheet.flatten(open.props.style);
+    expect(btn.flexShrink).toBe(0);
+    expect(btn.flexBasis).toBe('auto');
+    expect(btn.flexGrow).toBe(1);
+    const wrappingRows = view.renderer.root.findAll((n) => {
+      const st = StyleSheet.flatten(n.props?.style);
+      return !!st && st.flexDirection === 'row' && st.flexWrap === 'wrap' && n.findAllByType(Button).length >= 2;
+    });
+    expect(wrappingRows.length).toBeGreaterThan(0);
+    const rowStyle = StyleSheet.flatten(wrappingRows[0].props.style);
+    expect(rowStyle.flexWrap).toBe('wrap');
     view.unmount();
   });
 

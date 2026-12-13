@@ -73,17 +73,23 @@ describe('render - WeddingPopup keeps its only exit on screen', () => {
   });
 });
 describe('render - WelcomeBackPopup keeps its only exit on screen', () => {
-  it('mounts and renders the next-goal continue button', () => {
+  it('mounts and renders the Continue button and the next-goal row', () => {
     const { renderer, json, unmount } = renderWithProviders(
       <WelcomeBackPopup visible onClose={() => {}} />,
     );
     expect(renderer.toJSON()).not.toBeNull();
-    // The sole dismiss control: no close X, no backdrop tap, and
-    // `onRequestClose` is Android's hardware back button alone.
-    expect(json).toContain('Continue: Get hired');
+    // Stage 10 P1-2: the dismiss control is a plain "Continue" (no close X, no
+    // backdrop tap; `onRequestClose` is Android's back button alone). The goal
+    // it used to carry is now a secondary row that also closes the popup.
+    expect(json).toContain('Continue');
     expect(renderer.root.findAll(node =>
       typeof node.type === 'string' && node.props.accessibilityRole === 'button' &&
-      node.props.accessibilityLabel === 'Continue: Get hired' &&
+      node.props.accessibilityLabel === 'Continue' &&
+      typeof node.props.onPress === 'function',
+    )).toHaveLength(1);
+    expect(renderer.root.findAll(node =>
+      typeof node.type === 'string' && node.props.accessibilityRole === 'button' &&
+      String(node.props.accessibilityLabel).startsWith('Next goal: Get hired') &&
       typeof node.props.onPress === 'function',
     )).toHaveLength(1);
     unmount();

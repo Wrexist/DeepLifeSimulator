@@ -1,4 +1,4 @@
-import { accent, colors, duration, elevationStyle, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { colors, duration, elevationStyle, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 import { playStreakBonusPercent } from '@/lib/economy/playStreak';
 import React, { useEffect, useRef } from 'react';
 import { Modal,
@@ -14,14 +14,15 @@ import {
   Home,
   TrendingUp,
   Clock,
-  ArrowRight,
+  ChevronRight,
   Heart,
   DollarSign,
-  Zap,
   Mail,
   BookOpen,
   CalendarClock,
 } from 'lucide-react-native';
+import Button from '@/components/ui/Button';
+import type { RecommendedGoal } from '@/lib/goals/types';
 import { useGameState } from '@/contexts/GameContext';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { safeSettings } from "@/utils/safeGameState";
@@ -36,6 +37,17 @@ import { useRouter } from 'expo-router';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const { width: _screenWidth } = Dimensions.get('window');
+
+/**
+ * The goal row's second line. A goal whose measure is already at or past its
+ * target ("$13M / $10M" on a ladder that has not moved on yet) reads as
+ * reached rather than as a fraction over one. Presentation only: the goal
+ * engine decides which goal this is and nothing here is stored.
+ */
+export function goalProgressText(goal: Pick<RecommendedGoal, 'current' | 'target' | 'progress' | 'progressLabel'>): string {
+  const reached = goal.progress >= 1 || (Number.isFinite(goal.current) && goal.target > 0 && goal.current >= goal.target);
+  return reached ? 'Target reached' : goal.progressLabel;
+}
 
 interface WelcomeBackPopupProps {
   visible: boolean;
@@ -233,8 +245,10 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                     },
                   ]}
                 >
-                  <View style={[styles.iconGradient, { backgroundColor: accent.fill }]}>
-                    <Home size={scale(24)} color={uiPalette.white} strokeWidth={2.5} />
+                  {/* A quiet neutral disc: the one accent fill on this sheet
+                      is the Continue button. */}
+                  <View style={styles.iconGradient}>
+                    <Home size={scale(24)} color={isDarkMode ? uiPalette.white : uiPalette.surface} strokeWidth={2.5} />
                   </View>
                 </Animated.View>
               </View>
@@ -260,7 +274,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                   </View>
                   <View style={styles.statContent}>
                     <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]}>
-                      Net Worth
+                      Net worth
                     </Text>
                     <Text style={[styles.statValue, isDarkMode && styles.statValueDark]}>
                       {/* The canonical net-worth calculator, not cash+savings:
@@ -279,10 +293,10 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                   </View>
                   <View style={styles.statContent}>
                     <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]}>
-                      Life Progress
+                      Life progress
                     </Text>
                     <Text style={[styles.statValue, isDarkMode && styles.statValueDark]}>
-                      {formatLifeWeek(gameState.weeksLived || 0, gameState.lifeStartWeek)} | Age {Math.floor(gameState.date?.age ?? 0)}
+                      {formatLifeWeek(gameState.weeksLived || 0, gameState.lifeStartWeek)} · Age {Math.floor(gameState.date?.age ?? 0)}
                     </Text>
                   </View>
                 </View>
@@ -388,53 +402,52 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                           </Text>
                         </View>
                       )}
-                      {/* The one FORWARD-looking line on a screen that is
-                          otherwise entirely a report of the past.
-                        
-                          This replaced "Continue your life journey" - a row that
-                          occupied the most valuable slot on the return screen and
-                          told the player nothing they did not already know. The
-                          return screen's job is to answer "what happened while I
-                          was away", and then "so what do I do now"; without the
-                          second half it closes on a shrug.
-                        
-                          Derived, never stored, and it pays nothing - the same
-                          read-only recommendation the home screen shows, so the
-                          two surfaces cannot disagree. Falls back to the original
-                          line when no goal is eligible. */}
-                      <View style={styles.infoRow}>
-                        <View style={styles.infoIcon}>
-                          <Zap size={scale(18)} color="#8B5CF6" />
-                        </View>
-                        <Text
-                          style={[styles.infoText, isDarkMode && styles.infoTextDark]}
-                          numberOfLines={2}
-                        >
-                          {nextGoal
-                            ? `Next: ${nextGoal.title} - ${nextGoal.progressLabel}`
-                            : 'Continue your life journey'}
-                        </Text>
-                      </View>
                     </>
                   );
                 })()}
               </View>
+
+              {/* The one FORWARD-looking line on a screen that is otherwise a
+                  report of the past: the same derived recommendation the home
+                  screen shows, so the two cannot disagree. A secondary row,
+                  not the button: a returning player must be able to just
+                  continue without being taken anywhere (Stage 10, P1-2). */}
+              {nextGoal ? (
+                <Pressable
+                  onPress={continueGoal}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Next goal: ${nextGoal.title}. ${goalProgressText(nextGoal)}`}
+                  accessibilityHint="Closes the summary and opens this goal"
+                  style={({ pressed }) => [
+                    styles.goalRow,
+                    isDarkMode && styles.goalRowDark,
+                    pressed && { opacity: 0.86 },
+                  ]}
+                >
+                  <View style={styles.goalCopy}>
+                    <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]}>Next goal</Text>
+                    <Text style={[styles.goalTitle, isDarkMode && styles.statValueDark]} numberOfLines={2}>
+                      {nextGoal.title}
+                    </Text>
+                    <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]} numberOfLines={1}>
+                      {goalProgressText(nextGoal)}
+                    </Text>
+                  </View>
+                  <ChevronRight size={scale(18)} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
+                </Pressable>
+              ) : null}
             </ScrollView>
 
-            {/* Action Button - pinned OUTSIDE the scroller, because it is the
-                only way to dismiss this popup. */}
-            <Pressable
-              style={({ pressed }) => [styles.continueButton, pressed && { opacity: 0.8 }]}
-              onPress={continueGoal}
-              accessibilityRole="button"
-              accessibilityLabel={nextGoal ? `Continue: ${nextGoal.title}` : 'Continue playing'}
-              accessibilityHint="Closes the summary and opens your next goal"
-            >
-              <View style={[styles.continueButtonGradient, { backgroundColor: accent.fill }]}>
-                <Text style={styles.continueButtonText}>{nextGoal ? nextGoal.title : 'Continue'}</Text>
-                <ArrowRight size={scale(20)} color={uiPalette.white} />
-              </View>
-            </Pressable>
+            {/* The one primary, pinned OUTSIDE the scroller: it is the
+                plain way out of this popup and must never scroll away. */}
+            <Button
+              label="Continue"
+              onPress={handleClose}
+              size="lg"
+              fullWidth
+              accessibilityHint="Closes the summary"
+              testID="welcome-back-continue"
+            />
           </View>
         </Animated.View>
       </View>
@@ -491,6 +504,7 @@ const styles = StyleSheet.create({
     width: scale(48),
     height: scale(48),
     borderRadius: scale(24),
+    backgroundColor: withAlpha(uiPalette.muted, 0.12),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -554,8 +568,9 @@ const styles = StyleSheet.create({
   statContent: {
     flex: 1,
   },
+  // Body ladder size (14): the old 10 pt labels read at about 9 pt on a phone.
   statLabel: {
-    fontSize: responsiveFontSize.xs,
+    fontSize: responsiveFontSize.base,
     color: uiPalette.lightMuted,
     fontWeight: '500',
     marginBottom: scale(2),
@@ -564,7 +579,7 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   statValue: {
-    fontSize: responsiveFontSize.base,
+    fontSize: responsiveFontSize.lg,
     color: uiPalette.surface,
     fontWeight: typography.weight.bold,
   },
@@ -593,7 +608,7 @@ const styles = StyleSheet.create({
     marginRight: responsiveSpacing.md,
   },
   infoText: {
-    fontSize: responsiveFontSize.sm,
+    fontSize: responsiveFontSize.base,
     color: uiPalette.lightSecondary,
     flex: 1,
     fontWeight: '500',
@@ -601,25 +616,29 @@ const styles = StyleSheet.create({
   infoTextDark: {
     color: uiPalette.secondary,
   },
-  continueButton: {
-    width: '100%',
-    borderRadius: responsiveBorderRadius.lg,
-    overflow: 'hidden',
-  },
-  continueButtonGradient: {
+  goalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: responsiveSpacing.md,
-    paddingHorizontal: responsiveSpacing.lg,
-    gap: responsiveSpacing.sm,
+    gap: responsiveSpacing.md,
+    minHeight: scale(44),
+    padding: responsiveSpacing.md,
+    marginBottom: responsiveSpacing.lg,
+    borderRadius: responsiveBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: withAlpha(colors.palette.black, 0.08),
   },
-  continueButtonText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    fontSize: responsiveFontSize.lg,
+  goalRowDark: {
+    borderColor: withAlpha(colors.palette.white, 0.12),
+  },
+  goalCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: scale(2),
+  },
+  goalTitle: {
+    fontSize: responsiveFontSize.base,
+    color: uiPalette.surface,
     fontWeight: typography.weight.bold,
-    color: uiPalette.white,
   },
 });
 

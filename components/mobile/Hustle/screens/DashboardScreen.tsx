@@ -53,6 +53,7 @@ import {
   passiveIncomeEfficiency,
 } from '@/lib/economy/passiveIncome';
 import { netWorth } from '@/lib/progress/achievements';
+import { formatMoney } from '@/utils/moneyFormatting';
 import { appStageHue } from '@/lib/config/appIdentity';
 import { accent, withAlpha } from '@/lib/config/theme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, getAppScreenBottomPadding } from '@/utils/scaling';
@@ -182,6 +183,18 @@ function HqPager({ entries }: { entries: HqEntry[] }) {
   );
 }
 
+/**
+ * The line under the take-home number. It used to be the net after payroll
+ * on every dashboard, so a company with no staff read "$8,000 / +$8,000 after
+ * payroll", the same number twice (acceptance §4). It shows only when there
+ * IS a payroll, and names it, so the second number says something the first
+ * does not.
+ */
+export function takeHomeDelta(paid: number, payroll: number): { value: number; caption: string } | undefined {
+  if (!(payroll > 0)) return undefined;
+  return { value: paid - payroll, caption: `net of ${formatMoney(payroll)} payroll` };
+}
+
 export default function DashboardScreen({ onOpenCompany, onCreateCompany }: DashboardScreenProps) {
   const { gameState } = useGame();
   const { theme, isDark } = useTheme();
@@ -263,7 +276,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
   const takeHome = {
     value: empire.paid,
     label: 'Take-home per week',
-    delta: { value: empire.paid - payrollTotal, caption: 'after payroll' },
+    delta: takeHomeDelta(empire.paid, payrollTotal),
     testID: 'hustle-take-home',
   };
   const brandPeak = Math.max(lifetime?.peakBrandScore ?? 0, totals.brand);
@@ -343,8 +356,12 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
             <SectionTitle
               title="Your companies"
               right={
+                // "Found a company" with its icon was wider than the title
+                // row's right half and ran to the screen edge (acceptance §4).
+                // The short label fits; the spoken label keeps the full action.
                 <Button
-                  label="Found a company"
+                  label="New company"
+                  accessibilityLabel="Found a company"
                   emphasis="secondary"
                   icon={<Plus size={fontScale(14)} color={accent.brandText} />}
                   onPress={handleCreatePress}

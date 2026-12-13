@@ -52,7 +52,7 @@ import {
   toggleStockWatchlist,
 } from '@/contexts/game/actions/StockActions';
 
-import { formatMoney } from '@/utils/moneyFormatting';
+import { formatMoney, formatHudMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
@@ -119,6 +119,18 @@ function formatPrice(n: number): string {
 export function formatSignedMoney(n: number): string {
   if (!isFinite(n) || Math.abs(n) < 1) return '$0';
   return `${n > 0 ? '+' : ''}${formatMoney(n)}`;
+}
+
+/**
+ * Money for a quarter-width StatStrip tile. `formatMoney` keeps two decimals
+ * ("-$185.09K"), which a quarter of a 393pt card cut to "-$185…" (acceptance
+ * §4) - and on the web build the tile's shrink-to-fit does nothing. The HUD's
+ * width-bounded format (at most 7 characters, never rounded up) keeps every
+ * value whole; the exact figure stays in the hero line above the strip.
+ */
+export function formatStripMoney(n: number, signed = false): string {
+  if (!isFinite(n) || Math.abs(n) < 1) return '$0';
+  return `${signed && n > 0 ? '+' : ''}${formatHudMoney(n)}`;
 }
 
 /** Signed percent (fraction in), "0.0%" when it rounds to zero. */
@@ -529,14 +541,14 @@ function StocksAppInner({ onBack }: StocksAppProps) {
       {portfolioStripEmpty ? null : (
       <StatStrip
         items={[
-          { label: 'Cost basis', value: formatMoney(costBasis) },
+          { label: 'Cost basis', value: formatStripMoney(costBasis) },
           {
             label: 'Unrealized',
-            value: formatSignedMoney(unrealized),
+            value: formatStripMoney(unrealized, true),
             tint: unrealized > 0 ? accent.success : unrealized < 0 ? accent.dangerText : undefined,
           },
-          { label: 'Realized', value: formatMoney(realizedGains), tint: realizedGains < 0 ? accent.dangerText : undefined },
-          { label: 'Dividends', value: formatMoney(totalDividends), sub: `${formatMoney(dividendsThisYear)} this year` },
+          { label: 'Realized', value: formatStripMoney(realizedGains), tint: realizedGains < 0 ? accent.dangerText : undefined },
+          { label: 'Dividends', value: formatStripMoney(totalDividends), sub: `${formatStripMoney(dividendsThisYear)} this year` },
         ]}
       />
       )}

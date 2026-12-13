@@ -317,7 +317,9 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                   <Target size={24} color={accent.warning} />
                 </View>
                 <View style={styles.headerText} testID="commitments-header-text">
-                  <Text style={[styles.title, settings.darkMode && styles.textDark]} numberOfLines={1}>
+                  {/* Two lines allowed: at one line the title cut to "Activity
+                      Commitm…" beside the icon and the close button (acceptance §4). */}
+                  <Text style={[styles.title, settings.darkMode && styles.textDark]} numberOfLines={2}>
                     Activity Commitments
                   </Text>
                   <Text style={[styles.subtitle, settings.darkMode && styles.textDarkSecondary]} numberOfLines={2}>

@@ -577,7 +577,9 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           </View>
           <View style={{ flex: 1 }}>
             <View style={styles.fleetNameRow}>
-              <Text style={[styles.fleetName, { color: theme.text }]} numberOfLines={1}>
+              {/* Two lines: beside the Active chip one line cut the model to
+                  "Compact Hatchb…" (acceptance §4). */}
+              <Text style={[styles.fleetName, { color: theme.text }]} numberOfLines={2} testID={`fleet-name-${v.id}`}>
                 {v.name}
               </Text>
               {isActive && <Chip label="Active" selected />}

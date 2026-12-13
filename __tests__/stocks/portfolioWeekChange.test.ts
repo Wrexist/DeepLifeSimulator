@@ -2,7 +2,7 @@
  * PLAY-5: the portfolio's "this week" figure credited the whole week's price
  * move to shares bought minutes ago.
  */
-import { portfolioWeekChangeFor, formatSignedMoney, formatSignedPct } from '@/components/mobile/StocksApp';
+import { portfolioWeekChangeFor, formatSignedMoney, formatSignedPct, formatStripMoney } from '@/components/mobile/StocksApp';
 
 const W = 200;
 
@@ -42,5 +42,24 @@ describe('signed P/L format', () => {
     expect(formatSignedMoney(50)).toBe('+$50');
     expect(formatSignedMoney(-20)).toBe('-$20');
     expect(formatSignedPct(0.0529)).toBe('+5.3%');
+  });
+});
+
+// Acceptance §4: the portfolio strip's Unrealized tile read "-$185…" - a
+// quarter-width tile cannot hold "-$185.09K". The strip format is bounded.
+describe('formatStripMoney (the portfolio stat strip)', () => {
+  it('keeps every value short enough for a quarter-width tile', () => {
+    expect(formatStripMoney(-185_090, true)).toBe('-$185K');
+    expect(formatStripMoney(1_370_000)).toBe('$1.37M');
+    expect(formatStripMoney(3_370, true)).toBe('+$3,370');
+    for (const n of [-185_090.55, 9_999_999, -123_456_789, 999_999_999_999, 7_500]) {
+      expect(formatStripMoney(n, true).length).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('reads $0 with no sign under a dollar, and never NaN', () => {
+    expect(formatStripMoney(0.4, true)).toBe('$0');
+    expect(formatStripMoney(-0.3, true)).toBe('$0');
+    expect(formatStripMoney(Number.NaN)).toBe('$0');
   });
 });

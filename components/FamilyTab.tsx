@@ -841,7 +841,8 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <Text style={styles.personName} numberOfLines={1}>{child.name}</Text>
  {isAdult && <Star size={scale(12)} color={accent.gold} fill={accent.gold} />}
  </View>
- <Text style={styles.personLine} numberOfLines={1}>{line}</Text>
+ {/* Two lines: one cut the bond to "bond 8…" (acceptance §4). */}
+ <Text style={styles.personLine} numberOfLines={2} testID={`family-child-line-${child.id}`}>{line}</Text>
  </View>
  <ChevronRight size={scale(18)} color={c.textMuted} />
  </View>
@@ -1081,9 +1082,18 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  </>
  )}
  <Text style={styles.captionNumber}>{children.length}</Text>
- {children.length === 1 ? ' child · ' : ' children · '}
+ {children.length === 1 ? ' child' : ' children'}
+ {/* What householdPartnerIncome IS: the partner's share paid into the
+     week, not the household's income. "$364/yr household income" sat
+     beside a spouse who "earns $1,500/yr" (acceptance §4). Hidden at zero:
+     with no earning partner there is no contribution to name. */}
+ {familyIncomeAnnual > 0 ? (
+ <>
+ {' · partner contributes '}
  <Text style={styles.captionNumber}>{formatMoney(familyIncomeAnnual)}</Text>
- /yr household income
+ /yr
+ </>
+ ) : null}
  </Text>
  </View>
  );

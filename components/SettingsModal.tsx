@@ -597,6 +597,9 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
             iconTestID={`setting-toggle-chip-${item.id}`}
             label={item.title}
             secondary={item.subtitle}
+            // Two lines: beside a Switch one line cut "Soft feedback.
+            // Respects silent mo…" (acceptance §4).
+            secondaryLines={2}
             toggle={{ value: !!item.value, onValueChange: (value) => handleToggle(item.id, value) }}
             accessibilityLabel={item.title}
             accessibilityHint={`${item.description} Currently ${item.value ? 'enabled' : 'disabled'}.`}

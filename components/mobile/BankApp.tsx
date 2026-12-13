@@ -1272,8 +1272,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   // The deck sits on the stage with room under it before the action row.
   deck: { marginTop: responsiveSpacing.xs, marginBottom: responsiveSpacing.sm, marginHorizontal: responsiveSpacing.md },
-  actionRow: { flexDirection: 'row', gap: responsiveSpacing.sm },
-  actionBtn: { flex: 1 },
+  // Each button takes its label's width and the row shares out what is left;
+  // a narrow screen wraps a button onto its own line rather than clipping
+  // "Open account" at the right edge (equal `flex: 1` thirds did at 393).
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.sm },
+  actionBtn: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' },
   actionNote: { fontSize: responsiveFontSize.xs, lineHeight: responsiveFontSize.sm * 1.4, marginTop: -responsiveSpacing.xs },
   // The grouped rows (net worth, tax, credit score). They are navigation, not
   // offers, so they read as rows on one e1 group.

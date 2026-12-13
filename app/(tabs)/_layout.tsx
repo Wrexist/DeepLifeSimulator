@@ -11,7 +11,7 @@ import {
 import { uiPalette, withAlpha, colors, duration, typography } from '@/lib/config/theme';
 import { UserRound , Home, Briefcase, Smartphone, ShoppingCart, Heart, Monitor, Bell, LayoutGrid, Activity } from 'lucide-react-native';
 import { Tabs, useRouter, useSegments } from 'expo-router';
-import { Platform, View, Text, Animated, Easing, useWindowDimensions, Pressable } from 'react-native';
+import { Platform, View, Text, Animated, Easing, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { modalEventCount, modalEvents } from '@/lib/events/routing';
@@ -58,15 +58,9 @@ export const unstable_settings = { initialRouteName: 'home' };
 
 interface EventInboxPillProps {
   count: number;
+  /** The tab bar's top edge plus the dock gap (eventPillPlacement). */
   bottom: number;
   onPress: () => void;
-  /**
-   * Inside a full-screen app the tab bar is gone, so the wide centred pill sat
-   * over the app's own content - it covered "Run for Council Member", section
-   * headers and stat labels across every desktop app (screenshot pass,
-   * 2026-10-11). There it shrinks to a bell + count badge in the corner.
-   */
-  compact?: boolean;
 }
 
 // The inbox pill conditional-mounts after weeks with queued events, so it would
@@ -75,7 +69,7 @@ interface EventInboxPillProps {
 // native driver). Reduce Motion keeps the opacity feedback but drops the
 // movement - it renders settled. No exit animation (the conditional unmount is
 // acceptable). Tap behavior and copy are unchanged from the inline pill.
-function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxPillProps) {
+function EventInboxPill({ count, bottom, onPress }: EventInboxPillProps) {
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const translateY = useRef(new Animated.Value(reducedMotion ? 0 : 8)).current;
@@ -105,12 +99,19 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
     return () => entrance.stop();
   }, [reducedMotion, opacity, translateY]);
 
+  const label = `${count} decision${count === 1 ? '' : 's'} waiting`;
   return (
     <Animated.View
+      // Docked to the tab bar's top edge and as wide as the bar's content
+      // (S1 N4): it reads as the top of the bar, never as a badge on a card.
+      // The same labelled capsule at every height - the SE corner badge sat on
+      // Manage, Try for a baby and Prestige (acceptance P1-4).
+      testID="event-inbox-pill"
       style={{
         position: 'absolute',
         bottom,
-        ...(compact ? { right: scale(14) } : { alignSelf: 'center' as const }),
+        left: layoutSpace.md,
+        right: layoutSpace.md,
         opacity,
         transform: [{ translateY }],
       }}
@@ -118,16 +119,14 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${count} decision${count === 1 ? '' : 's'} waiting`}
+        accessibilityLabel={label}
         style={({ pressed }) => [{
           flexDirection: 'row',
           alignItems: 'center',
           gap: layoutSpace.sm,
           paddingVertical: layoutSpace.sm,
-          paddingHorizontal: compact ? layoutSpace.sm : layoutSpace.md,
+          paddingHorizontal: layoutSpace.md,
           minHeight: EVENT_PILL_MIN_HEIGHT,
-          minWidth: EVENT_PILL_MIN_HEIGHT,
-          justifyContent: 'center',
           borderRadius: scale(999),
           // Opaque: at 0.92 the card text it floats over ghosted through the
           // label ("Re[tir]ement", VIS-8).
@@ -137,8 +136,14 @@ function EventInboxPill({ count, bottom, onPress, compact = false }: EventInboxP
         }, pressed && { opacity: 0.85 }]}
       >
         <Bell size={scale(15)} color={uiPalette.blue} />
-        <Text style={{ color: uiPalette.paper, fontWeight: typography.weight.bold, fontSize: fontScale(13) }}>
-          {compact ? count : `${count} decision${count === 1 ? '' : 's'} waiting`}
+        <Text
+          numberOfLines={1}
+          style={{ flex: 1, color: uiPalette.paper, fontWeight: typography.weight.bold, fontSize: fontScale(13) }}
+        >
+          {label}
+        </Text>
+        <Text style={{ color: uiPalette.blue, fontWeight: typography.weight.semibold, fontSize: fontScale(13) }}>
+          Review
         </Text>
       </Pressable>
     </Animated.View>
@@ -242,8 +247,7 @@ export default function TabLayout() {
   const pendingEventCount = useGameSelector((s) => modalEventCount(s));
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const eventPill = eventPillPlacement(windowHeight, insets.bottom);
+  const eventPill = eventPillPlacement(insets.bottom);
   const router = useRouter();
   const segments = useSegments();
   
@@ -341,6 +345,8 @@ export default function TabLayout() {
   const higherModalUp = !!(
     showDeathPopup || showWeddingPopup || showLifeMoment || eventInboxOpen
   );
+  // Home carries its own ranked Decisions row, so the pill never shows while
+  // Home's stage is focused (S1 N4); every other tab gets the docked pill.
   const showEventPill = pendingEventCount > 0 && !higherModalUp && !isInPrison && !homeStageVisible;
 
   // Force navigation to work tab when entering prison
@@ -547,10 +553,9 @@ export default function TabLayout() {
       <QuietOverlay name="EventInboxPill">
         <EventInboxPill
           count={pendingEventCount}
-          // Shared with getTabBarSafePadding, which reserves room for it (VIS-4).
-          // Compact heights dock it onto the tab bar as a corner chip (VIS2-29).
+          // Shared with getTabBarSafePadding, which reserves room for it (VIS-4):
+          // docked on the bar's top edge at every height (S1 N4).
           bottom={eventPill.bottom}
-          compact={eventPill.compact}
           onPress={() => setEventInboxOpen(true)}
         />
       </QuietOverlay>

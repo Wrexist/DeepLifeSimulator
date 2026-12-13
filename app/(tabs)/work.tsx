@@ -957,7 +957,9 @@ function WorkScreenContent() {
                 locked={locked}
                 lockReason={lockReason}
                 line={locked && lockReason && !sharedGate
-                    ? (isLocked && unmetGates && unmetGates.length > 0 ? `Requires - ${unmetGates.join(' · ')}` : lockReason)
+                    // The lock glyph already says "requires": the row line is the
+                    // requirements themselves, so they fit (acceptance §4).
+                    ? (isLocked && unmetGates && unmetGates.length > 0 ? unmetGates.join(' · ') : lockReason)
                     : `Tops out ${formatMoney(ceilingPay)}/wk`}
                 lineTone={locked && lockReason && !sharedGate ? 'gate' : 'default'}
                 testID={`career-row-${career.id}`}

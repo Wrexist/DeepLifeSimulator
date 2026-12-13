@@ -160,47 +160,40 @@ export const fontScale = (size: number): number => {
 // breathing room above it, and the caller adds the device's bottom safe-area inset.
 export const TAB_BAR_HEIGHT = scale(70);
 
-// The floating "N decisions waiting" pill (app/(tabs)/_layout.tsx) sits ABOVE
-// the bar at `EVENT_PILL_BOTTOM_OFFSET + inset` and is at least
-// `EVENT_PILL_MIN_HEIGHT` tall. It cannot be scrolled away, so the bar-only
-// reserve left it covering the last row of every tab (Profile's Settings and
-// Help buttons, the Apps explainer, Market's Passport copy - VIS-4). The layout
-// positions the pill from these constants and the tab padding reserves them,
-// so the two cannot drift apart. Reserved always, not only while decisions are
-// waiting: the pill pops in after a week tick, and content jumping under the
-// player's thumb each time it appears would be worse than ~44pt of tail space.
-export const EVENT_PILL_BOTTOM_OFFSET = scale(88);
+// The "N decisions waiting" pill (app/(tabs)/_layout.tsx) is DOCKED to the tab
+// bar's top edge (S1 N4): a full-width capsule that reads as the top of the bar,
+// not a badge floating over the content. It used to float mid-content at a fixed
+// offset above the bar and cover prices, titles and icons on every non-Home tab
+// ("Quit your current job", the $950/wk rent, two launcher icons), and on SE it
+// shrank to a round count badge that sat on Manage / Try for a baby / Prestige
+// (acceptance P1-4). It cannot be scrolled away, so every tab reserves the bar
+// plus the docked pill as tail padding: the last row of a list always clears it.
+// Reserved always, not only while decisions are waiting: the pill pops in after
+// a week tick, and content jumping under the player's thumb each time it
+// appears would be worse than ~44pt of tail space.
 export const EVENT_PILL_MIN_HEIGHT = 44;
-const EVENT_PILL_CLEARANCE = EVENT_PILL_BOTTOM_OFFSET + EVENT_PILL_MIN_HEIGHT + scale(12);
+// The gap between the docked pill and the bar's hairline.
+export const EVENT_PILL_DOCK_GAP = scale(6);
 
 // The floating tab bar's real height: a 56pt icon row (never below 56, VIS-5)
 // plus the trimmed bottom inset. app/(tabs)/_layout.tsx sizes the bar from this.
 export const tabBarHeightFor = (bottomInset = 0): number =>
   Math.max(56, scale(56)) + Math.max(scale(8), (bottomInset || 0) - scale(10));
 
-// Below this window height (iPhone SE / 8 class, 667pt) the screen has no
-// spare row: the centred pill at EVENT_PILL_BOTTOM_OFFSET landed on Home's
-// "Find a job" button at rest (VIS2-29).
-export const COMPACT_WINDOW_HEIGHT = 700;
-
 /**
- * Where the decisions pill sits. Tall screens keep the centred pill at the
- * shared offset. Compact heights dock it onto the tab bar's top edge and use
- * the bell + count chip in the corner, so it covers a corner of the last
- * visible row instead of the middle of a card. Both positions sit inside the
- * room getTabBarSafePadding reserves, so scrolled content still clears it.
+ * Where the decisions pill sits: on the tab bar's top edge, at every screen
+ * size. One placement, so SE gets the same labelled bar as a tall phone rather
+ * than a corner badge on its primary buttons.
  */
-export const eventPillPlacement = (
-  windowHeight: number,
-  bottomInset = 0,
-): { bottom: number; compact: boolean } => {
-  const compact = Number.isFinite(windowHeight) && windowHeight > 0 && windowHeight < COMPACT_WINDOW_HEIGHT;
-  if (!compact) return { bottom: EVENT_PILL_BOTTOM_OFFSET + bottomInset, compact: false };
-  return { bottom: tabBarHeightFor(bottomInset) + scale(6), compact: true };
-};
+export const eventPillPlacement = (bottomInset = 0): { bottom: number } => ({
+  bottom: tabBarHeightFor(bottomInset) + EVENT_PILL_DOCK_GAP,
+});
 
 export const getTabBarSafePadding = (bottomInset = 0): number =>
-  Math.max(TAB_BAR_HEIGHT + scale(30), EVENT_PILL_CLEARANCE) + bottomInset;
+  Math.max(
+    TAB_BAR_HEIGHT + scale(30) + bottomInset,
+    eventPillPlacement(bottomInset).bottom + EVENT_PILL_MIN_HEIGHT + scale(12),
+  );
 
 // In-phone / in-computer apps run full-screen (see utils/fullscreenAppStore):
 // while an app is open the game's floating tab bar is HIDDEN, so those screens

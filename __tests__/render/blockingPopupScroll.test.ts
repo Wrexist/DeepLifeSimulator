@@ -122,7 +122,9 @@ describe('WelcomeBackPopup - the dismiss control stays pinned and reachable', ()
 
   it('the Continue button is a sibling of the scroller, not inside it', () => {
     const scrollEnd = CODE.indexOf('</ScrollView>');
-    const button = CODE.indexOf("'Continue'}</Text>");
+    // Stage 10 P1-2: the pinned control is the shared Button labelled
+    // "Continue" (it used to be a Pressable whose text fell back to 'Continue').
+    const button = CODE.indexOf('label="Continue"');
 
     expect(scrollEnd).toBeGreaterThan(0);
     expect(button).toBeGreaterThan(scrollEnd);

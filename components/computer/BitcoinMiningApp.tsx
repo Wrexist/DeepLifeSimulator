@@ -687,7 +687,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
   };
 
   // One grouped card of Coinbase rows (normal card surface, hairline dividers).
-  const renderCoinList = (coins: Crypto[], testID: string) => (
+  const renderCoinList = (coins: Crypto[], testID: string, variant: 'market' | 'holding' = 'market') => (
     <DepthCard level="e1" padding="none" testID={testID}>
       {coins.map((coin, i) => (
         <CoinRow
@@ -696,6 +696,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           market={market.coinMarkets[coin.id]}
           darkMode={darkMode}
           showHoldings
+          variant={variant}
           divider={i < coins.length - 1}
           onPress={() => openCoin(coin.id)}
         />
@@ -1360,7 +1361,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
         {cryptos.filter((c) => c.owned > 0).length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>You don&apos;t hold any crypto yet.</EmptyText>
         ) : (
-          renderCoinList(cryptos.filter((c) => c.owned > 0), 'crypto-holdings')
+          renderCoinList(cryptos.filter((c) => c.owned > 0), 'crypto-holdings', 'holding')
         )}
       </View>
 

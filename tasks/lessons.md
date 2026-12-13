@@ -6216,3 +6216,8 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 - The pattern: a module-level expression that calls an import is order-sensitive under ts-jest even though the bundler forgives it.
 - The rule: never put code between import lines; module-level constants go after the last import. When adding an import plus a constant by script, insert the constant after the import block, or compute it inline.
 
+
+## 2026-12-13 - A pixel diff of two identical popups proves nothing
+- What went wrong: the Stage 10 "no visual regressions" check compared 466 before/after shots and found 461 identical, and I reported it as proof. 79% of both sets were the Welcome Back popup over Home: the late fixture triggers it on boot, the runner's popup list did not know the daily reward's new "Done" label, and Welcome Back has no dismiss button, so every later tap hit the popup. Identical because both sides showed the same wrong screen.
+- The pattern: a comparison gate is only as good as what it compared. "No difference" from a capture nobody looked at is the weakest possible evidence.
+- The rule: before trusting a before/after diff, open a sample of the shots (at least one per area) and confirm each shows the screen its name says. Keep the runner's popup handling in step with button-label changes (`swarm/design/pw/jobs.js`), and treat a sudden jump in "identical" pairs as a capture failure until proven otherwise.
