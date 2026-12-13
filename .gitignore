@@ -1,5 +1,6 @@
 # dependencies
-node_modules/
+node_modules
+# No slash: also ignores a node_modules SYMLINK (git worktrees link it), which a trailing-slash rule does not match.
 
 # expo
 .expo/
