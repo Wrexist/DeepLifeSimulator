@@ -101,7 +101,7 @@ describe('APP-3: Bank Pro has the weekly sponsored bonus', () => {
   it('the grant is atomic: two claims in one batch pay once and stamp the week', () => {
     let state = createTestGameState();
     state = { ...state, stats: { ...state.stats, money: 1000 } };
-    const queue: Array<(p: GameState) => GameState> = [];
+    const queue: ((p: GameState) => GameState)[] = [];
     const set = ((u: GameState | ((p: GameState) => GameState)) => {
       queue.push(typeof u === 'function' ? u : () => u);
     }) as React.Dispatch<React.SetStateAction<GameState>>;

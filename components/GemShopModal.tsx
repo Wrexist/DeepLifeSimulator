@@ -39,14 +39,7 @@ import AlertHost from '@/components/ui/AlertHost';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { track } from '@/lib/analytics';
 import { nothingToRestoreMessage } from '@/lib/shop/storeAccount';
-import {
-  isPurchaseCancel,
-  offerDisplayName,
-  purchaseReceiptBody,
-  storeDescription,
-  storeDisplayContents,
-  storeDisplayName,
-} from '@/components/store/storeCopy';
+import { isPurchaseCancel, purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
 
 /**
  * Presentation-only companions to the gem-upgrade catalogue (M8). The object
@@ -404,24 +397,23 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         // the alert (nested AlertHost), so unmounting it while the
         // message is still up would take the message with it.
         const returnAfter = id === initialPurchaseId;
-        // OSM-16: say what arrived. The service's "Purchase successful!" only
-        // repeated the title.
+        // OSM-16: say what arrived.
         gameAlert(
           'Purchase complete',
-          purchaseReceiptBody(id),
+          purchaseAddedMessage(id),
           returnAfter ? [{ text: 'OK', style: 'default', onPress: onClose }] : undefined,
         );
       } else {
         const errorMessage = result.message || 'Unable to complete purchase. Please try again.';
         if (!isPurchaseCancel(result)) {
-          gameAlert('Purchase Failed', errorMessage);
+          gameAlert('Purchase failed', errorMessage);
         }
       }
     } catch (error) {
       // The raw exception (a StoreKit/Play code, a JS TypeError) stays in the
       // log; the player gets a sentence they can act on.
       logger.error('Purchase error:', error);
-      gameAlert('Purchase Failed', 'Something went wrong with the purchase. Please try again, or contact support if it keeps happening.');
+      gameAlert('Purchase failed', 'Something went wrong with the purchase. Please try again, or contact support if it keeps happening.');
     } finally {
       setPurchasingId(null);
     }
@@ -479,7 +471,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     } catch (error) {
       logger.error('Failed to save after gem upgrade purchase:', error);
       gameAlert(
-        'Purchase Successful',
+        'Purchase complete',
         'Your upgrade has been activated. We couldn’t save just now, but it will be saved automatically in a moment.',
       );
     }
@@ -506,7 +498,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       gameAlert(copy.title, copy.message, [{ text: 'OK', style: 'default' }]);
     } catch (error) {
       logger.error('Restore purchases error:', error);
-      gameAlert('Restore Failed', 'Unable to restore purchases. Please try again or contact support.', [
+      gameAlert('Restore failed', 'Unable to restore purchases. Please try again or contact support.', [
         { text: 'OK', style: 'default' },
       ]);
     } finally {
@@ -592,7 +584,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         kicker={available ? item.kicker : undefined}
         title={item.title}
         description={item.description}
-        features={storeDisplayContents(item.features)}
+        features={item.features}
         valueLine={available ? item.valueLine : undefined}
         priceLabel={priceLabelFor(item.id, item.owned)}
         status={item.owned ? item.ownedLabel ?? 'Owned' : undefined}
@@ -614,7 +606,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     const available = isProductAvailable(item.id);
     const art = storeArtFor(item.id);
     if (!art) return null;
-    const features = storeDisplayContents(getProductDisplayMeta(item.id).contents);
+    const features = getProductDisplayMeta(item.id).contents;
     return (
       <StoreRow
         key={item.id}
@@ -624,7 +616,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         title={item.title}
         // OSM-21: a row with a contents list says it once - the description
         // restated the same facts ("5% savings APR" twice).
-        description={features && features.length > 0 ? undefined : storeDescription(item.id)}
+        description={features && features.length > 0 ? undefined : getProductConfig(item.id)?.description ?? ''}
         features={features}
         priceLabel={priceLabelFor(item.id, owned)}
         status={owned ? item.ownedLabel ?? 'Owned' : undefined}
@@ -809,9 +801,8 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     },
     {
       id: IAP_PRODUCTS.MINDSET,
-      // OSM-9: display name only; same SKU and grant. "Mindset" is the life
-      // Mindset picked at onboarding, which this perk has nothing to do with.
-      title: storeDisplayName(IAP_PRODUCTS.MINDSET),
+      // OSM-9: the config name is "Fast Promotions"; same SKU and grant.
+      title: getProductConfig(IAP_PRODUCTS.MINDSET)?.name ?? 'Fast Promotions',
       owned: perks?.mindset === true,
     },
     {
@@ -1044,7 +1035,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                   style={({ pressed }) => [styles.tabBtn, pressed && { opacity: 0.8 }]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${tabItem.label} tab`}
+                  accessibilityLabel={tabItem.label}
                 >
                   <View style={styles.tabContent}>
                     <Icon size={scale(13)} color={isSelected ? colors.dark.text : colors.dark.textMuted} />
@@ -1088,7 +1079,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                 padding="compact"
                 style={styles.offerCenterRow}
                 onPress={() => setShowOfferCenter(true)}
-                accessibilityLabel={`Open the offer center. This week: ${offerDisplayName(weeklyOffer)}`}
+                accessibilityLabel={`Open the offer center. This week: ${weeklyOffer.name}`}
               >
                 <View style={styles.offerCenterInner}>
                   {storeArtFor(weeklyOffer.productId) ? (
@@ -1096,7 +1087,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                   ) : null}
                   <View style={styles.offerCenterCopy}>
                     <Text style={styles.offerCenterKicker} maxFontSizeMultiplier={textCaps.kicker}>This week</Text>
-                    <Text style={styles.offerCenterTitle} numberOfLines={1} maxFontSizeMultiplier={textCaps.body}>{offerDisplayName(weeklyOffer)}</Text>
+                    <Text style={styles.offerCenterTitle} numberOfLines={1} maxFontSizeMultiplier={textCaps.body}>{weeklyOffer.name}</Text>
                   </View>
                   <ChevronRight size={scale(16)} color={colors.dark.textMuted} />
                 </View>

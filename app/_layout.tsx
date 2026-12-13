@@ -22,9 +22,6 @@ import {
   truncateStack
 } from '@/lib/types/errors';
 
-// Boot breadcrumbs for crash diagnosis
-import { markBootStage } from '@/lib/utils/bootBreadcrumbs';
-
 import { useSegments, usePathname, Slot, router } from 'expo-router';
 import Constants from 'expo-constants';
 import { BUILD_TAG } from '@/lib/config/buildTag';
@@ -68,15 +65,16 @@ import { safeAsyncStorage } from '@/utils/storageWrapper';
 import { showGlobalToast } from '@/utils/toastBridge';
 import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { AppProviders } from '@/contexts/AppProviders';
-import { markFirstFrameRendered, getBreadcrumbs } from '@/lib/utils/bootBreadcrumbs';
+import { markBootStage, markFirstFrameRendered, getBreadcrumbs } from '@/lib/utils/bootBreadcrumbs';
 import { isFeatureEnabled, logFeatureFlags } from '@/lib/config/featureFlags';
 import { startupOrchestrator, createSafeServiceTask } from '@/lib/utils/startupOrchestrator';
-import { analytics, track } from '@/lib/analytics';
+import { analytics } from '@/lib/analytics';
 import { trackStartupDuration } from '@/lib/analytics/reliability';
 import { initLiveOpsContent } from '@/lib/liveops/content';
 import { AnalyticsTracker } from '@/lib/analytics/AnalyticsTracker';
 import { SubscriptionReconciler } from '@/components/SubscriptionReconciler';
 import { startupCircuitBreaker } from '@/lib/utils/startupCircuitBreaker';
+import { initMotionPrefs } from '@/lib/a11y/motionPrefs';
 
 // Type alias for compatibility
 type EarlyInitError = EarlyError;
@@ -904,6 +902,10 @@ export default function RootLayout() {
   // (and twice under StrictMode).
   useEffect(() => {
     markBootStage('layout_start');
+    // A11Y-1: ask the OS for Reduce Motion / Reduce Transparency once, at boot,
+    // so every sheet and moment mounted later reads the real answer on its
+    // first frame (lib/a11y/motionPrefs.ts). Never throws.
+    void initMotionPrefs();
   }, []);
 
   useFrameworkReady();

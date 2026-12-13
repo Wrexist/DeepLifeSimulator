@@ -87,7 +87,9 @@ export default {
         perks: 'Perks',
         traits: 'Traits',
         weeklyModifiers: 'Modifiers',
-        dayStreak: 'day streak',
+        // Matches the daily reward popup's "Login streak: N days in a row";
+        // the other streak (playStreak) is "Play streak" everywhere.
+        loginStreak: 'Login streak',
         noPerks: 'Unlock perks through achievements, then choose them when you start a new life.',
     },
     work: {
@@ -98,11 +100,11 @@ export default {
         resign: 'Resign',
         quit: 'Quit',
         apply: 'Apply',
-        street: 'Street Hustle',
+        street: 'Street hustle',
         career: 'Career',
         project: 'Project',
         education: 'Education',
-        crimeJobs: 'Crime Jobs',
+        crimeJobs: 'Crime jobs',
     },
     market: {
         title: 'Market',

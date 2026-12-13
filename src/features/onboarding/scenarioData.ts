@@ -86,7 +86,7 @@ export const scenarios: Scenario[] = [
     difficulty: 'Easy',
     lifeGoal: 'Fame & Followers',
     description: 'You want to go live. Can you build an audience streaming and uploading?',
-    bonus: 'Start with $1,000, a smartphone, and a computer for editing/streaming.',
+    bonus: 'Start with $1,000, a smartphone and a computer.',
     start: { age: 20, cash: 1000, items: ['smartphone', 'computer'] },
   },
   {
@@ -95,7 +95,7 @@ export const scenarios: Scenario[] = [
     difficulty: 'Easy',
     lifeGoal: 'Keep the Fortune',
     description: 'Born into wealth with $50,000 in the bank. But easy come, easy go...',
-    bonus: 'Start rich with $50,000 and a college education. Can you grow it or will you blow it?',
+    bonus: 'Start with $50,000 and a college education.',
     start: { age: 21, cash: 50000, education: 'College', items: ['smartphone', 'computer'] },
   },
   {
@@ -104,7 +104,7 @@ export const scenarios: Scenario[] = [
     difficulty: 'Hard',
     lifeGoal: 'The American Dream',
     description: 'New country, no connections, barely any money. Build a life from scratch.',
-    bonus: 'Start at age 25 with $200 and no education recognized. Determined: after 3 failed street jobs in a row, the next one is guaranteed.',
+    bonus: 'Start at 25 with $200. After 3 failed street jobs in a row, the next one succeeds.',
     start: { age: 25, cash: 200, traits: ['determined'] },
   },
   {
@@ -113,7 +113,7 @@ export const scenarios: Scenario[] = [
     difficulty: 'Hard',
     lifeGoal: 'Redemption',
     description: 'Fresh out of prison with a criminal record. Can you turn your life around?',
-    bonus: 'Start at 30 with $150, a criminal record (criminal level 2: harder hiring), and the tough trait: street jobs cost 1 less health.',
+    bonus: 'Start at 30 with $150 and a record that makes hiring harder. Street jobs cost 1 less health.',
     start: { age: 30, cash: 150, traits: ['tough', 'criminal_record'] },
   },
   {
@@ -122,7 +122,7 @@ export const scenarios: Scenario[] = [
     difficulty: 'Hard',
     lifeGoal: 'Provide & Protect',
     description: 'Raising a child on your own. Every dollar counts, every choice matters.',
-    bonus: 'Start at 28 with $1,200 and a child to raise, already close to you (bond 90). Balance work and family.',
+    bonus: 'Start at 28 with $1,200 and a child who is already close to you.',
     // BUGFIX: the bonus copy promises "a child to raise" but `hasChild` was
     // never set, so the builder skipped the single-parent code path and the
     // player started childless. Adding hasChild:true with a 3-year-old child

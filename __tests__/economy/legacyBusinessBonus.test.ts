@@ -158,7 +158,8 @@ describe('the payout actually applies it - measured, not grepped', () => {
   it('still composes with the brand multiplier (the control)', () => {
     // Brand must keep working. If this had replaced that line rather than
     // stacking, every player who invested in marketing would lose the return.
-    expect(code('lib/economy/passiveIncome.ts')).toMatch(/familyBrandIncomeMultiplier\(/);
+    // ECO-6 moved the per-company chain into a leaf so netWorth can share it.
+    expect(code('lib/economy/companyIncome.ts')).toMatch(/familyBrandIncomeMultiplier\(/);
   });
 });
 

@@ -762,14 +762,14 @@ export const initialGameState: GameState = {
       // of the game (banking, social, dating). $900 left low-cash "Easy" starts
       // grinding ~3-4 weeks before any of it opened; $600 brings that to ~1-2.
       price: 600,
-      description: 'Unlocks mobile apps and new ways to earn money',
+      description: 'Opens the phone apps as you finish each chapter.',
       owned: false,
     },
     {
       id: 'computer',
       name: 'Computer',
       price: 5000,
-      description: 'Unlocks desktop apps like Real Estate, Stocks, Crypto Mining, and more',
+      description: 'Opens the computer apps as you finish each chapter.',
       owned: false,
     },
     { id: 'suit', name: 'Business Suit', price: 1200, description: 'Improves career opportunities and professional appearance', owned: false },
@@ -1105,7 +1105,7 @@ export const initialGameState: GameState = {
       energyCost: 8
     },
     { id: 'experimental', name: 'Experimental Treatment', description: 'Cutting-edge medical procedure', price: 12000, happinessGain: 18, healthGain: 30, energyCost: 8 },
-    { id: 'flu_shot', name: 'Flu Vaccination', description: 'Annual flu shot to prevent influenza', price: 50, happinessGain: 2, healthGain: 5, energyCost: 2 },
+    { id: 'flu_shot', name: 'Flu Vaccination', description: 'A flu shot that protects you from influenza for life.', price: 50, happinessGain: 2, healthGain: 5, energyCost: 2 },
     { id: 'pneumonia_vaccine', name: 'Pneumonia Vaccine', description: 'Vaccination to prevent pneumonia', price: 150, happinessGain: 3, healthGain: 8, energyCost: 2 },
     { id: 'vacation', name: 'Weekend Getaway', description: 'Short vacation to recharge', price: 16000, happinessGain: 35, healthGain: 10, energyCost: -20 },
     { id: 'retreat', name: 'Wellness Retreat', description: 'Multi-day wellness experience', price: 30000, happinessGain: 40, healthGain: 20, energyCost: 6 },

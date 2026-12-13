@@ -1,6 +1,6 @@
 import { accent, colors, elevation, uiPalette, withAlpha, typography } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { countOf } from '@/utils/grammar';
+import { countOf, withArticle } from '@/utils/grammar';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -214,7 +214,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
       const riskLine = jailActivityRisk(activity);
       const confirmTitle = isChanceBased ? 'Risky move' : 'Final activity';
       const confirmBody = isChanceBased
-        ? `${activity.name} has a ${Math.round((activity.successRate ?? 0) * 100)}% chance to get you released.${riskLine ? `\n\n${riskLine}` : ''}`
+        ? `${activity.name} has ${withArticle(`${Math.round((activity.successRate ?? 0) * 100)}%`)} chance to get you released.${riskLine ? `\n\n${riskLine}` : ''}`
         : 'This activity completes your sentence and releases you from jail.';
       gameAlert(
         confirmTitle,
@@ -825,7 +825,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.sm,
   },
   rewardText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: uiPalette.white,
     marginLeft: 2,
   },
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
     right: 8,
   },
   costText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: '#FCD34D',
     fontWeight: typography.weight.bold,
   },
@@ -854,7 +854,7 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.sm,
   },
   cooldownText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: '#FCD34D',
     marginLeft: 4,
   },
@@ -872,7 +872,7 @@ const styles = StyleSheet.create({
     borderColor: colors.palette.success,
   },
   doneThisWeekText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: colors.palette.success,
     marginLeft: 4,
     fontWeight: typography.weight.bold,

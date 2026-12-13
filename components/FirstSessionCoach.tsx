@@ -47,7 +47,6 @@ import { useRouter } from 'expo-router';
 import { Briefcase, ArrowRight, PartyPopper, CalendarCheck, Home } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
 
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
@@ -77,7 +76,6 @@ interface FirstSessionCoachProps {
 export default function FirstSessionCoach({ embedded = false, children }: FirstSessionCoachProps = {}) {
   const router = useRouter();
   const reduced = useReducedMotion();
-  const ambient = useAmbientActive();
 
   const currentJob = useGameSelector((s) => s?.currentJob, shallowEqual);
   const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
@@ -211,31 +209,8 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
     return () => a.stop();
   }, [step, reduced, enter]);
 
-  // ── Attention pulse on the call to action ───────────────────────────────
-  // A slow 1.0 → 1.04 breath, not a bounce. The point is to be findable in
-  // peripheral vision, not to demand a tap - a card that jumps reads as an ad.
-  const pulse = useRef(new Animated.Value(0)).current;
-  // The pulse is a one-shot per step (2 breaths). `ambient` is a dep so a
-  // blur or background stops it mid-breath, but returning must not replay it:
-  // a pulse that restarts on every visit to Home is the jumping card this
-  // comment warns about (Stage 1 review). So each step pulses at most once.
-  const pulsedStepRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!step || step === 'paid' || !ambient) { pulse.setValue(0); return; }
-    if (pulsedStepRef.current === step) return;
-    pulsedStepRef.current = step;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-      { iterations: 2 }
-    );
-    loop.start();
-    // A blur, background or Reduce Motion re-runs this effect, whose first
-    // line parks the pulse at rest.
-    return () => loop.stop();
-  }, [step, ambient, pulse]);
+  // No attention pulse on the call to action (swarm 3 PERF-3): the owner's
+  // design rules ban decorative pulse. The card's entrance is the only motion.
 
   // 'advance' acknowledged for THIS mount only. It used to call `retire()`,
   // which persisted the done flag - so every player who tapped "Got it" (the
@@ -272,7 +247,6 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
 
   const c = getThemeColors(darkMode);
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [26, 0] });
-  const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
 
   const copy = {
     'find-work': {
@@ -342,7 +316,7 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
           </View>
         </View>
 
-        <Animated.View style={{ transform: [{ scale: pulseScale }] }}>
+        <View>
           <Pressable
             onPress={onAction}
 
@@ -353,7 +327,7 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
             <Text style={[styles.ctaText, { color: uiPalette.white }]}>{cta}</Text>
             <ArrowRight size={scale(16)} color={uiPalette.white} />
           </Pressable>
-        </Animated.View>
+        </View>
       </View>
     </Animated.View>
   );

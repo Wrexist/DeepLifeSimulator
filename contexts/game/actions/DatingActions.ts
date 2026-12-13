@@ -50,6 +50,7 @@ import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
 // do with prestige; the figure is "what this life is worth".
 import { prestigeNetWorth as lifeEarnedNetWorth } from '@/lib/prestige/prestigeNetWorth';
 import { unownedPropertyRecord } from '@/lib/realEstate/unownedProperty';
+import { withArticle } from '@/utils/grammar';
 
 const log = logger.scope('DatingActions');
 
@@ -315,7 +316,7 @@ export const goOnDate = (
             ),
             npcMemories: addMemory(r.npcMemories ?? [], {
               type: 'date',
-              description: `You took them on a ${dateType} date${wp.satisfied ? ' - exactly the time together they wanted' : ''}`,
+              description: `You took them on ${withArticle(dateType)} date${wp.satisfied ? ' - exactly the time together they wanted' : ''}`,
               weeksLived: prev.weeksLived || 0,
               sentiment: 'positive',
             }),
@@ -339,7 +340,7 @@ export const goOnDate = (
   });
 
   log.info(`Date with ${partner.name} - type: ${dateType}`);
-  return { success: true, message: `Had a wonderful ${dateType} date with ${partner.name}!` };
+  return { success: true, message: `Had a wonderful ${dateType} date with ${partner.name}.` };
 };
 
 /**
@@ -398,7 +399,7 @@ export const giveGift = (
   const lastGiftWeek = partner.lastGiftWeek || 0;
   const giftsThisWeek = lastGiftWeek === currentWeeksLived ? (partner.giftsThisWeek || 0) : 0;
   if (giftsThisWeek >= MAX_GIFTS_PER_WEEK) {
-    return { success: false, message: `You've already given ${partner.name} ${MAX_GIFTS_PER_WEEK} gifts this week. Give them some space!` };
+    return { success: false, message: `You've already given ${partner.name} ${MAX_GIFTS_PER_WEEK} gifts this week. Give them some space.` };
   }
 
   // A Socialite pays more for a gift (lib/mindset/effects.ts).
@@ -478,7 +479,7 @@ export const giveGift = (
   // Message reflects the NPC's actual taste - and whether it answered a want.
   const reactMult = getGiftMultiplier(partner, giftType);
   const wantedGift = applyWantProgress(partner.npcWant, 'gift', currentWeeksLived).satisfied;
-  const reaction = reactMult > 1 ? `${partner.name} adored ${config.message}!`
+  const reaction = reactMult > 1 ? `${partner.name} adored ${config.message}.`
     : reactMult < 1 ? `${partner.name} accepted ${config.message}, but it wasn't quite their taste.`
     : `${partner.name} appreciated ${config.message}.`;
   const finalReaction = wantedGift ? `${reaction} They'd been hoping for a gift - it really landed.` : reaction;
@@ -541,7 +542,7 @@ export const proposeMarriage = (
 
   // Check relationship score
   if (partner.relationshipScore < 60) {
-    return { success: false, message: "Your relationship isn't strong enough yet. Keep building trust!", accepted: false };
+    return { success: false, message: "Your relationship isn't strong enough yet. Keep building trust.", accepted: false };
   }
 
   // Calculate success rate
@@ -626,7 +627,7 @@ export const proposeMarriage = (
     });
 
     log.info(`Proposal accepted by ${partner.name}`);
-    return { success: true, message: `${partner.name} said YES! You're engaged!`, accepted: true };
+    return { success: true, message: `${partner.name} said yes. You're engaged.`, accepted: true };
   } else {
     // Atomic update: deduct ring cost + update stats + reduce relationship.
     // R4-D: same recheck as the accepted branch — a same-batch double-tap can't
@@ -692,11 +693,11 @@ export const planWedding = (
 ): { success: boolean; message: string; plan?: WeddingPlan } => {
   const partner = gameState.relationships?.find(r => r.id === partnerId && r.type === 'partner' && r.engagementWeek != null);
   if (!partner) {
-    return { success: false, message: 'You must be engaged first!' };
+    return { success: false, message: 'You must be engaged first.' };
   }
 
   if (partner.weddingPlanned) {
-    return { success: false, message: 'A wedding is already planned!' };
+    return { success: false, message: 'A wedding is already planned.' };
   }
 
   // ANTI-BIGAMY: pre-fix saves can carry two engagements (the old propose stub
@@ -789,7 +790,7 @@ export const planWedding = (
   log.info(`Wedding planned at ${venue.name} for week ${scheduledWeek}`);
   return { 
     success: true, 
-    message: `Wedding planned for ${weeksFromNow} weeks from now at ${venue.name}! Deposit paid: $${deposit.toLocaleString('en-US')}`,
+    message: `Wedding planned for ${weeksFromNow} weeks from now at ${venue.name}. Deposit paid: $${deposit.toLocaleString('en-US')}`,
     plan,
   };
 };
@@ -805,7 +806,7 @@ export const executeWedding = (
 ): { success: boolean; message: string } => {
   const partner = gameState.relationships?.find(r => r.id === partnerId && r.weddingPlanned);
   if (!partner || !partner.weddingPlanned) {
-    return { success: false, message: 'No wedding planned!' };
+    return { success: false, message: 'No wedding planned.' };
   }
 
   const plan = partner.weddingPlanned;
@@ -909,7 +910,7 @@ export const executeWedding = (
   log.info(`Wedding executed for ${partner.name}`);
   return {
     success: true,
-    message: `Congratulations! You and ${partner.name} are now married! 💒`
+    message: `You and ${partner.name} are now married.`
   };
 };
 
@@ -1381,7 +1382,7 @@ export const fileDivorce = (
     `immediate payment: $${Math.round(immediatePaymentApplied)}, debt: $${Math.round(divorceDebtCreated)}`
   );
 
-  let message = `DIVORCE FINALIZED!\n\n${randomQuote}\n\n`;
+  let message = `Divorce finalized.\n\n${randomQuote}\n\n`;
 
   if (lawyerResult && lawyerResult.success) {
     message += `Your lawyer successfully reduced the settlement.\n`;

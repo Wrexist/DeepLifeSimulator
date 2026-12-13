@@ -71,7 +71,7 @@ describe('VIS2-5 Activity Commitments header', () => {
   it('the title may take two lines rather than cutting to "Activity Commitm…" (acceptance §4)', () => {
     const { renderer, unmount } = renderWithProviders(<ActivityCommitmentModal visible onClose={() => {}} />);
     const [text] = byTestId(renderer.root, 'commitments-header-text');
-    const title = text.findAll((n) => typeof n.type === 'string' && n.props.children === 'Activity Commitments')[0];
+    const title = text.findAll((n) => typeof n.type === 'string' && n.props.children === 'Activity commitments')[0];
     expect(title).toBeDefined();
     expect(title.props.numberOfLines).toBe(2);
     unmount();

@@ -16,25 +16,25 @@ import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/c
  * prestige (the payout is spent - advertising gems that can no longer be won
  * would be a lie).
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Check, Flag, Gem, Trophy } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
 import EntryObject from '@/components/onboarding/EntryObject';
 import { challengeArt } from '@/components/onboarding/entryArt';
 import { getActiveScenarioProgress } from '@/lib/scenarios/progress';
 import { getDifficultyColor, getDifficultyLabel } from '@/lib/scenarios/scenarioDefinitions';
 import { fontScale, scale } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 import { getGoalRowAccessibilityProps } from '@/utils/accessibility';
 
 function ScenarioChallengeCard() {
   // Win conditions read money, careers, relationships, achievements, banking -
   // arbitrary state - so select the whole snapshot for this one card, the
   // WeeklyChallengeCard / AmbitionCard trade-off.
-  const state = useGameSelector((s) => s) as GameState;
-  const view = useMemo(() => getActiveScenarioProgress(state), [state]);
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const view = useGameSelector((s) => getActiveScenarioProgress(s), deepEqual);
 
   if (!view) return null;
 
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   cardDone: { borderColor: withAlpha(colors.palette.warningLight, 0.35) },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: financeColors.business, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   difficultyChip: {
     paddingHorizontal: scale(6),
     paddingVertical: scale(1),

@@ -85,7 +85,7 @@ describe('buyMiner - the outcome survives a deferred updater', () => {
     // Reported BEFORE the updater has run — this is the line that used to say
     // "Unknown error".
     expect(result.success).toBe(true);
-    expect(result.message).toBe('Successfully purchased Basic Miner!');
+    expect(result.message).toBe('Successfully purchased Basic Miner.');
 
     flush();
     expect(get().warehouse?.miners[MINER.id]).toBe(1);
@@ -111,7 +111,7 @@ describe('buyMiner - the outcome survives a deferred updater', () => {
 
     const result = buyMiner(snapshot, setState, MINER.id, MINER.name, MINER.cost);
 
-    expect(result).toEqual({ success: true, message: 'Successfully purchased Basic Miner!' });
+    expect(result).toEqual({ success: true, message: 'Successfully purchased Basic Miner.' });
     flush();
     expect(get().stats.money).toBe(9_500);
     expect(get().warehouse).toMatchObject({ level: 1, selectedCrypto: 'btc', miners: { basic: 1 } });

@@ -11,7 +11,7 @@ import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import type { BankAccount, Company, CryptoOrder, DMConversation, GameState } from '@/contexts/game/types';
 import { accent } from '@/lib/config/theme';
-import { touchTargets } from '@/utils/scaling';
+import { responsiveFontSize, touchTargets } from '@/utils/scaling';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { AppBackContext, createAppBackRegistry, useAppBack } from '@/hooks/useAppBack';
 import AccountRow, { unlockLabel } from '@/components/banking/AccountRow';
@@ -27,8 +27,7 @@ import { isTooYoungForStories } from '@/components/mobile/Pulse/components/Stori
 import BoostModal from '@/components/mobile/Spark/modals/BoostModal';
 import CompanyTile from '@/components/mobile/Hustle/components/CompanyTile';
 import BuyPropertyModal from '@/components/realEstate/BuyPropertyModal';
-import { rungCurrentLabel } from '@/components/computer/PoliticalApp';
-import PoliticalApp from '@/components/computer/PoliticalApp';
+import PoliticalApp, { rungCurrentLabel } from '@/components/computer/PoliticalApp';
 import GamingApp from '@/components/computer/GamingApp';
 import { mixerPct, rateWithBase } from '@/components/computer/OnionApp';
 import { TITLES_BY_CATEGORY } from '@/lib/darkweb/marketplace';
@@ -418,6 +417,29 @@ describe('A11Y-3: bank account row actions', () => {
     }
     const close = r.root.findAll((n: Node) => (n.type as unknown) === 'Text' && deepText(n) === 'Close')[0];
     expect(flat(close.props.style).color).toBe(accent.dangerText);
+    // The label is the 12 pt scale the other bank buttons use, not 10 pt.
+    expect(Number(flat(close.props.style).fontSize)).toBeGreaterThanOrEqual(responsiveFontSize.sm);
+    act(() => r.unmount());
+  });
+
+  it('the card variant: 44 pt targets, labels that name the account, 12 pt labels', () => {
+    const base = createTestGameState();
+    const acct: BankAccount = { ...base.banking!.accounts[0], id: 'sav-3', name: 'Rainy Day', type: 'savings' };
+    let r!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      r = TestRenderer.create(
+        <AccountRow variant="card" account={acct} currentWeek={10} darkMode onPress={() => undefined} onWithdraw={() => undefined} onClose={() => undefined} />,
+      );
+    });
+    for (const label of ['Deposit to Rainy Day', 'Withdraw from Rainy Day', 'Close Rainy Day']) {
+      const btn = r.root.findAll((n: Node) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0];
+      expect(btn).toBeDefined();
+      expect(Number(flat(btn.props.style).minHeight)).toBeGreaterThanOrEqual(touchTargets.minimum);
+    }
+    for (const word of ['Deposit', 'Withdraw', 'Close']) {
+      const t = r.root.findAll((n: Node) => (n.type as unknown) === 'Text' && deepText(n) === word)[0];
+      expect(Number(flat(t.props.style).fontSize)).toBeGreaterThanOrEqual(responsiveFontSize.sm);
+    }
     act(() => r.unmount());
   });
 });

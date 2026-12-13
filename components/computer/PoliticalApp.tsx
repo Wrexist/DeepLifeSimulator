@@ -1208,7 +1208,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
             </View>
             <View style={[styles.voteSide, { alignItems: 'flex-end' }]}>
               <Text style={[styles.voteSideLabel, { color: theme.textMuted }]}>Against</Text>
-              <Text style={[styles.voteBig, { color: accent.danger }]}>{againstPct}%</Text>
+              <Text style={[styles.voteBig, { color: accent.dangerText }]}>{againstPct}%</Text>
               <ThumbsDown size={scale(14)} color={accent.danger} />
             </View>
           </View>
@@ -1717,7 +1717,7 @@ function VoteCard({
           <Text style={[styles.voteSplitText, { color: accent.success }]}>{forPct}%</Text>
         </View>
         <View style={styles.voteInline}>
-          <Text style={[styles.voteSplitText, { color: accent.danger }]}>{againstPct}%</Text>
+          <Text style={[styles.voteSplitText, { color: accent.dangerText }]}>{againstPct}%</Text>
           <ThumbsDown size={scale(11)} color={accent.danger} />
         </View>
       </View>

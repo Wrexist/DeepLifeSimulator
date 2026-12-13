@@ -32,6 +32,7 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { safeSettings } from "@/utils/safeGameState";
 import { JournalEntry } from '@/contexts/game/types';
 import { scale, fontScale } from '@/utils/scaling';
+import { minTouchTargetStyle } from '@/utils/touchTargets';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 
@@ -540,8 +541,10 @@ const styles = StyleSheet.create({
   searchInputDark: {
     color: uiPalette.paper,
   },
+  // A11Y-10: 26 pt -> the 44 pt minimum.
   filterButton: {
     padding: scale(4),
+    ...minTouchTargetStyle,
   },
   filtersSection: {
     paddingHorizontal: scale(16),
@@ -787,8 +790,10 @@ const styles = StyleSheet.create({
     color: withAlpha(uiPalette.white, 0.8),
     marginTop: scale(2),
   },
+  // A11Y-10: 32 pt -> the 44 pt minimum.
   modalCloseButton: {
     padding: scale(4),
+    ...minTouchTargetStyle,
   },
   modalBody: {
     padding: scale(16),

@@ -81,6 +81,7 @@ export default function HealthCard({
   useEffect(() => {
     if (feedback) {
       feedbackAnim.setValue(0);
+      // motion-exempt: opacity fade only, no movement
       Animated.sequence([
         Animated.timing(feedbackAnim, {
           toValue: 1,

@@ -40,6 +40,7 @@ import { activeMindsetIds, mindsetEffectLines, mindsetEffects, weeksWithoutTrip 
 import { NET_WORTH_SCOPE, PROJECTED_CASH_LABEL } from '@/components/homeMoneyLabels';
 import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 import { youthPillCountLabel, youthPillTargetAge, youthPillWouldChangeAge } from '@/lib/progress/youthPill';
+import { countOf } from '@/utils/grammar';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so their
 // code + element tree isn't built on every home-tab render.
 const YouthPillModal = lazy(() => import('./YouthPillModal'));
@@ -183,6 +184,9 @@ interface IdentityCardProps {
   onCloseNetWorth?: () => void;
 }
 
+/** A stable "never changed" comparator, so a dormant card's selectors keep their value. */
+const ALWAYS_EQUAL = (): boolean => true;
+
 function IdentityCard({
   onOpenPrestigeShop,
   compact = false,
@@ -200,8 +204,18 @@ function IdentityCard({
   // slices changes identity - not on every stat-decay tick.
   // OSM-2: whether a pill would take any years off, and the age it resets to
   // (Long Road aware). Two primitives, so the selector stays cheap.
-  const youthPillUseful = useGameSelector((s) => youthPillWouldChangeAge(s));
-  const youthPillAge = useGameSelector((s) => youthPillTargetAge(s));
+  // The two full Modals this card can present after Details closes. Declared
+  // before the selectors because they decide whether the card is live.
+  const [showYouthPillModal, setShowYouthPillModal] = useState(false);
+  const [showLegacyTimeline, setShowLegacyTimeline] = useState(false);
+  // U1-4 / PERF-1: Home mounts this card on the first open of either sheet and
+  // keeps it mounted. While nothing it owns is open it shows nothing, so its
+  // selectors hold their last value instead of recomputing net worth, passive
+  // income and expenses on every commit. The first open re-selects fresh.
+  const dormant = sheetsOnly && !detailsOpen && !netWorthOpen && !showYouthPillModal && !showLegacyTimeline;
+  const holdWhileDormant = <T,>(eq: (a: T, b: T) => boolean): ((a: T, b: T) => boolean) => (dormant ? ALWAYS_EQUAL : eq);
+  const youthPillUseful = useGameSelector((s) => youthPillWouldChangeAge(s), holdWhileDormant<boolean>(Object.is));
+  const youthPillAge = useGameSelector((s) => youthPillTargetAge(s), holdWhileDormant<number>(Object.is));
   const gameState = useGameSelector(
     (s) => ({
       stats: s?.stats,
@@ -268,11 +282,10 @@ function IdentityCard({
       pensionWeekly: s?.pensionWeekly,
       lifetimeStatistics: s?.lifetimeStatistics,
     }),
-    shallowEqual
+    holdWhileDormant(shallowEqual)
   ) as unknown as GameState;
   const isDarkMode = gameState.settings?.darkMode ?? false;
   const { t } = useTranslation();
-  const [showYouthPillModal, setShowYouthPillModal] = useState(false);
   
   const {
     stats,
@@ -480,7 +493,6 @@ function IdentityCard({
   const [showModifiers, setShowModifiers] = useState(false);
   const [showMindset, setShowMindset] = useState(false);
   const [showKarma, setShowKarma] = useState(false);
-  const [showLegacyTimeline, setShowLegacyTimeline] = useState(false);
   // Lives remembered outside this dynasty (a heirless death archives the life
   // rather than erasing it). Read once on mount: without this the archive's
   // only surface stays hidden for exactly the players it exists for.
@@ -803,19 +815,19 @@ function IdentityCard({
         <>
         <View style={styles.modalSection}>
           <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-            Income Sources
+            Income sources
           </Text>
           <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
             <DollarSign size={scale(18)} color="#10B981" />
             <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-              Job Income: {formatMoney(jobIncome)}
+              Job income: {formatMoney(jobIncome)}
             </Text>
           </View>
           {retirementIncome > 0 && (
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <DollarSign size={scale(18)} color="#10B981" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Retirement Pension: {formatMoney(retirementIncome)}
+                Retirement pension: {formatMoney(retirementIncome)}
               </Text>
             </View>
           )}
@@ -823,21 +835,21 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <DollarSign size={scale(18)} color="#10B981" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Partner Income: {formatMoney(partnerIncome)}
+                Partner income: {formatMoney(partnerIncome)}
               </Text>
             </View>
           )}
           <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
             <DollarSign size={scale(18)} color="#10B981" />
             <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-              Passive Income: {formatMoney(passive)}
+              Passive income: {formatMoney(passive)}
             </Text>
           </View>
         </View>
 
         <View style={styles.modalSection}>
           <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-            Passive Breakdown
+            Passive breakdown
           </Text>
           {passiveInfo.breakdown.stocks > 0 && (
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
@@ -852,7 +864,7 @@ function IdentityCard({
               <Home size={14} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
-                  Real Estate: {formatMoney(passiveInfo.breakdown.realEstate)}
+                  Real estate: {formatMoney(passiveInfo.breakdown.realEstate)}
                 </Text>
                 {/* MP08: this line is the deterministic list-rent base. The tick
                     pays REALIZED tenant rent (occupancy, cycle variance, carrying
@@ -890,7 +902,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Smartphone size={14} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
-                Social Media: {formatMoney(passiveInfo.breakdown.socialMedia)}
+                Social media: {formatMoney(passiveInfo.breakdown.socialMedia)}
               </Text>
             </View>
           )}
@@ -906,7 +918,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Sparkles size={14} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
-                Business Opportunities: {formatMoney(passiveInfo.breakdown.businessOpportunities)}
+                Business opportunities: {formatMoney(passiveInfo.breakdown.businessOpportunities)}
               </Text>
             </View>
           )}
@@ -917,7 +929,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Sparkles size={14} color={isDarkMode ? uiPalette.muted : uiPalette.lightMuted} />
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
-                Luxury Yield: {formatMoney(luxuryYield)}
+                Luxury yield: {formatMoney(luxuryYield)}
               </Text>
             </View>
           )}
@@ -980,7 +992,7 @@ function IdentityCard({
           <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
             <DollarSign size={scale(18)} color="#EF4444" />
             <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-              Total Expenses: {formatMoney(expenses)}
+              Total expenses: {formatMoney(expenses)}
             </Text>
           </View>
           
@@ -1002,7 +1014,7 @@ function IdentityCard({
               <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
                 <Home size={scale(18)} color="#EF4444" />
                 <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                  Property Upkeep: {formatMoney(expenseInfo.breakdown.upkeep)}
+                  Property upkeep: {formatMoney(expenseInfo.breakdown.upkeep)}
                 </Text>
               </View>
               {(() => {
@@ -1073,7 +1085,7 @@ function IdentityCard({
               <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
                 <Home size={scale(18)} color="#EF4444" />
                 <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                  Property Tax: {formatMoney(expenseInfo.breakdown.propertyTax)}
+                  Property tax: {formatMoney(expenseInfo.breakdown.propertyTax)}
                 </Text>
               </View>
               <View style={styles.modalSubSection}>
@@ -1096,7 +1108,7 @@ function IdentityCard({
               <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
                 <CreditCard size={scale(18)} color="#EF4444" />
                 <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                  Loan Payments: {formatMoney(expenseInfo.breakdown.loans)}
+                  Loan payments: {formatMoney(expenseInfo.breakdown.loans)}
                 </Text>
               </View>
               {(() => {
@@ -1152,7 +1164,7 @@ function IdentityCard({
               <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
                 <Zap size={scale(18)} color="#F59E0B" />
                 <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                  Mining Power (paid from mined crypto): {formatMoney(expenseInfo.breakdown.miningPower)}
+                  Mining power (paid from mined crypto): {formatMoney(expenseInfo.breakdown.miningPower)}
                 </Text>
               </View>
               {(() => {
@@ -1230,7 +1242,7 @@ function IdentityCard({
               <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
                 <Car size={scale(18)} color="#EF4444" />
                 <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                  Vehicle Costs: {formatMoney(expenseInfo.breakdown.vehicles)}
+                  Vehicle costs: {formatMoney(expenseInfo.breakdown.vehicles)}
                 </Text>
               </View>
               {(() => {
@@ -1296,7 +1308,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Utensils size={scale(18)} color="#EF4444" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Diet Plan: {formatMoney(expenseInfo.breakdown.dietPlans)}
+                Diet plan: {formatMoney(expenseInfo.breakdown.dietPlans)}
               </Text>
               {(() => {
                 const activeDietPlan = (gameState.dietPlans || []).find(plan => plan && plan.active);
@@ -1365,7 +1377,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Sparkles size={scale(18)} color="#EF4444" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Luxury Upkeep: {formatMoney(expenseInfo.breakdown.luxury)}
+                Luxury upkeep: {formatMoney(expenseInfo.breakdown.luxury)}
               </Text>
             </View>
           )}
@@ -1373,7 +1385,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Heart size={scale(18)} color="#EF4444" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Pet Food: {formatMoney(expenseInfo.breakdown.pets)}
+                Pet food: {formatMoney(expenseInfo.breakdown.pets)}
               </Text>
             </View>
           )}
@@ -1389,7 +1401,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <CreditCard size={scale(18)} color="#EF4444" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Student Loans: {formatMoney(expenseInfo.breakdown.studentLoans)}
+                Student loans: {formatMoney(expenseInfo.breakdown.studentLoans)}
               </Text>
             </View>
           )}
@@ -1397,7 +1409,7 @@ function IdentityCard({
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <DollarSign size={scale(18)} color="#EF4444" />
               <Text style={[styles.modalText, isDarkMode && styles.modalTextDark]}>
-                Income Tax: {formatMoney(expenseInfo.breakdown.incomeTax)}
+                Income tax: {formatMoney(expenseInfo.breakdown.incomeTax)}
               </Text>
             </View>
           )}
@@ -1415,7 +1427,7 @@ function IdentityCard({
         {activePerks.length > 0 ? (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              Active Perks ({activePerks.length})
+              Active perks ({activePerks.length})
             </Text>
             {activePerks.map(p => (
               <View key={p.id} style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
@@ -1429,7 +1441,7 @@ function IdentityCard({
         ) : (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              No Active Perks
+              No active perks
             </Text>
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
@@ -1450,7 +1462,7 @@ function IdentityCard({
         {traitEntries.length > 0 ? (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              Character Traits ({traitEntries.length})
+              Character traits ({traitEntries.length})
             </Text>
             {traitEntries.map(entry => (
               <View key={entry.id} style={[styles.traitContainer, isDarkMode && styles.traitContainerDark]}>
@@ -1475,7 +1487,7 @@ function IdentityCard({
         ) : (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              No Character Traits
+              No character traits
             </Text>
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
@@ -1496,7 +1508,7 @@ function IdentityCard({
         {activeMindsetIds(gameState).length > 0 ? (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              Active Mindset
+              Active mindset
             </Text>
             {(() => {
               // The canonical reader (the same one every system applies), so the
@@ -1541,7 +1553,7 @@ function IdentityCard({
         ) : (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              No Active Mindset
+              No active mindset
             </Text>
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
@@ -1597,7 +1609,7 @@ function IdentityCard({
         {weeklyModifiers.length > 0 ? (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              Active Modifiers ({weeklyModifiers.length})
+              Active modifiers ({weeklyModifiers.length})
             </Text>
             {weeklyModifiers.map(mod => (
               <View key={mod.label} style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
@@ -1611,7 +1623,7 @@ function IdentityCard({
         ) : (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              No Active Modifiers
+              No active modifiers
             </Text>
             <View style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
               <Text style={[styles.modalSubText, isDarkMode && styles.modalSubTextDark]}>
@@ -1624,7 +1636,7 @@ function IdentityCard({
         {weeklyModifiers.length > 0 && (
           <View style={styles.modalSection}>
             <Text style={[styles.modalSectionTitle, isDarkMode && styles.modalSectionTitleDark]}>
-              Effects Breakdown
+              Effects breakdown
             </Text>
             {weeklyModifiers.map(mod => (
               <View key={`${mod.label}-effects`} style={[styles.modalItem, isDarkMode && styles.modalItemDark]}>
@@ -1702,7 +1714,7 @@ function IdentityCard({
                   <View style={styles.streakBadge}>
                     <Flame size={fontScale(12)} color={accent.amber} />
                     <Text style={styles.streakBadgeText}>
-                      {gameState.loginStreak} {t('game.dayStreak')}
+                      {t('game.loginStreak')}: {countOf(gameState.loginStreak ?? 0, 'day')}
                     </Text>
                   </View>
                 )}
@@ -1807,7 +1819,7 @@ function IdentityCard({
             <View style={styles.streakBadge}>
               <Flame size={fontScale(12)} color="#FB923C" />
               <Text style={styles.streakBadgeText}>
-                {gameState.loginStreak} {t('game.dayStreak')}
+                {t('game.loginStreak')}: {countOf(gameState.loginStreak ?? 0, 'day')}
               </Text>
             </View>
           )}

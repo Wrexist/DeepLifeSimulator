@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   convoTime: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
   },
   convoPreview: {
     fontSize: fontScale(13),

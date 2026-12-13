@@ -25,6 +25,7 @@ import { safeSetItem, safeGetItem, safeRemoveItem } from '@/utils/safeStorage';
 import { PURSUITS, XP_PER_LEVEL, MAX_PURSUIT_LEVEL, levelFromXp } from '@/lib/pursuits/pursuitMastery';
 import { readPendingRcGrant, writePendingRcGrant, clearPendingRcGrant, resolvePendingReceipt, isPendingGrantExpired, purchaseLife, matchesPurchaseTarget, type PurchaseTarget, type PendingRcGrant } from '@/utils/revenueCatRecovery';
 import { MS_PER_DAY } from '@/lib/config/gameConstants';
+import { purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
 
 // CRITICAL: Do NOT create logger scope here - logger may not be initialized yet
 // This module is imported at app startup before UI renders
@@ -134,12 +135,12 @@ export function restoreAlertCopy(
 ): { title: string; message: string } {
   if (result.status === 'error') {
     return {
-      title: 'Restore Failed',
+      title: 'Restore failed',
       message: "Couldn't reach the store. Check your connection and try again.",
     };
   }
   if (result.status === 'nothing') {
-    return { title: 'Nothing To Restore', message: nothingMessage };
+    return { title: 'Nothing to restore', message: nothingMessage };
   }
   const lines: string[] = [];
   if (result.subscriptionActive) lines.push('Your DeepLife+ membership is active.');
@@ -148,7 +149,7 @@ export function restoreAlertCopy(
   }
   // Entitled through RevenueCat (e.g. Remove Ads) with nothing re-applied here.
   if (lines.length === 0) lines.push('Your purchases are active.');
-  return { title: 'Purchases Restored', message: lines.join(' ') };
+  return { title: 'Purchases restored', message: lines.join(' ') };
 }
 
 /**
@@ -659,7 +660,7 @@ export class IAPService {
         }
         const granted = await this.recoverRcIntent(pending);
         return granted
-          ? { success: true, message: 'Purchase successful!', productId, transactionId: pending.transactionId }
+          ? { success: true, message: purchaseAddedMessage(productId), productId, transactionId: pending.transactionId }
           : { success: false, message: unresolved, productId, transactionId: pending.transactionId };
       } catch (error) {
         logger.warn('[IAP] Purchase recovery unavailable', { error });
@@ -1409,7 +1410,7 @@ export class IAPService {
             transactionId,
           };
         }
-        return { success: true, message: 'Purchase successful!', productId, transactionId };
+        return { success: true, message: purchaseAddedMessage(productId), productId, transactionId };
       }
 
       // If module exists but connection is not ready, retry initialization on-demand.
@@ -1457,7 +1458,7 @@ export class IAPService {
 
           return {
             success: true,
-            message: `${config.name} purchased successfully! (Development Mode)`,
+            message: `${purchaseAddedMessage(productId)} (Development Mode)`,
             productId,
           };
         } else {
@@ -1669,7 +1670,7 @@ export class IAPService {
 
         return {
           success: true,
-          message: `Purchase successful!${environment}`,
+          message: environment ? `${purchaseAddedMessage(purchase.productId)} ${environment}` : purchaseAddedMessage(purchase.productId),
           productId: purchase.productId,
           transactionId: purchase.transactionId,
           receipt: purchase.transactionReceipt,

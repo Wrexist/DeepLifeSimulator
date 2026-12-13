@@ -119,7 +119,7 @@ export const travelTo = (
   log.info(`Traveled to ${destination.name}, returning week ${returnWeek} (cost ${formatMoney(adjustedCost)})`);
   return {
     success: true,
-    message: `Enjoyed your trip to ${destination.name}! You'll return in ${countOf(adjustedDuration, 'week')}.`,
+    message: `Enjoyed your trip to ${destination.name}. You'll return in ${countOf(adjustedDuration, 'week')}.`,
     adjustedCost,
     adjustedDuration,
   };
@@ -148,7 +148,7 @@ export const returnFromTrip = (
   if (!readiness.ready) {
     return {
       success: false,
-      message: `You're still traveling! Return in ${countOf(readiness.weeksRemaining, 'week')}.`,
+      message: `You're still traveling. Return in ${countOf(readiness.weeksRemaining, 'week')}.`,
     };
   }
 
@@ -273,7 +273,7 @@ export const returnFromTrip = (
   log.info(`Returned from ${destination.name} with ${events.length} event(s)`);
   return {
     success: true,
-    message: `Welcome back from ${destination.name}!`,
+    message: `Welcome back from ${destination.name}.`,
     events,
     destinationName: destination.name,
     milestonesEarned: previewMilestone.newlyEarned,
@@ -320,7 +320,7 @@ export const unlockBusinessOpportunity = (
   }));
 
   log.info(`Unlocked business opportunity for ${destination.name}`);
-  return { success: true, message: `Business opportunity unlocked in ${destination.name}!` };
+  return { success: true, message: `Business opportunity unlocked in ${destination.name}.` };
 };
 
 /** The market catalog's passport price, used when a save has no passport item. */
@@ -397,7 +397,7 @@ export const purchasePassport = (
   });
 
   log.info('Passport purchased');
-  return { success: true, message: 'Passport purchased! You can now travel internationally.' };
+  return { success: true, message: 'Passport purchased. You can now travel internationally.' };
 };
 
 export const investInBusinessOpportunity = (
@@ -455,7 +455,7 @@ export const investInBusinessOpportunity = (
   log.info(`Invested in business opportunity: ${opportunity.name}`);
   return {
     success: true,
-    message: `Successfully invested $${opportunity.cost.toLocaleString('en-US')} in ${opportunity.name}! You will earn $${businessOpportunityWeeklyIncome(opportunity).toLocaleString('en-US')} per week.`,
+    message: `Successfully invested $${opportunity.cost.toLocaleString('en-US')} in ${opportunity.name}. You will earn $${businessOpportunityWeeklyIncome(opportunity).toLocaleString('en-US')} per week.`,
   };
 };
 

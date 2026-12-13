@@ -23,6 +23,7 @@ import { fontScale } from '@/utils/scaling';
 import Sheet from '@/components/ui/Sheet';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { LIFE_MOMENT_PITY_WEEKS, LIFE_MOMENT_WEEKLY_CHANCE } from '@/lib/lifeMoments/lifeMomentGenerator';
 
 /**
  * The Dark Web app explainer (the app was once called the Onion Browser),
@@ -71,7 +72,7 @@ export const helpContent = [
     items: [
       {
         question: 'How do I play DeepLife Simulator?',
-        answer: 'DeepLife is a life simulation game where you make choices and manage your character\'s life. Pick a scenario, which sets your starting age, money and background. Each week, you can work, invest, build relationships, and make life decisions. Tap Next week to advance time. Your goal is to build wealth, achieve goals, and create a legacy. The game continues across generations through the Legacy system or resets with bonuses through Prestige.',
+        answer: 'DeepLife Simulator is a life simulation game where you make choices and manage your character\'s life. Pick a scenario, which sets your starting age, money and background. Each week, you can work, invest, build relationships, and make life decisions. Tap Next week to advance time. Your goal is to build wealth, achieve goals, and create a legacy. The game continues across generations through the Legacy system or resets with bonuses through Prestige.',
       },
       {
         question: 'How do I progress to the next week?',
@@ -79,7 +80,7 @@ export const helpContent = [
       },
       {
         question: 'What should I do first?',
-        answer: '1. Get a street job for quick money. 2. Buy a phone to unlock mobile apps (Bank, Pulse, Spark). 3. Buy food and entertainment items to maintain health and happiness. 4. Save money for your first major purchase (computer or property). 5. Get education for better careers. 6. Start investing early - compound interest is powerful! Focus on building passive income streams.',
+        answer: '1. Get a street job for quick money. 2. Buy a phone. Its apps open as you finish each chapter: Bank after Chapter 1, Spark and Pulse after Chapter 2. 3. Buy food and entertainment items to maintain health and happiness. 4. Save money for your first major purchase (computer or property). 5. Get education for better careers. 6. Start investing early - compound interest is powerful. Focus on building passive income streams.',
       },
       {
         question: 'How does the game save my progress?',
@@ -129,7 +130,7 @@ export const helpContent = [
       },
       {
         question: 'What are disease severities?',
-        answer: 'Mild: Small stat penalties (-2 to -5), often heal naturally, low risk. Examples: Common Cold, Minor Infection, Fatigue. Serious: Moderate stat penalties (-5 to -10), may require treatment, higher risk. Examples: Flu, Pneumonia, High Stress. Critical: Severe stat penalties (-10 to -20), can cause death if untreated, requires immediate treatment. Examples: Cancer, Heart Disease. Chronic: Manageable but not curable, permanent stat penalties. Examples: Diabetes, Chronic Pain.',
+        answer: 'Mild: Small stat penalties (-2 to -5), often heal naturally, low risk. Examples: Common Cold, Minor Infection, High Stress. Serious: Moderate stat penalties (-5 to -10), may require treatment, higher risk. Examples: Influenza, Pneumonia, Depression. Critical: Severe stat penalties (-10 to -20), can cause death if untreated, requires immediate treatment. Examples: Cancer, Heart Disease. Chronic: Manageable but not curable, permanent stat penalties. Examples: Type 2 Diabetes, Asthma, Arthritis.',
       },
       {
         question: 'What happens if I don\'t treat a disease?',
@@ -150,15 +151,15 @@ export const helpContent = [
       },
       {
         question: 'How do Life Moments work?',
-        answer: 'Life Moments appear randomly (typically 1-2 per year). Each moment presents a situation with 2-4 choices. Choices have immediate effects (stat changes, money) and hidden consequences (unlock events, modify weights, add traits). Hidden consequences activate immediately or after a delay (weeks). Your choice history affects future events - the game remembers your decisions. Some events reference past choices with "You remember..." messages.',
+        answer: `Life Moments come up at random, about one week in ${Math.round(1 / LIFE_MOMENT_WEEKLY_CHANCE)} (2 to 3 a year), and never more than ${LIFE_MOMENT_PITY_WEEKS} weeks apart. Each moment presents a situation with 2-4 choices. Choices have immediate effects (stat changes, money) and hidden consequences (unlock events, modify weights, add traits). Hidden consequences activate immediately or after a delay (weeks). Your choice history affects future events - the game remembers your decisions. Some events reference past choices with "You remember..." messages.`,
       },
       {
         question: 'What are hidden consequences?',
-        answer: 'Hidden consequences are long-term effects of your choices that activate later. Types: Unlock Event - Makes a future event available. Lock Event - Prevents a future event from appearing. Modify Weight - Changes probability of future events. Add Trait - Gives you a hidden trait affecting gameplay. Relationship Flag - Affects specific relationships. Consequences can activate immediately or after weeks/delays. You won\'t know the full impact until later - choose wisely!',
+        answer: 'Hidden consequences are long-term effects of your choices that activate later. Types: Unlock Event - Makes a future event available. Lock Event - Prevents a future event from appearing. Modify Weight - Changes probability of future events. Add Trait - Gives you a hidden trait affecting gameplay. Relationship Flag - Affects specific relationships. Consequences can activate immediately or after weeks/delays. You won\'t know the full impact until later - choose wisely.',
       },
       {
         question: 'How do I know what choice to make?',
-        answer: 'Read the situation carefully and consider your character\'s goals. Immediate effects are shown, but hidden consequences are not. Think about long-term implications: Will this unlock opportunities? Could this lock me out of something? Does this fit my character\'s path? There\'s no "right" answer - different choices lead to different story paths. Your choice history creates a unique narrative. Experiment and see what happens!',
+        answer: 'Read the situation carefully and consider your character\'s goals. Immediate effects are shown, but hidden consequences are not. Think about long-term implications: Will this unlock opportunities? Could this lock me out of something? Does this fit my character\'s path? There\'s no "right" answer - different choices lead to different story paths. Your choice history creates a unique narrative. Experiment and see what happens.',
       },
     ],
   },
@@ -188,11 +189,11 @@ export const helpContent = [
     items: [
       {
         question: 'How do I get a job?',
-        answer: 'Visit the Work tab and browse available careers. Each career shows requirements (education, fitness, age, items). Apply for careers you qualify for. Some careers unlock at certain ages (e.g., CEO at age 40+). Prestige bonuses can unlock early career access. Street jobs are available from age 18 with no requirements. Better careers require education and experience.',
+        answer: 'Visit the Work tab and browse available careers. Each career shows its requirements (education, fitness, items). Apply for careers you qualify for. Prestige bonuses can unlock early career access. Most street jobs need nothing; a few need an item, such as a bike for deliveries. Better careers require education and experience.',
       },
       {
         question: 'What are street jobs?',
-        answer: 'Street jobs are quick gigs available from age 18 with no requirements. They pay immediately but have lower earnings than careers. Legal jobs: Delivery, Construction, Retail. Illegal jobs: Street Hustle, Network Testing (increase wanted level). Good for early game money before you get education. Some street jobs are underground and require special skills/items.',
+        answer: 'Street jobs are quick gigs with no hiring. They pay right away but earn less than careers. Legal ones include Beg for Money, Dumpster Dive, Dog Walking and Wash Cars; Delivery Cycle and Food Delivery need a bike. Illegal ones, such as Street Hustle and Network Testing, raise your wanted level, and some need tools from the Dark Web. Good for early money before you get an education.',
       },
       {
         question: 'How do promotions work?',
@@ -221,7 +222,7 @@ export const helpContent = [
     items: [
       {
         question: 'What mobile apps are available?',
-        answer: 'Phone apps: Spark (dating: swipe, dates, relationships), Contacts (manage relationships), DeepMail (payslips, statements, invoices - and the occasional scam), Pulse (social media: posting, followers, sponsorships), Stocks (trading), Bank (savings, loans, credit), Education (enroll in courses), Hustle (start and run a business), Pets (adopt and care for a pet). Buy a phone under Life → Market to unlock mobile apps. Some apps require additional items or achievements.',
+        answer: 'Phone apps: Spark (dating: swipe, dates, relationships), Contacts (manage relationships), DeepMail (payslips, statements, invoices - and the occasional scam), Pulse (social media: posting, followers, sponsorships), Stocks (trading), Bank (savings, loans, credit), Education (enroll in courses), Hustle (start and run a business), Pets (adopt and care for a pet). Buy a phone under Life → Market; its apps open as you finish each chapter, and some also need an item.',
       },
       {
         question: 'What computer apps are available?',
@@ -233,7 +234,7 @@ export const helpContent = [
       },
       {
         question: 'How does Spark (dating) work?',
-        answer: 'Swipe left (pass) or right (like) on profiles. If both like each other, you match! Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage and relationship benefits.',
+        answer: 'Swipe left (pass) or right (like) on profiles. If both like each other, you match. Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage and relationship benefits.',
       },
       {
         question: 'What is the Bank app?',
@@ -342,7 +343,7 @@ export const helpContent = [
     items: [
       {
         question: 'How do I find a partner?',
-        answer: 'Use Spark, the dating app (requires phone), to swipe on profiles. Swipe right to like, left to pass. If both like each other, you match! Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage.',
+        answer: 'Use Spark, the dating app (requires phone), to swipe on profiles. Swipe right to like, left to pass. If both like each other, you match. Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage.',
       },
       {
         question: 'How does marriage work?',
@@ -417,7 +418,7 @@ export const helpContent = [
     items: [
       {
         question: 'What\'s the best early game strategy?',
-        answer: '1. Get street job for quick money. 2. Buy phone immediately (unlocks apps). 3. Buy food/entertainment to maintain stats. 4. Save for computer ($5,000+). 5. Start investing early (stocks or real estate). 6. Get education for better careers. 7. Build passive income streams. 8. Maintain health and happiness. Focus on building wealth, not just spending. Compound interest is powerful!',
+        answer: '1. Get street job for quick money. 2. Buy a phone early (its apps open as you finish each chapter). 3. Buy food/entertainment to maintain stats. 4. Save for computer ($5,000+). 5. Start investing early (stocks or real estate). 6. Get education for better careers. 7. Build passive income streams. 8. Maintain health and happiness. Focus on building wealth, not just spending. Compound interest is powerful.',
       },
       {
         question: 'How do I make money fast?',
@@ -462,7 +463,7 @@ export const helpContent = [
       },
       {
         question: 'Can I trade cryptocurrency?',
-        answer: 'Yes! Use the Crypto Market section inside the mining app to buy, sell, or swap coins. Crypto prices fluctuate weekly. Popular coins include Bitcoin (BTC), Ethereum (ETH), Solana (SOL), and others. Trade strategically to profit from price movements. You can hold multiple cryptocurrencies. Prices are affected by economic events and market conditions.',
+        answer: 'Use the Crypto Market section inside the mining app to buy, sell, or swap coins. Crypto prices fluctuate weekly. Popular coins include Bitcoin (BTC), Ethereum (ETH), Solana (SOL), and others. Trade strategically to profit from price movements. You can hold multiple cryptocurrencies. Prices are affected by economic events and market conditions.',
       },
       {
         question: 'What is a warehouse?',
@@ -487,11 +488,11 @@ export const helpContent = [
     items: [
       {
         question: 'What mobile apps are available?',
-        answer: 'Phone apps include: Bank (savings, loans, credit management), Pulse (social media: posting, followers, sponsorships), Spark (dating: swipe, dates, relationships), Contacts (manage relationships), Education (enroll in courses), Stocks (mobile trading), and more. Buy a phone under Life → Market to unlock mobile apps. Each app has specific features and requirements.',
+        answer: 'Phone apps include: Bank (savings, loans, credit management), Pulse (social media: posting, followers, sponsorships), Spark (dating: swipe, dates, relationships), Contacts (manage relationships), Education (enroll in courses), Stocks (mobile trading), and more. Buy a phone under Life → Market; its apps open as you finish each chapter.',
       },
       {
         question: 'How do I unlock mobile apps?',
-        answer: 'Buy a phone under Life → Market to unlock mobile apps. Some apps require additional items or achievements. Check each app for specific requirements. Unlocked apps appear on the Apps tab. The phone is the key item - without it, you cannot access any mobile apps. Some premium apps may require additional purchases or achievements.',
+        answer: 'Buy a phone under Life → Market. Its apps then open as you finish each chapter of your first life: a locked app shows the chapter it waits on. Open apps appear on the Apps tab. Without a phone you cannot use any phone app.',
       },
       {
         question: 'What is the Bank app?',
@@ -503,7 +504,7 @@ export const helpContent = [
       },
       {
         question: 'How does Spark (dating) work?',
-        answer: 'Swipe left (pass) or right (like) on profiles. If both like each other, you match! Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage and relationship benefits. Be selective - quality over quantity.',
+        answer: 'Swipe left (pass) or right (like) on profiles. If both like each other, you match. Go on dates to build relationships. Dates cost money but increase relationship score. Successful relationships can lead to marriage. Maintain relationships by spending time and money on dates and gifts. Higher relationship score = better chances of marriage and relationship benefits. Be selective - quality over quantity.',
       },
       {
         question: 'What is the Contacts app?',
@@ -574,7 +575,7 @@ export const helpContent = [
       },
       {
         question: 'Can I have multiple hobbies?',
-        answer: 'Yes! You can pursue multiple hobbies simultaneously. Each hobby is tracked separately with its own skill level. Managing multiple hobbies can provide diverse bonuses and opportunities. However, practicing hobbies takes time and energy, so balance them with other activities. Focus on hobbies that align with your goals.',
+        answer: 'You can pursue multiple hobbies simultaneously. Each hobby is tracked separately with its own skill level. Managing multiple hobbies can provide diverse bonuses and opportunities. However, practicing hobbies takes time and energy, so balance them with other activities. Focus on hobbies that align with your goals.',
       },
       {
         question: 'How do hobbies affect my stats?',
@@ -599,7 +600,7 @@ export const helpContent = [
       },
       {
         question: 'Can I have multiple pets?',
-        answer: 'Yes! You can own multiple pets. Each pet is tracked separately with its own happiness and care requirements. Multiple pets provide cumulative happiness bonuses but also require more care and money. Balance the number of pets with your ability to care for them. More pets = more happiness but more expenses.',
+        answer: 'You can own multiple pets. Each pet is tracked separately with its own happiness and care requirements. Multiple pets provide cumulative happiness bonuses but also require more care and money. Balance the number of pets with your ability to care for them. More pets = more happiness but more expenses.',
       },
       {
         question: 'What happens if I neglect my pet?',
@@ -686,7 +687,7 @@ export const helpContent = [
     items: [
       {
         question: 'What are common mistakes to avoid?',
-        answer: '1. Neglecting stats (health/happiness) - can lead to death. 2. Not investing early - missing compound interest. 3. Taking loans you can\'t afford - damages credit. 4. Ignoring diseases - critical diseases can kill. 5. Not maintaining relationships - miss opportunities. 6. Spending all money - need to invest for growth. 7. Not getting education - limits career options. 8. Overworking - damages stats. Balance is key!',
+        answer: '1. Neglecting stats (health/happiness) - can lead to death. 2. Not investing early - missing compound interest. 3. Taking loans you can\'t afford - damages credit. 4. Ignoring diseases - critical diseases can kill. 5. Not maintaining relationships - miss opportunities. 6. Spending all money - need to invest for growth. 7. Not getting education - limits career options. 8. Overworking - damages stats. Balance is key.',
       },
       {
         question: 'How do I balance work and life?',
@@ -715,7 +716,7 @@ export const helpContent = [
     items: [
       {
         question: 'How do I contact support?',
-        answer: 'Tap the "Contact Support" button at the bottom of the Help screen. This opens your email app with a pre-filled message including your game info (week, money, age). Describe your issue and send. We typically respond within 24-48 hours. For bugs, include steps to reproduce and any error messages. Screenshots help!',
+        answer: 'Tap the "Contact Support" button at the bottom of the Help screen. This opens your email app with a pre-filled message including your game info (week, money, age). Describe your issue and send. We typically respond within 24-48 hours. For bugs, include steps to reproduce and any error messages. Screenshots help.',
       },
       {
         question: 'How do I report a bug?',
@@ -723,7 +724,7 @@ export const helpContent = [
       },
       {
         question: 'Can I suggest features?',
-        answer: 'Yes! We love feedback. Contact support with your feature ideas. Popular suggestions often get implemented in future updates. Check update notes to see new features. We\'re always improving the game based on player feedback.',
+        answer: 'We love feedback. Contact support with your feature ideas. Popular suggestions often get implemented in future updates. Check update notes to see new features. We\'re always improving the game based on player feedback.',
       },
     ],
   },

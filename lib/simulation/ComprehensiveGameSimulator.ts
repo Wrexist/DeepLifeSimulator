@@ -1624,8 +1624,9 @@ export class ComprehensiveGameSimulator {
       const newWeek = prev.week;
       const newWeeksLived = prev.weeksLived;
       
-      // Week should cycle 1-4, weeksLived should increment
-      if (typeof newWeek !== 'number' || !isFinite(newWeek) || newWeek < 1 || newWeek > 4) {
+      // Week is the week of the month: 1-4, or 1-5 in the four months a year
+      // that get a fifth week (`resolveCalendar`). weeksLived should increment.
+      if (typeof newWeek !== 'number' || !isFinite(newWeek) || newWeek < 1 || newWeek > 5) {
         this.failedCount++;
         this.bugs.push({
           id: 'progression-004',
@@ -1633,7 +1634,7 @@ export class ComprehensiveGameSimulator {
           severity: 'high',
           description: 'Week value is invalid after nextWeek',
           stepsToReproduce: ['Click Next Week button'],
-          expectedBehavior: 'Week should be 1-4',
+          expectedBehavior: 'Week should be 1-5',
           actualBehavior: `Week is ${newWeek}`,
           affectedFeatures: ['Next Week Button', 'Date System'],
         });
@@ -2381,7 +2382,9 @@ export class ComprehensiveGameSimulator {
       if (!isFinite(money)) {
         finalIssues.push(`Final money is invalid: ${money}`);
       }
-      if (week < 1 || week > 4) {
+      // Week of the month runs 1-5 (a fifth week in four months a year), so 5
+      // is valid (U1-5, swarm 3).
+      if (week < 1 || week > 5) {
         finalIssues.push(`Final week is out of bounds: ${week}`);
       }
       // Since we reset weeksLived to 0 at the start, it should be approximately weeksToSimulate

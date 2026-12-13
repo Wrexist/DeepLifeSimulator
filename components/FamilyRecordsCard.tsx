@@ -10,15 +10,14 @@ import { uiPalette, typography, withAlpha, colors } from '@/lib/config/theme';
  * stored, nothing granted); renders null on a first life, where a board of
  * empty records would be noise.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Medal } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { familyRecords, type FamilyRecordRow } from '@/lib/legacy/records';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 
 function valueLabel(row: FamilyRecordRow, value: number): string {
   switch (row.kind) {
@@ -36,9 +35,11 @@ function valueLabel(row: FamilyRecordRow, value: number): string {
 function FamilyRecordsCard() {
   // Records read net worth, life quality, family and companies - arbitrary
   // state - so select the whole snapshot, the WeeklyChallengeCard trade-off.
-  const state = useGameSelector((s) => s) as GameState;
+
   const darkMode = useGameSelector((s) => safeSettings(s).darkMode);
-  const rows = useMemo(() => familyRecords(state), [state]);
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const rows = useGameSelector((s) => familyRecords(s), deepEqual);
 
   if (rows.length === 0) return null;
 

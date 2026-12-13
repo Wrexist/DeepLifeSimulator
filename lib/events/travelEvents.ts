@@ -142,7 +142,7 @@ const luggageLost: EventTemplate = {
   condition: isOnTrip,
   generate: () => ({
     id: 'travel_luggage_lost',
-    description: 'The airline has lost your luggage! You\'re stuck with just what you\'re wearing.',
+    description: 'The airline has lost your luggage. You\'re stuck with just what you\'re wearing.',
     choices: [
       {
         id: 'buy_essentials',
@@ -191,7 +191,7 @@ const missedFlight: EventTemplate = {
   condition: isOnTrip,
   generate: () => ({
     id: 'travel_missed_flight',
-    description: 'You overslept and missed your connecting flight! Now you need to figure out what to do.',
+    description: 'You overslept and missed your connecting flight. Now you need to figure out what to do.',
     choices: [
       {
         id: 'rebook',

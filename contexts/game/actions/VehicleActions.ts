@@ -141,7 +141,7 @@ export const getDriversLicense = (
 ): { success: boolean; message: string } => {
   // Check if already has license
   if (gameState.hasDriversLicense) {
-    return { success: false, message: 'You already have a driver\'s license!' };
+    return { success: false, message: 'You already have a driver\'s license.' };
   }
 
   // Check age requirement
@@ -173,7 +173,7 @@ export const getDriversLicense = (
   });
 
   log.info('Player obtained driver\'s license');
-  return { success: true, message: 'Congratulations! You now have a driver\'s license!' };
+  return { success: true, message: 'You now have a driver\'s license.' };
 };
 
 /**
@@ -225,7 +225,7 @@ const resolvePurchaseVehicle = (
       return reject('You need a pilot\'s license to buy an aircraft.');
     }
   } else if (!state.hasDriversLicense) {
-    return reject('You need a driver\'s license to purchase a vehicle!');
+    return reject('You need a driver\'s license to purchase a vehicle.');
   }
 
   // CRITICAL: Validate template price before comparison
@@ -244,7 +244,7 @@ const resolvePurchaseVehicle = (
   // Check if already owns this vehicle. Against `prev` this is also the
   // same-batch duplicate guard.
   if ((state.vehicles || []).some(v => v.id === vehicleId)) {
-    return reject('You already own this vehicle!');
+    return reject('You already own this vehicle.');
   }
 
   // CRITICAL: Validate money before comparison. Refuse, never clamp.
@@ -282,7 +282,7 @@ const resolvePurchaseVehicle = (
     : state.banking;
 
   return {
-    result: { success: true, message: `Congratulations! You are now the proud owner of ${withArticle(template.name)}!` },
+    result: { success: true, message: `You are now the proud owner of ${withArticle(template.name)}.` },
     next: {
       ...state,
       banking,
@@ -363,7 +363,7 @@ export function quoteVehicleSale(
 
 /** The result line for a sale: the cash actually received, then where the rest went. */
 export function describeVehicleSale(name: string, q: VehicleSaleQuote): string {
-  if (q.loanPayoff <= 0 && q.policyRefund <= 0) return `Sold ${name} for ${formatMoney(q.sellPrice)}!`;
+  if (q.loanPayoff <= 0 && q.policyRefund <= 0) return `Sold ${name} for ${formatMoney(q.sellPrice)}.`;
   const parts = [`Sold ${name} for ${formatMoney(q.sellPrice)}.`];
   if (q.loanPayoff > 0) {
     parts.push(`${formatMoney(Math.min(q.sellPrice, q.loanPayoff))} repaid your auto loan.`);
@@ -459,7 +459,7 @@ export const sellVehicle = (
   log.info(`Player sold vehicle: ${vehicle.name} for $${sellPrice}`);
   return {
     success: true,
-    message: preview ? describeVehicleSale(vehicle.name, preview) : `Sold ${vehicle.name}!`,
+    message: preview ? describeVehicleSale(vehicle.name, preview) : `Sold ${vehicle.name}.`,
     sellPrice,
   };
 };
@@ -488,7 +488,7 @@ export const refuelVehicle = (
   }
 
   if (vehicle.fuelLevel >= 100) {
-    return { success: false, message: 'Fuel tank is already full!' };
+    return { success: false, message: 'Fuel tank is already full.' };
   }
 
   const fuelCost = calculateFuelCost(vehicle);
@@ -530,7 +530,7 @@ export const refuelVehicle = (
   });
 
   log.info(`Player refueled vehicle: ${vehicle.name}`);
-  return { success: true, message: `Filled up ${vehicle.name} for $${fuelCost.toLocaleString('en-US')}!` };
+  return { success: true, message: `Filled up ${vehicle.name} for $${fuelCost.toLocaleString('en-US')}.` };
 };
 
 /**
@@ -548,7 +548,7 @@ export const repairVehicle = (
   }
 
   if (vehicle.condition >= 100) {
-    return { success: false, message: 'Vehicle is already in perfect condition!' };
+    return { success: false, message: 'Vehicle is already in perfect condition.' };
   }
 
   let repairCost = calculateRepairCost(vehicle);
@@ -599,7 +599,7 @@ export const repairVehicle = (
   });
 
   log.info(`Player repaired vehicle: ${vehicle.name}`);
-  return { success: true, message: `Repaired ${vehicle.name} for $${repairCost.toLocaleString('en-US')}!` };
+  return { success: true, message: `Repaired ${vehicle.name} for $${repairCost.toLocaleString('en-US')}.` };
 };
 
 /**
@@ -705,7 +705,7 @@ export const purchaseInsurance = (
 
   log.info(`Player purchased ${insuranceType} insurance for: ${vehicle.name}`);
   
-  return { success: true, message: `${capitalizedType} insurance active for 6 months!` };
+  return { success: true, message: `${capitalizedType} insurance active for 6 months.` };
 };
 
 /** Flat admin fee taken from every cancellation refund. */
@@ -865,10 +865,10 @@ export const processAccident = (
   });
 
   const messages = {
-    minor: `Minor fender bender! ${vehicle.name} took ${damage}% damage.`,
-    moderate: `Significant collision! ${vehicle.name} took ${damage}% damage.`,
-    severe: `Serious accident! ${vehicle.name} took ${damage}% damage.`,
-    total: `${vehicle.name} was totaled in the accident! The vehicle is a total loss.`,
+    minor: `Minor fender bender. ${vehicle.name} took ${damage}% damage.`,
+    moderate: `Significant collision. ${vehicle.name} took ${damage}% damage.`,
+    severe: `Serious accident. ${vehicle.name} took ${damage}% damage.`,
+    total: `${vehicle.name} was totaled in the accident. The vehicle is a total loss.`,
   };
 
   log.info(`Vehicle accident: ${severity} - ${vehicle.name}`);
@@ -1043,7 +1043,7 @@ function resolveBuyVehicle(
         return refuse(`You need a pilot's license to buy an aircraft. Flight training costs $${PILOT_LICENSE.cost.toLocaleString('en-US')}.`);
       }
     } else if (!state.hasDriversLicense) {
-      return refuse("You need a driver's license to purchase a vehicle!");
+      return refuse("You need a driver's license to purchase a vehicle.");
     }
     const template = VEHICLE_TEMPLATES.find((v) => v.id === spec.templateId);
     if (!template) {
@@ -1054,7 +1054,7 @@ function resolveBuyVehicle(
       return refuse(`You need ${requiredReputation} reputation to purchase this vehicle.`);
     }
     if ((state.vehicles ?? []).some((v) => v.id === spec.templateId)) {
-      return { result: { success: false, message: 'You already own this vehicle!' }, next: null };
+      return { result: { success: false, message: 'You already own this vehicle.' }, next: null };
     }
     const quote = quoteVehiclePurchase(state, spec.templateId, spec.tier, spec.term, spec.weeklyIncome);
     if (quote.rejected) {
@@ -1285,7 +1285,7 @@ export const getPilotLicense = (
   setGameState: Dispatch<SetStateAction<GameState>>
 ): { success: boolean; message: string } => {
   if (gameState.hasPilotLicense) {
-    return { success: false, message: 'You already have a pilot\'s license!' };
+    return { success: false, message: 'You already have a pilot\'s license.' };
   }
   if ((gameState.date?.age ?? 0) < PILOT_LICENSE.minAge) {
     return {

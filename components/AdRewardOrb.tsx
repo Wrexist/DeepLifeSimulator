@@ -679,7 +679,7 @@ function AdRewardOrb() {
       <Modal
         visible={phase === 'ad'}
         transparent
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         onRequestClose={dismissAd}
         onDismiss={handleSheetDismissed}
       >

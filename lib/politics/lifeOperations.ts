@@ -190,7 +190,7 @@ export function resolveFormAlliance(
     },
   };
 
-  return { ok: true, message: `Formed political alliance with ${characterName}!`, next };
+  return { ok: true, message: `Formed political alliance with ${characterName}.`, next };
 }
 
 // ---------------------------------------------------------------------------

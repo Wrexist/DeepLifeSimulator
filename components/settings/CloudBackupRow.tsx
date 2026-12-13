@@ -32,7 +32,7 @@ import {
 import CloudTransferModal, { type TransferMode } from '@/components/settings/CloudTransferModal';
 import { deleteCloudSave } from '@/lib/progress/cloud';
 import { resolveDeviceId } from '@/utils/deviceIdentity';
-import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, touchTargets, verticalScale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 
 
@@ -274,6 +274,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: scale(6),
     paddingVertical: verticalScale(4),
+    // A11Y-10: ~24 pt tall -> the 44 pt minimum.
+    minHeight: touchTargets.minimum,
   },
   actionDisabled: {
     opacity: 0.6,

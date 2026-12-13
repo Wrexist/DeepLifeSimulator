@@ -93,3 +93,27 @@ Then: independent jury on the whole diff, full suite in-band, all gates, full-ap
 - U1-5: `lib/simulation/ComprehensiveGameSimulator.ts:2384` treats week > 4 as invalid (dev tooling). Integration.
 - U1 owner: HOME-18 the Decisions inbox locks you into every queued decision; a "Later" after each answered event would match the pill's "Review".
 - Lint ratchet: 589 vs ceiling 578 after waves A/B (new warnings from agents' changes) -> must be back under 578 before the PR.
+- I2 done (F1b-2, U3-1+APP-11 via lib/economy/lifeTaxYear.ts, F2-1, F2-2, F2-4, U4-1 storeCopy deleted + lib/shop/purchaseCopy.ts, U1-2). Handoffs:
+  - I2-1 -> C2: `components/banking/TaxStatement.tsx:187-188` "Nothing to file" still prints the absolute tax year; switch to `lifeTaxYear` with a `lifeStartWeek` prop from both banks.
+  - I2-2 -> C2: "Purchase Failed" (GemShopModal) vs "Purchase failed" (OfferCenterModal).
+  - I2 owner: Bank Pro tabs are not in the back stack; back from a non-overview tab closes the app.
+  - Optional: old dating numbers in art/achievement-illustrations-v2/*-review.html (historical).
+- I1 done (U2-1, F1a-1, F1b-1 incl. manual path, F1b-4, F3-1, U1-1, U1-5, integrity confirmed). Handoffs:
+  - I1-1 ECO-6 NOT applied: the agent's edit to `utils/netWorthItemisation.ts` was blocked by auto mode (outside its scope). Prepared diffs in /tmp/eco6_*. Surfaced to the owner; not applied by the orchestrator.
+  - I1-2 F3-2: close the offer letter when `applyCareerApplications` hires.
+  - I1 owner: several goals finishing the 4-week hold in one week -> only one pays; goal money earns ~1%/cycle, capped ~$26k/yr.
+- Orchestrator (owner approved "Ja fortsätt", 16:14): ECO-6 applied from I1's prepared diffs. `lib/economy/companyIncome.ts` leaf (re-exported from passiveIncome), `netWorth` and `utils/netWorthItemisation.ts` both value a company on `companyWeeklyIncomeFor` x 52 (soft cap left out on purpose). Knock-ons updated: netWorthOwnershipAndStaking (1.025 default overlay), netWorthItemisation VIS2-2, prestigeChainGate fixture (employees 200), two source-grep tests -> companyIncome.ts. New test companyValuePaidFigure.
+- Orchestrator: savings goals - every goal whose 4-week hold ends pays its cash; happiness once a week; one notification for the week. The old one-a-week cap guarded the fill/withdraw farm, which the hold + minimum age now close.
+- C1 done (A11Y-1 cached motion store lib/a11y/motionPrefs.ts, A11Y-2 + reduceMotionGuard, A11Y-4/5 + textContrastTokens, A11Y-9..13 (11 partial), PERF-1 incl. useLiveOps/IdentityCard + identitySelectorGuard, PERF-3; new ui metric tinyFontSizes 28). prestigeGateAgreement fixture fixed by orchestrator (ECO-6 cap, employees 200). Handoffs:
+  - C1-1: OfferCenterModal slide -> fade under reduce motion; remove from KNOWN_UNGATED_SLIDE.
+  - C1-2: market.tsx `useGameSelector((s) => s)` narrow or reason; remove from HANDED_OFF.
+  - C1-3: GemShopModal "${label} tab" read twice; drop " tab".
+  - C1-4: A11Y-3 AccountRow 44pt buttons, labels naming the account, larger label font. A11Y-7 open.
+  - C1-5: PERF-2 TopStatsBar dead glow loops (U1 said deleted - verify). PERF-1 follow-up useAchievements/Profile/Work (later).
+  - C1-6: JailScreen 2 import/no-duplicates warnings (utils/grammar) from C2.
+  - C1 owner: Pulse live ring (semantic or decorative?); ClaimableBadge white 11pt on accent.danger ~3.8:1.
+- C2 done (TXT-1 deviceAppsLine, TXT-3 withArticle numbers, TXT-4 noExclamationInGameCopy 327 -> 18, TXT-6 Help facts, TXT-7/8/10/11/13/14/15, TXT-12 partial, U1-3, I2-1, I2-2, Bank Pro back to overview). Handoffs:
+  - C2-1: GameActionsContext 6 "!" (baby born, lucky week x3, living together); lower EXCLAMATION_CEILING by 6.
+  - C2-2: a/an in lib/banking/operations.ts:1103 and BankingActions.ts:316 -> withArticle.
+  - C2 owner: TXT-9 product-name spelling; TXT-10 duplicate-goal achievements; ambition/luxury emoji icons. TXT-12 rest (IdentityCard ~30 labels, ActivityCommitmentModal) open.
+- Cleanup done: C2-1 (ceiling 12), C2-2, C1-1, C1-2 (market narrowed), C1-3, C1-4 (already fixed, test added), I1-2 (closeOfferLetterOnHire), TXT-12 mostly, lint 587 -> 565 (MAX_WARNINGS 565), ui ceilings lowered (hex 314, rgba 105, gradients 3, durations 13).

@@ -19,7 +19,7 @@ import { colors, uiPalette, typography, accent, withAlpha } from '@/lib/config/t
  * rows open the disclosure instead of inventing a destination.
  */
 import FirstSessionCoach from '@/components/FirstSessionCoach';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -31,7 +31,7 @@ import {
   Swords,
   Target,
 } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
 import { getActiveChapter, getChapterProgress, getUpcomingChapter } from '@/lib/progress/lifeChapters';
 import {
@@ -325,14 +325,14 @@ function Row({ row, lead, onPress }: { row: GoalsCardRow; lead: boolean; onPress
 
 function GoalsCard({ onShowDetails }: { onShowDetails?: () => void }) {
   const router = useRouter();
-  // Every source system reads arbitrary state fields, so select the whole
-  // snapshot - the trade-off each of the summarized cards documents.
-  const state = useGameSelector((s) => s) as GameState;
+  // Every source system reads arbitrary state fields, so the rows are built
+  // INSIDE the selector and compared by value (swarm 3 PERF-1): the card
+  // re-renders when a row changes, not on every commit.
   // The sanctioned live-ops read path; its funnel observer is idempotent per
   // session, so a second consumer costs nothing.
   const { events } = useLiveOps();
 
-  const rows = useMemo(() => buildGoalRows(state, events), [state, events]);
+  const rows = useGameSelector((s) => buildGoalRows(s, events), deepEqual);
 
   // A fresh save before any system has an objective sees nothing - the same
   // self-nulling contract as every card this one summarizes.

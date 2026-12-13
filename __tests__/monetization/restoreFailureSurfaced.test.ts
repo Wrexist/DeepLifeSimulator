@@ -59,13 +59,13 @@ describe('restore failures are reported as errors, not "nothing to restore" (MON
     const result = await new IAPService().restorePurchases();
     expect(result.status).toBe('error');
     expect(result.success).toBe(false);
-    expect(restoreAlertCopy(result, NOTHING).title).toBe('Restore Failed');
+    expect(restoreAlertCopy(result, NOTHING).title).toBe('Restore failed');
   });
 
   it('RevenueCat path: a reachable store with nothing owned is still "nothing"', async () => {
     const result = await new IAPService().restorePurchases();
     expect(result.status).toBe('nothing');
-    expect(restoreAlertCopy(result, NOTHING)).toEqual({ title: 'Nothing To Restore', message: NOTHING });
+    expect(restoreAlertCopy(result, NOTHING)).toEqual({ title: 'Nothing to restore', message: NOTHING });
   });
 
   it('native path: a rejected purchase-history call reports status "error"', async () => {
@@ -73,7 +73,7 @@ describe('restore failures are reported as errors, not "nothing to restore" (MON
     nativeAdapter.getPurchaseHistoryAsync.mockRejectedValueOnce(new Error('network down'));
     const result = await new IAPService().restorePurchases();
     expect(result.status).toBe('error');
-    expect(restoreAlertCopy(result, NOTHING).title).toBe('Restore Failed');
+    expect(restoreAlertCopy(result, NOTHING).title).toBe('Restore failed');
   });
 
   it('native path: a non-OK response code reports status "error"', async () => {
@@ -100,7 +100,7 @@ describe('an entitled subscriber is not told "Restored 0 purchases." (MON-5)', (
     expect(result).toMatchObject({ status: 'restored', restoredCount: 0, subscriptionActive: true });
 
     const copy = restoreAlertCopy(result, NOTHING);
-    expect(copy.title).toBe('Purchases Restored');
+    expect(copy.title).toBe('Purchases restored');
     expect(copy.message).toContain('DeepLife+ membership is active');
     expect(copy.message).not.toMatch(/0 purchases/);
   });

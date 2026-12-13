@@ -23,6 +23,7 @@ import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface RewardedAdModalProps {
   visible: boolean;
@@ -30,6 +31,8 @@ interface RewardedAdModalProps {
 }
 
 export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalProps) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const { gameState, setGameState, saveGame } = useGame();
   const { theme } = useTheme();
 
@@ -174,7 +177,7 @@ export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalP
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'fade' : 'slide'}
       onRequestClose={onDismiss}
       onDismiss={handleModalDismissed}
     >

@@ -1,40 +1,24 @@
 /**
- * ClaimableBadge - a small red count badge that gently pulses to draw the eye
- * when rewards are waiting. Honors reduced-motion (renders static). Position it
+ * ClaimableBadge - a small static count badge for waiting rewards. Position it
  * inside a `position: relative` parent (default for RN View).
+ *
+ * It used to scale 1.0 -> 1.18 in a loop while rewards waited (launcher icons,
+ * Profile, the prestige shop). The owner's design rules ban decorative pulse,
+ * so the count alone carries the signal now (swarm 3 PERF-3).
  */
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { scale, fontScale } from '@/utils/scaling';
-import { accent, colors, typography, duration } from '@/lib/config/theme';
+import { accent, colors, typography } from '@/lib/config/theme';
+import { textCaps } from '@/lib/config/hierarchy';
 
 export function ClaimableBadge({ count }: { count: number }): React.ReactElement | null {
-  // Pauses (at rest) under Reduce Motion, on a blurred screen and in background.
-  const ambient = useAmbientActive();
-  const scale = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (!ambient || count <= 0) {
-      scale.setValue(1);
-      return undefined;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.18, duration: duration.celebrate, useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: duration.celebrate, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => { loop.stop(); scale.setValue(1); };
-  }, [ambient, count, scale]);
-
   if (count <= 0) return null;
 
   return (
-    <Animated.View style={[styles.badge, { transform: [{ scale }] }]}>
-      <Text style={styles.text}>{count > 99 ? '99+' : count}</Text>
-    </Animated.View>
+    <View style={styles.badge}>
+      <Text style={styles.text} maxFontSizeMultiplier={textCaps.chrome}>{count > 99 ? '99+' : count}</Text>
+    </View>
   );
 }
 

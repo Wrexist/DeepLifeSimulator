@@ -42,6 +42,7 @@ import MatchBanner from './components/MatchBanner';
 import { type DatingProfile } from '@/lib/dating/datingProfiles';
 import { scorePlayerProfile } from '@/lib/dating/sparkLogic';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import { textCaps } from '@/lib/config/hierarchy';
 
 type SparkTab = 'swipe' | 'matches' | 'likes' | 'profile';
 
@@ -264,7 +265,7 @@ function TabBtn({
         <Icon size={responsiveIconSize.md} color={active ? color : mutedColor} strokeWidth={active ? 2.4 : 2} />
         {badge !== undefined && badge > 0 ? (
           <View style={styles.tabBadge}>
-            <Text style={styles.tabBadgeText}>{badge > 9 ? '9+' : badge}</Text>
+            <Text style={styles.tabBadgeText} maxFontSizeMultiplier={textCaps.chrome}>{badge > 9 ? '9+' : badge}</Text>
           </View>
         ) : null}
       </View>

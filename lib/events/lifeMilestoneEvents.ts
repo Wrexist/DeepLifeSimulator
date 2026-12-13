@@ -56,7 +56,7 @@ const anniversary: EventTemplate = {
     if (!spouse) return { id: 'anniversary', description: 'You reflect on your love life.', choices: [{ id: 'skip', text: 'Continue', effects: {} }] };
     return {
       id: 'anniversary',
-      description: `It's your wedding anniversary with ${spouse.name}!`,
+      description: `It's your wedding anniversary with ${spouse.name}.`,
       relationId: spouse.id,
       choices: [
         { id: 'romantic_dinner', text: 'Plan a romantic dinner ($200)', effects: { money: -200, relationship: 15, stats: { happiness: 15 } } },
@@ -165,9 +165,9 @@ const childFirstWords: EventTemplate = {
     if (!toddler) return { id: 'child_first_words', description: 'A child milestone happens.', choices: [{ id: 'skip', text: 'Continue', effects: {} }] };
     return {
       id: 'child_first_words',
-      description: `${toddler.name} says their first word!`,
+      description: `${toddler.name} says their first word.`,
       choices: [
-        { id: 'celebrate', text: 'Record and celebrate!', effects: { stats: { happiness: 20 } } },
+        { id: 'celebrate', text: 'Record and celebrate', effects: { stats: { happiness: 20 } } },
         { id: 'share', text: 'Share with family ($30 party)', effects: { money: -30, stats: { happiness: 25 } } },
       ],
     };
@@ -208,7 +208,7 @@ const childGraduation: EventTemplate = {
     if (!child) return { id: 'child_graduation', description: 'A graduation ceremony happens.', choices: [{ id: 'skip', text: 'Continue', effects: {} }] };
     return {
       id: 'child_graduation',
-      description: `${child.name} is graduating high school! They ask for a graduation party.`,
+      description: `${child.name} is graduating high school. They ask for a graduation party.`,
       choices: [
         { id: 'big_party', text: 'Throw a big party ($300)', effects: { money: -300, stats: { happiness: 25 } } },
         { id: 'small', text: 'Keep it simple', effects: { stats: { happiness: 15 } } },

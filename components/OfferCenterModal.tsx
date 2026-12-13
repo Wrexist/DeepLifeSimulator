@@ -52,7 +52,8 @@ import { scale, responsiveSpacing } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
-import { isPurchaseCancel, offerDisplayBlurb, offerDisplayName, purchaseReceiptBody } from '@/components/store/storeCopy';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { isPurchaseCancel, purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
 
 interface OfferCenterModalProps {
   visible: boolean;
@@ -62,6 +63,7 @@ interface OfferCenterModalProps {
 function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
   const [iapState, setIapState] = useState(() => iapService.getState());
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     setIapState(iapService.getState());
@@ -169,7 +171,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
       // OSM-8: the gem shop's handling. A success says what arrived; a cancel
       // is the player's own "no" and stays quiet; only a real failure alerts.
       if (result.success) {
-        gameAlert('Purchase complete', purchaseReceiptBody(offer.productId));
+        gameAlert('Purchase complete', purchaseAddedMessage(offer.productId));
       } else if (!isPurchaseCancel(result)) {
         gameAlert('Purchase failed', result.message || 'Unable to complete purchase. Please try again.');
       }
@@ -187,7 +189,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
         : 'Unavailable';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
@@ -240,8 +242,8 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                 )
               ) : null}
               <View style={styles.featuredCopy}>
-                <Text style={styles.featuredName} maxFontSizeMultiplier={textCaps.body}>{offerDisplayName(featured)}</Text>
-                <Text style={styles.featuredBlurb} maxFontSizeMultiplier={textCaps.body}>{offerDisplayBlurb(featured)}</Text>
+                <Text style={styles.featuredName} maxFontSizeMultiplier={textCaps.body}>{featured.name}</Text>
+                <Text style={styles.featuredBlurb} maxFontSizeMultiplier={textCaps.body}>{featured.blurb}</Text>
               </View>
 
               {/* What you actually get. Sourced from PRODUCT_DISPLAY_META, whose
@@ -298,10 +300,10 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                   disabled={featuredOwned || !featuredPrice.purchasable || purchasingId === featured.productId}
                   accessibilityLabel={
                     featuredOwned
-                      ? `${offerDisplayName(featured)}, already owned`
+                      ? `${featured.name}, already owned`
                       : featuredPrice.purchasable
-                        ? `Buy ${offerDisplayName(featured)} for ${featuredPrice.displayPrice}`
-                        : `${offerDisplayName(featured)}, unavailable`
+                        ? `Buy ${featured.name} for ${featuredPrice.displayPrice}`
+                        : `${featured.name}, unavailable`
                   }
                   testID="offer-featured-buy"
                 />
@@ -319,19 +321,19 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
             <DepthCard level="e1" inList padding="compact">
               <View style={styles.historyRow}>
                 <Text style={styles.historyWhen}>Last week</Text>
-                <Text style={styles.historyName}>{offerDisplayName(window.previous.offer)}</Text>
+                <Text style={styles.historyName}>{window.previous.offer.name}</Text>
               </View>
             </DepthCard>
             <DepthCard selected inList padding="compact" testID="offer-rotation-current">
               <View style={styles.historyRow} accessibilityState={{ selected: true }}>
                 <Text style={styles.historyWhenCurrent}>This week</Text>
-                <Text style={styles.historyNameCurrent}>{offerDisplayName(featured)}</Text>
+                <Text style={styles.historyNameCurrent}>{featured.name}</Text>
               </View>
             </DepthCard>
             <DepthCard level="e1" inList padding="compact">
               <View style={styles.historyRow}>
                 <Text style={styles.historyWhen}>Next week</Text>
-                <Text style={styles.historyName}>{offerDisplayName(window.next.offer)}</Text>
+                <Text style={styles.historyName}>{window.next.offer.name}</Text>
               </View>
             </DepthCard>
 

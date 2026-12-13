@@ -122,7 +122,7 @@ export function applyPregnancyProgression(
     // Hospital/birth costs - mandatory, so defer rather than forgive.
     chargeOrDefer(ctx, 5000);
     ctx.newStats.happiness = Math.min(100, ctx.newStats.happiness + 30);
-    const birthMessage = `${rel.name} gave birth to a beautiful ${childGender === 'male' ? 'baby boy' : 'baby girl'} named ${childName}!`;
+    const birthMessage = `${rel.name} gave birth to a beautiful ${childGender === 'male' ? 'baby boy' : 'baby girl'} named ${childName}.`;
 
     logger.info(`[BIRTH] ${childName} (${childGender}) born to ${rel.name} at week ${nextWeeksLived}`);
 

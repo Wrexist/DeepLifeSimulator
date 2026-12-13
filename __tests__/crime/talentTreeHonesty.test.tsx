@@ -3,8 +3,6 @@
  * flat +5% per talent, and "2 pt"/"3 pt" nodes took 1 point because the budget
  * counted nodes. Node copy and point costs now come from JobActions.
  */
-import fs from 'fs';
-import path from 'path';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Pressable } from 'react-native';

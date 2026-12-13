@@ -22,6 +22,7 @@ import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface WeddingPlanningModalProps {
   visible: boolean;
@@ -31,6 +32,8 @@ interface WeddingPlanningModalProps {
 }
 
 export default function WeddingPlanningModal({ visible, onClose, partnerId, partnerName }: WeddingPlanningModalProps) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const { gameState, setGameState, saveGame } = useGame();
   const settings = safeSettings(gameState); // R3-D: defensive - see utils/safeGameState.ts
   const isDarkMode = settings?.darkMode ?? false;
@@ -128,7 +131,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
   }, [selectedVenueId, guestCountNum, catering, photography, music, decorations, canAfford, deposit, gameState, setGameState, partnerId, selectedVenue, saveGame, onClose]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.container, isDarkMode && styles.containerDark]}>
           {/* Header */}

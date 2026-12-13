@@ -1,3 +1,4 @@
+// motion-exempt: dev-only tool (slide modals), not a player surface.
 import { uiPalette, accent, colors as themeColors, withAlpha, elevationStyle, typography } from '@/lib/config/theme';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**

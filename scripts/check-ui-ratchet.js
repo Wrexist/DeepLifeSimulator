@@ -75,9 +75,10 @@ const METRICS = {
     // 87 -> 86 on 2026-12-12 (immersive Stage 7 wave C: Education, Spark, Contacts, Pulse, Hustle, Travel).
     // 86 -> 81 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
     // 81 -> 4 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
-    max: 4,
+    // 4 -> 3 on 2026-12-13 (swarm 3, measured).
+    max: 3,
     // goal 20 reached on 2026-12-12 (plain pass); the goal follows the ceiling down.
-    goal: 4,
+    goal: 3,
     pattern: /<(?:LinearGradient|Gradient)[\s/>]/g,
   },
   /**
@@ -98,6 +99,18 @@ const METRICS = {
     max: 48,
     goal: 0,
     pattern: /fontSize:\s*\d/g,
+  },
+  /**
+   * Text set below 11 pt through fontScale (swarm 3 A11Y-12). The owner's "no
+   * tiny labels" rule and the body/meta floor of tier3 (12-13). 70 styles at
+   * the audit; 28 after swarm 3 C1 raised the labels, kickers and notes. The
+   * rest are badge digits in fixed circles, tab labels and pills, which need a
+   * layout change rather than a bigger number.
+   */
+  tinyFontSizes: {
+    max: 28,
+    goal: 0,
+    pattern: /fontSize:\s*fontScale\(\s*(?:[0-9]|10)(?:\.\d+)?\s*\)/g,
   },
   /**
    * Heavy font weights (700/800/900/bold). 61% of all weight declarations at
@@ -160,7 +173,8 @@ const METRICS = {
     // 971 -> 915 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 864 -> 344 on 2026-12-13 (immersive Stage 10: the literal sweep).
     // 344 -> 339 on 2026-12-13 (immersive Stage 10 acceptance fixes).
-    max: 339,
+    // 339 -> 314 on 2026-12-13 (swarm 3 fixes, measured).
+    max: 314,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -181,7 +195,8 @@ const METRICS = {
     // 961 -> 862 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 722 -> 109 on 2026-12-13 (immersive Stage 10: the literal sweep).
     // 109 -> 108 on 2026-12-13 (immersive Stage 10 acceptance fixes).
-    max: 108,
+    // 108 -> 105 on 2026-12-13 (swarm 3 fixes, measured).
+    max: 105,
     goal: 100,
     pattern: /rgba?\(/g,
   },
@@ -294,8 +309,9 @@ const METRICS = {
     // 113 -> 96 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 96 -> 88 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 81 -> 17 on 2026-12-13 (immersive Stage 10: the literal sweep).
-    max: 17,
-    goal: 17, // reached in Stage 10; the goal follows the ceiling down.
+    // 17 -> 13 on 2026-12-13 (swarm 3 fixes, measured).
+    max: 13,
+    goal: 13, // reached in Stage 10; the goal follows the ceiling down.
     pattern: /duration:\s*\d/g,
   },
   /** fontScale(13.5) and friends: half steps are off the type ladder (hierarchy.ts TYPE_LADDER). */

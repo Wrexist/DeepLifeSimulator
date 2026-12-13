@@ -127,7 +127,7 @@ export interface RoomAddition {
 
 export const ROOM_ADDITIONS: RoomAddition[] = [
   { id: 'guest_room', name: 'Guest Room', cost: 15000, roomsAdded: 1, description: 'Extra room for visitors. Boosts social events.', happinessBonus: 2 },
-  { id: 'home_office', name: 'Home Office', cost: 10000, roomsAdded: 1, description: 'A dedicated workspace. Work from home!', happinessBonus: 3 },
+  { id: 'home_office', name: 'Home Office', cost: 10000, roomsAdded: 1, description: 'A dedicated workspace. Work from home.', happinessBonus: 3 },
   { id: 'home_gym', name: 'Home Gym', cost: 20000, roomsAdded: 1, description: 'Exercise without leaving the house.', happinessBonus: 3 },
   { id: 'garden', name: 'Garden', cost: 8000, roomsAdded: 1, description: 'A peaceful outdoor space. Reduces stress.', happinessBonus: 4 },
   { id: 'game_room', name: 'Game Room', cost: 12000, roomsAdded: 1, description: 'Entertainment for the whole family.', happinessBonus: 4 },
@@ -338,7 +338,7 @@ export function processWeeklyHousing(
     // skip the alert entirely — or a value not aligned to the step could fire it
     // two weeks running. Crossing-detection fires exactly once at the transition.
     if (conditionBeforeDecay > 25 && p.condition <= 25) {
-      notifications.push(`${p.name} is in poor condition! Maintenance needed.`);
+      notifications.push(`${p.name} is in poor condition. Maintenance needed.`);
     }
 
     return p;

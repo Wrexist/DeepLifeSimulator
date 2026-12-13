@@ -319,7 +319,7 @@ export function resolveBuyMiner(
 
   return {
     success: true,
-    message: `Successfully purchased ${minerName}!`,
+    message: `Successfully purchased ${minerName}.`,
     state: {
       ...state,
       ...spend,
@@ -513,5 +513,5 @@ export function sellMiner(
   });
   
   logger.debug('sellMiner returning success', { sellPrice });
-  return { success: true, message: `Sold ${minerName} for ${sellPrice.toLocaleString('en-US')}!` };
+  return { success: true, message: `Sold ${minerName} for ${sellPrice.toLocaleString('en-US')}.` };
 }

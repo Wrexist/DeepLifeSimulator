@@ -20,9 +20,10 @@ import {
   GOAL_COMPLETION_REWARD_CAP,
 } from '@/lib/banking/operations';
 import { netWorth } from '@/lib/progress/achievements';
+import { applySavingsGoals } from '@/contexts/game/actions/weekly/applySavingsGoals';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { initialGameState } from '@/contexts/game/initialState';
-import type { BankingState, GameState } from '@/contexts/game/types';
+import type { BankingState } from '@/contexts/game/types';
 
 function bankingWithGoal(target: number, linkedAccountId?: string): { banking: BankingState; goalId: string } {
   const base: BankingState = {
@@ -123,7 +124,6 @@ describe('the completion reward cannot be farmed by cycling funds', () => {
     const { banking, goalId } = bankingWithGoal(1_000);
     const funded = contributeToGoal(banking, goalId, 1_000, 10);
     expect(funded.completed).toBe(true);
-    expect(funded.rewardCash).toBeGreaterThan(0);
     expect(funded.banking.savingsGoals[0].completedWeek).toBe(10);
 
     const out = withdrawFromGoal(funded.banking, goalId, 500);
@@ -132,29 +132,34 @@ describe('the completion reward cannot be farmed by cycling funds', () => {
     expect(out.banking.savingsGoals[0].completedWeek).toBe(10);
   });
 
-  it('pays the completion reward exactly once across ten fund/withdraw cycles', () => {
+  it('pays nothing across ten fund/withdraw cycles, including the held-full reward (ECO-3)', () => {
     const { banking, goalId } = bankingWithGoal(25_000);
     let state = banking;
     let totalReward = 0;
-    let payouts = 0;
+    let completions = 0;
 
     for (let cycle = 0; cycle < 10; cycle += 1) {
-      const funded = contributeToGoal(state, goalId, 25_000, 10 + cycle);
+      const week = 10 + cycle;
+      const funded = contributeToGoal(state, goalId, 25_000, week);
       if (funded.ok) {
         state = funded.banking;
         totalReward += funded.rewardCash;
-        if (funded.completed) payouts += 1;
+        if (funded.completed) completions += 1;
       }
       const out = withdrawFromGoal(state, goalId, 25_000);
       if (out.ok) state = out.banking;
+      // The weekly tick runs between cycles; the goal is never full at the end
+      // of the hold, so it never pays.
+      const tick = applySavingsGoals({ banking: state, cash: 0, currentWeek: week + 1 });
+      totalReward += tick.rewardCash;
+      state = tick.banking!;
     }
 
-    // 1% of the $25,000 target, under the $500 cap.
-    const oneReward = Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(25_000 * 0.01));
-
-    expect(oneReward).toBeGreaterThan(0);
-    expect(payouts).toBe(1);
-    expect(totalReward).toBe(oneReward);
+    // Completed once, and a completed goal cannot be refilled.
+    expect(completions).toBe(1);
+    expect(totalReward).toBe(0);
+    // The reward the goal WOULD have paid had it stayed full is real money.
+    expect(Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(25_000 * 0.01))).toBeGreaterThan(0);
   });
 
   it('the cycle really does return the money (so the printer would be free)', () => {

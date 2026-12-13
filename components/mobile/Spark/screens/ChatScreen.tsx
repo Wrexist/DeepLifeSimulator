@@ -277,7 +277,7 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
       {messages.length === 0 ? (
         <View style={styles.emptyMsgs}>
           <EmptyState
-            observation={`You matched with ${firstName}!`}
+            observation={`You matched with ${firstName}.`}
             nudge="Pick an opener below - every move changes how well this is going."
           />
         </View>

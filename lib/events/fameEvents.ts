@@ -56,7 +56,7 @@ const paparazziAmbush: EventTemplate = {
     const followers = getFollowers(state);
     return {
       id: 'fame_paparazzi_ambush',
-      description: `Paparazzi ambush you outside a restaurant! With ${followers.toLocaleString('en-US')} followers, you're hot property. Cameras are flashing everywhere.`,
+      description: `Paparazzi ambush you outside a restaurant. With ${followers.toLocaleString('en-US')} followers, you're hot property. Cameras are flashing everywhere.`,
       choices: [
         {
           id: 'smile',
@@ -86,11 +86,11 @@ const talkShowInvitation: EventTemplate = {
   generate: () => ({
     id: 'fame_talk_show',
     description:
-      'A major talk show host invites you for a live interview! This could be your biggest media appearance yet.',
+      'A major talk show host invites you for a live interview. This could be your biggest media appearance yet.',
     choices: [
       {
         id: 'accept',
-        text: 'Accept - time to shine!',
+        text: 'Accept - time to shine.',
         effects: { money: 5000, stats: { reputation: 15, happiness: 12 } },
       },
       {
@@ -198,7 +198,7 @@ const endorsementDeal: EventTemplate = {
     const basePay = isCelebrity(state) ? 25000 : 8000;
     return {
       id: 'fame_endorsement_deal',
-      description: `A major brand wants you as their spokesperson! They're offering $${basePay.toLocaleString('en-US')} for a campaign.`,
+      description: `A major brand wants you as their spokesperson. They're offering $${basePay.toLocaleString('en-US')} for a campaign.`,
       choices: [
         {
           id: 'accept',
@@ -386,7 +386,7 @@ const awardNomination: EventTemplate = {
   generate: () => ({
     id: 'fame_award_nomination',
     description:
-      "You've been nominated for an Influencer of the Year award! The ceremony is in two weeks.",
+      "You've been nominated for an Influencer of the Year award. The ceremony is in two weeks.",
     choices: [
       {
         id: 'prepare',

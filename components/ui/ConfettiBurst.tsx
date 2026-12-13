@@ -79,6 +79,7 @@ function Flake({
   useEffect(() => {
     if (!play) return;
     progress.setValue(0);
+    // motion-exempt: callers gate `play` on useReducedMotion (see the header).
     Animated.timing(progress, {
       toValue: 1,
       duration: fall,

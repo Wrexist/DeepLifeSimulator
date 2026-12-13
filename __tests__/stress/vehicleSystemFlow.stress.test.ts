@@ -16,7 +16,7 @@ import React from 'react';
 import { GameProvider } from '@/contexts/game/GameProvider';
 import { useGameState, useGameActions } from '@/contexts/game';
 import { UIUXProvider } from '@/contexts/UIUXContext';
-import type { GameState, Vehicle } from '@/contexts/game/types';
+import type { GameState } from '@/contexts/game/types';
 import { validateGameState } from '@/utils/saveValidation';
 
 jest.mock('@/utils/saveQueue', () => ({

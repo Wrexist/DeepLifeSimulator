@@ -284,11 +284,11 @@ function applyCriminalXp(
     const willBeReleased = success && !!activity.sentenceReduction
       && Math.max(0, state.jailWeeks - activity.sentenceReduction) <= 0;
     const message = success
-      ? `Activity completed! ${outcomeParts.join(', ')}${willBeReleased ? ' You are released!' : ''}`
+      ? `Activity completed.${outcomeParts.length ? ` ${outcomeParts.join(', ')}.` : ''}${willBeReleased ? ' You are released.' : ''}`
       : activityId === 'escape_attempt'
-        ? 'Escape failed! Guards caught you. +3 weeks added to your sentence.'
+        ? 'Escape failed. Guards caught you. +3 weeks added to your sentence.'
         : activityId === 'contraband_trade'
-          ? 'Busted! Guards found your contraband. +1 week added to your sentence.'
+          ? 'Busted. Guards found your contraband. +1 week added to your sentence.'
           : activity.failurePenalty
             ? `Activity failed. Lost ${activity.failurePenalty} happiness.`
             : 'Activity failed.';

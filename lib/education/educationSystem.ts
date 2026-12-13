@@ -363,7 +363,7 @@ export function runExam(
   }
 
   const messages: Record<string, string[]> = {
-    A: ['Aced it! Top of the class!', 'Perfect score - the professor is impressed.'],
+    A: ['Aced it. Top of the class.', 'Perfect score - the professor is impressed.'],
     B: ['Solid performance. Well done.', 'Good grade - your hard work paid off.'],
     C: ['Passed, but barely. Room for improvement.', 'Average - could do better next time.'],
     D: ['Struggling. Need to study harder.', 'Barely hanging on.'],
@@ -420,7 +420,7 @@ const CAMPUS_EVENTS: CampusEvent[] = [
       {
         label: 'Join the party',
         effects: { happiness: 10, energy: -15, health: -5 },
-        resultText: 'You had a blast! But your head hurts this morning...',
+        resultText: 'You had a blast. But your head hurts this morning...',
       },
       {
         label: 'Stay in and study',
@@ -442,7 +442,7 @@ const CAMPUS_EVENTS: CampusEvent[] = [
       {
         label: 'Study with friends',
         effects: { happiness: 5, energy: -10, reputation: 1 },
-        resultText: 'Group studying helped! You feel more prepared.',
+        resultText: 'Group studying helped. You feel more prepared.',
       },
     ],
   },
@@ -471,7 +471,7 @@ const CAMPUS_EVENTS: CampusEvent[] = [
       {
         label: 'Join the team',
         effects: { health: 5, happiness: 5, energy: -10 },
-        resultText: 'Great exercise and you made some friends on the team!',
+        resultText: 'Great exercise and you made some friends on the team.',
       },
       {
         label: 'Watch from the stands',
@@ -488,7 +488,7 @@ const CAMPUS_EVENTS: CampusEvent[] = [
       {
         label: 'Apply for the internship',
         effects: { reputation: 6, money: 500, energy: -15 },
-        resultText: 'You got it! Real-world experience and some cash.',
+        resultText: 'You got it. Real-world experience and some cash.',
       },
       {
         label: 'Focus on classes instead',
@@ -539,7 +539,7 @@ const CAMPUS_EVENTS: CampusEvent[] = [
       {
         label: 'Help them out',
         effects: { happiness: 5, reputation: 3, energy: -8 },
-        resultText: 'They passed their test! Teaching reinforced your own understanding.',
+        resultText: 'They passed their test. Teaching reinforced your own understanding.',
       },
       {
         label: 'Too busy, sorry',

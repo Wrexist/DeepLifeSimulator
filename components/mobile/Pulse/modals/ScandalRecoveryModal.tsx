@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     marginLeft: scale(30),
   },
   footnote: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginTop: responsiveSpacing.md,
   },
 });

@@ -129,7 +129,7 @@ export const buildRDLab = (
   log.info(`Money deducted: $${cost.toLocaleString('en-US')} for building ${LAB_TYPES[labType].name}`);
 
   log.info(`Built ${LAB_TYPES[labType].name} for ${companyId}`);
-  return { success: true, message: `${LAB_TYPES[labType].name} built successfully!` };
+  return { success: true, message: `${LAB_TYPES[labType].name} built successfully.` };
 };
 
 export const startResearch = (
@@ -329,7 +329,7 @@ function resolveCompleteResearch(state: GameState, companyId: string, projectId:
   if (!technology) return { result: { success: false, message: 'Technology not found' }, next: null };
   const completion = resolveResearchCompletion(state, company, projectId);
   const breakthroughNote = completion.breakthrough
-    ? ` Breakthrough: ${completion.breakthrough.name} - company income ×${completion.breakthrough.effects.incomeMultiplier}!` : '';
+    ? ` Breakthrough: ${completion.breakthrough.name} - company income ×${completion.breakthrough.effects.incomeMultiplier}.` : '';
   return {
     next: {
       ...state,
@@ -338,7 +338,7 @@ function resolveCompleteResearch(state: GameState, companyId: string, projectId:
     },
     result: {
       success: true,
-      message: `Research completed: ${technology.name}!${breakthroughNote}${completion.patentOpportunity ? ' Patent opportunity available!' : ''}`,
+      message: `Research completed: ${technology.name}.${breakthroughNote}${completion.patentOpportunity ? ' Patent opportunity available.' : ''}`,
       breakthrough: completion.breakthrough,
       patentOpportunity: completion.patentOpportunity,
     },
@@ -471,7 +471,7 @@ export const filePatent = (
   log.info(`Money deducted: $${patentCost.toLocaleString('en-US')} for filing patent: ${technology.name}`);
 
   log.info(`Filed patent: ${technology.name} for ${companyId}`);
-  return { success: true, message: `Patent filed: ${technology.name}! Weekly income: $${patent.weeklyIncome.toLocaleString('en-US')}` };
+  return { success: true, message: `Patent filed: ${technology.name}. Weekly income: $${patent.weeklyIncome.toLocaleString('en-US')}` };
 };
 
 /**
@@ -593,7 +593,7 @@ export const enterCompetition = (
   const resultDelayWeeks = competitionResultWeek(competition, absoluteWeek) - absoluteWeek;
   return { 
     success: true, 
-    message: `Successfully entered ${competition.name}! Results will be announced in ${resultDelayWeeks} weeks.` 
+    message: `Successfully entered ${competition.name}. Results will be announced in ${resultDelayWeeks} weeks.` 
   };
 };
 

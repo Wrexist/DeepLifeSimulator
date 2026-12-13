@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
   familyTreeButtonText: {
     fontSize: fontScale(13),
     fontWeight: '600',
-    color: accent.info,
+    color: accent.brandText,
   },
   achievements: {
     marginTop: scale(8),

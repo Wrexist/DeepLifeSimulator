@@ -226,7 +226,7 @@ export default function ToastNotification({
             onPress={handleDismiss}
             accessibilityLabel="Dismiss notification"
             accessibilityRole="button"
-            accessibilityHint="Double tap to dismiss this notification"
+            accessibilityHint="Dismisses this notification"
           >
             <X size={responsiveIconSize.xs} color={tint} />
           </Pressable>

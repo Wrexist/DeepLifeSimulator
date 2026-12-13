@@ -14,11 +14,11 @@ import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/t
  * `AmbitionCard` and `LifeChapterCard` use, and it is deterministic, so it
  * cannot reshuffle between renders (CLAUDE.md §35).
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check, ChevronRight, Compass, Flag, Sparkles, Target } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useGameStateGetter, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import { goalsAchievedBetween, recommendGoals } from '@/lib/goals';
 import type { AchievedGoal, GoalHorizon, RecommendedGoal } from '@/lib/goals';
@@ -51,7 +51,7 @@ function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void
         <Icon size={scale(15)} color={meta.color} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.rowKicker, { color: meta.color }]}>{meta.label}</Text>
+        <Text style={[styles.rowKicker, { color: accent.brandText }]}>{meta.label}</Text>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {goal.title}
         </Text>
@@ -76,11 +76,11 @@ function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void
 function NextGoalsCard() {
   const router = useRouter();
   // The catalogue reads across careers, education, property, family and
-  // banking, so this card selects the whole snapshot - the same trade-off
-  // WeeklyChallengeCard documents for the same reason.
-  const state = useGameSelector((s) => s) as GameState;
-
-  const goals = useMemo(() => recommendGoals(state), [state]);
+  // banking, so the goals are derived INSIDE the selector and compared by
+  // value (swarm 3 PERF-1): the card re-renders when a goal changes, not on
+  // every commit. The acknowledgement below reads the live state on demand.
+  const getState = useGameStateGetter();
+  const goals = useGameSelector((s) => recommendGoals(s), deepEqual);
 
   // ── Acknowledgement ──────────────────────────────────────────────────────
   //
@@ -103,6 +103,10 @@ function NextGoalsCard() {
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // Runs when the recommended goals change, which is what reaching one does.
+    // `before` is the state at the previous change, so a reach in between is
+    // still seen.
+    const state = getState();
     const before = previousState.current;
     previousState.current = state;
     if (!before) return undefined;
@@ -119,7 +123,7 @@ function NextGoalsCard() {
     if (clearTimer.current) clearTimeout(clearTimer.current);
     clearTimer.current = setTimeout(() => setReached(null), 6000);
     return undefined;
-  }, [state]);
+  }, [goals, getState]);
 
   // Clearing on unmount only - the timer above is intentionally re-armed rather
   // than torn down between renders, so a second reach extends the banner

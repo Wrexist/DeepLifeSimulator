@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: fontScale(18),
     fontWeight: typography.weight.bold,
-    color: accent.danger,
+    color: accent.dangerText,
   },
   totalValueDark: {
     color: '#FCA5A5',
@@ -827,10 +827,10 @@ const styles = StyleSheet.create({
     color: accent.success,
   },
   negativeSavings: {
-    color: accent.danger,
+    color: accent.dangerText,
   },
   lawyerROI: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: '#8B5CF6',
     marginTop: scale(4),
     fontStyle: 'italic',

@@ -38,6 +38,7 @@ import {
   getClaimableCount,
   getUnclaimedEarnedRewards,
   claimLegacyPassTier,
+  legacyPassXpSourcesLine,
   type LegacyPassTrack,
 } from '@/lib/legacyPass/legacyPass';
 import { premiumValueCopy } from '@/lib/legacyPass/premiumValueCopy';
@@ -221,6 +222,12 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
               <Text style={[styles.progressLine, { color: theme.textSecondary }]} testID="legacy-pass-next">
                 {currentTier >= MAX_TIER ? 'Max tier reached' : `${toNext} XP to next tier`}
               </Text>
+              {/* SOC-7: say where XP comes from, built from the award table. */}
+              {currentTier < MAX_TIER ? (
+                <Text style={[styles.xpSources, { color: theme.textMuted }]} testID="legacy-pass-xp-sources">
+                  {legacyPassXpSourcesLine()}
+                </Text>
+              ) : null}
             </View>
 
             {/* New-season summary */}
@@ -368,6 +375,7 @@ const styles = StyleSheet.create({
   tierMax: { ...numberStyles.medium, marginBottom: scale(3) },
   bar: { marginTop: responsiveSpacing.sm },
   progressLine: { ...tier3, marginTop: responsiveSpacing.sm },
+  xpSources: { ...tier4, marginTop: responsiveSpacing.xs },
   block: { marginBottom: responsiveSpacing.compact },
   seasonRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
   seasonText: { flex: 1 },

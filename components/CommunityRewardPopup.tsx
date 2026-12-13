@@ -138,7 +138,7 @@ export default function CommunityRewardPopup({
           ]}
         >
           <Text style={[styles.rewardKicker, { color: theme.textSecondary }]}>
-            WELCOME BONUS
+            Welcome bonus
           </Text>
           <View style={styles.rewardRow}>
             <Text style={[styles.rewardValue, { color: MONEY_GREEN }]}>+{rewardLabel}</Text>
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   rewardKicker: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     fontWeight: typography.weight.bold,
   },
   rewardRow: {

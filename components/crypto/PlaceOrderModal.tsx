@@ -223,7 +223,7 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
               </Text>
             )}
             {amountText.trim() !== '' && parseAmount(amountText) === null && (
-              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.danger }]}>Enter a complete amount, such as 1,000.50.</Text>
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.dangerText }]}>Enter a complete amount, such as 1,000.50.</Text>
             )}
             {type !== 'market' && (
               <Text style={[styles.estimate, { color: theme.textSecondary }]}>
@@ -231,7 +231,7 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
               </Text>
             )}
             {amount > 0 && !valid && (
-              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.danger }]}>
+              <Text accessibilityRole="alert" style={[styles.estimate, { color: accent.dangerText }]}>
                 Check the amount, available funds or units, and a valid trigger price. Pending buys require a 1% cash buffer.
               </Text>
             )}

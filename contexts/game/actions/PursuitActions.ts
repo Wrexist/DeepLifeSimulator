@@ -177,10 +177,10 @@ export const practicePursuit = (
       tierUp: willTierUp,
       tierName: willTierUp ? tierName : undefined,
       message: projectedLevel >= MAX_PURSUIT_LEVEL
-        ? `${def.name} mastered! You've reached the top tier.`
+        ? `${def.name} mastered. You've reached the top tier.`
         : willTierUp
-          ? `${def.name} reached ${tierName} - Lv ${projectedLevel}!`
-          : `${def.name} leveled up to ${projectedLevel}!`,
+          ? `${def.name} reached ${tierName} - Lv ${projectedLevel}.`
+          : `${def.name} leveled up to ${projectedLevel}.`,
     };
   }
   return { success: true, message: `Practiced ${def.name}.` };

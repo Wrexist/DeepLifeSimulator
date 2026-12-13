@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     borderColor: withAlpha(accent.gold, 0.4),
   },
   rarityText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     fontWeight: '600',
   },
   notificationDescription: {

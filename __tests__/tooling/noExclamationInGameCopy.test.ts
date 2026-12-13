@@ -1,0 +1,177 @@
+/**
+ * Owner copy rule: plain words, no hype, no "!" and no emoji (swarm 3,
+ * TXT-4 / TXT-5 / CEM-5 / WLP-11).
+ *
+ * 1. Exclamation marks. A RATCHET, like the coverage floors: the count of
+ *    exclamation marks in string and template literals across the runtime
+ *    source may only fall. When you remove some, lower `EXCLAMATION_CEILING`
+ *    to the new count in the same change (the test tells you when it can be
+ *    lowered). Never raise it to get a build green: rewrite the line as a
+ *    plain statement ("Bought the bike.", "Promoted to X. Pay is now $Y a
+ *    week.").
+ *
+ *    In-world voice is exempt: NPC posts, DMs and chat, video titles and
+ *    other text a character in the world writes, where "!" is the
+ *    character's voice and not the game's. Those files are listed in
+ *    `IN_WORLD_VOICE` with the reason. Dev tooling and tests are not player
+ *    copy and are skipped.
+ *
+ * 2. Emoji in native and game alerts. `Alert.alert` and `gameAlert` show
+ *    their title and message as-is: the emoji stripping lives only in the
+ *    toast and banner channels (`utils/notificationText.ts`). So the guard
+ *    here is ZERO, no ceiling.
+ *
+ * The lexer is shared with the em-dash guard (`__tests__/helpers/stringLiterals.ts`).
+ */
+import fs from 'fs';
+import path from 'path';
+import { callSpans, stringLiterals } from '../helpers/stringLiterals';
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const RUNTIME_DIRS = ['app', 'components', 'contexts', 'hooks', 'lib', 'services', 'src', 'utils'];
+
+/**
+ * The measured count. May only go DOWN. Lower it in the commit that removes
+ * exclamation marks; the second test fails when it sits above the count.
+ *
+ * History: 327 when the guard landed (swarm 3, 2026-12-13); 18 after the
+ * same pass rewrote the rest; 12 once the six week-result, birth and
+ * move-in lines in `GameActionsContext.tsx` were rewritten. What is left: 12
+ * lines of quoted dialogue or a character's own words (event choices such as
+ * "I could have died!", the default player bio, a changelog quote).
+ */
+const EXCLAMATION_CEILING = 12;
+
+/** Directories that are dev tooling, not player copy. */
+const SKIP_DIRS = [
+  // The dev menus, mounted only from DevToolsModal (dev builds).
+  'components/debug',
+  'lib/simulation',
+  'lib/devtools',
+  'src/debug',
+  'utils/locales/__dev__',
+];
+
+/** Text a character in the world writes, where "!" is their voice. */
+const IN_WORLD_VOICE: Record<string, string> = {
+  'lib/social/npcPosts.ts': 'NPC posts on Pulse',
+  'lib/social/pulseFeedCopy.ts': 'Pulse feed posts',
+  'lib/social/randomProfiles.ts': 'Spark profile bios',
+  'components/mobile/social/DMSystem.tsx': 'NPC direct messages',
+  'components/mobile/Pulse/screens/MessagesScreen.tsx': 'NPC direct messages',
+  'components/mobile/Spark/modals/JealousyModal.tsx': 'a partner speaking',
+  'components/computer/GamingApp.tsx': 'video titles and stream chat',
+  'lib/content/videoTitles.ts': 'video titles a creator writes',
+  'lib/dating/sparkPulseBridge.ts': 'Pulse posts the couple writes',
+  'lib/dating/datingProfiles.ts': 'Spark profile bios',
+};
+
+function* walk(dir: string): Generator<string> {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+    if (entry.name === '__tests__' || entry.name === '__mocks__') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) yield* walk(full);
+    else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name)) yield full;
+  }
+}
+
+function runtimeFiles(): string[] {
+  const files: string[] = [];
+  for (const dir of RUNTIME_DIRS) {
+    for (const file of walk(path.join(ROOT, dir))) {
+      const rel = path.relative(ROOT, file).split(path.sep).join('/');
+      if (SKIP_DIRS.some((d) => rel.startsWith(`${d}/`))) continue;
+      files.push(rel);
+    }
+  }
+  return files;
+}
+
+/**
+ * A "!" used as punctuation: after a letter, digit or closing mark. That
+ * skips code-shaped strings such as '!==' or a bare '!' operator label.
+ */
+const EXCLAMATION = /[\p{L}\p{N})'"’.?]!/gu;
+
+function exclamationsIn(src: string): number {
+  let count = 0;
+  for (const piece of stringLiterals(src)) {
+    const hits = piece.text.match(EXCLAMATION);
+    if (hits) count += hits.length;
+    // `${name}!`: the mark follows an interpolation, so nothing precedes it
+    // inside this piece.
+    if (piece.afterExpr && piece.text.startsWith('!') && piece.text[1] !== '=') count++;
+  }
+  return count;
+}
+
+function measure(): { total: number; perFile: [string, number][] } {
+  const perFile: [string, number][] = [];
+  let total = 0;
+  for (const rel of runtimeFiles()) {
+    if (IN_WORLD_VOICE[rel]) continue;
+    const n = exclamationsIn(fs.readFileSync(path.join(ROOT, rel), 'utf-8'));
+    if (n > 0) {
+      perFile.push([rel, n]);
+      total += n;
+    }
+  }
+  perFile.sort((a, b) => b[1] - a[1]);
+  return { total, perFile };
+}
+
+const PICTOGRAPH = /\p{Extended_Pictographic}/u;
+
+describe('no exclamation marks in game copy (owner rule, ratchet)', () => {
+  const { total, perFile } = measure();
+
+  if (process.env.DUMP_EXCLAMATIONS) {
+    fs.writeFileSync(process.env.DUMP_EXCLAMATIONS, JSON.stringify({ total, perFile }, null, 2));
+  }
+
+  it('the count does not rise above the ceiling', () => {
+    const top = perFile.slice(0, 15).map(([f, n]) => `${f} (${n})`).join('\n  ');
+    expect(`${total} exclamation marks; worst files:\n  ${top}`).toBe(
+      total <= EXCLAMATION_CEILING
+        ? `${total} exclamation marks; worst files:\n  ${top}`
+        : `at most ${EXCLAMATION_CEILING}: rewrite the new line as a plain statement`,
+    );
+  });
+
+  it('the ceiling sits on the measured count (lower it when you remove some)', () => {
+    expect(EXCLAMATION_CEILING).toBe(total);
+  });
+
+  it('the exempt in-world files still exist (an allowlist entry for a deleted file hides nothing)', () => {
+    for (const rel of Object.keys(IN_WORLD_VOICE)) {
+      expect(`${rel}: ${fs.existsSync(path.join(ROOT, rel)) ? 'exists' : 'missing'}`).toBe(`${rel}: exists`);
+    }
+  });
+
+  it('the lexer counts what it should', () => {
+    expect(exclamationsIn("const a = 'Millionaire!'; // not this!")).toBe(1);
+    expect(exclamationsIn('const b = `Ate ${x}! +5 health`;')).toBe(1);
+    expect(exclamationsIn("const c = a !== b ? '!' : 'ok';")).toBe(0);
+  });
+});
+
+describe('no emoji in Alert.alert / gameAlert arguments', () => {
+  it('every alert title and message is emoji-free', () => {
+    const offenders: string[] = [];
+    for (const rel of runtimeFiles()) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf-8');
+      if (!/Alert\.alert|gameAlert/.test(src)) continue;
+      const pieces = stringLiterals(src);
+      for (const span of callSpans(src, /\bAlert\.alert|\bgameAlert/)) {
+        for (const p of pieces) {
+          if (p.start > span.start && p.start < span.end && PICTOGRAPH.test(p.text)) {
+            offenders.push(`${rel}: ${p.text.slice(0, 60)}`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

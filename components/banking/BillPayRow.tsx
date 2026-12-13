@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   warningText: {
     fontSize: responsiveFontSize.xs,
-    color: accent.danger,
+    color: accent.dangerText,
     fontWeight: '600',
   },
   tail: {

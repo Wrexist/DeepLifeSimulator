@@ -58,7 +58,9 @@ import LoanQuoteModal from '@/components/banking/LoanQuoteModal';
 import ApplyCardModal from '@/components/banking/ApplyCardModal';
 import AddBillModal from '@/components/banking/AddBillModal';
 import TaxStatement from '@/components/banking/TaxStatement';
-import { clampTaxMult, taxYearOf } from '@/lib/economy/taxLedger';
+import { clampTaxMult } from '@/lib/economy/taxLedger';
+import { lifeTaxYear } from '@/lib/economy/lifeTaxYear';
+import { useAppBack } from '@/hooks/useAppBack';
 import { getLifeSkillModifiers } from '@/lib/skillTrees/lifeSkillEffects';
 
 import { BankAccount, BillPayRule, BudgetCategory, CreditCardTier, Loan, SavingsGoalCategory } from '@/contexts/game/types';
@@ -145,6 +147,8 @@ function BankAppInner({ onBack }: BankAppProps) {
   );
 
   const [subView, setSubView] = useState<BankSubView>(null);
+  // APP-2: Android back closes the account / tax / credit page, not the app.
+  useAppBack(subView != null, () => setSubView(null));
   const [sparkWidth, setSparkWidth] = useState(0);
 
   const [depositTarget, setDepositTarget] = useState<BankAccount | null>(null);
@@ -476,7 +480,7 @@ function BankAppInner({ onBack }: BankAppProps) {
   const renderTaxDetail = () => (
     <>
       <AppHeader
-        title={`Tax · Year ${taxYearOf(gameState.weeksLived)}`}
+        title={`Tax · Year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`}
         onBack={() => setSubView(null)}
         backLabel="Back to bank"
       />
@@ -511,6 +515,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <TaxStatement
           banking={banking}
           weeksLived={gameState.weeksLived}
+          lifeStartWeek={gameState.lifeStartWeek}
           weeklyIncome={weeklyIncome}
           taxMult={taxMult}
           darkMode={darkMode}

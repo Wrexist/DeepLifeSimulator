@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.xl,
   },
   linkText: {
-    color: accent.info,
+    color: accent.brandText,
     fontSize: fontScale(14),
     fontWeight: typography.weight.bold,
   },

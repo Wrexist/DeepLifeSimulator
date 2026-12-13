@@ -90,7 +90,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
       haptic.medium(); // Item purchased
       return true;
     }
-    showError('Purchase Failed', result?.message || 'Could not purchase item');
+    showError('Purchase failed', result?.message || 'Could not purchase item');
     return false;
   }, [setGameState, updateMoney, showError]);
 
@@ -469,7 +469,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
         if (curedDiseases.length > 0) {
           showCureSuccessModal = true;
           result = {
-            message: `Doctor visit successful! Cured: ${curedDiseases.join(', ')}.${doctorManagedSuffix}`
+            message: `Doctor visit successful. Cured: ${curedDiseases.join(', ')}.${doctorManagedSuffix}`
           };
         } else if (doctorCare.managedNames.length > 0) {
           result = {
@@ -537,7 +537,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
         if (curedDiseases.length > 0) {
           showCureSuccessModal = true;
           result = {
-            message: `Hospital stay successful! Cured: ${curedDiseases.join(', ')}.${hospitalManagedSuffix}`
+            message: `Hospital stay successful. Cured: ${curedDiseases.join(', ')}.${hospitalManagedSuffix}`
           };
         } else if (hospitalCare.managedNames.length > 0) {
           result = {
@@ -575,11 +575,11 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
         if (curedDiseases.length > 0) {
           showCureSuccessModal = true;
           result = { 
-            message: `Experimental treatment successful! Cured: ${curedDiseases.join(', ')}` 
+            message: `Experimental treatment successful. Cured: ${curedDiseases.join(', ')}` 
           };
         } else {
           result = { 
-            message: `${activity.name} completed successfully!` 
+            message: `${activity.name} completed successfully.` 
           };
         }
       } else if (activityId === 'flu_shot' || activityId === 'pneumonia_vaccine') {
@@ -591,11 +591,11 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
           : [...currentVaccinations, vaccinationId];
 
         result = {
-          message: `${activity.name} completed successfully! You're now protected against ${activityId === 'flu_shot' ? 'influenza' : 'pneumonia'}.` 
+          message: `${activity.name} completed successfully. You're now protected against ${activityId === 'flu_shot' ? 'influenza' : 'pneumonia'}.` 
         };
       } else {
         // Other health activities don't cure diseases
-        result = { message: `${activity.name} completed successfully!` };
+        result = { message: `${activity.name} completed successfully.` };
       }
 
       // Update daily summary
@@ -639,7 +639,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
 
       // Only set default success message if result wasn't already set by specific activity logic
       if (!result) {
-        result = { message: `${activity.name} completed successfully!` };
+        result = { message: `${activity.name} completed successfully.` };
       }
 
       return {

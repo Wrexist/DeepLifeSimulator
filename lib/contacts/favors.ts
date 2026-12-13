@@ -25,6 +25,23 @@ export type FavorKind =
 
 export type FavorDirection = 'owed-to-player' | 'owed-by-player';
 
+/**
+ * The favor as a noun phrase with its article: "a political favor", "an
+ * introduction". The ledger's `kind` ids are not words a player should read
+ * ("owes you a influence" was swarm 3 TXT-3), so every surface that names a
+ * favor goes through this.
+ */
+export function favorPhrase(kind: string): string {
+  switch (kind) {
+    case 'money': return 'a cash favor';
+    case 'influence': return 'a political favor';
+    case 'discount': return 'a discount';
+    case 'safety': return 'a cover-up';
+    case 'intro': return 'an introduction';
+    default: return 'a favor';
+  }
+}
+
 export interface Favor {
   id: string;
   contactId: string;

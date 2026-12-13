@@ -70,7 +70,7 @@ const reunionInvite: EventTemplate = {
   generate: () => ({
     id: 'inbox_reunion_invite',
     description:
-      'The organising committee - which is to say one relentlessly cheerful ' +
+      'The organizing committee - which is to say one relentlessly cheerful ' +
       'former classmate - is holding a reunion. There is a venue, a fixed menu, ' +
       'and a form asking what you are doing now.\n\n' +
       'Everyone you have not thought about in years will be there, having ' +
@@ -244,7 +244,7 @@ const walletReturned: EventTemplate = {
     id: 'inbox_wallet_returned',
     description:
       'Your wallet is in the envelope. So is a note, on the back of a receipt, ' +
-      'explaining where it was found and apologising for the state of it.\n\n' +
+      'explaining where it was found and apologizing for the state of it.\n\n' +
       'Nothing is missing. There is a phone number at the bottom.',
     choices: [
       {

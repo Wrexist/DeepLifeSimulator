@@ -1288,7 +1288,7 @@ export const applyForJob = (
     const levelName = career.levels?.[safeLevel]?.name || careerId;
     return {
       success: true,
-      message: `Congratulations! You've been accepted for ${levelName}. You start immediately!`
+      message: `You've been accepted for ${levelName}. You start immediately.`
     };
   } else {
     log.info(`Job application submitted: ${careerId}`, { applicationAttempts, acceptanceChance });
@@ -1447,7 +1447,7 @@ export const promoteCareer = (
 
   return {
     success: true,
-    message: `Congratulations! You've been promoted to ${levelData.name}! Your new salary is $${paid(newLevel).toLocaleString('en-US')}/week.`,
+    message: `You've been promoted to ${levelData.name}. Your new salary is $${paid(newLevel).toLocaleString('en-US')}/week.`,
     promotion: {
       careerId,
       fromTitle: previousLevelData?.name ?? 'Your old role',
@@ -1545,7 +1545,7 @@ export const requestRaise = (
   if (approved) {
     const pct = raisePremiumPct(nextRaisePremium(career.raiseMultiplier));
     log.info(`Raise approved for ${careerId}: premium now +${pct}%`);
-    return { success: true, approved: true, message: `Raise approved! Your salary premium is now +${pct}%.` };
+    return { success: true, approved: true, message: `Raise approved. Your salary premium is now +${pct}%.` };
   }
   log.info(`Raise denied for ${careerId}${drawsWarning ? ' (formal warning issued)' : ''}`);
   return {

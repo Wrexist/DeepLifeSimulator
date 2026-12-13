@@ -3,7 +3,7 @@
  *
  * It used to be a plain text alert, and players still did not know how to
  * reach the Dark Web (tester, 2026-10-11). This is a sheet built to be read at
- * a glance: the app's own icon behind a padlock, then "Any ONE of these unlocks
+ * a glance: the app's own icon behind a padlock, then "Any one of these unlocks
  * it" as rows - one per route `unlockTier` honours, each with a live progress
  * bar - with the closest route marked, and the active chapter's next goals.
  *

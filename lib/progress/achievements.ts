@@ -3,7 +3,7 @@ import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { getTotalLuxuryMarketValue } from '@/lib/luxury';
 import { nonMirrorDeposits, totalCreditCardDebt } from '@/lib/banking/operations';
 import { calculateVehicleSellPrice } from '@/lib/vehicles/resale';
-import { companyOwnerShare } from '@/lib/business/ownership';
+import { companyCountEfficiency, companyWeeklyIncomeFor } from '@/lib/economy/companyIncome';
 
 export interface AchievementProgress {
   id: string;
@@ -64,6 +64,15 @@ interface NetWorthCacheKey {
   hustleApp: GameState['hustleApp'];
   /** ECO2-2: staked coins are still owned, and live in the warehouse. */
   warehouse: GameState['warehouse'];
+  /**
+   * ECO-6: a company is valued on what it is paid (`companyWeeklyIncomeFor`),
+   * which also reads the family-business brand and generations, the prestige
+   * legacy bonus, the political perk and contracts, and the jail gate on them.
+   */
+  familyBusinesses: GameState['familyBusinesses'];
+  prestige: GameState['prestige'];
+  politics: GameState['politics'];
+  jailWeeks: GameState['jailWeeks'];
 }
 
 let lastCacheKey: NetWorthCacheKey | null = null;
@@ -93,7 +102,11 @@ export const netWorth = (state: GameState): number => {
       lastCacheKey.banking === state.banking &&
       lastCacheKey.darkWeb === state.darkWeb &&
       lastCacheKey.hustleApp === state.hustleApp &&
-      lastCacheKey.warehouse === state.warehouse) {
+      lastCacheKey.warehouse === state.warehouse &&
+      lastCacheKey.familyBusinesses === state.familyBusinesses &&
+      lastCacheKey.prestige === state.prestige &&
+      lastCacheKey.politics === state.politics &&
+      lastCacheKey.jailWeeks === state.jailWeeks) {
     return lastNetWorthValue;
   }
 
@@ -160,10 +173,20 @@ export const netWorth = (state: GameState): number => {
   // company floated for ~$200k read as ~$200k richer than the player was, on
   // the figure that gates prestige and its points. `quoteCompanySaleValue`
   // and the weekly income already apply the same share.
+  //
+  // ECO-6 (swarm 3): valued on what the company actually PAYS, not its stored
+  // base. `company.weeklyIncome` skips every modifier the tick applies (family
+  // brand, legacy, the political perk, contracts, the Hustle overlay, the
+  // portfolio-size efficiency) and the per-company ceiling, so a company
+  // pushed past its cap counted above anything it could ever pay, and one on a
+  // 1.6x overlay counted below. `companyWeeklyIncomeFor` is the tick's own
+  // per-company figure and already applies the owner's share. The net-worth
+  // soft cap stays out on purpose: it is derived FROM net worth.
+  const portfolioEfficiency = companyCountEfficiency(state.companies?.length);
   const companyValue = state.companies?.reduce((total, company) => {
     if (!company) return total;
-    const weeklyIncome = company.weeklyIncome || 0;
-    const annualIncome = weeklyIncome * WEEKS_PER_YEAR * companyOwnerShare(state, company.id);
+    const weeklyIncome = companyWeeklyIncomeFor(state, company, portfolioEfficiency);
+    const annualIncome = weeklyIncome * WEEKS_PER_YEAR;
     // Prevent overflow: if calculation would exceed safe limit, clamp it
     if (!isFinite(annualIncome) || annualIncome > MAX_SAFE_VALUE) {
       return MAX_SAFE_VALUE;
@@ -424,6 +447,10 @@ export const netWorth = (state: GameState): number => {
     darkWeb: state.darkWeb,
     hustleApp: state.hustleApp,
     warehouse: state.warehouse,
+    familyBusinesses: state.familyBusinesses,
+    prestige: state.prestige,
+    politics: state.politics,
+    jailWeeks: state.jailWeeks,
   };
   lastNetWorthValue = clampedTotal;
 

@@ -11,23 +11,42 @@
  *     amount swept is clamped to what the source actually holds, so nothing is
  *     created — money is only relocated into the earmarked goal bucket.
  *   - A goal can never exceed its `targetAmount` (excess is left in the source).
- *   - Completion is marked exactly once (via `completedWeek`) → idempotent, so a
- *     re-run in the same week grants no second reward.
+ *   - Completion is marked exactly once (via `completedWeek`) → idempotent.
  *   - The completion reward is bounded: happiness + a cash bonus of at most
  *     `min(1% of target, $500)`. This is the ONLY new money and it is tiny.
+ *   - ECO-3 (swarm 3 F1b-1): the reward pays on the tick exactly
+ *     `GOAL_REWARD_HOLD_WEEKS` after completion, only if the goal still holds
+ *     its target and was at least `GOAL_REWARD_MIN_AGE_WEEKS` old when it
+ *     completed (`goalHoldRewardDue`). This covers goals completed by hand and
+ *     by this sweep alike. Fill, collect, withdraw no longer pays: withdrawing
+ *     before the hold ends forfeits it, and a completed goal cannot be refilled.
+ *     Every goal whose hold ends this tick is paid its cash, so finishing two
+ *     goals in the same week no longer forfeits one. The happiness half is
+ *     granted once a week however many pay, so it does not stack. The old
+ *     "one reward a week" cap guarded the fill/withdraw farm, which the hold
+ *     and the minimum age now close on their own.
+ *   - Completed goals that are empty and a year old are pruned
+ *     (`pruneSpentSavingsGoals`), so the list stops growing every week.
  *
- * Pure function. No React, no setGameState, no wall-clock — uses `currentWeek`.
+ * Pure function. No React, no setGameState, no wall-clock. `currentWeek` is
+ * `weeksLived` (absolute), the same counter the manual contribute path stamps.
  */
 import type { BankingState, SavingsGoal } from '@/contexts/game/types';
-import { MIRRORED_ACCOUNT_IDS } from '@/lib/banking/operations';
+import {
+  GOAL_COMPLETION_HAPPINESS as OPS_GOAL_COMPLETION_HAPPINESS,
+  GOAL_COMPLETION_REWARD_CAP as OPS_GOAL_COMPLETION_REWARD_CAP,
+  MIRRORED_ACCOUNT_IDS,
+  goalHoldRewardDue,
+  pruneSpentSavingsGoals,
+} from '@/lib/banking/operations';
 
 const safe = (n: number | undefined, fb = 0): number =>
   typeof n === 'number' && isFinite(n) ? n : fb;
 
-/** Completion reward cap: min(1% of target, $500). */
-export const GOAL_COMPLETION_REWARD_CAP = 500;
-/** Happiness granted on completing a savings goal. */
-export const GOAL_COMPLETION_HAPPINESS = 4;
+/** Completion reward cap: min(1% of target, $500). One definition, in operations. */
+export const GOAL_COMPLETION_REWARD_CAP = OPS_GOAL_COMPLETION_REWARD_CAP;
+/** Happiness granted on a savings goal's reward. One definition, in operations. */
+export const GOAL_COMPLETION_HAPPINESS = OPS_GOAL_COMPLETION_HAPPINESS;
 
 export interface SavingsGoalsInput {
   banking: BankingState | undefined;
@@ -55,6 +74,8 @@ export interface SavingsGoalsResult {
   rewardCash: number;
   /** Goal ids that reached their target this tick. */
   completedGoalIds: string[];
+  /** Goal ids whose held-full reward paid this tick. */
+  rewardedGoalIds: string[];
   /** Per-goal contributions applied this tick (for the day summary). */
   contributions: SavingsGoalContribution[];
 }
@@ -65,22 +86,20 @@ export function applySavingsGoals(input: SavingsGoalsInput): SavingsGoalsResult 
   let happinessDelta = 0;
   let rewardCash = 0;
   const completedGoalIds: string[] = [];
+  const rewardedGoalIds: string[] = [];
   const contributions: SavingsGoalContribution[] = [];
 
   if (!banking || !Array.isArray(banking.savingsGoals) || banking.savingsGoals.length === 0) {
-    return { banking, cash, happinessDelta, rewardCash, completedGoalIds, contributions };
+    return { banking, cash, happinessDelta, rewardCash, completedGoalIds, rewardedGoalIds, contributions };
   }
 
   // Work on shallow copies so the input isn't mutated.
   const accounts = (banking.accounts || []).map((a) => ({ ...a }));
   const accountById = new Map(accounts.map((a) => [a.id, a]));
 
-  // One rewarded completion per week, shared with the manual contribute path
-  // (lib/banking/operations.ts): several auto-swept goals completing together
-  // must not multiply the reward either.
-  let rewardedThisWeek = banking.savingsGoals.some(
-    (g) => !!g && typeof g === 'object' && g.completedWeek === input.currentWeek,
-  );
+  // Only this tick pays rewards now (the manual contribute path no longer
+  // does). Every due goal pays its cash; happiness is granted once a week.
+  let happinessGrantedThisWeek = false;
   const nextGoals: SavingsGoal[] = banking.savingsGoals.map((goal) => {
     if (!goal || typeof goal !== 'object') return goal;
 
@@ -121,24 +140,33 @@ export function applySavingsGoals(input: SavingsGoalsInput): SavingsGoalsResult 
     // 2. Cap at target (defensive — the sweep already clamps).
     if (current > target && target > 0) current = target;
 
-    // 3. Completion — mark once, grant bounded reward.
+    // 3. Completion — mark once. No reward here (ECO-3): see step 4.
     let completedWeek = goal.completedWeek;
     if (!alreadyComplete && target > 0 && current >= target) {
       completedWeek = input.currentWeek;
       completedGoalIds.push(goal.id);
-      if (!rewardedThisWeek) {
-        rewardedThisWeek = true;
-        happinessDelta += GOAL_COMPLETION_HAPPINESS;
-        const reward = Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(target * 0.01));
-        if (reward > 0) {
-          rewardCash += reward;
-        }
+    }
+
+    // 4. The held-full reward: pays on the tick exactly GOAL_REWARD_HOLD_WEEKS
+    //    after completion, if the goal still holds its target. A goal that
+    //    completes THIS tick is GOAL_REWARD_HOLD_WEEKS away, so never pays now.
+    const reward = goalHoldRewardDue(
+      { createdWeek: goal.createdWeek, targetAmount: target, currentAmount: current, completedWeek },
+      input.currentWeek,
+    );
+    if (reward.cash > 0 || reward.happiness > 0) {
+      rewardedGoalIds.push(goal.id);
+      rewardCash += reward.cash;
+      if (!happinessGrantedThisWeek) {
+        happinessGrantedThisWeek = true;
+        happinessDelta += reward.happiness;
       }
     }
 
     return { ...goal, currentAmount: current, completedWeek };
   });
 
-  const nextBanking: BankingState = { ...banking, accounts, savingsGoals: nextGoals };
-  return { banking: nextBanking, cash, happinessDelta, rewardCash, completedGoalIds, contributions };
+  const kept = pruneSpentSavingsGoals(nextGoals, input.currentWeek);
+  const nextBanking: BankingState = { ...banking, accounts, savingsGoals: kept };
+  return { banking: nextBanking, cash, happinessDelta, rewardCash, completedGoalIds, rewardedGoalIds, contributions };
 }

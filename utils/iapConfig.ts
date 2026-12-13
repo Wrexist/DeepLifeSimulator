@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { GEM_UPGRADES } from '@/lib/config/gemUpgrades';
+import { DEEP_LIFE_PLUS_DAILY_GEMS, DEEP_LIFE_PLUS_INCOME_BOOST_PCT } from '@/lib/subscription/deepLifePlusNumbers';
 
 // IAP Product IDs - These must match exactly with your App Store/Google Play Console
 export const IAP_PRODUCTS = {
@@ -325,7 +326,8 @@ export const PRODUCT_CONFIGS = {
   
   [IAP_PRODUCTS.YOUTH_PILL_PACK]: {
     name: 'Youth Pill Pack',
-    description: '5 Youth Pills - Great value',
+    // OSM-18: "Great value" had nothing behind it.
+    description: '5 Youth Pills',
     youthPills: 5,
     price: '$19.99',
     popular: false,
@@ -360,7 +362,7 @@ export const PRODUCT_CONFIGS = {
     // It used to promise "all future updates" (free for everyone), "early
     // access" (no such mechanism exists) and "exclusive content", and named
     // none of the real benefits. (2026-10 audit MON-14)
-    description: 'Everything in DeepLife+, forever: no ads, 250 daily gems, +25% career income',
+    description: `Everything in DeepLife+, forever: no ads, ${DEEP_LIFE_PLUS_DAILY_GEMS} daily gems, +${DEEP_LIFE_PLUS_INCOME_BOOST_PCT}% career income`,
     lifetimePremium: true,
     price: '$79.99',
     popular: false,
@@ -385,7 +387,10 @@ export const PRODUCT_CONFIGS = {
   },
 
   [IAP_PRODUCTS.MINDSET]: {
-    name: 'Mindset',
+    // OSM-9: display name only. "Mindset" is the life Mindset picked at
+    // onboarding (CLAUDE.md §4.9), which this perk has nothing to do with.
+    // The product id, SKU and the `mindset` grant flag are unchanged.
+    name: 'Fast Promotions',
     description: '50% faster promotions',
     mindset: true,
     price: '$1.99',
@@ -404,7 +409,8 @@ export const PRODUCT_CONFIGS = {
   
   [IAP_PRODUCTS.GOOD_CREDIT]: {
     name: 'Good Credit Score',
-    description: 'Higher bank interest rates',
+    // OSM-24: what the code does (`applySavingsInterest` multiplies by 1.5).
+    description: 'Savings interest ×1.5',
     goodCredit: true,
     price: '$1.99',
     popular: false,
@@ -416,7 +422,7 @@ export const PRODUCT_CONFIGS = {
     // "All perks above" was ambiguous: the shop renders this bundle FIRST in a
     // section that also lists Remove Ads / Revival Pack / Lifetime Premium,
     // none of which it includes. Name the four it grants.
-    description: 'Work Boost + Mindset + Fast Learner + Good Credit in one bundle',
+    description: 'Work Pay Boost, Fast Promotions, Fast Learner and Good Credit Score in one bundle',
     allPerks: true,
     price: '$6.99',
     popular: true,
@@ -864,7 +870,7 @@ export const PRODUCT_DISPLAY_META: Record<string, ProductDisplayMeta> = {
   },
   // Perk bundle — the four perks it unlocks (cheaper than buying each at $1.99).
   [IAP_PRODUCTS.UNLOCK_ALL_PERKS]: {
-    contents: ['Work Pay Boost', 'Fast Learner', 'Good Credit Score', 'Mindset'],
+    contents: ['Work Pay Boost', 'Fast Learner', 'Good Credit Score', 'Fast Promotions'],
   },
   // Banking services - each bullet mirrors the code that grants it: the
   // cashback floor in BankingActions (0.1), SAVINGS_APR_* in

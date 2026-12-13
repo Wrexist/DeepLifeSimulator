@@ -11,7 +11,7 @@ import { accent, colors, typography, uiPalette, withAlpha } from '@/lib/config/t
  *
  * Read-only and derived on render. Nothing here can be claimed.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import {
   AlertTriangle,
@@ -26,13 +26,12 @@ import {
   TrendingUp,
   Vote,
 } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import { track } from '@/lib/analytics';
 import { upcomingEvents } from '@/lib/anticipation';
 import type { UpcomingEvent, UpcomingKind, UpcomingTone } from '@/lib/anticipation';
 import { fontScale, scale } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 
 /** Four is enough to feel like a week ahead without becoming a spreadsheet. */
 const MAX_ROWS = 4;
@@ -92,14 +91,15 @@ function WeekAheadCard() {
   // the same trade-off `WeeklyChallengeCard`, `AmbitionCard` and
   // `LifeChapterCard` document. The derivation itself is a single pass over
   // eight small collectors, so the cost is the re-render, not the compute.
-  const state = useGameSelector((s) => s) as GameState;
-  const events = useMemo(() => upcomingEvents(state, { limit: MAX_ROWS }), [state]);
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const events = useGameSelector((s) => upcomingEvents(s, { limit: MAX_ROWS }), deepEqual);
 
   // One impression per GAME WEEK, not per render. Keyed on `weeksLived` because
   // that is the only counter that advances exactly once per tick - a render
   // count would report a player who scrolled the home screen twice as twice as
   // engaged. Hooks run before the early return so the order stays stable.
-  const weeksLived = state?.weeksLived ?? 0;
+  const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
   const lastTrackedWeek = useRef<number | null>(null);
   useEffect(() => {
     if (events.length === 0) return;

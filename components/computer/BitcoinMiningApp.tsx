@@ -115,6 +115,7 @@ import {
 import { formatMoneyCompact } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
+import { withArticle } from '@/utils/grammar';
 
 /**
  * Crypto's identity hue (APP_IDENTITY gold). A SYSTEM app's hue goes in two
@@ -487,7 +488,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     if (price == null) return;
     const owned = gameState.warehouse?.miners?.[tierId] ?? 0;
     if (owned <= 0) {
-      gameAlert('Nothing to sell', `You don't own a ${label}.`);
+      gameAlert('Nothing to sell', `You don't own ${withArticle(label)}.`);
       return;
     }
     const proceeds = Math.floor(price * 0.5);
@@ -512,7 +513,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     if (price == null) return;
     const owned = gameState.warehouse?.miners?.[tierId] ?? 0;
     if (owned <= 0) {
-      gameAlert('Nothing to sell', `You don't own a ${label}.`);
+      gameAlert('Nothing to sell', `You don't own ${withArticle(label)}.`);
       return;
     }
     const proceeds = Math.floor(price * 0.5) * owned;

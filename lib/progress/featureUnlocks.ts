@@ -487,7 +487,7 @@ export function unlockGuide(state: GameState | undefined | null, id: string): Un
 
   const progress = active ? `Chapter ${chapterIndex + 1} of ${LIFE_CHAPTERS.length} · or reach ${formatMoney(wealthNeeded)}` : `Or reach ${formatMoney(wealthNeeded)} net worth`;
   const details = [
-    `Any ONE of these unlocks it:`,
+    `Any one of these unlocks it:`,
     ``,
     `1. ${feature.requirement}. ${chapterLine}.`,
     ...(remainingGoals.length ? [`  Next goals (Home → Your Progress):`, ...remainingGoals] : []),

@@ -34,6 +34,18 @@ import {
  */
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { subscriptionService } from '@/services/SubscriptionService';
+import {
+  DEEP_LIFE_PLUS_DAILY_GEMS,
+  DEEP_LIFE_PLUS_INCOME_BOOST_PCT,
+  DEEP_LIFE_PLUS_INCOME_MULTIPLIER,
+  DEEP_LIFE_PLUS_WELCOME_GEMS,
+} from './deepLifePlusNumbers';
+
+export {
+  DEEP_LIFE_PLUS_DAILY_GEMS,
+  DEEP_LIFE_PLUS_INCOME_MULTIPLIER,
+  DEEP_LIFE_PLUS_WELCOME_GEMS,
+};
 
 export type BillingPeriod = 'monthly' | 'yearly';
 
@@ -90,19 +102,15 @@ export interface DeepLifePlusBenefit {
  */
 export const DEEP_LIFE_PLUS_BENEFITS: DeepLifePlusBenefit[] = [
   { id: 'no_ads', title: 'Ad-Free Play', description: 'No banners or interstitials while your premium access is active.' },
-  { id: 'daily_gems', title: 'Daily Gem Drop', description: 'Claim 250 gems from the daily gem drop each day you play while premium is active.' },
-  { id: 'income_boost', title: 'Bigger Paychecks', description: 'Advance a working week to receive +25% career income while premium is active.' },
+  { id: 'daily_gems', title: 'Daily Gem Drop', description: `Claim ${DEEP_LIFE_PLUS_DAILY_GEMS} gems from the daily gem drop each day you play while premium is active.` },
+  { id: 'income_boost', title: 'Bigger Paychecks', description: `Advance a working week to receive +${DEEP_LIFE_PLUS_INCOME_BOOST_PCT}% career income while premium is active.` },
   { id: 'legacy_premium', title: 'Legacy Pass Premium', description: 'Earn season XP, then claim unlocked premium tiers in the Legacy Pass.' },
   { id: 'cosmetics', title: 'Exclusive Cosmetics', description: 'Earn seasonal themes, frames and skins through the premium Legacy Pass.' },
-  { id: 'welcome_gems', title: '500 Welcome Gems', description: 'A one-time gem bonus the moment you join.' },
+  { id: 'welcome_gems', title: `${DEEP_LIFE_PLUS_WELCOME_GEMS} Welcome Gems`, description: 'A one-time gem bonus the moment you join.' },
   { id: 'vip_support', title: 'VIP Priority Support', description: 'Your questions jump to the front of the queue.' },
 ];
 
-/** One-time gem grant applied when DeepLife+ benefits are first activated. */
-export const DEEP_LIFE_PLUS_WELCOME_GEMS = 500;
 
-/** Daily gem drop for DeepLife+ members — claimable once per real calendar day. */
-export const DEEP_LIFE_PLUS_DAILY_GEMS = 250;
 
 /** Daily gem drop for non-subscribers ("normal players"). */
 export const DAILY_GEMS_BASE = 20;
@@ -242,12 +250,6 @@ export function buildDeepLifePlusWeekStatus(claimDays: string[] | undefined, now
   });
 }
 
-/**
- * Career-income boost for DeepLife+ members (1.25 = +25% weekly salary). Applied
- * in the weekly payday reducer (applyCareerSalaryAndPenalty) and advertised on
- * the paywall - keep the number and the "+25% career income" copy in sync.
- */
-export const DEEP_LIFE_PLUS_INCOME_MULTIPLIER = 1.25;
 
 /**
  * Pure in-state check: does this settings object reflect an active DeepLife+

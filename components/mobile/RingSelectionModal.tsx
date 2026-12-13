@@ -20,6 +20,7 @@ import {
 import { scale, fontScale } from '@/utils/scaling';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface RingSelectionModalProps {
   visible: boolean;
@@ -41,6 +42,8 @@ export default function RingSelectionModal({
   livingTogether,
   onPropose,
 }: RingSelectionModalProps) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const { gameState } = useGame();
   const settings = safeSettings(gameState);
   const darkMode = settings?.darkMode ?? false;
@@ -61,7 +64,7 @@ export default function RingSelectionModal({
   const selected = rings.find((r) => r.ring.id === selectedRingId);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.content, darkMode && styles.contentDark]}>
           <View style={styles.header}>
@@ -223,7 +226,7 @@ const styles = StyleSheet.create({
     color: accent.success,
   },
   priceUnaffordable: {
-    color: accent.danger,
+    color: accent.dangerText,
   },
   successChip: {
     flexDirection: 'row',

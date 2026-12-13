@@ -196,7 +196,7 @@ export const economicRecession: EventTemplate = {
     
     return {
       id: 'economic_recession',
-      description: `An economic recession has begun! The economy is slowing down, affecting jobs, income, and investments. This will last approximately ${duration} weeks.`,
+      description: `An economic recession has begun. The economy is slowing down, affecting jobs, income, and investments. This will last approximately ${duration} weeks.`,
       choices: [
         {
           id: 'prepare',
@@ -248,7 +248,7 @@ export const economicBoom: EventTemplate = {
     
     return {
       id: 'economic_boom',
-      description: `An economic boom is happening! The economy is thriving with increased job opportunities and higher incomes. This will last approximately ${duration} weeks.`,
+      description: `An economic boom is happening. The economy is thriving with increased job opportunities and higher incomes. This will last approximately ${duration} weeks.`,
       choices: [
         {
           id: 'invest',
@@ -300,7 +300,7 @@ export const marketCrash: EventTemplate = {
     
     return {
       id: 'market_crash',
-      description: `A major market crash has occurred! Stock prices are plummeting and the economy is in turmoil. This will last approximately ${duration} weeks.`,
+      description: `A major market crash has occurred. Stock prices are plummeting and the economy is in turmoil. This will last approximately ${duration} weeks.`,
       choices: [
         {
           id: 'buy_dip',
@@ -353,7 +353,7 @@ export const inflationSpike: EventTemplate = {
     
     return {
       id: 'inflation_spike',
-      description: `Inflation is rising rapidly! Prices are going up faster than usual, reducing purchasing power. This will last approximately ${duration} weeks.`,
+      description: `Inflation is rising rapidly. Prices are going up faster than usual, reducing purchasing power. This will last approximately ${duration} weeks.`,
       choices: [
         {
           id: 'invest',

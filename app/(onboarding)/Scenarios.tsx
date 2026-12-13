@@ -18,7 +18,6 @@ import ScenarioOptionCard, {
   challengeGoalsLine,
   isChallengeCard,
 } from '@/components/onboarding/ScenarioOptionCard';
-import { challengeArt } from '@/components/onboarding/entryArt';
 import {
   getDifficultyLabel,
   SCENARIOS as CHALLENGE_SCENARIOS,
@@ -261,7 +260,7 @@ export default function Scenarios() {
       }
     >
       <OnboardingGlassHeader
-        title="Choose Scenario"
+        title="Choose scenario"
         onBack={handleBack}
         onInfo={() => setInfoOpen(true)}
       />

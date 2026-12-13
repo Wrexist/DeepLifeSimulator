@@ -28,6 +28,7 @@ import EmptyState from '../components/EmptyState';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseRecentPost, PulseLifetimeStats } from '@/contexts/game/types';
+import { textCaps } from '@/lib/config/hierarchy';
 
 interface InsightsScreenProps {
   /** Tap the upsell strip → open the Verified Pro upsell (owned by PulseApp). */
@@ -159,7 +160,7 @@ export default function InsightsScreen({ onUpgradePro }: InsightsScreenProps) {
           topPosts.map((p, idx) => (
             <View key={p.id} style={[styles.postCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <View style={[styles.postRank, { backgroundColor: PULSE_COLORS.accent }]}>
-                <Text style={styles.postRankText}>{idx + 1}</Text>
+                <Text style={styles.postRankText} maxFontSizeMultiplier={textCaps.chrome}>{idx + 1}</Text>
               </View>
               <View style={styles.postBody}>
                 <Text style={[styles.postContent, { color: theme.text }]} numberOfLines={2}>

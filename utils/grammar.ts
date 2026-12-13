@@ -15,7 +15,27 @@
  */
 export function withArticle(name: string): string {
   const trimmed = (name ?? '').trim();
-  return `${/^[aeiou]/i.test(trimmed) ? 'an' : 'a'} ${trimmed}`;
+  return `${takesAn(trimmed) ? 'an' : 'a'} ${trimmed}`;
+}
+
+/**
+ * Whether `text` is read with "an". Words: a leading vowel letter. Numbers
+ * are read aloud, so "an 80% chance", "an 8-day trial", "an 11-week wait",
+ * "an 18,000 bill" take "an" and "a 10% chance" does not.
+ */
+function takesAn(text: string): boolean {
+  if (/^\d/.test(text)) {
+    if (text.startsWith('8')) return true;
+    // eleven / eighteen, alone or leading a thousands group (11,000; 18000).
+    const lead = /^\d+/.exec(text.replace(/,/g, ''))?.[0] ?? '';
+    return /^1[18]$/.test(lead) || (/^1[18]\d{3}(\d{3})*$/.test(lead));
+  }
+  return /^[aeiou]/i.test(text);
+}
+
+/** `text` with its first letter upper-cased: "an Engineer role" -> "An Engineer role". */
+export function capitalizeFirst(text: string): string {
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
 /** The singular or plural form for `count`: plural(1, 'week') === 'week'. */

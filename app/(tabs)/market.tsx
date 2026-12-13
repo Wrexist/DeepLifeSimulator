@@ -4,7 +4,7 @@ import { View, Text, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
-import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { deepEqual, shallowEqual, useGameSelector, useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { listRentalOptions, rentHome, endRental, moveOutWarning, switchTierWarning } from '@/contexts/game/actions/RentalActions';
 import { gameAlert } from '@/utils/gameAlert';
@@ -14,6 +14,7 @@ import { getFoodPurchasePrice, getItemPurchasePrice } from '@/lib/economy/itemPr
 import { PASSPORT_ITEM_ID } from '@/lib/travel/passport';
 import { ShoppingBag, Apple, Home, Lock } from 'lucide-react-native';
 import { getItemBadges, getUnlockDescription } from '@/utils/marketBadges';
+import { deviceAppsLine } from '@/lib/progress/deviceApps';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToast } from '@/contexts/ToastContext';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -88,13 +89,29 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
   // the entry route (restored URL / deep link), which surfaces as the crash
   // screen. See hooks/useNavigationReady.ts.
   const navReady = useNavigationReady();
-  // PERF-3: the selector store, not `useGame()` - that also subscribed this
-  // screen to the loading UI flags, an extra full re-render per week tick.
-  const gameState = useGameSelector((s) => s);
+  // PERF-3 / C1-2: the slices this screen renders, not the whole state (an
+  // identity selector re-rendered the shop on every commit anywhere in the
+  // save). Handlers that need the whole save read it through the getter at
+  // the moment they run.
+  const gameState = useGameSelector(
+    (s) => ({
+      jailWeeks: s.jailWeeks,
+      items: s.items,
+      foods: s.foods,
+      stats: s.stats,
+      economy: s.economy,
+      prestige: s.prestige,
+      travel: s.travel,
+      weeklyFoodPurchases: s.weeklyFoodPurchases,
+      darkMode: s.settings.darkMode,
+    }),
+    shallowEqual,
+  );
+  const getGameState = useGameStateGetter();
   const setGameState = useSetGameState();
   const { buyItem, sellItem, buyFood } = useItemActions();
   // The life's Mindset market multiplier - the same factor buyItem / buyFood charge with.
-  const marketMindsetMult = mindsetEffects(gameState).marketPrice;
+  const marketMindsetMult = useGameSelector((s) => mindsetEffects(s).marketPrice);
 
   // Prevent staying on market screen when in prison - redirect to work tab.
   // Embedded (inside the Life tab) the layout owns the jail redirect, so skip it.
@@ -104,11 +121,16 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       router.replace('/(tabs)/work');
     }
   }, [embedded, navReady, gameState.jailWeeks, router]);
-  const { settings } = gameState;
+  const { darkMode } = gameState;
   const { showSuccess, showError, showInfo } = useToast();
   const [showSellConfirm, setShowSellConfirm] = useState<{ itemId: string; itemName: string; price: number } | null>(null);
   const [showPurchaseConfirm, setShowPurchaseConfirm] = useState<{ itemId: string; itemName: string; price: number } | null>(null);
   const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
+  // TXT-1: what a phone or computer purchase opens, read only while its confirm is up.
+  const confirmDevice = showPurchaseConfirm?.itemId === 'computer' || showPurchaseConfirm?.itemId === 'smartphone'
+    ? showPurchaseConfirm.itemId
+    : null;
+  const purchaseAppsLine = useGameSelector((s) => (confirmDevice ? deviceAppsLine(s, confirmDevice) : ''));
 
   const setLoading = (key: string, loading: boolean) => {
     setLoadingStates(prev => ({ ...prev, [key]: loading }));
@@ -134,7 +156,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       // A refusal (already owned, dead, lost the affordability re-check) has
       // shown its own "Purchase Failed" toast; a success toast on top of it
       // told the player both things at once.
-      if (buyItem(itemId) !== false) showSuccess(`Purchased ${itemName}!`);
+      if (buyItem(itemId) !== false) showSuccess(`Purchased ${itemName}.`);
     } catch {
       showError("Purchase failed");
     } finally {
@@ -153,7 +175,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         gameState.economy?.priceIndex ?? 1
       ) * ITEM_SELL_RATE).toFixed(2));
 
-      const netWorthBefore = netWorth(gameState);
+      const netWorthBefore = netWorth(getGameState());
       if (sellItem(itemId) !== false) {
         showInfo(`Sold ${itemName} for ${formatMoney(sellPrice)}`);
         // SYSTEM §3.7 `moneyIn` (a sale): sound at >= 1% of net worth.
@@ -356,7 +378,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                 showSuccess(
                   result.hint
                     ? `Ate ${food.name}. ${result.hint}`
-                    : `Ate ${food.name}! +${result.applied.health} health, +${result.applied.happiness} happiness, +${result.applied.energy} energy`
+                    : `Ate ${food.name}. +${result.applied.health} health, +${result.applied.happiness} happiness, +${result.applied.energy} energy`
                 );
               }
             } else {
@@ -404,9 +426,10 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
   }, [buyFood, canAfford, showSuccess, showInfo,
       gameState.weeklyFoodPurchases, gameState.economy?.priceIndex, marketMindsetMult]);
 
-  // Pure and cheap over ~5 tiers; called once per render, used by both the
-  // section body and the collapsed summary.
-  const rentalOptions = listRentalOptions(gameState);
+  // Pure and cheap over ~5 tiers, used by both the section body and the
+  // collapsed summary. Compared by value so it re-renders only when a verdict
+  // changes.
+  const rentalOptions = useGameSelector((s) => listRentalOptions(s), deepEqual);
   const currentRental = rentalOptions.find((option) => option.current);
 
   // The "new home" moment (S2 L2 / M10): moving in, or up a tier, opens the
@@ -466,18 +489,18 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
   const newHomeScene = newHome ? rentalSceneId(newHome.tierId) : null;
 
   return (
-    <View style={[styles.container, settings.darkMode && styles.containerDark]}>
+    <View style={[styles.container, darkMode && styles.containerDark]}>
       {/* Scrollable Content - one list, three sections, no sub-tab bar. */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
-          settings.darkMode && styles.scrollContentDark,
+          darkMode && styles.scrollContentDark,
           { paddingBottom: getTabBarSafePadding(insets.bottom) },
         ]}
         showsVerticalScrollIndicator={true}
       >
-        <View style={[styles.content, settings.darkMode && styles.contentDark]}>
+        <View style={[styles.content, darkMode && styles.contentDark]}>
           {/* Macro economy strip - a recession/boom/crash now affects prices,
               income, and markets, but was invisible outside buried sub-apps.
               Renders nothing in normal times. */}
@@ -542,10 +565,10 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                     // one tap of the card. Both now say what changes first.
                     if (option.current) {
                       const doMoveOut = () => {
-                        const r = endRental(setGameState, gameState);
+                        const r = endRental(setGameState, getGameState());
                         if (r.message) showInfo(r.message);
                       };
-                      const warning = moveOutWarning(gameState);
+                      const warning = moveOutWarning(getGameState());
                       if (!warning) { doMoveOut(); return; }
                       gameAlert('Move out?', warning, [
                         { text: 'Stay', style: 'cancel' },
@@ -558,8 +581,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                       return;
                     }
                     const doRent = () => {
-                      const cashBefore = gameState.stats.money;
-                      const r = rentHome(setGameState, gameState, t2.id);
+                      const before = getGameState();
+                      const cashBefore = before.stats.money;
+                      const r = rentHome(setGameState, before, t2.id);
                       if (!r.success) { showError(r.message); return; }
                       // Success is reported by `rentHome`'s result (the C-10
                       // pure resolver), so the sheet can never open on a
@@ -584,7 +608,7 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
                         showSuccess(r.message);
                       }
                     };
-                    const switchWarning = switchTierWarning(gameState, t2.id);
+                    const switchWarning = switchTierWarning(getGameState(), t2.id);
                     if (!switchWarning) { doRent(); return; }
                     gameAlert('Move house?', switchWarning, [
                       { text: 'Stay', style: 'cancel' },
@@ -643,11 +667,9 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         <ConfirmDialog
           visible={true}
           title={`Purchase ${showPurchaseConfirm.itemName}?`}
-          message={`This will cost ${formatMoney(showPurchaseConfirm.price)}. You'll have ${formatExactDollars(gameState.stats.money - showPurchaseConfirm.price)} remaining.${showPurchaseConfirm.itemId === 'computer'
-            ? '\n\nThis unlocks the computer apps: Crypto, Real Estate and YouVideo.'
-            : showPurchaseConfirm.itemId === 'smartphone'
-              ? '\n\nThis unlocks the phone apps: Bank, Spark and Pulse.'
-              : ''
+          message={`This will cost ${formatMoney(showPurchaseConfirm.price)}. You'll have ${formatExactDollars(gameState.stats.money - showPurchaseConfirm.price)} remaining.${showPurchaseConfirm.itemId === 'computer' || showPurchaseConfirm.itemId === 'smartphone'
+            ? `\n\n${purchaseAppsLine}`
+            : ''
             }`}
           confirmText="Buy"
           cancelText="Cancel"

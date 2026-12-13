@@ -102,6 +102,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
 
   useEffect(() => {
     if (visible) {
+      // motion-exempt: opacity fade only, no movement
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: duration.fast,
@@ -332,7 +333,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
                       tree below spends. Rendered first so the board reads as
                       "earn, then spend" rather than two unrelated lists. */}
                   <Text style={[styles.categoryTabText, isDarkMode && styles.categoryTabTextDark, { marginBottom: scale(6) }]}>
-                    CONTRACTS · Long-haul goals that pay legacy points
+                    Contracts · Long-haul goals that pay legacy points
                   </Text>
                   {getAllContractProgress(gameState).map((p) => (
                     <Pressable
@@ -912,7 +913,7 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   costTextInsufficient: {
-    color: accent.danger,
+    color: accent.dangerText,
   },
   purchaseButtonWrapper: {
     minWidth: scale(110),

@@ -155,7 +155,7 @@ const hobbyWentViral: EventTemplate = {
     const tips = moneyReward(level, 20, 10);
     return {
       id: 'hobby_went_viral',
-      description: `A clip of your ${def.name.toLowerCase()} session is blowing up online! Comments are pouring in.`,
+      description: `A clip of your ${def.name.toLowerCase()} session is blowing up online. Comments are pouring in.`,
       choices: [
         {
           id: 'ride',

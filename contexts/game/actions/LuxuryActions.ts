@@ -128,7 +128,7 @@ export const purchaseLuxuryItem = (
   });
 
   log.info(`Player purchased luxury: ${item.name} ($${item.price.toLocaleString('en-US')})`);
-  return { success: true, message: `You are now the proud owner of ${withArticle(item.name)}! ${item.emoji}` };
+  return { success: true, message: `You are now the proud owner of ${withArticle(item.name)}. ${item.emoji}` };
 };
 
 /**

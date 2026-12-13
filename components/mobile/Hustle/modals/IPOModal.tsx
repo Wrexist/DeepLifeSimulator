@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   floatSub: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginTop: 2,
   },
   preview: {

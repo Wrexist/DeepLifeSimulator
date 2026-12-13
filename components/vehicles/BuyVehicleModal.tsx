@@ -99,11 +99,11 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
                     onPress={() => setTier(t)}
                     style={({ pressed }) => [
                       styles.chip,
-                      { borderColor: tier === t ? accent.info : theme.border, backgroundColor: tier === t ? accent.info : theme.surfaceElevated },
+                      { borderColor: tier === t ? accent.tintBorder : theme.border, backgroundColor: tier === t ? accent.tint : theme.surfaceElevated },
                       pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: tier === t ? 'white' : theme.text }]}>{TIER_LABEL[t]}</Text>
+                    <Text style={[styles.chipText, { color: tier === t ? accent.brandText : theme.text }]}>{TIER_LABEL[t]}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -121,11 +121,11 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
                       onPress={() => setTerm(tt)}
                       style={({ pressed }) => [
                         styles.chip,
-                        { borderColor: term === tt ? accent.info : theme.border, backgroundColor: term === tt ? accent.info : theme.surfaceElevated },
+                        { borderColor: term === tt ? accent.tintBorder : theme.border, backgroundColor: term === tt ? accent.tint : theme.surfaceElevated },
                         pressed && { opacity: PRESSED_OPACITY },
                       ]}
                     >
-                      <Text style={[styles.chipText, { color: term === tt ? 'white' : theme.text }]}>{TERM_LABEL[tt]}</Text>
+                      <Text style={[styles.chipText, { color: term === tt ? accent.brandText : theme.text }]}>{TERM_LABEL[tt]}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -135,7 +135,7 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
             {quote && quote.rejected && (
               <View style={[styles.errorRow, { backgroundColor: withAlpha(colors.palette.danger, 0.1) }]}>
                 <AlertCircle size={scale(14)} color={accent.danger} />
-                <Text style={[styles.errorText, { color: accent.danger }]}>{quote.reason}</Text>
+                <Text style={[styles.errorText, { color: accent.dangerText }]}>{quote.reason}</Text>
               </View>
             )}
 
@@ -157,7 +157,7 @@ export default function BuyVehicleModal({ visible, template, gameState, weeklyIn
           <Pressable accessibilityRole="button"
             disabled={!quote || quote.rejected}
             onPress={() => onConfirm(tier, term)}
-            style={({ pressed }) => [styles.confirm, { backgroundColor: quote && !quote.rejected ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
+            style={({ pressed }) => [styles.confirm, { backgroundColor: quote && !quote.rejected ? accent.fill : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Text style={styles.confirmText}>
               {tier === 'cash' ? 'Buy with Cash' : 'Sign Auto Loan'}

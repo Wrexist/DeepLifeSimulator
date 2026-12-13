@@ -29,17 +29,8 @@ import { perks } from '@/src/features/onboarding/perksData';
 import { saveSlotsCtaLabel } from '@/src/features/onboarding/saveSlotHelpers';
 import { SCENARIOS as CHALLENGE_SCENARIOS } from '@/lib/scenarios/scenarioDefinitions';
 import { GEM_UPGRADES } from '@/lib/config/gemUpgrades';
-import {
-  FAST_PROMOTIONS_NAME,
-  isPurchaseCancel,
-  offerDisplayBlurb,
-  offerDisplayName,
-  purchaseReceiptBody,
-  storeDescription,
-  storeDisplayContents,
-  storeDisplayName,
-} from '@/components/store/storeCopy';
-import { IAP_PRODUCTS, getProductDisplayMeta } from '@/utils/iapConfig';
+import { isPurchaseCancel, purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
+import { IAP_PRODUCTS, getProductConfig, getProductDisplayMeta } from '@/utils/iapConfig';
 import { OFFER_ROTATION } from '@/lib/offers/catalogue';
 import { iapService } from '@/services/IAPService';
 import GemShopModal from '@/components/GemShopModal';
@@ -212,28 +203,35 @@ describe('OSM-20 Save Slots CTA', () => {
 });
 
 // ── OSM-9 / 16 / 18 / 22 / 24 store copy ─────────────────────────────────────
-describe('store copy layer', () => {
+// U4-1: the copy lives in its sources (iapConfig, the offers catalogue); the
+// display override layer is gone.
+const FAST_PROMOTIONS_NAME = 'Fast Promotions';
+describe('store copy at the source', () => {
   it('OSM-9: the $1.99 perk is "Fast Promotions" everywhere, never "Mindset"', () => {
-    expect(storeDisplayName(IAP_PRODUCTS.MINDSET)).toBe(FAST_PROMOTIONS_NAME);
-    const allPerks = storeDisplayContents(getProductDisplayMeta(IAP_PRODUCTS.UNLOCK_ALL_PERKS).contents) ?? [];
+    expect(getProductConfig(IAP_PRODUCTS.MINDSET)?.name).toBe(FAST_PROMOTIONS_NAME);
+    const allPerks = getProductDisplayMeta(IAP_PRODUCTS.UNLOCK_ALL_PERKS).contents ?? [];
     expect(allPerks).toContain(FAST_PROMOTIONS_NAME);
     expect(allPerks).not.toContain('Mindset');
-    expect(storeDescription(IAP_PRODUCTS.UNLOCK_ALL_PERKS)).not.toMatch(/Mindset/);
-    for (const offer of OFFER_ROTATION) expect(offerDisplayName(offer)).not.toBe('Mindset');
+    expect(getProductConfig(IAP_PRODUCTS.UNLOCK_ALL_PERKS)?.description).not.toMatch(/Mindset/);
+    for (const offer of OFFER_ROTATION) expect(offer.name).not.toBe('Mindset');
+    const offer = OFFER_ROTATION.find((o) => o.productId === IAP_PRODUCTS.MINDSET);
+    expect(offer?.name).toBe(FAST_PROMOTIONS_NAME);
+    expect(offer?.id).toBe('offer_mindset');
   });
 
-  it('OSM-16: the receipt says what arrived, without an exclamation mark', () => {
-    const body = purchaseReceiptBody(IAP_PRODUCTS.GEMS_500);
+  it('OSM-16: the receipt is "{name} added." without an exclamation mark', () => {
+    const body = purchaseAddedMessage(IAP_PRODUCTS.GEMS_500);
+    expect(body).toBe(`${getProductConfig(IAP_PRODUCTS.GEMS_500)!.name} added.`);
     expect(body).toContain('500 Gems');
     expect(body).not.toContain('!');
-    expect(purchaseReceiptBody(IAP_PRODUCTS.MINDSET)).toContain(FAST_PROMOTIONS_NAME);
+    expect(purchaseAddedMessage(IAP_PRODUCTS.MINDSET)).toBe(`${FAST_PROMOTIONS_NAME} added.`);
   });
 
   it('OSM-18 / OSM-24 / OSM-22: no empty value words, a concrete Good Credit line, no hype blurb', () => {
-    expect(storeDescription(IAP_PRODUCTS.YOUTH_PILL_PACK)).not.toMatch(/great value/i);
-    expect(storeDescription(IAP_PRODUCTS.GOOD_CREDIT)).toBe('Savings interest ×1.5');
+    expect(getProductConfig(IAP_PRODUCTS.YOUTH_PILL_PACK)?.description).not.toMatch(/great value/i);
+    expect(getProductConfig(IAP_PRODUCTS.GOOD_CREDIT)?.description).toBe('Savings interest ×1.5');
     const banking = OFFER_ROTATION.find((o) => o.productId === IAP_PRODUCTS.PRIVATE_BANKING)!;
-    expect(offerDisplayBlurb(banking)).not.toMatch(/high street/);
+    expect(banking.blurb).not.toMatch(/high street/);
   });
 
   it('a cancel is recognised by the flag or the legacy message', () => {
@@ -319,14 +317,14 @@ describe('store sheet rendering', () => {
 
   it('OSM-16: a gem shop receipt names the product', async () => {
     const spy = storeReadyState();
-    const buy = jest.spyOn(iapService, 'purchaseProduct').mockResolvedValue({ success: true, message: 'Purchase successful!' } as never);
+    const buy = jest.spyOn(iapService, 'purchaseProduct').mockResolvedValue({ success: true, message: 'Gems added.' } as never);
     const { renderer, unmount } = renderWithProviders(<GemShopModal visible initialTab="gems" onClose={() => {}} />);
     try {
       const action = renderer.root.findAll(
         (n) => n.props.testID === `store-row-${IAP_PRODUCTS.GEMS_500}-action` && typeof n.type !== 'string',
       )[0];
       await act(async () => { action.props.onPress(); });
-      expect(mockedAlert).toHaveBeenCalledWith('Purchase complete', purchaseReceiptBody(IAP_PRODUCTS.GEMS_500), undefined);
+      expect(mockedAlert).toHaveBeenCalledWith('Purchase complete', purchaseAddedMessage(IAP_PRODUCTS.GEMS_500), undefined);
     } finally {
       unmount();
       buy.mockRestore();
@@ -356,7 +354,7 @@ describe('OSM-8 Offer Center purchase feedback', () => {
   }
 
   it('a success says "Purchase complete" with what arrived', async () => {
-    await tapBuy({ success: true, message: 'Purchase successful!' });
+    await tapBuy({ success: true, message: 'Gems added.' });
     expect(mockedAlert).toHaveBeenCalledTimes(1);
     expect(mockedAlert.mock.calls[0][0]).toBe('Purchase complete');
     expect(String(mockedAlert.mock.calls[0][1])).not.toContain('!');

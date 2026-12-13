@@ -125,7 +125,7 @@ describe('performJailActivity reports what it did', () => {
 
     expect(result!.success).toBe(true);
     expect(result!.message).not.toBe('');
-    expect(result!.message).toContain('Activity completed!');
+    expect(result!.message).toContain('Activity completed.');
     expect(result!.message).toContain('+$25');
     expect(result!.message).toContain('-1 week');
 
@@ -160,7 +160,7 @@ describe('performJailActivity reports what it did', () => {
     let result: { success: boolean; message: string } | undefined;
     act(() => { result = captured!.job.performJailActivity('prison_job'); });
 
-    expect(result!.message).toContain('You are released!');
+    expect(result!.message).toContain('You are released.');
     expect(captured!.state.jailWeeks).toBe(0);
 
   });

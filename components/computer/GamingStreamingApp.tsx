@@ -1344,7 +1344,7 @@ const styles = StyleSheet.create({
   gearRight: { alignItems: 'flex-end', gap: 2 },
   gearTierRow: { flexDirection: 'row', marginTop: 2 },
   gearPrice: { fontSize: fs.xs, fontVariant: ['tabular-nums'] },
-  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(36), minWidth: scale(64), borderRadius: br.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(44), minWidth: scale(64), borderRadius: br.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   gearBtnText: { fontSize: fs.sm, fontWeight: '600' },
 
   // ── Empty state ──

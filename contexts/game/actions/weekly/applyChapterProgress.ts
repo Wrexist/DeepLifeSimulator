@@ -121,7 +121,7 @@ export function applyChapterProgress(input: ChapterProgressInput): ChapterProgre
     gemReward: gems,
     notifications: [{
       id: `chapter-complete-${active.id}`,
-      title: `📖 ${active.title} complete - ${active.subtitle}`,
+      title: `${active.title} complete: ${active.subtitle}`,
       message: unlocked ? `${unlocked} ${rewardLine}` : rewardLine,
     }],
   };

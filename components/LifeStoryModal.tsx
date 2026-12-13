@@ -17,6 +17,7 @@ import { haptic } from '@/utils/haptics';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface Props {
   visible: boolean;
@@ -24,6 +25,8 @@ interface Props {
 }
 
 export default function LifeStoryModal({ visible, onClose }: Props) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const { gameState } = useGameState();
 
   const story: LifeStory = useMemo(() => {
@@ -59,7 +62,7 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducedMotion ? 'fade' : 'slide'}
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>

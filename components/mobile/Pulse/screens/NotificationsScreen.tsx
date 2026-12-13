@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     lineHeight: fontScale(18),
   },
   time: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginTop: 2,
   },
   adCta: {

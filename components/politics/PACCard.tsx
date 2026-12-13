@@ -7,6 +7,7 @@ import { getThemeColors, accent, typography } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { MIN_TOUCH_TARGET } from '@/utils/touchTargets';
 
 interface Props {
   pac: PACPoolState;
@@ -58,20 +59,20 @@ export default function PACCard({ pac, darkMode, onRaiseClean, onRaiseDirty, onS
 
       <View style={styles.actionsRow}>
         {onRaiseClean && (
-          <Pressable accessibilityRole="button" onPress={onRaiseClean} style={({ pressed }) => [styles.btn, { backgroundColor: accent.success }, pressed && { opacity: PRESSED_OPACITY }]}>
-            <Plus size={scale(12)} color="white" />
+          <Pressable accessibilityRole="button" onPress={onRaiseClean} style={({ pressed }) => [styles.btn, pressed && { opacity: PRESSED_OPACITY }]}>
+            <Plus size={scale(14)} color={accent.brand} />
             <Text style={styles.btnText}>Raise clean</Text>
           </Pressable>
         )}
         {onRaiseDirty && (
-          <Pressable accessibilityRole="button" onPress={onRaiseDirty} style={({ pressed }) => [styles.btn, { backgroundColor: accent.warning }, pressed && { opacity: PRESSED_OPACITY }]}>
-            <Bitcoin size={scale(12)} color="white" />
+          <Pressable accessibilityRole="button" onPress={onRaiseDirty} style={({ pressed }) => [styles.btn, pressed && { opacity: PRESSED_OPACITY }]}>
+            <Bitcoin size={scale(14)} color={accent.brand} />
             <Text style={styles.btnText}>Funnel BTC</Text>
           </Pressable>
         )}
         {onSpend && total > 0 && (
-          <Pressable accessibilityRole="button" onPress={onSpend} style={({ pressed }) => [styles.btn, { backgroundColor: accent.info }, pressed && { opacity: PRESSED_OPACITY }]}>
-            <Send size={scale(12)} color="white" />
+          <Pressable accessibilityRole="button" onPress={onSpend} style={({ pressed }) => [styles.btn, pressed && { opacity: PRESSED_OPACITY }]}>
+            <Send size={scale(14)} color={accent.brand} />
             <Text style={styles.btnText}>Spend</Text>
           </Pressable>
         )}
@@ -116,6 +117,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
+    // A11Y-5: white on success/warning/info fills was 2.2-3.7:1 and the
+    // buttons were ~22 pt tall. Tonal button (accent.tint + brandText, 5.5:1)
+    // at the 44 pt minimum.
+    minHeight: MIN_TOUCH_TARGET,
+    backgroundColor: accent.tint,
+    borderWidth: 1,
+    borderColor: accent.tintBorder,
   },
-  btnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
+  btnText: { color: accent.brandText, fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
 });

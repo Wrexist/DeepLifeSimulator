@@ -287,7 +287,7 @@ export default function Index() {
         </View>
 
         <View style={loadingStyles.spacerBottom} />
-        <Text style={loadingStyles.footer}>YOUR LIFE. EVERY CHOICE.</Text>
+        <Text style={loadingStyles.footer}>Your life. Every choice.</Text>
       </View>
     </View>
   );

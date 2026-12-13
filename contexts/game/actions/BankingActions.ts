@@ -31,8 +31,11 @@ import {
   withdrawFromGoal,
   setBudgetTarget as setBudgetTargetOp,
   MIRRORED_ACCOUNT_IDS,
+  LEGACY_CHECKING_ACCOUNT_ID,
   LEGACY_SAVINGS_ACCOUNT_ID,
 } from '@/lib/banking/operations';
+import { isPlayerBlocked } from './_guards';
+import { withArticle } from '@/utils/grammar';
 
 const log = logger.scope('BankingActions');
 
@@ -311,7 +314,7 @@ function resolveOpenAccount(
     const playerOpened = state.banking.accounts.filter((a) => !MIRRORED_ACCOUNT_IDS.has(a.id));
     if (spec.type !== 'cd' && playerOpened.some((a) => a.type === spec.type)) {
       log.warn(`Open account rejected: already have a ${spec.type} account`);
-      return { result: { success: false, message: `You already have a ${spec.name} account.` }, next: null };
+      return { result: { success: false, message: `You already have ${withArticle(spec.name)} account.` }, next: null };
     }
     const currentMoney = typeof state.stats.money === 'number' && isFinite(state.stats.money) ? state.stats.money : 0;
     // Reject a non-finite or negative deposit as well as an unaffordable one - a
@@ -422,53 +425,72 @@ export const payDownCard = (
   amount: number
 ) => {
   setGameState((prev) => {
-    if (prev.showDeathPopup) return prev; // E-2: no transactions once the player is dead.
+    // E-2 / ECO-7: no transactions once the player is dead (the same guard
+    // `prepayLoan` uses).
+    if (isPlayerBlocked(prev)) return prev;
     const state = ensureBanking(prev);
     if (!state.banking) return prev;
     // EXPLOIT FIX (H-1): when paying from the mirrored checking account, the debit
     // landed only on the account balance, which the next mirror tick restored from
     // stats.money - i.e. free debt repayment. Compute the amount actually paid and
     // debit authoritative stats.money so the payment really costs the player.
-    const fundedFromCash = MIRRORED_ACCOUNT_IDS.has(fromAccountId);
+    //
+    // ECO-7 (swarm 3 F1b-4): each mirror has its OWN pool, as in `prepayLoan`:
+    // checking is cash, savings is `bankSavings`. Savings used to be treated as
+    // cash too, so a payment from it was capped by and charged to cash while
+    // savings stayed whole.
+    const fundedFromCash = fromAccountId === LEGACY_CHECKING_ACCOUNT_ID;
+    const fundedFromSavings = fromAccountId === LEGACY_SAVINGS_ACCOUNT_ID;
     const card = state.banking.creditCards.find((c) => c.id === cardId);
     const cardBalanceBefore = typeof card?.balance === 'number' && isFinite(card.balance) ? card.balance : 0;
     // Premium Credit Card IAP cashback floor - applied at settlement (payment),
     // matching where rewards now accrue (see chargeCreditCard anti-exploit note).
     const cashbackFloor = state.settings?.premiumCreditCard ? 0.1 : undefined;
-    // The mirrored checking balance is only re-synced from stats.money on the
-    // weekly tick, but the pay modal caps against LIVE cash - so mid-week the
+    // The mirror accounts are only re-synced from their legacy fields on the
+    // weekly tick, but the pay modal caps against the LIVE pool - so mid-week a
     // stale mirror could silently reject ("Insufficient funds") a payment the
-    // player can afford, or fund one they can't. Refresh the mirror to live
-    // cash before validating; the actual debit below hits stats.money anyway.
+    // player can afford, or fund one they can't. Refresh the mirror to its live
+    // pool before validating; the actual debit below hits that pool anyway.
+    const liveCash =
+      typeof state.stats.money === 'number' && isFinite(state.stats.money) ? state.stats.money : 0;
+    const liveSavings =
+      typeof state.bankSavings === 'number' && isFinite(state.bankSavings) ? Math.max(0, state.bankSavings) : 0;
     let bankingForPay = state.banking;
-    if (fundedFromCash) {
-      const liveCash =
-        typeof state.stats.money === 'number' && isFinite(state.stats.money) ? state.stats.money : 0;
+    let payAmount = amount;
+    if (fundedFromCash || fundedFromSavings) {
+      const livePool = fundedFromCash ? liveCash : liveSavings;
+      // Capped by the live pool, as `prepayLoan` caps: a request for more than
+      // the pool holds pays what it holds instead of failing outright.
+      payAmount = Math.min(typeof amount === 'number' && isFinite(amount) ? amount : 0, Math.max(0, livePool));
       bankingForPay = {
         ...state.banking,
         accounts: state.banking.accounts.map((a) =>
-          a.id === fromAccountId ? { ...a, balance: liveCash } : a
+          a.id === fromAccountId ? { ...a, balance: livePool } : a
         ),
       };
     }
-    const result = payCreditCard(bankingForPay, cardId, fromAccountId, amount, state.weeksLived, cashbackFloor);
+    const result = payCreditCard(bankingForPay, cardId, fromAccountId, payAmount, state.weeksLived, cashbackFloor);
     if (!result.ok) {
       log.warn(`Card pay failed: ${result.reason}`);
       return prev;
     }
-    // Derive the cash debit from what payCreditCard ACTUALLY applied (card balance
+    // Derive the debit from what payCreditCard ACTUALLY applied (card balance
     // before − after), not an independently re-computed estimate that could drift
     // from the helper's own clamping.
     const cardAfter = result.banking.creditCards.find((c) => c.id === cardId);
     const cardBalanceAfter = typeof cardAfter?.balance === 'number' && isFinite(cardAfter.balance) ? cardAfter.balance : cardBalanceBefore;
     const paid = Math.max(0, cardBalanceBefore - cardBalanceAfter);
     if (fundedFromCash) {
-      const currentMoney = typeof state.stats.money === 'number' && isFinite(state.stats.money) ? state.stats.money : 0;
       return {
         ...state,
         banking: result.banking,
-        stats: { ...state.stats, money: Math.max(0, currentMoney - paid) },
+        stats: { ...state.stats, money: Math.max(0, liveCash - paid) },
       };
+    }
+    // The savings mirror: the authoritative pool is `bankSavings`, which the
+    // next mirror tick copies into the account.
+    if (fundedFromSavings) {
+      return { ...state, banking: result.banking, bankSavings: Math.max(0, liveSavings - paid) };
     }
     return { ...state, banking: result.banking };
   });
@@ -639,7 +661,8 @@ export const contributeToSavingsGoal = (
     const state = ensureBanking(prev);
     if (!state.banking) return prev;
     // Pure helper clamps to the target, pulls from a linked account (assets
-    // conserved) or reports a cashDebit, and reports a bounded completion reward.
+    // conserved) or reports a cashDebit. The completion reward is no longer
+    // paid here (ECO-3): the weekly tick pays it once the goal has stayed full.
     const result = contributeToGoal(state.banking, goalId, amount, state.weeksLived);
     if (!result.ok) {
       log.warn(`Goal contribution failed: ${result.reason}`);

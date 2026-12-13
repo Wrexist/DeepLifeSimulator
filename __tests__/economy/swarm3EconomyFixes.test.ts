@@ -12,6 +12,8 @@ import {
   withdrawFromGoal,
   pruneSpentSavingsGoals,
   goalCompletionReward,
+  goalHoldRewardDue,
+  GOAL_REWARD_HOLD_WEEKS,
   quoteLoan,
   GOAL_REWARD_MIN_AGE_WEEKS,
   GOAL_COMPLETION_REWARD_CAP,
@@ -31,6 +33,7 @@ import {
   resolveFamilyBusinessManage,
   familyBusinessManageWouldChange,
 } from '@/contexts/game/actions/FamilyBusinessActions';
+import { applySavingsGoals } from '@/contexts/game/actions/weekly/applySavingsGoals';
 import { createTestGameState } from '../helpers/createTestGameState';
 
 function banking(): BankingState {
@@ -52,11 +55,17 @@ describe('ECO-3: the goal reward needs goal age', () => {
     expect(r.happinessDelta).toBe(0);
   });
 
-  it('one week short of the minimum age pays nothing; at the minimum it pays', () => {
-    expect(fundNow(100, 100 + GOAL_REWARD_MIN_AGE_WEEKS - 1).rewardCash).toBe(0);
+  it('one week short of the minimum age pays nothing; at the minimum it pays after the hold', () => {
+    const due = (r: ReturnType<typeof fundNow>, week: number) => goalHoldRewardDue(r.banking.savingsGoals[0], week);
+    const young = fundNow(100, 100 + GOAL_REWARD_MIN_AGE_WEEKS - 1);
+    expect(due(young, 100 + GOAL_REWARD_MIN_AGE_WEEKS - 1 + GOAL_REWARD_HOLD_WEEKS).cash).toBe(0);
     const ok = fundNow(100, 100 + GOAL_REWARD_MIN_AGE_WEEKS);
-    expect(ok.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
-    expect(ok.happinessDelta).toBe(GOAL_COMPLETION_HAPPINESS);
+    // Completion itself pays nothing now; the tick pays after the hold.
+    expect(ok.rewardCash).toBe(0);
+    expect(due(ok, 100 + GOAL_REWARD_MIN_AGE_WEEKS + GOAL_REWARD_HOLD_WEEKS)).toEqual({
+      cash: GOAL_COMPLETION_REWARD_CAP,
+      happiness: GOAL_COMPLETION_HAPPINESS,
+    });
   });
 
   it('the weekly farm (create, fund, withdraw, repeat) earns nothing over 10 weeks', () => {
@@ -71,14 +80,16 @@ describe('ECO-3: the goal reward needs goal age', () => {
     expect(earned).toBe(0);
   });
 
-  it('a too-young goal completed this week does not use up an old goal\'s reward', () => {
+  it('a too-young goal held alongside an old one does not use up the old goal\'s reward', () => {
     let b = banking();
     const old = addSavingsGoal(b, { name: 'Old', targetAmount: 10_000, category: 'other', createdWeek: 0 });
     b = old.banking;
     const young = addSavingsGoal(b, { name: 'Young', targetAmount: 10_000, category: 'other', createdWeek: 50 });
     b = contributeToGoal(young.banking, young.goal.id, 10_000, 50).banking;
-    const r = contributeToGoal(b, old.goal.id, 10_000, 50);
-    expect(r.rewardCash).toBe(100);
+    b = contributeToGoal(b, old.goal.id, 10_000, 50).banking;
+    const tick = applySavingsGoals({ banking: b, cash: 0, currentWeek: 50 + GOAL_REWARD_HOLD_WEEKS });
+    expect(tick.rewardCash).toBe(100);
+    expect(tick.rewardedGoalIds).toEqual([old.goal.id]);
   });
 
   it('a goal with no usable creation week does not pay', () => {

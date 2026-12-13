@@ -30,6 +30,7 @@ import { scale, fontScale } from '@/utils/scaling';
 import { haptic } from '@/utils/haptics';
 import type { GameState } from '@/contexts/game/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 
 const FIRST_DELAY: [number, number] = [120000, 180000];
 const REPEAT_DELAY: [number, number] = [600000, 900000];
@@ -172,6 +173,12 @@ export default function RemoveAdsOrb() {
         onPress={openOffer}
         accessibilityRole="button"
         accessibilityLabel="Remove ads offer, opens the shop"
+        // A11Y-9: the nested Dismiss is unreachable by VoiceOver inside this
+        // labelled button, so it is offered as an action (as AdRewardOrb does).
+        accessibilityActions={[{ name: 'dismiss', label: 'Dismiss' }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'dismiss') dismiss();
+        }}
         style={styles.orb}
       >
         <View style={styles.orbCircle}>
@@ -183,7 +190,7 @@ export default function RemoveAdsOrb() {
         </View>
         <Pressable
           onPress={dismiss}
-          hitSlop={10}
+          hitSlop={hitSlopToMinTarget(scale(12) + scale(4))}
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           style={styles.orbClose}

@@ -100,6 +100,7 @@ import AlertHost from '@/components/ui/AlertHost';
 import { geneticTraitViews } from '@/lib/legacy/genetics';
 import { childEducationLabel } from '@/lib/family/childEducation';
 import { childBondScore } from '@/lib/social/childBond';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const c = colors.dark;
 
@@ -232,6 +233,8 @@ function ActionRow({
 }
 
 function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
+ // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+ const reducedMotion = useReducedMotion();
  const {
  gameState,
  setGameState,
@@ -949,7 +952,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <Modal
  visible={showChildModal}
  transparent
- animationType="slide"
+ animationType={reducedMotion ? 'fade' : 'slide'}
  onRequestClose={() => setShowChildModal(false)}
  >
  <View style={[styles.modalOverlay, { paddingTop: insets.top + scale(24), paddingBottom: insets.bottom + scale(24) }]}>
@@ -1560,7 +1563,7 @@ const styles = StyleSheet.create({
  textAlign: 'center',
  },
  childStatLabel: {
- fontSize: fontScale(10),
+ fontSize: fontScale(12),
  color: c.textMuted,
  marginTop: scale(2),
  textAlign: 'center',
@@ -1612,7 +1615,7 @@ const styles = StyleSheet.create({
  parentingQuotaText: {
  fontSize: fontScale(11),
  fontWeight: typography.weight.bold,
- color: accent.info,
+ color: accent.brandText,
  },
  nurtureRow: {
  flexDirection: 'row',
@@ -1693,8 +1696,8 @@ const styles = StyleSheet.create({
  flexShrink: 1,
  },
  parentingReason: {
- fontSize: fontScale(10),
- color: accent.danger,
+ fontSize: fontScale(12),
+ color: accent.dangerText,
  marginTop: scale(4),
  fontWeight: '500',
  },

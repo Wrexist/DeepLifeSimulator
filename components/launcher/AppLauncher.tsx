@@ -77,6 +77,7 @@ import { APP_CATALOG, appsForHost, resolveAppComponent, type LauncherApp, type L
 import LauncherIcon, { ICON_SIZE } from './LauncherIcon';
 import LauncherStage from './LauncherStage';
 import { noteLockedApps, takeNewlyUnlocked } from './launcherSession';
+import { textCaps } from '@/lib/config/hierarchy';
 
 /** Space between icon rows (S3 §L1: about 20 pt). */
 export const ROW_GAP = scale(20);
@@ -393,6 +394,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
           style={[styles.appName, darkMode && styles.appNameDark, app.locked && styles.appNameLocked]}
           numberOfLines={1}
           ellipsizeMode="tail"
+          maxFontSizeMultiplier={textCaps.chrome}
         >
           {launcherLabel(app.id, name)}
         </Text>

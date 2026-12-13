@@ -234,7 +234,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
           <View style={styles.badge}>
             <Flame size={scale(11)} color={chipIcon} />
             <Text style={[styles.badgeText, { color: chipText }]}>
-              {streakCount}-day streak <Text style={[styles.badgeNumber, { color: gainColor }]}>+{fmt(streakBonus)}</Text>
+              Play streak: {streakCount} days <Text style={[styles.badgeNumber, { color: gainColor }]}>+{fmt(streakBonus)}</Text>
             </Text>
           </View>
         )}
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     gap: scale(8),
   },
   label: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     fontWeight: typography.weight.bold,
   },
   netCluster: {

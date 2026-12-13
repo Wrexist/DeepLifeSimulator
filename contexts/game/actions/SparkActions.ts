@@ -340,7 +340,7 @@ export const swipeOnProfile = (
   log.info(`swipe ${direction} on ${profile.name} → matched=${matched}`);
   return {
     success: true,
-    message: matched ? `It's a match with ${profile.name}!` : direction === 'left' ? 'Passed' : 'Liked',
+    message: matched ? `It's a match with ${profile.name}.` : direction === 'left' ? 'Passed' : 'Liked',
     matched,
     catfishSuspected,
     superUsed: isSuper,
@@ -570,7 +570,7 @@ export const likeBackFromLikedYou = (
   });
 
   log.info(`like-back on ${profile.name} → match ${matchId}`);
-  return { success: true, message: `It's a match with ${profile.name}!`, matchId };
+  return { success: true, message: `It's a match with ${profile.name}.`, matchId };
 };
 
 /**

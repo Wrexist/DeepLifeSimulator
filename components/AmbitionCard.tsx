@@ -19,23 +19,23 @@ import { uiPalette, typography, withAlpha, colors, accent } from '@/lib/config/t
  * Renders nothing when the life has no chosen ambition (old saves + freeform
  * lives) - so it is safe on every existing save.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Check, Gem, Star, Target, Trophy } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { getAmbitionCompletion } from '@/lib/ambitions';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 import { getGoalRowAccessibilityProps } from '@/utils/accessibility';
 
 function AmbitionCard() {
   // Ambition milestones read arbitrary state fields, so select the whole
   // snapshot for this one card (same approach as LifeChapterCard).
-  const state = useGameSelector((s) => s) as GameState;
 
-  const completion = useMemo(() => (state ? getAmbitionCompletion(state) : null), [state]);
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const completion = useGameSelector((s) => (s ? getAmbitionCompletion(s) : null), deepEqual);
 
   if (!completion) return null;
   const { ambition, milestones, reachedCount, totalCount, alreadyClaimed, readyToClaim } = completion;
@@ -141,7 +141,7 @@ function AmbitionCard() {
               </View>
             ) : null}
           </View>
-          <Text style={styles.rewardHintText}>on fulfilment</Text>
+          <Text style={styles.rewardHintText}>on fulfillment</Text>
         </View>
       )}
     </Card>

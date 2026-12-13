@@ -93,12 +93,12 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       marginBottom: scale(6),
     },
     kind: {
-      fontSize: fontScale(10),
+      fontSize: fontScale(12),
       fontWeight: '600',
       color: mail.link,
     },
     reference: {
-      fontSize: fontScale(10),
+      fontSize: fontScale(12),
       color: theme.textSecondary,
       fontVariant: ['tabular-nums'],
     },

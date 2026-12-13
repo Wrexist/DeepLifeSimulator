@@ -364,7 +364,7 @@ const givingPledge: EventTemplate = {
       id: 'wealth_giving_pledge',
       description: 'A club of billionaires wants you to sign a public pledge to give most of it away. Signing costs nothing today. That is rather the point.',
       choices: [
-        { id: 'sign_and_pay', text: `Sign it and make the first transfer now (${show(state, first)})`, effects: { ...first, stats: { reputation: 22, happiness: 12 }, karma: { dimension: 'generosity', amount: 10, reason: 'Signed and honoured a giving pledge' } } },
+        { id: 'sign_and_pay', text: `Sign it and make the first transfer now (${show(state, first)})`, effects: { ...first, stats: { reputation: 22, happiness: 12 }, karma: { dimension: 'generosity', amount: 10, reason: 'Signed and honored a giving pledge' } } },
         { id: 'sign_only', text: 'Sign it, give later', effects: { stats: { reputation: 12, happiness: -3 }, karma: { dimension: 'honesty', amount: -3, reason: 'Made a pledge with no money behind it' } } },
         { id: 'refuse', text: 'Refuse - your heirs come first', effects: { stats: { reputation: -10, happiness: 4 }, karma: { dimension: 'generosity', amount: -5, reason: 'Refused the giving pledge' } } },
       ],
@@ -469,7 +469,7 @@ const classActionSuit: EventTemplate = {
       choices: [
         { id: 'settle', text: `Settle now, no admission (${show(state, settle)})`, effects: { ...settle, stats: { reputation: -4, energy: 6 } } },
         { id: 'defend', text: `Defend it for as long as it takes (${show(state, defend)} a year in fees)`, effects: { ...defend, stats: { reputation: -8, energy: -14, happiness: -8 } } },
-        { id: 'fix_and_apologise', text: 'Apologise publicly and fix the product first', effects: { stats: { reputation: 10, happiness: 4, energy: -10 }, karma: { dimension: 'honesty', amount: 6, reason: 'Owned a product failure publicly' } } },
+        { id: 'fix_and_apologise', text: 'Apologize publicly and fix the product first', effects: { stats: { reputation: 10, happiness: 4, energy: -10 }, karma: { dimension: 'honesty', amount: 6, reason: 'Owned a product failure publicly' } } },
       ],
     };
   },
@@ -511,7 +511,7 @@ const richList: EventTemplate = {
       description: `A magazine is publishing its annual rich list and has you at roughly ${usd(netWorth(state))}. They would like a comment, and a photograph.`,
       choices: [
         { id: 'pose', text: 'Sit for the photograph and enjoy it', effects: { stats: { reputation: 12, happiness: 8 } } },
-        { id: 'correct_down', text: `Pay a PR firm to talk the number DOWN (${show(state, pr)})`, effects: { ...pr, stats: { reputation: -3, happiness: 5 } } },
+        { id: 'correct_down', text: `Pay a PR firm to talk the number down (${show(state, pr)})`, effects: { ...pr, stats: { reputation: -3, happiness: 5 } } },
         { id: 'refuse', text: 'Refuse to engage at all', effects: { stats: { reputation: -6, happiness: 3 } } },
       ],
     };

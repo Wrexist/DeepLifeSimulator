@@ -107,7 +107,7 @@ export const medicalEmergency: EventTemplate = {
     return {
       id: 'medical_emergency',
       description: isSevere
-        ? `A serious medical emergency has occurred! ${diseaseName ? `You've been diagnosed with ${diseaseName}.` : ''} You need immediate medical attention.`
+        ? `A serious medical emergency has occurred. ${diseaseName ? `You've been diagnosed with ${diseaseName}.` : ''} You need immediate medical attention.`
         : `You've had a medical emergency requiring treatment.${diseaseName ? ` You've been diagnosed with ${diseaseName}.` : ''}`,
       choices: [
         {
@@ -182,7 +182,7 @@ export const identityTheft: EventTemplate = {
     
     return {
       id: 'identity_theft',
-      description: `You discover that your identity has been stolen! Someone has run up $${theftAmount.toLocaleString('en-US')} using your financial information.`,
+      description: `You discover that your identity has been stolen. Someone has run up $${theftAmount.toLocaleString('en-US')} using your financial information.`,
       choices: [
         {
           id: 'report',

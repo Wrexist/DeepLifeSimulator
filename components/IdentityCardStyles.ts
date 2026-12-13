@@ -409,7 +409,7 @@ export const styles = StyleSheet.create({
     fontWeight: '500',
   },
   negativeBonus: {
-    color: accent.danger,
+    color: accent.dangerText,
     fontWeight: '500',
   },
   youthPillButton: {

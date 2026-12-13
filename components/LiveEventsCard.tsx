@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   kicker: {
     fontSize: fontScale(12),
     fontWeight: typography.weight.bold,
-    color: accent.brand,
+    color: accent.brandText,
   },
   event: {
     backgroundColor: 'rgba(30, 41, 59, 0.6)',

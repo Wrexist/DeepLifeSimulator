@@ -69,6 +69,7 @@ import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 import { readyToClaimCount } from '@/lib/profile/achievementClaims';
 import { useOpenPassDeepLink } from '@/hooks/useOpenPassDeepLink';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 function ProgressionScreen() {
   return (
@@ -79,8 +80,15 @@ function ProgressionScreen() {
 }
 
 export function ProgressionScreenContent({ embedded = false }: { embedded?: boolean }) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   // PERF-3: the selector store, not `useGame()` (which also carried the
   // loading UI flags). `useAchievements` below still reads `useGame()`.
+  // whole-state: `useAchievements` re-renders this screen on every commit
+  // anyway (its grouped list moves with money and most stats), and
+  // `isPrestigeAvailable` / `getClaimableContracts` read net worth, so a
+  // narrow selector here would cost a compare and save nothing. Narrow
+  // `useAchievements` first (swarm 3 PERF-1 follow-up).
   const gameState = useGameSelector((s) => s);
   const { achievements: liveAchievements } = useAchievements();
   const { settings } = gameState;
@@ -396,7 +404,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           wrapper here - the same treatment ShareLifeCard below already needed. */}
       <Modal
         visible={openModal === 'journal'}
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         transparent={false}
         onRequestClose={closeModal}
       >
@@ -427,7 +435,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           not: sharing a life while it is still being lived. */}
       <Modal
         visible={openModal === 'shareCard'}
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         transparent={false}
         onRequestClose={closeModal}
       >

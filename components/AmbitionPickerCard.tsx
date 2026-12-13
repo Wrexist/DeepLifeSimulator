@@ -147,7 +147,7 @@ function AmbitionPickerCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: uiPalette.blue, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: uiPalette.blue, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2), lineHeight: fontScale(15) },
   cta: {

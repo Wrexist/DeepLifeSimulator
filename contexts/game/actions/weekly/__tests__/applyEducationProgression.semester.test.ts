@@ -95,7 +95,7 @@ describe('applyEducationProgression - semesterNumber', () => {
     expect(ctx.newStats.reputation).toBe(55);
     expect(ctx.newStats.happiness).toBe(53);
     // Completion toast pushed.
-    expect(ctx.notifications.some((n) => n.title?.includes('Completed'))).toBe(true);
+    expect(ctx.notifications.some((n) => n.title?.includes('completed'))).toBe(true);
   });
 
   it('does not advance a paused program', () => {
@@ -167,7 +167,7 @@ describe('applyEducationProgression - semesterNumber', () => {
     // Enrolled-class completion bonus applied over the 50 baseline in makeCtx().
     expect(ctx.newStats.reputation).toBe(54);
     expect(ctx.newStats.happiness).toBe(52);
-    expect(ctx.notifications.some((n) => n.title?.includes('Completed'))).toBe(true);
+    expect(ctx.notifications.some((n) => n.title?.includes('completed'))).toBe(true);
     // (c) The exact gate shape the company-founding feature reads is now OPEN.
     expect(res.updatedEducations.find((e) => e.id === 'entrepreneurship')?.completed).toBe(true);
   });

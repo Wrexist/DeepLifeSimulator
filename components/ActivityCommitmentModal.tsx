@@ -115,7 +115,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
   const handleSave = () => {
     // Validate: secondary cannot be same as primary
     if (selectedPrimary && selectedSecondary && selectedPrimary === selectedSecondary) {
-      gameAlert('Invalid Selection', 'Primary and secondary commitments must be different.');
+      gameAlert('Invalid selection', 'Primary and secondary commitments must be different.');
       return;
     }
 
@@ -124,7 +124,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
     // applyCommitmentChange re-checks the lock against `prev` (CLAUDE.md 4.4).
     if (!canChange) {
       gameAlert(
-        'Cannot Change',
+        'Cannot change',
         `Commitments locked. ${weeksUntilChange} week${weeksUntilChange === 1 ? '' : 's'} until you can change them again.`
       );
       return;
@@ -224,7 +224,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
         {/* Commitment Level */}
         <View style={styles.levelSection}>
           <Text style={[styles.levelLabel, settings.darkMode && styles.textDarkSecondary]}>
-            Commitment Level: {level}/100
+            Commitment level: {level}/100
           </Text>
           <View style={styles.levelBar}>
             <View
@@ -294,7 +294,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close Activity Commitments"
+          accessibilityLabel="Close activity commitments"
         >
           <BlurView intensity={20} style={StyleSheet.absoluteFill} />
         </Pressable>
@@ -320,7 +320,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                   {/* Two lines allowed: at one line the title cut to "Activity
                       Commitm…" beside the icon and the close button (acceptance §4). */}
                   <Text style={[styles.title, settings.darkMode && styles.textDark]} numberOfLines={2}>
-                    Activity Commitments
+                    Activity commitments
                   </Text>
                   <Text style={[styles.subtitle, settings.darkMode && styles.textDarkSecondary]} numberOfLines={2}>
                     Focus on specific areas for bonuses
@@ -358,7 +358,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
               {/* Info Card */}
               <View style={[styles.infoCard, settings.darkMode && styles.infoCardDark]}>
                 <Text style={[styles.infoTitle, settings.darkMode && styles.textDark]}>
-                  How It Works
+                  How it works
                 </Text>
                 <Text style={[styles.infoText, settings.darkMode && styles.textDarkSecondary]}>
                   • Choose up to 2 focus areas (Primary & Secondary){'\n'}
@@ -407,7 +407,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
                     },
                   ]}
                 >
-                  <Text style={styles.saveButtonText}>Save Changes</Text>
+                  <Text style={styles.saveButtonText}>Save changes</Text>
                 </View>
               </Pressable>
             </View>
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   },
   penaltyText: {
     fontSize: fontScale(12),
-    color: accent.danger,
+    color: accent.dangerText,
     fontWeight: '500',
   },
   footer: {

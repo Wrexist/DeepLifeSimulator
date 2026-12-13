@@ -119,7 +119,7 @@ export function quoteTrip(
   }
 
   if (state.travel?.currentTrip) {
-    return { ok: false, reason: 'already-traveling', message: 'You are already on a trip!' };
+    return { ok: false, reason: 'already-traveling', message: 'You are already on a trip.' };
   }
 
   // Passport requirement

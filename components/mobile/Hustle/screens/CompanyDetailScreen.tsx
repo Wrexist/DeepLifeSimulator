@@ -41,7 +41,7 @@ import { addWorker, removeWorker, quoteCompanySaleValue, sellCompany } from '@/c
 import { useCompanyActions } from '@/contexts/game/CompanyActionsContext';
 import { buyCompanyUpgrade } from '@/contexts/game/actions/CompanyActions';
 import { updateMoney } from '@/contexts/game/actions/MoneyActions';
-import { FAMILY_BUSINESS_COST } from '@/contexts/game/actions/FamilyBusinessActions';
+import { FAMILY_BUSINESS_COST, familyBusinessManageWouldChange } from '@/contexts/game/actions/FamilyBusinessActions';
 import { formatMoney, formatMoneyCompact } from '@/utils/moneyFormatting';
 import { buildRDLab, startResearch, filePatent, enterCompetition } from '@/contexts/game/actions/RDActions';
 import { clearHustleNotifications, markHustleNotificationRead, quoteIPO } from '@/contexts/game/actions/HustleActions';
@@ -759,19 +759,23 @@ export default function CompanyDetailScreen({
 
             {FAMILY_MANAGE_OPTIONS.map((opt, i) => {
               const affordable = money >= opt.cost;
+              // ECO-5: an action whose every gain is already capped at 100 buys
+              // nothing, and the resolver refuses it; the row says so up front.
+              const wouldChange = familyBusinessManageWouldChange(familyBusiness, opt.action);
+              const enabled = affordable && wouldChange;
               return (
                 <View key={opt.action} style={[styles.rdRow, i > 0 && { borderTopColor: theme.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                   <View style={styles.rdText}>
                     <Text style={[styles.rdRowTitle, { color: theme.text }]}>{opt.label}</Text>
-                    <Text style={[styles.rdRowMeta, { color: theme.textMuted }]}>{opt.effect}</Text>
+                    <Text style={[styles.rdRowMeta, { color: theme.textMuted }]}>{wouldChange ? opt.effect : 'Already at the maximum'}</Text>
                   </View>
                   <Pressable
                     onPress={() => handleManageFamilyBusiness(opt.action)}
-                    disabled={!affordable}
+                    disabled={!enabled}
                     accessibilityRole="button"
                     accessibilityLabel={`${opt.label} for $${opt.cost.toLocaleString('en-US')}`}
-                    accessibilityState={{ disabled: !affordable }}
-                    style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(HUSTLE_COLORS.warning, 0.14), opacity: affordable ? 1 : 0.5 }]}
+                    accessibilityState={{ disabled: !enabled }}
+                    style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(HUSTLE_COLORS.warning, 0.14), opacity: enabled ? 1 : 0.5 }]}
                   >
                     <Text style={[styles.upgradeBuyText, { color: HUSTLE_COLORS.warning }]}>${opt.cost.toLocaleString('en-US')}</Text>
                   </Pressable>

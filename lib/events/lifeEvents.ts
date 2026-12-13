@@ -123,7 +123,7 @@ export const CHAINED_EVENTS: ChainedEvent[] = [
 export const FOLLOW_UP_EVENTS = {
   friend_job_offer: {
     id: 'friend_job_offer',
-    description: 'Your old friend reached out again - their company has an opening they think would be perfect for you!',
+    description: 'Your old friend reached out again - their company has an opening they think would be perfect for you.',
     choices: [
       // No job is created by this choice; the copy says what it does.
       { id: 'interview', text: 'Grab coffee and hear them out', effects: { stats: { happiness: 10, reputation: 5 } } },
@@ -133,7 +133,7 @@ export const FOLLOW_UP_EVENTS = {
   
   networking_opportunity: {
     id: 'networking_opportunity',
-    description: 'Someone you met at the networking event has a business proposition!',
+    description: 'Someone you met at the networking event has a business proposition.',
     choices: [
       { id: 'meet', text: 'Meet to discuss', effects: { money: 0, stats: { reputation: 10 } } },
       { id: 'pass', text: 'Not interested', effects: {} },
@@ -142,7 +142,7 @@ export const FOLLOW_UP_EVENTS = {
   
   podcast_invite: {
     id: 'podcast_invite',
-    description: 'After seeing your interview, a popular podcast wants you as a guest!',
+    description: 'After seeing your interview, a popular podcast wants you as a guest.',
     choices: [
       { id: 'accept', text: 'Accept the invite', effects: { stats: { reputation: 20, happiness: 10 } } },
       { id: 'decline', text: 'Too much attention', effects: {} },
@@ -151,7 +151,7 @@ export const FOLLOW_UP_EVENTS = {
   
   health_recovery: {
     id: 'health_recovery',
-    description: 'Great news! Your test results came back clear. The doctor recommends staying healthy.',
+    description: 'Your test results came back clear. The doctor recommends staying healthy.',
     choices: [
       { id: 'celebrate', text: 'Celebrate the news', effects: { stats: { happiness: 20, health: 10 } } },
       { id: 'lifestyle', text: 'Start healthier lifestyle', effects: { stats: { health: 15, fitness: 5, energy: 5 } } },
@@ -160,7 +160,7 @@ export const FOLLOW_UP_EVENTS = {
   
   scandal_redemption: {
     id: 'scandal_redemption',
-    description: 'The truth came out and people are apologizing for believing the rumors!',
+    description: 'The truth came out and people are apologizing for believing the rumors.',
     choices: [
       { id: 'forgive', text: 'Accept apologies gracefully', effects: { stats: { reputation: 25, happiness: 15 } } },
       { id: 'address', text: 'Make a public statement', effects: { stats: { reputation: 30 } } },
@@ -172,7 +172,7 @@ export const FOLLOW_UP_EVENTS = {
     // EVT-16: "Fund the expansion" cost $50,000 for +15 reputation and changed
     // nothing else - no revenue, no valuation, no stake. A flavour beat now: no
     // cost, until the partnership is a real company stake.
-    description: 'Your partnership is thriving! Your partner wants to take the business to new markets and asks you to front the launch.',
+    description: 'Your partnership is thriving. Your partner wants to take the business to new markets and asks you to front the launch.',
     choices: [
       { id: 'expand', text: 'Front the launch yourself', effects: { stats: { reputation: 8, energy: -10 } } },
       { id: 'cautious', text: 'Let your partner run with it', effects: { stats: { happiness: 5 } } },
@@ -181,7 +181,7 @@ export const FOLLOW_UP_EVENTS = {
   
   fitness_achievement: {
     id: 'fitness_achievement',
-    description: 'Congratulations! You completed the 30-day fitness challenge!',
+    description: 'You completed the 30-day fitness challenge.',
     choices: [
       { id: 'celebrate', text: 'Celebrate the achievement', effects: { stats: { fitness: 15, health: 10, happiness: 20 } } },
       { id: 'continue', text: 'Keep pushing harder', effects: { stats: { fitness: 20, health: 5, energy: -10 } } },
@@ -190,7 +190,7 @@ export const FOLLOW_UP_EVENTS = {
   
   community_recognition: {
     id: 'community_recognition',
-    description: 'The community center is honoring you for your volunteer work!',
+    description: 'The community center is honoring you for your volunteer work.',
     choices: [
       { id: 'accept', text: 'Accept the honor', effects: { stats: { reputation: 25, happiness: 15 } } },
       { id: 'humble', text: 'Deflect to the team', effects: { stats: { reputation: 15, happiness: 20 } } },

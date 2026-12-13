@@ -496,7 +496,7 @@ export function getInfluenceLevelInfo(level: InfluenceLevel): {
     case 'novice':
       return {
         name: 'Novice',
-        description: 'Just getting started. Keep posting to grow your audience!',
+        description: 'Just getting started. Keep posting to grow your audience.',
         color: '#6B7280',
         gradient: ['#6B7280', '#9CA3AF'],
         minFollowers: 0,
@@ -505,7 +505,7 @@ export function getInfluenceLevelInfo(level: InfluenceLevel): {
     case 'rising':
       return {
         name: 'Rising Star',
-        description: 'Your content is gaining traction. Monetization unlocked!',
+        description: 'Your content is gaining traction. Monetization unlocked.',
         color: '#3B82F6',
         gradient: ['#3B82F6', '#60A5FA'],
         minFollowers: 1_000,
@@ -514,7 +514,7 @@ export function getInfluenceLevelInfo(level: InfluenceLevel): {
     case 'popular':
       return {
         name: 'Popular Creator',
-        description: 'You have a loyal following. Brands are noticing you!',
+        description: 'You have a loyal following. Brands are noticing you.',
         color: '#8B5CF6',
         gradient: ['#8B5CF6', '#A78BFA'],
         minFollowers: 10_000,
@@ -523,7 +523,7 @@ export function getInfluenceLevelInfo(level: InfluenceLevel): {
     case 'influencer':
       return {
         name: 'Influencer',
-        description: 'Major influence! Brand deals and partnerships available.',
+        description: 'Major influence. Brand deals and partnerships available.',
         color: '#EC4899',
         gradient: ['#EC4899', '#F472B6'],
         minFollowers: 100_000,
@@ -532,7 +532,7 @@ export function getInfluenceLevelInfo(level: InfluenceLevel): {
     case 'celebrity':
       return {
         name: 'Celebrity',
-        description: 'You are famous! Maximum earnings and exclusive perks.',
+        description: 'You are famous. Maximum earnings and exclusive perks.',
         color: '#F59E0B',
         gradient: ['#F59E0B', '#FBBF24'],
         minFollowers: 1_000_000,
@@ -637,7 +637,7 @@ export function canCreateContent(
   if (energy < energyCost) {
     return { 
       canCreate: false, 
-      reason: `Not enough energy! Need ${energyCost} energy.` 
+      reason: `Not enough energy. Need ${energyCost} energy.` 
     };
   }
   
@@ -645,7 +645,7 @@ export function canCreateContent(
   if (lastPostWeek !== undefined && currentWeek !== undefined && lastPostWeek === currentWeek) {
     return {
       canCreate: false,
-      reason: 'You already posted this week. Wait until next week!',
+      reason: 'You already posted this week. Wait until next week.',
     };
   }
   
@@ -669,7 +669,7 @@ export function canCreateContentFull(
   if (state.stats.energy < energyCost) {
     return { 
       canPost: false, 
-      reason: `Not enough energy! Need ${energyCost} energy.` 
+      reason: `Not enough energy. Need ${energyCost} energy.` 
     };
   }
   
@@ -677,7 +677,7 @@ export function canCreateContentFull(
   if (state.stats.health < healthCost) {
     return { 
       canPost: false, 
-      reason: `Not enough health! Need ${healthCost} health.` 
+      reason: `Not enough health. Need ${healthCost} health.` 
     };
   }
   

@@ -24,6 +24,7 @@ import { scale, responsivePadding, responsiveBorderRadius, responsiveFontSize, r
 // `gameConstants` is a pure data module already imported statically all over the
 // app, so there is nothing to defer.
 import { DAILY_LOGIN_REWARDS } from '@/lib/config/gameConstants';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /**
  * The streak line. `loginStreak` counts consecutive DAYS the app was opened
@@ -143,9 +144,16 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
 
  const scaleAnim = useRef(new Animated.Value(0.96)).current;
  const fadeAnim = useRef(new Animated.Value(0)).current;
+ const reducedMotion = useReducedMotion();
 
  useEffect(() => {
  if (visible) {
+ // A11Y-2: no scale spring under Reduce Motion; land on the open state.
+ if (reducedMotion) {
+ scaleAnim.setValue(1);
+ fadeAnim.setValue(1);
+ return;
+ }
  scaleAnim.setValue(0.96);
  fadeAnim.setValue(0);
  Animated.parallel([
@@ -153,7 +161,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  Animated.timing(fadeAnim, { toValue: 1, duration: duration.fast, useNativeDriver: true }),
  ]).start();
  }
- }, [visible, scaleAnim, fadeAnim]);
+ }, [visible, scaleAnim, fadeAnim, reducedMotion]);
 
  const handleClaim = () => {
  if (claimInProgressRef.current) return;

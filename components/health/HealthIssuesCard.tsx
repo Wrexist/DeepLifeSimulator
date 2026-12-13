@@ -136,7 +136,7 @@ export default function HealthIssuesCard({ lead = false, treatment }: { lead?: b
         id: 'energy-low',
         title: `${vitalState(energy).word} energy`,
         fix: restUsed
-          ? 'Rest is used for this week. It becomes available after Next week; check food in Market for energy now.'
+          ? 'Rest is used for this week. It becomes available next week; check food in Market for energy now.'
           : 'Hold the blue Energy ring above, then choose Rest: free, +14 energy and -5 happiness, once per week.',
         level: vitalState(energy).level === 'critical' ? 'critical' : 'warning',
       });

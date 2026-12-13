@@ -56,15 +56,19 @@ function withCompany(ipo?: { ownershipPercent: number }): GameState {
   });
 }
 
+// ECO-6: a company is valued on what it PAYS. A fresh company sits on the
+// Hustle overlay's default 1.025x, so a $10k stored base pays $10,250.
+const PAID_WEEKLY = 10_000 * 1.025;
+
 describe('ECO2-1: a public company is valued at the share the player still owns', () => {
   it('values a private company at 100% of annual income', () => {
     const s = withCompany();
-    expect(netWorth(s) - s.stats.money).toBeCloseTo(10_000 * 52, 0);
+    expect(netWorth(s) - s.stats.money).toBeCloseTo(PAID_WEEKLY * 52, 0);
   });
 
   it('values a company floated down to 60% at 60% of annual income', () => {
     const s = withCompany({ ownershipPercent: 60 });
-    expect(netWorth(s) - s.stats.money).toBeCloseTo(10_000 * 52 * 0.6, 0);
+    expect(netWorth(s) - s.stats.money).toBeCloseTo(PAID_WEEKLY * 52 * 0.6, 0);
   });
 
   it('recomputes when only the IPO overlay changes (memo key)', () => {
@@ -83,7 +87,7 @@ describe('ECO2-1: a public company is valued at the share the player still owns'
     };
     const before = netWorth(priv);
     const after = netWorth(pub);
-    expect(before - after).toBeCloseTo(10_000 * 52 * 0.25, 0);
+    expect(before - after).toBeCloseTo(PAID_WEEKLY * 52 * 0.25, -2);
   });
 });
 

@@ -60,7 +60,7 @@ const firstSteps: EventTemplate = {
     if (!child) return noopEvent('parent_first_steps');
     return {
       id: 'parent_first_steps',
-      description: `${child.name} lets go of the couch and takes their very first wobbly steps!`,
+      description: `${child.name} lets go of the couch and takes their very first wobbly steps.`,
       relationId: child.id,
       choices: [
         { id: 'cheer', text: 'Cheer them on with open arms', effects: { relationship: 4, stats: { happiness: 12 } } },

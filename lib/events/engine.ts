@@ -358,7 +358,7 @@ const lotteryWin: EventTemplate = {
   condition: state => (state.date?.age ?? ADULTHOOD_AGE) >= ADULTHOOD_AGE,
   generate: () => ({
     id: 'lottery_win',
-    description: 'You win $200 in a local lottery!',
+    description: 'You win $200 in a local lottery.',
     choices: [
       { id: 'save', text: 'Save the money', effects: { money: 200 } },
       { id: 'spend', text: 'Throw a party', effects: { money: 100, stats: { happiness: 15 } }, followUpEventId: 'party_aftermath', followUpDelayWeeks: 3 },
@@ -911,7 +911,7 @@ const findCash: EventTemplate = {
   condition: state => weeksInThisLife(state) < 12,
   generate: () => ({
     id: 'find_cash',
-    description: 'You spot a crumpled bill on the sidewalk. Looks like $50!',
+    description: 'You spot a crumpled bill on the sidewalk. Looks like $50.',
     choices: [
       { id: 'keep', text: 'Pocket it', effects: { money: 50, stats: { happiness: 5 } } },
       { id: 'donate', text: 'Give it to a street musician nearby', effects: { stats: { happiness: 10, reputation: 5 }, karma: { dimension: 'generosity', amount: 3, reason: 'Gave found money to a street musician' } } },
@@ -941,7 +941,7 @@ const freeMeal: EventTemplate = {
   condition: state => weeksInThisLife(state) < 12,
   generate: () => ({
     id: 'free_meal',
-    description: 'A food truck is giving away free samples to celebrate their grand opening!',
+    description: 'A food truck is giving away free samples to celebrate their grand opening.',
     choices: [
       { id: 'grab', text: 'Grab some food', effects: { stats: { health: 10, happiness: 5, energy: 5 } } },
       { id: 'pass', text: 'Pass on it', effects: {} },
@@ -994,7 +994,7 @@ const luckyCoin: EventTemplate = {
     const reward = Math.floor(20 + roll * 80); // $20-$100
     return {
       id: 'lucky_coin',
-      description: 'You find a shiny coin on the ground. It feels lucky!',
+      description: 'You find a shiny coin on the ground. It feels lucky.',
       choices: [
         { id: 'keep', text: 'Keep it for luck', effects: { money: reward, stats: { happiness: 8 } } },
         { id: 'flip', text: 'Flip it and make a wish', effects: { money: Math.floor(reward * 0.5), stats: { happiness: 15 } } },
@@ -1050,7 +1050,7 @@ const scratchTicket: EventTemplate = {
       id: 'scratch_ticket',
       description: 'You find a scratch-off lottery ticket on the ground.',
       choices: [
-        { id: 'scratch', text: 'Scratch it!', effects: { money: reward, stats: { happiness: reward > 100 ? 15 : 5 } } },
+        { id: 'scratch', text: 'Scratch it', effects: { money: reward, stats: { happiness: reward > 100 ? 15 : 5 } } },
         { id: 'toss', text: 'Toss it', effects: {} },
       ],
     };
@@ -1090,7 +1090,7 @@ const generousTipper: EventTemplate = {
     const tip = Math.floor(25 + roll * 225); // $25-$250
     return {
       id: 'generous_tipper',
-      description: `A customer at your job leaves an enormous tip - $${tip}!`,
+      description: `A customer at your job leaves an enormous tip - $${tip}.`,
       choices: [
         { id: 'keep', text: 'Keep it all', effects: { money: tip, stats: { happiness: 8 } } },
         { id: 'share', text: 'Split it with coworkers', effects: { money: Math.floor(tip * 0.5), stats: { happiness: 5, reputation: 8 }, karma: { dimension: 'generosity', amount: 3, reason: 'Shared a generous tip with coworkers' } } },
@@ -1111,7 +1111,7 @@ const viralMomentRandom: EventTemplate = {
     const cashReward = Math.floor(roll * 200); // $0-$200
     return {
       id: 'viral_moment_random',
-      description: 'Something funny happens to you in public and someone films it. The video is blowing up online!',
+      description: 'Something funny happens to you in public and someone films it. The video is blowing up online.',
       choices: [
         { id: 'embrace', text: 'Embrace the fame', effects: { money: cashReward, stats: { happiness: 10, reputation: 8 } } },
         { id: 'delete', text: 'Ask them to take it down', effects: { stats: { happiness: -5, reputation: 3 } } },
@@ -1161,7 +1161,7 @@ const electionCampaign: EventTemplate = {
   condition: state => Boolean(state.politics && state.politics.careerLevel > 0 && state.politics.nextElectionWeek && (state.weeksLived || 0) >= state.politics.nextElectionWeek - 4),
   generate: () => ({
     id: 'election_campaign',
-    description: 'Election season is approaching! Time to ramp up your campaign efforts.',
+    description: 'Election season is approaching. Time to ramp up your campaign efforts.',
     choices: [
       { id: 'big_rally', text: 'Hold a big rally', effects: { money: -15000, stats: { reputation: 8 } } },
       { id: 'tv_ads', text: 'Run TV advertisements', effects: { money: -10000, stats: { reputation: 5 } } },
@@ -1898,7 +1898,7 @@ const milestoneBirthday30: EventTemplate = {
   condition: state => state.date?.age === 30,
   generate: () => ({
     id: 'milestone_birthday_30',
-    description: "You're turning 30! This is a major milestone. How do you want to celebrate?",
+    description: "You're turning 30. This is a major milestone. How do you want to celebrate?",
     choices: [
       { id: 'party', text: 'Throw a big party', effects: { money: -500, stats: { happiness: 20, reputation: 10 } } },
       { id: 'reflect', text: 'Reflect on your achievements', effects: { stats: { happiness: 10 } } },
@@ -1916,7 +1916,7 @@ const milestoneBirthday50: EventTemplate = {
   condition: state => state.date?.age === 50,
   generate: () => ({
     id: 'milestone_birthday_50',
-    description: "Half a century! You're turning 50. Time to evaluate your life journey.",
+    description: "Half a century. You're turning 50. Time to evaluate your life journey.",
     choices: [
       { id: 'celebrate', text: 'Celebrate with family', effects: { money: -1000, stats: { happiness: 25 } } },
       { id: 'charity', text: 'Donate to charity', effects: { money: -2000, stats: { happiness: 15, reputation: 20 } } },
@@ -1959,7 +1959,7 @@ const oldFriendReturns: EventTemplate = {
     const name = pickSeeded(names, payloadRoll(state, 'old_friend_returns'), 'name');
     return {
       id: 'old_friend_returns',
-      description: `Your old friend ${name} from school just moved back to town and wants to reconnect!`,
+      description: `Your old friend ${name} from school just moved back to town and wants to reconnect.`,
       choices: [
         { id: 'reconnect', text: 'Catch up over coffee', effects: { money: -30, stats: { happiness: 15 } } },
         { id: 'dinner', text: 'Have dinner together', effects: { money: -100, stats: { happiness: 20 } } },
@@ -2178,7 +2178,7 @@ const identityTheft: EventTemplate = {
     const recovered = payloadRoll(state, 'card_fraud')('investigator') < CARD_FRAUD_INVESTIGATOR_SUCCESS_CHANCE;
     return {
       id: 'card_fraud',
-      description: `Your identity was stolen! Someone made unauthorized purchases of $${stolenAmount}.`,
+      description: `Your identity was stolen. Someone made unauthorized purchases of $${stolenAmount}.`,
       choices: [
         { id: 'report', text: 'Report to bank (recover 50%)', effects: { money: Math.floor(-stolenAmount * 0.5), stats: { happiness: -10 } } },
         {
@@ -2291,7 +2291,7 @@ const interviewRequest: EventTemplate = {
   condition: state => (state.socialMedia?.followers || 0) >= 10000,
   generate: () => ({
     id: 'interview_request',
-    description: 'A local news outlet wants to interview you about your growing influence!',
+    description: 'A local news outlet wants to interview you about your growing influence.',
     choices: [
       { id: 'accept', text: 'Accept the interview', effects: { stats: { reputation: 25, happiness: 10 } } },
       { id: 'decline', text: 'Stay out of spotlight', effects: { stats: { happiness: 5 } } },
@@ -2322,7 +2322,7 @@ const fanEncounter: EventTemplate = {
   condition: state => (state.socialMedia?.followers || 0) >= 5000,
   generate: () => ({
     id: 'fan_encounter',
-    description: "Someone recognizes you from social media and asks for a photo!",
+    description: "Someone recognizes you from social media and asks for a photo.",
     choices: [
       { id: 'photo', text: 'Take a photo with them', effects: { stats: { happiness: 10, reputation: 5 } } },
       { id: 'chat', text: 'Have a nice chat', effects: { stats: { happiness: 15 } } },
@@ -2357,7 +2357,7 @@ const viralMoment: EventTemplate = {
   condition: state => (state.socialMedia?.followers || 0) >= 1000,
   generate: () => ({
     id: 'viral_moment',
-    description: "One of your posts is going viral! How do you want to capitalize on this?",
+    description: "One of your posts is going viral. How do you want to capitalize on this?",
     choices: [
       { id: 'engage', text: 'Engage with comments', effects: { stats: { happiness: 15, reputation: 10, energy: -15 } } },
       { id: 'post_more', text: 'Post follow-up content', effects: { stats: { reputation: 15, energy: -20 } } },
@@ -2377,7 +2377,7 @@ const petsitterNeeded: EventTemplate = {
   condition: state => livingPets(state.pets).length > 0,
   generate: () => ({
     id: 'petsitter_needed',
-    description: "A neighbor needs someone to pet-sit for the weekend. They'll pay!",
+    description: "A neighbor needs someone to pet-sit for the weekend. They'll pay.",
     choices: [
       { id: 'accept', text: 'Pet-sit for them', effects: { money: 150, stats: { happiness: 10, energy: -10 } } },
       { id: 'decline', text: 'Too busy', effects: {} },
@@ -2419,9 +2419,9 @@ const scholarshipOpportunity: EventTemplate = {
   },
   generate: () => ({
     id: 'scholarship_opportunity',
-    description: "A scholarship opportunity has come your way! A local organization noticed your financial struggles and is offering to cover your education costs.",
+    description: "A scholarship opportunity has come your way. A local organization noticed your financial struggles and is offering to cover your education costs.",
     choices: [
-      { id: 'accept', text: 'Accept the scholarship (Free education!)', effects: { stats: { happiness: 20, reputation: 10 } }, special: 'grant_free_education' },
+      { id: 'accept', text: 'Accept the scholarship (Free education)', effects: { stats: { happiness: 20, reputation: 10 } }, special: 'grant_free_education' },
       { id: 'decline', text: 'Decline (you want to earn it yourself)', effects: { stats: { reputation: 5 } } },
     ],
   }),
@@ -2492,7 +2492,7 @@ const bookClubInvite: EventTemplate = {
   weight: 0.35,
   generate: () => ({
     id: 'book_club_invite',
-    description: "You're invited to join a local book club. Great way to meet people!",
+    description: "You're invited to join a local book club. Great way to meet people.",
     choices: [
       { id: 'join', text: 'Join the club', effects: { money: -30, stats: { happiness: 10 } } },
       { id: 'decline', text: "Not a reader", effects: {} },
@@ -2527,7 +2527,7 @@ const unexpectedPromotion: EventTemplate = {
     id: 'unexpected_promotion',
     // A one-off bonus, not a promotion: nothing here moves the career level or
     // the salary, so the copy must not promise either (2026-10-21 audit).
-    description: 'Your boss calls you in unexpectedly - your work this quarter has earned you a one-off bonus!',
+    description: 'Your boss calls you in unexpectedly - your work this quarter has earned you a one-off bonus.',
     choices: [
       { id: 'accept', text: 'Accept the $500 bonus', effects: { money: 500, stats: { happiness: 20, reputation: 10 } } },
       { id: 'negotiate', text: 'Negotiate for more', effects: { money: 800, stats: { happiness: 15, reputation: 5 } } },
@@ -2563,7 +2563,7 @@ const surpriseParty: EventTemplate = {
     const host = pickSeeded(friendsOf(state), payloadRoll(state, 'surprise_party'), 'host');
     return {
       id: 'surprise_party',
-      description: `${host?.name ?? 'Your friends'} and the rest of your friends throw a surprise party for you!`,
+      description: `${host?.name ?? 'Your friends'} and the rest of your friends throw a surprise party for you.`,
       relationId: host?.id,
       choices: [
         { id: 'enjoy', text: 'Party until sunrise', effects: { stats: { happiness: 25, energy: -15 }, relationship: 6 } },
@@ -2579,7 +2579,7 @@ const phoneLost: EventTemplate = {
   weight: 0.3,
   generate: () => ({
     id: 'phone_lost',
-    description: 'You lost your phone! This is going to be an expensive replacement.',
+    description: 'You lost your phone. This is going to be an expensive replacement.',
     choices: [
       { id: 'new_phone', text: 'Buy a new phone', effects: { money: -800, stats: { happiness: -10 } } },
       { id: 'cheap_phone', text: 'Get a cheap replacement', effects: { money: -200, stats: { happiness: -15 } } },
@@ -2640,7 +2640,7 @@ const hobbyDiscover: EventTemplate = {
   weight: 0.35,
   generate: () => ({
     id: 'hobby_discover',
-    description: 'You stumble upon a new hobby that looks interesting - woodworking!',
+    description: 'You stumble upon a new hobby that looks interesting - woodworking.',
     choices: [
       { id: 'try', text: 'Give it a try', effects: { money: -200, stats: { happiness: 15 } } },
       { id: 'skip', text: 'Not for me', effects: {} },
@@ -2669,9 +2669,9 @@ const roadTrip: EventTemplate = {
   weight: 0.3,
   generate: () => ({
     id: 'road_trip',
-    description: 'Friends invite you on a spontaneous weekend road trip!',
+    description: 'Friends invite you on a spontaneous weekend road trip.',
     choices: [
-      { id: 'go', text: 'Road trip!', effects: { money: -300, stats: { happiness: 25, energy: -15 } } },
+      { id: 'go', text: 'Road trip', effects: { money: -300, stats: { happiness: 25, energy: -15 } } },
       { id: 'cant', text: 'Too busy this time', effects: { stats: { happiness: -5 } } },
     ],
   }),
@@ -2684,7 +2684,7 @@ const lostPet: EventTemplate = {
   condition: state => livingPets(state.pets).length > 0,
   generate: () => ({
     id: 'lost_pet',
-    description: 'Your pet got out! You need to find them quickly!',
+    description: 'Your pet got out. You need to find them quickly.',
     choices: [
       { id: 'search', text: 'Search the neighborhood', effects: { stats: { happiness: -10, energy: -20 } } },
       { id: 'flyers', text: 'Put up lost pet flyers', effects: { money: -50, stats: { happiness: -15 } } },
@@ -2714,7 +2714,7 @@ const cookingDisaster: EventTemplate = {
   weight: 0.35,
   generate: () => ({
     id: 'cooking_disaster',
-    description: 'You tried a new recipe and it went horribly wrong. Smoke alarm is going off!',
+    description: 'You tried a new recipe and it went horribly wrong. Smoke alarm is going off.',
     choices: [
       { id: 'order', text: 'Order takeout instead', effects: { money: -40, stats: { happiness: 5 } } },
       { id: 'retry', text: 'Try again', effects: { money: -30, stats: { happiness: -5, energy: -10 } } },
@@ -2774,7 +2774,7 @@ const musicFestival: EventTemplate = {
   weight: 0.25,
   generate: () => ({
     id: 'music_festival',
-    description: 'A popular music festival is coming to town this weekend!',
+    description: 'A popular music festival is coming to town this weekend.',
     choices: [
       { id: 'vip', text: 'Get VIP tickets', effects: { money: -500, stats: { happiness: 30, energy: -20 } } },
       { id: 'general', text: 'Get general admission', effects: { money: -150, stats: { happiness: 20, energy: -15 } } },
@@ -2827,7 +2827,7 @@ const birthdayForgotten: EventTemplate = {
     const friend = pickSeeded(friendsOf(state), payloadRoll(state, 'birthday_forgotten'), 'friend');
     return {
       id: 'birthday_forgotten',
-      description: `Oh no! You forgot ${friend?.name ? `${friend.name}'s` : "a friend's"} birthday. It was yesterday!`,
+      description: `You forgot ${friend?.name ? `${friend.name}'s` : "a friend's"} birthday. It was yesterday.`,
       relationId: friend?.id,
       choices: [
         { id: 'apologize', text: 'Apologize profusely', effects: { stats: { happiness: -3 }, relationship: -8 } },
@@ -2846,7 +2846,7 @@ const taxRefund: EventTemplate = {
     const refund = Math.floor(payloadRoll(state, 'tax_refund')('amount') * 1500) + 500;
     return {
       id: 'tax_refund',
-      description: `Good news! You're getting a tax refund of $${refund}!`,
+      description: `You're getting a tax refund of $${refund}.`,
       choices: [
         { id: 'save', text: 'Save it', effects: { money: refund, stats: { happiness: 10 } } },
         { id: 'splurge', text: 'Treat yourself', effects: { money: Math.floor(refund * 0.5), stats: { happiness: 20 } } },
@@ -2861,7 +2861,7 @@ const powerOutage: EventTemplate = {
   weight: 0.3,
   generate: () => ({
     id: 'power_outage',
-    description: 'A massive power outage hits your area. Could last hours!',
+    description: 'A massive power outage hits your area. Could last hours.',
     choices: [
       { id: 'wait', text: 'Wait it out at home', effects: { stats: { happiness: -10 } } },
       { id: 'cafe', text: 'Go to a cafe', effects: { money: -30, stats: { happiness: 5 } } },
@@ -2891,7 +2891,7 @@ const allergySeason: EventTemplate = {
   weight: 0.35,
   generate: () => ({
     id: 'allergy_season',
-    description: 'Allergy season hits hard. Your eyes are watering and you can not stop sneezing!',
+    description: 'Allergy season hits hard. Your eyes are watering and you can not stop sneezing.',
     choices: [
       { id: 'medicine', text: 'Buy allergy medicine', effects: { money: -40, stats: { health: 10 } } },
       { id: 'natural', text: 'Try natural remedies', effects: { money: -20, stats: { health: 5 } } },
@@ -2921,7 +2921,7 @@ const antiqueFinding: EventTemplate = {
   weight: 0.15,
   generate: state => ({
     id: 'antique_finding',
-    description: 'You find an old item at a garage sale that might be valuable!',
+    description: 'You find an old item at a garage sale that might be valuable.',
     choices: [
       // Net outcome against the $50 the copy names: a find sells for $450
       // (+$400), junk loses the $50 - it used to lose $100 for a $50 purchase.
@@ -2997,7 +2997,7 @@ const vehicleTheft: EventTemplate = {
 
     return {
       id: 'vehicle_theft',
-      description: `Your ${vehicle.name} was stolen! ${recoveryChance > 0.3 ? 'Police found it, but it needs repairs.' : 'It\'s gone for good.'}`,
+      description: `Your ${vehicle.name} was stolen. ${recoveryChance > 0.3 ? 'Police found it, but it needs repairs.' : 'It\'s gone for good.'}`,
       choices: recoveryChance > 0.3
         ? [
           {
@@ -3039,7 +3039,7 @@ const vehicleBreakdown: EventTemplate = {
 
     return {
       id: 'vehicle_breakdown',
-      description: `Your ${vehicle.name} broke down on the highway! ${vehicle.condition < 30 ? 'The engine needs major repairs.' : 'It needs immediate attention.'}`,
+      description: `Your ${vehicle.name} broke down on the highway. ${vehicle.condition < 30 ? 'The engine needs major repairs.' : 'It needs immediate attention.'}`,
       choices: [
         {
           id: 'repair',
@@ -3072,7 +3072,7 @@ const parkingTicket: EventTemplate = {
     const fine = 50 + Math.floor(roll('fine') * 50);
     return {
       id: 'parking_ticket',
-      description: 'You find a parking ticket on your windshield. Expired meter!',
+      description: 'You find a parking ticket on your windshield. Expired meter.',
       choices: [
         { id: 'pay', text: `Pay the $${fine} fine`, effects: { money: -fine } },
         { id: 'ignore', text: 'Ignore it (risk higher fine)', outcomeHidden: true, effects: { money: roll('ignore-outcome') > 0.5 ? -fine * 2 : -fine, stats: { reputation: -2 } } },
@@ -4126,7 +4126,7 @@ const eventChainDefinitions: EventChainDefinition[] = [
         const payout = investedBig ? 6000 : 3000;
         return {
           id: 'biz_results',
-          description: `The venture paid off! Your ${investedBig ? '$2,000' : '$1,000'} investment returned $${payout.toLocaleString('en-US')}.`,
+          description: `The venture paid off. Your ${investedBig ? '$2,000' : '$1,000'} investment returned $${payout.toLocaleString('en-US')}.`,
           chainId: 'business_opportunity',
           chainStage: 3,
           choices: [
@@ -4479,7 +4479,7 @@ export const starterEventTemplates: EventTemplate[] = [
       const baseAmount = 200 + Math.floor(((state.weeksLived || 0) * 37) % 300);
       return {
         id: 'surprise_windfall',
-        description: `You found a scratch-off ticket in your jacket pocket - and it\'s a winner!`,
+        description: `You found a scratch-off ticket in your jacket pocket - and it\'s a winner.`,
         choices: [
           {
             id: 'cash_it',

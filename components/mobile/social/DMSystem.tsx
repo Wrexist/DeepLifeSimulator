@@ -935,9 +935,14 @@ const styles = StyleSheet.create({
  borderBottomWidth: 1,
  borderBottomColor: uiPalette.slate,
  },
+ // A11Y-10: 40 pt -> the 44 pt minimum.
  backButton: {
  padding: scale(8),
  marginRight: scale(8),
+ minWidth: scale(44),
+ minHeight: scale(44),
+ alignItems: 'center',
+ justifyContent: 'center',
  },
  headerTitle: {
  flex: 1,
@@ -1195,6 +1200,10 @@ const styles = StyleSheet.create({
  sendButton: {
  padding: scale(10),
  marginLeft: scale(8),
+ minWidth: scale(44),
+ minHeight: scale(44),
+ alignItems: 'center',
+ justifyContent: 'center',
  },
  sendButtonDisabled: {
  opacity: 0.5,

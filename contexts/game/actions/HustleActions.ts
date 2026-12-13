@@ -41,6 +41,7 @@ import {
   createDefaultCompanyOverlay,
   estimateScandalRevenueLoss,
 } from '@/lib/business/hustleLogic';
+import { capitalizeFirst, withArticle } from '@/utils/grammar';
 
 const log = logger.scope('HustleActions');
 
@@ -382,7 +383,7 @@ export const hireCandidate = (
   return {
     success: true,
     message: accepted
-      ? `${candidate.name} accepted!`
+      ? `${candidate.name} accepted.`
       : `${candidate.name} declined - they wanted $${candidate.salaryAsk}/week`,
     accepted,
     interestScore: score,
@@ -469,7 +470,7 @@ export const launchCampaign = (
   // One running campaign per kind per company (APP-1): stacking the same kind
   // was how a pile of cheap launches farmed the up-front brand lift.
   if (hasActiveCampaignOfKind(gameState, companyId, kind)) {
-    return { status: 'rejected', message: `A ${kind} campaign is already running for this company` };
+    return { status: 'rejected', message: `${capitalizeFirst(withArticle(kind))} campaign is already running for this company.` };
   }
 
   const upfront = spendPerWeek;
@@ -818,7 +819,7 @@ export const launchIPO = (
           },
         },
         'ipo_milestone',
-        `🎉 IPO complete! Raised $${cashRaised.toLocaleString('en-US')} at $${sharePrice}/share`,
+        `IPO complete. Raised $${cashRaised.toLocaleString('en-US')} at $${sharePrice}/share`,
         weeksLived,
       );
     });

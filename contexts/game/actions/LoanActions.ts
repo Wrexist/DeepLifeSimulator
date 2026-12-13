@@ -33,6 +33,7 @@ import { AUTO_TERM_WEEKS } from '@/lib/vehicles/auto';
 import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
 import { householdPartnerIncome } from './weekly/applyIncome';
+import { withArticle } from '@/utils/grammar';
 
 const log = logger.scope('LoanActions');
 
@@ -541,7 +542,7 @@ export function resolveRefinanceLoan(
   if (!Number.isSafeInteger(newTermWeeks) || newTermWeeks <= 0) return refuse('Invalid term.');
 
   if (state.banking.creditScore.score < MIN_SCORE_BY_LOAN_TYPE[loan.type]) {
-    return refuse(`Need a credit score of ${MIN_SCORE_BY_LOAN_TYPE[loan.type]} to refinance a ${loan.type} loan.`);
+    return refuse(`Need a credit score of ${MIN_SCORE_BY_LOAN_TYPE[loan.type]} to refinance ${withArticle(loan.type)} loan.`);
   }
 
   const baseByType: Record<Loan['type'], number> = {

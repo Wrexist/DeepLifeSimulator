@@ -6,6 +6,7 @@
  */
 import { applySavingsGoals, GOAL_COMPLETION_REWARD_CAP, GOAL_COMPLETION_HAPPINESS } from '../applySavingsGoals';
 import type { BankingState, SavingsGoal } from '@/contexts/game/types';
+import { GOAL_REWARD_HOLD_WEEKS } from '@/lib/banking/operations';
 
 function banking(goals: SavingsGoal[], savingsBalance = 10000): BankingState {
   return {
@@ -65,26 +66,37 @@ describe('applySavingsGoals', () => {
     expect(res.cash).toBe(4950);
   });
 
-  it('marks completion once with a bounded reward, then is idempotent', () => {
+  it('marks completion once, pays the bounded reward only after the hold, then is idempotent', () => {
     const b = banking([goal({ targetAmount: 1000, currentAmount: 900, autoContribute: 200 })]);
-    const first = applySavingsGoals({ banking: b, cash: 5000, currentWeek: 7 });
+    // Week 20: the goal (created week 0) is past GOAL_REWARD_MIN_AGE_WEEKS.
+    const first = applySavingsGoals({ banking: b, cash: 5000, currentWeek: 20 });
     const g = first.banking!.savingsGoals[0];
     expect(g.currentAmount).toBe(1000);
-    expect(g.completedWeek).toBe(7);
+    expect(g.completedWeek).toBe(20);
     expect(first.completedGoalIds).toEqual(['g1']);
-    expect(first.happinessDelta).toBe(GOAL_COMPLETION_HAPPINESS);
-    // Reward = min(1% of target, cap) = min(10, 500) = 10.
-    expect(first.rewardCash).toBe(Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(1000 * 0.01)));
-    // Re-run on the completed goal → no second reward, no re-contribution.
-    const second = applySavingsGoals({ banking: first.banking!, cash: first.cash, currentWeek: 8 });
-    expect(second.completedGoalIds).toEqual([]);
-    expect(second.rewardCash).toBe(0);
-    expect(second.banking!.savingsGoals[0].completedWeek).toBe(7);
+    // ECO-3: nothing pays on the completing tick.
+    expect(first.happinessDelta).toBe(0);
+    expect(first.rewardCash).toBe(0);
+    let banking_ = first.banking!;
+    let paid = 0;
+    let happiness = 0;
+    for (let w = 21; w <= 20 + GOAL_REWARD_HOLD_WEEKS + 2; w++) {
+      const r = applySavingsGoals({ banking: banking_, cash: 0, currentWeek: w });
+      expect(r.completedGoalIds).toEqual([]);
+      paid += r.rewardCash;
+      happiness += r.happinessDelta;
+      banking_ = r.banking!;
+    }
+    // Reward = min(1% of target, cap) = min(10, 500) = 10, paid exactly once.
+    expect(paid).toBe(Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(1000 * 0.01)));
+    expect(happiness).toBe(GOAL_COMPLETION_HAPPINESS);
+    expect(banking_.savingsGoals[0].completedWeek).toBe(20);
   });
 
-  it('caps the completion reward at $500 for very large targets', () => {
+  it('caps the held reward at $500 for very large targets', () => {
     const b = banking([goal({ targetAmount: 1_000_000, currentAmount: 999_000, autoContribute: 5000 })], 0);
-    const res = applySavingsGoals({ banking: b, cash: 2000, currentWeek: 9 });
+    const done = applySavingsGoals({ banking: b, cash: 2000, currentWeek: 20 });
+    const res = applySavingsGoals({ banking: done.banking!, cash: 0, currentWeek: 20 + GOAL_REWARD_HOLD_WEEKS });
     // 1% of 1M = 10,000, clamped to the $500 cap.
     expect(res.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
   });

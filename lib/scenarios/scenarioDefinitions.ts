@@ -175,7 +175,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'entrepreneur',
     name: 'Entrepreneur',
-    description: 'Build a business empire with multiple companies generating high income.',
+    description: 'Climb to CEO and build a $5M cash fortune.',
     difficulty: 'hard',
     startingConditions: {
       money: 10000,
@@ -722,7 +722,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'lottery_winner',
     name: 'Lottery Winner',
-    description: 'You just won $500,000! Can you keep it and grow it, or will you blow it all?',
+    description: 'You just won $500,000. Can you keep it and grow it, or will you blow it all?',
     icon: '🎰',
     difficulty: 'easy',
     startingConditions: {

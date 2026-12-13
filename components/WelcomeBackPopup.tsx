@@ -1,4 +1,4 @@
-import { colors, duration, elevationStyle, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, colors, duration, elevationStyle, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 import { playStreakBonusPercent } from '@/lib/economy/playStreak';
 import React, { useEffect, useRef } from 'react';
 import { Modal,
@@ -92,8 +92,6 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (visible) {
@@ -101,16 +99,12 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
         scaleAnim.setValue(1);
         fadeAnim.setValue(1);
         slideAnim.setValue(0);
-        glowAnim.setValue(0);
-        pulseAnim.setValue(1);
         return;
       }
       // Reset animations
       scaleAnim.setValue(0.9);
       fadeAnim.setValue(0);
       slideAnim.setValue(50);
-      glowAnim.setValue(0);
-      pulseAnim.setValue(1);
 
       // Entrance animations
       Animated.parallel([
@@ -192,6 +186,11 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
 
   const getWelcomeMessage = () => 'Welcome back';
 
+  // U1-2: one neutral icon colour. The six decorative hues (green, red, amber,
+  // sky, blue, purple) said nothing; colour is kept only where it means
+  // something (the neglected-partner warning).
+  const iconColor = isDarkMode ? uiPalette.muted : uiPalette.lightMuted;
+
   return (
     <Modal
       visible={visible}
@@ -236,22 +235,15 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
               showsVerticalScrollIndicator={true}
               bounces={false}
             >
-              {/* Header with animated home icon */}
+              {/* Header with the home icon (static: no pulse, U1-2) */}
               <View style={styles.header}>
-                <Animated.View
-                  style={[
-                    styles.iconContainer,
-                    {
-                      transform: [{ scale: pulseAnim }],
-                    },
-                  ]}
-                >
+                <View style={styles.iconContainer}>
                   {/* A quiet neutral disc: the one accent fill on this sheet
                       is the Continue button. */}
                   <View style={styles.iconGradient}>
                     <Home size={scale(24)} color={isDarkMode ? uiPalette.white : uiPalette.surface} strokeWidth={2.5} />
                   </View>
-                </Animated.View>
+                </View>
               </View>
 
               {/* Title */}
@@ -271,7 +263,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
               <View style={styles.statsContainer}>
                 <View style={[styles.statCard, isDarkMode && styles.statCardDark]}>
                   <View style={styles.statIconContainer}>
-                    <DollarSign size={scale(20)} color="#10B981" />
+                    <DollarSign size={scale(20)} color={iconColor} />
                   </View>
                   <View style={styles.statContent}>
                     <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]}>
@@ -290,7 +282,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
 
                 <View style={[styles.statCard, isDarkMode && styles.statCardDark]}>
                   <View style={styles.statIconContainer}>
-                    <Heart size={scale(20)} color="#EF4444" />
+                    <Heart size={scale(20)} color={iconColor} />
                   </View>
                   <View style={styles.statContent}>
                     <Text style={[styles.statLabel, isDarkMode && styles.statLabelDark]}>
@@ -330,7 +322,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                   // return screen and the dashboard cannot tell the player two
                   // different things. Pure and cheap; nothing is stored or paid.
                   const neglectedPartner = (gameState.relationships || []).find(
-                    (r: any) =>
+                    (r) =>
                       (r?.type === 'partner' || r?.type === 'spouse') &&
                       typeof r?.relationshipScore === 'number' &&
                       r.relationshipScore <= 40
@@ -339,7 +331,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                     <>
                       <View style={styles.infoRow}>
                         <View style={styles.infoIcon}>
-                          <DollarSign size={scale(18)} color="#10B981" />
+                          <DollarSign size={scale(18)} color={iconColor} />
                         </View>
                         <Text style={[styles.infoText, isDarkMode && styles.infoTextDark]}>
                           Welcome back bonus: +{formatMoney(welcomeBonus)}
@@ -348,7 +340,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                       {streakCount > 1 && (
                         <View style={styles.infoRow}>
                           <View style={styles.infoIcon}>
-                            <TrendingUp size={scale(18)} color="#F59E0B" />
+                            <TrendingUp size={scale(18)} color={iconColor} />
                           </View>
                           <Text style={[styles.infoText, isDarkMode && styles.infoTextDark]}>
                             {/* Consecutive DAYS played (lib/economy/playStreak.ts). */}
@@ -359,7 +351,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                       {coming.map((u) => (
                         <View style={styles.infoRow} key={u.id}>
                           <View style={styles.infoIcon}>
-                            <CalendarClock size={scale(18)} color="#0EA5E9" />
+                            <CalendarClock size={scale(18)} color={iconColor} />
                           </View>
                           <Text
                             style={[styles.infoText, isDarkMode && styles.infoTextDark]}
@@ -376,7 +368,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                       {pendingEventsCount > 0 && (
                         <View style={styles.infoRow}>
                           <View style={styles.infoIcon}>
-                            <Mail size={scale(18)} color="#3B82F6" />
+                            <Mail size={scale(18)} color={iconColor} />
                           </View>
                           <Text style={[styles.infoText, isDarkMode && styles.infoTextDark]}>
                             {pendingEventsCount === 1
@@ -388,7 +380,7 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                       {hasCliffhanger && (
                         <View style={styles.infoRow}>
                           <View style={styles.infoIcon}>
-                            <BookOpen size={scale(18)} color="#A855F7" />
+                            <BookOpen size={scale(18)} color={iconColor} />
                           </View>
                           <Text style={[styles.infoText, isDarkMode && styles.infoTextDark]} numberOfLines={2}>
                             Story unresolved: {gameState.pendingCliffhanger?.teaser || 'something happened while you were away.'}
@@ -398,7 +390,8 @@ export default function WelcomeBackPopup({ visible, onClose }: WelcomeBackPopupP
                       {neglectedPartner && (
                         <View style={styles.infoRow}>
                           <View style={styles.infoIcon}>
-                            <Heart size={scale(18)} color="#EF4444" />
+                            {/* The one row that warns, so its icon keeps the caution colour. */}
+                            <Heart size={scale(18)} color={accent.warning} />
                           </View>
                           <Text style={[styles.infoText, isDarkMode && styles.infoTextDark]}>
                             {neglectedPartner.name || 'Your partner'} has been missing you.

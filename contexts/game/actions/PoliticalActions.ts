@@ -605,7 +605,7 @@ export const runForOffice = (
     });
 
     log.info(`Won election for ${office}, now at level ${newLevel}, reward: $${reward}`);
-    const rewardMessage = reward > 0 ? ` You received $${reward.toLocaleString('en-US')} as an election bonus!` : '';
+    const rewardMessage = reward > 0 ? ` You received $${reward.toLocaleString('en-US')} as an election bonus.` : '';
     // Validate newLevel is within bounds before accessing levels array
     const safeLevel = Math.max(0, Math.min(newLevel, POLITICAL_CAREER.levels.length - 1));
     const levelName = POLITICAL_CAREER.levels[safeLevel]?.name || 'Unknown Office';
@@ -615,7 +615,7 @@ export const runForOffice = (
     const leftJobMessage = previousJob
       ? ` You left your job${previousJob.levels?.[previousJob.level]?.name ? ` as ${previousJob.levels[previousJob.level].name}` : ''} to serve.`
       : '';
-    return { success: true, message: `Congratulations! You won the election and are now ${levelName}!${rewardMessage}${leftJobMessage}` };
+    return { success: true, message: `You won the election and are now ${levelName}.${rewardMessage}${leftJobMessage}` };
   } else {
     // Lost election - deduct campaign cost + small approval hit.
     // Re-check funds AND the per-week attempt marker against `prev` so a same-batch
@@ -663,7 +663,7 @@ export const runForOffice = (
     });
 
     log.info(`Lost election for ${office}`);
-    return { success: false, message: 'You lost the election. Better luck next time!' };
+    return { success: false, message: 'You lost the election. Better luck next time.' };
   }
 };
 
@@ -805,7 +805,7 @@ export const enactPolicy = (
   });
 
   log.info(`Enacted policy: ${policy.name}`);
-  return { success: true, message: `Policy "${policy.name}" has been enacted!` };
+  return { success: true, message: `Policy "${policy.name}" has been enacted.` };
 };
 
 export const lobby = (
@@ -871,7 +871,7 @@ export const lobby = (
   });
 
   log.info(`Lobbied for ${policy.name} with $${amount}`);
-  return { success: true, message: `Lobbied for ${policy.name}. Policy influence increased!` };
+  return { success: true, message: `Lobbied for ${policy.name}. Policy influence increased.` };
 };
 
 /**
@@ -1034,7 +1034,7 @@ export const campaign = (
   });
 
   log.info(`Campaign spending: $${amount}, approval gain: ${approvalGain}`);
-  return { success: true, message: `Campaign spending increased your approval rating by ${approvalGain}!` };
+  return { success: true, message: `Campaign spending increased your approval rating by ${approvalGain}.` };
 };
 
 export const hireLobbyist = (
@@ -1135,7 +1135,7 @@ export const hireLobbyist = (
   });
 
   log.info(`Hired lobbyist: ${lobbyist.name}`);
-  return { success: true, message: `Successfully hired ${lobbyist.name}! Policy influence increased by ${lobbyist.influence}.` };
+  return { success: true, message: `Successfully hired ${lobbyist.name}. Policy influence increased by ${lobbyist.influence}.` };
 };
 
 export const fireLobbyist = (

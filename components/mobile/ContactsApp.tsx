@@ -71,6 +71,7 @@ import {
   cashDebtDueWeek,
   cashLoanRepayableWeek,
   hasCashDebtDueDate,
+  favorPhrase,
 } from '@/lib/contacts/favors';
 import { goOnDate, giveGift, proposeMarriage, calculateDivorceCosts, DATE_CONFIGS, GIFT_CONFIGS, type DateType } from '@/contexts/game/actions/DatingActions';
 import { isPlayerJailed } from '@/contexts/game/actions/_guards';
@@ -1784,17 +1785,6 @@ function RowDivider() {
  * A favour kind as a phrase with its article. The copy used to splice the raw
  * kind id into "can owe you a intro".
  */
-function favorPhrase(kind: string): string {
-  switch (kind) {
-    case 'money': return 'a cash favor';
-    case 'influence': return 'a political favor';
-    case 'discount': return 'a discount';
-    case 'safety': return 'a cover-up';
-    case 'intro': return 'an introduction';
-    default: return 'a favor';
-  }
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex1: { flex: 1 },

@@ -44,6 +44,7 @@ import { isPristineUnstartedState } from '@/utils/saveValidation';
 import { logger } from '@/utils/logger';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
+import { textCaps } from '@/lib/config/hierarchy';
 
 const WeeklyEventModal = lazy(() => import('@/components/WeeklyEventModal'));
 const LifeMomentModal = lazy(() => import('@/components/LifeMomentModal'));
@@ -136,13 +137,16 @@ function EventInboxPill({ count, bottom, onPress }: EventInboxPillProps) {
         }, pressed && { opacity: 0.85 }]}
       >
         <Bell size={scale(15)} color={uiPalette.blue} />
+        {/* A11Y-11: chrome cap, so the pill stays inside the space the tab
+            scroll views reserve for it (EVENT_PILL_MIN_HEIGHT + 12). */}
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={textCaps.chrome}
           style={{ flex: 1, color: uiPalette.paper, fontWeight: typography.weight.bold, fontSize: fontScale(13) }}
         >
           {label}
         </Text>
-        <Text style={{ color: uiPalette.blue, fontWeight: typography.weight.semibold, fontSize: fontScale(13) }}>
+        <Text maxFontSizeMultiplier={textCaps.chrome} style={{ color: uiPalette.blue, fontWeight: typography.weight.semibold, fontSize: fontScale(13) }}>
           Review
         </Text>
       </Pressable>

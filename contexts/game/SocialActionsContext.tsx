@@ -153,7 +153,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
     const result = executeWedding(state, setGameState, partnerId, DATING_DEPS);
     if (result?.success) {
       haptic.heavy(); // Wedding - major life event!
-      showInfoBanner('Wedding Success', result.message || 'You got married!');
+      showInfoBanner('Wedding Success', result.message || 'You got married.');
     } else {
       showError('Wedding Failed', result?.message || 'Could not get married');
     }
@@ -167,7 +167,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
     const result = goOnDateAction(state, setGameState, characterId, 'casual', DATING_DEPS);
     if (result?.success) {
-      showInfoBanner('Date', result.message || 'You had a great date!');
+      showInfoBanner('Date', result.message || 'You had a great date.');
     } else {
       showError('Date Failed', result?.message || 'Could not go on date.');
     }
@@ -186,7 +186,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
     const result = giveGiftAction(state, setGameState, characterId, giftType, DATING_DEPS);
     if (result?.success) {
-      showInfoBanner('Gift', result.message || 'Your gift was appreciated!');
+      showInfoBanner('Gift', result.message || 'Your gift was appreciated.');
     } else {
       showError('Gift Failed', result?.message || 'Could not give gift.');
     }

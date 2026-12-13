@@ -17,7 +17,6 @@ import {
   RAISE_MIN_PERFORMANCE,
 } from '@/lib/careers/raisePremium';
 import { getMailState, appendMessages } from './state';
-import { SENDERS } from './senders';
 import { SHIELD_WEEKS } from './security';
 import { docMoney } from './format';
 import { fnv1a32, lifeSalt } from '@/utils/seededRoll';
@@ -163,6 +162,44 @@ export function applyCareerOffer(
       ? 'They agreed. You start on the improved package.'
       : 'Signed. You start immediately.',
   };
+}
+
+/**
+ * Close the open offer letter for `careerId` once the weekly tick has hired
+ * the player into it (I1-2 / F3-2, swarm 3).
+ *
+ * `applyCareerApplications` starts the job after its 1-2 week delay and knows
+ * nothing about the letter, so the letter used to keep offering "Accept",
+ * "Negotiate" and "Decline" for a job already being done, until its deadline
+ * stamped it. It is settled here the way a lapse settles it: the default
+ * choice, marked as not answered, with the same words. Returns `state`
+ * unchanged (same reference) when there is no open letter for that career.
+ */
+export function closeOfferLetterOnHire(state: GameState, careerId: string): GameState {
+  const mail = getMailState(state);
+  let changed = false;
+  const messages = mail.messages.map((m) => {
+    const decision = m.decision;
+    if (
+      !decision ||
+      decision.chosenId ||
+      decision.resolver.kind !== 'careerOffer' ||
+      decision.resolver.careerId !== careerId
+    ) {
+      return m;
+    }
+    changed = true;
+    return {
+      ...m,
+      decision: {
+        ...decision,
+        chosenId: decision.lapseChoiceId,
+        resolvedAs: 'lapsed' as const,
+        outcome: 'You started without replying.',
+      },
+    };
+  });
+  return changed ? { ...state, mail: { ...mail, messages } } : state;
 }
 
 /**

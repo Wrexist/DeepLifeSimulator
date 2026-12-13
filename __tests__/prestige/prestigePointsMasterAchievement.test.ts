@@ -49,7 +49,7 @@ function withHistory(points: unknown[], balance = 0): GameState {
 describe('prestige_points_master', () => {
   it('keeps its id and states the new goal', () => {
     expect(master).toBeDefined();
-    expect(master.description).toBe('Earn 100,000 prestige points from prestiging, across all your lives');
+    expect(master.description).toBe('Earn 100,000 prestige points from prestiging, across all your lives.');
     expect(progressOf(createTestGameState()).goal).toBe(100_000);
   });
 

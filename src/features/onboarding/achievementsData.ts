@@ -794,7 +794,7 @@ export const achievements: Achievement[] = [
   {
     id: 'prestige_first',
     title: 'First Prestige',
-    description: 'Complete your first prestige reset',
+    description: 'Complete your first prestige reset.',
     progressSpec: { kind: 'boolean', met: gs => (gs.prestige?.totalPrestiges ?? 0) >= 1 },
     goldReward: 200,
     group: 'prestige',
@@ -802,7 +802,7 @@ export const achievements: Achievement[] = [
   {
     id: 'prestige_veteran',
     title: 'Prestige Veteran',
-    description: 'Complete 5 prestige resets',
+    description: 'Complete 5 prestige resets.',
     progressSpec: { kind: 'counter', current: gs => gs.prestige?.totalPrestiges ?? 0, goal: 5 },
     goldReward: 500,
     group: 'prestige',
@@ -810,7 +810,7 @@ export const achievements: Achievement[] = [
   {
     id: 'prestige_legend',
     title: 'Prestige Legend',
-    description: 'Reach prestige level 10',
+    description: 'Reach prestige level 10.',
     progressSpec: { kind: 'counter', current: gs => gs.prestige?.prestigeLevel ?? 0, goal: 10 },
     goldReward: 1000,
     group: 'prestige',
@@ -818,7 +818,7 @@ export const achievements: Achievement[] = [
   {
     id: 'prestige_generations',
     title: 'Generational Wealth',
-    description: 'Complete prestige through 3 generations',
+    description: 'Complete prestige through 3 generations.',
     progressSpec: { kind: 'counter', current: gs => gs.prestige?.lifetimeStats?.generationsCompleted ?? 0, goal: 3 },
     goldReward: 750,
     group: 'prestige',
@@ -835,7 +835,7 @@ export const achievements: Achievement[] = [
     // UNDER-count, never award early. Id kept: claims and art are keyed on it.
     id: 'prestige_points_master',
     title: 'Prestige Points Master',
-    description: 'Earn 100,000 prestige points from prestiging, across all your lives',
+    description: 'Earn 100,000 prestige points from prestiging, across all your lives.',
     progressSpec: { kind: 'counter', current: gs => prestigePointsEarnedByPrestiging(gs), goal: 100_000 },
     goldReward: 1500,
     group: 'prestige',
@@ -845,7 +845,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_dating_first_match',
     title: 'First Match',
-    description: 'Get your first match on Spark',
+    description: 'Get your first match on Spark.',
     progressSpec: { kind: 'counter', current: gs => gs.datingMatches?.length ?? 0, goal: 1 },
     goldReward: 10,
     group: 'social',
@@ -853,7 +853,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_dating_casanova',
     title: 'Casanova',
-    description: 'Get 12 matches on Spark',
+    description: 'Get 12 matches on Spark.',
     // Goal sized to one life's deck: see DATING_ACHIEVEMENT_GOALS_NOTE below.
     progressSpec: { kind: 'counter', current: gs => gs.datingMatches?.length ?? 0, goal: 12 },
     goldReward: 75,
@@ -862,7 +862,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_first_post',
     title: 'First Post',
-    description: 'Create your first post on Pulse',
+    description: 'Create your first post on Pulse.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.totalPosts ?? 0, goal: 1 },
     goldReward: 5,
     group: 'social',
@@ -870,7 +870,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_influencer',
     title: 'Social Media Influencer',
-    description: 'Reach 10,000 followers',
+    description: 'Reach 10,000 followers.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.followers ?? 0, goal: 10000 },
     goldReward: 150,
     group: 'social',
@@ -878,7 +878,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_celebrity',
     title: 'Social Media Celebrity',
-    description: 'Reach 100,000 followers',
+    description: 'Reach 100,000 followers.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.followers ?? 0, goal: 100000 },
     goldReward: 300,
     group: 'social',
@@ -886,7 +886,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_viral',
     title: 'Viral Sensation',
-    description: 'Create 5 viral posts',
+    description: 'Create 5 viral posts.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.viralPosts ?? 0, goal: 5 },
     goldReward: 200,
     group: 'social',
@@ -894,7 +894,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_brand_deals',
     title: 'Brand Ambassador',
-    description: 'Secure 10 brand partnerships',
+    description: 'Secure 10 brand partnerships.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.brandPartnerships ?? 0, goal: 10 },
     goldReward: 400,
     group: 'social',
@@ -902,7 +902,7 @@ export const achievements: Achievement[] = [
   {
     id: 'social_media_posts_milestone',
     title: 'Content Creator',
-    description: 'Create 100 posts on Pulse',
+    description: 'Create 100 posts on Pulse.',
     progressSpec: { kind: 'counter', current: gs => gs.socialMedia?.totalPosts ?? 0, goal: 100 },
     goldReward: 100,
     group: 'social',
@@ -912,7 +912,7 @@ export const achievements: Achievement[] = [
   {
     id: 'crime_skill_master',
     title: 'Crime Master',
-    description: 'Max out a crime skill to level 10',
+    description: 'Max out a crime skill to level 10.',
     progressSpec: { kind: 'boolean', met: gs => Object.values(gs.crimeSkills || {}).some((skill: any) => (skill as { level: number }).level >= 10) },
     goldReward: 150,
     group: 'crime',
@@ -920,7 +920,7 @@ export const achievements: Achievement[] = [
   {
     id: 'prison_survivor',
     title: 'Prison Survivor',
-    description: 'Spend 10 weeks in prison',
+    description: 'Spend 10 weeks in prison.',
     progressSpec: { kind: 'counter', current: gs => gs.totalPrisonWeeks ?? 0, goal: 10 },
     goldReward: 50,
     group: 'crime',
@@ -930,7 +930,7 @@ export const achievements: Achievement[] = [
     title: 'Reformed',
     // The closure counts distinct activities in `weeklyJailActivities`, which
     // Next Week clears - so the goal is five different ones in one week.
-    description: 'Do 5 different prison activities in one week',
+    description: 'Do 5 different prison activities in one week.',
     progressSpec: { kind: 'boolean', met: gs => {
       const weeklyActivities = gs.weeklyJailActivities || {};
       const uniqueActivities = new Set(Object.keys(weeklyActivities));
@@ -944,7 +944,7 @@ export const achievements: Achievement[] = [
   {
     id: 'milestone_100_weeks',
     title: 'Century',
-    description: 'Live for 100 weeks',
+    description: 'Live for 100 weeks.',
     progressSpec: { kind: 'counter', current: gs => weeksTowardGoal(gs, 'milestone_100_weeks', 100), goal: 100 },
     goldReward: 100,
     group: 'milestone',
@@ -952,7 +952,7 @@ export const achievements: Achievement[] = [
   {
     id: 'milestone_500_weeks',
     title: 'Half Millennium',
-    description: 'Live for 500 weeks',
+    description: 'Live for 500 weeks.',
     progressSpec: { kind: 'counter', current: gs => weeksTowardGoal(gs, 'milestone_500_weeks', 500), goal: 500 },
     goldReward: 500,
     group: 'milestone',
@@ -1557,7 +1557,7 @@ export const achievements: Achievement[] = [
   },
   {
     id: 'pulse_brand_ambassador',
-    title: 'Brand Ambassador',
+    title: 'Pulse Partner',
     description: 'Complete 10 brand deals on Pulse.',
     progressSpec: {
       kind: 'counter',
@@ -1681,7 +1681,7 @@ export const achievements: Achievement[] = [
   },
   {
     id: 'spark_survivor',
-    title: 'Survivor',
+    title: 'Kept the Peace',
     description: 'Survive a jealousy event on Spark.',
     progressSpec: { kind: 'counter', current: (gs: GameState) => gs.sparkApp?.lifetimeStats?.totalJealousyEvents ?? 0, goal: 1 },
     goldReward: 100,

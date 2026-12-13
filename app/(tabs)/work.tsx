@@ -156,6 +156,11 @@ function WorkScreenContent() {
     // flags alone. `s => s` keeps every read below identical (same object the
     // context carried) while dropping the UI-flag re-renders; the actions come
     // from their own contexts, whose values do not track state.
+    // whole-state: the career board, street jobs and the plan read net worth,
+    // hiring, requirements, interconnections and pay through ~15 helpers that
+    // each walk the save, and nearly every commit moves `stats`, which the
+    // screen genuinely shows. A narrow selector needs those helpers' field
+    // lists first (swarm 3 PERF-1 follow-up, see the C1 report).
     const gameState = useGameSelector((s) => s);
     const setGameState = useSetGameState();
     const { saveGame } = useGameActions();
@@ -228,6 +233,7 @@ function WorkScreenContent() {
 
         if (Object.keys(workFeedback).length > 0 && isMounted) {
             feedbackOpacity.setValue(0);
+            // motion-exempt: opacity fade only, no movement
             animationRef = Animated.timing(feedbackOpacity, {
                 toValue: 1,
                 duration: duration.fast,
@@ -1496,9 +1502,9 @@ function WorkScreenContent() {
             {/* Quit Job Confirmation Dialog */}
             <ConfirmDialog
                 visible={showQuitJobConfirm}
-                title="Quit Job?"
+                title="Quit job?"
                 message="Are you sure you want to quit your current job? You&apos;ll lose your salary and will need to reapply if you want to work here again."
-                confirmText="Quit Job"
+                confirmText="Quit job"
                 cancelText="Cancel"
                 onConfirm={() => {
                     quitJob();
@@ -1531,7 +1537,7 @@ function WorkScreenContent() {
                         onStartShouldSetResponder={() => true}
                     >
                         <View style={local.sheetHandle} />
-                        <Text style={local.sheetTitle}>Your Job</Text>
+                        <Text style={local.sheetTitle}>Your job</Text>
                         <Text style={local.sheetSubtitle}>What would you like to do?</Text>
 
                         <Pressable
@@ -1541,7 +1547,7 @@ function WorkScreenContent() {
                             accessibilityLabel="Ask for a raise"
                         >
                             <TrendingUp size={scale(17)} color="#34D399" />
-                            <Text style={local.sheetActionText}>Ask for a Raise</Text>
+                            <Text style={local.sheetActionText}>Ask for a raise</Text>
                         </Pressable>
 
                         <Pressable
@@ -1551,7 +1557,7 @@ function WorkScreenContent() {
                             accessibilityLabel="Quit job"
                         >
                             <X size={scale(17)} color="#F87171" />
-                            <Text style={[local.sheetActionText, { color: colors.palette.dangerLight }]}>Quit Job</Text>
+                            <Text style={[local.sheetActionText, { color: colors.palette.dangerLight }]}>Quit job</Text>
                         </Pressable>
 
                         <Pressable

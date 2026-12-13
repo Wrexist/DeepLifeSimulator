@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     marginTop: responsiveSpacing.sm,
   },
   legal: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginTop: responsiveSpacing.md,
   },
 });

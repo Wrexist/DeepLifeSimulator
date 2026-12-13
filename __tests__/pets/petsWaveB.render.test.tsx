@@ -338,7 +338,7 @@ describe('the adopt moment', () => {
     expect(getState().stats.money).toBe(cash - mouse.price);
     expect(root.findAllByType(AcquireSheet)).toHaveLength(0);
     const line = byTestID(root, 'pet-welcome-line').find((n) => typeof n.type === 'string')!;
-    expect(textOf(line)).toBe(`Welcome ${mouse.name}!`);
+    expect(textOf(line)).toBe(`Welcome ${mouse.name}.`);
     unmount();
   });
 

@@ -81,7 +81,9 @@ import {
   transferBetweenOwnAccounts,
 } from '@/contexts/game/actions/BankingActions';
 import { acceptLoan, prepayLoan, refinanceLoan, refinanceTermOptions, loanAffordabilityIncome } from '@/contexts/game/actions/LoanActions';
-import { clampTaxMult, taxYearOf } from '@/lib/economy/taxLedger';
+import { clampTaxMult } from '@/lib/economy/taxLedger';
+import { lifeTaxYear } from '@/lib/economy/lifeTaxYear';
+import { useAppBack } from '@/hooks/useAppBack';
 import { getLifeSkillModifiers } from '@/lib/skillTrees/lifeSkillEffects';
 import TaxStatement from '@/components/banking/TaxStatement';
 import AdCashBonusRow from '@/components/banking/AdCashBonusRow';
@@ -159,6 +161,13 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [subView, setSubView] = useState<SubView>(null);
+  // APP-2: Android back closes the account / tax / credit page, not the app.
+  useAppBack(subView != null, () => setSubView(null));
+  // Owner decision (swarm 3): back from a non-overview tab returns to the
+  // overview before it closes the app. Registered only while no page is open,
+  // so the page handler above always answers first (sub-view, then tab, then
+  // the launcher closes the app).
+  useAppBack(subView == null && activeTab !== 'overview', () => setActiveTab('overview'));
   const [sparkWidth, setSparkWidth] = useState(0);
 
   // --- Modals ---------------------------------------------------------------
@@ -793,10 +802,11 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   // comes from state the tick already writes.
   const renderTax = () => (
     <View style={{ gap: responsiveSpacing.md }}>
-      <SectionTitle title={`Tax year ${taxYearOf(gameState.weeksLived)}`} />
+      <SectionTitle title={`Tax year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`} />
       <TaxStatement
         banking={banking}
         weeksLived={gameState.weeksLived}
+        lifeStartWeek={gameState.lifeStartWeek}
         weeklyIncome={weeklyIncome}
         taxMult={taxMult}
         darkMode={darkMode}

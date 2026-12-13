@@ -63,7 +63,7 @@ export function calculateLifeExpectancy(state: GameState): LifeExpectancyResult 
     recommendations.push('Regular exercise can add years to your life');
   }
   if (health >= 90 && happiness >= 90 && fitness >= 80) {
-    recommendations.push('Excellent lifestyle! Keep it up for maximum longevity');
+    recommendations.push('Excellent lifestyle. Keep it up for maximum longevity');
   }
   
   return {

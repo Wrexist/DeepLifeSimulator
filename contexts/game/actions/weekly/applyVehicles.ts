@@ -192,7 +192,7 @@ export function applyVehiclesForWeek(
 
       ctx.notifications.push({
         id: `vehicle-accident-${v.id}`,
-        message: `Your ${v.name} was in a ${severity} accident! Condition: -${damage}%, Health: -${healthLoss}. Repair estimate: $${repairQuote.toLocaleString('en-US')} at the garage.`,
+        message: `Your ${v.name} was in a ${severity} accident. Condition: -${damage}%, Health: -${healthLoss}. Repair estimate: $${repairQuote.toLocaleString('en-US')} at the garage.`,
         title: 'Vehicle Accident',
       });
     }

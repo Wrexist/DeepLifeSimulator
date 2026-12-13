@@ -145,6 +145,39 @@ export function shallowEqual<T>(a: T, b: T): boolean {
 }
 
 /**
+ * Structural equality for DERIVED selections: plain objects and arrays are
+ * compared by value, everything else (functions, class instances, icons) by
+ * identity. For a selector that builds a fresh view model from the whole state
+ * each call (`(s) => recommendGoals(s)`), so the component re-renders only when
+ * the view actually changes, not on every commit (swarm 3 PERF-1).
+ *
+ * The selector still runs on every commit; that is the price of a derivation
+ * over the whole save, and it was already paid on every render before.
+ */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  const pa = Object.getPrototypeOf(a);
+  const pb = Object.getPrototypeOf(b);
+  const plain = (p: unknown) => p === Object.prototype || p === null;
+  if (!plain(pa) || !plain(pb)) return false;
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+  }
+  return true;
+}
+
+/**
  * Vendored from React's `use-sync-external-store/with-selector` (MIT, Meta).
  * Kept in-repo to avoid taking a runtime dependency. Memoizes the selection so
  * a derived selector is loop-safe and only triggers a re-render when the

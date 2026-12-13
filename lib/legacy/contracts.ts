@@ -64,7 +64,7 @@ export interface LegacyContract {
 export const LEGACY_CONTRACTS: LegacyContract[] = [
   // ── Lineage ───────────────────────────────────────────────────────────────
   { id: 'contract_prestige_1', name: 'Begin Again', description: 'Prestige for the first time.', metric: 'totalPrestiges', target: 1, reward: 50, tier: 1 },
-  { id: 'contract_prestige_5', name: 'A Practised Hand', description: 'Prestige 5 times.', metric: 'totalPrestiges', target: 5, reward: 250, tier: 2 },
+  { id: 'contract_prestige_5', name: 'A Practiced Hand', description: 'Prestige 5 times.', metric: 'totalPrestiges', target: 5, reward: 250, tier: 2 },
   { id: 'contract_prestige_10', name: 'Cycle Master', description: 'Prestige 10 times.', metric: 'totalPrestiges', target: 10, reward: 700, tier: 3 },
   { id: 'contract_prestige_25', name: 'The Long Game', description: 'Prestige 25 times.', metric: 'totalPrestiges', target: 25, reward: 2_500, tier: 4 },
 

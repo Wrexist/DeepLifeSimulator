@@ -44,6 +44,7 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 // expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -193,9 +194,15 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
   // Slide-up entrance
   const slideY = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (visible) {
+    if (visible && reducedMotion) {
+      // A11Y-2: no full-height slide under Reduce Motion.
+      setSelectedNode(null);
+      slideY.setValue(0);
+      backdropOpacity.setValue(1);
+    } else if (visible) {
       setSelectedNode(null);
       Animated.parallel([
         Animated.timing(slideY, {
@@ -214,9 +221,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
       slideY.setValue(SHEET_HEIGHT);
       backdropOpacity.setValue(0);
     }
-  }, [visible, slideY, backdropOpacity]);
+  }, [visible, slideY, backdropOpacity, reducedMotion]);
 
   const handleDismiss = () => {
+    if (reducedMotion) {
+      onClose();
+      return;
+    }
     Animated.parallel([
       Animated.timing(slideY, {
         toValue: SHEET_HEIGHT,
@@ -518,7 +529,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   statLabel: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: withAlpha(colors.palette.light200, 0.55),
     marginTop: 2,
     fontWeight: '600',

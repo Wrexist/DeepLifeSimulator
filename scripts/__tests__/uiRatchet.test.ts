@@ -68,6 +68,7 @@ describe('pattern spot checks', () => {
     expect(n('rawBorderRadius', 'borderRadius: 12, borderRadius: radius.card')).toBe(1);
     expect(n('jsDrivenAnimations', 'useNativeDriver: false, useNativeDriver: true')).toBe(1);
     expect(n('heavyLiteralWeights', "fontWeight: '800', fontWeight: '900', fontWeight: '700'")).toBe(2);
+    expect(n('tinyFontSizes', 'fontSize: fontScale(10), fontSize: fontScale(12), fontSize: fontScale(9.5), fontSize: fontScale(11)')).toBe(2);
   });
 });
 

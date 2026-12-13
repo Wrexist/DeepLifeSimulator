@@ -42,7 +42,7 @@ export function codeOnly(src: string): string {
   let i = 0;
   const n = src.length;
   // Each frame is code (with a brace depth, and whether it is a `${` body) or a template.
-  const stack: Array<{ tpl: boolean; depth: number; interp: boolean }> = [{ tpl: false, depth: 0, interp: false }];
+  const stack: { tpl: boolean; depth: number; interp: boolean }[] = [{ tpl: false, depth: 0, interp: false }];
   while (i < n) {
     const top = stack[stack.length - 1];
     const c = src[i];

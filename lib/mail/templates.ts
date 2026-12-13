@@ -18,11 +18,11 @@
  * can check them against the week they are living.
  */
 
-import { countOf } from '@/utils/grammar';
+import { capitalizeFirst, countOf, withArticle } from '@/utils/grammar';
 import type { GameState, MailAttachment, MailMessage } from '@/contexts/game/types';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { SENDERS } from './senders';
-import { docDate, docMoney, docPercent, docReference, docWhole, docYear, mailCalendarAnchor } from './format';
+import { docDate, docDateShort, docMoney, docPercent, docReference, docWhole, docYear, mailCalendarAnchor } from './format';
 import { characterName, getMailState } from './state';
 import type { MailContext, MailTemplate } from './types';
 
@@ -138,7 +138,7 @@ const payslip: MailTemplate = (ctx) => {
 
   return compose(ctx, SENDERS.payroll, {
     idSuffix: 'payslip',
-    subject: `Payslip - period ending ${docDate(ctx.week, mailCalendarAnchor(ctx.state))}`,
+    subject: `Payslip · ${docDateShort(ctx.week, mailCalendarAnchor(ctx.state))}`,
     preview: `Net pay ${docMoney(net)} has been deposited.`,
     body:
       `Your pay for the period ending ${docDate(ctx.week, mailCalendarAnchor(ctx.state))} has been processed ` +
@@ -592,7 +592,7 @@ const vehicleService: MailTemplate = (ctx) => {
       issuer: 'AutoCare Service Center',
       reference: docReference('SRV', ctx.week, 19),
       rows: [
-        { label: 'Labour · inspection and adjustment', value: docMoney(labour) },
+        { label: 'Labor · inspection and adjustment', value: docMoney(labour) },
         { label: 'Parts and consumables', value: docMoney(parts) },
       ],
       total: { label: 'Estimate', value: docMoney(labour + parts) },
@@ -663,10 +663,10 @@ const recruiterApproach: MailTemplate = (ctx) => {
   return compose(ctx, SENDERS.recruiter, {
     idSuffix: 'recruiter',
     threadId: `recruiter-${ctx.state.currentJob}`,
-    subject: `A ${job.title} role worth a look`,
+    subject: `${capitalizeFirst(withArticle(job.title))} role worth a look`,
     preview: `Around ${docWhole(offer)} a week, similar sector.`,
     body:
-      `I came across your profile and thought of a ${job.title} opening I am ` +
+      `I came across your profile and thought of ${withArticle(job.title)} opening I am ` +
       'working on.\n\n' +
       `The range lands around ${docWhole(offer)} a week - a step up on where ` +
       'most people at your level sit. No obligation.\n\n' +

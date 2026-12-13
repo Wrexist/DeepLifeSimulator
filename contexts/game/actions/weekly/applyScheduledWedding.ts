@@ -100,7 +100,7 @@ export function applyScheduledWedding(
       ctx.newStats.happiness = Math.max(0, Math.min(100, (ctx.newStats.happiness ?? 0) + happinessBonus));
       ctx.newStats.reputation = Math.max(0, Math.min(100, (ctx.newStats.reputation ?? 0) + reputationBonus));
       logger.info(
-        `[WEDDING] Wedding happening for ${rel.name} in week ${nextWeeksLived}! Charged $${remainingBalance} remaining balance.`,
+        `[WEDDING] Wedding happening for ${rel.name} in week ${nextWeeksLived}. Charged $${remainingBalance} remaining balance.`,
       );
       // Build the spouse record via the shared factory so this auto path and
       // the manual executeWedding (DatingActions.ts) can never drift - the two

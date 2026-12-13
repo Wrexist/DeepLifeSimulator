@@ -64,12 +64,18 @@ describe('render - GemShopModal (IAP store)', () => {
     // offline the notice says why and no row repeats "Price unavailable".
     expect(text()).not.toContain('Price unavailable');
     expect(text()).not.toContain('$0.99');
-    expect(text()).not.toContain('Featured tab');
-    act(() => renderer.root.findAllByProps({ accessibilityLabel: 'Spend gems tab' }).find(n => typeof n.props.onPress === 'function')!.props.onPress());
+    // C1-3: role "tab" already says "tab", so the label is the name alone.
+    const tabs = () => renderer.root.findAll((n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function');
+    const tabLabels = tabs().map((n) => n.props.accessibilityLabel);
+    expect(tabLabels).toEqual(expect.arrayContaining(['Top up', 'Spend gems']));
+    expect(tabLabels).not.toContain('Featured');
+    expect(tabLabels.filter((l: string) => / tab$/.test(l))).toEqual([]);
+    const tab = (label: string) => tabs().find((n) => n.props.accessibilityLabel === label)!;
+    act(() => tab('Spend gems').props.onPress());
     expect(text()).toContain('Permanent upgrades');
     expect(text()).not.toContain('Store unavailable');
     expect(text()).not.toContain('Gem packs');
-    act(() => renderer.root.findAllByProps({ accessibilityLabel: 'Top up tab' }).find(n => typeof n.props.onPress === 'function')!.props.onPress());
+    act(() => tab('Top up').props.onPress());
     expect(text()).toContain('100 Gems');
     unmount();
   });

@@ -1,3 +1,4 @@
+// motion-exempt: dev-only tool (slide modals), not a player surface.
 import { uiPalette, colors, accent, typography, elevationStyle } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, TextInput, Modal, Share, Pressable } from 'react-native';

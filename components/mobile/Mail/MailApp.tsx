@@ -128,6 +128,7 @@ import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { cue } from '@/utils/cue';
 import { linkSurface, mailPalette } from './mailPalette';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 
 type View_ = MailFolder | 'starred';
 
@@ -441,7 +442,7 @@ function MailAppInner({ onBack }: Props) {
           {query.length > 0 ? (
             <Pressable
               onPress={() => setQuery('')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={hitSlopToMinTarget(scale(15))}
               accessibilityRole="button"
               accessibilityLabel="Clear search" style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}
             >

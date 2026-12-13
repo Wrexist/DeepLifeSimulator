@@ -291,7 +291,7 @@ const springFestival: EventTemplate = {
   },
   generate: () => ({
     id: 'spring_festival',
-    description: 'Spring Festival is here! The city is blooming with flowers and celebrations.',
+    description: 'Spring Festival is here. The city is blooming with flowers and celebrations.',
     choices: [
       {
         id: 'participate',
@@ -354,7 +354,7 @@ const beachParty: EventTemplate = {
   },
   generate: () => ({
     id: 'beach_party',
-    description: 'A massive beach party is happening this weekend!',
+    description: 'A massive beach party is happening this weekend.',
     choices: [
       {
         id: 'attend',
@@ -386,7 +386,7 @@ const summerSale: EventTemplate = {
   },
   generate: () => ({
     id: 'summer_sale',
-    description: 'Summer sales are everywhere! Every shop window is plastered with red signs.',
+    description: 'Summer sales are everywhere. Every shop window is plastered with red signs.',
     choices: [
       {
         id: 'shop',
@@ -491,7 +491,7 @@ const winterHolidays: EventTemplate = {
     return {
       id: 'winter_holidays',
       description: hasFamily 
-        ? 'Winter holidays bring family together. Time for gifts and celebrations!'
+        ? 'Winter holidays bring family together. Time for gifts and celebrations.'
         : 'Winter holidays are here. The city is decorated and festive.',
       choices: [
         {
@@ -525,7 +525,7 @@ const newYear: EventTemplate = {
   },
   generate: () => ({
     id: 'new_year',
-    description: 'New Year celebrations! A fresh start with new opportunities.',
+    description: 'New Year celebrations. A fresh start with new opportunities.',
     choices: [
       {
         id: 'celebrate',
@@ -561,8 +561,8 @@ const valentinesDay: EventTemplate = {
     return {
       id: 'valentines_day',
       description: hasPartner
-        ? 'Valentine\'s Day! Time to show your love and appreciation.'
-        : 'Valentine\'s Day is here. Love is in the air!',
+        ? 'Valentine\'s Day. Time to show your love and appreciation.'
+        : 'Valentine\'s Day is here. Love is in the air.',
       choices: hasPartner
         ? [
             {
@@ -616,7 +616,7 @@ const halloween: EventTemplate = {
   },
   generate: () => ({
     id: 'halloween',
-    description: 'Halloween! The city is filled with costumes, decorations, and spooky fun.',
+    description: 'Halloween. The city is filled with costumes, decorations, and spooky fun.',
     choices: [
       {
         id: 'party',
@@ -652,8 +652,8 @@ const christmas: EventTemplate = {
     return {
       id: 'christmas',
       description: hasFamily
-        ? 'Christmas! Time for family, gifts, and holiday cheer.'
-        : 'Christmas is here! The city is beautifully decorated.',
+        ? 'Christmas. Time for family, gifts, and holiday cheer.'
+        : 'Christmas is here. The city is beautifully decorated.',
       choices: [
         {
           id: 'celebrate',
@@ -687,7 +687,7 @@ const easter: EventTemplate = {
   },
   generate: () => ({
     id: 'easter',
-    description: 'Easter celebrations are happening! Spring is in full bloom.',
+    description: 'Easter celebrations are happening. Spring is in full bloom.',
     choices: [
       {
         id: 'celebrate',
@@ -718,7 +718,7 @@ const independenceDay: EventTemplate = {
   },
   generate: () => ({
     id: 'independence_day',
-    description: 'Independence Day! Fireworks, barbecues, and celebrations everywhere.',
+    description: 'Independence Day. Fireworks, barbecues, and celebrations everywhere.',
     choices: [
       {
         id: 'party',
@@ -760,7 +760,7 @@ const thanksgiving: EventTemplate = {
     return {
       id: 'thanksgiving',
       description: hasFamily
-        ? 'Thanksgiving! Time to gather with family and give thanks.'
+        ? 'Thanksgiving. Time to gather with family and give thanks.'
         : 'Thanksgiving is here. A time for gratitude and reflection.',
       choices: [
         {
@@ -801,7 +801,7 @@ const blackFriday: EventTemplate = {
   },
   generate: () => ({
     id: 'black_friday',
-    description: 'Black Friday sales are here! The queues started before dawn.',
+    description: 'Black Friday sales are here. The queues started before dawn.',
     choices: [
       {
         id: 'shop',
@@ -930,7 +930,7 @@ const winterSports: EventTemplate = {
   },
   generate: () => ({
     id: 'winter_sports',
-    description: 'Winter sports season is here! Skiing, ice skating, and snow activities are available.',
+    description: 'Winter sports season is here. Skiing, ice skating, and snow activities are available.',
     choices: [
       {
         id: 'participate',

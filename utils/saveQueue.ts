@@ -319,7 +319,7 @@ class SaveQueue {
 
           // Show error toast (always show errors)
           if (this.toastCallback) {
-            this.toastCallback('Save Failed! Please try again.', 'error');
+            this.toastCallback("Couldn't save. Try again.", 'error');
           }
           this.settleOperation(operation, false);
         }
@@ -585,7 +585,7 @@ class SaveQueue {
         this.log.error('Save failed even after cleanup. Storage may be full.');
         if (this.toastCallback) {
           this.toastCallback(
-            'Storage full! Please delete old saves in Settings or free up device storage.',
+            'Storage is full. Delete old saves in Settings or free up device storage.',
             'error'
           );
         }
@@ -781,7 +781,7 @@ class SaveQueue {
         this.log.error(`Force save failed for slot ${slot} even after cleanup`);
         if (this.toastCallback) {
           this.toastCallback(
-            'Storage full! Please delete old saves in Settings or free up device storage.',
+            'Storage is full. Delete old saves in Settings or free up device storage.',
             'error'
           );
         }
@@ -792,7 +792,7 @@ class SaveQueue {
 
       // Show error toast (always show errors)
       if (this.toastCallback) {
-        this.toastCallback('Save Failed! Please try again.', 'error');
+        this.toastCallback("Couldn't save. Try again.", 'error');
       }
 
       throw error;

@@ -10,6 +10,7 @@ import { getAge as canonicalAge } from '@/lib/progress/lifeChapters';
 import { ageFromWeeksLived } from '@/utils/weekCounters';
 import { shareUrlFor } from '@/lib/config/appConfig';
 import { characterName } from '@/utils/characterName';
+import { withArticle } from '@/utils/grammar';
 
 export interface StoryChapter {
  title: string;
@@ -88,7 +89,7 @@ function relationshipNarrative(relationships: Relationship[]): string[] {
  // a relationship that predates the field, which is every relationship in
  // every save written before it existed.
  const where = partner.metAt?.label ? `, whom they met ${partner.metAt.label}` : '';
- lines.push(`They ${verb} ${partner.name}${where}, a ${partner.personality?.toLowerCase() || 'wonderful'} person who changed their life.`);
+ lines.push(`They ${verb} ${partner.name}${where}, ${withArticle(partner.personality?.toLowerCase() || 'wonderful')} person who changed their life.`);
  }
 
  // The friendships the life actually kept. The story named the partner and the

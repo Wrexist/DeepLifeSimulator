@@ -47,9 +47,9 @@ import {
   bracketBreakdown,
   effectiveTaxRate,
   marginalRate,
-  taxYearOf,
   weekOfTaxYear,
 } from '@/lib/economy/taxLedger';
+import { lifeTaxYear } from '@/lib/economy/lifeTaxYear';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 
@@ -59,6 +59,11 @@ interface TaxStatementProps {
   banking: BankingState;
   /** Absolute week (`weeksLived`) - never the 1–4 display week. */
   weeksLived: number;
+  /**
+   * `weeksLived` when this life began, so the year printed is the life's own
+   * ("tax year 1" in the first year), matching both banks' section titles.
+   */
+  lifeStartWeek?: number;
   /** Weekly earned income, for the band illustration. */
   weeklyIncome: number;
   /** `lifeSkillMods.taxMult`, already clamped by the caller. */
@@ -120,6 +125,7 @@ function CardTitle({ theme, icon: Icon, children }: { theme: Theme; icon?: React
 export default function TaxStatement({
   banking,
   weeksLived,
+  lifeStartWeek,
   weeklyIncome,
   taxMult,
   darkMode,
@@ -185,7 +191,7 @@ export default function TaxStatement({
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             Tax is withheld automatically every week, before the money reaches you - there is no return
             to file and no deadline to miss. You are in week {weekOfTaxYear(weeksLived)} of{' '}
-            {TAX_YEAR_WEEKS} of tax year {taxYearOf(weeksLived)}.
+            {TAX_YEAR_WEEKS} of tax year {lifeTaxYear(weeksLived, lifeStartWeek)}.
           </Text>
           <Text style={[styles.body, { color: theme.textMuted }]}>
             If a week&apos;s bills come to more than you have, the shortfall - tax included - becomes

@@ -12,31 +12,37 @@ import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/t
  * owns it, in `actions/weekly/applyChapterProgress.ts`, and grants the reward
  * with a notification naming what was unlocked.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BookOpen, Check, Gift } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
 import { getActiveChapter, getChapterProgress, getUpcomingChapter } from '@/lib/progress/lifeChapters';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 import { getGoalRowAccessibilityProps } from '@/utils/accessibility';
+import { chapterRewardFor } from '@/lib/progress/paidRewards';
 
 function LifeChapterCard() {
-  // Chapter goals read arbitrary state fields, so select the whole snapshot for
-  // this one card. It re-renders on state change but the computation is cheap.
-  const state = useGameSelector((s) => s) as GameState;
-
-  const chapterData = useMemo(() => {
-    if (!state) return null;
-    const chapter = getActiveChapter(state);
-    if (!chapter) return null;
-    return { chapter, progress: getChapterProgress(chapter, state) };
-  }, [state]);
+  // Chapter goals read arbitrary state fields, so the view is derived from the
+  // whole snapshot INSIDE the selector and compared by value: the card
+  // re-renders when its chapter, progress or reward changes, not on every
+  // commit (swarm 3 PERF-1).
+  const view = useGameSelector((s) => {
+    if (!s) return null;
+    const chapter = getActiveChapter(s);
+    if (!chapter) return { chapterData: null, upcoming: getUpcomingChapter(s), reward: null };
+    return {
+      chapterData: { chapter, progress: getChapterProgress(chapter, s) },
+      upcoming: undefined,
+      // The same figure the tick pays (F2-1).
+      reward: chapterRewardFor(s, chapter),
+    };
+  }, deepEqual);
+  const chapterData = view?.chapterData ?? null;
 
   // Between chapters: the next one opens at a later week of the life. Say so,
   // instead of the whole card vanishing (player report, 2026-10-11).
-  const upcoming = !chapterData && state ? getUpcomingChapter(state) : undefined;
+  const upcoming = view?.upcoming;
   if (upcoming) {
     return (
       <Card>
@@ -56,12 +62,14 @@ function LifeChapterCard() {
       </Card>
     );
   }
-  if (!chapterData) return null;
+  if (!chapterData || !view?.reward) return null;
   const { chapter, progress } = chapterData;
-  const reward = {
-    money: chapter.completionReward.money + chapter.perGoalReward.money * progress.totalGoals,
-    gems: chapter.completionReward.gems + chapter.perGoalReward.gems * progress.totalGoals,
-  };
+  // The same figure the tick pays (F2-1): a chapter whose gems an earlier life
+  // already collected pays its cash again, but not the gems, so the card must
+  // not promise them.
+  const reward = view.reward;
+  const moneyText = `$${reward.money.toLocaleString('en-US')}`;
+  const showGems = reward.gems > 0;
 
   /**
    * The claim handler used to live here. It is GONE, not disabled: the week
@@ -130,15 +138,16 @@ function LifeChapterCard() {
         <View style={styles.completeBanner}>
           <Gift size={scale(15)} color={accent.brand} />
           <Text style={styles.completeText}>
-            All goals complete - +${reward.money.toLocaleString('en-US')} and +{reward.gems} gems
-            arrive when you end the week.
+            {showGems
+              ? `All goals complete. +${moneyText} and +${reward.gems} gems arrive when you end the week.`
+              : `All goals complete. +${moneyText} arrives when you end the week.`}
           </Text>
         </View>
       ) : (
         <View style={styles.rewardHint}>
           <Gift size={scale(13)} color={uiPalette.muted} />
           <Text style={styles.rewardHintText}>
-            Reward: ${reward.money.toLocaleString('en-US')} + {reward.gems} gems
+            {showGems ? `Reward: ${moneyText} + ${reward.gems} gems` : `Reward: ${moneyText}`}
           </Text>
         </View>
       )}

@@ -84,7 +84,7 @@ export const CLIFFHANGERS: CliffhangerDefinition[] = [
     resolveEvent: () => ({
       id: 'ch_partner_phone_resolve',
       description:
-        "It is not a jewellery store. It is someone at their work, and it has been going on for months.",
+        "It is not a jewelry store. It is someone at their work, and it has been going on for months.",
       choices: [
         {
           id: 'confront',
@@ -161,7 +161,7 @@ export const CLIFFHANGERS: CliffhangerDefinition[] = [
     resolveEvent: () => ({
       id: 'ch_coworker_whisper_resolve',
       description:
-        "They were planning a surprise birthday/work anniversary celebration for you! Cake, decorations, the works.",
+        "They were planning a surprise birthday/work anniversary celebration for you. Cake, decorations, the works.",
       choices: [
         {
           id: 'happy',
@@ -262,7 +262,7 @@ export const CLIFFHANGERS: CliffhangerDefinition[] = [
       return {
         id: 'ch_doctor_callback_resolve',
         description:
-          "Great news - your bloodwork came back perfect! The doctor says you're in excellent health.",
+          "Great news - your bloodwork came back perfect. The doctor says you're in excellent health.",
         choices: [
           {
             id: 'celebrate',
@@ -329,7 +329,7 @@ export const CLIFFHANGERS: CliffhangerDefinition[] = [
     resolveEvent: () => ({
       id: 'ch_investment_news_resolve',
       description:
-        "Good news! The company you invested in just announced record quarterly earnings. Your portfolio got a nice bump.",
+        "The company you invested in just announced record quarterly earnings. Your portfolio got a nice bump.",
       choices: [
         {
           id: 'hold',
@@ -378,7 +378,7 @@ export const CLIFFHANGERS: CliffhangerDefinition[] = [
     resolveEvent: () => ({
       id: 'ch_neighbor_complaint_resolve',
       description:
-        "Turns out the note was for the wrong apartment! Your neighbor apologized profusely and brought you homemade cookies.",
+        "Turns out the note was for the wrong apartment. Your neighbor apologized profusely and brought you homemade cookies.",
       choices: [
         {
           id: 'accept',

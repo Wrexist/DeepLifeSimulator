@@ -83,6 +83,20 @@ describe('a network contact can be asked for a favour', () => {
     expect(open[0].expiresWeek).toBe(100 + NETWORK_FAVOR_EXPIRY_WEEKS);
   });
 
+  // Swarm 3 TXT-3: the message and the stored note read "owes you a influence"
+  // / "a intro" / "a safety". They now share `favorPhrase` with the Favors tab.
+  it.each([
+    ['lobbyist', 'Dana Reyes owes you a political favor.'],
+    ['vendor', 'Dana Reyes owes you a discount.'],
+    ['business', 'Dana Reyes owes you an introduction.'],
+    ['employee', 'Dana Reyes owes you a cover-up.'],
+  ])('a %s favour is named in plain words with the right article', (kind, message) => {
+    const stub = createSetGameStateStub(base());
+    const r = askNetworkFavor(base(), stub.setGameState, { ...LOBBYIST, kind });
+    expect(r.message).toBe(message);
+    expect(openFavors(stub.current().favorLedger!)[0].note).toBe(message.slice(0, -1));
+  });
+
   it('every network contact kind maps to a favour kind (no dead category)', () => {
     // The whole complaint was that some categories had nothing to do. A kind
     // in the aggregator with no entry here is that bug returning.

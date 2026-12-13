@@ -1286,7 +1286,7 @@ function TimelineItem({
               accessibilityLabel={`Claim ${reward} gems for ${milestone.label}`}
               style={({ pressed }) => [styles.claimChip, styles.claimTagRow, { backgroundColor: accent.tint, borderColor: withAlpha(accent.brand, 0.35) }, pressed && { opacity: PRESSED_OPACITY }]}
             >
-              <Text style={[styles.claimChipText, { color: accent.brand }]}>Claim +{reward}</Text>
+              <Text style={[styles.claimChipText, { color: accent.brandText }]}>Claim +{reward}</Text>
               <Gem size={scale(11)} color={accent.brand} />
             </Pressable>
           )}

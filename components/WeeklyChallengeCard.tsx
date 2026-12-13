@@ -19,10 +19,10 @@ import { accent, colors, typography, uiPalette, withAlpha } from '@/lib/config/t
  * tick is already doing. Progress is computed from live state on render, the
  * same pattern `AmbitionCard` and `LifeChapterCard` use.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Check, Gem, Swords, Timer, Trophy } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import {
   evaluateChallengeProgress,
@@ -30,7 +30,6 @@ import {
   ROTATION_GAME_WEEKS,
 } from '@/lib/challenges/weeklyChallenges';
 import { fontScale, scale } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 import { getGoalRowAccessibilityProps } from '@/utils/accessibility';
 
 /** "2 weeks left" reads better than a raw week number. */
@@ -50,9 +49,9 @@ export function objectiveFraction(current: number, target: number): number {
 function WeeklyChallengeCard() {
   // Objectives read arbitrary state fields, so select the whole snapshot for
   // this one card - same approach as AmbitionCard / LifeChapterCard.
-  const state = useGameSelector((s) => s) as GameState;
-
-  const view = useMemo(() => {
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const view = useGameSelector((state) => {
     const challenge = state?.weeklyChallenge;
     if (!challenge?.challengeId) return null;
 
@@ -71,7 +70,7 @@ function WeeklyChallengeCard() {
       claimed: !!challenge.rewardClaimed,
       weeksLeft: weeksLeftLabel(challenge.startedWeek, state.weeksLived ?? 0),
     };
-  }, [state]);
+  }, deepEqual);
 
   // Old saves and any life that has not ticked yet simply have no challenge.
   if (!view) return null;

@@ -104,7 +104,7 @@ export function buyPet(
     return { ...prev, ...spend, pets: [...(prev.pets ?? []), pet] };
   });
   log.info(`Bought pet ${id} (${breed.id})`);
-  return { success: true, message: `Welcome ${pet.name}!`, petId: id };
+  return { success: true, message: `Welcome ${pet.name}.`, petId: id };
 }
 
 export function feedPet(
@@ -444,7 +444,7 @@ export function enterCompetition(
     const spend = applyMoneyDelta(
       prev,
       inner.netMoney,
-      inner.won ? `Won ${inner.competition.name}!` : `${inner.competition.name} entry`,
+      inner.won ? `Won ${inner.competition.name}.` : `${inner.competition.name} entry`,
     );
     if (!spend) return prev; // race guard
     return {
@@ -459,7 +459,7 @@ export function enterCompetition(
   return {
     success: true,
     message: plan.won
-      ? `${pet.name} won the ${comp.name}! $${comp.prize.toLocaleString('en-US')} prize, +$${plan.netMoney.toLocaleString('en-US')} after the ${fee} entry fee.`
+      ? `${pet.name} won the ${comp.name}. $${comp.prize.toLocaleString('en-US')} prize, +$${plan.netMoney.toLocaleString('en-US')} after the ${fee} entry fee.`
       : `${pet.name} didn't place at the ${comp.name}. The ${fee} entry fee is spent.`,
     won: plan.won,
     payout: plan.netMoney,

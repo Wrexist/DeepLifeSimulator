@@ -22,7 +22,7 @@
  * render of a slightly out-of-date bar; recomputing eagerly costs the walk.
  */
 import { useEffect, useMemo } from 'react';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
 // The CANONICAL entitlement check. Reading `settings.deepLifePlusActivated`
 // directly here would miss `lifetimePremium`, so a lifetime purchaser would be
@@ -63,27 +63,31 @@ export interface LiveOpsView {
  * file for the full reasoning.
  */
 export function useLiveOps(): LiveOpsView {
-  const state = useGameSelector((s) => s) as GameState;
-  const weeksLived = state?.weeksLived ?? 0;
-  const lifeStartWeek = state?.lifeStartWeek;
+  // Narrow subscriptions (swarm 3 U1-4 / PERF-1). This hook used to select the
+  // WHOLE state, so every goal row and home card that read it re-rendered on
+  // every commit even though the memo below only keys on these primitives.
+  // The full save is read on demand, inside the memo, through the getter.
+  const getState = useGameStateGetter();
+  const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
+  const lifeStartWeek = useGameSelector((s) => s?.lifeStartWeek);
   const weeksThisLife = weeksSinceLifeStart(weeksLived, lifeStartWeek);
-  const totalPrestiges = state?.prestige?.totalPrestiges ?? 0;
-  const isSubscriber = hasDeepLifePlusEntitlement(state?.settings);
+  const totalPrestiges = useGameSelector((s) => s?.prestige?.totalPrestiges ?? 0);
+  const isSubscriber = useGameSelector((s) => hasDeepLifePlusEntitlement(s?.settings));
+  const lastLogin = useGameSelector((s) => s?.lastLogin);
 
   // The claim ledger's LENGTH is enough of a key: it only ever grows, and the
   // one thing a claim changes about this view is that an event moves to
   // `claimed`. Hashing the ids would be more precise and cost more than the
   // re-resolution it saves.
-  const claimCount = state?.liveOps?.claimedInstanceIds?.length ?? 0;
+  const claimedIds = useGameSelector((s) => s?.liveOps?.claimedInstanceIds ?? EMPTY_IDS);
+  const claimCount = claimedIds.length;
   const epoch = getContentEpoch();
   // Capture on the first read where both are knowable, then frozen for the
   // process. `lastLogin` lives in the save, so the boot sequence is too early;
   // this is the earliest point at which it and the install id both exist, and
   // it is still before any live-ops surface has rendered.
-  ensureLiveOpsSession(analytics.getInstallId(), daysBetween(state?.lastLogin, Date.now()));
+  ensureLiveOpsSession(analytics.getInstallId(), daysBetween(lastLogin, Date.now()));
   const { installId, daysAway } = getLiveOpsSession();
-
-  const claimedIds = state?.liveOps?.claimedInstanceIds ?? EMPTY_IDS;
 
   const view = useMemo(() => {
     const context: EligibilityContext = {
@@ -100,12 +104,12 @@ export function useLiveOps(): LiveOpsView {
     // hides (an expiry is a transition nobody else can see), the player does
     // not.
     const now = Date.now();
-    const all = resolveAll(getLiveOpsContent().events, state, context, now);
+    const all = resolveAll(getLiveOpsContent().events, getState() as GameState, context, now);
     const events = forDisplay(all, now);
     return { all, events, claimable: claimableCount(events), weeksThisLife, context };
-    // `state` is deliberately absent from the deps - see the header.
+    // The full state is read through `getState`, deliberately not a dep - see the header.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weeksThisLife, totalPrestiges, isSubscriber, daysAway, installId, claimCount, epoch]);
+  }, [weeksThisLife, totalPrestiges, isSubscriber, daysAway, installId, claimCount, epoch, getState]);
 
   // The funnel's three TRANSITION steps - progressed, completed, expired - live
   // here rather than in the memo above, because emitting from a memo body is a

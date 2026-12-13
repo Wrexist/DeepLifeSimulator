@@ -89,7 +89,7 @@ describe('applyEducationProgression - paused 0-week program finalizes', () => {
     expect(ctx.newStats.happiness).toBe(53);
     // Money untouched (no student loan) and no stray study-group bonus.
     expect(ctx.newStats.money).toBe(10_000);
-    expect(ctx.notifications.some((n) => n.title?.includes('Completed'))).toBe(true);
+    expect(ctx.notifications.some((n) => n.title?.includes('completed'))).toBe(true);
     // The exact gate the company-founding feature reads is now OPEN.
     expect(res.updatedEducations.find((e) => e.id === 'entrepreneurship')?.completed).toBe(true);
   });

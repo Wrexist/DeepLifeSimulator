@@ -160,7 +160,7 @@ LIVE AN ACTUAL LIFE
 • Date, marry, argue, divorce
 • Raise children who inherit your looks and your money
 • Keep your health, your friends and your reputation alive
-• Buy the watch, the car, the house — or don't, and retire early
+• Buy the watch, the car, the house, or don't, and retire early
 
 THEN DO IT ALL AGAIN
 When you die, your heir takes over. They keep the fortune you built, the family name you made, and the mess you left behind. Prestige across generations, unlock permanent advantages, and find out how far a dynasty can go.
@@ -171,7 +171,7 @@ Most life sims resolve a choice with a dice roll and a line of text. Here the ec
 You can be a surgeon who never breaks the law, or a courier who ends up running a dark web operation out of a rented room. Both are real routes through the same economy, and neither is the "correct" one.
 
 HOW IT TREATS YOU
-• Plays offline — your save lives on your device
+• Plays offline: your save lives on your device
 • Full-screen ads only at year-end breaks, never in your first two years, and one purchase removes them permanently
 • No real-time energy bar standing between you and the next week
 
@@ -530,7 +530,7 @@ export const PLAY = {
    */
   longDescription: `Deep Life Simulator is a life simulator with a real economy underneath it.
 
-Start with nothing — no money, no job, no plan — and build a life one decision at a time. Take a career or take the criminal route. Invest in stocks, trade crypto, buy property, found a business. Marry, raise a family, and when you die, hand everything you built to an heir.
+Start with nothing: no money, no job, no plan. Build a life one decision at a time. Take a career or take the criminal route. Invest in stocks, trade crypto, buy property, found a business. Marry, raise a family, and when you die, hand everything you built to an heir.
 
 CAREERS AND EDUCATION
 Choose from 20+ career ladders, from food courier to surgeon to CEO. Go to university for the qualifications, or skip school and start earning early. Every job has a wage, a ladder and a boss.
@@ -539,7 +539,7 @@ MONEY THAT BEHAVES LIKE MONEY
 A live stock market with rotating sectors. Crypto to trade or mine. Property to rent out. Businesses to found and staff to hire. Loans with real interest, credit scores that matter, arrears that follow you, and bankruptcy if you get it badly wrong.
 
 CRIME, THE MAFIA AND THE DARK WEB
-Take the other road. Street work, mafia contacts, a dark web marketplace, heat, opsec and the constant risk of prison. High risk, higher reward — and a criminal record that follows you into every job interview for the rest of your life.
+Take the other road. Street work, mafia contacts, a dark web marketplace, heat, opsec and the constant risk of prison. High risk, higher reward, and a criminal record that follows you into every job interview for the rest of your life.
 
 DATING, FAMILY AND LEGACY
 Date, marry, argue, divorce. Raise children who inherit your features and your fortune. Build a dynasty across generations, earn prestige, and unlock permanent advantages for the next life. Wealth compounds across a family the way it does in life: slowly, then all at once.
@@ -553,7 +553,7 @@ Most life simulators resolve a choice with a dice roll and a line of text. This 
 You can be a surgeon who never breaks the law, or a courier who ends up running a dark web operation from a rented room. Both are real routes through the same economy.
 
 HOW IT TREATS YOU
-• Plays offline — no wifi needed, your save lives on your device
+• Plays offline: no wifi needed, your save lives on your device
 • Full-screen ads only at year-end breaks, never in your first two in-game years, and one purchase removes them permanently
 • No real-time energy bar between you and the next week
 • Build your character: an avatar you design, who ages with you and whose face your children inherit
@@ -593,9 +593,9 @@ export const CLAIMS = [
   { claim: 'Plays offline', evidence: 'Saves are local AsyncStorage; the week loop needs no network. Ads and IAP need one, gameplay does not.' },
   { claim: 'Full-screen ads only at year-end breaks, none in the first two in-game years, removable', evidence: 'lib/ads/yearEndBreak.ts decideYearEndBreak paces both the rewarded break and the interstitial fallback (lib/ads/interstitial.ts): year boundary only, 2-year grace, session warm-up, 3-minute floor, per-session cap, never for payers or with ads removed. A home-screen banner shows after the first in-game year (components/BannerAd.tsx), also removed by Remove Ads.' },
   { claim: 'No real-time energy bar', evidence: 'Energy is a stat restored through the week loop, not a wall-clock refill timer.' },
-  { claim: '20+ career ladders', evidence: 'lib/careers/careerData.ts — 30 career ids.' },
+  { claim: '20+ career ladders', evidence: 'lib/careers/careerData.ts: 30 career ids.' },
   { claim: 'Children inherit your features', evidence: 'lib/avatar/inherit.ts, wired through CharacterAvatar on every screen that renders a child.' },
-  { claim: 'Live stock market with rotating sectors', evidence: 'lib/stocks/ — sector rotation is in the weekly tick.' },
+  { claim: 'Live stock market with rotating sectors', evidence: 'lib/stocks/: sector rotation is in the weekly tick.' },
   { claim: 'Stream live, upload videos, recap after every broadcast', evidence: 'components/computer/GamingStreamingApp.tsx + StreamSummaryModal, GamingApp.tsx + VideoSummaryModal, contexts/game/actions/ContentActions.ts.' },
   { claim: 'Life Skills that make careers and goals easier', evidence: 'components/SkillTreeModal.tsx, lib/skillTrees/lifeSkillEffects.ts (skill-point + money cost, effects applied in play).' },
   { claim: 'Interest, arrears and bankruptcy', evidence: 'overdueBalance (STATE_VERSION 31) and the weekly cash line.' },
@@ -606,7 +606,7 @@ export const CLAIMS = [
  * survives the next person who wonders where the obvious ones went.
  */
 export const EXCLUSIONS = [
-  { term: 'bitlife', reason: 'Competitor trademark. App Store Review 5.2.5 / Play policy — a known rejection and takedown risk, for traffic that would arrive expecting a different game.' },
+  { term: 'bitlife', reason: 'Competitor trademark. App Store Review 5.2.5 / Play policy: a known rejection and takedown risk, for traffic that would arrive expecting a different game.' },
   { term: 'idle', reason: 'Not an idle game. It would rank, then convert badly and drag the conversion rate that ranking depends on.' },
   { term: 'simulation', reason: 'The category is indexed automatically. Spending characters on it buys nothing.' },
   // 'game' / 'games' used to sit here on the standard advice that the category
