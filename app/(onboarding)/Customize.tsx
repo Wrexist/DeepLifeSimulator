@@ -44,13 +44,14 @@ import {
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 import { useOnboardingFlowGuard } from '@/hooks/useOnboardingFlowGuard';
-import { haptic } from '@/utils/haptics';
 import { decodeAvatar, encodeAvatar } from '@/lib/avatar/encode';
 import { pickersFor } from '@/lib/avatar/pickers';
 import { randomAvatar } from '@/lib/avatar/random';
 import type { AvatarConfig, AvatarSex } from '@/lib/avatar/types';
 
 import { gameAlert } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
+import { signalRefusal } from '@/utils/refuse';
 
 
 type SexualityOption = IdentitySexuality;
@@ -139,7 +140,6 @@ export default function Customize() {
   const [previewAge, setPreviewAge] = useState<number | null>(null);
   const heroAge = previewAge ?? scenarioAge;
   const handlePreviewAge = useCallback((next: number | null) => {
-    haptic.selection();
     setPreviewAge(next);
   }, []);
 
@@ -239,7 +239,7 @@ export default function Customize() {
   });
 
   const handleShuffleName = useCallback(() => {
-    haptic.light();
+    cue('select');
     const randomName = generateRandomName(sex);
     setFirstName(randomName.firstName);
     setLastName(randomName.lastName);
@@ -247,14 +247,14 @@ export default function Customize() {
   }, [sex]);
 
   const handleRandomizeFace = useCallback(() => {
-    haptic.medium();
+    cue('select');
     if (artMode === 'portrait') setPortraitId(previous => randomPortrait(previous, Math.random(), sex));
     else setAvatar(randomAvatar(sex));
   }, [sex, artMode]);
 
   const handleSelectOption = useCallback(
     (index: number) => {
-      haptic.selection();
+      cue('select');
       setAvatar((prev) => ({ ...prev, [category.field]: index }));
     },
     [category.field]
@@ -265,7 +265,7 @@ export default function Customize() {
   // which is the whole reason it is a separate handler rather than a flag.
   const handleSelectTint = useCallback(
     (index: number) => {
-      haptic.selection();
+      cue('select');
       const field = category.tint?.field;
       if (!field) return;
       setAvatar((prev) => ({ ...prev, [field]: index }));
@@ -274,7 +274,7 @@ export default function Customize() {
   );
 
   const handleSexChange = useCallback((next: AvatarSex) => {
-    haptic.selection();
+    cue('select');
     setSex(next);
     if (!portraitChosen.current) setPortraitId(previous => randomPortrait(previous, Math.random(), next));
     // Facial hair is never drawn on a feminine face; clearing it here stops a
@@ -307,19 +307,18 @@ export default function Customize() {
 
   const handleContinue = useCallback(() => {
     if (!state.scenario) {
-      haptic.error();
+      signalRefusal();
       gameAlert('Missing Scenario', 'Choose a scenario before customizing identity.');
       router.replace('/(onboarding)/Scenarios');
       return;
     }
 
     if (!canContinueFromIdentityDraft({ firstName, lastName })) {
-      haptic.error();
+      signalRefusal();
       gameAlert('Missing Name', 'Enter both first and last name to continue.');
       return;
     }
 
-    haptic.medium();
     // A legacy pool id is never written for a new life: `avatarId` is either
     // the portrait on screen or nothing, and `avatar` is the face shown.
     setState((prev) =>
@@ -401,7 +400,7 @@ export default function Customize() {
         {/* ── Appearance: one control for Portraits / Custom ───────────── */}
         <SegmentedControl segments={[{ key: 'portrait', label: 'Portraits' }, { key: 'custom', label: 'Custom' }]} value={artMode} onChange={handleArtModeChange} />
         <View style={styles.sectionCard}>
-              {artMode === 'portrait' ? <PortraitPicker value={portraitId} onChange={id => { haptic.selection(); portraitChosen.current = true; setPortraitId(id); }} /> : <AppearanceEditor
+              {artMode === 'portrait' ? <PortraitPicker value={portraitId} onChange={id => { cue('select'); portraitChosen.current = true; setPortraitId(id); }} /> : <AppearanceEditor
                   avatar={avatar} sex={sex} age={scenarioAge} categories={categories}
                   activeIndex={activeCategory} onChangeCategory={setActiveCategory}
                   onSelectOption={handleSelectOption} onSelectTint={handleSelectTint}
@@ -467,7 +466,7 @@ export default function Customize() {
                 segments={SEXUALITY_OPTIONS.map((option) => ({ key: option.value, label: option.label }))}
                 value={sexuality}
                 onChange={(next) => {
-                  haptic.selection();
+                  cue('select');
                   setSexuality(next);
                 }}
               />

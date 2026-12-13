@@ -41,7 +41,6 @@ import {
 import { resolveNewLifeSlot } from '@/src/features/onboarding/slotSafety';
 import { snapshotOutgoingSave, createBackupFromState, clearProtectedState } from '@/utils/saveBackup';
 import { logOnboardingValidationError } from '@/src/features/onboarding/onboardingAnalytics';
-import { haptic } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { validateOnboardingState, applySafeDefaults } from '@/utils/onboardingValidation';
 import { validateGameEntry } from '@/utils/gameEntryValidation';
@@ -49,6 +48,8 @@ import { forceSave } from '@/utils/saveQueue';
 import { isSaveSigningConfigError } from '@/utils/saveValidation';
 import { IAPService } from '@/services/IAPService';
 import { gameAlert } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
+import { signalRefusal } from '@/utils/refuse';
 
 const log = logger.scope('startLife');
 
@@ -75,7 +76,6 @@ export function useStartLife() {
     async ({ selectedPerks, selectedMindset, origin }: StartLifeSelections) => {
       let navigating = false;
       try {
-        haptic.heavy();
         log.info('Start life', {
           origin,
           selectedPerks: selectedPerks.length,
@@ -91,7 +91,7 @@ export function useStartLife() {
           sexuality: state.sexuality,
         });
         if (!inputCheck.valid) {
-          haptic.error();
+          signalRefusal();
           log.error(inputCheck.errorTitle!, { state });
           logOnboardingValidationError(origin, inputCheck.errorTitle || 'input_invalid', {
             message: inputCheck.errorMessage,
@@ -189,7 +189,7 @@ export function useStartLife() {
         }, origin);
 
         if (!result.success) {
-          haptic.error();
+          signalRefusal();
           if (result.slotProblem) {
             // Don't dead-end them on an alert four screens deep - the fix is a
             // slot choice, so take them to where that choice is made. Their
@@ -207,7 +207,7 @@ export function useStartLife() {
           return;
         }
 
-        haptic.success();
+        cue('landmark'); // a life begins: one heavy beat
         // R3-B: drop the persisted onboarding draft once the player has actually
         // started the life - clearDraft() also resets the in-memory onboarding
         // state so the next "New Life" entry starts clean (no leaked name/perks).

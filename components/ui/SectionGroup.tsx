@@ -29,7 +29,6 @@ import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 import { animation } from '@/lib/config/theme';
-import { haptic } from '@/utils/haptics';
 import {
   isSectionCollapsed,
   onSectionCollapseHydrated,
@@ -98,7 +97,6 @@ export default function SectionGroup({
 
   const toggle = useCallback(() => {
     if (!collapsibleId) return;
-    haptic.light();
     setCollapsed((prev) => {
       const next = !prev;
       setSectionCollapsed(collapsibleId, next);

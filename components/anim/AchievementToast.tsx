@@ -38,7 +38,6 @@ import { Gem, TrendingUp, Trophy } from 'lucide-react-native';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { setAchievementToastRef } from '@/utils/achievementToast';
-import { haptic } from '@/utils/haptics';
 import { announceTransient } from '@/utils/accessibility';
 import { scale } from '@/utils/scaling';
 import { colors, elevation, glassOpaque, radius, elevationStyle } from '@/lib/config/theme';
@@ -49,6 +48,7 @@ import { RARITY_GLOW, type AchievementRarity } from '@/lib/profile/profileHall';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCue } from '@/hooks/useCue';
 import Glow from '@/components/stage/Glow';
+import { cue } from '@/utils/cue';
 
 export interface AchievementData {
   title: string;
@@ -189,14 +189,15 @@ export function AchievementToastCard({
   useEffect(() => {
     if (fed.current) return;
     fed.current = true;
-    if (isLevelUp) {
-      haptic.success();
-    } else if (data.rarity === 'epic') {
+    if (!isLevelUp && data.rarity === 'epic') {
       fire('levelUp');
+    } else {
+      // Level-ups and common / rare achievements: one success haptic, here.
+      // The claim handler used to fire it, but it lives in the action module,
+      // which stays cue-free (Immersive 2, IM1-03), so the toast's arrival is
+      // the one beat.
+      cue('success');
     }
-    // A common / rare achievement adds nothing: the claim itself already
-    // fired the success haptic (`claimProgressAchievement`), and a second
-    // one 450 ms later would read as a second event.
     // The toast auto-hides and has no focusable content, so a VoiceOver
     // player never heard it. Speak it as it appears.
     announceTransient(

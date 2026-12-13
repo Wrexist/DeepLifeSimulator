@@ -30,7 +30,6 @@ import { useGameSelector, useSetGameState, useGameStateGetter, deepEqual } from 
 import { Card } from '@/components/ui/Card';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { useToast } from '@/contexts/ToastContext';
-import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
 import type { GameState } from '@/contexts/game/types';
@@ -49,6 +48,7 @@ import {
   getElderLegacySummary,
   type ElderActivityRejectReason,
 } from '@/lib/retirement';
+import { cue } from '@/utils/cue';
 
 const rejectMessage = (reason: ElderActivityRejectReason | undefined, weeksLeft: number): string => {
   switch (reason) {
@@ -147,7 +147,6 @@ function ElderCard() {
   }
 
   const doRetire = () => {
-    haptic.success();
     // Decide success from the render snapshot (pure retirePlayer) rather than a
     // flag mutated inside the async state updater - React does not guarantee the
     // updater runs synchronously, so the flag could stay false on a successful
@@ -158,6 +157,7 @@ function ElderCard() {
       return res.ok ? res.state : prev;
     });
     if (preview.ok) {
+      cue('success');
       showSuccess('You have retired. Time for the chapter you earned.');
       void saveGame?.(false);
     }
@@ -169,7 +169,7 @@ function ElderCard() {
       showWarning(rejectMessage(status.reason, status.cooldownWeeksLeft));
       return;
     }
-    haptic.light();
+    cue('tick');
     // Decide success + toast from the render snapshot (pure applyElderActivity),
     // not a flag mutated inside the async state updater (which React may defer,
     // leaving `ok` false on a successful activity - a false "Not available" warning

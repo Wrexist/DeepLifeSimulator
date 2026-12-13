@@ -113,10 +113,11 @@ describe('one owner for feedback, and previews that survive a tap', () => {
     expect(EDITOR).not.toMatch(/haptic\.selection\(\);\s*\n\s*onSelectOption/);
   });
 
-  it('but the category chips keep theirs (the control)', () => {
-    // The screen has no handler of its own for a category change, so this one
-    // has no second owner to collide with.
-    expect(EDITOR).toMatch(/haptic\.selection\(\);\s*\n\s*onChangeCategory/);
+  it('and the category chips are silent: a chip is a segment (Immersive 2, IM1-03)', () => {
+    // Tabs and segments change the view, not the life, so they fire no cue.
+    const handler = EDITOR.match(/const handleCategory = useCallback\([\s\S]*?onChangeCategory\(index\);/)?.[0] ?? '';
+    expect(handler).toContain('onChangeCategory(index)');
+    expect(handler).not.toMatch(/haptic|cue\(/);
   });
 
   it('picking an option does not rebuild every preview in the rail', () => {

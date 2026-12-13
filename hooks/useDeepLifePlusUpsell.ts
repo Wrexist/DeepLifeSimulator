@@ -19,7 +19,6 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { haptic } from '@/utils/haptics';
 import { track } from '@/lib/analytics';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { isDeepLifePlusActive } from '@/lib/subscription/deepLifePlus';
@@ -45,7 +44,6 @@ export function useDeepLifePlusUpsell(surface: string) {
   }, []);
 
   const present = useCallback(async () => {
-    haptic.light();
     try {
       // SubscriptionModal owns the `paywall_viewed` event (fired when it becomes
       // visible). Here we record only WHICH surface opened it, so entry-point

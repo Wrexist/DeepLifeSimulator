@@ -38,7 +38,6 @@ import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { haptic } from '@/utils/haptics';
 import { cue } from '@/utils/cue';
 import type { GameState } from '@/contexts/game/types';
 import { noFillOnCooldown, stampNoFillGrant } from '@/lib/ads/noFillCourtesy';
@@ -426,7 +425,6 @@ function AdRewardOrb() {
   const openAd = useCallback(() => {
     if (blocked) return; // never open the ad sheet over a blocking moment
     clearTimers();
-    haptic.medium();
     setPhase('ad');
   }, [blocked]);
 
@@ -463,7 +461,7 @@ function AdRewardOrb() {
       if (cashGrantClaimed(getGameState())) {
         setGranted(false);
         setClaimBlocked(true);
-        haptic.error();
+        cue('failure', { soundEnabled: false });
         return;
       }
       // Net worth BEFORE the grant: the base of the `moneyIn` threshold.
@@ -486,7 +484,7 @@ function AdRewardOrb() {
       if (vitalityGrantClaimed(getGameState())) {
         setGranted(false);
         setClaimBlocked(true);
-        haptic.error();
+        cue('failure', { soundEnabled: false });
         return;
       }
       // +100 to each caps Health/Happiness/Energy at 100 - a full vitality refill.
@@ -494,7 +492,7 @@ function AdRewardOrb() {
     }
     setClaimBlocked(false);
     setGranted(true);
-    haptic.success();
+    cue('success');
   }, [kind, reward, setGameState, getGameState]);
 
   // (sheetDismissResolver is declared above, near the other refs.)
@@ -578,7 +576,7 @@ function AdRewardOrb() {
       } else {
         // no-fill / error - reward NOT granted. The sheet is already gone;
         // retract fully and let the orb reschedule.
-        haptic.error();
+        cue('failure', { soundEnabled: false });
         setPhase('hidden');
         slideX.setValue(-160);
         scheduleNext(rand(REPEAT_DELAY));

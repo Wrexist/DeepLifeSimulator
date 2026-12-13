@@ -37,7 +37,6 @@ import {
 import { revenueCatService } from '@/services/RevenueCatService';
 import type { SubscriptionHealth } from '@/lib/subscription/subscriptionHealth';
 import SubscriptionModal from '@/components/SubscriptionModal';
-import { haptic } from '@/utils/haptics';
 import { scale, fontScale } from '@/utils/scaling';
 import {
   DEEP_LIFE_PLUS_DAILY_GEMS,
@@ -51,6 +50,7 @@ import {
   type WeekDayCell,
 } from '@/lib/subscription/deepLifePlus';
 import { claimDailyGems, canClaimDailyGemsFor } from '@/contexts/game/actions/SubscriptionActions';
+import { cue } from '@/utils/cue';
 
 // Gold is a hairline and a brand-word colour on the DeepLife+ hint only. No
 // LinearGradient: the app's is a flat fallback (expo-linear-gradient crashes
@@ -235,7 +235,7 @@ export default function DailyGemClaim({ onDarkSurface = false }: { onDarkSurface
     // Re-read "today" at claim time so a session open across midnight still
     // stamps the correct day.
     const key = utcDayKey(new Date());
-    haptic.success();
+    cue('success');
     setGameState((prev) => claimDailyGems(prev, key, Date.now()));
     void saveGame?.(false);
     setJustClaimedKey(key);

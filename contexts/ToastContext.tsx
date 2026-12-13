@@ -11,6 +11,7 @@ import { shouldShowToast } from '@/utils/toastPolicy';
 import { enqueueToast, toastDisplayMessage, MAX_VISIBLE_TOASTS } from '@/utils/toastQueue';
 import { GameStoreContext } from '@/contexts/game/useGameSelector';
 import { logger } from '@/utils/logger';
+import { isRefusalMessage, signalRefusal } from '@/utils/refuse';
 
 /**
  * Turn a raw error into something actionable: one tap on an error toast's
@@ -121,6 +122,15 @@ export function ToastProvider({ children }: ToastProviderProps) {
       if (!text) {
         if (__DEV__) logger.warn('[toast suppressed: no text after sanitising]', { type });
         return;
+      }
+
+      // A refusal answers in the world as well as in words (IM1-02): the
+      // pressed control shakes, the lacking vital's ring flashes, the `refuse`
+      // cue fires. Before the pop-up preference, because muting pop-ups is not
+      // muting touch feedback. The shared path for the ~75 refusal toasts; see
+      // utils/refuse.ts.
+      if (type !== 'success' && isRefusalMessage(text)) {
+        signalRefusal({ message: text, key: text });
       }
 
       // Player preference (Settings > Pop-up Notifications). Warnings and

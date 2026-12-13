@@ -21,10 +21,10 @@ import { useUIUX } from '@/contexts/UIUXContext';
 import {
   GameState,
 } from './types';
-import { haptic } from '@/utils/haptics';
 import { trackMoneyEarned, trackMoneySpent, getDefaultStatistics } from '@/lib/statistics/statisticsTracker';
 import { memberUpgradeCost } from '@/lib/subscription/deepLifePlus';
 import { getGemUpgrade } from '@/lib/config/gemUpgrades';
+import { cue } from '@/utils/cue';
 
 interface MoneyActionsContextType {
   // Money & Economy
@@ -327,7 +327,7 @@ export function MoneyActionsProvider({ children }: MoneyActionsProviderProps) {
       return;
     }
 
-    haptic.medium(); // Crypto trade
+    cue('commit'); // Crypto trade
     // Atomic update: money and crypto ownership in a single setGameState call
     const now = Date.now();
     setGameState(prev => {
@@ -758,7 +758,7 @@ export function MoneyActionsProvider({ children }: MoneyActionsProviderProps) {
     }
 
     logger.info('[purchasePrestigeBonus] Purchasing:', { bonusId, cost, prestigePoints });
-    haptic.success(); // Prestige bonus purchased
+    cue('success'); // Prestige bonus purchased
 
     // Purchase the bonus - use prevState callback to always get current state
     setGameState(prevState => {

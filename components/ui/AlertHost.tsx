@@ -30,13 +30,13 @@ import { useTheme } from '@/hooks/useTheme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 import { Z_INDEX } from '@/utils/zIndexConstants';
-import { haptic } from '@/utils/haptics';
 import {
   gameAlert,
   registerAlertHandler,
   type GameAlertButton,
   type GameAlertRequest,
 } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
 
 const ENTER_SCALE = 0.94;
 const DURATION_BASE = 220;
@@ -253,7 +253,6 @@ export default function AlertHost() {
         <Pressable
           key={`${button.text}-${index}`}
           onPress={() => {
-            haptic.light();
             dismiss(button.onPress);
           }}
           accessibilityRole="button"
@@ -274,8 +273,7 @@ export default function AlertHost() {
       <Pressable
         key={`${button.text}-${index}`}
         onPress={() => {
-          if (isDestructive) haptic.warning();
-          else haptic.light();
+          if (isDestructive) cue('caution');
           dismiss(button.onPress);
         }}
         accessibilityRole="button"

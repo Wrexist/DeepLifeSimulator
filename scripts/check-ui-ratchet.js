@@ -367,7 +367,9 @@ const METRICS = {
     // 12 -> 11 on 2026-12-11 (immersive Stage 2: depth tokens on shared
     // surfaces, quiet HUD, primitives, Modal->Sheet batches 1-3).
     // 11 -> 10 on 2026-12-12 (immersive Stage 8 wave A: the moments on MilestoneSheet - promotion, wedding, birth, achievement toast).
-    max: 9,
+    // 9 -> 6 on 2026-12-13 (Immersive 2 Stage A: the Spark swipe drag, fling
+    // and snap-back moved to the native driver via gesture-handler, IM1-09b).
+    max: 6,
     goal: 4,
     pattern: /useNativeDriver:\s*false/g,
   },

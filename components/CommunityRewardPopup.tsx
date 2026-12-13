@@ -34,9 +34,9 @@ import DiscordLogo, { DISCORD_BLURPLE } from '@/components/ui/DiscordLogo';
 import { useTheme } from '@/hooks/useTheme';
 import { DISCORD_INVITE_LABEL } from '@/lib/config/appConfig';
 import { formatMoney } from '@/utils/moneyFormatting';
-import { haptic } from '@/utils/haptics';
 import Sheet from '@/components/ui/Sheet';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
+import { cue } from '@/utils/cue';
 
 // Blurple → the lighter brand tint. Same two-stop treatment as the ad sheet's
 // money/vitality gradients, so the CTA and hero read as the same component family.
@@ -83,7 +83,7 @@ export default function CommunityRewardPopup({
   const handleJoin = useCallback(() => {
     if (actionInProgressRef.current) return;
     actionInProgressRef.current = true;
-    haptic.success();
+    cue('success');
     onJoin();
   }, [onJoin]);
 

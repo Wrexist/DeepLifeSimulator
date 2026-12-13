@@ -49,8 +49,78 @@ export function useRingPreview(): readonly PreviewVital[] {
   return vitals;
 }
 
+// ---------------------------------------------------------------------------
+// The one-shot flash (Immersive 2, IM1-02)
+// ---------------------------------------------------------------------------
+//
+// The same channel's second voice: when a gate refuses for want of a vital
+// (`refuse`), or a week lands with a vital newly in the critical band
+// (`warning`), that ring flashes ONCE on a `glow.critical` halo, then goes
+// dark. A flash is not a hold: it clears itself after `RING_FLASH_MS`, so it
+// can never become a loop or outlive the moment it marks.
+
+/** How long a flashed ring stays lit. `duration.reveal`, kept literal so this module imports nothing. */
+export const RING_FLASH_MS = 400;
+
+export interface RingFlash {
+  vital: PreviewVital;
+  tone: 'critical';
+  /** Increments per flash, so the same ring flashed twice re-renders. */
+  seq: number;
+}
+
+type FlashListener = (flash: RingFlash | null) => void;
+
+let flash: RingFlash | null = null;
+let flashSeq = 0;
+let flashTimer: ReturnType<typeof setTimeout> | null = null;
+const flashListeners = new Set<FlashListener>();
+
+function emitFlash(): void {
+  for (const listener of Array.from(flashListeners)) {
+    try {
+      listener(flash);
+    } catch {
+      // Decoration: never let a listener break the action that flashed.
+    }
+  }
+}
+
+/** Flash one ring once. A second flash replaces the first and restarts the clock. */
+export function flashRing(vital: PreviewVital): void {
+  if (flashTimer !== null) clearTimeout(flashTimer);
+  flashSeq += 1;
+  flash = { vital, tone: 'critical', seq: flashSeq };
+  emitFlash();
+  flashTimer = setTimeout(() => {
+    flashTimer = null;
+    flash = null;
+    emitFlash();
+  }, RING_FLASH_MS);
+}
+
+export function getRingFlash(): RingFlash | null {
+  return flash;
+}
+
+export function useRingFlash(): RingFlash | null {
+  const [value, setValue] = useState<RingFlash | null>(flash);
+  useEffect(() => {
+    setValue(flash);
+    flashListeners.add(setValue);
+    return () => {
+      flashListeners.delete(setValue);
+    };
+  }, []);
+  return value;
+}
+
 /** Test seam. */
 export function __resetRingPreviewForTests(): void {
   current = EMPTY;
   listeners.clear();
+  if (flashTimer !== null) clearTimeout(flashTimer);
+  flashTimer = null;
+  flash = null;
+  flashListeners.clear();
 }

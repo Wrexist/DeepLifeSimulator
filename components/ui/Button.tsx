@@ -101,7 +101,7 @@ export default function Button({
   testID,
 }: ButtonProps) {
   const inert = disabled || loading;
-  const { scale: pressScale, onPressIn, onPressOut } = usePressMotion(inert);
+  const { scale: pressScale, shake, onPressIn, onPressOut } = usePressMotion(inert);
   const skin = BUTTON_SKINS[emphasis];
   const resolvedCue: CueEvent | null = cue === undefined ? (emphasis === 'primary' ? 'confirm' : null) : cue;
 
@@ -114,7 +114,7 @@ export default function Button({
   return (
     <Animated.View
       style={[
-        { transform: [{ scale: pressScale }] },
+        { transform: [{ translateX: shake }, { scale: pressScale }] },
         fullWidth ? styles.fullWidth : styles.hug,
         style,
       ]}

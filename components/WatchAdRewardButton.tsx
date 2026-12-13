@@ -22,7 +22,7 @@ import { useGame } from '@/contexts/GameContext';
 import { areAdsRemoved, runRewardedAd, isGranted } from '@/lib/ads/rewardedAd';
 import { adFreePerkCtaLabel } from '@/lib/ads/orbGates';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 
 
 // Matches the lucide-react-native icon call signature we rely on here.
@@ -89,14 +89,13 @@ export default function WatchAdRewardButton({
   const handlePress = useCallback(async () => {
     if (busy || disabled) return;
     setBusy(true);
-    haptic.medium();
     try {
       const outcome = await runRewardedAd(onReward, { adsRemoved, placement });
       if (isGranted(outcome)) {
-        haptic.success();
+        cue('success');
         onGranted?.();
       } else {
-        haptic.error(); // no-fill / error - reward NOT granted
+        cue('failure', { soundEnabled: false }); // no-fill / error - reward NOT granted
       }
     } finally {
       setBusy(false);

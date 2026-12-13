@@ -27,7 +27,6 @@ import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { removeAdsOrbUnlocked } from '@/lib/ads/orbGates';
 import { FEATURE_FLAGS } from '@/lib/config/featureFlags';
 import { scale, fontScale } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
 import type { GameState } from '@/contexts/game/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
@@ -147,7 +146,6 @@ export default function RemoveAdsOrb() {
   const openOffer = useCallback(() => {
     if (blocked) return;
     clearTimers();
-    haptic.medium();
     hide();
     // Open the store on the tab whose Featured row leads with Remove Ads - NOT
     // straight into the purchase sheet. The orb drifts over gameplay, so a tap

@@ -81,7 +81,7 @@ import {
   claimMilestoneReward,
 } from '@/lib/statistics/milestones';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 import { trendOf } from '@/lib/statistics/trends';
 import type { LifetimeStatistics } from '@/contexts/game/types';
 import { aggregateContacts, contactCountsByKind } from '@/lib/contacts/aggregator';
@@ -132,6 +132,19 @@ type IconType = React.ComponentType<{ size?: number; color?: string }>;
  * the stage pool and the active segment take the global-accent fallback.
  */
 const STATS_HUE = appStageHue('statistics');
+
+/**
+ * A fresh life has held no role and been paid nothing, and "0" / "$0" in a
+ * stat tile reads like a broken counter. Plain words until there is a number;
+ * once there is one, the number.
+ */
+export const NOTHING_YET = 'None yet';
+export function rolesText(totalJobs: number): string | number {
+  return Number.isFinite(totalJobs) && totalJobs > 0 ? totalJobs : NOTHING_YET;
+}
+export function careerPaidText(totalEarnings: number): string {
+  return Number.isFinite(totalEarnings) && totalEarnings > 0 ? formatMoney(totalEarnings) : NOTHING_YET;
+}
 type Theme = ReturnType<typeof getThemeColors>;
 
 interface Props {
@@ -195,7 +208,7 @@ export default function StatisticsApp({ onBack }: Props) {
   );
   const onClaimMilestone = useCallback(
     (id: string) => {
-      haptic.success();
+      cue('success');
       setGameState((prev) => claimMilestoneReward(prev, id).state);
     },
     [setGameState],
@@ -266,7 +279,7 @@ export default function StatisticsApp({ onBack }: Props) {
       list.push({ id: 'topearner', Icon: Medal, color: accent.gold, label: 'Top earner role', value: formatMoney(careerSummary.highestPaying.earnings), sub: prettyJob(careerSummary.highestPaying.job) });
     }
     if (s.totalRelationships > 0) {
-      list.push({ id: 'rel', Icon: Heart, color: accent.danger, label: 'Relationships', value: String(s.totalRelationships) });
+      list.push({ id: 'rel', Icon: Heart, color: accent.danger, label: 'People met', value: String(s.totalRelationships) });
     }
     if (achProgress.total > 0) {
       list.push({ id: 'ach', Icon: Award, color: accent.gold, label: 'Achievements', value: `${achProgress.unlocked}/${achProgress.total}`, sub: `${achProgress.percentage}%` });
@@ -426,9 +439,9 @@ export default function StatisticsApp({ onBack }: Props) {
         <SectionTitle title="Career" right={<ChevronRight size={scale(18)} color={theme.textMuted} />} />
         <StatStrip
           items={[
-            { label: 'Roles', value: careerSummary.totalJobs },
+            { label: 'Roles', value: rolesText(careerSummary.totalJobs) },
             { label: 'Weeks worked', value: careerSummary.totalWeeks },
-            { label: 'Career $', value: formatMoney(careerSummary.totalEarnings) },
+            { label: 'Career $', value: careerPaidText(careerSummary.totalEarnings) },
           ]}
         />
       </Pressable>
@@ -454,7 +467,7 @@ export default function StatisticsApp({ onBack }: Props) {
           items={[
             { label: 'Companies', value: s.totalCompaniesOwned },
             { label: 'Properties', value: s.totalPropertiesOwned },
-            { label: 'Relationships', value: s.totalRelationships },
+            { label: 'People met', value: s.totalRelationships },
           ]}
         />
         <View style={styles.detailRows}>
@@ -822,9 +835,9 @@ export default function StatisticsApp({ onBack }: Props) {
           <SectionTitle title="Career summary" />
           <StatStrip
             items={[
-              { label: 'Roles', value: careerSummary.totalJobs },
+              { label: 'Roles', value: rolesText(careerSummary.totalJobs) },
               { label: 'Weeks', value: careerSummary.totalWeeks },
-              { label: 'Earned', value: formatMoney(careerSummary.totalEarnings) },
+              { label: 'Earned', value: careerPaidText(careerSummary.totalEarnings) },
             ]}
           />
         </View>
@@ -984,7 +997,7 @@ export default function StatisticsApp({ onBack }: Props) {
             items={[
               { label: 'Net worth', value: formatMoney(safeNum(pl.netWorth ?? pl.peakNetWorth)) },
               ...(typeof pl.ageAtDeath === 'number' ? [{ label: 'Age at death', value: pl.ageAtDeath }] : []),
-              ...(typeof pl.totalRelationships === 'number' ? [{ label: 'Relationships', value: pl.totalRelationships }] : []),
+              ...(typeof pl.totalRelationships === 'number' ? [{ label: 'People met', value: pl.totalRelationships }] : []),
             ]}
           />
           {pl.deathReason ? (

@@ -18,7 +18,6 @@ import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { fontScale, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { useTheme } from '@/hooks/useTheme';
 import { accent, withAlpha, colors } from '@/lib/config/theme';
-import { haptic } from '@/utils/haptics';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 
 interface EmptyStateProps {
@@ -72,7 +71,6 @@ export default function EmptyState({
         <Pressable
           style={({ pressed }) => [styles.cta, { borderColor: accent.info, backgroundColor: withAlpha(colors.palette.info, 0.1) }, pressed && { opacity: 0.85 }]}
           onPress={() => {
-            haptic.light();
             onCtaPress();
           }}
           accessibilityRole="button"

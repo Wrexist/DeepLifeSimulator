@@ -35,11 +35,10 @@ import ImageScrim from '@/components/ui/ImageScrim';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
 import AnimatedMoney from '@/components/ui/AnimatedMoney';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { haptic } from '@/utils/haptics';
-import { playSound } from '@/utils/soundManager';
 import { beginCelebration, endCelebration } from '@/utils/celebrationGate';
 import { colors, duration, elevation, scrim, uiPalette, withAlpha } from '@/lib/config/theme';
 import { fontScale, scale } from '@/utils/scaling';
+import { cue } from '@/utils/cue';
 
 export interface RecapStat {
   icon: React.ComponentType<{ size?: number; color?: string }>;
@@ -94,10 +93,9 @@ export default function CreatorRecapModal({ recap, onClose, secondaryLabel, onSe
     if (!recap) return undefined;
     beginCelebration();
     if (recap.celebrate) {
-      haptic.success();
-      void playSound('level_up');
+      cue('levelUp');
     } else {
-      haptic.light();
+      cue('tick');
     }
     return () => endCelebration();
   }, [recap]);

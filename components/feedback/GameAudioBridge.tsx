@@ -4,6 +4,7 @@ import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { duration } from '@/lib/config/motion';
 import { soundManager } from '@/utils/soundManager';
+import { cue } from '@/utils/cue';
 
 /** Settings and lifecycle only. Observes committed weeks; never runs a tick. */
 export default function GameAudioBridge() {
@@ -29,14 +30,18 @@ export default function GameAudioBridge() {
     previous.current = { week, life };
     if (!committedNext) return;
     if (landTimer.current !== null) clearTimeout(landTimer.current);
+    // The SOUND half of `weekAdvance`, through the cue map (IM1-03); the
+    // haptic half is the HUD's land cue. Its own key, so the two halves never
+    // de-dupe each other.
+    const play = () => cue('weekAdvance', { hapticsEnabled: false, key: `week-sound:${life}:${week}` });
     if (reduced) {
       landTimer.current = null;
-      void soundManager.playSound('week');
+      play();
       return;
     }
     landTimer.current = setTimeout(() => {
       landTimer.current = null;
-      void soundManager.playSound('week');
+      play();
     }, duration.reveal);
   }, [week, life, reduced]);
   useEffect(() => () => {

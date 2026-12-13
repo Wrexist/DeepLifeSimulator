@@ -8,7 +8,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 import { useRef, useCallback } from 'react';
 import { Animated } from 'react-native';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 import { animation } from '@/lib/config/theme';
 
 interface UsePressableScaleOptions {
@@ -16,7 +16,10 @@ interface UsePressableScaleOptions {
   scale?: number;
   /** Animation duration in ms (default 100) */
   duration?: number;
-  /** Trigger haptic on press (default true) */
+  /**
+   * Unused since Immersive 2: routine taps are silent (owner decision), so a
+   * press never buzzes. Kept for API compat.
+   */
   haptic?: boolean;
   /** Use spring animation instead of timing (default false) */
   spring?: boolean;
@@ -30,7 +33,6 @@ export default function usePressableScale(options: UsePressableScaleOptions = {}
   const {
     scale = 0.96,
     duration = animation.micro,
-    haptic: doHaptic = true,
     spring = false,
   } = options;
 
@@ -38,8 +40,6 @@ export default function usePressableScale(options: UsePressableScaleOptions = {}
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const onPressIn = useCallback(() => {
-    if (doHaptic) haptic.light();
-
     if (reduced) { scaleAnim.setValue(1); return; }
     if (spring) {
       Animated.spring(scaleAnim, {
@@ -54,7 +54,7 @@ export default function usePressableScale(options: UsePressableScaleOptions = {}
         useNativeDriver: true,
       }).start();
     }
-  }, [scale, duration, spring, doHaptic, scaleAnim, reduced]);
+  }, [scale, duration, spring, scaleAnim, reduced]);
 
   const onPressOut = useCallback(() => {
     if (reduced) { scaleAnim.setValue(1); return; }
@@ -77,10 +77,11 @@ export default function usePressableScale(options: UsePressableScaleOptions = {}
 
   const animatedStyle = { transform: [{ scale: scaleAnim }] };
 
-  // onHaptic kept for callers that trigger haptic independently
+  // onHaptic kept for API compat: a caller that commits something on press
+  // asks for the `commit` cue (medium), through the cue map.
   const onHaptic = useCallback(() => {
-    if (doHaptic) haptic.medium();
-  }, [doHaptic]);
+    cue('commit');
+  }, []);
 
   return {
     AnimatedView: Animated.View,

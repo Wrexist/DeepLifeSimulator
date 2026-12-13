@@ -6,7 +6,6 @@ import { colors, radius } from '@/lib/config/theme';
 import { kicker, rhythm, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import { markWhatsNewSeen } from '@/utils/whatsNewSeen';
-import { haptic } from '@/utils/haptics';
 import { fontScale, responsiveSpacing, scale } from '@/utils/scaling';
 
 interface WhatsNewModalProps {
@@ -123,12 +122,10 @@ function WhatsNewModal({ visible, onClose }: WhatsNewModalProps) {
   const [fullNotes, setFullNotes] = useState<Record<string, boolean>>({});
 
   const toggleVersion = useCallback((version: string) => {
-    haptic.light();
     setOpenVersions((prev) => ({ ...prev, [version]: !prev[version] }));
   }, []);
 
   const toggleFull = useCallback((id: string) => {
-    haptic.light();
     setFullNotes((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
@@ -143,7 +140,6 @@ function WhatsNewModal({ visible, onClose }: WhatsNewModalProps) {
   }, [visible]);
 
   const handleClose = useCallback(() => {
-    haptic.light();
     onClose();
   }, [onClose]);
 

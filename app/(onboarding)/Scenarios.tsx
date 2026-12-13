@@ -34,9 +34,10 @@ import {
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 import { logger } from '@/utils/logger';
-import { haptic } from '@/utils/haptics';
 
 import { gameAlert } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
+import { signalRefusal } from '@/utils/refuse';
 
 type TabType = 'life_paths' | 'challenges';
 
@@ -226,7 +227,7 @@ export default function Scenarios() {
   // canonical list, so the old id-lookup + not-found Alert was redundant.
   const onSelectScenario = useCallback(
     (scenario: ScenarioCard) => {
-      haptic.selection();
+      cue('select');
       setSelectedId(scenario.id);
       if (isChallengeCard(scenario)) {
         setState((prev) =>
@@ -241,11 +242,10 @@ export default function Scenarios() {
 
   const continueToCustomize = () => {
     if (!canContinueFromScenarioSelection(selectedScenario)) {
-      haptic.error();
+      signalRefusal();
       gameAlert('Pick a scenario', 'Choose a life path or challenge before continuing.');
       return;
     }
-    haptic.medium();
     router.push('/(onboarding)/Customize');
   };
 

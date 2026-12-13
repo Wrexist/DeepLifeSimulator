@@ -166,6 +166,11 @@ const EASING: Record<CueEvent, EasingToken> = {
   failure: 'standard',
   death: 'emphasized',
   prestige: 'emphasized',
+  tick: 'standard',
+  commit: 'standard',
+  success: 'standard',
+  caution: 'standard',
+  landmark: 'emphasized',
 };
 
 /** The cue's own duration in ms, ignoring Reduce Motion. */

@@ -48,7 +48,6 @@ import { radius } from '@/lib/config/depth';
 import { duration, easing, MOTES, type CueEvent } from '@/lib/config/motion';
 import { textCaps, textStyles, tier3, tier4 } from '@/lib/config/hierarchy';
 import { responsiveSpacing, scale } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { beginCelebration, endCelebration } from '@/utils/celebrationGate';
 import type { CueOptions } from '@/utils/cue';
@@ -62,6 +61,7 @@ import ConfettiBurst from '@/components/ui/ConfettiBurst';
 import HeroStage, { STAGE_HEIGHT } from './HeroStage';
 import Glow from './Glow';
 import type { GlowMaskPart } from './GlowMask';
+import { cue } from '@/utils/cue';
 
 export type MomentMode = 'celebrate' | 'solemn' | 'decision' | 'acquire';
 
@@ -426,7 +426,7 @@ export default function MomentSheet({
         // moment cue (the cue fires once, at the land); the player's haptics
         // switch still governs them through the haptics module.
         for (let i = 0; i < MOMENT_COUNT_TICKS; i += 1) {
-          at(countAt + (timeline.countDuration * i) / MOMENT_COUNT_TICKS, () => haptic.light());
+          at(countAt + (timeline.countDuration * i) / MOMENT_COUNT_TICKS, () => cue('tick', { key: `moment-count-${i}` }));
         }
       }
     } else {

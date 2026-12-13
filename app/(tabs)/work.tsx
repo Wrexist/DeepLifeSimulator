@@ -36,7 +36,6 @@ import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import DepthCard from '@/components/ui/DepthCard';
 import Button from '@/components/ui/Button';
-import { haptic } from '@/utils/haptics';
 import { startScooterRental, endScooterRental } from '@/contexts/game/actions/VehicleActions';
 import CrimeSkillCard from '@/components/work/CrimeSkillCard';
 import ProgressRing from '@/components/ui/ProgressRing';
@@ -97,6 +96,7 @@ import {
 } from '@/lib/careers/advancedCareers';
 import { getPromotionEligibility } from '@/lib/careers/promotionGating';
 import { kicker, tier1Title, tier2, tier4, textCaps } from '@/lib/config/hierarchy';
+import { cue } from '@/utils/cue';
 
 
 // Creative/hobby ids that can leak into streetJobs but must not render as street
@@ -1269,7 +1269,7 @@ function WorkScreenContent() {
                                         onRent={(planId) => {
                                             const result = startScooterRental(gameState, setGameState, planId);
                                             if (result.success) {
-                                                haptic.success();
+                                                cue('success');
                                                 showSuccess(result.message);
                                                 setTimeout(() => { void saveGame(); }, 0);
                                             } else {
@@ -1279,7 +1279,7 @@ function WorkScreenContent() {
                                         onEndRental={() => {
                                             const result = endScooterRental(gameState, setGameState);
                                             if (result.success) {
-                                                haptic.medium();
+                                                cue('commit');
                                                 showSuccess(result.message);
                                                 setTimeout(() => { void saveGame(); }, 0);
                                             } else {

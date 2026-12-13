@@ -21,7 +21,6 @@ import { useRouter } from 'expo-router';
 import { Crown, Sparkles, X, ChevronRight } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useFeedback } from '@/utils/feedbackSystem';
 import { safeGetItem, safeSetItem } from '@/utils/safeStorage';
 import { scale, fontScale } from '@/utils/scaling';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
@@ -37,10 +36,8 @@ const LAST_WEEK_KEY = 'premium_promo_last_week';
 function PremiumPassPromo() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { haptic } = useFeedback();
   const legacyPassRaw = useGameSelector((s) => s.legacyPass);
   const weeksLived = useGameSelector((s) => s.weeksLived) ?? 0;
-  const hapticEnabled = useGameSelector((s) => s.settings?.hapticFeedback) ?? false;
 
   // Don't intrude during blocking moments. This popup previously respected NO
   // guard at all, so a gold subscription modal could land on top of the death
@@ -102,12 +99,13 @@ function PremiumPassPromo() {
         if (blockedRef.current) return;
         shownThisSession.current = true;
         setVisible(true);
-        if (hapticEnabled) haptic('success');
+        // No haptic: a promo arriving is not something that happened to the
+        // life (owner rule: feedback only when something happens, IM1-03).
         void safeSetItem(LAST_WEEK_KEY, String(weeksLived));
       } catch { /* never break the loop */ }
     }, 1800);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [weeksLived, pass.premiumOwned, stats.locked, hapticEnabled, haptic, blocked]);
+  }, [weeksLived, pass.premiumOwned, stats.locked, blocked]);
 
   // Lowest-but-one priority in the shared queue: an upsell must lose to every
   // reward, every celebration and the weekly sheet. `blocked` above still
