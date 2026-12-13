@@ -1,4 +1,7 @@
-# Release notes: the redesign (draft)
+# Release notes: the redesign
+
+> **Used for v2.21.0 / store 1.10.0** (13 December 2026): the in-app entry is in `lib/config/changelog.ts`, the prose in `WHATS_NEW.md`, and the App Store / Play copy in five languages in `marketing/aso/metadata.mjs` (validated by `npm run check:aso`). The draft below is kept as the source.
+
 
 Draft copy for the release that ships the immersive redesign (Stages 0-10). The owner sets the version number and store record at submission (see CLAUDE.md §9); nothing here bumps `package.json`. The redesign changes no save data: every save loads, and the save format stays where the code release that ships with it leaves it.
 
