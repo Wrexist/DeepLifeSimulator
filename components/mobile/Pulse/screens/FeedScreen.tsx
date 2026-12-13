@@ -31,6 +31,7 @@ import type { NpcStoryTarget } from '../modals/NpcProfileSheet';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseAuthorPhoto, pulseAuthorSeed } from '../utils/pulsePresentation';
 import type { PulseRecentPost, SocialPost } from '@/contexts/game/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * A single row in the feed - either the player's own post or an ambient
@@ -209,7 +210,7 @@ export default function FeedScreen({
       onPress={onCompose}
       accessibilityRole="button"
       accessibilityLabel="Compose a post"
-      style={[styles.composerEntry, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [styles.composerEntry, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
     >
       {/* R5-A: a failed load degrades to the player's face, never a letter. */}
       <ImageWithFallback
@@ -247,7 +248,7 @@ export default function FeedScreen({
           observation="Your feed is quiet."
           nudge="Compose a post or follow someone to fill it."
         >
-          <Pressable onPress={onCompose} accessibilityRole="button" accessibilityLabel="Compose first post">
+          <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]} onPress={onCompose} accessibilityRole="button" accessibilityLabel="Compose first post">
             <Text style={[styles.cta, { color: PULSE_COLORS.accent }]}>Compose your first post →</Text>
           </Pressable>
         </EmptyState>

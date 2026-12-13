@@ -29,7 +29,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, getAppScreenBottomPadding } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { cue } from '@/utils/cue';
-import { purchaseGetsMoment } from '@/lib/config/motion';
+import { purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
 import { accent, colors } from '@/lib/config/theme';
 import { createCompany } from '@/contexts/game/actions/CompanyActions';
 import { COMPANY_FOUNDING_COST } from '@/contexts/game/companyUpgradeCatalog';
@@ -252,7 +252,7 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
               accessibilityRole="radio"
               accessibilityState={{ selected: isSelected, disabled: !selectable }}
               accessibilityLabel={`${ind.name}: ${formatMoney(inflatedCost)}${ownedOfType > 0 ? `, you already run ${ownedOfType}` : ''}${atCap ? ', at the limit' : ''}${locked ? `, locked - ${lockReason}` : ''}`}
-              style={[
+              style={({ pressed }) => [
                 getGlassCard(isDark, 6),
                 styles.industryCard,
                 {
@@ -261,6 +261,7 @@ export default function CreateCompanyScreen({ onBack, onCreated }: CreateCompany
                   borderWidth: isSelected ? 2 : 1,
                   opacity: selectable ? 1 : 0.6,
                 },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <View style={styles.industryHeader}>

@@ -28,6 +28,7 @@ import { workArtwork, type WorkArtKey } from '@/lib/config/workArtwork';
 import { accent, colors } from '@/lib/config/theme';
 import { tier2, tier3, tier4, textCaps } from '@/lib/config/hierarchy';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 export type JobCardAccent = 'street' | 'career' | 'crime';
 
@@ -135,7 +136,7 @@ export default function JobCard({
       <View style={styles.row}>
         <JobThumb artKey={artKey} testID={testID} />
         <Pressable
-          style={styles.middle}
+          style={({ pressed }) => [styles.middle, pressed && { opacity: PRESSED_OPACITY }]}
           onPress={hasDetails ? () => setExpanded((v) => !v) : undefined}
           disabled={!hasDetails}
           accessibilityRole={hasDetails ? 'button' : 'text'}

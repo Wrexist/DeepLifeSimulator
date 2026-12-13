@@ -21,6 +21,7 @@ import { getEnergyCost } from '@/lib/social/socialMedia';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import type { PulseContentType, PulseActiveBrandDeal } from '@/contexts/game/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** The ONE gradient left in Pulse: the primary Post CTA. */
 
@@ -153,7 +154,7 @@ export default function ComposeModal({ visible, onDismiss }: ComposeModalProps) 
             accessibilityRole="button"
             accessibilityLabel="Post"
             accessibilityState={{ disabled: postDisabled }}
-            style={[styles.postBtn, postDisabled && styles.postBtnDisabled]}
+            style={({ pressed }) => [styles.postBtn, postDisabled && styles.postBtnDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <View style={[styles.postBtnGradient, { backgroundColor: PULSE_COLORS.accent }]}>
               <Text style={styles.postBtnText}>Post</Text>

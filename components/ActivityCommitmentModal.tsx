@@ -290,7 +290,7 @@ export default function ActivityCommitmentModal({ visible, onClose }: ActivityCo
             pattern, and the same reason, as WhatsNewModal: the Pressable is a
             sibling BEHIND the sheet rather than a wrapper, because a ScrollView
             inside a Touchable loses its gestures to the press responder. */}
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"

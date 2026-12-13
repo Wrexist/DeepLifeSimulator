@@ -19,6 +19,7 @@ import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import EmptyState from '../components/EmptyState';
 import { SPARK_COLORS } from '../styles/sparkTheme';
 import { formatRelativeRealTime } from '@/components/mobile/Pulse/utils/formatRelativeTime';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface MatchesScreenProps {
   onOpenChat: (matchId: string) => void;
@@ -48,7 +49,7 @@ export default function MatchesScreen({ onOpenChat, onOpenSwipe }: MatchesScreen
           observation="No matches yet."
           nudge="Matches appear here when someone likes you back."
         >
-          <Pressable onPress={onOpenSwipe} accessibilityRole="button" accessibilityLabel="Start swiping">
+          <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]} onPress={onOpenSwipe} accessibilityRole="button" accessibilityLabel="Start swiping">
             <Text style={[styles.cta, { color: SPARK_COLORS.accent }]}>Start swiping →</Text>
           </Pressable>
         </EmptyState>
@@ -83,7 +84,7 @@ export default function MatchesScreen({ onOpenChat, onOpenSwipe }: MatchesScreen
                     onPress={() => onOpenChat(match.id)}
                     accessibilityRole="button"
                     accessibilityLabel={`Open chat with ${profile.name}`}
-                    style={styles.freshItem}
+                    style={({ pressed }) => [styles.freshItem, pressed && { opacity: PRESSED_OPACITY }]}
                   >
                     <View style={[styles.avatarRing, { backgroundColor: theme.surface, borderColor: theme.glassBorder }]}>
                       <View style={styles.avatar}>

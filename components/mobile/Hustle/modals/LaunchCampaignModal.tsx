@@ -22,6 +22,7 @@ import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { parseAmount } from '@/utils/parseAmount';
 import type { HustleCampaignKind } from '@/contexts/game/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const KINDS: { id: HustleCampaignKind; name: string; icon: any; blurb: string }[] = [
   { id: 'social', name: 'Social Media', icon: Smartphone, blurb: 'Highest ROI per dollar, fast feedback' },
@@ -153,13 +154,14 @@ export default function LaunchCampaignModal({ visible, companyId, onDismiss }: L
                   onPress={() => handleSelect(k.id)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.kindCard,
                     {
                       backgroundColor: isSelected ? theme.surfaceElevated : theme.surface,
                       borderColor: isSelected ? accent.brand : theme.border,
                       borderWidth: isSelected ? 2 : StyleSheet.hairlineWidth,
                     },
+                    pressed && { opacity: PRESSED_OPACITY },
                   ]}
                 >
                   <View style={[styles.kindIcon, { backgroundColor: accent.tint }]}>

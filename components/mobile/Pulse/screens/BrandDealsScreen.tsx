@@ -23,6 +23,7 @@ import type { PulseBrandOffer, PulseActiveBrandDeal, PulseDealHistoryEntry, Puls
 import { brandPostShare, isStreamedBrandDeal } from '@/lib/social/brandPartnerships';
 import { gameAlert } from '@/utils/gameAlert';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 type BrandTab = 'inbox' | 'active' | 'history';
 
@@ -232,7 +233,7 @@ function BrandOfferCard({
           onPress={onDecline}
           accessibilityRole="button"
           accessibilityLabel={`Decline ${offer.brandName}`}
-          style={[styles.btnSecondary, { borderColor: theme.border }]}
+          style={({ pressed }) => [styles.btnSecondary, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={[styles.btnSecondaryText, { color: theme.text }]}>Decline</Text>
         </Pressable>
@@ -240,7 +241,7 @@ function BrandOfferCard({
           onPress={onAccept}
           accessibilityRole="button"
           accessibilityLabel={`Accept ${offer.brandName}`}
-          style={[styles.btnPrimary, { backgroundColor: PULSE_COLORS.accent }]}
+          style={({ pressed }) => [styles.btnPrimary, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.btnPrimaryText}>Accept</Text>
         </Pressable>
@@ -289,7 +290,7 @@ function ActiveDealCard({
           onPress={onBreach}
           accessibilityRole="button"
           accessibilityLabel={`Breach contract with ${deal.brandName}`}
-          style={[styles.btnSecondary, { borderColor: PULSE_COLORS.danger }]}
+          style={({ pressed }) => [styles.btnSecondary, { borderColor: PULSE_COLORS.danger }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={[styles.btnSecondaryText, { color: PULSE_COLORS.danger }]}>Breach (penalty)</Text>
         </Pressable>
@@ -297,7 +298,7 @@ function ActiveDealCard({
           onPress={onDeliver}
           accessibilityRole="button"
           accessibilityLabel={`Deliver post for ${deal.brandName}`}
-          style={[styles.btnPrimary, { backgroundColor: PULSE_COLORS.accent }]}
+          style={({ pressed }) => [styles.btnPrimary, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.btnPrimaryText}>Deliver post</Text>
         </Pressable>

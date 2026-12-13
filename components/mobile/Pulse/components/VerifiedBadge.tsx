@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { PULSE_COLORS } from '../styles/pulseTheme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface VerifiedBadgeProps {
   verified: boolean;
@@ -26,7 +27,7 @@ export default function VerifiedBadge({
   if (!verified) {
     if (!showUpsellOnTapIfUnverified) return null;
     return (
-      <Pressable
+      <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}
         onPress={onUpsell}
         accessibilityRole="button"
         accessibilityLabel="Get Pulse Verified Pro"

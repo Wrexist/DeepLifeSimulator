@@ -16,6 +16,7 @@ import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import CommentItem from './CommentItem';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseComment } from '@/contexts/game/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface CommentThreadProps {
   comments: PulseComment[];
@@ -64,7 +65,7 @@ export default function CommentThread({
           onPress={() => setExpanded(true)}
           accessibilityRole="button"
           accessibilityLabel={`View ${hidden} more comments`}
-          style={styles.moreBtn}
+          style={({ pressed }) => [styles.moreBtn, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={[styles.moreText, { color: PULSE_COLORS.tierCelebrity }]}>
             View {hidden} more {hidden === 1 ? 'reply' : 'replies'}

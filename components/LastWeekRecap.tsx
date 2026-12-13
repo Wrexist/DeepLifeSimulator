@@ -17,6 +17,7 @@ import { currentCareerOf, recapPromotionBadge, type RecapPromotionBadge } from '
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { RECAP_CASH_LABEL, RECAP_NET_WORTH_NOTE } from '@/components/homeMoneyLabels';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * Compact, NON-BLOCKING weekly recap shown on the home dashboard.
@@ -328,7 +329,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
         <DepthCard padding="none" testID="last-week-recap-compact">
           <Pressable
             onPress={() => setExpanded((v) => !v)}
-            style={styles.compactRow}
+            style={({ pressed }) => [styles.compactRow, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityLabel={`Your week: ${line}`}
             accessibilityHint={expanded ? 'Hides the full week' : 'Shows the full week'}

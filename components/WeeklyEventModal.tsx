@@ -34,6 +34,7 @@ import MotionPressable from '@/components/ui/MotionPressable';
 import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Net worth for the money-preview scaling; a throw must not blank the modal. */
 function safeNetWorth(state: GameState): number {
@@ -291,7 +292,7 @@ export default function WeeklyEventModal() {
           soft-lock the game while a valid one cannot be skipped for free. */}
       {canEscape && (
         <Pressable
-          style={styles.closeButton}
+          style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
           onPress={handleEmergencyDismiss}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityRole="button"

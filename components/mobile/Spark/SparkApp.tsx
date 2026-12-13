@@ -43,6 +43,7 @@ import { type DatingProfile } from '@/lib/dating/datingProfiles';
 import { scorePlayerProfile } from '@/lib/dating/sparkLogic';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { textCaps } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 type SparkTab = 'swipe' | 'matches' | 'likes' | 'profile';
 
@@ -258,7 +259,7 @@ function TabBtn({
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={badge && badgeLabel ? `${label}, ${badge} ${badgeLabel}` : label}
-      style={styles.tabBtn}
+      style={({ pressed }) => [styles.tabBtn, pressed && { opacity: PRESSED_OPACITY }]}
       hitSlop={4}
     >
       <View>
@@ -327,7 +328,7 @@ function ProfileTab({ onEditProfile }: { onEditProfile: () => void }) {
             onPress={onEditProfile}
             accessibilityRole="button"
             accessibilityLabel="Edit your Spark profile"
-            style={styles.bioPressable}
+            style={({ pressed }) => [styles.bioPressable, pressed && { opacity: PRESSED_OPACITY }]}
           >
             {sparkProfile?.bio ? (
               <Text style={[styles.profileBio, { color: theme.textSecondary }]}>{sparkProfile.bio}</Text>
@@ -349,7 +350,7 @@ function ProfileTab({ onEditProfile }: { onEditProfile: () => void }) {
             onPress={onEditProfile}
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
-            style={[styles.editProfileBtn, { borderColor: theme.border }]}
+            style={({ pressed }) => [styles.editProfileBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Pencil size={fontScale(13)} color={theme.text} />
             <Text style={[styles.editProfileText, { color: theme.text }]}>Edit profile</Text>

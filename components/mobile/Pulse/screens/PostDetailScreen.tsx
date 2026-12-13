@@ -39,6 +39,7 @@ import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { formatRelativeWeek } from '../utils/formatRelativeTime';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import type { PulseComment, PulseRecentPost } from '@/contexts/game/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface PostDetailScreenProps {
   postId: string;
@@ -232,7 +233,7 @@ export default function PostDetailScreen({ postId, onClose }: PostDetailScreenPr
             accessibilityRole="button"
             accessibilityLabel="Send comment"
             accessibilityState={{ disabled: !draft.trim() }}
-            style={[styles.sendBtn, !draft.trim() && styles.sendBtnDisabled, { backgroundColor: PULSE_COLORS.tierCelebrity }]}
+            style={({ pressed }) => [styles.sendBtn, !draft.trim() && styles.sendBtnDisabled, { backgroundColor: PULSE_COLORS.tierCelebrity }, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={6}
           >
             <Send size={fontScale(16)} color={uiPalette.white} />
@@ -267,7 +268,7 @@ function ActionButton({ Icon, active, activeColor, mutedColor, onPress, label }:
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       hitSlop={8}
-      style={styles.actionBtn}
+      style={({ pressed }) => [styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <Icon
         size={fontScale(20)}

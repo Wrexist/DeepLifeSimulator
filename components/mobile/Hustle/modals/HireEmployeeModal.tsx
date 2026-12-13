@@ -25,6 +25,7 @@ import { hireCandidate, refreshCandidates, fireNamedHire, HIRE_ENERGY_COST } fro
 import { evaluateOffer } from '@/lib/business/hustleLogic';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface HireEmployeeModalProps {
   visible: boolean;
@@ -184,7 +185,7 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                   accessibilityRole="button"
                   accessibilityLabel="Refresh candidates"
                   hitSlop={8}
-                  style={styles.iconBtn}
+                  style={({ pressed }) => [styles.iconBtn, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <RefreshCw size={fontScale(18)} color={theme.text} />
                 </Pressable>
@@ -203,13 +204,14 @@ export default function HireEmployeeModal({ visible, companyId, onDismiss }: Hir
                   onPress={() => handleSelect(c.id)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: c.id === selectedCandidateId }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.candCard,
                     {
                       backgroundColor: c.id === selectedCandidateId ? theme.surfaceElevated : theme.surface,
                       borderColor: c.id === selectedCandidateId ? accent.brand : theme.border,
                       borderWidth: c.id === selectedCandidateId ? 2 : StyleSheet.hairlineWidth,
                     },
+                    pressed && { opacity: PRESSED_OPACITY },
                   ]}
                 >
                   <View style={[styles.candIcon, { backgroundColor: accent.tint }]}>

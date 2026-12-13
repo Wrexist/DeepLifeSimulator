@@ -24,6 +24,7 @@ import { SPARK_TIER_PRICING } from '@/lib/dating/sparkLogic';
 import { SPARK_COLORS } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const PLUS_PERKS = [
   'Unlimited swipes',
@@ -120,7 +121,7 @@ export default function SparkPremiumUpsellModal({ visible, onDismiss }: SparkPre
               onPress={handleCancel}
               accessibilityRole="button"
               accessibilityLabel="Cancel Spark Premium subscription"
-              style={[styles.cancelBtn, { borderColor: theme.border }]}
+              style={({ pressed }) => [styles.cancelBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.cancelLabel, { color: theme.textSecondary }]}>Cancel subscription</Text>
             </Pressable>

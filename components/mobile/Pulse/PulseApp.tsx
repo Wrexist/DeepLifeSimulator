@@ -56,7 +56,7 @@ import {
   type PulseViralSnapshot,
 } from './utils/pulsePresentation';
 import { useCue } from '@/hooks/useCue';
-import { duration } from '@/lib/config/motion';
+import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 
 type PulseTab = 'home' | 'trending' | 'alerts' | 'dms';
@@ -173,7 +173,7 @@ export default function PulseApp({ onBack }: PulseAppProps) {
                 accessibilityRole="button"
                 accessibilityLabel={dealCount > 0 ? `Brand deals, ${dealCount}` : 'Brand deals'}
                 hitSlop={8}
-                style={styles.headerBtnEnd}
+                style={({ pressed }) => [styles.headerBtnEnd, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Briefcase size={responsiveIconSize.md} color={PULSE_COLORS.accent} />
               </Pressable>
@@ -182,7 +182,7 @@ export default function PulseApp({ onBack }: PulseAppProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Go live"
                 hitSlop={8}
-                style={styles.headerBtnEnd}
+                style={({ pressed }) => [styles.headerBtnEnd, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Radio size={responsiveIconSize.md} color={PULSE_COLORS.accent} />
               </Pressable>
@@ -340,7 +340,7 @@ function TabButton({
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={label}
-      style={styles.tabBtn}
+      style={({ pressed }) => [styles.tabBtn, pressed && { opacity: PRESSED_OPACITY }]}
       hitSlop={4}
     >
       <Icon size={responsiveIconSize.md} color={active ? color : mutedColor} strokeWidth={active ? 2.4 : 2} />

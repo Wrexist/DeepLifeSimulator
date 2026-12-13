@@ -62,6 +62,7 @@ import CompanyTile from '../components/CompanyTile';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { companyHq, hqSource, hqStageParts, type CompanyHq } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface DashboardScreenProps {
   onOpenCompany: (companyId: string) => void;
@@ -165,7 +166,7 @@ function HqPager({ entries }: { entries: HqEntry[] }) {
               accessibilityState={{ selected: active }}
               accessibilityLabel={`${e.company.name} headquarters`}
               hitSlop={6}
-              style={styles.dotItem}
+              style={({ pressed }) => [styles.dotItem, pressed && { opacity: PRESSED_OPACITY }]}
               testID={`hustle-hq-dot-${e.company.id}`}
             >
               <View style={[styles.dot, { backgroundColor: active ? theme.text : theme.textMuted, opacity: active ? 1 : 0.5 }]} />

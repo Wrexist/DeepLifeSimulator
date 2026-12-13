@@ -46,6 +46,7 @@ import { SPARK_ACTION, SPARK_COLORS, SPARK_DECK, SPARK_MOTION } from '../styles/
 import { sparkHaptics } from '../utils/sparkHaptics';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -405,7 +406,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
           nudge={remaining <= 0 ? 'Upgrade to Plus for unlimited swipes.' : 'Check back after the week advances.'}
         >
           {remaining <= 0 ? (
-            <Pressable onPress={onOpenPremium} accessibilityRole="button" accessibilityLabel="Open Premium">
+            <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]} onPress={onOpenPremium} accessibilityRole="button" accessibilityLabel="Open Premium">
               <Text style={[styles.cta, { color: SPARK_COLORS.accent }]}>Get Spark Plus →</Text>
             </Pressable>
           ) : null}

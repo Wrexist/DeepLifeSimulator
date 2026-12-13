@@ -29,6 +29,7 @@ import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseRecentPost, PulseLifetimeStats } from '@/contexts/game/types';
 import { textCaps } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface InsightsScreenProps {
   /** Tap the upsell strip → open the Verified Pro upsell (owned by PulseApp). */
@@ -103,7 +104,7 @@ export default function InsightsScreen({ onUpgradePro }: InsightsScreenProps) {
           onPress={onUpgradePro}
           accessibilityRole="button"
           accessibilityLabel="Unlock advanced analytics with Verified Pro"
-          style={styles.lockStrip}
+          style={({ pressed }) => [styles.lockStrip, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <View style={[styles.lockCard, { backgroundColor: theme.surface, borderColor: PULSE_COLORS.accent }]}>
             <Lock size={responsiveIconSize.md} color={PULSE_COLORS.accent} />

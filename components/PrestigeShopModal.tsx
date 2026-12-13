@@ -161,7 +161,7 @@ export default function PrestigeShopModal({ visible, onClose }: PrestigeShopModa
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <Pressable 
+        <Pressable /* press-exempt: backdrop dismiss */
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessible={false}

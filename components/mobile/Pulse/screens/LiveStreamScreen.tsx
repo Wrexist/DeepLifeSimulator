@@ -20,6 +20,7 @@ import { pulseHaptics } from '../utils/pulseHaptics';
 import { startLiveStream, tickLiveStream, endLiveStream } from '@/contexts/game/actions/PulseActions';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** The live ring is 150 pt with 4 pt of ring; the face fills the rest. */
 const LIVE_AVATAR = scale(142);
@@ -132,7 +133,7 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
             onPress={handleGoLive}
             accessibilityRole="button"
             accessibilityLabel="Start live stream"
-            style={[styles.cta, { backgroundColor: PULSE_COLORS.accent }]}
+            style={({ pressed }) => [styles.cta, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Text style={styles.ctaText}>Go live</Text>
           </Pressable>
@@ -195,7 +196,7 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
             onPress={handleEnd}
             accessibilityRole="button"
             accessibilityLabel="End live stream"
-            style={[styles.endBtn, { borderColor: PULSE_COLORS.danger }]}
+            style={({ pressed }) => [styles.endBtn, { borderColor: PULSE_COLORS.danger }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Square size={fontScale(16)} color={PULSE_COLORS.danger} fill={PULSE_COLORS.danger} />
             <Text style={[styles.endBtnText, { color: PULSE_COLORS.danger }]}>End stream</Text>
@@ -216,7 +217,7 @@ export default function LiveStreamScreen({ onClose }: LiveStreamScreenProps) {
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Done"
-            style={[styles.cta, { backgroundColor: PULSE_COLORS.accent }]}
+            style={({ pressed }) => [styles.cta, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Text style={styles.ctaText}>Done</Text>
           </Pressable>

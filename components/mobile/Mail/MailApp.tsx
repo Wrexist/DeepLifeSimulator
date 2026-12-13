@@ -629,7 +629,7 @@ function MailAppInner({ onBack }: Props) {
             "Close folders" button that hid every folder from VoiceOver. It
             stays a named button here: the drawer has no X of its own. */}
         <View style={s.scrim}>
-          <Pressable
+          <Pressable /* press-exempt: backdrop dismiss */
             style={StyleSheet.absoluteFill}
             onPress={() => setDrawerOpen(false)}
             accessibilityRole="button"

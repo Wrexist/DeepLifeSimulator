@@ -37,6 +37,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import Sheet from '@/components/ui/Sheet';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { cue } from '@/utils/cue';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // Blurple → the lighter brand tint. Same two-stop treatment as the ad sheet's
 // money/vitality gradients, so the CTA and hero read as the same component family.
@@ -115,7 +116,7 @@ export default function CommunityRewardPopup({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          style={styles.closeBtn}
+          style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <X size={fontScale(22)} color={theme.text} />
         </Pressable>
@@ -167,7 +168,7 @@ export default function CommunityRewardPopup({
             ? `Join our Discord and claim ${rewardLabel}`
             : 'Join our Discord'
         }
-        style={styles.cta}
+        style={({ pressed }) => [styles.cta, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <View style={[styles.ctaFill, { backgroundColor: DISCORD_BLURPLE }]}>
           <DiscordLogo size={scale(20)} color={uiPalette.white} />
@@ -183,7 +184,7 @@ export default function CommunityRewardPopup({
         accessibilityRole="link"
         accessibilityLabel={`Open ${DISCORD_INVITE_LABEL}`}
         hitSlop={6}
-        style={styles.linkRow}
+        style={({ pressed }) => [styles.linkRow, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <ExternalLink size={fontScale(12)} color={theme.textSecondary} />
         <Text style={[styles.linkText, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -195,7 +196,7 @@ export default function CommunityRewardPopup({
         onPress={handleDismiss}
         accessibilityRole="button"
         accessibilityLabel="Maybe later"
-        style={styles.dismissBtn}
+        style={({ pressed }) => [styles.dismissBtn, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <Text style={[styles.dismissText, { color: theme.textSecondary }]}>Maybe later</Text>
       </Pressable>

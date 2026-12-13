@@ -977,7 +977,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       onShow={() => setSheetShown(true)}
     >
       <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+        <Pressable /* press-exempt: backdrop dismiss */ style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
           <View style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Pressable>
 

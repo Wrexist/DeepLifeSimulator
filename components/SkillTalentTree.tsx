@@ -296,7 +296,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
     <Modal visible={visible} transparent animationType="none" onRequestClose={handleDismiss} statusBarTranslucent>
       <View style={styles.root}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} accessible={false} importantForAccessibility="no" accessibilityElementsHidden />
+          <Pressable /* press-exempt: backdrop dismiss */ style={StyleSheet.absoluteFill} onPress={handleDismiss} accessible={false} importantForAccessibility="no" accessibilityElementsHidden />
         </Animated.View>
 
         <Animated.View style={[styles.sheet, { transform: [{ translateY: slideY }] }]}>

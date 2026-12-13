@@ -77,6 +77,7 @@ import LauncherIcon, { ICON_SIZE } from './LauncherIcon';
 import LauncherStage from './LauncherStage';
 import { noteLockedApps, takeNewlyUnlocked } from './launcherSession';
 import { textCaps } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Space between icon rows (S3 §L1: about 20 pt). */
 export const ROW_GAP = scale(20);
@@ -437,7 +438,7 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                 <>
                   <Pressable
                     testID={`launcher-fold-${section.key}`}
-                    style={styles.lockedRow}
+                    style={({ pressed }) => [styles.lockedRow, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => {
                       setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? false) }));
                     }}

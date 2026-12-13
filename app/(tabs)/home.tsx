@@ -71,6 +71,7 @@ import { applyWelcomeBackBonus, welcomeBackClaimed, refreshSessionClock } from '
 import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
 import { kicker, rhythm, tier3, tier4 } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // Lazy load heavy modals and popups
 const DailyRewardPopup = lazy(() => import('@/components/DailyRewardPopup'));
@@ -736,7 +737,7 @@ function HomeScreenContent() {
             the audit found stacked five deep, and none of them is urgent. */}
         <Pressable
           onPress={() => setShowMore((v) => !v)}
-          style={styles.moreBtn}
+          style={({ pressed }) => [styles.moreBtn, pressed && { opacity: PRESSED_OPACITY }]}
           accessibilityRole="button"
           accessibilityLabel={showMore ? 'Show less' : 'More: goals, achievements and discoveries'}
           accessibilityState={{ expanded: showMore }}
@@ -916,7 +917,7 @@ function DisclosureRow({ label, line, testID, children }: {
       <DepthCard padding="none" testID={testID}>
         <Pressable
           onPress={() => setOpen((v) => !v)}
-          style={styles.row}
+          style={({ pressed }) => [styles.row, pressed && { opacity: PRESSED_OPACITY }]}
           accessibilityRole="button"
           accessibilityLabel={`${label}. ${line}`}
           accessibilityState={{ expanded: open }}

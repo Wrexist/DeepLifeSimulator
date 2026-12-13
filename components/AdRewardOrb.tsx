@@ -42,6 +42,7 @@ import { cue } from '@/utils/cue';
 import type { GameState } from '@/contexts/game/types';
 import { noFillOnCooldown, stampNoFillGrant } from '@/lib/ads/noFillCourtesy';
 import { AD_FREE_PERK_LABEL, rewardOrbUnlocked } from '@/lib/ads/orbGates';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const MONEY_GRADIENT = ['#059669', colors.palette.successLight] as const;
 const VITALITY_GRADIENT = ['#E11D48', '#FB7185'] as const;
@@ -654,7 +655,7 @@ function AdRewardOrb() {
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'dismiss') dismissOrb();
               }}
-              style={[styles.orb, isCash ? styles.orbCash : styles.orbVitality, orbCollapsed && styles.orbCollapsed]}
+              style={({ pressed }) => [styles.orb, isCash ? styles.orbCash : styles.orbVitality, orbCollapsed && styles.orbCollapsed, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <View style={[styles.orbCircle, { backgroundColor: gradient[0] }]}>
                 <OrbIcon size={scale(20)} color={uiPalette.white} strokeWidth={2.3} />
@@ -665,7 +666,7 @@ function AdRewardOrb() {
                   <Text style={styles.orbSub} numberOfLines={1}>{orbSubLabel}</Text>
                 </View>
               )}
-              <Pressable onPress={dismissOrb} hitSlop={hitSlopToMinTarget(scale(18))} accessibilityRole="button" accessibilityLabel="Dismiss" style={styles.orbClose}>
+              <Pressable onPress={dismissOrb} hitSlop={hitSlopToMinTarget(scale(18))} accessibilityRole="button" accessibilityLabel="Dismiss" style={({ pressed }) => [styles.orbClose, pressed && { opacity: PRESSED_OPACITY }]}>
                 <X size={scale(12)} color={withAlpha(uiPalette.white, 0.85)} />
               </Pressable>
             </Pressable>
@@ -684,7 +685,7 @@ function AdRewardOrb() {
         <View style={styles.backdrop}>
           <View style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: responsiveSpacing.xl + insets.bottom }]}>
             <View style={styles.sheetHeader}>
-              <Pressable onPress={dismissAd} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.closeBtn}>
+              <Pressable onPress={dismissAd} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]}>
                 <X size={fontScale(22)} color={theme.text} />
               </Pressable>
             </View>
@@ -736,13 +737,13 @@ function AdRewardOrb() {
             )}
 
             {!granted && !claimBlocked ? (
-              <Pressable onPress={handleWatch} accessibilityRole="button" accessibilityLabel={ctaLabel} style={styles.cta}>
+              <Pressable onPress={handleWatch} accessibilityRole="button" accessibilityLabel={ctaLabel} style={({ pressed }) => [styles.cta, pressed && { opacity: PRESSED_OPACITY }]}>
                 <View style={[styles.ctaFill, { backgroundColor: gradient[0] }]}>
                   <Text style={styles.ctaText}>{`${ctaLabel} ▶`}</Text>
                 </View>
               </Pressable>
             ) : (
-              <Pressable onPress={dismissAd} accessibilityRole="button" accessibilityLabel="Done" style={styles.cta}>
+              <Pressable onPress={dismissAd} accessibilityRole="button" accessibilityLabel="Done" style={({ pressed }) => [styles.cta, pressed && { opacity: PRESSED_OPACITY }]}>
                 <View style={[styles.ctaFill, { backgroundColor: gradient[0] }]}>
                   <Text style={styles.ctaText}>{claimBlocked ? 'Close' : 'Done'}</Text>
                 </View>

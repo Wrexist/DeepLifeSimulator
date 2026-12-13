@@ -53,7 +53,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { accent, colors, radius, uiPalette, withAlpha } from '@/lib/config/theme';
-import { duration, easing } from '@/lib/config/motion';
+import { duration, easing, PRESS_SCALE } from '@/lib/config/motion';
 import { kicker, textCaps, tier3 } from '@/lib/config/hierarchy';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { responsiveSpacing, scale } from '@/utils/scaling';
@@ -374,6 +374,9 @@ export default function WalletDeck({ cards, frontKey, onSelect, onOpen, style, t
               accessibilityLabel={walletCardLabel(card, isFront)}
               accessibilityHint={isFront ? (onOpen ? 'Opens the account details' : undefined) : 'Brings this card to the front'}
               accessibilityState={{ selected: isFront }}
+              // A lit card in the hand: it gives slightly under the thumb
+              // rather than dimming, which would show the cards behind it.
+              style={({ pressed }) => [pressed && { transform: [{ scale: PRESS_SCALE }] }]}
             >
               <CardFace card={card} width={width} height={height} front={isFront} testID={`${cardID}-face`} />
             </Pressable>

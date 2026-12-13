@@ -20,6 +20,7 @@ import { followNpc, unfollowNpc } from '@/contexts/game/actions/PulseActions';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { pulseAuthorPhoto } from '../utils/pulsePresentation';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * Minimal NPC identity the sheet needs - threaded through StoriesRail's
@@ -86,11 +87,12 @@ export default function NpcProfileSheet({ visible, npc, onDismiss }: NpcProfileS
           accessibilityRole="button"
           accessibilityLabel={isFollowing ? `Unfollow ${name}` : `Follow ${name}`}
           accessibilityState={{ selected: isFollowing }}
-          style={[
+          style={({ pressed }) => [
             styles.followBtn,
             isFollowing
               ? { borderColor: theme.border, borderWidth: 1.5 }
               : { backgroundColor: PULSE_COLORS.accent },
+            pressed && { opacity: PRESSED_OPACITY },
           ]}
         >
           {isFollowing ? (

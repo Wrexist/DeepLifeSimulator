@@ -36,6 +36,7 @@ import { sparkHaptics } from '../utils/sparkHaptics';
 import EmptyState from '../components/EmptyState';
 import type { SparkMessage } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Money the player loses if they fall for a catfish's "send money" ask. */
 const CATFISH_SCAM_LOSS = 500;
@@ -270,7 +271,7 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
               onPress={handleExpose}
               accessibilityRole="button"
               accessibilityLabel={`Expose ${profile.name} as a catfish`}
-              style={[getGlassButton(isDark), styles.actionBtn]}
+              style={({ pressed }) => [getGlassButton(isDark), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <ShieldCheck size={fontScale(16)} color={SPARK_COLORS.success} />
               <Text style={[styles.actionText, { color: SPARK_COLORS.success }]}>Expose</Text>
@@ -279,7 +280,7 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
               onPress={handleSendMoney}
               accessibilityRole="button"
               accessibilityLabel={`Send money to ${profile.name}`}
-              style={[getGlassButton(isDark), styles.actionBtn]}
+              style={({ pressed }) => [getGlassButton(isDark), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <DollarSign size={fontScale(16)} color={SPARK_COLORS.danger} />
               <Text style={[styles.actionText, { color: SPARK_COLORS.danger }]}>Send money</Text>
@@ -293,7 +294,7 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
             onPress={handleUnmatch}
             accessibilityRole="button"
             accessibilityLabel={`Unmatch ${profile.name}`}
-            style={[getGlassButton(isDark), styles.actionBtn]}
+            style={({ pressed }) => [getGlassButton(isDark), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <UserX size={fontScale(16)} color={theme.text} />
             <Text style={[styles.actionText, { color: theme.text }]}>Unmatch</Text>
@@ -302,7 +303,7 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
             onPress={handleReport}
             accessibilityRole="button"
             accessibilityLabel={`Report ${profile.name}`}
-            style={[getGlassButton(isDark), styles.actionBtn]}
+            style={({ pressed }) => [getGlassButton(isDark), styles.actionBtn, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <AlertTriangle size={fontScale(16)} color={SPARK_COLORS.danger} />
             <Text style={[styles.actionText, { color: SPARK_COLORS.danger }]}>Report</Text>

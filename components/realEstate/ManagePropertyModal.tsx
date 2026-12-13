@@ -145,7 +145,7 @@ export default function ManagePropertyModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={styles.backdropTouch}
           onPress={onClose}
           importantForAccessibility="no"

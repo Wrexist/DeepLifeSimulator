@@ -24,7 +24,7 @@ import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native
 import { Bookmark, Heart, MessageCircle, Repeat2, Zap } from 'lucide-react-native';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import NumberHero from '@/components/ui/NumberHero';
-import { duration } from '@/lib/config/motion';
+import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 import { useGameActions } from '@/contexts/GameContext';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
 import { useTheme } from '@/hooks/useTheme';
@@ -260,7 +260,7 @@ function PostCard({
             accessibilityRole="button"
             accessibilityLabel="Boost this post"
             hitSlop={8}
-            style={styles.engagementBtn}
+            style={({ pressed }) => [styles.engagementBtn, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Zap size={fontScale(16)} color={PULSE_COLORS.accent} strokeWidth={2.2} />
             <Text style={[styles.engagementCount, { color: PULSE_COLORS.accent }]}>Boost</Text>
@@ -360,7 +360,7 @@ function EngagementButton({ Icon, count, active, activeColor, mutedColor, onPres
       accessibilityLabel={`${label} (${count})`}
       accessibilityState={{ selected: active }}
       hitSlop={8}
-      style={styles.engagementBtn}
+      style={({ pressed }) => [styles.engagementBtn, pressed && { opacity: PRESSED_OPACITY }]}
     >
       {iconAndCount}
     </Pressable>

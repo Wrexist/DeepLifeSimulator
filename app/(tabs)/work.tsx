@@ -1522,7 +1522,7 @@ function WorkScreenContent() {
                 animationType="fade"
                 onRequestClose={() => setManageJobId(null)}
             >
-                <Pressable
+                <Pressable /* press-exempt: backdrop dismiss */
                     style={local.sheetOverlay}
                     accessible={false}
                     importantForAccessibility="no"

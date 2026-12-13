@@ -19,6 +19,7 @@ import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const FLOAT_OPTIONS = [10, 25, 40] as const;
 
@@ -123,13 +124,14 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
                     accessibilityRole="radio"
                     accessibilityState={{ selected: floatPct === opt }}
                     accessibilityLabel={`Float ${opt} percent`}
-                    style={[
+                    style={({ pressed }) => [
                       styles.floatBtn,
                       {
                         borderColor: floatPct === opt ? accent.brand : theme.border,
                         backgroundColor: floatPct === opt ? theme.surfaceElevated : theme.surface,
                         borderWidth: floatPct === opt ? 2 : StyleSheet.hairlineWidth,
                       },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <Text style={[styles.floatPct, { color: theme.text }]}>{opt}%</Text>

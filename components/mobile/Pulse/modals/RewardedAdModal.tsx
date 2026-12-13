@@ -24,6 +24,7 @@ import { pulseHaptics } from '../utils/pulseHaptics';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface RewardedAdModalProps {
   visible: boolean;
@@ -189,7 +190,7 @@ export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalP
               accessibilityRole="button"
               accessibilityLabel="Close"
               hitSlop={8}
-              style={styles.closeBtn}
+              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <X size={fontScale(22)} color={theme.text} />
             </Pressable>
@@ -226,7 +227,7 @@ export default function RewardedAdModal({ visible, onDismiss }: RewardedAdModalP
             onPress={handleWatch}
             accessibilityRole="button"
             accessibilityLabel="Watch ad"
-            style={[styles.cta, { backgroundColor: PULSE_COLORS.accent }]}
+            style={({ pressed }) => [styles.cta, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Play size={fontScale(14)} color={uiPalette.white} fill={uiPalette.white} />
             <Text style={styles.ctaText}>Watch ad</Text>

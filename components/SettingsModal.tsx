@@ -879,7 +879,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
           {/* Tap-anywhere dismiss stays, but the wrapper is NOT an accessible
               element: as one it hid the title, amount and button from
               VoiceOver. The "Done" button is the named exit. */}
-          <Pressable style={styles.rewardOverlayTouch} onPress={dismissRewardPopup} accessible={false}>
+          <Pressable /* press-exempt: backdrop dismiss */ style={styles.rewardOverlayTouch} onPress={dismissRewardPopup} accessible={false}>
             <Animated.View style={[
               styles.rewardCard,
               localStyles.rewardCardNeutral,

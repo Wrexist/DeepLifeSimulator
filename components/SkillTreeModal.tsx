@@ -885,7 +885,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           button. It is hidden from screen readers; the labelled X is the
           named exit. */}
       <View style={styles.overlay}>
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           importantForAccessibility="no"

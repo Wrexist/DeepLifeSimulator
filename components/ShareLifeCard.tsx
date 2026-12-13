@@ -39,6 +39,7 @@ import ShareCardFrame, {
   type ShareCardView,
   type ShareFactRow,
 } from '@/components/share/ShareCardFrame';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface ShareLifeCardProps {
   gameState: GameState;
@@ -248,7 +249,7 @@ export default function ShareLifeCard({ gameState, onClose }: ShareLifeCardProps
         </View>
         {onClose ? (
           <Pressable
-            style={styles.closeButton}
+            style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={onClose}
             hitSlop={hitSlopToMinTarget(scale(32))}
             {...CLOSE_BUTTON_A11Y}

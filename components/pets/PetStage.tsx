@@ -210,7 +210,7 @@ export default function PetStage({
         {interactive ? (
           // Decorative tap: the stage is already labelled and the care buttons
           // are the real actions, so screen readers skip it.
-          <Pressable
+          <Pressable /* press-exempt: world object, the pet answers the tap with its own reaction */
             onPress={onTap}
             accessible={false}
             importantForAccessibility="no"

@@ -140,7 +140,7 @@ import {
   radius,
   scrim,
 } from '@/lib/config/theme';
-import { duration, easing, spring } from '@/lib/config/motion';
+import { duration, easing, spring, PRESSED_OPACITY } from '@/lib/config/motion';
 import { textCaps, textStyles, tier3 } from '@/lib/config/hierarchy';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -470,7 +470,7 @@ export default function Sheet({
           {showClose ? (
             <Pressable
               onPress={close}
-              style={styles.close}
+              style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel="Close"
               accessibilityHint="Closes this sheet"
@@ -508,7 +508,7 @@ export default function Sheet({
           ]}
         >
           <Animated.View pointerEvents="box-none" style={[styles.fill, { opacity }]}>
-            <Pressable
+            <Pressable /* press-exempt: backdrop dismiss */
               style={[styles.fill, { backgroundColor: isDark ? scrim.modal : colors.light.overlay }]}
               onPress={onScrim}
               accessible={false}
