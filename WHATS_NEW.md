@@ -1,6 +1,29 @@
 # What's New - DeepLife Simulator
 
-## v2.20.0 - Families that last, money that adds up (not yet released; store version and build set at submission)
+## v2.21.0 - A new look for every life (not yet released; store version and build set at submission)
+
+**Compatibility:** every save loads; save format unchanged at v59. Ships with
+everything in 2.20.0 below (2.20.0 was never uploaded on its own).
+
+- **Home:** your home is a lit stage that matches where you live; Next Week
+  reacts in place (money, stats, the week) and never blocks a tap.
+- **Moments:** promotion, wedding, birth, new home and achievement unlocks each
+  have one scene that lights up once; death dims your home to one light, the
+  family stands together, and the heir's home lights when the next life begins.
+- **Apps:** the Bank and Bank Pro are a wallet of cards, Real Estate shows the
+  houses you own with their lights on, the Garage, Luxury, Pets, Education,
+  Spark, Contacts, Pulse and the rest each have their own scene; the launcher is
+  a real home screen.
+- **Starting a life:** each life path and challenge has its own object; locked
+  perks show as silhouettes until you earn them; choosing a Mindset changes the
+  light on your character; the character creator previews you from 18 to 80.
+- **Store:** every item is an object with its price shown once; DeepLife+ shows
+  its benefits as numbers; the Legacy Pass is a road of rewards you can see.
+- **Lighter:** one accent colour, no decorative flashing or shimmer, sentence
+  case everywhere, a smaller download, and every animation respects Reduce
+  Motion.
+
+## v2.20.0 - Families that last, money that adds up (not released on its own; ships inside 2.21.0)
 
 **Compatibility:** every save loads; save format v59 (the stored musician pay
 ladder is repriced on load; no new fields).

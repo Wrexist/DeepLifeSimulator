@@ -1,3 +1,15 @@
+# Release prep: 2.21.0 (store 1.10.0), the redesign - 13 December 2026
+
+Owner: "Merga och fortsätt", picked "Release prep". Branch `claude/release-redesign`. Follows `docs/RELEASE_RUNBOOK.md`.
+
+- [x] Version 2.21.0 (the last TestFlight upload was 2.18.0 on 23 Oct; 2.20.0 was never uploaded and ships inside this one).
+- [x] In-app What's New entry (`lib/config/changelog.ts`, pending), `WHATS_NEW.md`, App Store What's New and Play notes in five languages (`marketing/aso/metadata.mjs`, `check:aso` passes).
+- [x] `npm run preflight` exit 0; real `expo export --platform ios` bundles (14.6 MB Hermes); full suite green; live-ops runway ok (176+ days compiled).
+- [ ] Owner: trigger the TestFlight build (runbook Part 4), then run `tasks/immersive/testflight-checklist.md` on devices.
+- [ ] Owner, submission day: set `APPLE.storeVersion` to '1.10.0' and update `support-site/whats-new.html` in the same commit; run `npm run aso` for the copy. The App Store record stays on the 1.x line (CLAUDE.md §9).
+- [ ] Owner, release day: drop `pendingRelease` from the 2.21.0 and 2.20.0 entries in `lib/config/changelog.ts`.
+- [ ] Note: the published live-ops calendar has a 53-day quiet stretch for the 'new' stage in the next 90 days (a warning, not a failure).
+
 # Immersive Stage 10: sweeps and acceptance - 13 December 2026
 
 Owner: "Merga och fortsätt". Branch `claude/immersive-stage-10`. Spec: `audit/SYSTEM.md` §6.2 goals; `README.md` §4 Stage 10.

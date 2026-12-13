@@ -54,6 +54,65 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.21.0',
+    date: 'December 2026',
+    headline: 'A new look for every life',
+    summary: 'Your home, your phone and the big moments of a life now look like places, not menus.',
+    pendingRelease: true,
+    changes: [
+      {
+        category: 'improved',
+        title: 'Home',
+        bullets: [
+          'Your home is a lit place that matches where you live.',
+          'Next Week shows what changed the moment you press it.',
+        ],
+      },
+      {
+        category: 'new',
+        title: 'Big moments',
+        bullets: [
+          'A promotion, a wedding, a new baby and a new home each get their own scene.',
+          'When a life ends, your home dims and your family stands together for the heir.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Your phone',
+        bullets: [
+          'The Bank is a wallet of cards, and Real Estate shows the houses you own.',
+          'The Garage, Pets, Education, Spark and the other apps each have their own scene.',
+          'The launcher works like a real home screen.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Starting a life',
+        bullets: [
+          'Every life path has its own object, and locked perks show until you earn them.',
+          'Your Mindset changes the light on your character.',
+          'The character creator shows you at every age from 18 to 80.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Store and Legacy Pass',
+        bullets: [
+          'Every item shows what it is and its price, once.',
+          'The Legacy Pass is a road of rewards you can see.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Calmer and lighter',
+        bullets: [
+          'One accent colour, no flashing effects, and a smaller download.',
+          'Every animation respects Reduce Motion.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.20.0',
     date: 'December 2026',
     headline: 'Families that last, money that adds up',

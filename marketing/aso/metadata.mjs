@@ -31,6 +31,11 @@ export const APPLE = {
    *
    * `scripts/asc-release.mjs` reads this as the record to create and fill.
    */
+  // Stays at the LIVE record until submission day: the support site's LATEST
+  // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
+  // whatsNew copy below is already written for 1.10.0 (binary 2.21.0, the
+  // redesign); on submission set this to '1.10.0' and update
+  // support-site/whats-new.html in the same commit (RELEASE_RUNBOOK Part 9).
   storeVersion: '1.9.0',
 
   /**
@@ -53,14 +58,15 @@ export const APPLE = {
    * described for three audiences, and a reader who finds them disagreeing
    * cannot tell which one is the lie.
    */
-  whatsNew: `Fair play, all the way up: sixty more fixes, and rewards that finally do what they say.
+  whatsNew: `A new look for every life, and families that last.
 
-• Legacy that counts. Inherited Legacy Bonuses now apply: extra income, faster learning and reputation for your heir.
-• Weddings worth the venue. Each venue gives the happiness and reputation it advertises.
-• Rest that restores. Resting no longer costs energy, and your weekly energy refill is no longer partly lost.
-• Smarter banking. Mortgages and car loans come with the home or car you buy, and a matured CD drops to the savings rate.
-• Family that sticks. Bonds with your children hold, marriages count toward achievements, and heirs get their own luck.
-• Safer saves. Heirs can restore their own backups, and cloud restores keep purchases you just made.
+• Your home is a lit place that matches where you live, and Next Week shows what changed the moment you press it.
+• Big moments get their own scene: a promotion, a wedding, a new baby, a new home, and the heir who carries on.
+• Every app on your phone is rebuilt: the Bank's wallet of cards, Real Estate's houses, the Garage, Spark and more.
+• New lives start better: every life path has its own object, and your Mindset changes the light on your character.
+• Genetics. Children inherit traits from both parents, and heirs carry them into the next life.
+• Fairer money. Big stock and crypto orders fill at a fair price, and a divorce splits only what you really own.
+• Calmer and lighter. One accent colour, no flashing effects, a smaller download, and every animation respects Reduce Motion.
 • Every save carries over.`,
 
   /**
@@ -204,14 +210,15 @@ Privacy Policy: https://wrexist.github.io/DeepLifeSimulator/privacy.html`,
       // Mirrors APPLE.whatsNew. Kept in the register of the description above
       // — this locale is a real translation, not machine output, and a
       // machine-shaped release note next to hand-written copy reads as one.
-      whatsNew: `Juego limpio de principio a fin: sesenta correcciones más y recompensas que por fin hacen lo que prometen.
+      whatsNew: `Un nuevo aspecto para cada vida, y familias que perduran.
 
-• Un legado que cuenta. Las bonificaciones de legado heredadas ya se aplican: más ingresos, aprendizaje más rápido y reputación para tu heredero.
-• Bodas que valen el lugar. Cada lugar da la felicidad y la reputación que anuncia.
-• Descanso que repone. Descansar ya no cuesta energía y la recarga semanal de energía ya no se pierde en parte.
-• Banca más sensata. Las hipotecas y los préstamos de coche vienen con la casa o el coche que compras, y un depósito a plazo vencido baja a la tasa de ahorro.
-• Una familia que perdura. Los lazos con tus hijos se mantienen, los matrimonios cuentan para los logros y los herederos tienen su propia suerte.
-• Partidas más seguras. Los herederos pueden restaurar sus propias copias y restaurar desde la nube conserva las compras recientes.
+• Tu casa es un lugar iluminado que corresponde a donde vives, y Siguiente semana muestra lo que cambió en cuanto la pulsas.
+• Los grandes momentos tienen su propia escena: un ascenso, una boda, un bebé, una casa nueva y el heredero que continúa.
+• Todas las apps de tu teléfono son nuevas: la cartera de tarjetas del Banco, las casas de Inmobiliaria, el Garaje, Spark y más.
+• Las vidas nuevas empiezan mejor: cada camino tiene su propio objeto y tu mentalidad cambia la luz sobre tu personaje.
+• Genética. Los hijos heredan rasgos de ambos padres y los herederos los llevan a la siguiente vida.
+• Dinero más justo. Las órdenes grandes de acciones y cripto se ejecutan a un precio justo, y un divorcio solo reparte lo que de verdad posees.
+• Más tranquilo y ligero. Un solo color de acento, sin destellos, una descarga más pequeña y todas las animaciones respetan Reducir movimiento.
 • Todas las partidas se conservan.`,
 
       description: `Toda vida empieza igual: sin dinero, sin trabajo, sin plan.
@@ -266,14 +273,15 @@ Política de privacidad: https://wrexist.github.io/DeepLifeSimulator/privacy.htm
       subtitle: 'Carreira, crime, cripto, luxo',
       promotionalText:
         'Novo: entre ao vivo e fique famoso. Faça lives, ganhe seguidores e evolua suas habilidades; depois faça fortuna, crie uma família e deixe tudo a um herdeiro.',
-      whatsNew: `Jogo limpo do início ao fim: mais sessenta correções e recompensas que finalmente fazem o que prometem.
+      whatsNew: `Um novo visual para cada vida, e famílias que duram.
 
-• Um legado que conta. Os bônus de legado herdados agora valem: mais renda, aprendizado mais rápido e reputação para o seu herdeiro.
-• Casamentos que valem o local. Cada local dá a felicidade e a reputação que anuncia.
-• Descanso que recupera. Descansar não custa mais energia, e a recarga semanal de energia não é mais perdida em parte.
-• Banco mais sensato. Financiamentos de casa e carro vêm com o imóvel ou o carro que você compra, e um CDB vencido cai para a taxa da poupança.
-• Uma família que dura. Os laços com seus filhos se mantêm, casamentos contam para as conquistas e os herdeiros têm a própria sorte.
-• Saves mais seguros. Herdeiros podem restaurar os próprios backups, e restaurar da nuvem mantém compras recentes.
+• Sua casa é um lugar iluminado que combina com onde você mora, e Próxima semana mostra o que mudou assim que você toca.
+• Os grandes momentos ganham cena própria: uma promoção, um casamento, um bebê, uma casa nova e o herdeiro que continua.
+• Todos os apps do seu celular foram refeitos: a carteira de cartões do Banco, as casas do Imobiliária, a Garagem, o Spark e mais.
+• Vidas novas começam melhor: cada caminho tem seu próprio objeto, e sua mentalidade muda a luz sobre o seu personagem.
+• Genética. Os filhos herdam traços dos dois pais, e os herdeiros os levam para a próxima vida.
+• Dinheiro mais justo. Ordens grandes de ações e cripto são executadas a um preço justo, e o divórcio divide só o que você realmente tem.
+• Mais calmo e mais leve. Uma só cor de destaque, sem efeitos piscando, um download menor, e toda animação respeita Reduzir movimento.
 • Todos os saves continuam valendo.`,
 
       description: `Toda vida começa do mesmo jeito: sem dinheiro, sem emprego, sem plano.
@@ -322,14 +330,15 @@ Política de Privacidade: https://wrexist.github.io/DeepLifeSimulator/privacy.ht
       subtitle: 'Carrière, crime, crypto, luxe',
       promotionalText:
         "Nouveau : passez en live et devenez célèbre. Streamez, gagnez des abonnés, améliorez vos compétences, puis bâtissez une fortune et léguez-la.",
-      whatsNew: `Fair-play jusqu'au bout : soixante corrections de plus, et des récompenses qui font enfin ce qu'elles promettent.
+      whatsNew: `Un nouveau visage pour chaque vie, et des familles qui durent.
 
-• Un héritage qui compte. Les bonus d'héritage s'appliquent désormais : revenus en plus, apprentissage plus rapide et réputation pour votre héritier.
-• Des mariages à la hauteur du lieu. Chaque lieu apporte le bonheur et la réputation annoncés.
-• Un repos qui repose. Se reposer ne coûte plus d'énergie, et la recharge hebdomadaire d'énergie n'est plus en partie perdue.
-• Une banque plus juste. Les prêts immobiliers et auto vont avec le logement ou la voiture achetés, et un dépôt à terme échu passe au taux d'épargne.
-• Une famille qui tient. Les liens avec vos enfants tiennent, les mariages comptent pour les succès et les héritiers ont leur propre chance.
-• Des sauvegardes plus sûres. Les héritiers peuvent restaurer leurs propres sauvegardes, et une restauration depuis le cloud garde vos achats récents.
+• Votre maison est un lieu éclairé qui correspond à l'endroit où vous vivez, et Semaine suivante montre ce qui a changé dès que vous appuyez.
+• Les grands moments ont leur propre scène : une promotion, un mariage, un bébé, une nouvelle maison et l'héritier qui prend la suite.
+• Toutes les apps de votre téléphone sont refaites : le portefeuille de cartes de la Banque, les maisons de l'Immobilier, le Garage, Spark et plus encore.
+• Les nouvelles vies commencent mieux : chaque parcours a son propre objet, et votre état d'esprit change la lumière sur votre personnage.
+• Génétique. Les enfants héritent des traits de leurs deux parents, et les héritiers les emportent dans la vie suivante.
+• Un argent plus juste. Les gros ordres d'actions et de crypto s'exécutent à un prix juste, et un divorce ne partage que ce que vous possédez vraiment.
+• Plus calme et plus léger. Une seule couleur d'accent, aucun effet clignotant, un téléchargement plus petit, et chaque animation respecte Réduire les animations.
 • Toutes les sauvegardes sont conservées.`,
 
       description: `Toute vie commence de la même façon : sans argent, sans emploi, sans plan.
@@ -379,14 +388,15 @@ Politique de confidentialité : https://wrexist.github.io/DeepLifeSimulator/priv
       subtitle: 'Karriere, Verbrechen, Krypto',
       promotionalText:
         'Neu: Geh live und werde berühmt. Streame, gewinne Follower und verbessere deine Fähigkeiten, dann bau ein Vermögen und eine Familie auf und vererbe alles.',
-      whatsNew: `Fair bis ganz nach oben: sechzig weitere Korrekturen und Belohnungen, die endlich halten, was sie versprechen.
+      whatsNew: `Ein neuer Look für jedes Leben, und Familien, die bleiben.
 
-• Ein Erbe, das zählt. Geerbte Vermächtnis-Boni wirken jetzt: mehr Einkommen, schnelleres Lernen und Ansehen für deinen Erben.
-• Hochzeiten, die den Ort wert sind. Jeder Ort bringt das Glück und Ansehen, das er verspricht.
-• Erholung, die erholt. Ausruhen kostet keine Energie mehr, und die wöchentliche Energieaufladung geht nicht mehr teilweise verloren.
-• Klügere Bank. Hypotheken und Autokredite gibt es zum Haus oder Auto, das du kaufst, und ein fälliges Festgeld fällt auf den Sparzins.
-• Familie, die hält. Bindungen zu deinen Kindern bleiben, Ehen zählen für Erfolge, und Erben haben ihr eigenes Glück.
-• Sicherere Spielstände. Erben können ihre eigenen Backups wiederherstellen, und Wiederherstellen aus der Cloud behält frische Käufe.
+• Dein Zuhause ist ein beleuchteter Ort, der zu deiner Wohnung passt, und Nächste Woche zeigt sofort, was sich geändert hat.
+• Große Momente bekommen eine eigene Szene: eine Beförderung, eine Hochzeit, ein Baby, ein neues Zuhause und der Erbe, der weitermacht.
+• Jede App auf deinem Handy ist neu: die Kartenbörse der Bank, die Häuser in Immobilien, die Garage, Spark und mehr.
+• Neue Leben starten besser: Jeder Lebensweg hat sein eigenes Objekt, und deine Denkweise ändert das Licht auf deiner Figur.
+• Genetik. Kinder erben Eigenschaften von beiden Eltern, und Erben nehmen sie ins nächste Leben mit.
+• Fairere Finanzen. Große Aktien- und Krypto-Orders werden zu einem fairen Preis ausgeführt, und eine Scheidung teilt nur, was dir wirklich gehört.
+• Ruhiger und leichter. Eine Akzentfarbe, keine blinkenden Effekte, ein kleinerer Download, und jede Animation respektiert Bewegung reduzieren.
 • Jeder Spielstand bleibt erhalten.`,
 
       description: `Jedes Leben beginnt gleich: kein Geld, kein Job, kein Plan.
@@ -472,40 +482,45 @@ export const PLAY = {
    * release as APPLE.whatsNew, cut to Play's limit.
    */
   releaseNotes: {
-    'en-US': `Sixty more fixes, and rewards that do what they say.
-• Inherited Legacy Bonuses now apply to your heir.
-• Wedding venues give the happiness and reputation they advertise.
-• Resting no longer costs energy, and the weekly refill is no longer lost.
-• Mortgages and car loans come with the home or car you buy.
-• Heirs can restore their own backups and get their own luck.
+    'en-US': `A new look for every life, and families that last.
+• Your home is a lit place; Next Week shows what changed at once.
+• Promotions, weddings, babies and heirs get their own scene.
+• Every phone app is rebuilt, from the Bank to Real Estate.
+• Children inherit traits from both parents.
+• Big stock and crypto orders fill at a fair price.
+• Calmer: one accent colour, no flashing, a smaller download.
 • Every save carries over.`,
-    'es-419': `Sesenta correcciones más y recompensas que cumplen lo que prometen.
-• Las bonificaciones de legado heredadas ya se aplican a tu heredero.
-• Los lugares de boda dan la felicidad y reputación que anuncian.
-• Descansar ya no cuesta energía y la recarga semanal ya no se pierde.
-• Hipotecas y préstamos de coche vienen con la casa o el coche.
-• Los herederos restauran sus copias y tienen su propia suerte.
+    'es-419': `Un nuevo aspecto para cada vida, y familias que perduran.
+• Tu casa es un lugar iluminado; Siguiente semana muestra lo que cambió.
+• Ascensos, bodas, bebés y herederos tienen su propia escena.
+• Todas las apps del teléfono son nuevas, del Banco a Inmobiliaria.
+• Los hijos heredan rasgos de ambos padres.
+• Las órdenes grandes de acciones y cripto se ejecutan a precio justo.
+• Más tranquilo: un color de acento, sin destellos, descarga más pequeña.
 • Todas las partidas se conservan.`,
-    'pt-BR': `Mais sessenta correções e recompensas que cumprem o que prometem.
-• Os bônus de legado herdados agora valem para o seu herdeiro.
-• Locais de casamento dão a felicidade e a reputação que anunciam.
-• Descansar não custa energia, e a recarga semanal não se perde mais.
-• Financiamentos de casa e carro vêm com o imóvel ou o carro.
-• Herdeiros restauram os próprios backups e têm a própria sorte.
+    'pt-BR': `Um novo visual para cada vida, e famílias que duram.
+• Sua casa é um lugar iluminado; Próxima semana mostra o que mudou na hora.
+• Promoções, casamentos, bebês e herdeiros ganham cena própria.
+• Todos os apps do celular foram refeitos, do Banco ao Imobiliária.
+• Os filhos herdam traços dos dois pais.
+• Ordens grandes de ações e cripto saem a um preço justo.
+• Mais calmo: uma cor de destaque, sem piscar, download menor.
 • Todos os saves continuam valendo.`,
-    'fr-FR': `Soixante corrections de plus, et des récompenses qui tiennent parole.
-• Les bonus d'héritage s'appliquent désormais à votre héritier.
-• Les lieux de mariage apportent le bonheur et la réputation annoncés.
-• Se reposer ne coûte plus d'énergie, et la recharge hebdo n'est plus perdue.
-• Prêts immobiliers et auto vont avec le logement ou la voiture achetés.
-• Les héritiers restaurent leurs sauvegardes et ont leur propre chance.
+    'fr-FR': `Un nouveau visage pour chaque vie, et des familles qui durent.
+• Votre maison s'éclaire ; Semaine suivante montre ce qui change.
+• Promotions, mariages, bébés et héritiers ont leur propre scène.
+• Toutes les apps du téléphone sont refaites.
+• Les enfants héritent des traits de leurs deux parents.
+• Les gros ordres d'actions et de crypto passent à un prix juste.
+• Plus calme : une couleur d'accent, sans clignotement, plus léger.
 • Toutes les sauvegardes sont conservées.`,
-    'de-DE': `Sechzig weitere Korrekturen und Belohnungen, die halten, was sie versprechen.
-• Geerbte Vermächtnis-Boni wirken jetzt für deinen Erben.
-• Hochzeitsorte bringen das versprochene Glück und Ansehen.
-• Ausruhen kostet keine Energie, die Wochenaufladung geht nicht mehr verloren.
-• Hypotheken und Autokredite gibt es zum gekauften Haus oder Auto.
-• Erben stellen eigene Backups wieder her und haben eigenes Glück.
+    'de-DE': `Ein neuer Look für jedes Leben, und Familien, die bleiben.
+• Dein Zuhause ist ein beleuchteter Ort; Nächste Woche zeigt sofort, was sich ändert.
+• Beförderungen, Hochzeiten, Babys und Erben bekommen eine eigene Szene.
+• Jede Handy-App ist neu, von der Bank bis zu Immobilien.
+• Kinder erben Eigenschaften von beiden Eltern.
+• Große Aktien- und Krypto-Orders laufen zu einem fairen Preis.
+• Ruhiger: eine Akzentfarbe, kein Blinken, ein kleinerer Download.
 • Jeder Spielstand bleibt erhalten.`,
   },
 
