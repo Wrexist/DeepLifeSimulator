@@ -1,4 +1,4 @@
-import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { accent, colors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * WeekAheadCard - "what is coming?"
  *
@@ -11,7 +11,7 @@ import { colors, financeColors, typography, uiPalette, withAlpha } from '@/lib/c
  *
  * Read-only and derived on render. Nothing here can be claimed.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import {
   AlertTriangle,
@@ -26,13 +26,12 @@ import {
   TrendingUp,
   Vote,
 } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import { track } from '@/lib/analytics';
 import { upcomingEvents } from '@/lib/anticipation';
 import type { UpcomingEvent, UpcomingKind, UpcomingTone } from '@/lib/anticipation';
 import { fontScale, scale } from '@/utils/scaling';
-import type { GameState } from '@/contexts/game/types';
 
 /** Four is enough to feel like a week ahead without becoming a spreadsheet. */
 const MAX_ROWS = 4;
@@ -92,14 +91,15 @@ function WeekAheadCard() {
   // the same trade-off `WeeklyChallengeCard`, `AmbitionCard` and
   // `LifeChapterCard` document. The derivation itself is a single pass over
   // eight small collectors, so the cost is the re-render, not the compute.
-  const state = useGameSelector((s) => s) as GameState;
-  const events = useMemo(() => upcomingEvents(state, { limit: MAX_ROWS }), [state]);
+  // swarm 3 PERF-1: derived inside the selector and compared by value, so
+  // the card re-renders when its view changes, not on every commit.
+  const events = useGameSelector((s) => upcomingEvents(s, { limit: MAX_ROWS }), deepEqual);
 
   // One impression per GAME WEEK, not per render. Keyed on `weeksLived` because
   // that is the only counter that advances exactly once per tick - a render
   // count would report a player who scrolled the home screen twice as twice as
   // engaged. Hooks run before the early return so the order stays stable.
-  const weeksLived = state?.weeksLived ?? 0;
+  const weeksLived = useGameSelector((s) => s?.weeksLived ?? 0);
   const lastTrackedWeek = useRef<number | null>(null);
   useEffect(() => {
     if (events.length === 0) return;
@@ -115,8 +115,8 @@ function WeekAheadCard() {
   return (
     <Card>
       <View style={styles.header}>
-        <IconBubble color="#A78BFA">
-          <CalendarClock size={scale(18)} color="#A78BFA" />
+        <IconBubble color={accent.brand}>
+          <CalendarClock size={scale(18)} color={accent.brand} />
         </IconBubble>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>Weeks ahead</Text>
@@ -135,7 +135,7 @@ function WeekAheadCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: financeColors.investment, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: colors.dark.textMuted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(uiPalette.muted, 0.08),
   },
   rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: typography.weight.bold },
-  rowDetail: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
-  rowWhen: { fontSize: fontScale(11), fontWeight: typography.weight.bold },
+  rowDetail: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(2) },
+  rowWhen: { fontSize: fontScale(12), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(WeekAheadCard);

@@ -38,6 +38,7 @@ import {
 } from 'lucide-react-native';
 import { SystemInterconnection } from '@/lib/depth/systemInterconnections';
 import { scale, fontScale, responsivePadding, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface SystemInterconnectionIndicatorProps {
   interconnections: SystemInterconnection[];
@@ -76,13 +77,20 @@ export default function SystemInterconnectionIndicator({
   const [expanded, setExpanded] = useState(!compact);
   const [animation] = useState(new Animated.Value(expanded ? 1 : 0));
 
+  const reducedMotion = useReducedMotion();
+
   React.useEffect(() => {
+    // A11Y-2: the height snaps under Reduce Motion.
+    if (reducedMotion) {
+      animation.setValue(expanded ? 1 : 0);
+      return;
+    }
     Animated.timing(animation, {
       toValue: expanded ? 1 : 0,
       duration: duration.fast,
       useNativeDriver: false,
     }).start();
-  }, [expanded, animation]);
+  }, [expanded, animation, reducedMotion]);
 
   if (!interconnections || interconnections.length === 0) {
     return null;

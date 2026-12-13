@@ -43,7 +43,6 @@ import { calcWeeklyPassiveIncome, companyIncomeShareOfPassive, getPoliticalWeekl
 import { STAT_DECAY_BASE_RATE } from '@/lib/economy/statDecay';
 import { perkDecayFactors } from '@/lib/economy/perkDecayShield';
 import { tickProfiler } from '@/utils/tickProfiler';
-import { simulateWeek, getStockPricesSnapshot } from '@/lib/economy/stockMarket';
 import { getSlotStorageGeneration, isPristineUnstartedState, repairGameState, repairedCommit, validateGameState } from '@/utils/saveValidation';
 import { validateRelationshipState, repairRelationshipState } from '@/utils/relationshipValidation';
 import { legacyLearningMultiplier } from '@/lib/legacy/legacyBonuses';
@@ -83,7 +82,7 @@ import { runStocksWeeklyTick } from '@/lib/stocks/weeklyTick';
 // wrapping try/catch blocks disabled JIT optimization for the entire ~1500-line
 // updater function. With these as ES imports, the JIT can finally inline the
 // updater and tests can mock via jest.mock(...) at the test setup layer.
-import { getStockInfo, restoreStockPrices, resetStockPrices, getAllStockSymbols, adjustStockPrice } from '@/lib/economy/stockMarket';
+import { simulateWeek, getStockPricesSnapshot, getStockInfo, restoreStockPrices, resetStockPrices, getAllStockSymbols, adjustStockPrice } from '@/lib/economy/stockMarket';
 import { accumulateDividendsThisYear, dividendYieldModifiers, playerDividendYield } from '@/lib/stocks/dividends';
 import { initializeConsequenceState, applyChoiceConsequences } from '@/lib/lifeMoments/consequenceTracker';
 import { advancePlayStreak, playStreakBonusPercent } from '@/lib/economy/playStreak';
@@ -107,18 +106,12 @@ import { advanceEventChain, generateEventById, healLatchedEventChain } from '@/l
 import type { WeeklyEvent } from '@/lib/events/engine';
 import { applyKarmaChange, getKarmaModifiers, INITIAL_KARMA } from '@/lib/karma/karmaSystem';
 import {
- MINER_PRICES,
  calculateIncomeTax,
 } from '@/lib/economy/constants';
 import { accrueYearlyTax } from '@/lib/economy/taxLedger';
 import {
  WEEKS_PER_YEAR,
- ADULTHOOD_AGE,
- PET_LIFESPANS,
- VEHICLE_WEEKLY_MILEAGE,
- VEHICLE_WEEKLY_CONDITION_DECAY,
- VEHICLE_ACCIDENT_BASE_CHANCE,
- VEHICLE_ACCIDENT_POOR_CONDITION_CHANCE, ZERO_STAT_DEATH_WEEKS,
+ ZERO_STAT_DEATH_WEEKS,
  SCHOLARSHIP_AWARD_USD } from '@/lib/config/gameConstants';
 // R7 Phase 2 step 2.1: pre-tick helpers extracted from the inline updater.
 // `calculateNetWorth`, `computeDecayInputs`, and `buildPreRolls` were
@@ -163,7 +156,9 @@ import { applyResearchWeek } from './actions/RDActions';
 import { applyHousingWellbeing } from './actions/weekly/applyHousingWellbeing';
 import { resolveTenancyStep, computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { CLOSE_BOND_HAPPINESS_CAP } from '@/lib/social/closeness';
+import { reconcileChildBondsAfterTick } from '@/lib/social/childBond';
 import { applySavingsGoals } from './actions/weekly/applySavingsGoals';
+import { GOAL_REWARD_HOLD_WEEKS } from '@/lib/banking/operations';
 import {
   applyContentMemberships,
   membershipSoftCapEfficiency,
@@ -175,6 +170,7 @@ import { applyPovertyTracking } from './actions/weekly/applyPovertyTracking';
 import { applyAmbitionPayout } from './actions/weekly/applyAmbitionPayout';
 import { applyMail } from './actions/weekly/applyMail';
 import { applyMailLapse } from './actions/weekly/applyMailLapse';
+import { closeOfferLetterOnHire } from '@/lib/mail/resolve';
 import { routeEvents } from '@/lib/events/routing';
 import { creatorLevelFromExperience, creatorPerkTier } from '@/lib/content/creatorLevel';
 import { expireFavors, OVERDUE_DEBT_BOND_HIT, planOverdueDebtCollection } from '@/lib/contacts/favors';
@@ -550,7 +546,18 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  } else {
  // `true` only when the write landed; a permanent failure settles `false`
  // (and a mocked queue resolves undefined), and neither may arm the skip.
- persisted = (await queueSave(slotToUse, gameData)) === true;
+ const queued = await queueSave(slotToUse, gameData);
+ persisted = queued === true;
+ if (queued === false) {
+ // SAV-1 (swarm 3): the queue RESOLVES `false` (it never rejects) when the
+ // write failed permanently after its retries, and it has already shown the
+ // "Save Failed" toast. Reporting success here let the Discord claim
+ // finalize on a write that never landed, and scheduled the cloud upload of
+ // that same unsaved state. Say false, and upload nothing.
+ lastPersistedRef.current = null;
+ logger.warn('Queued save failed permanently; reporting the save as not persisted', { slot: slotToUse });
+ return false;
+ }
  }
  lastPersistedRef.current = persisted && stateToPersist === currentState
  ? { slot: slotToUse, state: currentState, generation: getSlotStorageGeneration() }
@@ -561,7 +568,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // CLOUD BACKUP (flag-gated, `cloudSave`). THIS is the seam, and it is here
  // rather than in `saveQueue` for three reasons:
  //   (a) it only ever sees a SUCCESSFUL save - every failure path above
- //       returns false or throws into the catch below, and the queue write has
+ //       returns false or throws into the catch below (including a queued
+ //       write that settled `false`, SAV-1), and the queue write has
  //       already resolved (F-9: `queueSave` resolves on COMPLETION, not on
  //       enqueue), so nothing is uploaded for a save that did not land;
  //   (b) it never holds the save/load mutex across network IO -
@@ -1927,7 +1935,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // Show birth notification
  if (newShowBirthPopup && birthMessage) {
- pendingNotifications.push({ id: 'birth-announcement', message: birthMessage, title: '👶 A Baby Is Born!' });
+ pendingNotifications.push({ id: 'birth-announcement', message: birthMessage, title: 'A baby is born' });
  }
  }
 
@@ -2440,17 +2448,17 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (luckSeed < 1 + luckyCharmBoost) {
  // 1% (or 11% with charm): Rare lucky bonus
  luckyBonus = Math.round(engagementBase * 10);
- luckyMessage = 'Incredible luck! A rare opportunity paid off big!';
+ luckyMessage = 'A rare opportunity paid off this week.';
  luckyTier = 'rare';
  } else if (luckSeed < 6 + luckyCharmBoost) {
  // 5% (or 15%): Medium lucky bonus
  luckyBonus = Math.round(engagementBase * 3);
- luckyMessage = 'Lucky week! An unexpected bonus came your way.';
+ luckyMessage = 'An unexpected bonus came your way this week.';
  luckyTier = 'medium';
  } else if (luckSeed < 20 + luckyCharmBoost) {
  // 15% (or 25%): Small lucky bonus
  luckyBonus = Math.round(engagementBase * 0.5);
- luckyMessage = 'A small windfall this week!';
+ luckyMessage = 'A small windfall came your way this week.';
  luckyTier = 'small';
  }
  }
@@ -3108,7 +3116,21 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  newStats.happiness = Math.max(0, Math.min(100, (newStats.happiness ?? 0) + goalsResult.happinessDelta));
  }
  for (const gid of goalsResult.completedGoalIds) {
- pendingNotifications.push({ id: `goal-complete-${gid}-${nextWeeksLived}`, title: '🎯 Savings Goal Reached', message: 'You hit a savings goal!' });
+ pendingNotifications.push({ id: `goal-complete-${gid}-${nextWeeksLived}`, title: 'Savings goal reached', message: 'You hit a savings goal.' });
+ }
+ // ECO-3: the reward now pays GOAL_REWARD_HOLD_WEEKS after completion, so it
+ // gets its own line on the week it lands. One line for the week, however
+ // many goals paid, since `rewardCash` is the week's total.
+ const rewardedGoals = goalsResult.rewardedGoalIds ?? [];
+ if (rewardedGoals.length > 0) {
+ const goalsWord = rewardedGoals.length === 1 ? 'Your goal' : `${rewardedGoals.length} goals`;
+ pendingNotifications.push({
+   id: `goal-reward-${rewardedGoals[0]}-${nextWeeksLived}`,
+   title: 'Savings goal bonus',
+   message: goalsResult.rewardCash > 0
+     ? `${goalsWord} stayed full for ${GOAL_REWARD_HOLD_WEEKS} weeks. +$${goalsResult.rewardCash.toLocaleString('en-US')}.`
+     : `${goalsWord} stayed full for ${GOAL_REWARD_HOLD_WEEKS} weeks.`,
+ });
  }
  if (goalsResult.rewardCash > 0) {
  logger.info(`[SAVINGS GOALS] Completion reward +$${goalsResult.rewardCash}`);
@@ -3535,6 +3557,19 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  }
  }
 
+ // SOC-6 (swarm 3 U2-1). The weekly passes above move only the Contacts copy
+ // of a child's bond, while the Family record is the authoritative one. Apply
+ // this week's Contacts delta to the Family bond and write the result onto the
+ // Contacts copy, so both stored numbers agree at the end of every week. The
+ // family merge below keeps the reconciled score. Guarded (§4.3): on a throw
+ // the two copies simply keep their old behaviour for one week.
+ const reconciledRelationships: Relationship[] = guardTick(
+   'childBondReconcile',
+   () => reconcileChildBondsAfterTick(prevState.relationships, processedRelationships, prevState.family?.children),
+   processedRelationships,
+ );
+ processedRelationships = reconciledRelationships;
+
  // ZERO-STAT DEATH, decided on the week's FINAL stats.
  //
  // These counters used to be incremented and judged mid-tick, right after
@@ -3852,6 +3887,14 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // parenting stat and stays authoritative.
  if (!existing) return {...rel, birthWeeksLived: nextWeeksLived };
  const { relationshipScore: _relScore, ...relWithoutBond } = rel;
+ // SOC-6: `relationships` was reconciled above, so a child's Contacts
+ // score is now the Family bond plus this week's social delta. Keep that
+ // number on the Family record too, so the weekly passes count and the
+ // two copies stay equal. A Family record without a numeric bond keeps
+ // what it had (reconcile left that child's score untouched).
+ const familyHasBond = typeof existing.relationshipScore === 'number' && Number.isFinite(existing.relationshipScore);
+ const keepReconciled = familyHasBond && typeof _relScore === 'number' && Number.isFinite(_relScore);
+ if (keepReconciled) return {...existing, ...relWithoutBond, relationshipScore: _relScore };
  return {...existing, ...relWithoutBond };
  });
  return {
@@ -4075,6 +4118,14 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
    }
  } catch (mailErr) {
    logger.error('[MAIL TICK] failed:', mailErr);
+ }
+
+ // I1-2 (swarm 3): a hire made by the application tick closes that job's
+ // open offer letter, so the inbox stops offering Accept / Negotiate /
+ // Decline for a job already being done. Guarded like the rest (§4.3).
+ const hiredThisTick = !prevState.currentJob ? applicationResult.newCurrentJob : undefined;
+ if (hiredThisTick && nextState.currentJob === hiredThisTick) {
+   nextState = guardTick('closeOfferLetter', () => closeOfferLetterOnHire(nextState, hiredThisTick), nextState);
  }
 
  /**
@@ -4473,7 +4524,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (rel.id === targetRelId) {
  const updated = {
 ...rel,
- relationshipScore: Math.max(0, Math.min(100, (rel.relationshipScore ?? 50) + effects.relationship!)),
+ // CEM-6: on the unaffordable fallback the bond GAIN is withheld like
+ // the stat block; a loss still applies (withholding it would be a gift).
+ relationshipScore: Math.max(0, Math.min(100, (rel.relationshipScore ?? 50) + (effectsAffordable ? effects.relationship! : Math.min(0, effects.relationship!)))),
  };
  // Wedding event: promote partner to spouse when player chooses 'marry'.
  //
@@ -4516,13 +4569,15 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Apply pet changes
  let updatedPets = prevState.pets || [];
  if (effects.pet && event.relationId) {
+ // CEM-6: gains withheld on the unaffordable fallback, losses kept.
+ const petDelta = (d: number | undefined) => (effectsAffordable ? (d || 0) : Math.min(0, d || 0));
  updatedPets = updatedPets.map(pet => {
  if (pet.id === event.relationId) {
  return {
 ...pet,
- hunger: Math.max(0, Math.min(100, (pet.hunger ?? 50) + (effects.pet!.hunger || 0))),
- happiness: Math.max(0, Math.min(100, (pet.happiness ?? 50) + (effects.pet!.happiness || 0))),
- health: Math.max(0, Math.min(100, (pet.health ?? 50) + (effects.pet!.health || 0))),
+ hunger: Math.max(0, Math.min(100, (pet.hunger ?? 50) + petDelta(effects.pet!.hunger))),
+ happiness: Math.max(0, Math.min(100, (pet.happiness ?? 50) + petDelta(effects.pet!.happiness))),
+ health: Math.max(0, Math.min(100, (pet.health ?? 50) + petDelta(effects.pet!.health))),
  };
  }
  return pet;
@@ -4863,7 +4918,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 
  // Apply karma change if the choice has a karma effect
  let updatedKarma = prevState.karma;
- if (effects.karma) {
+ // CEM-6: a karma GAIN is withheld on the unaffordable fallback, like stats.
+ if (effects.karma && (effectsAffordable || effects.karma.amount < 0)) {
  // R3-A: karma helpers are ES imports.
  updatedKarma = applyKarmaChange(
  prevState.karma || INITIAL_KARMA,
@@ -5954,7 +6010,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  logger.info(`Moved in with partner: ${partner.name}`);
  return {
  success: true,
- message: `You and ${partner.name} are now living together!`
+ message: `You and ${partner.name} are now living together.`
  };
  }, [setGameState]);
 

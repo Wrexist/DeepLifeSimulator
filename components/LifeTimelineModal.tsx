@@ -17,6 +17,7 @@ import { X, CalendarClock, Briefcase, Heart, Star, BookOpen, TrendingUp } from '
 import { useGameState } from '@/contexts/game/GameStateContext';
 import { buildLifeTimeline, type TimelineKind } from '@/lib/progress/lifeTimeline';
 import { fontScale, scale } from '@/utils/scaling';
+import { minTouchTargetStyle } from '@/utils/touchTargets';
 
 interface Props {
   visible: boolean;
@@ -64,7 +65,7 @@ export default function LifeTimelineModal({ visible, onClose }: Props) {
             This Life
           </Text>
         </View>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}>
           <X size={scale(22)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
         </Pressable>
       </View>
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   },
   rail: { flex: 1, width: 1, marginVertical: scale(2) },
   rowBody: { flex: 1, paddingBottom: scale(16) },
-  age: { fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  age: { fontSize: fontScale(12), fontWeight: typography.weight.bold },
   rowTitle: { fontSize: fontScale(14), fontWeight: typography.weight.bold, marginTop: scale(2) },
   rowDetail: { fontSize: fontScale(12), marginTop: scale(2) },
 });

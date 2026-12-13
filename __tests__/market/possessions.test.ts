@@ -94,7 +94,7 @@ describe('isHomeStepUp / weeklyRentLabel', () => {
     expect(isHomeStepUp(260, 140)).toBe(false);
     expect(isHomeStepUp(140, 140)).toBe(false);
   });
-  it('formats the rent as "$480 /wk"', () => {
-    expect(weeklyRentLabel('$480')).toBe('$480 /wk');
+  it('formats the rent as "$480/wk", with no space, like every other weekly price (WLP-16)', () => {
+    expect(weeklyRentLabel('$480')).toBe('$480/wk');
   });
 });

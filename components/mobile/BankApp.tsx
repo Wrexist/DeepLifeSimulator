@@ -25,7 +25,6 @@ import {
   Lock,
   FileText,
   ChevronRight,
-  Gift,
   Wallet,
   Landmark,
   CreditCard as CreditCardIcon,
@@ -59,8 +58,9 @@ import LoanQuoteModal from '@/components/banking/LoanQuoteModal';
 import ApplyCardModal from '@/components/banking/ApplyCardModal';
 import AddBillModal from '@/components/banking/AddBillModal';
 import TaxStatement from '@/components/banking/TaxStatement';
-import { clampTaxMult, taxYearOf } from '@/lib/economy/taxLedger';
-import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
+import { clampTaxMult } from '@/lib/economy/taxLedger';
+import { lifeTaxYear } from '@/lib/economy/lifeTaxYear';
+import { useAppBack } from '@/hooks/useAppBack';
 import { getLifeSkillModifiers } from '@/lib/skillTrees/lifeSkillEffects';
 
 import { BankAccount, BillPayRule, BudgetCategory, CreditCardTier, Loan, SavingsGoalCategory } from '@/contexts/game/types';
@@ -77,14 +77,10 @@ import {
   contributeToSavingsGoal,
   withdrawFromSavingsGoal,
   createSavingsGoal,
-  claimAdCashBonus,
-  getAdCashBonusAmount,
-  canClaimAdCashBonus,
 } from '@/contexts/game/actions/BankingActions';
-import { acceptLoan, prepayLoan } from '@/contexts/game/actions/LoanActions';
-import WatchAdRewardButton from '@/components/WatchAdRewardButton';
+import { acceptLoan, prepayLoan, loanAffordabilityIncome } from '@/contexts/game/actions/LoanActions';
+import AdCashBonusRow from '@/components/banking/AdCashBonusRow';
 import { WealthHistory } from '@/components/finance/FinanceOverview';
-import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
@@ -151,6 +147,8 @@ function BankAppInner({ onBack }: BankAppProps) {
   );
 
   const [subView, setSubView] = useState<BankSubView>(null);
+  // APP-2: Android back closes the account / tax / credit page, not the app.
+  useAppBack(subView != null, () => setSubView(null));
   const [sparkWidth, setSparkWidth] = useState(0);
 
   const [depositTarget, setDepositTarget] = useState<BankAccount | null>(null);
@@ -179,13 +177,6 @@ function BankAppInner({ onBack }: BankAppProps) {
 
   const cash = gameState.stats?.money ?? 0;
   const loans = gameState.loans ?? [];
-  // Rewarded-ad cash bonus: AD_CASH_BONUS_RATE (0.2%) of net worth, floored at
-  // AD_CASH_BONUS_MIN ($300) and capped at AD_CASH_BONUS_MAX ($25,000), in clean
-  // $10 steps - see getAdCashBonusAmount. The pill quotes this exact figure.
-  // Quoted from the same helper the action pays from, so the pill can never
-  // advertise a number the grant does not honour.
-  const adCashBonus = getAdCashBonusAmount(gameState);
-  const adBonusReady = canClaimAdCashBonus(gameState);
   /** The deck: every account, card and owing loan the save holds (derived, nothing invented). */
   const deckCards = useMemo(
     () => walletCardsFor(banking.accounts, banking.creditCards, gameState.loans ?? []),
@@ -235,18 +226,10 @@ function BankAppInner({ onBack }: BankAppProps) {
     return null;
   }, [banking.accounts, banking.billPayRules, gameState.loans, cash, gameState.weeksLived]);
 
-  const weeklyIncome = useMemo(() => {
-    let income = 0;
-    // R3-M3: political salaries are ANNUAL; every other ladder is weekly. This
-    // read them all as weekly, so an elected player's borrowing capacity was
-    // inflated 52x at the DTI gate. One shared helper now encodes the rule.
-    income += weeklyCareerSalary(gameState);
-    // Same fix as AdvancedBankApp: the stored `weeklyIncome` is the base before
-    // every step of the payout chain, so summing it overstated both this
-    // headline and the DTI gate it feeds.
-    income += companyIncomePaidWeekly(gameState);
-    return income;
-  }, [gameState.careers, gameState.currentJob, gameState.companies]);
+  // The DTI gate's income and the "Income" figure: one shared function, so the
+  // phone Bank and Bank Pro judge the same loan the same way (ECO-2). It reads
+  // Hustle overlays, prestige and net worth too, so it depends on the whole state.
+  const weeklyIncome = useMemo(() => loanAffordabilityIncome(gameState), [gameState]);
 
   // Tax Strategy discount, read from the same source the week loop charges from
   // so the Tax page cannot quote a rate the tick does not apply.
@@ -405,7 +388,7 @@ function BankAppInner({ onBack }: BankAppProps) {
                 tint={accent.brand}
                 darkMode={darkMode}
                 withdrawDisabled={isLocked}
-                withdrawDisabledReason={isLocked ? `Locked until week ${account.lockUntilWeek}` : undefined}
+                withdrawDisabledReason={isLocked ? `Locked until ${formatLifeWeek(account.lockUntilWeek, gameState.lifeStartWeek).toLowerCase()}` : undefined}
                 onSubmit={handleTransfer}
               />
               {/* `closeAccount` refuses every id in MIRRORED_ACCOUNT_IDS
@@ -497,7 +480,7 @@ function BankAppInner({ onBack }: BankAppProps) {
   const renderTaxDetail = () => (
     <>
       <AppHeader
-        title={`Tax · Year ${taxYearOf(gameState.weeksLived)}`}
+        title={`Tax year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`}
         onBack={() => setSubView(null)}
         backLabel="Back to bank"
       />
@@ -532,6 +515,7 @@ function BankAppInner({ onBack }: BankAppProps) {
         <TaxStatement
           banking={banking}
           weeksLived={gameState.weeksLived}
+          lifeStartWeek={gameState.lifeStartWeek}
           weeklyIncome={weeklyIncome}
           taxMult={taxMult}
           darkMode={darkMode}
@@ -835,26 +819,7 @@ function BankAppInner({ onBack }: BankAppProps) {
             S3 A6: a plain row with a gift glyph on the neutral surface, never a
             fill. It was the brightest object in the bank, outranking Deposit,
             so the screen's primary was an advert. */}
-        <WatchAdRewardButton
-          variant="row"
-          // The label says it plays an ad: a rewarded ad must be an explicit
-          // opt-in (and the ad-free branch strips the "Watch ad" prefix).
-          label={adBonusReady ? 'Watch ad → cash bonus' : 'Cash bonus claimed'}
-          sublabel={
-            adBonusReady
-              ? `+${formatMoney(adCashBonus)} to your wallet · once a week`
-              : 'Your bank offers this once a week.'
-          }
-          icon={Gift}
-          disabled={!adBonusReady}
-          disabledLabel="Available next week"
-          placement="bank_bonus"
-          // No modal on success: the row flips to its claimed state, the button
-          // fires its own success haptic, and the wallet updates in place - a
-          // confirmation dialog for a small bonus is interruption, not feedback.
-          onReward={() => { claimAdCashBonus(setGameState, gameState); }}
-          onGranted={queueSave}
-        />
+        <AdCashBonusRow gameState={gameState} setGameState={setGameState} onGranted={queueSave} />
 
         <CollapsibleSection
           id="bank-loans"

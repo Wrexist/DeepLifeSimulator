@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dark.borderStrong,
   },
   achievementText: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: uiPalette.surface,
   },
   achievementTextDark: {

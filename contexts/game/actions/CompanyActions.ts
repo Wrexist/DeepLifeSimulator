@@ -105,7 +105,7 @@ export const createCompany = (
   const hasEarlyAccess = hasEarlyCompanyAccess(gameState.prestige?.unlockedBonuses || []);
 
   if (!hasEarlyAccess && !hasEntrepreneurshipEducation) {
-    return { success: false, message: 'You need to complete Entrepreneurship Course first! (Or unlock Early Company Access prestige bonus)' };
+    return { success: false, message: 'Complete the Entrepreneurship Course first, or unlock the Early Company Access prestige bonus.' };
   }
 
   // Logic moved from company.ts but adapted for split architecture
@@ -361,7 +361,7 @@ function resolveBuyCompanyUpgrade(
     return {
       result: {
         success: true,
-        message: `Successfully purchased ${upgradeDefinition.name} (Level ${currentLevel + 1}/${upgradeDefinition.maxLevel})!`,
+        message: `Successfully purchased ${upgradeDefinition.name} (Level ${currentLevel + 1}/${upgradeDefinition.maxLevel}).`,
       },
       next: {
         ...state,

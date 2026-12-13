@@ -6,6 +6,8 @@ import { useGame } from '@/contexts/GameContext';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { closeCircle, closeCircleHappiness, CLOSE_BOND_HAPPINESS_CAP } from '@/lib/social/closeness';
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
+import { projectWeeklyHappiness } from '@/lib/economy/happinessProjection';
+import { HAPPINESS_FULL_VALUE_BELOW } from '@/lib/economy/happinessGain';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { signedCount } from '@/utils/signedAmount';
@@ -166,7 +168,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         label: 'Nobody close yet',
         value: 0,
         icon: Users,
-        color: '#6B7280',
+        color: uiPalette.muted,
         description: `A relationship at 60+ adds 1 happiness per week, up to ${CLOSE_BOND_HAPPINESS_CAP} - and is who turns up when things go wrong`,
       });
     }
@@ -176,9 +178,14 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     const totalIncome = incomes.reduce((sum, i) => sum + i.value, 0);
     const netChange = totalIncome - totalDrain;
 
-    // Calculate projected happiness after next week
+    // Projected the way the tick applies it (HOME-3): decay first at full
+    // strength, then every other row as one net move that the happiness taper
+    // shrinks when it is a gain. Adding the raw rows promised more than the
+    // tick delivers above 55.
     const currentHappiness = stats?.happiness || 0;
-    const projectedHappiness = Math.max(0, Math.min(100, currentHappiness + netChange));
+    const decayValue = decayCause && decayCause.happiness < 0 ? decayCause.happiness : 0;
+    const projectedHappiness = projectWeeklyHappiness(currentHappiness, decayValue, netChange - decayValue);
+    const gainsTapered = netChange - decayValue > 0 && currentHappiness + decayValue > HAPPINESS_FULL_VALUE_BELOW;
 
     return {
       drains,
@@ -188,6 +195,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
       netChange,
       currentHappiness,
       projectedHappiness,
+      gainsTapered,
     };
     // `realEstate`/`rental` are listed because the housing line above reads
     // them (via computeHousingWellbeing). Without them this memo kept the
@@ -232,8 +240,9 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
   }
 
   const shownChange = Math.round(breakdown.projectedHappiness) - Math.round(breakdown.currentHappiness);
-  const uncappedNext = breakdown.currentHappiness + breakdown.netChange;
-  const capNote = uncappedNext > 100 ? ' (at max)' : uncappedNext < 0 ? ' (at 0)' : '';
+  const capNote = breakdown.projectedHappiness >= 100 && breakdown.netChange > 0
+    ? ' (at max)'
+    : breakdown.projectedHappiness <= 0 && breakdown.netChange < 0 ? ' (at 0)' : '';
   // Green/'+' for a rise or a hold; a loss the floor swallowed stays red.
   const changeUp = shownChange > 0 || (shownChange === 0 && breakdown.netChange >= 0);
   // Help text names only what is on screen (VIS-11): the career sentence
@@ -249,7 +258,11 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
       hero={{
         label: 'Current Happiness',
         valueText: `${Math.round(breakdown.currentHappiness)} / 100`,
-        subLines: [{ text: `Projected Next Week: ${Math.round(breakdown.projectedHappiness)} / 100` }],
+        subLines: [
+          { text: `Projected Next Week: ${Math.round(breakdown.projectedHappiness)} / 100` },
+          // The rows are face value; say why the projection is lower.
+          ...(breakdown.gainsTapered ? [{ text: 'Gains count for less the happier you are' }] : []),
+        ],
         // The hero's change is what the two numbers beside it differ by, as a
         // whole number like every row (VIS-10). It printed the UNCAPPED sum -
         // "+35.0" under "Projected Next Week: 100 / 100".
@@ -268,7 +281,8 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
             {'\u2022'} Studying multiple educations simultaneously increases happiness drain{'\n'}
             {'\u2022'} Paused educations don't affect happiness{'\n'}
             {'\u2022'} Use health activities and hobbies to restore happiness
-            {showsFormula ? '\n\nNet Change = Income - Drain' : ''}
+            {'\n\u2022'} Gains count for less the happier you are; losses count in full
+            {showsFormula ? '\n\nNet Change = Income - Drain, before that taper' : ''}
           </>
         ),
       }}

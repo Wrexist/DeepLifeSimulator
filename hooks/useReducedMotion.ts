@@ -5,69 +5,24 @@
  * to minimize animation. Components should skip/curtail non-essential motion
  * (looping pulses, parallax, spring overshoot) when this is true.
  *
- * Reactive: updates live if the user toggles the setting while the app is open.
- * Replaces the duplicated one-shot `AccessibilityInfo.isReduceMotionEnabled()`
- * calls scattered across the Pulse/Spark components.
+ * Reads ONE cached answer (`lib/a11y/motionPrefs.ts`, queried once at boot and
+ * kept current by one listener) through `useSyncExternalStore`, so the FIRST
+ * render already carries the real value. It used to start every instance at
+ * `false` and ask the OS per component, which let every sheet entrance and
+ * ambient loop start before the answer arrived (swarm 3 A11Y-1).
  *
- * ── Missing APIs are survivable, not fatal ────────────────────────────────
- *
- * This hook used to guard only the PROMISE: `isReduceMotionEnabled().catch()`.
- * That covers a rejected query and nothing else — if the method itself is
- * absent, the call throws a TypeError synchronously, before any promise exists,
- * and takes down whichever screen mounted the hook. Not hypothetical: it is
- * exactly what happens under the repo's react-native test mock, where a single
- * animated component crashed the entire provider tree into the error boundary.
- *
- * An accessibility QUERY failing must never be worse than the setting being
- * off, so every entry point is existence-checked and wrapped. Not-known reads
- * as not-reduced, which is the same answer the hook starts with.
+ * A missing or rejecting accessibility API reads as "not reduced" and never
+ * throws (see the store).
  */
-
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { reduceMotionChannel } from '@/lib/a11y/motionPrefs';
 
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    let subscription: { remove?: () => void } | undefined;
-
-    try {
-      const query = AccessibilityInfo?.isReduceMotionEnabled;
-      if (typeof query === 'function') {
-        Promise.resolve(query.call(AccessibilityInfo))
-          .then((value) => {
-            if (mounted) setReduced(!!value);
-          })
-          .catch(() => {
-            // A rejected query is just "not reduced".
-          });
-      }
-
-      // Called directly rather than through the extracted reference: RN types
-      // `addEventListener` as an overload set, and `.call` on it collapses to
-      // the first overload ('announcementFinished').
-      if (typeof AccessibilityInfo?.addEventListener === 'function') {
-        subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
-          if (mounted) setReduced(!!value);
-        });
-      }
-    } catch {
-      // Platform without the API — stay at "not reduced".
-    }
-
-    return () => {
-      mounted = false;
-      try {
-        subscription?.remove?.();
-      } catch {
-        // Unsubscribing must not throw during teardown either.
-      }
-    };
-  }, []);
-
-  return reduced;
+  return useSyncExternalStore(
+    reduceMotionChannel.subscribe,
+    reduceMotionChannel.getSnapshot,
+    reduceMotionChannel.getSnapshot,
+  );
 }
 
 export default useReducedMotion;

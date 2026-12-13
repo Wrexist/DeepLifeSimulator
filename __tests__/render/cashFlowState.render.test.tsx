@@ -45,7 +45,7 @@ describe('cash flow receives and refreshes its real state inputs', () => {
     const s = render(initial);
     const ids = [LUXURY_CATALOG[0].id];
     s.update({ ...initial, luxuryItems: ids });
-    expect(s.text()).toContain(`Luxury Upkeep: ${formatMoney(getTotalLuxuryUpkeep(ids))}`);
+    expect(s.text()).toContain(`Luxury upkeep: ${formatMoney(getTotalLuxuryUpkeep(ids))}`);
     s.close();
   });
   it('includes the rented home in the cash-flow bill', () => {
@@ -66,7 +66,7 @@ describe('cash flow receives and refreshes its real state inputs', () => {
     const initial = createTestGameState();
     const s = render(initial);
     s.update({ ...initial, dietPlans: initial.dietPlans.map((p, i) => ({ ...p, active: i === 0 })) });
-    expect(s.text()).toContain(`Diet Plan: ${formatMoney(initial.dietPlans[0].dailyCost * 7)}`);
+    expect(s.text()).toContain(`Diet plan: ${formatMoney(initial.dietPlans[0].dailyCost * 7)}`);
     s.close();
   });
   it('reports distinct balances and APRs for loans that share the same name', () => {
@@ -84,15 +84,15 @@ describe('cash flow receives and refreshes its real state inputs', () => {
   it('includes the frozen pension and refreshes it on retirement', () => {
     const initial = createTestGameState({ isRetired: false });
     const s = render(initial);
-    expect(s.text()).not.toContain('Retirement Pension:');
+    expect(s.text()).not.toContain('Retirement pension:');
     s.update({ ...initial, isRetired: true, pensionWeekly: 500 });
-    expect(s.text()).toContain('Retirement Pension: $500');
+    expect(s.text()).toContain('Retirement pension: $500');
     s.close();
   });
 
   it('shows standing arrears, which the tick settles before this week bills', () => {
     const b = createTestGameState({ educations: [], loans: [], realEstate: [] });
-    const totalOf = (t: string) => /Total Expenses: (\$[\d,]+)/.exec(t)?.[1];
+    const totalOf = (t: string) => /Total expenses: (\$[\d,]+)/.exec(t)?.[1];
 
     const debt = render({ ...b, overdueBalance: 400, stats: { ...b.stats, money: 5000 } });
     const debtText = debt.text();
@@ -124,7 +124,7 @@ describe('cash flow receives and refreshes its real state inputs', () => {
     };
     const s = render({ ...base, realEstate: [rented] });
     const text = s.text();
-    expect(text).toContain('Real Estate:');
+    expect(text).toContain('Real estate:');
     expect(text).toMatch(/estimate/i);
     s.close();
   });
@@ -135,12 +135,12 @@ describe('cash flow receives and refreshes its real state inputs', () => {
     // visible and says where it is paid from.
     const base = createTestGameState({ realEstate: [], educations: [], loans: [] });
     const withMiners: GameState = { ...base, warehouse: { level: 1, miners: { basic: 10 } } };
-    const totalOf = (t: string) => /Total Expenses: (\$[\d,]+)/.exec(t)?.[1];
+    const totalOf = (t: string) => /Total expenses: (\$[\d,]+)/.exec(t)?.[1];
 
     const miner = render(withMiners);
     const minerText = miner.text();
-    expect(minerText).toContain('Mining Power (paid from mined crypto):');
-    expect(minerText).not.toContain('Mining Power Costs:');
+    expect(minerText).toContain('Mining power (paid from mined crypto):');
+    expect(minerText).not.toContain('Mining power costs:');
     const minerTotal = totalOf(minerText);
     miner.close();
 
@@ -162,9 +162,9 @@ describe('cash flow receives and refreshes its real state inputs', () => {
     const boosted = { ...initial, goldUpgrades: { ...initial.goldUpgrades, work_boost: true } };
     expect(paidWeeklyCareerSalary(boosted).total).toBeGreaterThan(paidWeeklyCareerSalary(initial).total);
     s.update(boosted);
-    expect(s.text()).toContain(`Job Income: ${formatMoney(paidWeeklyCareerSalary(boosted).total)}`);
+    expect(s.text()).toContain(`Job income: ${formatMoney(paidWeeklyCareerSalary(boosted).total)}`);
     s.update({ ...boosted, jailWeeks: 3 });
-    expect(s.text()).toContain('Job Income: $0');
+    expect(s.text()).toContain('Job income: $0');
     s.close();
   });
 

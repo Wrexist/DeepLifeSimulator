@@ -21,7 +21,13 @@ import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
-import { applyYouthPill, youthPillTargetAge, YOUTH_PILL_AGE } from '@/lib/progress/youthPill';
+import {
+  applyYouthPill,
+  youthPillTargetAge,
+  youthPillWouldChangeAge,
+  youthPillCountLabel,
+  YOUTH_PILL_AGE,
+} from '@/lib/progress/youthPill';
 import { colors } from '@/lib/config/theme';
 import { textCaps, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 import { responsiveSpacing, scale } from '@/utils/scaling';
@@ -45,6 +51,10 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
   // 18, or 18 plus the years an active Long Road Trial holds (D8) - the age
   // `applyYouthPill` actually resets to.
   const targetAge = useGameSelector((s) => youthPillTargetAge(s));
+  // OSM-2: at the target age a pill takes nothing off, but the reducer still
+  // spends it. Use is disabled here and the reason is said plainly.
+  const wouldChangeAge = useGameSelector((s) => youthPillWouldChangeAge(s));
+  const unlimited = useGameSelector((s) => !!s.settings?.unlimitedYouthPills);
   // Set by a Use tap: the count before the spend and the years it takes off.
   const [spent, setSpent] = useState<{ pillsBefore: number; years: number } | null>(null);
   const landed = spent !== null && youthPills < spent.pillsBefore;
@@ -55,7 +65,7 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
   };
 
   const handleUseYouthPill = () => {
-    if (youthPills <= 0 || spent !== null) return;
+    if (youthPills <= 0 || !wouldChangeAge || spent !== null) return;
     setSpent({ pillsBefore: youthPills, years: youthPillYearsBack(currentAge, targetAge) });
 
     // One updater that re-checks the pill count against `prev` (see
@@ -74,10 +84,14 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
       <Button
         label="Use"
         onPress={handleUseYouthPill}
-        disabled={youthPills <= 0 || spent !== null}
+        disabled={youthPills <= 0 || !wouldChangeAge || spent !== null}
         style={styles.action}
         fullWidth
-        accessibilityLabel={`Use a Youth Pill, reset your age to ${targetAge}`}
+        accessibilityLabel={
+          wouldChangeAge
+            ? `Use a Youth Pill, reset your age to ${targetAge}`
+            : `Use a Youth Pill. You are already ${targetAge}`
+        }
         testID="youth-pill-use"
       />
     </View>
@@ -126,7 +140,9 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
         <View style={styles.content}>
           <View style={styles.factRow}>
             <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.body}>Youth Pills</Text>
-            <Text style={styles.factValue} maxFontSizeMultiplier={textCaps.number}>{youthPills}</Text>
+            <Text style={styles.factValue} maxFontSizeMultiplier={textCaps.number} testID="youth-pill-count">
+              {youthPillCountLabel(youthPills, unlimited)}
+            </Text>
           </View>
           <View style={styles.factRow}>
             <Text style={styles.factLabel} maxFontSizeMultiplier={textCaps.body}>Current age</Text>
@@ -139,6 +155,10 @@ export default function YouthPillModal({ visible, onClose }: YouthPillModalProps
           {youthPills <= 0 ? (
             <Text style={styles.note} maxFontSizeMultiplier={textCaps.body}>
               You have no Youth Pills. Buy them in the store.
+            </Text>
+          ) : !wouldChangeAge ? (
+            <Text style={styles.note} maxFontSizeMultiplier={textCaps.body} testID="youth-pill-no-effect">
+              You are already {targetAge}. Keep the pill for later.
             </Text>
           ) : null}
         </View>

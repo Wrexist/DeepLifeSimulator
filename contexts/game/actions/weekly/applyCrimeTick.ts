@@ -104,10 +104,10 @@ export function applyCrimeTick(input: CrimeTickInput, ctx: WeekContext): CrimeTi
       const fine = computePoliceFine(ctx.newStats.money, input.netWorth, newWantedLevel);
       // A fine you cannot pay is still owed — see chargeOrDefer.
       chargeOrDefer(ctx, fine);
-      logger.info(`[POLICE] Random encounter! Wanted ${newWantedLevel}, jailed ${policeEncounterJailWeeks} weeks, fined $${fine}`);
+      logger.info(`[POLICE] Random encounter. Wanted ${newWantedLevel}, jailed ${policeEncounterJailWeeks} weeks, fined $${fine}`);
       ctx.notifications.push({
         id: 'police-encounter',
-        message: `The police caught up with you! You've been fined $${fine.toLocaleString('en-US')} and sentenced to ${countOf(policeEncounterJailWeeks, 'week')} in jail.`,
+        message: `The police caught up with you. You've been fined $${fine.toLocaleString('en-US')} and sentenced to ${countOf(policeEncounterJailWeeks, 'week')} in jail.`,
         title: 'Police Encounter',
       });
     }

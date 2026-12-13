@@ -368,7 +368,7 @@ describe('VIS2-2: the modal total equals the Home/Bank net worth', () => {
     expect(breakdown.netWorth).toBe(canonicalNetWorth(state));
     expect(rows.find((r) => r.group === 'crypto')?.items.map((i) => i.name)).toContain('Bitcoin (staked)');
     // The business row is the 60% the player still owns.
-    expect(rows.find((r) => r.group === 'business')?.value).toBe(Math.round(2_000 * 52 * 0.6));
+    expect(rows.find((r) => r.group === 'business')?.value).toBe(Math.round(2_000 * 1.025 * 52 * 0.6)) // ECO-6: the paid figure, default overlay 1.025x;
   });
 
   it('a negative wallet counts against the total, as on Home', () => {

@@ -1,4 +1,4 @@
-import { uiPalette, colors, financeColors, withAlpha, typography } from '@/lib/config/theme';
+import { accent, uiPalette, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * LiveEventsCard - the front door for live events.
  *
@@ -164,7 +164,7 @@ function LiveEventsCard(): React.ReactElement | null {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Sparkles size={scale(14)} color="#38BDF8" />
+        <Sparkles size={scale(14)} color={accent.brand} />
         <Text style={styles.kicker}>Happening now</Text>
       </View>
 
@@ -205,11 +205,11 @@ function LiveEventsCard(): React.ReactElement | null {
               </View>
               {state === 'claimed' ? (
                 <View style={styles.doneBadge}>
-                  <Trophy size={scale(15)} color="#FBBF24" />
+                  <Trophy size={scale(15)} color={accent.brand} />
                 </View>
               ) : (
                 <View style={styles.rewardChip}>
-                  <Gem size={scale(11)} color="#FBBF24" />
+                  <Gem size={scale(11)} color={accent.brand} />
                   <Text style={styles.rewardChipText}>{rewardLabel(event)}</Text>
                 </View>
               )}
@@ -218,7 +218,7 @@ function LiveEventsCard(): React.ReactElement | null {
             {/* The countdown appears only in the last two days - see urgencyLabel. */}
             {urgency && state !== 'claimed' ? (
               <View style={styles.urgencyRow}>
-                <Timer size={scale(11)} color="#FCA5A5" />
+                <Timer size={scale(11)} color={accent.dangerText} />
                 <Text style={styles.urgencyText}>{urgency}</Text>
               </View>
             ) : null}
@@ -287,15 +287,15 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
-    borderColor: withAlpha(financeColors.business, 0.25),
+    borderColor: withAlpha(accent.brand, 0.25),
     padding: scale(14),
     gap: scale(10),
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   kicker: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     fontWeight: typography.weight.bold,
-    color: financeColors.business,
+    color: accent.brandText,
   },
   event: {
     backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   eventHeader: { flexDirection: 'row', alignItems: 'center', gap: scale(9) },
   emoji: { fontSize: fontScale(20) },
   title: { fontSize: fontScale(14), fontWeight: typography.weight.bold, color: uiPalette.lightSurface },
-  sub: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
+  sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(1) },
   rewardChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(8),
     paddingVertical: scale(3),
   },
-  rewardChipText: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: colors.palette.warningLight },
+  rewardChipText: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: colors.palette.warningLight },
   doneBadge: {
     width: scale(28),
     height: scale(28),
@@ -333,8 +333,8 @@ const styles = StyleSheet.create({
     borderColor: withAlpha(colors.palette.warningLight, 0.3),
   },
   urgencyRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  urgencyText: { fontSize: fontScale(10), fontWeight: '600', color: '#FCA5A5' },
-  progressLine: { fontSize: fontScale(11), color: uiPalette.lightMuted, fontWeight: '600' },
+  urgencyText: { fontSize: fontScale(12), fontWeight: '600', color: accent.dangerText },
+  progressLine: { fontSize: fontScale(12), color: uiPalette.lightMuted, fontWeight: '600' },
   list: { gap: scale(7) },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   bubble: {
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bubbleDone: { backgroundColor: '#4ADE80', borderColor: '#4ADE80' },
+  bubbleDone: { backgroundColor: accent.success, borderColor: accent.success },
   rowTitle: { fontSize: fontScale(12), color: uiPalette.secondary },
   rowTitleDone: { color: uiPalette.lightMuted, textDecorationLine: 'line-through' },
   barBg: {
@@ -356,17 +356,17 @@ const styles = StyleSheet.create({
     marginTop: scale(4),
     overflow: 'hidden',
   },
-  barFill: { height: '100%', backgroundColor: financeColors.business, borderRadius: responsiveBorderRadius.full },
+  barFill: { height: '100%', backgroundColor: accent.brand, borderRadius: responsiveBorderRadius.full },
   claimButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: accent.fill,
     borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
-    borderColor: '#16A34A',
+    borderColor: accent.fill,
     paddingVertical: scale(9),
     alignItems: 'center',
   },
-  claimText: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: '#052E16' },
-  refusal: { fontSize: fontScale(11), color: '#FCD34D' },
+  claimText: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.white },
+  refusal: { fontSize: fontScale(12), color: colors.palette.warningLight },
 });
 
 export default React.memo(LiveEventsCard);

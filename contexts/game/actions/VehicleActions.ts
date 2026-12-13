@@ -141,7 +141,7 @@ export const getDriversLicense = (
 ): { success: boolean; message: string } => {
   // Check if already has license
   if (gameState.hasDriversLicense) {
-    return { success: false, message: 'You already have a driver\'s license!' };
+    return { success: false, message: 'You already have a driver\'s license.' };
   }
 
   // Check age requirement
@@ -173,7 +173,7 @@ export const getDriversLicense = (
   });
 
   log.info('Player obtained driver\'s license');
-  return { success: true, message: 'Congratulations! You now have a driver\'s license!' };
+  return { success: true, message: 'You now have a driver\'s license.' };
 };
 
 /**
@@ -225,7 +225,7 @@ const resolvePurchaseVehicle = (
       return reject('You need a pilot\'s license to buy an aircraft.');
     }
   } else if (!state.hasDriversLicense) {
-    return reject('You need a driver\'s license to purchase a vehicle!');
+    return reject('You need a driver\'s license to purchase a vehicle.');
   }
 
   // CRITICAL: Validate template price before comparison
@@ -244,7 +244,7 @@ const resolvePurchaseVehicle = (
   // Check if already owns this vehicle. Against `prev` this is also the
   // same-batch duplicate guard.
   if ((state.vehicles || []).some(v => v.id === vehicleId)) {
-    return reject('You already own this vehicle!');
+    return reject('You already own this vehicle.');
   }
 
   // CRITICAL: Validate money before comparison. Refuse, never clamp.
@@ -282,7 +282,7 @@ const resolvePurchaseVehicle = (
     : state.banking;
 
   return {
-    result: { success: true, message: `Congratulations! You are now the proud owner of ${withArticle(template.name)}!` },
+    result: { success: true, message: `Bought ${withArticle(template.name)}.` },
     next: {
       ...state,
       banking,
@@ -363,7 +363,7 @@ export function quoteVehicleSale(
 
 /** The result line for a sale: the cash actually received, then where the rest went. */
 export function describeVehicleSale(name: string, q: VehicleSaleQuote): string {
-  if (q.loanPayoff <= 0 && q.policyRefund <= 0) return `Sold ${name} for ${formatMoney(q.sellPrice)}!`;
+  if (q.loanPayoff <= 0 && q.policyRefund <= 0) return `Sold ${name} for ${formatMoney(q.sellPrice)}.`;
   const parts = [`Sold ${name} for ${formatMoney(q.sellPrice)}.`];
   if (q.loanPayoff > 0) {
     parts.push(`${formatMoney(Math.min(q.sellPrice, q.loanPayoff))} repaid your auto loan.`);
@@ -459,7 +459,7 @@ export const sellVehicle = (
   log.info(`Player sold vehicle: ${vehicle.name} for $${sellPrice}`);
   return {
     success: true,
-    message: preview ? describeVehicleSale(vehicle.name, preview) : `Sold ${vehicle.name}!`,
+    message: preview ? describeVehicleSale(vehicle.name, preview) : `Sold ${vehicle.name}.`,
     sellPrice,
   };
 };
@@ -488,7 +488,7 @@ export const refuelVehicle = (
   }
 
   if (vehicle.fuelLevel >= 100) {
-    return { success: false, message: 'Fuel tank is already full!' };
+    return { success: false, message: 'Fuel tank is already full.' };
   }
 
   const fuelCost = calculateFuelCost(vehicle);
@@ -530,7 +530,7 @@ export const refuelVehicle = (
   });
 
   log.info(`Player refueled vehicle: ${vehicle.name}`);
-  return { success: true, message: `Filled up ${vehicle.name} for $${fuelCost.toLocaleString('en-US')}!` };
+  return { success: true, message: `Filled up ${vehicle.name} for $${fuelCost.toLocaleString('en-US')}.` };
 };
 
 /**
@@ -548,7 +548,7 @@ export const repairVehicle = (
   }
 
   if (vehicle.condition >= 100) {
-    return { success: false, message: 'Vehicle is already in perfect condition!' };
+    return { success: false, message: 'Vehicle is already in perfect condition.' };
   }
 
   let repairCost = calculateRepairCost(vehicle);
@@ -599,7 +599,7 @@ export const repairVehicle = (
   });
 
   log.info(`Player repaired vehicle: ${vehicle.name}`);
-  return { success: true, message: `Repaired ${vehicle.name} for $${repairCost.toLocaleString('en-US')}!` };
+  return { success: true, message: `Repaired ${vehicle.name} for $${repairCost.toLocaleString('en-US')}.` };
 };
 
 /**
@@ -705,7 +705,7 @@ export const purchaseInsurance = (
 
   log.info(`Player purchased ${insuranceType} insurance for: ${vehicle.name}`);
   
-  return { success: true, message: `${capitalizedType} insurance active for 6 months!` };
+  return { success: true, message: `${capitalizedType} insurance active for 6 months.` };
 };
 
 /** Flat admin fee taken from every cancellation refund. */
@@ -865,147 +865,23 @@ export const processAccident = (
   });
 
   const messages = {
-    minor: `Minor fender bender! ${vehicle.name} took ${damage}% damage.`,
-    moderate: `Significant collision! ${vehicle.name} took ${damage}% damage.`,
-    severe: `Serious accident! ${vehicle.name} took ${damage}% damage.`,
-    total: `${vehicle.name} was totaled in the accident! The vehicle is a total loss.`,
+    minor: `Minor fender bender. ${vehicle.name} took ${damage}% damage.`,
+    moderate: `Significant collision. ${vehicle.name} took ${damage}% damage.`,
+    severe: `Serious accident. ${vehicle.name} took ${damage}% damage.`,
+    total: `${vehicle.name} was totaled in the accident. The vehicle is a total loss.`,
   };
 
   log.info(`Vehicle accident: ${severity} - ${vehicle.name}`);
   return { success: true, message: messages[severity], damage, healthLoss };
 };
 
-/**
- * Process weekly vehicle maintenance.
- *
- * @deprecated SUPERSEDED - do NOT wire this into the weekly tick. The live
- * weekly path is `applyVehiclesForWeek` (contexts/game/actions/weekly/applyVehicles.ts),
- * wired in GameActionsContext.nextWeek(). This standalone updater duplicates the
- * maintenance/fuel/mileage/condition/insurance-expiry logic; calling it in the
- * same tick would double-charge upkeep. It is retained only because the vehicle
- * stress suite still exercises it directly; it must not be re-added to the tick.
+/*
+ * `processVehicleWeekly` (the pre-WeekContext weekly vehicle reducer) was
+ * deleted in swarm 3 (ECO-8). It had no production caller, and it charged
+ * upkeep with `Math.max(0, money - cost)`, the forgiving clamp `chargeOrDefer`
+ * exists to remove, so wiring it back would have undone arrears. The live
+ * weekly path is `applyVehiclesForWeek` (weekly/applyVehicles.ts).
  */
-/**
- * @deprecated SUPERSEDED - do not wire this into the week loop.
- *
- * The live weekly vehicle tick is `applyVehiclesForWeek`
- * (`contexts/game/actions/weekly/applyVehicles.ts`). This is its pre-WeekContext
- * ancestor, and it has NO production caller - only its own stress tests, which
- * is precisely what let it rot unnoticed while looking maintained.
- *
- * It is kept because those tests still exercise real fuel/mileage/condition
- * arithmetic, but it has DIVERGED from the shipped economy in two ways that
- * make re-adopting it a regression:
- *
- *   · It charges with `Math.max(0, money - cost)`, silently forgiving what the
- *     player cannot pay. The live path routes shortfalls through
- *     `chargeOrDefer` into `overdueBalance` (v31 arrears), so mandatory costs
- *     have a failure state.
- *   · It has none of the accidents.ts model the live reducer uses.
- *
- * Its one behaviour the live path was MISSING - expiring a lapsed insurance
- * policy - has been moved into `applyVehiclesForWeek`. Before that move, a
- * single six-month premium bought permanent coverage.
- */
-export const processVehicleWeekly = (
-  gameState: GameState,
-  setGameState: Dispatch<SetStateAction<GameState>>,
-): { totalCosts: number; expiredInsurance: string[] } => {
-  // CRITICAL: Validate vehicles array exists
-  const vehicles = Array.isArray(gameState.vehicles) ? gameState.vehicles : [];
-  if (vehicles.length === 0) {
-    return { totalCosts: 0, expiredInsurance: [] };
-  }
-
-  // Pre-roll random values outside updater for React StrictMode safety
-  const vehRolls = {
-    fuelUsed: Array.from({ length: 10 }, () => Math.floor(Math.random() * 10)),
-    mileageExtra: Array.from({ length: 10 }, () => Math.floor(Math.random() * 100)),
-    wear: Array.from({ length: 10 }, () => 1 + Math.floor(Math.random() * 2)),
-  };
-
-  /**
-   * NO PRODUCTION CALLER as of 2026-08-15 - the live weekly path is
-   * `contexts/game/actions/weekly/applyVehicles.ts`, whose own comment calls
-   * this "the pre-WeekContext version". Only the stress/insurance suites reach
-   * it, and they drive `setGameState` with a synchronous stub.
-   *
-   * That matters because the two values below ARE the cross-updater capture
-   * this repo spent 2026-08-15 removing everywhere else: assigned inside the
-   * updater, read after it, and therefore only reliable for the FIRST
-   * functional update of a React batch. It is left as-is deliberately - there
-   * is no player-facing path to get wrong - but if you ever wire this into the
-   * tick, derive the result from a pure helper first, the way
-   * `computeStakingClaim` does in MiningActions.
-   */
-  let resultTotalCosts = 0;
-  const resultExpiredInsurance: string[] = [];
-
-  // Process vehicles inside updater to use fresh prev.vehicles (avoids stale closure)
-  setGameState(prev => {
-    const prevVehicles = Array.isArray(prev.vehicles) ? prev.vehicles : [];
-    const currentWeeksLived = typeof prev.weeksLived === 'number' && !isNaN(prev.weeksLived) && isFinite(prev.weeksLived) && prev.weeksLived >= 0
-      ? prev.weeksLived
-      : 0;
-    let totalCosts = 0;
-
-    const updatedVehicles = prevVehicles.map((vehicle, vIdx) => {
-      if (!vehicle) return vehicle;
-      const updatedVehicle = { ...vehicle };
-
-      // Fuel consumption
-      const fuelLevel = typeof vehicle.fuelLevel === 'number' && isFinite(vehicle.fuelLevel) && vehicle.fuelLevel >= 0 && vehicle.fuelLevel <= 100 ? vehicle.fuelLevel : 100;
-      const fuelUsed = Math.min(fuelLevel, 15 + (vehRolls.fuelUsed[vIdx] || 0));
-      updatedVehicle.fuelLevel = Math.max(0, fuelLevel - fuelUsed);
-
-      // Maintenance cost
-      const maintenanceCost = typeof vehicle.weeklyMaintenanceCost === 'number' && isFinite(vehicle.weeklyMaintenanceCost) && vehicle.weeklyMaintenanceCost >= 0 ? vehicle.weeklyMaintenanceCost : 0;
-      if (maintenanceCost > 0) totalCosts += maintenanceCost;
-
-      // Fuel cost & mileage for active vehicle
-      if (prev.activeVehicleId === vehicle.id) {
-        const fuelCost = typeof vehicle.weeklyFuelCost === 'number' && isFinite(vehicle.weeklyFuelCost) && vehicle.weeklyFuelCost >= 0 ? vehicle.weeklyFuelCost : 0;
-        if (fuelCost > 0) totalCosts += fuelCost;
-        const currentMileage = typeof vehicle.mileage === 'number' && isFinite(vehicle.mileage) && vehicle.mileage >= 0 ? vehicle.mileage : 0;
-        updatedVehicle.mileage = currentMileage + 200 + (vehRolls.mileageExtra[vIdx] || 0);
-      }
-
-      // Natural wear
-      const currentCondition = typeof vehicle.condition === 'number' && isFinite(vehicle.condition) && vehicle.condition >= 0 && vehicle.condition <= 100 ? vehicle.condition : 100;
-      updatedVehicle.condition = Math.max(0, currentCondition - (vehRolls.wear[vIdx] || 1));
-
-      // Insurance expiry
-      if (vehicle.insurance?.active) {
-        const expiresWeek = typeof vehicle.insurance.expiresWeek === 'number' && !isNaN(vehicle.insurance.expiresWeek) && isFinite(vehicle.insurance.expiresWeek) ? vehicle.insurance.expiresWeek : 0;
-        if (expiresWeek > 0 && currentWeeksLived >= expiresWeek) {
-          const vehicleName = typeof vehicle.name === 'string' && vehicle.name.length > 0 ? vehicle.name : 'Unknown Vehicle';
-          resultExpiredInsurance.push(vehicleName);
-          updatedVehicle.insurance = { ...vehicle.insurance, active: false };
-        }
-      }
-
-      return updatedVehicle;
-    });
-
-    const safeTotalCosts = isFinite(totalCosts) && totalCosts > 0 ? totalCosts : 0;
-    resultTotalCosts = safeTotalCosts;
-
-    return {
-      ...prev,
-      vehicles: updatedVehicles,
-      stats: {
-        ...prev.stats,
-        money: Math.max(0, prev.stats.money - safeTotalCosts),
-      },
-    };
-  });
-
-  if (resultExpiredInsurance.length > 0) {
-    log.info(`Insurance expired for: ${resultExpiredInsurance.join(', ')}`);
-  }
-
-  return { totalCosts: resultTotalCosts, expiredInsurance: resultExpiredInsurance };
-};
 
 const newLoanId = (): string =>
   `loan-auto-${Math.floor(Math.random() * 1e9).toString(36)}`;
@@ -1167,7 +1043,7 @@ function resolveBuyVehicle(
         return refuse(`You need a pilot's license to buy an aircraft. Flight training costs $${PILOT_LICENSE.cost.toLocaleString('en-US')}.`);
       }
     } else if (!state.hasDriversLicense) {
-      return refuse("You need a driver's license to purchase a vehicle!");
+      return refuse("You need a driver's license to purchase a vehicle.");
     }
     const template = VEHICLE_TEMPLATES.find((v) => v.id === spec.templateId);
     if (!template) {
@@ -1178,7 +1054,7 @@ function resolveBuyVehicle(
       return refuse(`You need ${requiredReputation} reputation to purchase this vehicle.`);
     }
     if ((state.vehicles ?? []).some((v) => v.id === spec.templateId)) {
-      return { result: { success: false, message: 'You already own this vehicle!' }, next: null };
+      return { result: { success: false, message: 'You already own this vehicle.' }, next: null };
     }
     const quote = quoteVehiclePurchase(state, spec.templateId, spec.tier, spec.term, spec.weeklyIncome);
     if (quote.rejected) {
@@ -1409,7 +1285,7 @@ export const getPilotLicense = (
   setGameState: Dispatch<SetStateAction<GameState>>
 ): { success: boolean; message: string } => {
   if (gameState.hasPilotLicense) {
-    return { success: false, message: 'You already have a pilot\'s license!' };
+    return { success: false, message: 'You already have a pilot\'s license.' };
   }
   if ((gameState.date?.age ?? 0) < PILOT_LICENSE.minAge) {
     return {

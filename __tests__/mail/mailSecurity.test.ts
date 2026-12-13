@@ -126,6 +126,8 @@ describe('reporting phishing is the free lever', () => {
       starred: false,
       folder: 'inbox' as const,
       category: 'primary' as const,
+      // Only a real scam counts toward vigilance (swarm 3 APP-10).
+      scam: { lossFraction: 0.1, tells: ['lookalike domain'] },
     }));
     state.mail = { messages };
     const h = harness(state);
@@ -155,6 +157,7 @@ describe('reporting phishing is the free lever', () => {
           starred: false,
           folder: 'inbox',
           category: 'primary',
+          scam: { lossFraction: 0.1, tells: ['lookalike domain'] },
         },
       ],
     };
@@ -166,6 +169,34 @@ describe('reporting phishing is the free lever', () => {
     // The second call is a no-op because the message is already in Spam, so the
     // patch returns `prev` and the counter is not touched.
     expect(getMailState(h.get()).reportsMade).toBe(1);
+  });
+});
+
+describe('APP-10: reporting genuine mail earns no vigilance', () => {
+  it('files a genuine message to Spam without counting it', () => {
+    const state = exposed();
+    const messages: MailMessage[] = Array.from({ length: REPORTS_FOR_VIGILANCE }, (_, i) => ({
+      id: `pay${i}`,
+      senderName: 'Payroll',
+      senderEmail: 'payroll@work.com',
+      subject: 'Payslip',
+      preview: '',
+      body: '',
+      atWeek: 200,
+      read: false,
+      starred: false,
+      folder: 'inbox' as const,
+      category: 'finance' as const,
+    }));
+    state.mail = { messages };
+    const h = harness(state);
+
+    for (let i = 0; i < REPORTS_FOR_VIGILANCE; i += 1) reportMailPhishing(h.setGameState, `pay${i}`);
+
+    const mail = getMailState(h.get());
+    expect(mail.reportsMade ?? 0).toBe(0);
+    expect(mail.messages.every((m) => m.folder === 'spam')).toBe(true);
+    expect(riskMultiplier(h.get(), 200)).toBe(riskMultiplier(state, 200));
   });
 });
 

@@ -350,7 +350,7 @@ export default function Customize() {
       {/* Same header as Choose Scenario and Choose Perks either side of it -
           this step used the in-game AppHeader and read as a different app. */}
       <OnboardingGlassHeader
-        title="Create Character"
+        title="Create character"
         onBack={handleBack}
         onInfo={() => gameAlert('Create your character', 'Choose an illustrated portrait or edit a custom avatar. Custom features age with your life and can be inherited by children. Name, sex and sexuality shape relationships, not difficulty.')}
       />

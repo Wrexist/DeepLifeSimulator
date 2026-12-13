@@ -261,7 +261,7 @@ const NPC_LIFE_EVENTS: NPCLifeEvent[] = [
  // Positive events
  {
  id: 'got_promotion',
- description: '{name} got a promotion at work!',
+ description: '{name} got a promotion at work.',
  effects: { mood: 'happy', incomeChange: 6000, relationshipScoreChange: 2 },
  weight: 8,
  },
@@ -970,7 +970,7 @@ export function processWeeklyNPCDepth(
  if (goal.fulfilled) return goal;
  // Auto-fulfill marriage goal when married
  if (goal.id === 'want_marriage' && r.type === 'spouse') {
- notifications.push(`${r.name} is thrilled - their dream of getting married came true!`);
+ notifications.push(`${r.name} is thrilled - their dream of getting married came true.`);
  return { ...goal, fulfilled: true, fulfilledWeek: weeksLived };
  }
  return goal;

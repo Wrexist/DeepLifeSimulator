@@ -340,7 +340,7 @@ export const swipeOnProfile = (
   log.info(`swipe ${direction} on ${profile.name} → matched=${matched}`);
   return {
     success: true,
-    message: matched ? `It's a match with ${profile.name}!` : direction === 'left' ? 'Passed' : 'Liked',
+    message: matched ? `It's a match with ${profile.name}.` : direction === 'left' ? 'Passed' : 'Liked',
     matched,
     catfishSuspected,
     superUsed: isSuper,
@@ -384,19 +384,44 @@ export const rewindLastSwipe = (
       || head.direction !== last.direction) {
       return prev;
     }
+    const keptMatches = head.matched
+      ? s.matches.filter((m) => m.profileId !== head.profileId || m.matchedWeek !== head.swipedWeek)
+      : s.matches;
+    // SOC-2: take back exactly what `swipeOnProfile` counted for this swipe,
+    // in this same updater. The match roll is deterministic per (life, week,
+    // profile), so like -> rewind -> like matched again every time, and the
+    // lifetime counters (which feed three gem achievements) grew by one per
+    // loop while the matches held did not. A match removed here is one that
+    // swipe added (it carries the swipe's week), so it was counted once.
+    const matchesTakenBack = s.matches.length - keptMatches.length;
+    const isSuper = head.direction === 'super';
+    // The top-level `datingMatches` ledger (Casanova, Serial Dater) loses the
+    // profile too, unless another match with the same person is still held.
+    const stillMatched = keptMatches.some((m) => m.profileId === head.profileId);
+    const datingMatches = matchesTakenBack > 0 && !stillMatched && Array.isArray(prev.datingMatches)
+      ? prev.datingMatches.filter((id) => id !== head.profileId)
+      : prev.datingMatches;
+    const stats = s.lifetimeStats;
     return {
       ...prev,
+      datingMatches,
       stats: isPremium
         ? prev.stats
         : { ...prev.stats, gems: (prev.stats.gems ?? 0) - REWIND_GEM_COST },
       sparkApp: {
         ...s,
         swipes: s.swipes.slice(1),
-        matches: last.matched ? s.matches.filter((m) => m.profileId !== last.profileId || m.matchedWeek !== last.swipedWeek) : s.matches,
+        matches: keptMatches,
         swipesUsedThisWeek: Math.max(0, s.swipesUsedThisWeek - 1),
-        superLikesUsedThisWeek: last.direction === 'super'
+        superLikesUsedThisWeek: isSuper
           ? Math.max(0, s.superLikesUsedThisWeek - 1)
           : s.superLikesUsedThisWeek,
+        lifetimeStats: {
+          ...stats,
+          totalSwipes: Math.max(0, stats.totalSwipes - 1),
+          totalSuperLikes: isSuper ? Math.max(0, stats.totalSuperLikes - 1) : stats.totalSuperLikes,
+          totalMatches: Math.max(0, stats.totalMatches - matchesTakenBack),
+        },
       },
     };
   });
@@ -545,7 +570,7 @@ export const likeBackFromLikedYou = (
   });
 
   log.info(`like-back on ${profile.name} → match ${matchId}`);
-  return { success: true, message: `It's a match with ${profile.name}!`, matchId };
+  return { success: true, message: `It's a match with ${profile.name}.`, matchId };
 };
 
 /**

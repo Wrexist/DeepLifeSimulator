@@ -52,7 +52,7 @@ describe('enrollment cost decision', () => {
   });
   it('reveals the actual payment, total cost and immediate repayment when choosing loan', () => {
     const s = render();
-    act(() => s.tree.root.findByProps({ accessibilityLabel: 'Student loan' }).props.onPress());
+    act(() => s.tree.root.find((n) => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel ?? '').startsWith('Student loan')).props.onPress());
     const q = quoteEnrollment(s.props.gameState, program).loan!;
     expect(s.text()).toContain(`~${formatMoney(q.weeklyPayment)}/wk`);
     expect(s.text()).toContain(`~${formatMoney(q.totalRepaid)}`);
@@ -64,11 +64,11 @@ describe('enrollment cost decision', () => {
   });
   it('allows a broke player to choose a loan, while cash confirmation is blocked', () => {
     const s = render(createTestGameState({ stats: { money: 0 }, educations: [] }));
-    const cash = s.tree.root.findByProps({ accessibilityLabel: 'Pay cash' });
+    const cash = s.tree.root.find((n) => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel ?? '').startsWith('Pay cash'));
     expect(cash.props.accessibilityState.disabled).toBe(true);
     act(() => s.tree.root.findByProps({ accessibilityLabel: 'Enroll and pay $48K' }).props.onPress());
     expect(s.onConfirm).not.toHaveBeenCalled();
-    act(() => s.tree.root.findByProps({ accessibilityLabel: 'Student loan' }).props.onPress());
+    act(() => s.tree.root.find((n) => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel ?? '').startsWith('Student loan')).props.onPress());
     expect(s.tree.root.findByProps({ accessibilityLabel: 'Enroll with student loan' }).props.disabled).toBe(false);
     act(() => s.tree.unmount());
   });

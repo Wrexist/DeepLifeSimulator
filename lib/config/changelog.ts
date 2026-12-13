@@ -106,7 +106,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         category: 'improved',
         title: 'Calmer and lighter',
         bullets: [
-          'One accent colour, no flashing effects, and a smaller download.',
+          'One accent color, no flashing effects, and a smaller download.',
           'Every animation respects Reduce Motion.',
         ],
       },
@@ -1018,7 +1018,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         bullets: [
           'Cold start is about six seconds quicker - the loading bar was waiting on nothing.',
           'The death screen scrolls properly, so every option is reachable on both tabs.',
-          'Food, gym and housing cards show what they do to each stat, in the same colours as the HUD.',
+          'Food, gym and housing cards show what they do to each stat, in the same colors as the HUD.',
           'Life Goals fits in a page or two instead of a dozen, and Contacts stays smooth in a long life.',
         ],
       },
@@ -1145,7 +1145,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         bullets: [
           'Share prices drifted toward zero over a long life, however well you played.',
           'Prices now grow over time, and riskier stocks pay more on average.',
-          'Portfolios the old behaviour wiped out are restored when you load your save.',
+          'Portfolios the old behavior wiped out are restored when you load your save.',
         ],
       },
       {

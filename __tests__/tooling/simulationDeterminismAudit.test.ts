@@ -42,7 +42,7 @@ export function codeOnly(src: string): string {
   let i = 0;
   const n = src.length;
   // Each frame is code (with a brace depth, and whether it is a `${` body) or a template.
-  const stack: Array<{ tpl: boolean; depth: number; interp: boolean }> = [{ tpl: false, depth: 0, interp: false }];
+  const stack: { tpl: boolean; depth: number; interp: boolean }[] = [{ tpl: false, depth: 0, interp: false }];
   while (i < n) {
     const top = stack[stack.length - 1];
     const c = src[i];
@@ -282,8 +282,8 @@ const DECLARED_TICK_REACHABLE: Record<string, string> = {
     '`timestamp` fields on posts (display) and the follow-back draw in `followNpc`, a player tap. ' +
     'The tick imports this module but runs none of those functions.',
   'contexts/game/actions/VehicleActions.ts':
-    'draws in `processAccident` and the legacy `processVehicleWeekly`. Neither has a production tick ' +
-    'caller: the tick runs `applyVehicles`, which uses the fixed `ACCIDENT_CONDITION_DAMAGE` table.',
+    'draws in `processAccident`, which has no production tick caller: the tick runs ' +
+    '`applyVehicles`, which uses the fixed `ACCIDENT_CONDITION_DAMAGE` table.',
   'contexts/game/actions/LegacyPassActions.ts':
     '`nowMs = Date.now()` default parameters: the Legacy Pass season is real calendar time by ' +
     'design (see `lib/legacyPass/legacyPass.ts`).',

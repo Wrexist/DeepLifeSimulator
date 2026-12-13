@@ -768,7 +768,7 @@ export function MoneyActionsProvider({ children }: MoneyActionsProviderProps) {
       }
 
       if (!prevState.stats) {
-        logger.error('[purchasePrestigeBonus] prevState.stats is null/undefined!');
+        logger.error('[purchasePrestigeBonus] prevState.stats is null/undefined');
         return prevState;
       }
 

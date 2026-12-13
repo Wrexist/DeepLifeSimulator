@@ -359,12 +359,65 @@ describe('Youth Pill: "-N years" after the spend lands', () => {
     }
   });
 
-  it('a pill used at the target age says the age stays, never "-0 years"', () => {
+  // OSM-2: the reducer always spends a pill, so at the target age a tap cost a
+  // paid consumable for nothing. Use is disabled there, with the reason said.
+  it('at the target age Use is disabled, says why, and spends nothing', () => {
     const target = youthPillTargetAge(createTestGameState());
     const patch = (prev: GameState): GameState => ({
       ...prev,
       youthPills: 1,
       date: { ...prev.date, age: target },
+    });
+    let pills = -1;
+    const { renderer, unmount } = renderWithProviders(
+      <>
+        <Seed patch={patch} />
+        <Probe onState={(p) => { pills = p; }} />
+        <YouthPillModal visible onClose={() => {}} />
+      </>,
+    );
+    try {
+      act(() => {});
+      const byId = (id: string) => renderer.root.findAll((n) => n.props.testID === id && typeof n.type !== 'string');
+      const use = byId('youth-pill-use')[0];
+      expect(use.props.disabled).toBe(true);
+      act(() => use.props.onPress());
+      act(() => {});
+      expect(pills).toBe(1);
+      const json = JSON.stringify(renderer.toJSON());
+      expect(json).not.toContain('-0 years');
+      const note = renderer.root.find((n) => n.props.testID === 'youth-pill-no-effect' && typeof n.type === 'string');
+      expect([note.props.children].flat().join('')).toBe(`You are already ${target}. Keep the pill for later.`);
+    } finally {
+      unmount();
+    }
+  });
+
+  it('above the target age Use is enabled', () => {
+    const patch = (prev: GameState): GameState => ({ ...prev, youthPills: 1, weeksLived: 22 * 52, date: { ...prev.date, age: 40 } });
+    const { renderer, unmount } = renderWithProviders(
+      <>
+        <Seed patch={patch} />
+        <YouthPillModal visible onClose={() => {}} />
+      </>,
+    );
+    try {
+      act(() => {});
+      const use = renderer.root.findAll((n) => n.props.testID === 'youth-pill-use' && typeof n.type !== 'string')[0];
+      expect(use.props.disabled).toBe(false);
+      expect(JSON.stringify(renderer.toJSON())).not.toContain('Keep the pill for later');
+    } finally {
+      unmount();
+    }
+  });
+
+  // OSM-11: the Mega bundle stores "unlimited" as 999999.
+  it('unlimited pills read "Unlimited", never 999999', () => {
+    const patch = (prev: GameState): GameState => ({
+      ...prev,
+      youthPills: 999999,
+      settings: { ...prev.settings, unlimitedYouthPills: true },
+      date: { ...prev.date, age: 40 },
     });
     const { renderer, unmount } = renderWithProviders(
       <>
@@ -374,12 +427,9 @@ describe('Youth Pill: "-N years" after the spend lands', () => {
     );
     try {
       act(() => {});
-      const byId = (id: string) => renderer.root.findAll((n) => n.props.testID === id && typeof n.type !== 'string');
-      act(() => byId('youth-pill-use')[0].props.onPress());
-      act(() => {});
       const json = JSON.stringify(renderer.toJSON());
-      expect(json).not.toContain('-0 years');
-      expect(json).toContain('your age stays the same');
+      expect(json).toContain('Unlimited');
+      expect(json).not.toContain('999999');
     } finally {
       unmount();
     }

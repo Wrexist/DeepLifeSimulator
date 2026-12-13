@@ -13,7 +13,7 @@ describe('unlockGuide', () => {
     const g = unlockGuide(fresh(), 'app:onion');
     expect(g).not.toBeNull();
     expect(g!.requirement).toMatch(/Chapter 5/);
-    expect(g!.details).toMatch(/Any ONE of these/);
+    expect(g!.details).toMatch(/Any one of these/);
     expect(g!.details).toMatch(/\$200K net worth/);
     expect(g!.details).toMatch(/120 weeks/);
     expect(g!.progress.length).toBeGreaterThan(0);

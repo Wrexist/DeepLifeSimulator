@@ -135,8 +135,8 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
       <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Increase ${accessibilityLabel}`} onPress={() => adjust(1)}><Text style={{ color: theme.textSecondary }}>+</Text></Pressable>
     </View>
     {!bounded && <View style={styles.row}>
-      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Smaller range for ${accessibilityLabel}`} onPress={() => setRange(Math.max(1, range / 10))}><Text style={{ color: accent.info }}>Smaller range</Text></Pressable>
-      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Larger range for ${accessibilityLabel}`} onPress={() => setRange(Math.min(1e15, range * 10))}><Text style={{ color: accent.info }}>Larger range</Text></Pressable>
+      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Smaller range for ${accessibilityLabel}`} onPress={() => setRange(Math.max(1, range / 10))}><Text style={{ color: accent.brandText }}>Smaller range</Text></Pressable>
+      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Larger range for ${accessibilityLabel}`} onPress={() => setRange(Math.min(1e15, range * 10))}><Text style={{ color: accent.brandText }}>Larger range</Text></Pressable>
     </View>}
   </View>;
 }

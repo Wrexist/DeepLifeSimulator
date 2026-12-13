@@ -190,7 +190,7 @@ export default function Perks() {
   return (
     <OnboardingScreenShellV2 quiet floatingButton={floatingStartButton}>
         <OnboardingGlassHeader
-          title="Choose Perks"
+          title="Choose perks"
           onBack={handleBack}
           onInfo={() =>
             gameAlert(

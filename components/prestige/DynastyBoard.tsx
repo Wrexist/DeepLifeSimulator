@@ -174,7 +174,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
       {/* ── Tier 2 · The Vault ───────────────────────────────────────────── */}
       <Section
         icon={Gem}
-        title="THE VAULT · Prestige 2"
+        title="The Vault · Prestige 2"
         blurb={`Preserve a luxury piece so it is still yours in the next life. ${inside.length}/${capacity} slots used. Upkeep still applies when it arrives.`}
         unlocked={vaultOpen}
         requirement={prestigeUnlockRequirement(gameState, VAULT_FEATURE)}
@@ -228,7 +228,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
       {/* ── Tier 3 · The Endowment ───────────────────────────────────────── */}
       <Section
         icon={Landmark}
-        title="THE ENDOWMENT · Prestige 3"
+        title="The Endowment · Prestige 3"
         blurb="Money does not survive you. Endow it and it comes back as legacy points. Each tranche can be taken once, ever."
         unlocked={endowmentOpen}
         requirement={prestigeUnlockRequirement(gameState, ENDOWMENT_FEATURE)}
@@ -258,7 +258,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
       {/* ── Tier 4 · Dynasty Trials ──────────────────────────────────────── */}
       <Section
         icon={Swords}
-        title="DYNASTY TRIALS · Prestige 4"
+        title="Dynasty Trials · Prestige 4"
         blurb={`Make the next life harder on purpose. Paid in legacy points when that life ends, if it lasts ${TRIAL_MIN_WEEKS_PLAYED} weeks. ${sworn.length}/${trialSlots} sworn${trialMultiplier > 1 ? ' · rewards doubled by the Chapter House' : ''}.`}
         unlocked={trialsOpen}
         requirement={prestigeUnlockRequirement(gameState, TRIALS_FEATURE)}
@@ -302,7 +302,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
       {/* ── Tier 5 · The Dynasty Seat ────────────────────────────────────── */}
       <Section
         icon={Landmark}
-        title="THE DYNASTY SEAT · Prestige 5"
+        title="The Dynasty Seat · Prestige 5"
         blurb="The only thing money outlives you as. Each wing makes one of the systems above bigger, permanently."
         unlocked={seatOpen}
         requirement={prestigeUnlockRequirement(gameState, SEAT_FEATURE)}

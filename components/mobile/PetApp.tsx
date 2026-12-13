@@ -29,6 +29,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import {
   Smile,
@@ -46,6 +47,7 @@ import {
   ChevronRight,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   PET_BREEDS,
@@ -188,6 +190,7 @@ export default function PetApp({ onBack }: PetAppProps) {
     () => (gameState.pets ?? []).find(isCriticalPet)?.id ?? null
   );
   const [detailPetId, setDetailPetId] = useState<string | null>(null); // Pets-tab drill-down
+  useAppBack(detailPetId != null, () => setDetailPetId(null));
   const [buyModal, setBuyModal] = useState<string | null>(null); // breed id
   const [petName, setPetName] = useState('');
   // The adoption moment (S3 §1.3). `adopted` stays in state after Done so the
@@ -362,8 +365,9 @@ export default function PetApp({ onBack }: PetAppProps) {
   const fmtWeek = (w: number | undefined): string => {
     if (typeof w !== 'number') return 'Never';
     const delta = week - w;
-    if (delta <= 0) return `Week ${w} · this week`;
-    return `Week ${w} · ${delta}w ago`;
+    const label = formatLifeWeek(w, gameState.lifeStartWeek);
+    if (delta <= 0) return `${label} · this week`;
+    return `${label} · ${delta}w ago`;
   };
 
   // The care buttons: equal secondary buttons, the existing handlers. The

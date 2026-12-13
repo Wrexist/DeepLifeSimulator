@@ -8,7 +8,6 @@
  *   - Insurance: purchase, cancel, weekly expiry handling
  *   - setActiveVehicle: switch active, reject unknown id
  *   - processAccident: damage / health-loss, totaling removes vehicle
- *   - processVehicleWeekly: fuel/mileage/condition decay, insurance expiry
  *   - INVARIANT: dead-vehicle (condition 0) does NOT silently regenerate
  *     (the `?? 100` fix from the prior turn)
  */
@@ -17,7 +16,7 @@ import React from 'react';
 import { GameProvider } from '@/contexts/game/GameProvider';
 import { useGameState, useGameActions } from '@/contexts/game';
 import { UIUXProvider } from '@/contexts/UIUXContext';
-import type { GameState, Vehicle } from '@/contexts/game/types';
+import type { GameState } from '@/contexts/game/types';
 import { validateGameState } from '@/utils/saveValidation';
 
 jest.mock('@/utils/saveQueue', () => ({
@@ -514,101 +513,12 @@ describe('Vehicle system deep audit', () => {
   });
 
   // ── WEEKLY PROCESSING ──────────────────────────────────────────────────
-  it("processVehicleWeekly: no vehicles → no costs, no expired insurance", async () => {
-    mounted = mountGame();
-    seedDriver();
-    const { processVehicleWeekly } = await import('@/contexts/game/actions/VehicleActions');
-    let result: { totalCosts: number; expiredInsurance: string[] } = { totalCosts: 0, expiredInsurance: [] };
-    act(() => { result = processVehicleWeekly(captured!.state, captured!.setGameState); });
-    expect(result.totalCosts).toBe(0);
-    expect(result.expiredInsurance).toEqual([]);
-  });
-
-  it("processVehicleWeekly: drains fuel, increases mileage on active vehicle", async () => {
-    mounted = mountGame();
-    seedDriver(1_000_000);
-    const { purchaseVehicle, processVehicleWeekly } = await import('@/contexts/game/actions/VehicleActions');
-    const deps = await libDeps();
-    act(() => { purchaseVehicle(captured!.state, captured!.setGameState, 'economy_sedan', deps); });
-    const vid = captured!.state.vehicles![0].id;
-    const fuelBefore = captured!.state.vehicles![0].fuelLevel;
-    const mileageBefore = captured!.state.vehicles![0].mileage || 0;
-
-    act(() => { processVehicleWeekly(captured!.state, captured!.setGameState); });
-
-    const v = captured!.state.vehicles?.find(x => x.id === vid)!;
-    expect(v.fuelLevel).toBeLessThan(fuelBefore);
-    expect(v.mileage).toBeGreaterThan(mileageBefore);
-    expect(v.condition).toBeLessThan(100);
-  });
-
-  it("BUG-FIX REGRESSION: 0-condition vehicle stays at 0 after weekly processing", async () => {
-    mounted = mountGame();
-    seedDriver(1_000_000);
-    const { purchaseVehicle, processVehicleWeekly } = await import('@/contexts/game/actions/VehicleActions');
-    const deps = await libDeps();
-    act(() => { purchaseVehicle(captured!.state, captured!.setGameState, 'economy_sedan', deps); });
-    const vid = captured!.state.vehicles![0].id;
-    // Force condition to 0 - simulating a totaled vehicle.
-    act(() => captured!.setGameState(prev => ({
-      ...prev,
-      vehicles: prev.vehicles?.map(v => v.id === vid ? { ...v, condition: 0 } : v),
-    })));
-
-    act(() => { processVehicleWeekly(captured!.state, captured!.setGameState); });
-
-    // Before the fix from the previous turn, `(0 || 100) - wear = ~99` would
-    // have silently regenerated the vehicle. After the fix using `??`,
-    // condition stays at 0.
-    expect(captured!.state.vehicles?.find(v => v.id === vid)?.condition).toBe(0);
-  });
-
-  it("processVehicleWeekly: expired insurance is deactivated and reported", async () => {
-    mounted = mountGame();
-    seedDriver(1_000_000);
-    const { purchaseVehicle, purchaseInsurance, processVehicleWeekly } = await import('@/contexts/game/actions/VehicleActions');
-    const deps = await libDeps();
-    act(() => { purchaseVehicle(captured!.state, captured!.setGameState, 'economy_sedan', deps); });
-    const vid = captured!.state.vehicles![0].id;
-    act(() => { purchaseInsurance(captured!.state, captured!.setGameState, vid, 'basic', deps); });
-
-    // Force insurance to be expired by setting expiresWeek in the past.
-    act(() => captured!.setGameState(prev => ({
-      ...prev,
-      weeksLived: 1000,
-      vehicles: prev.vehicles?.map(v => v.id === vid ? {
-        ...v,
-        insurance: v.insurance ? { ...v.insurance, expiresWeek: 100 } : undefined,
-      } : v),
-    })));
-
-    let result: { totalCosts: number; expiredInsurance: string[] } = { totalCosts: 0, expiredInsurance: [] };
-    act(() => { result = processVehicleWeekly(captured!.state, captured!.setGameState); });
-
-    expect(result.expiredInsurance.length).toBeGreaterThan(0);
-    expect(captured!.state.vehicles?.find(v => v.id === vid)?.insurance?.active).toBe(false);
-  });
-
-  it("processVehicleWeekly: 50 ticks on a vehicle keep all numeric fields finite", async () => {
-    mounted = mountGame();
-    seedDriver(10_000_000);
-    const { purchaseVehicle, processVehicleWeekly } = await import('@/contexts/game/actions/VehicleActions');
-    const deps = await libDeps();
-    act(() => { purchaseVehicle(captured!.state, captured!.setGameState, 'economy_sedan', deps); });
-
-    for (let i = 0; i < 50; i++) {
-      act(() => { processVehicleWeekly(captured!.state, captured!.setGameState); });
-      // After fuel drains to 0, condition decays to 0 by ~50 weeks at -1/wk.
-      const v = captured!.state.vehicles![0];
-      expect(Number.isFinite(v.fuelLevel)).toBe(true);
-      expect(v.fuelLevel).toBeGreaterThanOrEqual(0);
-      expect(v.fuelLevel).toBeLessThanOrEqual(100);
-      expect(Number.isFinite(v.condition)).toBe(true);
-      expect(v.condition).toBeGreaterThanOrEqual(0);
-      expect(v.condition).toBeLessThanOrEqual(100);
-      expect(Number.isFinite(v.mileage || 0)).toBe(true);
-    }
-    assertClean('50-tick vehicle');
+  // The legacy `processVehicleWeekly` reducer is deleted (ECO-8, swarm 3): it
+  // had no production caller and forgave upkeep the player could not pay. The
+  // live weekly path, `applyVehiclesForWeek`, is covered by its own suites.
+  it('the legacy weekly vehicle reducer is gone', async () => {
+    const mod = await import('@/contexts/game/actions/VehicleActions');
+    expect('processVehicleWeekly' in mod).toBe(false);
   });
 
   // ── SELL ───────────────────────────────────────────────────────────────

@@ -117,6 +117,13 @@ export function reportMailPhishing(setGameState: SetGameState, id: string): void
     // their own exposure, and the only one that costs nothing — so it has to
     // COUNT, and the count has to be visible. `VIGILANCE_RISK_REDUCTION` kicks
     // in at `REPORTS_FOR_VIGILANCE` and the drawer says so.
+    //
+    // Only a REAL scam counts (APP-10). Reporting is offered on genuine mail
+    // too (see above), and counting those let three payslips reported in week
+    // one buy the vigilance discount with no scam ever seen. A genuine message
+    // is still filed to Spam; it just earns nothing.
+    const reported = getMailState(prev).messages.find((m) => m.id === id);
+    if (!reported?.scam) return patched;
     const mail = getMailState(patched);
     const reportsMade = (mail.reportsMade ?? 0) + 1;
     return { ...patched, mail: { ...mail, reportsMade } };

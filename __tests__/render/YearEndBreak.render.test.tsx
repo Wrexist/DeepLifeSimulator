@@ -14,6 +14,8 @@ jest.mock('@/services/AdMobService', () => ({
 
 import { renderWithProviders } from './helpers/renderWithProviders';
 import YearEndBreak from '@/components/YearEndBreak';
+import Button from '@/components/ui/Button';
+import { colors } from '@/lib/config/theme';
 import {
   YEAR_END_BREAK,
   getYearEndOffer,
@@ -77,6 +79,23 @@ describe('YearEndBreak', () => {
     expect(mockShow.mock.calls[0][1]).toEqual({ placement: 'year_end' });
     expect(getYearEndOffer()).toBeNull();
     expect(text(renderer)).not.toContain('No thanks');
+    unmount();
+  });
+
+  // HOME-6: no purple fill, the shared Button, the gem object.
+  it('uses the shared Button (one primary) and no purple fill', async () => {
+    const { renderer, unmount } = renderWithProviders(<YearEndBreak />);
+    act(() => openYearEndOffer({ boundaryWeek: 520, yearNumber: 3 }));
+    await flush();
+    const buttons = renderer.root.findAllByType(Button);
+    expect(buttons.map((b) => [b.props.label, b.props.emphasis])).toEqual([
+      ['No thanks', 'secondary'],
+      ['Watch now', 'primary'],
+    ]);
+    expect(renderer.root.findAllByProps({ testID: 'year-end-gem' }).length).toBeGreaterThan(0);
+    const json = text(renderer).toLowerCase();
+    expect(json).not.toContain(colors.palette.fitness.toLowerCase());
+    expect(json).not.toContain('#8b5cf6');
     unmount();
   });
 });

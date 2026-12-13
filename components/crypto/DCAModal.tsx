@@ -113,7 +113,7 @@ export default function DCAModal({ visible, cryptos, accounts, cashAvailable, da
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>From account</Text>
             <View style={styles.chipRow}>
               {checkingAccounts.length === 0 ? (
-                <Text style={[styles.warning, { color: accent.danger }]}>
+                <Text style={[styles.warning, { color: accent.dangerText }]}>
                   Open a checking account first.
                 </Text>
               ) : (
@@ -132,7 +132,7 @@ export default function DCAModal({ visible, cryptos, accounts, cashAvailable, da
           <Text style={[styles.subtitle, { color: theme.textMuted }]}>
             First buy in {cadence === 'weekly' ? '1 week' : '4 weeks'}. {amount > 0 ? `$${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} per buy.` : 'Enter the amount for each purchase.'}
           </Text>
-          {amountText.trim() !== '' && parseAmount(amountText) === null && <Text accessibilityRole="alert" style={[styles.warning, { color: accent.danger }]}>Enter a complete amount, such as 1,000.50.</Text>}
+          {amountText.trim() !== '' && parseAmount(amountText) === null && <Text accessibilityRole="alert" style={[styles.warning, { color: accent.dangerText }]}>Enter a complete amount, such as 1,000.50.</Text>}
         </ScrollView>
 
         {amount > 0 && <Text style={[styles.subtitle, { color: theme.textSecondary }]}>

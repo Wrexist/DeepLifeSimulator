@@ -180,7 +180,7 @@ export function publishVideo(
   return {
     success: true,
     message: outcome.viral
-      ? `${args.title} went viral! +${outcome.views.toLocaleString('en-US')} views.`
+      ? `${args.title} went viral. +${outcome.views.toLocaleString('en-US')} views.`
       : `${args.title} published - ${outcome.views.toLocaleString('en-US')} views.`,
     video,
     outcome,
@@ -299,7 +299,7 @@ export function runStream(
   return {
     success: true,
     message: outcome.hypeTrain
-      ? `Hype train! ${outcome.viewers} viewers, +${outcome.newSubs} subs.`
+      ? `Hype train. ${outcome.viewers} viewers, +${outcome.newSubs} subs.`
       : `Stream ended - ${outcome.viewers} viewers, $${earnings}.`,
     stream,
     outcome,
@@ -468,7 +468,7 @@ export function startLiveStream(
     };
   });
   log.info(`Went live (${args.game}).`);
-  return { success: true, message: `You're live with ${args.game}!` };
+  return { success: true, message: `You're live with ${args.game}.` };
 }
 
 /**
@@ -685,7 +685,7 @@ export function finalizeLiveStream(
     message: args.autoStopped
       ? `Out of energy - stream ended. ${outcome.viewers} viewers, $${earnings}.`
       : outcome.hypeTrain
-      ? `Hype train! ${outcome.viewers} viewers, +${outcome.newSubs} subs.`
+      ? `Hype train. ${outcome.viewers} viewers, +${outcome.newSubs} subs.`
       : `Stream ended - ${outcome.viewers} viewers, $${earnings}.`,
     stream,
     outcome,

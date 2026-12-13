@@ -312,7 +312,7 @@ function resolveBuyProperty(
       result: {
         success: true,
         message: spec.tier === 'cash'
-          ? `You bought ${catalog.name} outright for $${catalog.price.toLocaleString('en-US')}!`
+          ? `You bought ${catalog.name} outright for $${catalog.price.toLocaleString('en-US')}.`
           : `You bought ${catalog.name} - $${Math.round(downPayment).toLocaleString('en-US')} down, $${Math.round(quote.weeklyPayment ?? 0)}/wk mortgage.`,
       },
       next: {

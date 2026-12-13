@@ -142,7 +142,7 @@ export default function SectionGroup({
             accessibilityLabel={label}
             accessibilityState={{ expanded: !collapsed }}
             accessibilityHint={
-              collapsed ? 'Double tap to expand this section' : 'Double tap to collapse this section'
+              collapsed ? 'Expands this section' : 'Collapses this section'
             }
             hitSlop={{ top: 6, bottom: 6, left: 0, right: 0 }}
           >

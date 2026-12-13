@@ -52,6 +52,8 @@ import { scale, responsiveSpacing } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { isPurchaseCancel, purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
 
 interface OfferCenterModalProps {
   visible: boolean;
@@ -61,6 +63,7 @@ interface OfferCenterModalProps {
 function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
   const [iapState, setIapState] = useState(() => iapService.getState());
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     setIapState(iapService.getState());
@@ -165,7 +168,13 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
     setPurchasingId(offer.productId);
     try {
       const result = await iapService.purchaseProduct(offer.productId);
-      if (!result.success && result.message) gameAlert('Purchase', result.message);
+      // OSM-8: the gem shop's handling. A success says what arrived; a cancel
+      // is the player's own "no" and stays quiet; only a real failure alerts.
+      if (result.success) {
+        gameAlert('Purchase complete', purchaseAddedMessage(offer.productId));
+      } else if (!isPurchaseCancel(result)) {
+        gameAlert('Purchase failed', result.message || 'Unable to complete purchase. Please try again.');
+      }
     } finally {
       setPurchasingId(null);
     }
@@ -180,7 +189,7 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
         : 'Unavailable';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.headerRow}>

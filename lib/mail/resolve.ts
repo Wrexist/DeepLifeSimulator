@@ -17,7 +17,6 @@ import {
   RAISE_MIN_PERFORMANCE,
 } from '@/lib/careers/raisePremium';
 import { getMailState, appendMessages } from './state';
-import { SENDERS } from './senders';
 import { SHIELD_WEEKS } from './security';
 import { docMoney } from './format';
 import { fnv1a32, lifeSalt } from '@/utils/seededRoll';
@@ -96,6 +95,16 @@ export function applyCareerOffer(
     };
   }
 
+  // The letter answers ONE pending application. Once that application is
+  // gone (withdrawn, or the job started and was later quit) the letter is
+  // stale, and so is any hire it would make: a lapse used to re-hire a player
+  // into the job they had just quit, overwrite a different current job (two
+  // careers left `accepted`), un-retire a pensioner or hire from a cell
+  // (CEM-1). The checks mirror `applyForJob`'s, because this is a hire path.
+  if (!career.applied) {
+    return { state: prev, outcome: 'This offer is no longer open.' };
+  }
+
   const next = [...careers];
 
   if (choiceId === 'decline') {
@@ -104,6 +113,16 @@ export function applyCareerOffer(
       state: { ...prev, careers: next },
       outcome: 'Offer declined. Your application has been withdrawn.',
     };
+  }
+
+  if (prev.currentJob) {
+    return { state: prev, outcome: 'You took another job. This offer is no longer open.' };
+  }
+  if (prev.isRetired) {
+    return { state: prev, outcome: 'You have retired. This offer is no longer open.' };
+  }
+  if ((prev.jailWeeks ?? 0) > 0) {
+    return { state: prev, outcome: 'You could not start while in jail. This offer is no longer open.' };
   }
 
   const negotiated = choiceId === 'negotiate';
@@ -118,6 +137,11 @@ export function applyCareerOffer(
     ...career,
     accepted: true,
     applicationWeeksPending: 0,
+    // Tenure restarts with the hire, as on the other two hire paths
+    // (`applyForJob`, `applyCareerApplications`). Without it a rehire kept the
+    // old stint's start and walked past the experience gate, and a first hire
+    // read the raise cooldown baseline as -Infinity (CEM-2).
+    startedWeeksLived: prev.weeksLived || 0,
     // Writes the SAME field the raise system writes, through the SAME clamp —
     // an existing lever moved to where it belongs, not a second pay multiplier
     // that could stack past the cap.
@@ -138,6 +162,44 @@ export function applyCareerOffer(
       ? 'They agreed. You start on the improved package.'
       : 'Signed. You start immediately.',
   };
+}
+
+/**
+ * Close the open offer letter for `careerId` once the weekly tick has hired
+ * the player into it (I1-2 / F3-2, swarm 3).
+ *
+ * `applyCareerApplications` starts the job after its 1-2 week delay and knows
+ * nothing about the letter, so the letter used to keep offering "Accept",
+ * "Negotiate" and "Decline" for a job already being done, until its deadline
+ * stamped it. It is settled here the way a lapse settles it: the default
+ * choice, marked as not answered, with the same words. Returns `state`
+ * unchanged (same reference) when there is no open letter for that career.
+ */
+export function closeOfferLetterOnHire(state: GameState, careerId: string): GameState {
+  const mail = getMailState(state);
+  let changed = false;
+  const messages = mail.messages.map((m) => {
+    const decision = m.decision;
+    if (
+      !decision ||
+      decision.chosenId ||
+      decision.resolver.kind !== 'careerOffer' ||
+      decision.resolver.careerId !== careerId
+    ) {
+      return m;
+    }
+    changed = true;
+    return {
+      ...m,
+      decision: {
+        ...decision,
+        chosenId: decision.lapseChoiceId,
+        resolvedAs: 'lapsed' as const,
+        outcome: 'You started without replying.',
+      },
+    };
+  });
+  return changed ? { ...state, mail: { ...mail, messages } } : state;
 }
 
 /**

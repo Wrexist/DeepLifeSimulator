@@ -29,7 +29,7 @@ import { accent, colors, radius } from '@/lib/config/theme';
 import { kicker, rhythm, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 import type { Scenario as OnboardingScenario } from '@/src/features/onboarding/scenarioData';
 import type { Scenario as ChallengeScenarioDefinition } from '@/lib/scenarios/scenarioDefinitions';
-import { formatMoney } from '@/utils/moneyFormatting';
+import { formatHudMoney } from '@/utils/moneyFormatting';
 import { fontScale, responsiveSpacing, scale } from '@/utils/scaling';
 import { challengeArt, lifePathArt, type EntryArt } from './entryArt';
 
@@ -77,10 +77,38 @@ const ITEM_ICONS: Record<string, React.ComponentType<{ size?: number; color?: st
   bike: Bike,
 };
 
-/** The single line under the title: what the start does (life path) or the tracked goal (challenge). */
+/**
+ * Every goal a challenge needs, in authored order (OSM-4). The card used to show
+ * only the first win condition, while the challenge needs all of them ("Meet
+ * them all"): Academic Excellence read "Complete PhD" and hid "Become a
+ * Research Scientist". Returns '' when no condition has a description.
+ */
+export function challengeGoalsLine(
+  winConditions: readonly ({ description?: unknown } | null | undefined)[] | undefined,
+): string {
+  if (!Array.isArray(winConditions)) return '';
+  return winConditions
+    .map((c) => (c && typeof c.description === 'string' ? c.description.trim() : ''))
+    .filter((d) => d.length > 0)
+    .join(' · ');
+}
+
+/** The single line under the title: what the start does (life path) or every tracked goal (challenge). */
 export function scenarioOneLiner(scenario: ScenarioCard): string {
-  if (isChallengeCard(scenario)) return `Goal: ${scenario.lifeGoal}`;
+  if (isChallengeCard(scenario)) {
+    const label = scenario.lifeGoal.includes(' · ') ? 'Goals' : 'Goal';
+    return `${label}: ${scenario.lifeGoal}`;
+  }
   return scenario.bonus || scenario.description;
+}
+
+/**
+ * The Cash tile. The width-bounded HUD format (at most 7 characters, K from
+ * $10,000 inclusive), so $10,000 reads "$10K" in a four-column strip; the full
+ * `formatMoney` only switches ABOVE 10,000 and printed "$10,…" (TXT-2).
+ */
+export function scenarioCashLabel(cash: number): string {
+  return formatHudMoney(cash);
 }
 
 export interface ScenarioOptionCardProps {
@@ -97,7 +125,7 @@ function ScenarioOptionCard({ scenario, isSelected, isRecommended = false, onSel
 
   const stats: StatTileProps[] = [
     { label: 'Age', value: scenario.start.age },
-    { label: 'Cash', value: formatMoney(scenario.start.cash) },
+    { label: 'Cash', value: scenarioCashLabel(scenario.start.cash) },
     { label: 'Study', value: formatEducationLabel(scenario.start.education) },
   ];
   if (challenge) stats.push({ label: 'Gems', value: scenario.rewardGems });
@@ -136,7 +164,7 @@ function ScenarioOptionCard({ scenario, isSelected, isRecommended = false, onSel
               <Text style={styles.chipText}>{difficulty}</Text>
             </View>
           </View>
-          <Text style={styles.oneLiner} numberOfLines={2}>
+          <Text style={styles.oneLiner} numberOfLines={challenge ? undefined : 2}>
             {scenarioOneLiner(scenario)}
           </Text>
         </View>

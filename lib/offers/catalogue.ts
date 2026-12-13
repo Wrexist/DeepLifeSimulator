@@ -83,7 +83,8 @@ export const OFFER_ROTATION: OfferDefinition[] = [
   {
     id: 'offer_mindset',
     productId: IAP_PRODUCTS.MINDSET,
-    name: 'Mindset',
+    // OSM-9: the store name of this perk (the id stays `offer_mindset`).
+    name: 'Fast Promotions',
     blurb: 'Career progress toward promotions is 50% faster.',
     regularPriceUSD: 1.99,
     audience: 'established',
@@ -100,7 +101,8 @@ export const OFFER_ROTATION: OfferDefinition[] = [
     id: 'offer_private_banking',
     productId: IAP_PRODUCTS.PRIVATE_BANKING,
     name: 'Private Banking',
-    blurb: 'Better rates and the accounts the high street will not give you.',
+    // OSM-22: plain; the benefit list states the 6% APR cap with the number.
+    blurb: 'Cheaper loans.',
     regularPriceUSD: 9.99,
     audience: 'wealthy',
   },

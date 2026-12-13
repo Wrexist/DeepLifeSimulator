@@ -115,7 +115,7 @@ export function isHomeStepUp(currentRent: number | undefined, nextRent: number):
   return nextRent > currentRent;
 }
 
-/** "$480 /wk" - rent in the card's number style. */
+/** "$480/wk" - rent written the way every other weekly price is (WLP-16). */
 export function weeklyRentLabel(formatted: string): string {
-  return `${formatted} /wk`;
+  return `${formatted}/wk`;
 }

@@ -1,4 +1,4 @@
-import { uiPalette, accent, colors, financeColors, withAlpha, typography } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * NextGoalsCard - "what should I be working toward?"
  *
@@ -14,11 +14,11 @@ import { uiPalette, accent, colors, financeColors, withAlpha, typography } from 
  * `AmbitionCard` and `LifeChapterCard` use, and it is deterministic, so it
  * cannot reshuffle between renders (CLAUDE.md §35).
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check, ChevronRight, Compass, Flag, Sparkles, Target } from 'lucide-react-native';
-import { useGameSelector } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useGameStateGetter, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import { goalsAchievedBetween, recommendGoals } from '@/lib/goals';
 import type { AchievedGoal, GoalHorizon, RecommendedGoal } from '@/lib/goals';
@@ -32,9 +32,9 @@ const HORIZON_META: Record<
   GoalHorizon,
   { label: string; color: string; tint: string; Icon: typeof Target }
 > = {
-  now: { label: 'Now', color: colors.palette.successLight, tint: withAlpha(colors.palette.successLight, 0.13), Icon: Target },
-  soon: { label: 'Soon', color: uiPalette.blue, tint: withAlpha(uiPalette.blue, 0.13), Icon: Flag },
-  dream: { label: 'Dream', color: accent.premiumText, tint: withAlpha(accent.premiumText, 0.13), Icon: Sparkles },
+  now: { label: 'Now', color: accent.brand, tint: accent.tint, Icon: Target },
+  soon: { label: 'Soon', color: accent.brand, tint: accent.tint, Icon: Flag },
+  dream: { label: 'Dream', color: accent.brand, tint: accent.tint, Icon: Sparkles },
 };
 
 function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void }) {
@@ -51,7 +51,7 @@ function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void
         <Icon size={scale(15)} color={meta.color} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.rowKicker, { color: meta.color }]}>{meta.label}</Text>
+        <Text style={[styles.rowKicker, { color: accent.brandText }]}>{meta.label}</Text>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {goal.title}
         </Text>
@@ -76,11 +76,11 @@ function GoalRow({ goal, onPress }: { goal: RecommendedGoal; onPress: () => void
 function NextGoalsCard() {
   const router = useRouter();
   // The catalogue reads across careers, education, property, family and
-  // banking, so this card selects the whole snapshot - the same trade-off
-  // WeeklyChallengeCard documents for the same reason.
-  const state = useGameSelector((s) => s) as GameState;
-
-  const goals = useMemo(() => recommendGoals(state), [state]);
+  // banking, so the goals are derived INSIDE the selector and compared by
+  // value (swarm 3 PERF-1): the card re-renders when a goal changes, not on
+  // every commit. The acknowledgement below reads the live state on demand.
+  const getState = useGameStateGetter();
+  const goals = useGameSelector((s) => recommendGoals(s), deepEqual);
 
   // ── Acknowledgement ──────────────────────────────────────────────────────
   //
@@ -103,6 +103,10 @@ function NextGoalsCard() {
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // Runs when the recommended goals change, which is what reaching one does.
+    // `before` is the state at the previous change, so a reach in between is
+    // still seen.
+    const state = getState();
     const before = previousState.current;
     previousState.current = state;
     if (!before) return undefined;
@@ -119,7 +123,7 @@ function NextGoalsCard() {
     if (clearTimer.current) clearTimeout(clearTimer.current);
     clearTimer.current = setTimeout(() => setReached(null), 6000);
     return undefined;
-  }, [state]);
+  }, [goals, getState]);
 
   // Clearing on unmount only - the timer above is intentionally re-armed rather
   // than torn down between renders, so a second reach extends the banner
@@ -139,8 +143,8 @@ function NextGoalsCard() {
   return (
     <Card>
       <View style={styles.header}>
-        <IconBubble color="#38BDF8">
-          <Compass size={scale(18)} color="#38BDF8" />
+        <IconBubble color={accent.brand}>
+          <Compass size={scale(18)} color={accent.brand} />
         </IconBubble>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>What next</Text>
@@ -151,7 +155,7 @@ function NextGoalsCard() {
       {reached && (
         <View style={styles.reachedRow} accessibilityRole="text">
           <View style={styles.reachedIcon}>
-            <Check size={scale(13)} color="#34D399" />
+            <Check size={scale(13)} color={accent.success} />
           </View>
           <Text style={styles.reachedText} numberOfLines={1}>
             Reached: {reached.title}
@@ -186,7 +190,7 @@ function NextGoalsCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: financeColors.business, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  kicker: { color: colors.dark.textMuted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   list: { gap: scale(10) },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) },
@@ -199,9 +203,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: scale(2),
   },
-  rowKicker: { fontSize: fontScale(9), fontWeight: typography.weight.bold },
+  rowKicker: { fontSize: fontScale(12), fontWeight: typography.weight.bold },
   rowTitle: { color: uiPalette.lightSurface, fontSize: fontScale(13), fontWeight: typography.weight.bold, marginTop: scale(1) },
-  rowRationale: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
+  rowRationale: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(2) },
   barBg: {
     height: scale(4),
     borderRadius: scale(2),
@@ -210,7 +214,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   barFill: { height: '100%', borderRadius: scale(2) },
-  rowProgress: { color: uiPalette.secondary, fontSize: fontScale(11), fontWeight: '600', marginTop: scale(4) },
+  rowProgress: { color: uiPalette.secondary, fontSize: fontScale(12), fontWeight: '600', marginTop: scale(4) },
   reachedRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -231,7 +235,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: withAlpha(colors.palette.successLight, 0.16),
   },
-  reachedText: { flex: 1, color: '#A7F3D0', fontSize: fontScale(12), fontWeight: typography.weight.bold },
+  reachedText: { flex: 1, color: colors.palette.successLight, fontSize: fontScale(12), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(NextGoalsCard);

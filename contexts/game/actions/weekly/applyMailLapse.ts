@@ -102,8 +102,13 @@ export function applyMailLapse(input: ApplyMailLapseInput): ApplyMailLapseResult
     switch (resolver.kind) {
       case 'careerOffer': {
         const applied = applyCareerOffer(next, resolver.careerId, choiceId);
+        // F3-1 (swarm 3): "You started without replying." only when the lapse
+        // actually hired. A refused letter (stale, already started, another
+        // job, retired, jailed) leaves the job unchanged, and the prefix used
+        // to read "You started without replying. This offer is no longer open."
+        const hired = next.currentJob !== resolver.careerId && applied.state.currentJob === resolver.careerId;
         next = applied.state;
-        outcome = `You started without replying. ${applied.outcome}`;
+        outcome = hired ? `You started without replying. ${applied.outcome}` : applied.outcome;
         break;
       }
       case 'payArrears': {

@@ -24,7 +24,6 @@ import {
  Platform,
  Pressable,
 } from 'react-native';
-import { MS_PER_HOUR, MS_PER_DAY, MS_PER_WEEK } from '@/lib/config/gameConstants';
 import {
  ArrowLeft,
  Mail,
@@ -48,6 +47,9 @@ import { useTimerManager } from '@/hooks/useTimerManager';
 import { scale, fontScale } from '@/utils/scaling';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import type { DMConversation, DMMessage } from '@/contexts/game/types';
+import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import { fnv1a32 } from '@/utils/seededRoll';
+import { useAppBack } from '@/hooks/useAppBack';
 
 // DMConversation & DMMessage are shared with game state and imported from
 // contexts/game/types so the persisted inbox + threads share one definition.
@@ -219,10 +221,10 @@ const CLUE_TEMPLATES: Record<ClueType, { message: string; hint: string; reward: 
  ],
  item: [
  {
- message:"The Onion browser trades in things no normal store carries. It's risky, but the inventory is genuinely one of a kind.",
+ message:"The Dark Web app trades in things no normal store carries. It's risky, but the inventory is genuinely one of a kind.",
  hint: "The dark web has rare items",
  reward: "Unique gear",
- action: "Browse the Onion app carefully"},
+ action: "Browse the Dark Web app carefully"},
  {
  message:"Vehicles are assets, not just rides. Buy smart in the vehicle shop and your garage holds real value.",
  hint: "Vehicles hold value",
@@ -272,9 +274,48 @@ const CLUE_TEMPLATES: Record<ClueType, { message: string; hint: string; reward: 
 
 interface DMSystemProps {
  onBack: () => void;
+ /**
+  * Hosted inside another app's chrome (Pulse). The host already draws a header
+  * with its own back control, so the list's "Messages" header is not drawn:
+  * two stacked headers with two back arrows was APP-6.
+  */
+ embedded?: boolean;
 }
 
-export default function DMSystem({ onBack }: DMSystemProps) {
+/** The placeholder preview every pre-fix inbox was seeded with. */
+const LEGACY_PREVIEW = 'New message...';
+
+/**
+ * The clue template a contact sends. A function of the LIFE and the sender
+ * (APP-22): it used to be `Math.random()` at generation time and AGAIN when
+ * the thread was first built, so the preview and the thread could disagree,
+ * and the same save opened twice before the first persist got different tips.
+ */
+export function dmTemplateIndex(lifeKey: string, senderHandle: string, count: number): number {
+ if (count <= 1) return 0;
+ return fnv1a32(`dm:${lifeKey}:${senderHandle}`) % count;
+}
+
+/** The first sentence of a message, for the inbox preview. */
+export function dmPreviewText(text: string): string {
+ const t = text.trim();
+ const m = t.match(/^.*?[.?!](\s|$)/);
+ return (m ? m[0] : t).trim();
+}
+
+/** What the inbox row shows under the sender: the latest real message. */
+export function dmConversationPreview(conversation: DMConversation): string {
+ const thread = conversation.messages ?? [];
+ const last = thread[thread.length - 1];
+ if (last?.content) return dmPreviewText(last.content);
+ if (conversation.lastMessage && conversation.lastMessage !== LEGACY_PREVIEW) return conversation.lastMessage;
+ const type = conversation.clueType || 'secret';
+ const templates = CLUE_TEMPLATES[type];
+ const byHint = templates.find((t) => t.hint === conversation.clueData?.hint);
+ return dmPreviewText((byHint ?? templates[0]).message);
+}
+
+export default function DMSystem({ onBack, embedded = false }: DMSystemProps) {
  const { gameState, setGameState, saveGame } = useGame();
  // Auto-cleaned timers so the delayed NPC reply can't setState after the DM closes.
  const timers = useTimerManager();
@@ -290,6 +331,9 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  // state cannot serve as this gate: both presses in a frame read the same
  // pre-update value.
  const grantedCluesRef = useRef<Set<string>>(new Set());
+ const lifeKey = `${gameState.lineageId ?? ''}:${gameState.generationNumber ?? 1}`;
+ // Android back closes an open conversation before it leaves the DMs (APP-2).
+ useAppBack(selectedConversation != null, () => setSelectedConversation(null));
 
  // Initialize conversations from game state.
  // The inbox is generated ONCE, persisted, and read back from game state on
@@ -332,13 +376,15 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  return availableContacts.slice(0, count).map((contact) => {
  const clueType = contact.clueType ||'secret';
  const templates = CLUE_TEMPLATES[clueType];
- const template = templates[Math.floor(Math.random() * templates.length)];
+ const template = templates[dmTemplateIndex(lifeKey, contact.senderHandle, templates.length)];
 
  return {
  id: `dm_${contact.senderHandle}`,
 ...contact,
- lastMessage: "New message...",
- timestamp: Date.now() - Math.random() * MS_PER_DAY, // Random time in last 24h
+ lastMessage: dmPreviewText(template.message),
+ // Kept for message ordering only; no screen prints a wall-clock time in
+ // this week-based game any more (APP-6).
+ timestamp: Date.now(),
  unreadCount: 1,
  isPinned: false,
  clueData: {
@@ -348,7 +394,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  },
  };
  });
- }, []);
+ }, [lifeKey]);
 
  // Generate messages for a conversation. Prefer the PERSISTED thread so the
  // player's sent replies + the NPC auto-replies survive closing/reopening;
@@ -359,7 +405,11 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  }
  const clueType = conversation.clueType || 'secret';
  const templates = CLUE_TEMPLATES[clueType];
- const template = templates[Math.floor(Math.random() * templates.length)];
+ // The template the inbox already promised (its hint is stored on the
+ // conversation), else the life-seeded pick - never a fresh random one.
+ const template =
+ templates.find((t) => t.hint === conversation.clueData?.hint) ??
+ templates[dmTemplateIndex(lifeKey, conversation.senderHandle, templates.length)];
  
  return [
  {
@@ -396,7 +446,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  },
  },
  ];
- }, [revealedClues]);
+ }, [revealedClues, lifeKey]);
 
  // Handle opening a conversation
  const handleOpenConversation = useCallback((conversation: DMConversation) => {
@@ -584,7 +634,8 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  // Render conversation list
  const renderConversationList = () => (
  <View style={styles.conversationList}>
- {/* Header */}
+ {/* Header (the host draws its own when embedded) */}
+ {!embedded && (
  <View style={styles.header}>
  <Pressable
  onPress={onBack}
@@ -601,6 +652,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  </View>
  )}
  </View>
+ )}
 
  {/* Search */}
  <View style={styles.searchContainer}>
@@ -640,7 +692,9 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  styles.avatar,
  conversation.isMysterious && styles.avatarMysterious,
  ]}>
- <Text style={styles.avatarEmoji}>{conversation.senderAvatar}</Text>
+ {/* A generated face seeded from the handle, the way Pulse authors
+ get one; `senderAvatar` is '' for every contact (APP-6). */}
+ <CharacterAvatar seed={conversation.senderHandle} age={35} size={scale(46)} />
  {conversation.isMysterious && (
  <View style={styles.mysteriousBadge}>
  <Sparkles size={10} color="#FFD700" />
@@ -665,15 +719,12 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  </View>
  <Text style={styles.conversationHandle}>@{conversation.senderHandle}</Text>
  <Text style={styles.conversationPreview} numberOfLines={1}>
- {conversation.lastMessage}
+ {dmConversationPreview(conversation)}
  </Text>
  </View>
 
  {/* Right side */}
  <View style={styles.conversationMeta}>
- <Text style={styles.conversationTime}>
- {formatTimestamp(conversation.timestamp)}
- </Text>
  {conversation.unreadCount > 0 && (
  <View style={styles.unreadDot}>
  <Text style={styles.unreadDotText}>{conversation.unreadCount}</Text>
@@ -768,12 +819,6 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  </Pressable>
  )}
  
- <Text style={[
- styles.messageTime,
- message.isPlayer && styles.playerMessageTime,
- ]}>
- {formatTimestamp(message.timestamp)}
- </Text>
  </View>
  ))}
  </ScrollView>
@@ -871,17 +916,6 @@ export default function DMSystem({ onBack }: DMSystemProps) {
 }
 
 // Format timestamp helper
-function formatTimestamp(timestamp: number): string {
- const now = Date.now();
- const diff = now - timestamp;
- 
- if (diff < 60000) return'Now';
- if (diff < MS_PER_HOUR) return `${Math.floor(diff / 60000)}m`;
- if (diff < MS_PER_DAY) return `${Math.floor(diff / MS_PER_HOUR)}h`;
- if (diff < MS_PER_WEEK) return `${Math.floor(diff / MS_PER_DAY)}d`;
- return new Date(timestamp).toLocaleDateString();
-}
-
 const styles = StyleSheet.create({
  container: {
  flex: 1,
@@ -901,9 +935,14 @@ const styles = StyleSheet.create({
  borderBottomWidth: 1,
  borderBottomColor: uiPalette.slate,
  },
+ // A11Y-10: 40 pt -> the 44 pt minimum.
  backButton: {
  padding: scale(8),
  marginRight: scale(8),
+ minWidth: scale(44),
+ minHeight: scale(44),
+ alignItems: 'center',
+ justifyContent: 'center',
  },
  headerTitle: {
  flex: 1,
@@ -961,9 +1000,6 @@ const styles = StyleSheet.create({
  borderWidth: 2,
  borderColor: '#8B5CF6',
  },
- avatarEmoji: {
- fontSize: fontScale(24),
- },
  mysteriousBadge: {
  position: 'absolute',
  bottom: -2,
@@ -1004,10 +1040,6 @@ const styles = StyleSheet.create({
  },
  conversationMeta: {
  alignItems: 'flex-end',
- },
- conversationTime: {
- fontSize: fontScale(12),
- color: uiPalette.muted,
  },
  unreadDot: {
  backgroundColor: colors.palette.info,
@@ -1113,14 +1145,6 @@ const styles = StyleSheet.create({
  playerMessageText: {
  color: uiPalette.white,
  },
- messageTime: {
- fontSize: fontScale(11),
- color: uiPalette.muted,
- marginTop: scale(6),
- },
- playerMessageTime: {
- color: withAlpha(uiPalette.white, 0.7),
- },
  revealClueButton: {
  marginTop: scale(10),
  borderRadius: scale(8),
@@ -1176,6 +1200,10 @@ const styles = StyleSheet.create({
  sendButton: {
  padding: scale(10),
  marginLeft: scale(8),
+ minWidth: scale(44),
+ minHeight: scale(44),
+ alignItems: 'center',
+ justifyContent: 'center',
  },
  sendButtonDisabled: {
  opacity: 0.5,

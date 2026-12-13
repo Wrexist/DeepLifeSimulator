@@ -35,13 +35,13 @@ import {
   xpToNextTier,
   XP_PER_TIER,
   MAX_TIER,
-  getLegacyPassReward,
   getClaimableCount,
   getUnclaimedEarnedRewards,
-  getUnclaimedPremiumRewardStats,
   claimLegacyPassTier,
+  legacyPassXpSourcesLine,
   type LegacyPassTrack,
 } from '@/lib/legacyPass/legacyPass';
+import { premiumValueCopy } from '@/lib/legacyPass/premiumValueCopy';
 import {
   claimLegacyPassReward,
   claimAllLegacyPassRewards,
@@ -94,25 +94,6 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
 
   const claimedFree = useMemo(() => new Set(pass.claimedFreeTiers), [pass.claimedFreeTiers]);
   const claimedPremium = useMemo(() => new Set(pass.claimedPremiumTiers), [pass.claimedPremiumTiers]);
-
-  // Premium value framing - what the player is missing out on. Drives the
-  // upsell copy so "go premium" is a concrete offer, not a vague banner.
-  const premiumStats = useMemo(() => {
-    let total = 0;         // total premium rewards in the season
-    let headline = '';     // the flashiest premium reward to name-drop
-    for (let tier = 1; tier <= MAX_TIER; tier++) {
-      const r = getLegacyPassReward('premium', tier);
-      if (!r) continue;
-      total += 1;
-      // Prefer a non-gems, high-tier reward as the headline (cosmetics/items feel premium).
-      if (r.kind !== 'gems' && (!headline || tier > MAX_TIER / 2)) headline = r.label;
-    }
-    if (!headline) headline = 'exclusive rewards';
-    // "Already waiting" = reached AND not yet claimed. Counting claimed tiers
-    // promised a lapsed member rewards they already had (MON-11).
-    const waiting = getUnclaimedPremiumRewardStats(pass);
-    return { total, earnedLocked: waiting.count, lockedGems: waiting.gems, headline };
-  }, [pass]);
 
   const equipped = useGameSelector((s) => s.equippedCosmetics);
   const ownedCosmetics = useMemo(() => resolveOwnedCosmetics(pass.ownedCosmetics), [pass.ownedCosmetics]);
@@ -195,9 +176,9 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
     void saveGame?.(false); // persist the equip change immediately
   };
 
-  const valueCopy = premiumStats.earnedLocked > 0
-    ? `${premiumStats.earnedLocked} premium reward${premiumStats.earnedLocked === 1 ? '' : 's'} already waiting${premiumStats.lockedGems > 0 ? ` · +${premiumStats.lockedGems} gems` : ''} - incl. ${premiumStats.headline}`
-    : `Unlock all ${premiumStats.total} premium rewards - incl. ${premiumStats.headline}`;
+  // OSM-1: built from the waiting tiers only (or the whole track), never a
+  // season-wide headline - this line sits beside the purchase button.
+  const valueCopy = useMemo(() => premiumValueCopy(pass), [pass]);
 
   // One primary button per sheet: Claim all when there is something to claim,
   // otherwise the upsell's action.
@@ -241,6 +222,12 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
               <Text style={[styles.progressLine, { color: theme.textSecondary }]} testID="legacy-pass-next">
                 {currentTier >= MAX_TIER ? 'Max tier reached' : `${toNext} XP to next tier`}
               </Text>
+              {/* SOC-7: say where XP comes from, built from the award table. */}
+              {currentTier < MAX_TIER ? (
+                <Text style={[styles.xpSources, { color: theme.textMuted }]} testID="legacy-pass-xp-sources">
+                  {legacyPassXpSourcesLine()}
+                </Text>
+              ) : null}
             </View>
 
             {/* New-season summary */}
@@ -388,6 +375,7 @@ const styles = StyleSheet.create({
   tierMax: { ...numberStyles.medium, marginBottom: scale(3) },
   bar: { marginTop: responsiveSpacing.sm },
   progressLine: { ...tier3, marginTop: responsiveSpacing.sm },
+  xpSources: { ...tier4, marginTop: responsiveSpacing.xs },
   block: { marginBottom: responsiveSpacing.compact },
   seasonRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
   seasonText: { flex: 1 },

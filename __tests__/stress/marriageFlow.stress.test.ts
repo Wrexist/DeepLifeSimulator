@@ -465,10 +465,17 @@ describe('Marriage Lifecycle - full dating → wedding → divorce flow', () => 
     mounted = mountGame();
     seedPartner('lover_alex', 90);
     act(() => { captured!.setGameState(prev => ({ ...prev, relationships: prev.relationships.map(r => r.id === 'lover_alex' ? { ...r, livingTogether: true } : r) })); });
-    act(() => { captured!.social.haveChild('lover_alex'); });
+    let result: { success: boolean; title: string; message: string } | undefined;
+    act(() => { result = captured!.social.haveChild('lover_alex'); });
 
     const partner = captured!.state.relationships?.find(r => r.id === 'lover_alex');
     expect(partner?.isPregnant).toBe(true);
+    // WLP-7 / TXT-5: the outcome is RETURNED for the screen to show in the game
+    // alert - plain copy, no emoji, no "!", the due date from the constant.
+    expect(result?.success).toBe(true);
+    expect(result?.title).toBe('Baby on the way');
+    expect(result?.message).toMatch(/is due in about 10 weeks\.$/);
+    expect(`${result?.title} ${result?.message}`).not.toMatch(/[!\p{Extended_Pictographic}]/u);
     expect(partner?.pregnancyChildName).toBeDefined();
     expect(['male', 'female']).toContain(partner?.pregnancyChildGender);
     expect(partner?.pregnancyStartWeek).toBeDefined();
@@ -511,9 +518,14 @@ describe('Marriage Lifecycle - full dating → wedding → divorce flow', () => 
     seedPartner('lover_alex', 90);
     act(() => { captured!.setGameState(prev => ({ ...prev, relationships: prev.relationships.map(r => r.id === 'lover_alex' ? { ...r, livingTogether: true } : r) })); });
     act(() => captured!.setGameState(prev => ({ ...prev, stats: { ...prev.stats, money: 1000 } })));
-    act(() => { captured!.social.haveChild('lover_alex'); });
+    let result: { success: boolean; title: string; message: string } | undefined;
+    act(() => { result = captured!.social.haveChild('lover_alex'); });
     const partner = captured!.state.relationships?.find(r => r.id === 'lover_alex');
     expect(partner?.isPregnant).toBeFalsy();
+    // The refusal comes back with the production gate's reason, for the game alert.
+    expect(result?.success).toBe(false);
+    expect(result?.title).toBe('Family planning');
+    expect(result?.message.length).toBeGreaterThan(0);
     assertClean('haveChild rejected low money');
   });
 

@@ -26,6 +26,7 @@ import { cue } from '@/utils/cue';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import * as alerts from '@/utils/gameAlert';
 import { saveQueue } from '@/utils/saveQueue';
+import { iapService } from '@/services/IAPService';
 import type { ChildInfo, GameState } from '@/contexts/game/types';
 
 jest.mock('@/utils/cue', () => {
@@ -276,10 +277,16 @@ describe('DeathPopup - keep this life: prices unchanged, handlers still called',
     unmount();
   });
 
-  it('the cash revive shows the configured price and bridges to the store', () => {
+  it('the cash revive shows the store price and bridges to the store', () => {
+    // OSM-3: the price on the row is the store's localized price, never the
+    // config USD figure.
+    jest
+      .spyOn(iapService, 'getProducts')
+      .mockReturnValue([{ productId: IAP_PRODUCTS.REVIVAL_PACK, displayPrice: '2,99 €' }] as never);
     const { renderer, unmount } = mount();
     const row = byTestID(renderer.root, 'death-keep-cash');
-    expect(textIn(row)).toContain(String(getProductConfig(IAP_PRODUCTS.REVIVAL_PACK)?.price));
+    expect(textIn(row)).toContain('2,99 €');
+    expect(textIn(row)).not.toContain('$');
     const modal = () => renderer.root.find((n: Node) => n.props.onDismiss !== undefined && n.props.presentationStyle === 'overFullScreen');
     expect(modal().props.visible).toBe(true);
     act(() => {
@@ -290,9 +297,38 @@ describe('DeathPopup - keep this life: prices unchanged, handlers still called',
     unmount();
   });
 
+  it('OSM-3: with no store price (catalog not loaded) there is no cash row and no dollar figure', () => {
+    jest.spyOn(iapService, 'getProducts').mockReturnValue([] as never);
+    const { renderer, unmount } = mount();
+    expect(renderer.root.findAll((n: Node) => n.props.testID === 'death-keep-cash')).toHaveLength(0);
+    const configPrice = String(getProductConfig(IAP_PRODUCTS.REVIVAL_PACK)?.price);
+    expect(JSON.stringify(renderer.toJSON())).not.toContain(configPrice);
+    unmount();
+  });
+
+  it('SAV-2: a checkpoint from the week of death is not offered as a rewind', () => {
+    const { renderer, unmount } = mount((prev) => ({
+      weeksLived: 2548,
+      stats: { ...prev.stats, health: 0, gems: 100_000 },
+      checkpoints: [
+        { id: 'cp-earlier', label: 'Age 66', age: 66, weeksLived: 2496, createdAt: 0, snapshot: '{}' } as never,
+        { id: 'cp-death', label: 'Age 67', age: 67, weeksLived: 2548, createdAt: 0, snapshot: '{}' } as never,
+      ],
+    }));
+    const ids = renderer.root
+      .findAll((n: Node) => typeof n.props.testID === 'string' && n.props.testID.startsWith('death-keep-rewind-'))
+      .map((n: Node) => n.props.testID);
+    expect(ids).toContain('death-keep-rewind-cp-earlier');
+    expect(ids).not.toContain('death-keep-rewind-cp-death');
+    unmount();
+  });
+
   it('a rewind row shows the rewind cost and asks before spending', () => {
     const spy = jest.spyOn(alerts, 'gameAlert').mockImplementation(() => undefined);
     const { renderer, unmount } = mount((prev) => ({
+      // Died after the checkpoint (a checkpoint from the death week or later is
+      // not offered, SAV-2).
+      weeksLived: 700,
       stats: { ...prev.stats, health: 0, gems: 100_000 },
       checkpoints: [{ id: 'cp-1', label: 'Age 30', age: 30, weeksLived: 600, createdAt: 0, snapshot: '{}' } as never],
     }));

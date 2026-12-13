@@ -6,6 +6,7 @@ import { SEVERITY_PARAMS } from '@/lib/politics/scandals';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { MIN_TOUCH_TARGET } from '@/utils/touchTargets';
 
 interface Props {
   scandal: PoliticalScandalEntry;
@@ -74,7 +75,7 @@ export default function ScandalRow({ scandal, darkMode, onSuppress }: Props) {
                 </Text>
               </View>
               {onSuppress && (
-                <Pressable accessibilityRole="button" onPress={onSuppress} style={({ pressed }) => [styles.suppressBtn, { backgroundColor: color }, pressed && { opacity: PRESSED_OPACITY }]}>
+                <Pressable accessibilityRole="button" onPress={onSuppress} style={({ pressed }) => [styles.suppressBtn, pressed && { opacity: PRESSED_OPACITY }]}>
                   <Text style={styles.suppressBtnText}>Suppress</Text>
                 </Pressable>
               )}
@@ -116,10 +117,17 @@ const styles = StyleSheet.create({
   },
   footLeft: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   footText: { fontSize: responsiveFontSize.xs },
+  // A11Y-5: white 10 pt on the severity colour failed AA and the button was
+  // ~22 pt tall. Tonal button at the 44 pt minimum; severity stays on the bar.
   suppressBtn: {
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    backgroundColor: accent.tint,
+    borderWidth: 1,
+    borderColor: accent.tintBorder,
   },
-  suppressBtnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
+  suppressBtnText: { color: accent.brandText, fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
 });

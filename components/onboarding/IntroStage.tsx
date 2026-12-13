@@ -2,7 +2,10 @@
  * The Intro's one pinned stage (S1 O7): the same place, three chapters.
  *
  *   ch1 "A whole life"     the starter room, every light off
- *   ch2 "Small moves"      the same room, the laptop screen lights (a job)
+ *   ch2 "Small moves"      the same room, the laptop screen and the desk lamp
+ *                          light (a job). The screen alone was too small a
+ *                          change to read: ch1 and ch2 looked like the same
+ *                          page (OSM-23).
  *   ch3 "Leave a legacy"   the family home, window lit, two generated people
  *                          on the wide plinth in front
  *
@@ -32,15 +35,16 @@ export interface IntroStageState {
   scene: 'room' | 'home';
   windowLit: boolean;
   screenLit: boolean;
+  lampLit: boolean;
   /** The two people on the plinth. */
   family: boolean;
 }
 
 /** What the stage shows in each chapter. Pure, so the beats are testable. */
 export function introStageState(chapter: number): IntroStageState {
-  if (chapter >= 2) return { scene: 'home', windowLit: true, screenLit: false, family: true };
-  if (chapter === 1) return { scene: 'room', windowLit: false, screenLit: true, family: false };
-  return { scene: 'room', windowLit: false, screenLit: false, family: false };
+  if (chapter >= 2) return { scene: 'home', windowLit: true, screenLit: false, lampLit: false, family: true };
+  if (chapter === 1) return { scene: 'room', windowLit: false, screenLit: true, lampLit: true, family: false };
+  return { scene: 'room', windowLit: false, screenLit: false, lampLit: false, family: false };
 }
 
 /** The generated pair: a parent and the heir who carries on. */
@@ -141,6 +145,7 @@ export default function IntroStage({ chapter }: { chapter: number }) {
           masks={[
             { part: 'window', source: roomMasks.window, active: !home && state.windowLit },
             { part: 'screen', source: roomMasks.screen, active: !home && state.screenLit },
+            { part: 'lamp', source: roomMasks.lamp, active: !home && state.lampLit },
           ]}
         />
       </Animated.View>

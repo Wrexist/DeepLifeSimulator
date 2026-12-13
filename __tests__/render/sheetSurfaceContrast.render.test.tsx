@@ -400,7 +400,7 @@ const CASES: Case[] = [
       tap(cash);
       return r;
     },
-    texts: ['Cash Flow', 'Job Income'],
+    texts: ['Cash Flow', 'Job income'],
   },
   {
     name: 'PrestigeInfoModal',
@@ -418,7 +418,7 @@ const CASES: Case[] = [
     name: 'SmartNotificationCenter',
     surface: 'theme',
     open: (d) => mount(<SmartNotificationCenter visible onClose={jest.fn()} />, d),
-    texts: ['Smart Notifications', 'Perfect Week!'],
+    texts: ['Smart Notifications', 'Perfect week'],
   },
   // ---- batch 3 (prop-driven forms: they take `darkMode` from their parent) --
   {

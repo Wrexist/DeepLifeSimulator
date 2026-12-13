@@ -20,7 +20,7 @@ interface JobActionsContextType {
   performStreetJob: (jobId: string) => { success: boolean; message?: string; events?: string[]; inJail?: boolean } | void;
   gainCriminalXp: (amount: number) => void;
   gainCrimeSkillXp: (skillId: CrimeSkillId, amount: number) => void;
-  unlockCrimeSkillUpgrade: (skillId: CrimeSkillId, upgradeId: string, cost: number, levelReq: number) => void;
+  unlockCrimeSkillUpgrade: (skillId: CrimeSkillId, upgradeId: string) => { success: boolean; message: string };
   applyForJob: (jobId: string) => { success: boolean; message: string } | void;
   promoteCareer: (careerId: string) => { success: boolean; message: string; promotion?: PromotionDetails };
   requestRaise: (careerId: string) => { success: boolean; message: string; approved?: boolean };
@@ -142,59 +142,19 @@ function applyCriminalXp(
     return result;
   }, [setGameState, updateMoney, gainCriminalXp, gainCrimeSkillXp]);
 
-  const unlockCrimeSkillUpgrade = useCallback((skillId: CrimeSkillId, upgradeId: string, cost: number, levelReq: number) => {
-    setGameState(prevState => {
-      const skill = prevState.crimeSkills?.[skillId];
-      if (!skill || skill.level < levelReq) {
-        return prevState;
-      }
-
-      if ((prevState.stats.money || 0) < cost) {
-        return prevState;
-      }
-
-      /**
-       * R3-C6: re-check "already unlocked" against `prev`.
-       *
-       * The level and money gates were re-checked here, but the
-       * already-unlocked gate lived entirely in the render-snapshot UI
-       * (`SkillTalentTree`'s `canUnlockNode`). Two taps on the unlock chevron in
-       * one React batch both read `status === 'available'`, both updaters
-       * passed, and the same node id was appended twice - charging $200 for one
-       * node and, worse, permanently burning TWO skill points, because
-       * `spentPoints = skill.upgrades.length`. With only `skillLevel - 1` points
-       * ever available and nothing that removes an entry from `upgrades`, that
-       * loss is unrecoverable. CLAUDE.md §4.4.
-       */
-      if ((skill.upgrades || []).includes(upgradeId)) {
-        return prevState;
-      }
-
-      // UX-2: the skill-point budget, re-checked on `prev`. It lived only in
-      // the tree UI and counted nodes, so a "3 pt" talent took 1 point.
-      const remainingPoints = JobActions.availableCrimeTalentPoints(skill.level)
-        - JobActions.spentCrimeTalentPoints(skill.upgrades);
-      if (remainingPoints < JobActions.crimeTalentPointCost(upgradeId)) {
-        return prevState;
-      }
-
-      // Atomic update: deduct money + add upgrade in a single return (no nested setGameState)
-      return {
-        ...prevState,
-        stats: {
-          ...prevState.stats,
-          money: prevState.stats.money - cost,
-        },
-        crimeSkills: {
-          ...prevState.crimeSkills,
-          [skillId]: {
-            ...skill,
-            upgrades: [...(skill.upgrades || []), upgradeId],
-          },
-        },
-      };
-    });
-  }, [setGameState]);
+  const unlockCrimeSkillUpgrade = useCallback((skillId: CrimeSkillId, upgradeId: string): { success: boolean; message: string } => {
+    // The answer for the toast comes from the live snapshot; the commit re-runs
+    // the SAME pure resolver against `prev` inside one updater (§4.4), so a
+    // same-batch double tap or a stale snapshot still charges once. Every
+    // gate (level, `requires`, points, already-unlocked, cash) and the price
+    // live in `resolveCrimeTalentUnlock` (WLP-6).
+    const snapshot = getGameState();
+    if (!snapshot) return { success: false, message: 'Not available right now.' };
+    const preview = JobActions.resolveCrimeTalentUnlock(snapshot, skillId, upgradeId);
+    if (!preview.success) return { success: false, message: preview.message };
+    setGameState(prevState => JobActions.resolveCrimeTalentUnlock(prevState, skillId, upgradeId).state);
+    return { success: true, message: preview.message };
+  }, [setGameState, getGameState]);
 
   const applyForJob = useCallback((jobId: string) => {
     const state = getGameState();
@@ -324,11 +284,11 @@ function applyCriminalXp(
     const willBeReleased = success && !!activity.sentenceReduction
       && Math.max(0, state.jailWeeks - activity.sentenceReduction) <= 0;
     const message = success
-      ? `Activity completed! ${outcomeParts.join(', ')}${willBeReleased ? ' You are released!' : ''}`
+      ? `Activity completed.${outcomeParts.length ? ` ${outcomeParts.join(', ')}.` : ''}${willBeReleased ? ' You are released.' : ''}`
       : activityId === 'escape_attempt'
-        ? 'Escape failed! Guards caught you. +3 weeks added to your sentence.'
+        ? 'Escape failed. Guards caught you. +3 weeks added to your sentence.'
         : activityId === 'contraband_trade'
-          ? 'Busted! Guards found your contraband. +1 week added to your sentence.'
+          ? 'Busted. Guards found your contraband. +1 week added to your sentence.'
           : activity.failurePenalty
             ? `Activity failed. Lost ${activity.failurePenalty} happiness.`
             : 'Activity failed.';

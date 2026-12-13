@@ -151,3 +151,19 @@ export const checkIfAllSlotsFull = async (): Promise<boolean> => {
     return false;
   }
 };
+
+/**
+ * The Save Slots primary button label (OSM-20). With nothing selected it says
+ * what to do ("Pick a slot") instead of a disabled "Start New Game", and every
+ * label is sentence case.
+ */
+export function saveSlotsCtaLabel(
+  selectedSlot: number | null | undefined,
+  card: { error?: unknown; hasData?: boolean; isDead?: boolean } | null | undefined,
+): string {
+  if (!selectedSlot) return 'Pick a slot';
+  if (!card) return 'Start new game';
+  if (card.error && !card.hasData) return 'Delete slot to continue';
+  if (card.hasData) return card.isDead ? 'View ending' : 'Continue game';
+  return 'Start new game';
+}

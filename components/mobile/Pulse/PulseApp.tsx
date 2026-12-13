@@ -20,6 +20,7 @@
  * Presentation only: nothing here changes what a post earns.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bell, Briefcase, Flame, Home, Mail, Radio } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -128,6 +129,11 @@ export default function PulseApp({ onBack }: PulseAppProps) {
   const handleComposePress = useCallback(() => setShowComposer(true), []);
   const openPostDetail = useCallback((postId: string) => setDetailPostId(postId), []);
   const dismissPostDetail = useCallback(() => setDetailPostId(null), []);
+  // Android back steps back one level: post detail, then an overlay (APP-2).
+  useAppBack(detailPostId != null || overlay != null, () => {
+    if (detailPostId != null) setDetailPostId(null);
+    else setOverlay(null);
+  });
   const openProfile = useCallback(() => setOverlay('profile'), []);
   const openBrandDeals = useCallback(() => setOverlay('brandDeals'), []);
   const openLive = useCallback(() => setOverlay('liveStream'), []);

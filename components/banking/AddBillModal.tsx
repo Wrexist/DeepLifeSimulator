@@ -103,7 +103,7 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
           </Field>
 
           {amountText.trim() !== '' && amount === null && (
-            <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>Enter a valid amount, such as 1,000.50.</Text>
+            <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.dangerText }]}>Enter a valid amount, such as 1,000.50.</Text>
           )}
           <View>
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Category</Text>
@@ -132,7 +132,7 @@ export default function AddBillModal({ visible, accounts, cashAvailable, current
             First payment in {cadence === 'weekly' ? '1 week' : '4 weeks'}. Keep the account funded to avoid missed payments and late fees.
           </Text>
           <View>
-            {checkingAccounts.length === 0 && <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.danger }]}>A checking account is required.</Text>}
+            {checkingAccounts.length === 0 && <Text accessibilityRole="alert" style={[styles.fieldLabel, { color: accent.dangerText }]}>A checking account is required.</Text>}
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>From account</Text>
             <View style={styles.chipRow}>
               {checkingAccounts.map((a) => (

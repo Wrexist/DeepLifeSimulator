@@ -80,13 +80,13 @@ import {
   setBudgetTarget,
   transferBetweenOwnAccounts,
 } from '@/contexts/game/actions/BankingActions';
-import { acceptLoan, prepayLoan, refinanceLoan, refinanceTermOptions } from '@/contexts/game/actions/LoanActions';
-import { weeklyCareerSalary } from '@/lib/careers/weeklySalary';
-import { clampTaxMult, taxYearOf } from '@/lib/economy/taxLedger';
-import { companyIncomePaidWeekly } from '@/lib/economy/passiveIncome';
-import { householdPartnerIncome } from '@/contexts/game/actions/weekly/applyIncome';
+import { acceptLoan, prepayLoan, refinanceLoan, refinanceTermOptions, loanAffordabilityIncome } from '@/contexts/game/actions/LoanActions';
+import { clampTaxMult } from '@/lib/economy/taxLedger';
+import { lifeTaxYear } from '@/lib/economy/lifeTaxYear';
+import { useAppBack } from '@/hooks/useAppBack';
 import { getLifeSkillModifiers } from '@/lib/skillTrees/lifeSkillEffects';
 import TaxStatement from '@/components/banking/TaxStatement';
+import AdCashBonusRow from '@/components/banking/AdCashBonusRow';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { signedMoney } from '@/utils/signedAmount';
@@ -161,6 +161,13 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
 
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [subView, setSubView] = useState<SubView>(null);
+  // APP-2: Android back closes the account / tax / credit page, not the app.
+  useAppBack(subView != null, () => setSubView(null));
+  // Owner decision (swarm 3): back from a non-overview tab returns to the
+  // overview before it closes the app. Registered only while no page is open,
+  // so the page handler above always answers first (sub-view, then tab, then
+  // the launcher closes the app).
+  useAppBack(subView == null && activeTab !== 'overview', () => setActiveTab('overview'));
   const [sparkWidth, setSparkWidth] = useState(0);
 
   // --- Modals ---------------------------------------------------------------
@@ -206,28 +213,10 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   );
 
   // Weekly income approximation for the loan quote DTI gate + statement activity.
-  const weeklyIncome = useMemo(() => {
-    let income = 0;
-    // R3-M3: political salaries are ANNUAL; every other ladder is weekly. This
-    // read them all as weekly, so an elected player's borrowing capacity was
-    // inflated 52x at the DTI gate. One shared helper now encodes the rule.
-    income += weeklyCareerSalary(gameState);
-    // The stored `weeklyIncome` is the base BEFORE the family-brand and legacy
-    // multipliers, the political business perk, government contracts, the
-    // Hustle overlay multiplier, the portfolio-size management penalty, the
-    // $200K/wk ceiling and the net-worth soft cap. Summing it here showed a
-    // tycoon a "Weekly income" several times what the tick pays - and inflated
-    // the DTI gate by the same factor. One shared helper encodes the payout.
-    income += companyIncomePaidWeekly(gameState);
-    // Same argument as the company line above, one field over: this used to
-    // re-derive the partner's contribution (`rel.income * 0.25`, summed over
-    // EVERY qualifying partner) instead of calling the tick's own function.
-    // That copy missed the annual-to-weekly conversion `householdPartnerIncome`
-    // makes and the "only the top earner contributes" rule, so the DTI gate saw
-    // a weekly income up to 52x what the tick pays. One helper, one answer.
-    income += householdPartnerIncome(gameState.relationships);
-    return income;
-  }, [gameState.careers, gameState.currentJob, gameState.companies, gameState.relationships]);
+  // The DTI gate's income and the "Income" figure: one shared function, so the
+  // phone Bank and Bank Pro judge the same loan the same way (ECO-2). It reads
+  // Hustle overlays, prestige and net worth too, so it depends on the whole state.
+  const weeklyIncome = useMemo(() => loanAffordabilityIncome(gameState), [gameState]);
 
   // Tax Strategy discount. Same source the week loop reads, so the Tax tab
   // cannot claim a rate the tick does not charge.
@@ -813,10 +802,11 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
   // comes from state the tick already writes.
   const renderTax = () => (
     <View style={{ gap: responsiveSpacing.md }}>
-      <SectionTitle title={`Tax year ${taxYearOf(gameState.weeksLived)}`} />
+      <SectionTitle title={`Tax year ${lifeTaxYear(gameState.weeksLived, gameState.lifeStartWeek)}`} />
       <TaxStatement
         banking={banking}
         weeksLived={gameState.weeksLived}
+        lifeStartWeek={gameState.lifeStartWeek}
         weeklyIncome={weeklyIncome}
         taxMult={taxMult}
         darkMode={darkMode}
@@ -1110,6 +1100,10 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
               />
             </AppStage>
             <FinanceOverview />
+            <View style={styles.overviewGap} />
+            {/* APP-3: the phone Bank's weekly sponsored bonus, the same row with
+                the same gate, so buying a computer no longer removes it. */}
+            <AdCashBonusRow gameState={gameState} setGameState={setGameState} onGranted={queueSave} />
             <View style={styles.overviewGap} />
             {renderStatement()}
           </>

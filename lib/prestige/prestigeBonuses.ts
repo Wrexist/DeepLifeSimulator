@@ -414,7 +414,7 @@ export const PRESTIGE_BONUSES: PrestigeBonus[] = [
   },
   {
     id: 'reputation_gain_multiplier',
-    name: 'Reputation Builder',
+    name: 'Warm Presence',
     // What this has ALWAYS been plumbed as: it feeds
     // getRelationshipGainMultiplier, which scales relationship-score gains.
     // stats.reputation gains are scattered across dozens of call sites with no

@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     color: accent.success,
   },
   netChangeNegative: {
-    color: accent.danger,
+    color: accent.dangerText,
   },
   section: {
     marginBottom: layoutSpace.compact,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
     color: accent.success,
   },
   negativeValue: {
-    color: accent.danger,
+    color: accent.dangerText,
   },
   monoFootnote: {
     fontSize: fontScale(12),

@@ -185,7 +185,7 @@ export default function OpenAccountModal({ visible, availableCash, darkMode, onO
               <AmountSlider value={depositText} onChangeText={setDepositText} accessibilityLabel="Opening deposit in dollars" maxAmount={availableCash} darkMode={darkMode} />
             </View>
             {depositText.trim() !== '' && deposit === null && (
-              <Text accessibilityRole="alert" style={[styles.meta, { color: accent.danger }]}>Enter a valid amount, such as 1,000.50.</Text>
+              <Text accessibilityRole="alert" style={[styles.meta, { color: accent.dangerText }]}>Enter a valid amount, such as 1,000.50.</Text>
             )}
             <Text style={[styles.meta, { color: theme.textMuted }]}>
               Available cash: {formatMoney(availableCash)}

@@ -106,7 +106,7 @@ export default function AchievementsSummaryCard({ onViewAll }: AchievementsSumma
           strokeWidth={5}
           ambient={false}
           showPill={false}
-          accentColor="#8ED5B9"
+          accentColor={accent.brand}
           trackColor={withAlpha(uiPalette.muted, 0.18)}
           label="Achievements completed"
         >
@@ -128,13 +128,13 @@ export default function AchievementsSummaryCard({ onViewAll }: AchievementsSumma
                   ) : <View style={[styles.rowIcon, claimable ? styles.rowIconClaim : styles.rowIconProgress]}>
                     {claimable
                       ? <Sparkles size={scale(11)} color={accent.warning} />
-                      : <Target size={scale(11)} color="#818CF8" />}
+                      : <Target size={scale(11)} color={accent.brand} />}
                   </View>}
                   <View style={styles.rowMid}>
                     <View style={styles.rowTop}>
                       <Text style={styles.rowTitle} numberOfLines={1}>{a.title}</Text>
                       <View style={styles.reward}>
-                        <Gem size={scale(10)} color="#818CF8" />
+                        <Gem size={scale(10)} color={accent.brand} />
                         <Text style={styles.rewardText}>{a.goldReward}</Text>
                       </View>
                     </View>
@@ -191,16 +191,16 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: withAlpha(accent.warning, 0.32),
   },
   claimChipText: {
-    color: colors.palette.warningLight, fontSize: fontScale(11), fontWeight: typography.weight.bold,
+    color: colors.palette.warningLight, fontSize: fontScale(12), fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
 
   body: { flexDirection: 'row', alignItems: 'center', gap: scale(14), marginTop: scale(13) },
   ringNum: { color: uiPalette.paper, fontSize: fontScale(14), fontWeight: typography.weight.bold, lineHeight: fontScale(16) },
-  ringOf: { color: uiPalette.muted, fontSize: fontScale(9), fontWeight: '600' },
+  ringOf: { color: uiPalette.muted, fontSize: fontScale(12), fontWeight: '600' },
 
   list: { flex: 1, gap: scale(10) },
-  empty: { color: uiPalette.muted, fontSize: fontScale(11), fontStyle: 'italic' },
+  empty: { color: uiPalette.muted, fontSize: fontScale(12), fontStyle: 'italic' },
   row: { flexDirection: 'row', alignItems: 'center', gap: scale(9) },
   rowArtwork: { width: scale(36), height: scale(36) },
   rowIcon: {
@@ -212,14 +212,14 @@ const styles = StyleSheet.create({
   rowMid: { flex: 1, minWidth: 0, gap: scale(4) },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
   rowTitle: { flex: 1, color: uiPalette.line, fontSize: fontScale(12), fontWeight: typography.weight.bold },
-  rowClaim: { color: colors.palette.warningLight, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  rowClaim: { color: colors.palette.warningLight, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   rowBarRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   rowBar: { flex: 1, height: scale(4), borderRadius: scale(2), backgroundColor: uiPalette.slate, overflow: 'hidden' },
-  rowBarFill: { height: '100%', borderRadius: scale(2), backgroundColor: '#818CF8' },
+  rowBarFill: { height: '100%', borderRadius: scale(2), backgroundColor: accent.brand },
   rowPct: {
-    color: uiPalette.muted, fontSize: fontScale(10), fontWeight: typography.weight.bold,
+    color: uiPalette.muted, fontSize: fontScale(12), fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'], minWidth: scale(24), textAlign: 'right',
   },
   reward: { flexDirection: 'row', alignItems: 'center', gap: scale(3) },
-  rewardText: { color: '#818CF8', fontSize: fontScale(11), fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
+  rewardText: { color: accent.brandText, fontSize: fontScale(12), fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
 });

@@ -160,8 +160,8 @@ describe('Audit fixes through the real nextWeek() tick', () => {
       weeksLived: 15,
       stats: { ...prev.stats, money: 250_000, reputation: 80, health: 100, gems: 100 },
       educations: [
-        { id: 'edu_a', name: 'A', description: '', cost: 0, duration: 0, completed: true } as any,
-        { id: 'edu_b', name: 'B', description: '', cost: 0, duration: 0, completed: true } as any,
+        { id: 'edu_a', name: 'A', description: '', cost: 0, duration: 0, completed: true, weeksRemaining: 0 } as any,
+        { id: 'edu_b', name: 'B', description: '', cost: 0, duration: 0, completed: true, weeksRemaining: 0 } as any,
       ],
       weeklyChallenge: {
         challengeId: 'wc_scholar',

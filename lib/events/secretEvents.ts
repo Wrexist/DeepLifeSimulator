@@ -125,7 +125,7 @@ const centuryClub: EventTemplate = {
  generate: () => ({
  id: 'secret_century_club',
  description:
- ' Happy 100th birthday! The mayor personally visits your home with a key to the city. News crews are outside. You made it to the century club!',
+ ' Happy 100th birthday. The mayor personally visits your home with a key to the city. News crews are outside. You made it to the century club.',
  choices: [
  {
  id: 'speech',
@@ -337,7 +337,7 @@ const palindromeAge: EventTemplate = {
  },
  generate: (state) => ({
  id: 'secret_palindrome',
- description: `You've been alive for exactly ${weeksAlive(state)} weeks - a palindrome number! A math professor stops you on the street to congratulate you.`,
+ description: `You've been alive for exactly ${weeksAlive(state)} weeks - a palindrome number. A math professor stops you on the street to congratulate you.`,
  choices: [
  {
  id: 'celebrate',

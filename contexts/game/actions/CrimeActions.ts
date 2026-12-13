@@ -285,7 +285,7 @@ export const runJobStage = (
     return {
       success: true,
       outcome,
-      message: `Job complete! ${dirtyBtcEarned.toFixed(4)} ₿ landed in your dirty wallet - launder it before cashing out.`,
+      message: `Job complete. ${dirtyBtcEarned.toFixed(4)} ₿ landed in your dirty wallet - launder it before cashing out.`,
     };
   }
   if (outcome === 'fail') {

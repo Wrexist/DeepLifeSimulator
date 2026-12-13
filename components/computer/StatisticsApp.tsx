@@ -23,6 +23,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Svg, { Polyline, Polygon, Line, Circle } from 'react-native-svg';
 import {
@@ -160,6 +161,7 @@ export default function StatisticsApp({ onBack }: Props) {
   const theme = getThemeColors(darkMode);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [detail, setDetail] = useState<DetailView | null>(null);
+  useAppBack(detail != null, () => setDetail(null));
   const [milestoneCat, setMilestoneCat] = useState<string>('all');
 
   const week = gameState.weeksLived || 0;
@@ -1284,7 +1286,7 @@ function TimelineItem({
               accessibilityLabel={`Claim ${reward} gems for ${milestone.label}`}
               style={({ pressed }) => [styles.claimChip, styles.claimTagRow, { backgroundColor: accent.tint, borderColor: withAlpha(accent.brand, 0.35) }, pressed && { opacity: PRESSED_OPACITY }]}
             >
-              <Text style={[styles.claimChipText, { color: accent.brand }]}>Claim +{reward}</Text>
+              <Text style={[styles.claimChipText, { color: accent.brandText }]}>Claim +{reward}</Text>
               <Gem size={scale(11)} color={accent.brand} />
             </Pressable>
           )}

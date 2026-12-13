@@ -37,6 +37,7 @@ import {
   runDarkWebWeeklyTick,
 } from '@/lib/darkweb/weeklyTick';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
+import { resolveCrimeTalentUnlock } from '@/contexts/game/actions/JobActions';
 import { initialGameState } from '@/contexts/game/initialState';
 
 const read = (rel: string): string =>
@@ -170,9 +171,19 @@ describe('R3-C5 - New Identity is gated on what it charges', () => {
 
 describe('R3-C6 - a double tap cannot burn two skill points', () => {
   it('re-checks already-unlocked inside the updater', () => {
+    // The updater runs the pure resolver against `prev`; the second commit of
+    // the same node must be a no-op (WLP-6 moved the gates there).
     const source = read('contexts/game/JobActionsContext.tsx');
-
-    expect(source).toMatch(/if \(\(skill\.upgrades \|\| \[\]\)\.includes\(upgradeId\)\) \{\s*\n\s*return prevState;/);
+    expect(source).toMatch(/setGameState\(prevState => JobActions\.resolveCrimeTalentUnlock\(prevState, skillId, upgradeId\)\.state\)/);
+    const base = createTestGameState();
+    const s = createTestGameState({
+      stats: { ...base.stats, money: 10_000 },
+      crimeSkills: { ...base.crimeSkills, stealth: { ...base.crimeSkills.stealth, level: 3, upgrades: [] } },
+    });
+    const once = resolveCrimeTalentUnlock(s, 'stealth', 'silentStep').state;
+    const twice = resolveCrimeTalentUnlock(once, 'stealth', 'silentStep').state;
+    expect(twice).toBe(once);
+    expect(twice.crimeSkills.stealth.upgrades).toEqual(['silentStep']);
   });
 });
 

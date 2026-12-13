@@ -4,6 +4,8 @@ import { renderWithProviders } from './helpers/renderWithProviders';
 import WelcomeBackPopup, { goalProgressText } from '@/components/WelcomeBackPopup';
 import Button from '@/components/ui/Button';
 import { fontScale } from '@/utils/scaling';
+import { useSetGameState } from '@/contexts/game/useGameSelector';
+import type { WeeklyEvent } from '@/lib/events/engine';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -75,5 +77,25 @@ describe('goalProgressText', () => {
   it('keeps the fraction for a goal still in progress', () => {
     expect(goalProgressText({ progressLabel: '$1,240 / $3,000', current: 1240, target: 3000, progress: 0.41 }))
       .toBe('$1,240 / $3,000');
+  });
+});
+
+// HOME-4: the return summary counts the decisions the Decisions pill counts.
+// Letters routed to DeepMail are not decisions waiting here.
+describe('Welcome back: waiting decisions', () => {
+  it('counts modal events only, not mail letters', () => {
+    const ev = (id: string, channel?: 'mail'): WeeklyEvent => ({ id, description: id, choices: [], ...(channel ? { channel } : {}) });
+    let setState!: ReturnType<typeof useSetGameState>;
+    function Probe() {
+      setState = useSetGameState();
+      return <WelcomeBackPopup visible onClose={() => {}} />;
+    }
+    const { renderer, unmount } = renderWithProviders(<Probe />);
+    try {
+      act(() => setState((prev) => ({ ...prev, pendingEvents: [ev('a'), ev('b', 'mail'), ev('c', 'mail')] })));
+      const json = JSON.stringify(renderer.toJSON());
+      expect(json).not.toContain('3 events are waiting');
+      expect(json).toMatch(/1 event is waiting|An event is waiting|decision is waiting/i);
+    } finally { unmount(); }
   });
 });

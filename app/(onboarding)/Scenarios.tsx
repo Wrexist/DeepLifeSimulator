@@ -15,9 +15,9 @@ import OnboardingStepBar from '@/components/onboarding/OnboardingStepBar';
 import ScenarioOptionCard, {
   type ChallengeScenarioCard,
   type ScenarioCard,
+  challengeGoalsLine,
   isChallengeCard,
 } from '@/components/onboarding/ScenarioOptionCard';
-import { challengeArt } from '@/components/onboarding/entryArt';
 import {
   getDifficultyLabel,
   SCENARIOS as CHALLENGE_SCENARIOS,
@@ -156,9 +156,8 @@ export default function Scenarios() {
       }
 
       const difficultyKey = isChallengeDifficulty(challenge.difficulty) ? challenge.difficulty : 'medium';
-      const firstCondition = Array.isArray(challenge.winConditions)
-        ? challenge.winConditions.find((condition) => typeof condition?.description === 'string')
-        : undefined;
+      // OSM-4: every goal, not the first - the challenge needs them all.
+      const goals = challengeGoalsLine(challenge.winConditions);
       const challengeIcon = typeof challenge.icon === 'string' ? challenge.icon : undefined;
       const challengeId =
         typeof challenge.id === 'string' && challenge.id.trim().length > 0
@@ -178,7 +177,7 @@ export default function Scenarios() {
         id: challengeId,
         title: challengeTitle,
         difficulty: safeGetDifficultyLabel(difficultyKey),
-        lifeGoal: firstCondition?.description || 'Complete the challenge',
+        lifeGoal: goals || 'Complete the challenge',
         description,
         bonus: `Rewards: ${rewardGems} gems`,
         start: challengeStartFromConditions(challengeId, challenge.startingConditions),
@@ -261,7 +260,7 @@ export default function Scenarios() {
       }
     >
       <OnboardingGlassHeader
-        title="Choose Scenario"
+        title="Choose scenario"
         onBack={handleBack}
         onInfo={() => setInfoOpen(true)}
       />

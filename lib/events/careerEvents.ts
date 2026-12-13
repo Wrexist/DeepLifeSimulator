@@ -59,7 +59,7 @@ const performanceReview: EventTemplate = {
     if (perf >= 75) {
       return {
         id: 'performance_review',
-        description: `Your quarterly review as ${name} went great! Your manager praised your consistent work and mentioned a possible bonus.`,
+        description: `Your quarterly review as ${name} went great. Your manager praised your consistent work and mentioned a possible bonus.`,
         choices: [
           {
             id: 'thank',
@@ -245,7 +245,7 @@ const surpriseRaise: EventTemplate = {
 
     return {
       id: 'surprise_raise',
-      description: `Your outstanding performance as ${name} hasn't gone unnoticed. Management is offering you a ${raiseAmount > 500 ? 'substantial' : 'modest'} bonus for your hard work!`,
+      description: `Your outstanding performance as ${name} hasn't gone unnoticed. Management is offering you a ${raiseAmount > 500 ? 'substantial' : 'modest'} bonus for your hard work.`,
       choices: [
         {
           id: 'accept_raise',

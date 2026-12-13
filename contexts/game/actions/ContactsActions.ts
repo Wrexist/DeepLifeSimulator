@@ -23,6 +23,7 @@ import {
   openCashLoanTo,
   planOverdueDebtCollection,
   termedDebtId,
+  favorPhrase,
 } from '@/lib/contacts/favors';
 import { logger } from '@/utils/logger';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
@@ -1086,7 +1087,7 @@ function resolveAskNetworkFavor(
       value: Math.max(1, Math.min(100, Math.round(contact.strength))),
       createdWeek: prevWeek,
       expiresWeek: prevWeek + NETWORK_FAVOR_EXPIRY_WEEKS,
-      note: `${contact.name} owes you a ${kind}`,
+      note: `${contact.name} owes you ${favorPhrase(kind)}`,
     };
     return {
       // `favorId` is the id as of `state`. When `state` is the caller's snapshot
@@ -1096,7 +1097,7 @@ function resolveAskNetworkFavor(
       // and reporting a snapshot-derived id is honest about what is knowable
       // synchronously; the capture that used to promise the committed one was
       // unreadable half the time anyway.
-      result: { success: true, message: `${contact.name} owes you a ${kind}.`, favorId: id },
+      result: { success: true, message: `${contact.name} owes you ${favorPhrase(kind)}.`, favorId: id },
       next: { ...state, favorLedger: addFavorPure(prevLedger, favor) } as GameState,
     };
   }

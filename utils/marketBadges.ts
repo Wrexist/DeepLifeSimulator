@@ -28,14 +28,16 @@ const RECOMMENDED_BADGE: ItemBadgeInfo = {
 
 // Items that unlock major features
 const FEATURE_UNLOCKING_ITEMS: Record<string, string> = {
-    smartphone: 'Unlocks Mobile Apps, Banking, Social Features',
-    mobile: 'Unlocks Mobile Apps, Banking, Social Features',
-    phone: 'Unlocks Mobile Apps, Banking, Social Features',
-    computer: 'Unlocks Desktop Apps, Crypto, Real Estate, Gaming',
-    pc: 'Unlocks Desktop Apps, Crypto, Real Estate, Gaming',
-    laptop: 'Unlocks Desktop Apps, Crypto, Real Estate, Gaming',
-    gym_membership: 'Unlocks Gym Training, Fitness Gains',
-    passport: 'Unlocks International Travel',
+    // The apps themselves open chapter by chapter (lib/progress/featureUnlocks),
+    // so the device line promises the home screen, not every app on it.
+    smartphone: 'Opens the phone apps as you finish each chapter.',
+    mobile: 'Opens the phone apps as you finish each chapter.',
+    phone: 'Opens the phone apps as you finish each chapter.',
+    computer: 'Opens the computer apps as you finish each chapter.',
+    pc: 'Opens the computer apps as you finish each chapter.',
+    laptop: 'Opens the computer apps as you finish each chapter.',
+    gym_membership: 'Opens gym training and its fitness gains.',
+    passport: 'Opens international travel.',
 };
 
 export interface MarketItem {

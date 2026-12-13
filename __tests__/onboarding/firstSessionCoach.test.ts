@@ -223,19 +223,13 @@ describe('animation stays on the native driver', () => {
     // A vestibular trigger is not fixed by making the motion faster.
     expect(src).toMatch(/if \(reduced\)/);
     expect(src).toMatch(/enter\.setValue\(1\)/);
-    expect(src).toMatch(/pulse\.setValue\(0\)/);
   });
 
-  it('stops the pulse loop on unmount so it cannot leak', () => {
-    expect(src).toMatch(/return \(\) => loop\.stop\(\)/);
-  });
-
-  it('pulses each step at most once, so a return to Home does not replay it', () => {
-    // useAmbientActive is a dep (a blur stops the breath mid-way), so without a
-    // per-step guard every refocus or iOS Control Centre pull restarted the
-    // pulse - the jumping card the component's own comment warns about.
-    expect(src).toMatch(/if \(pulsedStepRef\.current === step\) return;/);
-    expect(src).toMatch(/pulsedStepRef\.current = step;/);
+  it('has no attention pulse on the call to action (owner rule: no decorative pulse)', () => {
+    // Swarm 3 PERF-3 removed the 1.0 -> 1.04 breath and its per-step guard.
+    // The entrance is the card's only motion, and it skips under Reduce Motion.
+    expect(src).not.toMatch(/Animated\.loop/);
+    expect(src).not.toMatch(/pulseScale/);
   });
 });
 

@@ -78,7 +78,7 @@ export default function EmptyState({
           accessibilityRole="button"
           accessibilityLabel={ctaLabel}
         >
-          <Text style={[styles.ctaText, { color: accent.info }]}>{ctaLabel}</Text>
+          <Text style={[styles.ctaText, { color: accent.brandText }]}>{ctaLabel}</Text>
         </Pressable>
       ) : null}
       {children ? <View style={styles.ctaWrap}>{children}</View> : null}

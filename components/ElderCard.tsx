@@ -23,10 +23,10 @@ import { uiPalette, typography, accent, withAlpha, colors } from '@/lib/config/t
  * pure reducers; nothing here mints money or touches a mirrored bank account.
  * Safe on every save.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Armchair, Landmark, Trophy, Users, Clock, Sparkles } from 'lucide-react-native';
-import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useSetGameState, useGameStateGetter, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -65,49 +65,57 @@ const rejectMessage = (reason: ElderActivityRejectReason | undefined, weeksLeft:
   }
 };
 
+/** What the card shows for a retired / elder / retirable life, or null. */
+function elderView(state: GameState | null | undefined) {
+  if (!state) return null;
+  const retired = isRetiredFn(state);
+  const elder = isElder(state);
+  const eligibility = getRetirementEligibility(state);
+  const show = retired || elder || eligibility.canRetire;
+  if (!show) return null;
+  return {
+    retired,
+    elder,
+    eligibility,
+    age: getAge(state),
+    projectedPension: computePension(state).weekly,
+    pensionWeekly: getRetirementIncomeWeekly(state),
+    retiredAtAge: state.retiredAtAge,
+    // Show activities for anyone RETIRED (FIRE path retires at 45) or elder -
+    // not just 65+, which used to leave early retirees with empty years.
+    activities: retired || elder ? getElderActivityStatuses(state) : [],
+    legacy: getElderLegacySummary(state),
+  };
+}
+
+/** Not yet retirable: what opens, and when. */
+function upcomingView(state: GameState | null | undefined) {
+  if (!state) return null;
+  const eligibility = getRetirementEligibility(state);
+  if (eligibility.reason === 'already-retired') return null;
+  const age = Math.floor(getAge(state));
+  return {
+    age,
+    yearsToRetirement: Math.max(1, RETIREMENT_AGE - age),
+    fireNumber: eligibility.fireNumber,
+    netWorth: eligibility.netWorth,
+  };
+}
+
 function ElderCard() {
-  // Retirement predicates read many state fields; select the whole snapshot for
-  // this single card (same approach as AmbitionCard / LifeChapterCard).
-  const state = useGameSelector((s) => s) as GameState;
+  // Retirement predicates read many state fields, so the view is derived from
+  // the whole snapshot INSIDE the selector and compared by value (swarm 3
+  // PERF-1): the card re-renders when what it shows changes, not on every
+  // commit. Handlers read the live state through the getter.
+  const getState = useGameStateGetter();
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
   const { showSuccess, showWarning } = useToast();
 
-  const view = useMemo(() => {
-    if (!state) return null;
-    const retired = isRetiredFn(state);
-    const elder = isElder(state);
-    const eligibility = getRetirementEligibility(state);
-    const show = retired || elder || eligibility.canRetire;
-    if (!show) return null;
-    return {
-      retired,
-      elder,
-      eligibility,
-      age: getAge(state),
-      projectedPension: computePension(state).weekly,
-      pensionWeekly: getRetirementIncomeWeekly(state),
-      retiredAtAge: state.retiredAtAge,
-      // Show activities for anyone RETIRED (FIRE path retires at 45) or elder -
-      // not just 65+, which used to leave early retirees with empty years.
-      activities: retired || elder ? getElderActivityStatuses(state) : [],
-      legacy: getElderLegacySummary(state),
-    };
-  }, [state]);
-
-  // Not yet retirable: what opens, and when.
-  const upcoming = useMemo(() => {
-    if (!state || view) return null;
-    const eligibility = getRetirementEligibility(state);
-    if (eligibility.reason === 'already-retired') return null;
-    const age = Math.floor(getAge(state));
-    return {
-      age,
-      yearsToRetirement: Math.max(1, RETIREMENT_AGE - age),
-      fireNumber: eligibility.fireNumber,
-      netWorth: eligibility.netWorth,
-    };
-  }, [state, view]);
+  const { view, upcoming } = useGameSelector((state) => {
+    const shown = elderView(state);
+    return { view: shown, upcoming: shown ? null : upcomingView(state) };
+  }, deepEqual);
 
   if (!view) {
     if (!upcoming) return null;
@@ -144,7 +152,7 @@ function ElderCard() {
     // flag mutated inside the async state updater - React does not guarantee the
     // updater runs synchronously, so the flag could stay false on a successful
     // retire and skip the toast + immediate save.
-    const preview = retirePlayer(state);
+    const preview = retirePlayer(getState());
     setGameState((prev) => {
       const res = retirePlayer(prev);
       return res.ok ? res.state : prev;
@@ -166,7 +174,7 @@ function ElderCard() {
     // not a flag mutated inside the async state updater (which React may defer,
     // leaving `ok` false on a successful activity - a false "Not available" warning
     // on an action that already charged + applied). Mirrors AmbitionCard.
-    const preview = applyElderActivity(state, id);
+    const preview = applyElderActivity(getState(), id);
     setGameState((prev) => {
       const res = applyElderActivity(prev, id);
       return res.ok ? res.state : prev;
@@ -321,7 +329,7 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(accent.gold, 0.15),
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: accent.gold },
+  kicker: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: accent.gold },
   title: { fontSize: fontScale(16), fontWeight: typography.weight.bold, color: uiPalette.paper, marginTop: scale(1) },
   sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
 
@@ -351,7 +359,7 @@ const styles = StyleSheet.create({
   },
   pensionCardLabel: { fontSize: fontScale(11), color: uiPalette.muted, fontWeight: '600' },
   pensionCardValue: { fontSize: fontScale(15), color: colors.palette.successLight, fontWeight: typography.weight.bold, marginTop: scale(1) },
-  pensionCardNote: { fontSize: fontScale(10), color: uiPalette.muted, fontStyle: 'italic' },
+  pensionCardNote: { fontSize: fontScale(12), color: uiPalette.muted, fontStyle: 'italic' },
 
   section: { gap: scale(8) },
   sectionTitle: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: uiPalette.secondary },
@@ -388,7 +396,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   legacyStatValue: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.paper },
-  legacyStatLabel: { fontSize: fontScale(10), color: uiPalette.muted, marginTop: scale(2), textAlign: 'center' },
+  legacyStatLabel: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2), textAlign: 'center' },
   legacyFamilyRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   legacyFamilyText: { flex: 1, fontSize: fontScale(11), color: uiPalette.secondary, fontWeight: '600' },
 });

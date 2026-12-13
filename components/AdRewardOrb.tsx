@@ -27,7 +27,7 @@ import DeepLifePlusUpsell from '@/components/DeepLifePlusUpsell';
 import { useGameSelector, useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game';
 import { useTheme } from '@/hooks/useTheme';
-import { useAmbientActive } from '@/hooks/useAmbientActive';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { applyMoneyDelta } from '@/contexts/game/actions/MoneyActions';
 import { applyStatsDelta } from '@/contexts/game/actions/StatsActions';
@@ -253,14 +253,10 @@ function AdRewardOrb() {
   const adsRemoved = useGameSelector((s) => areAdsRemoved(s));
 
   const slideX = useRef(new Animated.Value(-160)).current;
-  const pulse = useRef(new Animated.Value(1)).current;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
-  // The visible-orb pulse is ambient: it runs only while the orb is up AND the
-  // screen is focused, the app foregrounded and Reduce Motion off. Its own
-  // effect, so the orb's lifecycle effect (which owns its timers) does not
-  // re-run when any of those toggle.
-  const ambient = useAmbientActive();
+  // OSM-14: no pulse (the owner rules ban decorative pulse outright), and the
+  // entrance and exit jump into place under Reduce Motion instead of sliding.
+  const reducedMotion = useReducedMotion();
   // Re-entrancy guard: blocks a rapid second tap from granting twice before the
   // sheet flips to the "granted" state (the direct-grant path is synchronous).
   const busyRef = useRef(false);
@@ -299,11 +295,15 @@ function AdRewardOrb() {
   };
 
   const hideOrb = useCallback(() => {
+    if (reducedMotion) {
+      slideX.setValue(-160);
+      setPhase('hidden');
+      return;
+    }
     Animated.timing(slideX, { toValue: -160, duration: duration.base, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
       setPhase('hidden');
     });
-    pulseLoop.current?.stop();
-  }, [slideX]);
+  }, [slideX, reducedMotion]);
 
   // Schedule the next appearance. Stable identity - `getGameState` is the
   // provider's own `getSnapshot`, created once, so this stays referentially
@@ -399,8 +399,12 @@ function AdRewardOrb() {
     // No haptic on APPEARANCE. An unprompted offer buzzing the phone teaches
     // the player that a vibration means nothing actionable. The tap itself
     // still gives feedback (see openAd) - that one is player-initiated.
-    slideX.setValue(-160);
-    Animated.spring(slideX, { toValue: 0, useNativeDriver: true, damping: 14, stiffness: 140 }).start();
+    if (reducedMotion) {
+      slideX.setValue(0);
+    } else {
+      slideX.setValue(-160);
+      Animated.spring(slideX, { toValue: 0, useNativeDriver: true, damping: 14, stiffness: 140 }).start();
+    }
     addTimer(() => {
       // Auto-hide if ignored, then schedule the next one.
       hideOrb();
@@ -409,23 +413,6 @@ function AdRewardOrb() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const pulsing = phase === 'orb' && !blocked && ambient;
-  useEffect(() => {
-    if (!pulsing) return undefined;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.08, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    pulseLoop.current = loop;
-    loop.start();
-    return () => {
-      loop.stop();
-      if (pulseLoop.current === loop) pulseLoop.current = null;
-      pulse.setValue(1);
-    };
-  }, [pulsing, pulse]);
 
   // Continuously guard: if a blocking popup/jail starts while the orb is
   // already visible, retract it instead of leaving it tappable on top.
@@ -439,7 +426,6 @@ function AdRewardOrb() {
   const openAd = useCallback(() => {
     if (blocked) return; // never open the ad sheet over a blocking moment
     clearTimers();
-    pulseLoop.current?.stop();
     haptic.medium();
     setPhase('ad');
   }, [blocked]);
@@ -636,8 +622,8 @@ function AdRewardOrb() {
         : isCash ? 'Watch ad → cash' : 'Watch ad → vitality';
   const sheetSubtitle = claimBlocked
     ? isCash
-      ? "You've already taken a cash orb this game week - nothing was charged. Live another week and it's back."
-      : "You've already had a refill this game week - nothing was charged. Live another week and it's back."
+      ? "You've already taken a cash orb this game week. Live another week to collect again."
+      : "You've already had a refill this game week. Live another week to collect again."
     : granted
       ? isCash
         ? `${formatMoney(reward)} was added to your wallet.`
@@ -659,7 +645,7 @@ function AdRewardOrb() {
           pointerEvents="box-none"
           style={[styles.orbWrap, { top: '42%', transform: [{ translateX: slideX }] }]}
         >
-          <Animated.View style={{ transform: [{ scale: pulse }] }}>
+          <View>
             <Pressable
               onPress={openAd}
               accessibilityRole="button"
@@ -685,7 +671,7 @@ function AdRewardOrb() {
                 <X size={scale(12)} color={withAlpha(uiPalette.white, 0.85)} />
               </Pressable>
             </Pressable>
-          </Animated.View>
+          </View>
         </Animated.View>
       ) : null}
 
@@ -693,7 +679,7 @@ function AdRewardOrb() {
       <Modal
         visible={phase === 'ad'}
         transparent
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         onRequestClose={dismissAd}
         onDismiss={handleSheetDismissed}
       >

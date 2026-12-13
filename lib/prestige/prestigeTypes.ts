@@ -3,6 +3,13 @@
  * Lifetime statistics tracked across all prestiges
  */
 export interface LifetimeStats {
+  /**
+   * MISNAMED (SOC-7, kept for save compatibility): this is the sum of the CASH
+   * ON HAND at the end of each life (`calculateLifetimeStats` adds
+   * `stats.money`), not money earned. No screen reads it today. Before one
+   * does, show `lifetimeStatistics.totalMoneyEarned` instead, or compute a
+   * real earned figure here; do not rename the key, which is stored in saves.
+   */
   totalMoneyEarned: number;
   totalWeeksLived: number;
   maxNetWorth: number;
@@ -74,6 +81,17 @@ export interface PrestigeData {
    * so a fresh save mints normally on first claim.
    */
   claimedAchievementIds?: string[];
+  /**
+   * Save v60 (SOC-5, owner decision 1): the one-time GEM rewards this account
+   * has already been paid in an earlier life - `chapter:<id>` for a chapter's
+   * gems, `first-prestige` for the first-prestige scenario gems. Gems cross
+   * every life boundary, so this ledger has to as well: prestige carries it
+   * here, heirs inherit the whole `prestige` object, and Restart Game carries
+   * it through `utils/newLifeCarryOver.ts`. Default `undefined` (a carve-out):
+   * absence resolves through `paidRewardIdsOf` (lib/progress/paidRewards.ts)
+   * to the facts the save already holds. Read it only through that module.
+   */
+  paidRewardIds?: string[];
 }
 
 /**

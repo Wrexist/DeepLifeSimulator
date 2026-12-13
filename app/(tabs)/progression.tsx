@@ -18,9 +18,8 @@ import {
   Flag,
 } from 'lucide-react-native';
 import { weeksInThisLife } from '@/lib/progress/lifeChapters';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { useAchievements } from '@/hooks/useAchievements';
@@ -68,6 +67,9 @@ import ProfileChapterCard from '@/components/profile/ProfileChapterCard';
 import TrophyShelf from '@/components/profile/TrophyShelf';
 import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { readyToClaimCount } from '@/lib/profile/achievementClaims';
+import { useOpenPassDeepLink } from '@/hooks/useOpenPassDeepLink';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 function ProgressionScreen() {
   return (
@@ -78,8 +80,15 @@ function ProgressionScreen() {
 }
 
 export function ProgressionScreenContent({ embedded = false }: { embedded?: boolean }) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   // PERF-3: the selector store, not `useGame()` (which also carried the
   // loading UI flags). `useAchievements` below still reads `useGame()`.
+  // whole-state: `useAchievements` re-renders this screen on every commit
+  // anyway (its grouped list moves with money and most stats), and
+  // `isPrestigeAvailable` / `getClaimableContracts` read net worth, so a
+  // narrow selector here would cost a compare and save nothing. Narrow
+  // `useAchievements` first (swarm 3 PERF-1 follow-up).
   const gameState = useGameSelector((s) => s);
   const { achievements: liveAchievements } = useAchievements();
   const { settings } = gameState;
@@ -122,6 +131,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   const [openModal, setOpenModal] = useState<ModalName>(null);
   const closeModal = useCallback(() => setOpenModal(null), []);
   /** A Your Story row: swap the hub for the surface it names. */
+  const openLegacyPassFromLink = useCallback(() => setOpenModal('legacyPass'), []);
   const openStorySurface = useCallback((surface: StorySurface) => {
     setOpenModal(
       surface === 'story' ? 'lifeStory'
@@ -133,10 +143,8 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
 
   // Deep link: the premium-pass promo popup routes here with ?openPass=1 to open
   // the Legacy Pass directly, so the upsell is a single tap, not a scavenger hunt.
-  const params = useLocalSearchParams<{ openPass?: string }>();
-  useEffect(() => {
-    if (params?.openPass === '1') setOpenModal('legacyPass');
-  }, [params?.openPass]);
+  // Consumed once per push, so a second tap on the promo opens it again (WLP-15).
+  useOpenPassDeepLink(openLegacyPassFromLink);
 
   // (Removed: a `checkAchievements()` effect keyed to a per-render
   // `achievementSignal` string. It called `evaluateAchievements`, which is an
@@ -174,6 +182,9 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
   // scroll below for the same player. One count, one source (Stage 0, task C).
   const completedAchievements = liveAchievements.filter(a => a.claimed).length;
   const totalAchievements = liveAchievements.length;
+  // Done but not yet claimed (WLP-4): the same predicate the achievements
+  // screen's header counts with, so the shelf and the list agree.
+  const readyAchievements = readyToClaimCount(liveAchievements);
 
   // The trophy shelf: the five most recently CLAIMED (the count's definition),
   // ordered by the existing claim stamp (`achievementUnlocks`), then the claim
@@ -294,6 +305,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           trophies={shelf}
           claimed={completedAchievements}
           total={totalAchievements}
+          readyToClaim={readyAchievements}
           onBrowse={() => setOpenModal('achievements')}
         />
 
@@ -392,7 +404,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           wrapper here - the same treatment ShareLifeCard below already needed. */}
       <Modal
         visible={openModal === 'journal'}
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         transparent={false}
         onRequestClose={closeModal}
       >
@@ -423,7 +435,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
           not: sharing a life while it is still being lived. */}
       <Modal
         visible={openModal === 'shareCard'}
-        animationType="slide"
+        animationType={reducedMotion ? 'fade' : 'slide'}
         transparent={false}
         onRequestClose={closeModal}
       >

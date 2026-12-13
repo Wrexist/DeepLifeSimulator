@@ -1,7 +1,6 @@
 import { familyPlanningBlock } from '@/lib/dating/familyPlanning';
 import React, { createContext, useContext, useCallback, ReactNode, useMemo } from 'react';
 import { scaledHappinessGain } from '@/lib/economy/happinessGain';
-import { Alert } from 'react-native';
 import {
   executeWedding,
   goOnDate as goOnDateAction,
@@ -15,6 +14,7 @@ import { logger } from '@/utils/logger';
 import { useSetGameState, useGameStateGetter } from './useGameSelector';
 import { useUIUX } from '@/contexts/UIUXContext';
 import { makeLifeRoll } from '@/utils/seededRoll';
+import { PREGNANCY_DURATION_WEEKS } from '@/lib/config/gameConstants';
 
 /**
  * Social actions - dating, gifts, weddings, children, divorce.
@@ -61,9 +61,36 @@ interface SocialActionsContextType {
   giveGift: (characterId: string, giftId: string) => void;
 
   // Family
-  haveChild: (partnerId: string) => void;
+  /**
+   * Starts a pregnancy. Returns the outcome for the caller to show (WLP-7):
+   * the context draws no UI of its own, so the Family tab presents it in the
+   * game's alert rather than an OS dialog fired from inside a closing one.
+   */
+  haveChild: (partnerId: string) => HaveChildResult;
   nameChild: (childId: string, name: string) => void;
   divorce: () => void;
+}
+
+/** What "Try for a baby" did, in plain copy the caller shows as-is. */
+export interface HaveChildResult {
+  success: boolean;
+  title: string;
+  message: string;
+}
+
+/**
+ * The announcement for a started pregnancy. Pure, so the copy is tested
+ * without a provider: no emoji, no exclamation marks, and the due date read
+ * from the constant the weekly birth check uses (TXT-5).
+ */
+export function pregnancyAnnouncement(partnerName: string, childGender: 'male' | 'female'): HaveChildResult {
+  const child = childGender === 'male' ? 'a boy' : 'a girl';
+  const pronoun = childGender === 'male' ? 'He' : 'She';
+  return {
+    success: true,
+    title: 'Baby on the way',
+    message: `You and ${partnerName} are expecting ${child}. ${pronoun} is due in about ${PREGNANCY_DURATION_WEEKS} weeks.`,
+  };
 }
 
 /**
@@ -126,7 +153,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
     const result = executeWedding(state, setGameState, partnerId, DATING_DEPS);
     if (result?.success) {
       haptic.heavy(); // Wedding - major life event!
-      showInfoBanner('Wedding Success', result.message || 'You got married!');
+      showInfoBanner('Wedding Success', result.message || 'You got married.');
     } else {
       showError('Wedding Failed', result?.message || 'Could not get married');
     }
@@ -140,7 +167,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
     const result = goOnDateAction(state, setGameState, characterId, 'casual', DATING_DEPS);
     if (result?.success) {
-      showInfoBanner('Date', result.message || 'You had a great date!');
+      showInfoBanner('Date', result.message || 'You had a great date.');
     } else {
       showError('Date Failed', result?.message || 'Could not go on date.');
     }
@@ -159,7 +186,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
     const result = giveGiftAction(state, setGameState, characterId, giftType, DATING_DEPS);
     if (result?.success) {
-      showInfoBanner('Gift', result.message || 'Your gift was appreciated!');
+      showInfoBanner('Gift', result.message || 'Your gift was appreciated.');
     } else {
       showError('Gift Failed', result?.message || 'Could not give gift.');
     }
@@ -167,20 +194,19 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
   // --- Family Actions ---
 
-  const haveChild = useCallback((partnerId: string) => {
+  const haveChild = useCallback((partnerId: string): HaveChildResult => {
     const state = getGameState();
-    if (!state) return;
+    if (!state) return { success: false, title: 'Family planning', message: 'Your game is still loading. Try again in a moment.' };
 
     const partner = state.relationships?.find(r => r.id === partnerId && (r.type === 'partner' || r.type === 'spouse'));
     if (!partner) {
       logger.error('Partner not found for having child:', partnerId);
-      return;
+      return { success: false, title: 'Family planning', message: 'You need a partner or spouse before having children.' };
     }
 
     const blocked = familyPlanningBlock(state, partnerId);
     if (blocked) {
-      Alert.alert('Family Planning', blocked);
-      return;
+      return { success: false, title: 'Family planning', message: blocked };
     }
 
     // Determine child gender and name at conception
@@ -236,15 +262,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
     haptic.medium();
     logger.info(`Pregnancy started: ${childName} (${childGender}) with ${partner.name}`);
 
-    Alert.alert(
-      '🎉 Wonderful News!',
-      `You and ${partner.name} are expecting a baby! ${childGender === 'male' ? 'A boy' : 'A girl'} is on the way. The baby should arrive in about 10 weeks.`,
-    );
-
-    return {
-      success: true,
-      message: `You and ${partner.name} are expecting a baby!`
-    };
+    return pregnancyAnnouncement(partner.name, childGender);
   }, [setGameState]);
 
   const nameChild = useCallback((childId: string, name: string) => {

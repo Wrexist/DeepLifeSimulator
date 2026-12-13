@@ -64,8 +64,10 @@ export function formatMoney(amount: number, showDollarSign: boolean = true): str
 /**
  * Tighter sibling of `formatMoney` for dense, numeric-heavy screens (the crypto
  * mining dashboard) where a column of "$12.34K" values is harder to scan than
- * "$12.3k". Same finite guard and the same sign-OUTSIDE-the-dollar rule; the
- * only differences are the lowercase `k` and one decimal on the thousands tier.
+ * "$12.3K". Same finite guard and the same sign-OUTSIDE-the-dollar rule; the
+ * only difference is one decimal on the thousands tier. The suffix used to be a
+ * lowercase `k`, so "-$398.5k" sat beside "$90.16K" on neighbouring screens
+ * (swarm 3 APP-15); one case app-wide now.
  *
  * This and `formatHudMoney` (the HUD cash chip, where width is the hard
  * constraint) are the ONLY sanctioned variants - every other surface uses
@@ -80,11 +82,11 @@ export function formatMoneyCompact(amount: number, showDollarSign: boolean = tru
   const sign = amount < 0 ? '-' : '';
 
   let formatted: string =
-    tiered(absAmount, { min: 10_000, inclusive: true, suffix: 'k', decimals: 1 }) ??
+    tiered(absAmount, { min: 10_000, inclusive: true, suffix: 'K', decimals: 1 }) ??
     Math.round(absAmount).toLocaleString('en-US');
 
-  // Same trailing-zero trim as formatMoney - the lookahead has to include the
-  // lowercase k, or "$10.0k" ships.
+  // Same trailing-zero trim as formatMoney (the class still accepts a
+  // lowercase k, harmlessly), so "$10.0K" never ships.
   formatted = formatted
     .replace(/\.00(?=[kKMBTQ]?$)/, '')
     .replace(/(\.\d)0(?=[kKMBTQ]?$)/, '$1')

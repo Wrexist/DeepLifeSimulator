@@ -15,8 +15,9 @@
  * Two guardrails prevent that, by construction:
  *   1. `effectiveDepositAPR` clamps the boosted rate to `SAVINGS_APR_HARD_CAP`
  *      (the regulatory ceiling), so no economy boost can push a deposit above it.
- *   2. The table's most-favorable `loanDelta` (boom) keeps the cheapest loan
- *      (mortgage base 6.5%) strictly above that hard cap.
+ *   2. `LOAN_APR_FLOOR` (hard cap + 0.25%) is the last step of every loan
+ *      quote and refinance, so the stacked discounts (credit score, down
+ *      payment, Private Banking, politics, boom) cannot reach the cap.
  * The unit test asserts `max effective deposit APY < min effective loan APR`
  * across every economy state and every standard product.
  *
@@ -33,8 +34,19 @@ export interface RateEnvironment {
   loanDelta: number;
 }
 
-/** Loan APR floor — mirrors the 0.025 floor in operations.ts quoteLoan. */
-export const LOAN_APR_FLOOR = 0.025;
+/**
+ * The lowest APR any loan may be priced at, after EVERY adjustment: a quarter
+ * point above the deposit hard cap. `quoteLoan` and `resolveRefinanceLoan` both
+ * floor their final rate here, and `effectiveLoanAPR` floors the boom delta here.
+ *
+ * It was 0.025, which only held the anti-arbitrage contract for the BASE rates.
+ * The discounts stack: mortgage 6.5% - 0.5% (800+ credit) - 0.25% (40% down) -
+ * 0.5% (boom) = 5.25%, below a 5.5% CD, and the Private Banking cap (6%) or the
+ * politics floor (6%) in a boom landed on exactly 5.5%. A floor stated once,
+ * relative to the cap it protects, cannot be walked under by a new discount
+ * (ECO-4, swarm 3).
+ */
+export const LOAN_APR_FLOOR = SAVINGS_APR_HARD_CAP + 0.0025;
 
 /**
  * economyState → { depositMult, loanDelta } table.
@@ -79,8 +91,8 @@ export function effectiveDepositAPR(baseAPR: number, env: RateEnvironment): numb
 }
 
 /**
- * Apply the loan delta to a base APR, floored at `LOAN_APR_FLOOR` (matching the
- * operations.ts quote floor).
+ * Apply the loan delta to a base APR, floored at `LOAN_APR_FLOOR` (the same
+ * floor the quote and the refinance apply last).
  */
 export function effectiveLoanAPR(baseAPR: number, env: RateEnvironment): number {
   const base = safe(baseAPR, 0);

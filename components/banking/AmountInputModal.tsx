@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: responsiveFontSize.sm,
-    color: accent.danger,
+    color: accent.dangerText,
   },
   confirmWrap: {
     borderRadius: responsiveBorderRadius.full,

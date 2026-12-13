@@ -93,7 +93,7 @@ export const COMPANY_UPGRADES: Record<string, CompanyUpgrade[]> = {
         // buyCompanyUpgrade resolve the wrong entry.
         id: 'ops_management',
         name: 'Professional Management',
-        description: 'A real operating team. Reduces the overhead on ALL your passive income.',
+        description: 'A real operating team. Reduces the overhead on all your passive income.',
         cost: 250000,
         weeklyIncomeBonus: 0,
         level: 0,
@@ -167,7 +167,7 @@ export const COMPANY_UPGRADES: Record<string, CompanyUpgrade[]> = {
         // buyCompanyUpgrade resolve the wrong entry.
         id: 'ops_management',
         name: 'Professional Management',
-        description: 'A real operating team. Reduces the overhead on ALL your passive income.',
+        description: 'A real operating team. Reduces the overhead on all your passive income.',
         cost: 250000,
         weeklyIncomeBonus: 0,
         level: 0,
@@ -241,7 +241,7 @@ export const COMPANY_UPGRADES: Record<string, CompanyUpgrade[]> = {
         // buyCompanyUpgrade resolve the wrong entry.
         id: 'ops_management',
         name: 'Professional Management',
-        description: 'A real operating team. Reduces the overhead on ALL your passive income.',
+        description: 'A real operating team. Reduces the overhead on all your passive income.',
         cost: 250000,
         weeklyIncomeBonus: 0,
         level: 0,
@@ -315,7 +315,7 @@ export const COMPANY_UPGRADES: Record<string, CompanyUpgrade[]> = {
         // buyCompanyUpgrade resolve the wrong entry.
         id: 'ops_management',
         name: 'Professional Management',
-        description: 'A real operating team. Reduces the overhead on ALL your passive income.',
+        description: 'A real operating team. Reduces the overhead on all your passive income.',
         cost: 250000,
         weeklyIncomeBonus: 0,
         level: 0,
@@ -389,7 +389,7 @@ export const COMPANY_UPGRADES: Record<string, CompanyUpgrade[]> = {
         // buyCompanyUpgrade resolve the wrong entry.
         id: 'ops_management',
         name: 'Professional Management',
-        description: 'A real operating team. Reduces the overhead on ALL your passive income.',
+        description: 'A real operating team. Reduces the overhead on all your passive income.',
         cost: 250000,
         weeklyIncomeBonus: 0,
         level: 0,

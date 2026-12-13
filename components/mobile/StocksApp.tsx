@@ -21,9 +21,11 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 import { countOf } from '@/utils/grammar';
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { BarChart3, Briefcase, Clock, X, Star } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import {
@@ -220,6 +222,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
   const [activeTab, setActiveTab] = useState<Tab>(() => (holdings.length > 0 ? 'portfolio' : 'market'));
   const [tradeTarget, setTradeTarget] = useState<{ symbol: string; price: number } | null>(null);
   const [detailSymbol, setDetailSymbol] = useState<string | null>(null);
+  useAppBack(detailSymbol != null, () => setDetailSymbol(null));
   const [sectorFilter, setSectorFilter] = useState<Sector | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('symbol');
 
@@ -556,7 +559,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
       <View style={{ gap: responsiveSpacing.sm }}>
         <SectionTitle
           title="Holdings"
-          right={<Text style={{ color: theme.textMuted, fontSize: responsiveFontSize.sm }}>{`${holdings.filter((h) => h.shares > 0).length} positions`}</Text>}
+          right={<Text style={{ color: theme.textMuted, fontSize: responsiveFontSize.sm }}>{countOf(holdings.filter((h) => h.shares > 0).length, 'position')}</Text>}
         />
         {holdings.length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>
@@ -645,6 +648,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                   theme={theme}
                   order={o}
                   isLast={i === openOrders.length - 1}
+                  lifeStartWeek={gameState.lifeStartWeek}
                   onCancel={() => {
                     gameAlert('Cancel order?', `${o.side} ${o.symbol}`, [
                       { text: 'Keep', style: 'cancel' },
@@ -673,7 +677,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           ) : (
             <GroupCard theme={theme} darkMode={darkMode}>
               {orderHistory.slice(0, 12).map((o, i, arr) => (
-                <OrderRow key={o.id} theme={theme} order={o} isLast={i === arr.length - 1} />
+                <OrderRow key={o.id} theme={theme} order={o} isLast={i === arr.length - 1} lifeStartWeek={gameState.lifeStartWeek} />
               ))}
             </GroupCard>
           )}
@@ -954,7 +958,7 @@ function SectorTile({
 }
 
 /** Grouped order row (open orders show a Cancel button; fills show a status chip). */
-function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: OrderRecord; isLast: boolean; onCancel?: () => void }) {
+function OrderRow({ theme, order, isLast, onCancel, lifeStartWeek }: { theme: Theme; order: OrderRecord; isLast: boolean; onCancel?: () => void; lifeStartWeek?: number }) {
   const o = order;
   const sideColor = o.side === 'buy' ? accent.success : accent.danger;
   return (
@@ -990,7 +994,9 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
             {o.side === 'buy' ? formatMoney(o.amount) : `${o.amount} sh`}
             {o.limitPrice != null ? ` · limit ${formatMoney(o.limitPrice)}` : ''}
             {o.stopPrice != null ? ` · stop ${formatMoney(o.stopPrice)}` : ''}
-            {o.filledPrice != null ? ` · filled ${formatMoney(o.filledPrice)} · w${o.filledWeek}` : ` · placed w${o.placedWeek}`}
+            {o.filledPrice != null
+              ? ` · filled ${formatMoney(o.filledPrice)} · ${formatLifeWeek(o.filledWeek, lifeStartWeek).toLowerCase()}`
+              : ` · placed ${formatLifeWeek(o.placedWeek, lifeStartWeek).toLowerCase()}`}
           </Text>
         </View>
         {onCancel && (

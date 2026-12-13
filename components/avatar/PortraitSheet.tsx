@@ -60,7 +60,8 @@ export default function PortraitSheet({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   preview: { alignItems: 'center', marginBottom: scale(16), gap: scale(8) },
   currentCaption: { fontSize: fontScale(13) },
-  confirm: { backgroundColor: accent.info, borderRadius: scale(12), minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: scale(16) },
+  // A11Y-5: accent.fill (white 5.7:1); accent.info was 3.7:1.
+  confirm: { backgroundColor: accent.fill, borderRadius: scale(12), minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: scale(16) },
   custom: { backgroundColor: colors.dark.surfaceInteractive, borderRadius: scale(12), minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: scale(8) },
   confirmText: { color: colors.dark.text, fontSize: fontScale(14), fontWeight: '600' },
 });

@@ -41,6 +41,7 @@ import {
 } from 'react-native';
 import { ShoppingBag, Target, Wallet, Wrench } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -188,6 +189,16 @@ export const HEAT_BAND_COLOR: Record<string, string> = {
   hot: HEAT_AMBER,
   burning: RISK,
 };
+
+/** A mixer percentage with at most one decimal and no trailing ".0" ("2%", "1.5%"). */
+export function mixerPct(fraction: number): string {
+  return `${Number((fraction * 100).toFixed(1))}%`;
+}
+
+/** "1.5% (base 2%)", or just "1w" when the effective value is the base. */
+export function rateWithBase(effective: string, base: string): string {
+  return effective === base ? effective : `${effective} (base ${base})`;
+}
 
 /** Deterministic monospace bar, e.g. asciiBar(0.4) → "████░░░░░░░░". */
 function asciiBar(pct: number, width = 12): string {
@@ -468,6 +479,8 @@ const TABS: { id: Tab; label: string; icon: React.ComponentType<{ size?: number;
 
 function OnionAppInner({ onBack }: OnionAppProps) {
   const { gameState, setGameState, saveGame } = useGame();
+  // Log stamps are absolute `weeksLived`; show them as weeks of this life.
+  const lifeWeek = (w: number) => formatLifeWeek(w, gameState.lifeStartWeek).toLowerCase();
   // The gear store's buy path. Already handles the BTC debit, the already-owned
   // guard and the insufficient-funds message - it simply had no caller.
   const { buyDarkWebItem } = useItemActions();
@@ -999,7 +1012,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                 <React.Fragment key={evt.id}>
                   <Text style={styles.logLine} numberOfLines={2}>
                     <Text style={{ color: TERM.greenDim }}>{'> '}</Text>
-                    <Text style={{ color: TERM.faint }}>{`w${evt.week} `}</Text>
+                    <Text style={{ color: TERM.faint }}>{`${lifeWeek(evt.week)} `}</Text>
                     <Text style={{ color: TERM.green }}>{evt.text}</Text>
                   </Text>
                 </React.Fragment>
@@ -1232,7 +1245,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                     </Text>
                     <Text style={styles.monoXs} numberOfLines={1}>
                       <Text style={{ color: HISTORY_STATUS[j.status] ?? TERM.muted }}>{j.status}</Text>
-                      <Text style={{ color: TERM.muted }}>{`  w${j.startedWeek}  stages ${okStages}/${total}`}</Text>
+                      <Text style={{ color: TERM.muted }}>{`  ${lifeWeek(j.startedWeek)}  stages ${okStages}/${total}`}</Text>
                       {tpl ? <Text style={{ color: TERM.greenDim }}>{`  ${tpl.payoutBtc.toFixed(3)}₿`}</Text> : null}
                     </Text>
                   </React.Fragment>
@@ -1319,16 +1332,15 @@ function OnionAppInner({ onBack }: OnionAppProps) {
               const eff = effectiveMixerParams(t, launderLvl, fronts);
               return (
                 <React.Fragment key={t}>
-                  <Text style={styles.monoXs} numberOfLines={1}>
+                  <Text style={styles.monoXs}>
                     <Text style={{ color: MIX_META[t] ?? TERM.greenDim }}>{t.padEnd(9)}</Text>
+                    {/* CEM-7: the effective figure, with the base in brackets only
+                        when it differs. "2%→1.5%" rendered as "2%-1.5%" (a range
+                        with its ends swapped) and "1w→1w" as a typo. */}
                     <Text style={{ color: TERM.muted }}>fee </Text>
-                    <Text style={{ color: TERM.green }}>{(base.feePct * 100).toFixed(0)}%</Text>
-                    <Text style={{ color: TERM.muted }}>→</Text>
-                    <Text style={{ color: TERM.green }}>{(eff.feePct * 100).toFixed(1)}%</Text>
+                    <Text style={{ color: TERM.green }}>{rateWithBase(mixerPct(eff.feePct), mixerPct(base.feePct))}</Text>
                     <Text style={{ color: TERM.muted }}>{'  delay '}</Text>
-                    <Text style={{ color: TERM.green }}>{base.delayWeeks}w</Text>
-                    <Text style={{ color: TERM.muted }}>→</Text>
-                    <Text style={{ color: TERM.green }}>{eff.delayWeeks}w</Text>
+                    <Text style={{ color: TERM.green }}>{rateWithBase(`${eff.delayWeeks}w`, `${base.delayWeeks}w`)}</Text>
                     <Text style={{ color: TERM.muted }}>{'  fail '}</Text>
                     <Text style={{ color: base.failProbability > 0.1 ? RISK : TERM.greenDim }}>
                       {(base.failProbability * 100).toFixed(1)}%
@@ -1679,7 +1691,7 @@ function OnionAppInner({ onBack }: OnionAppProps) {
                 <React.Fragment key={`${cs.stage}-${cs.week}-${i}`}>
                   <Text style={styles.monoXs} numberOfLines={1}>
                     <Text style={{ color: TERM.greenDim }}>{'> '}</Text>
-                    <Text style={{ color: TERM.faint }}>{`w${cs.week} `}</Text>
+                    <Text style={{ color: TERM.faint }}>{`${lifeWeek(cs.week)} `}</Text>
                     <Text style={{ color: TERM.greenDim }}>{`stage#${cs.stage + 1} `}</Text>
                     <Text style={{ color: cs.outcome === 'success' ? TERM.green : RISK }}>{cs.outcome}</Text>
                   </Text>

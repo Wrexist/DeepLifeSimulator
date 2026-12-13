@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   legal: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginTop: responsiveSpacing.sm,
   },
 });

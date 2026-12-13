@@ -155,7 +155,7 @@ export default function CollapsibleSection({
         accessibilityRole="button"
         accessibilityLabel={title}
         accessibilityState={{ expanded: !collapsed }}
-        accessibilityHint={collapsed ? 'Double tap to expand this section' : 'Double tap to collapse this section'}
+        accessibilityHint={collapsed ? 'Expands this section' : 'Collapses this section'}
         hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
       >
         {icon ? (

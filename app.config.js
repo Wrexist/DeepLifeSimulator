@@ -93,7 +93,7 @@ module.exports = {
     icon: "./assets/images/icon.png",
     scheme: "deeplife",
     userInterfaceStyle: "automatic",
-    description: "Real economics, real choices. Start at 18 with nothing, take loans, invest, and build wealth — or go bankrupt trying. Every decision compounds.",
+    description: "Real economics, real choices. Start at 18 with nothing, take loans, invest, and build wealth, or go bankrupt trying. Every decision compounds.",
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.deeplife.simulator",
@@ -312,7 +312,7 @@ module.exports = {
         "expo-tracking-transparency",
         {
           userTrackingPermission:
-            "DeepLife Simulator uses your advertising identifier to keep the ads you watch for in-game rewards relevant — for example, other life-simulation games instead of unrelated products. Declining still shows ads, just not personalized ones."
+            "DeepLife Simulator uses your advertising identifier to keep the ads you watch for in-game rewards relevant, such as other life-simulation games instead of unrelated products. Declining still shows ads, just not personalized ones."
         }
       ],
       // NOTE (Hard Rule #4 — "package in package.json ⇒ config plugin here"):

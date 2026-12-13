@@ -35,11 +35,16 @@ import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalSc
 import {
   TALENT_PAY_BONUS_PCT,
   TALENT_SUCCESS_BONUS_PCT,
+  CRIME_TALENT_RULES,
   availableCrimeTalentPoints,
+  crimeTalentMoneyCost,
   crimeTalentPointCost,
   spentCrimeTalentPoints,
 } from '@/contexts/game/actions/JobActions';
+import { useToast } from '@/contexts/ToastContext';
+import { formatMoney } from '@/utils/moneyFormatting';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 // expo-linear-gradient is a TurboModule that has crashed on iOS 26 - use the safe fallback.
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -67,7 +72,7 @@ interface TalentTree {
   nodes: TalentNode[];
 }
 
-type TalentNodeDef = Omit<TalentNode, 'effect' | 'pointsCost'>;
+type TalentNodeDef = Omit<TalentNode, 'effect' | 'pointsCost' | 'level' | 'requires'>;
 
 /**
  * Every node's effect line and point cost come from the constants the job
@@ -79,6 +84,10 @@ const TALENT_PAY_PCT = Math.round(TALENT_PAY_BONUS_PCT * 100);
 const talentNodes = (skill: CrimeSkillId, defs: TalentNodeDef[]): TalentNode[] =>
   defs.map((def) => ({
     ...def,
+    // Level and prerequisites come from the table the unlock gate reads
+    // (WLP-6), so the tree cannot offer a node the gate refuses.
+    level: CRIME_TALENT_RULES[def.id]?.level ?? 1,
+    requires: CRIME_TALENT_RULES[def.id]?.requires?.slice(),
     effect: `+${TALENT_SUCCESS_BONUS_PCT}% ${skill} success, +${TALENT_PAY_PCT}% pay`,
     pointsCost: crimeTalentPointCost(def.id),
   }));
@@ -89,11 +98,11 @@ export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
     description: `Move unseen. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to stealth jobs.`,
     accent: [uiPalette.lightSecondary, uiPalette.muted],
     nodes: talentNodes('stealth', [
-      { id: 'silentStep', name: 'Silent Step', description: 'Move like a whisper in the wind.', level: 1, row: 0, column: 1, icon: Eye },
-      { id: 'shadowBlend', name: 'Shadow Blend', description: 'Become one with the darkness.', level: 2, row: 1, column: 0, requires: ['silentStep'], icon: Shield },
-      { id: 'ghost', name: 'Ghost', description: 'Phase through reality like a specter.', level: 3, row: 1, column: 2, requires: ['silentStep'], icon: Sparkles },
-      { id: 'nightMaster', name: 'Night Master', description: 'Command the shadows as your domain.', level: 4, row: 2, column: 1, requires: ['shadowBlend', 'ghost'], icon: Crown },
-      { id: 'shadowLord', name: 'Shadow Lord', description: 'Transcend mortal limitations in darkness.', level: 5, row: 3, column: 1, requires: ['nightMaster'], icon: Flame },
+      { id: 'silentStep', name: 'Silent Step', description: 'Move like a whisper in the wind.', row: 0, column: 1, icon: Eye },
+      { id: 'shadowBlend', name: 'Shadow Blend', description: 'Become one with the darkness.', row: 1, column: 0, icon: Shield },
+      { id: 'ghost', name: 'Ghost', description: 'Phase through reality like a specter.', row: 1, column: 2, icon: Sparkles },
+      { id: 'nightMaster', name: 'Night Master', description: 'Command the shadows as your domain.', row: 2, column: 1, icon: Crown },
+      { id: 'shadowLord', name: 'Shadow Lord', description: 'Transcend mortal limitations in darkness.', row: 3, column: 1, icon: Flame },
     ]),
   },
   hacking: {
@@ -101,11 +110,11 @@ export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
     description: `Command the network. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to hacking jobs.`,
     accent: ['#0369A1', financeColors.business],
     nodes: talentNodes('hacking', [
-      { id: 'bruteForce', name: 'Brute Force', description: 'Unlock the secrets of digital architecture.', level: 1, row: 0, column: 1, icon: Brain },
-      { id: 'backdoor', name: 'Backdoor', description: 'Dissolve digital barriers like mist.', level: 2, row: 1, column: 0, requires: ['bruteForce'], icon: Zap },
-      { id: 'quantumLeap', name: 'Quantum Leap', description: 'Exist as pure data in the network.', level: 3, row: 1, column: 2, requires: ['bruteForce'], icon: Sparkles },
-      { id: 'deepSpoof', name: 'Deep Spoof', description: 'Bend information to your will.', level: 4, row: 2, column: 1, requires: ['backdoor', 'quantumLeap'], icon: Crown },
-      { id: 'aiOverride', name: 'AI Override', description: 'Transcend the boundaries of reality.', level: 5, row: 3, column: 1, requires: ['deepSpoof'], icon: Flame },
+      { id: 'bruteForce', name: 'Brute Force', description: 'Unlock the secrets of digital architecture.', row: 0, column: 1, icon: Brain },
+      { id: 'backdoor', name: 'Backdoor', description: 'Dissolve digital barriers like mist.', row: 1, column: 0, icon: Zap },
+      { id: 'quantumLeap', name: 'Quantum Leap', description: 'Exist as pure data in the network.', row: 1, column: 2, icon: Sparkles },
+      { id: 'deepSpoof', name: 'Deep Spoof', description: 'Bend information to your will.', row: 2, column: 1, icon: Crown },
+      { id: 'aiOverride', name: 'AI Override', description: 'Transcend the boundaries of reality.', row: 3, column: 1, icon: Flame },
     ]),
   },
   lockpicking: {
@@ -113,11 +122,11 @@ export const TALENT_TREES: Record<CrimeSkillId, TalentTree> = {
     description: `Open anything. Each unlocked talent adds +${TALENT_SUCCESS_BONUS_PCT}% success rate and +${TALENT_PAY_PCT}% payment to lockpicking jobs.`,
     accent: ['#EA580C', financeColors.vehicle],
     nodes: talentNodes('lockpicking', [
-      { id: 'quickPick', name: 'Quick Pick', description: 'Feel the tumblers dance to your touch.', level: 1, row: 0, column: 1, icon: Target },
-      { id: 'masterKey', name: 'Master Key', description: 'Forge keys that open any door.', level: 2, row: 1, column: 0, requires: ['quickPick'], icon: Sword },
-      { id: 'phantomTouch', name: 'Phantom Touch', description: 'Become one with the mechanism.', level: 3, row: 1, column: 2, requires: ['quickPick'], icon: Sparkles },
-      { id: 'silentDrill', name: 'Silent Drill', description: 'Command locks to surrender their secrets.', level: 4, row: 2, column: 1, requires: ['masterKey', 'phantomTouch'], icon: Crown },
-      { id: 'molecularKey', name: 'Molecular Key', description: 'Transcend the physical realm of locks.', level: 5, row: 3, column: 1, requires: ['silentDrill'], icon: Flame },
+      { id: 'quickPick', name: 'Quick Pick', description: 'Feel the tumblers dance to your touch.', row: 0, column: 1, icon: Target },
+      { id: 'masterKey', name: 'Master Key', description: 'Forge keys that open any door.', row: 1, column: 0, icon: Sword },
+      { id: 'phantomTouch', name: 'Phantom Touch', description: 'Become one with the mechanism.', row: 1, column: 2, icon: Sparkles },
+      { id: 'silentDrill', name: 'Silent Drill', description: 'Command locks to surrender their secrets.', row: 2, column: 1, icon: Crown },
+      { id: 'molecularKey', name: 'Molecular Key', description: 'Transcend the physical realm of locks.', row: 3, column: 1, icon: Flame },
     ]),
   },
 };
@@ -137,7 +146,8 @@ interface SkillTalentTreeProps {
 type NodeStatus = 'unlocked' | 'available' | 'locked';
 
 export default function SkillTalentTree({ skillId, visible, onClose }: SkillTalentTreeProps) {
-  const { gameState, unlockCrimeSkillUpgrade } = useGame();
+  const { gameState, unlockCrimeSkillUpgrade, saveGame } = useGame();
+  const { showSuccess, showWarning } = useToast();
   // The sheet is anchored to the bottom of a statusBarTranslucent Modal, so the
   // sticky Unlock CTA has to clear the home indicator itself (CMP-18).
   const insets = useSafeAreaInsets();
@@ -160,11 +170,15 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
   const SkillIcon = SKILL_ICONS[skillId];
 
   const isNodeUnlocked = (id: string) => skill?.upgrades?.includes(id) || false;
+  const money = gameState.stats?.money ?? 0;
 
   const canUnlockNode = (node: TalentNode): boolean => {
     if (isNodeUnlocked(node.id)) return false;
     if (remainingPoints < node.pointsCost) return false;
     if (skillLevel < node.level) return false;
+    // The cash gate the unlock charges (WLP-6): without it the CTA was offered
+    // to a short wallet and the tap did nothing.
+    if (money < crimeTalentMoneyCost(node.id)) return false;
     if (node.requires) return node.requires.every((req) => isNodeUnlocked(req));
     return true;
   };
@@ -180,9 +194,15 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
   // Slide-up entrance
   const slideY = useRef(new Animated.Value(SHEET_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (visible) {
+    if (visible && reducedMotion) {
+      // A11Y-2: no full-height slide under Reduce Motion.
+      setSelectedNode(null);
+      slideY.setValue(0);
+      backdropOpacity.setValue(1);
+    } else if (visible) {
       setSelectedNode(null);
       Animated.parallel([
         Animated.timing(slideY, {
@@ -201,9 +221,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
       slideY.setValue(SHEET_HEIGHT);
       backdropOpacity.setValue(0);
     }
-  }, [visible, slideY, backdropOpacity]);
+  }, [visible, slideY, backdropOpacity, reducedMotion]);
 
   const handleDismiss = () => {
+    if (reducedMotion) {
+      onClose();
+      return;
+    }
     Animated.parallel([
       Animated.timing(slideY, {
         toValue: SHEET_HEIGHT,
@@ -234,8 +258,13 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
     if (!selectedNode) return;
     const status = getNodeStatus(selectedNode);
     if (status !== 'available') return;
-    const moneyCost = selectedNode.pointsCost * 100;
-    unlockCrimeSkillUpgrade(skillId, selectedNode.id, moneyCost, selectedNode.level);
+    const result = unlockCrimeSkillUpgrade(skillId, selectedNode.id);
+    if (result.success) {
+      showSuccess(`${selectedNode.name} unlocked.`);
+      void saveGame();
+    } else {
+      showWarning(result.message);
+    }
     setSelectedNode(null);
   };
 
@@ -251,6 +280,10 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
     }
     if (remainingPoints < node.pointsCost && reasons.length === 0) {
       reasons.push(`Need ${node.pointsCost - remainingPoints} more point${node.pointsCost - remainingPoints > 1 ? 's' : ''}`);
+    }
+    const moneyShort = crimeTalentMoneyCost(node.id) - money;
+    if (moneyShort > 0 && !isNodeUnlocked(node.id)) {
+      reasons.push(`Need ${formatMoney(Math.ceil(moneyShort))} more`);
     }
     return reasons.join(' • ');
   };
@@ -393,7 +426,7 @@ export default function SkillTalentTree({ skillId, visible, onClose }: SkillTale
                   <View style={{ flex: 1 }}>
                     <Text style={styles.unlockBtnTitle}>Unlock {selectedNode.name}</Text>
                     <Text style={styles.unlockBtnMeta}>
-                      {selectedNode.pointsCost} pt • ${selectedNode.pointsCost * 100}
+                      {selectedNode.pointsCost} pt • {formatMoney(crimeTalentMoneyCost(selectedNode.id))}
                     </Text>
                   </View>
                   <ChevronDown size={scale(18)} color={uiPalette.white} style={{ transform: [{ rotate: '-90deg' }] }} />
@@ -496,7 +529,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   statLabel: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     color: withAlpha(colors.palette.light200, 0.55),
     marginTop: 2,
     fontWeight: '600',

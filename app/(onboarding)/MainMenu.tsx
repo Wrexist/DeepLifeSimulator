@@ -34,7 +34,13 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTranslation } from '@/hooks/useTranslation';
 import { findFirstEmptySlot } from '@/src/features/onboarding/saveSlotHelpers';
 import { hasSeenIntro } from '@/src/features/onboarding/introSeen';
-import { readSaveSlotMeta, ensureSaveSlotMeta, type SaveSlotMeta } from '@/utils/saveSlotMeta';
+import {
+  readSaveSlotMeta,
+  ensureSaveSlotMeta,
+  deleteSaveSlotMeta,
+  probeSaveSlotBlob,
+  type SaveSlotMeta,
+} from '@/utils/saveSlotMeta';
 import { saveSlotMetaLooksPhantom } from '@/utils/phantomSaveCleanup';
 import { MENU_BACKGROUNDS, takeMenuBackgroundIndex } from '@/utils/menuBackground';
 import { applyLifePathSelectionToOnboardingState } from '@/src/features/onboarding/scenariosFlow';
@@ -547,6 +553,14 @@ export default function MainMenu() {
 
       if (!loadedState) {
         log.error('loadGame returned null - no save data found');
+        // OSM-19: the Continue card came from the slot's summary cache, which
+        // outlived its save. Drop the stale card (and the cache) once the slot
+        // is PROVEN empty, so the next tap does not repeat this alert. A read
+        // that fails ('unknown') keeps everything: never delete on a guess.
+        if ((await probeSaveSlotBlob(slotNumber)) === 'empty') {
+          await deleteSaveSlotMeta(slotNumber);
+          clearSave();
+        }
         gameAlert('No Save Found', 'No save data found. Please try loading from Save Slots or start a new game.', [
           { text: 'OK' },
         ]);

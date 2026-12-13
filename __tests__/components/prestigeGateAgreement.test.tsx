@@ -50,7 +50,7 @@ function inheritedLife(): GameState {
     bankSavings: 0,
     loans: [],
     realEstate: [],
-    companies: [{ id: 'fam_bank', name: 'Family Bank', weeklyIncome: 1_000_000, foundedWeek: 10 } as never],
+    companies: [{ id: 'fam_bank', name: 'Family Bank', weeklyIncome: 1_000_000, foundedWeek: 10, employees: 200 } as never],
     familyBusinesses: [{ companyId: 'fam_bank', foundedGeneration: 1, generationsHeld: 0, brandValue: 0, reputation: 50 }],
   });
   const next = executePrestige(founder, 'reset');

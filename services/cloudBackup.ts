@@ -400,7 +400,7 @@ export async function restoreCloudSaveToSlot(
   resetCloudBackupSchedule();
 
   try {
-    const [{ forceSave }, { deleteSaveSlotMeta }] = await Promise.all([
+    const [{ forceSave, saveQueue }, { deleteSaveSlotMeta }] = await Promise.all([
       import('@/utils/saveQueue'),
       import('@/utils/saveSlotMeta'),
     ]);
@@ -409,6 +409,20 @@ export async function restoreCloudSaveToSlot(
       lastSaved: new Date().toISOString(),
       updatedAt: Date.now(),
     });
+    // SAV-4 second half (swarm 3 F1a-1): queued and journalled writes for this
+    // slot belong to the timeline the restore just replaced. Left in place, the
+    // next launch's replay wrote them back over the restored blob (its only
+    // rollback guard reads the slot meta, which is deleted just below). Same
+    // call `restoreFromBackup` and `deleteSaveSlot` make. Best-effort: the
+    // restored blob is already on disk, so a failure here must not report the
+    // restore as failed.
+    try {
+      if (saveQueue && typeof saveQueue.discardSlot === 'function') {
+        await saveQueue.discardSlot(slot);
+      }
+    } catch (discardError) {
+      logger.warn('[CloudBackup] Could not discard queued saves for restored slot (non-critical)', { slot, error: discardError });
+    }
     // The blob changed underneath the cached summary — drop it so the slot card
     // re-derives from what was actually written (the RestoreBackupSheet rule).
     await deleteSaveSlotMeta(slot);

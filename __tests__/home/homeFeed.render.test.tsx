@@ -95,7 +95,10 @@ describe('Home feed - zones', () => {
     expect(j).not.toContain("What you're working toward");
     expect(renderer.root.findAllByType(componentOf(SectionGroup))).toHaveLength(0);
     expect(renderer.root.findAllByType(componentOf(PrestigePreviewCard))).toHaveLength(0);
-    // The strip is gone: IdentityCard is only asked for its sheets.
+    // The strip is gone: IdentityCard is only asked for its sheets, and only
+    // mounts once a sheet is opened (HOME-16).
+    expect(lastIdentity()).toBeUndefined();
+    act(() => renderer.root.find((n) => n.props.testID === 'home-stage-avatar' && typeof n.props.onPress === 'function').props.onPress());
     expect(lastIdentity()?.variant).toBe('sheets');
     unmount();
   });
@@ -120,8 +123,8 @@ describe('Home feed - zones', () => {
 describe('Home feed - the stage opens the sheets', () => {
   it('avatar -> Details, net worth -> the Net Worth breakdown, and both close', () => {
     const { renderer, unmount } = renderHome(established);
-    expect(lastIdentity()?.detailsOpen).toBe(false);
-    expect(lastIdentity()?.netWorthOpen).toBe(false);
+    // Not mounted until a sheet is first opened (HOME-16).
+    expect(lastIdentity()).toBeUndefined();
 
     const press = (testID: string) =>
       renderer.root.find((n) => n.props.testID === testID && typeof n.props.onPress === 'function').props.onPress();

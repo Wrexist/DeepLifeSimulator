@@ -34,6 +34,7 @@ import { getThemeColors, accent, withAlpha, typography } from '@/lib/config/them
 
 import { useTimerManager } from '@/hooks/useTimerManager';
 import React, { useState, useMemo, useCallback } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   Car, ShoppingBag, Shield, Fuel, Wrench, AlertCircle, IdCard,
@@ -265,6 +266,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
   const [buyTarget, setBuyTarget] = useState<typeof VEHICLE_TEMPLATES[number] | null>(null);
   const [dealerFilter, setDealerFilter] = useState<DealerFilter>('all');
   const [detailVehicleId, setDetailVehicleId] = useState<string | null>(null);
+  useAppBack(detailVehicleId != null, () => setDetailVehicleId(null));
   // The car AcquireSheet (S3 §1.3). The last buy stays in state after Done so
   // the sheet can animate out with its content.
   const [acquired, setAcquired] = useState<{
@@ -1028,7 +1030,8 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     </View>
   );
 
-  const headerTitle = inDetail && detailVehicle ? detailVehicle.name : 'Vehicles';
+  // The launcher tile says Garage, so the app does too (APP-18).
+  const headerTitle = inDetail && detailVehicle ? detailVehicle.name : 'Garage';
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background, paddingTop: 0 }]}>

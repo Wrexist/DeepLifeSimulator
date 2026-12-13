@@ -5,7 +5,8 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNavigationReady } from '@/hooks/useNavigationReady';
-import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
+import { useGameSelector, useSetGameState, shallowEqual } from '@/contexts/game/useGameSelector';
+import type { GameState } from '@/contexts/game/types';
 import { useItemActions } from '@/contexts/game/ItemActionsContext';
 import { HealthActivity } from '@/contexts/game/types';
 import { Activity, Utensils } from 'lucide-react-native';
@@ -67,7 +68,27 @@ export function HealthScreenContent({ embedded = false }: { embedded?: boolean }
   const navReady = useNavigationReady();
   // PERF-3: the selector store, not `useGame()` - that also subscribed this
   // screen to the loading UI flags, an extra full re-render per week tick.
-  const gameState = useGameSelector((s) => s);
+  // PERF-1 (swarm 3): only the slices this screen and its helpers read
+  // (policyAdjustedActivityPrice -> politics, getCommitmentModifiers ->
+  // activityCommitments, fitnessGainAfterSkills -> unlockedLifeSkills), so
+  // the focused tab no longer re-renders on unrelated commits. Add a field
+  // here if a helper starts reading one.
+  const gameState = useGameSelector(
+    (s) => ({
+      settings: s.settings,
+      stats: s.stats,
+      healthActivities: s.healthActivities,
+      jailWeeks: s.jailWeeks,
+      politics: s.politics,
+      activityCommitments: s.activityCommitments,
+      unlockedLifeSkills: s.unlockedLifeSkills,
+      dietPlans: s.dietPlans,
+      diseases: s.diseases,
+      vaccinations: s.vaccinations,
+      diseaseImmunities: s.diseaseImmunities,
+    }),
+    shallowEqual,
+  ) as unknown as GameState;
   const setGameState = useSetGameState();
   const { performHealthActivity, toggleDietPlan } = useItemActions();
   const { settings } = gameState;

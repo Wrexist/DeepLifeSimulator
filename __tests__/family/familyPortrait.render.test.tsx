@@ -200,6 +200,38 @@ describe('the portrait stage', () => {
   });
 });
 
+describe('the child sheet (WLP-5)', () => {
+  const openSheet = (id: string) => {
+    const figure = renderer.root.find(
+      (n) => n.props?.testID === `family-figure-press-${id}` && typeof n.props?.onPress === 'function',
+    );
+    act(() => figure.props.onPress());
+    return renderer.root.find((n) => n.props?.animationType === 'slide' && n.props?.transparent === true);
+  };
+  const texts = (node: TestRenderer.ReactTestInstance) =>
+    node.findAll((n) => typeof n.props?.children === 'string').map((n) => n.props.children as string);
+
+  it('an adult child reads "High school", never the stored enum "highSchool"', () => {
+    const base = familyState();
+    const adult = { ...child('kid_jordan', 'Kid Jordan', 20), educationLevel: 'highSchool' } as ChildInfo;
+    mockGameState = { ...base, family: { ...base.family, children: [adult] } };
+    mount(<FamilyTab embedded />);
+    const sheet = texts(openSheet('kid_jordan'));
+    expect(sheet).toContain('High school');
+    expect(sheet).not.toContain('highSchool');
+  });
+
+  it('a school-age minor reads "In school", not "None"', () => {
+    const base = familyState();
+    const kid = { ...child('kid_jordan', 'Kid Jordan', 8), educationLevel: 'highSchool' } as ChildInfo;
+    mockGameState = { ...base, family: { ...base.family, children: [kid] } };
+    mount(<FamilyTab embedded />);
+    const sheet = texts(openSheet('kid_jordan'));
+    expect(sheet).toContain('In school');
+    expect(sheet).not.toContain('None');
+  });
+});
+
 describe('the caption', () => {
   it('is household mood as the one number, with bond, children and ANNUAL income', () => {
     mount(<FamilyTab embedded />);
@@ -238,13 +270,38 @@ describe('the one family action', () => {
     expect(primaries).toHaveLength(1);
     expect(primaries[0].props.label).toBe('Try for a baby');
 
+    mockHaveChild.mockReturnValue({
+      success: true,
+      title: 'Baby on the way',
+      message: 'You and Alex Rivera are expecting a girl. She is due in about 10 weeks.',
+    });
     act(() => primaries[0].props.onPress());
     // The existing handleHaveChild confirm, then the existing action.
     const [title, , buttons] = (Alert.alert as jest.Mock).mock.calls[0];
-    expect(title).toBe('Have a Child');
+    expect(title).toBe('Have a child?');
+    // TXT-5: one casing for the action, on the card and in the confirm.
+    expect(buttons[1].text).toBe('Try for a baby');
     act(() => buttons[1].onPress());
     expect(mockHaveChild).toHaveBeenCalledWith('spouse_alex');
     expect(mockSaveGame).toHaveBeenCalled();
+    // WLP-7: the outcome is shown by the screen, through the game's alert
+    // (which falls back to Alert.alert with no host mounted, as here).
+    const [doneTitle, doneMessage] = (Alert.alert as jest.Mock).mock.calls[1];
+    expect(doneTitle).toBe('Baby on the way');
+    expect(doneMessage).toContain('due in about 10 weeks');
+  });
+
+  it('a refused attempt is explained in the game alert and saves nothing (WLP-7)', () => {
+    mount(<FamilyTab embedded />);
+    const primaries = renderer.root.findAllByType(Button).filter((b) => (b.props.emphasis ?? 'primary') === 'primary');
+    mockHaveChild.mockReturnValue({ success: false, title: 'Family planning', message: 'Keep at least $5,000 in cash.' });
+    act(() => primaries[0].props.onPress());
+    const [, , buttons] = (Alert.alert as jest.Mock).mock.calls[0];
+    act(() => buttons[1].onPress());
+    expect(mockSaveGame).not.toHaveBeenCalled();
+    const [title, message] = (Alert.alert as jest.Mock).mock.calls[1];
+    expect(title).toBe('Family planning');
+    expect(message).toBe('Keep at least $5,000 in cash.');
   });
 
   it('a partner leads with the available step; the rest stay reachable as plain rows', () => {

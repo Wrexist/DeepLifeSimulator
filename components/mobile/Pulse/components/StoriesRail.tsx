@@ -24,6 +24,12 @@ import type { AvatarSource } from '@/lib/avatar/resolve';
 import type { NpcStoryTarget } from '../modals/NpcProfileSheet';
 import { pulseAuthorPhoto } from '../utils/pulsePresentation';
 
+/** Social media starts at 13; a child under that has no stories to post. */
+export const STORY_MIN_AGE = 13;
+export function isTooYoungForStories(r: { type?: string; age?: number }): boolean {
+  return r.type === 'child' && (typeof r.age !== 'number' || r.age < STORY_MIN_AGE);
+}
+
 interface StoriesRailProps {
   onGoLive: () => void;
   /** Tap an NPC story bubble → open the NPC follow sheet (owned by PulseApp). */
@@ -58,11 +64,12 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
     };
   }, [isLive, ringScale, ambient]);
 
-  // NPCs with relationship score >= 30 - show top 8 by score
+  // NPCs with relationship score >= 30 - show top 8 by score (no young children)
   const npcStories = useMemo(() => {
     const rels = gameState.relationships ?? [];
     return [...rels]
-      .filter((r) => (r.relationshipScore ?? 0) >= 30)
+      // A baby or a young child does not post stories (APP-16).
+      .filter((r) => (r.relationshipScore ?? 0) >= 30 && !isTooYoungForStories(r))
       .sort((a, b) => (b.relationshipScore ?? 0) - (a.relationshipScore ?? 0))
       .slice(0, 8);
   }, [gameState.relationships]);

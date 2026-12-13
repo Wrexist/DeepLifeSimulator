@@ -132,7 +132,8 @@ describe('all four screens use the shared helper', () => {
     for (const rel of SCREENS) {
       const source = fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8');
       expect(source).not.toMatch(/income \+= job\.levels\[safeLevel\]\?\.salary/);
-      expect(source).toMatch(/weeklyCareerSalary\(gameState\)/);
+      // The bank apps reach it through `loanAffordabilityIncome` (ECO-2).
+      expect(source).toMatch(/weeklyCareerSalary\(gameState\)|loanAffordabilityIncome\(gameState\)/);
     }
   });
 });

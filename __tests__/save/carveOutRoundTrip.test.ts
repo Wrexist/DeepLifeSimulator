@@ -574,6 +574,18 @@ const CARVE_OUTS: CarveOut[] = [
       return { ...b, politics: { ...b.politics!, careerLevel: 1, peakOfficeLevel: 4 } };
     },
   },
+  {
+    version: 60,
+    path: 'prestige.paidRewardIds',
+    // The one-time gem rewards ledger. Erased on load, the resolver would read
+    // only this life's chapters, and an earlier life's chapter gems (and the
+    // first-prestige scenario gems after a Restart) would pay again (SOC-5).
+    value: ['chapter:chapter_1', 'first-prestige'],
+    build: () => {
+      const b = base();
+      return { ...b, prestige: { ...b.prestige!, paidRewardIds: ['chapter:chapter_1', 'first-prestige'] } };
+    },
+  },
 ];
 
 /** A factory founded at `week` - the v56 rows' company. */
@@ -691,7 +703,8 @@ describe('the §7 carve-out fields survive the load merge', () => {
     // `settings.lastAdVitalityGrantWeek`. (v57 ALSO reprices the stored career
     // ladders, the v54 shape, but it is not a NON_FIELD bump: it adds fields.)
     // 40 with v58's `metRelationshipIds` and `politics.peakOfficeLevel`.
-    expect(CARVE_OUTS).toHaveLength(40);
+    // 41 with v60's `prestige.paidRewardIds`.
+    expect(CARVE_OUTS).toHaveLength(41);
     // Bumps that add NO field, so they have no row here: v53 reprices the
     // stored diet catalogue; v54 reprices careers/street jobs/items and mints
     // `lineageId`; v59 reprices the stored musician ladder (BAL-5). Declared,
@@ -803,6 +816,22 @@ describe('a full save → envelope → load → migrate → repair round trip', 
     expect(out.deathRibbonPaidForLife).toBe('lineage-y:2');
     expect(out.settings.lastAdVitalityGrantWeek).toBe(3_701);
     expect(out.settings.notificationPrefs).toEqual({ showWarnings: false });
+  });
+
+  it('keeps prestige.paidRewardIds (v60) - the ledger that makes chapter gems pay once', async () => {
+    const s = createTestGameState({ version: STATE_VERSION });
+    const out = await roundTrip({
+      ...s,
+      prestige: { ...s.prestige!, paidRewardIds: ['chapter:chapter_1', 'first-prestige'] },
+    });
+    expect(out.prestige?.paidRewardIds).toEqual(['chapter:chapter_1', 'first-prestige']);
+  });
+
+  it('a v59 save migrates to v60 without the ledger being invented', async () => {
+    const s = createTestGameState({ version: 59 });
+    const out = await roundTrip(s);
+    expect(out.version).toBe(STATE_VERSION);
+    expect(out.prestige?.paidRewardIds).toBeUndefined();
   });
 
   it('keeps lifeStartWeek (v43) - the baseline `weeksInThisLife` reads', async () => {

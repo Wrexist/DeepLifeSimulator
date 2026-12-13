@@ -37,19 +37,19 @@ export const BREAKTHROUGH_EFFECTS: Record<BreakthroughType, {
 }> = {
   revolutionary_product: {
     name: 'Revolutionary Product',
-    description: 'Your research has led to a breakthrough product that revolutionizes the market!',
+    description: 'Your research has led to a breakthrough product that revolutionizes the market.',
     incomeMultiplier: 2.0, // Double company income
     reputation: 50,
   },
   industry_disruption: {
     name: 'Industry Disruption',
-    description: 'Your innovation disrupts the entire industry, giving you a competitive advantage!',
+    description: 'Your innovation disrupts the entire industry, giving you a competitive advantage.',
     incomeMultiplier: 1.5, // 50% income boost
     reputation: 30,
   },
   global_impact: {
     name: 'Global Impact',
-    description: 'Your breakthrough has global significance, affecting the entire economy!',
+    description: 'Your breakthrough has global significance, affecting the entire economy.',
     incomeMultiplier: 3.0, // Triple company income
     reputation: 100,
     unlockFeature: 'global_recognition',

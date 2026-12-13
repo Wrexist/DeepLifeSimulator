@@ -29,6 +29,7 @@ import {
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface Props {
   visible: boolean;
@@ -36,6 +37,8 @@ interface Props {
 }
 
 export default function BugReportSheet({ visible, onClose }: Props) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const { gameState } = useGame();
   const [bugReportText, setBugReportText] = useState('');
 
@@ -86,7 +89,7 @@ export default function BugReportSheet({ visible, onClose }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}

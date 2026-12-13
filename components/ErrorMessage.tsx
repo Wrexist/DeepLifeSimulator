@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotiView } from '@/components/anim/MotiStub';
 import { X, RefreshCw, Info, AlertCircle, AlertOctagon, XCircle, FileText } from 'lucide-react-native';
-import { hitSlopToMinTarget } from '@/utils/touchTargets';
+import { hitSlopToMinTarget, MIN_TOUCH_TARGET } from '@/utils/touchTargets';
 import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 
@@ -183,6 +183,7 @@ const styles = StyleSheet.create({
  paddingHorizontal: 12,
  paddingVertical: 6,
  borderRadius: radius.control,
+ minHeight: MIN_TOUCH_TARGET, // A11Y-10: ~28 pt -> 44 pt
  },
  retryText: {
  color: uiPalette.white,
@@ -197,6 +198,7 @@ const styles = StyleSheet.create({
  paddingHorizontal: 12,
  paddingVertical: 6,
  borderRadius: radius.control,
+ minHeight: MIN_TOUCH_TARGET, // A11Y-10: ~28 pt -> 44 pt
  },
  supportText: {
  color: uiPalette.white,

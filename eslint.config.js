@@ -177,6 +177,8 @@ module.exports = [
       // Born clean in immersive Stage 6 (2026-12-11): lock it in from day one.
       "lib/family/**/*.{ts,tsx}", "lib/health/**/*.{ts,tsx}", "lib/market/**/*.{ts,tsx}",
       "lib/work/**/*.{ts,tsx}", "lib/profile/**/*.{ts,tsx}",
+      // Born clean in swarm 3 C1 (2026-12-13): the cached motion preferences.
+      "lib/a11y/**/*.{ts,tsx}",
     ],
     rules: {
       'no-restricted-syntax': ['error',

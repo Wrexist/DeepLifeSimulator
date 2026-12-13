@@ -93,7 +93,8 @@ describe('the payout and the UI read the SAME multiplier', () => {
   it('passiveIncome calls the shared helper rather than inlining the maths', () => {
     // The whole point. A UI that recomputed this independently would drift,
     // which is one layer up from the bug being fixed.
-    const src = code('lib/economy/passiveIncome.ts');
+    // ECO-6: the per-company chain lives in this leaf.
+    const src = code('lib/economy/companyIncome.ts');
     expect(src).toMatch(/companyIncomeFactors\(overlay\)/);
     expect(src).not.toMatch(/rawFactor = 1 \+ \(brandScore - 50\)/);
   });

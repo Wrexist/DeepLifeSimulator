@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   timeAgo: {
-    fontSize: fontScale(10),
+    fontSize: fontScale(12),
     marginLeft: 'auto',
   },
   content: {

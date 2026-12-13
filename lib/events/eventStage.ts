@@ -193,6 +193,9 @@ export interface EffectChip {
 /** The chip a rolled (`outcomeHidden`) choice shows instead of its effects. */
 export const OUTCOME_UNCERTAIN = 'Outcome uncertain';
 
+/** Vitals the stat clamp caps at 100; their gain chips show the real headroom. */
+const CAPPED_VITALS: ReadonlySet<string> = new Set(['health', 'happiness', 'energy']);
+
 /**
  * A weekly-event choice's effects as chips, in the order the old "Choice
  * effects" block listed them. HONESTY (2026-08-24 audit): relationship, karma,
@@ -218,10 +221,28 @@ export function eventChoiceChips(
   for (const [stat, raw] of Object.entries(effects.stats || {})) {
     const rawChange = raw as number;
     const current = ctx.stats?.[stat as keyof GameState['stats']] as number;
-    const change = previewEventStatDelta(stat, current, rawChange);
+    let change = previewEventStatDelta(stat, current, rawChange);
+    // HOME-13 (swarm 3 U1-1): a vital is clamped at 100 when the choice lands
+    // (`applyEventStatDeltas`), so a gain bigger than the headroom is not what
+    // the player gets. Show the headroom, and say so when there is none. Kept
+    // here and not in `previewEventStatDelta`, which reports the resolver's
+    // un-clamped delta.
+    let atMax = false;
+    if (
+      change > 0 &&
+      CAPPED_VITALS.has(stat) &&
+      typeof current === 'number' &&
+      Number.isFinite(current)
+    ) {
+      const headroom = Math.max(0, Math.floor(100 - current));
+      if (change > headroom) {
+        change = headroom;
+        atMax = headroom === 0;
+      }
+    }
     chips.push({
       key: `stat-${stat}`,
-      text: `${stat.charAt(0).toUpperCase() + stat.slice(1)} ${sign(rawChange)}${change}`,
+      text: `${stat.charAt(0).toUpperCase() + stat.slice(1)} ${sign(rawChange)}${change}${atMax ? ' (at max)' : ''}`,
       tone: tone(rawChange > 0),
     });
   }

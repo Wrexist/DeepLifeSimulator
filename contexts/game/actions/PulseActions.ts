@@ -282,7 +282,7 @@ export const composePost = (
 
     // Viral milestone notification
     if (isViral) {
-      pushNotification(sm, 'milestone', `Your post went viral! +${followersGained} followers`, weeksLived, {
+      pushNotification(sm, 'milestone', `Your post went viral. +${followersGained} followers`, weeksLived, {
         refPostId: postId,
       });
     }
@@ -326,7 +326,7 @@ export const composePost = (
   return {
     success: true,
     message: isViral
-      ? `Your post went viral! +${followersGained} followers, +$${adRevenue}.`
+      ? `Your post went viral. +${followersGained} followers, +$${adRevenue}.`
       : `Posted. +${followersGained} followers.`,
     postId,
     isViral,
@@ -502,7 +502,7 @@ export const followNpc = (
   // Reported from the roll made above, not from the updater.
   return {
     success: true,
-    message: followsBack ? 'Followed - they followed back!' : 'Following.',
+    message: followsBack ? 'Followed - they followed back.' : 'Following.',
     mutualFollow: followsBack,
   };
 };
@@ -972,8 +972,8 @@ function resolveDeliverBrandDealPost(
     result = {
       success: true,
       message: postPay > 0
-        ? `${deal.brandName} campaign completed! +$${postPay.toLocaleString('en-US')}.`
-        : `${deal.brandName} campaign completed!`,
+        ? `${deal.brandName} campaign completed. +$${postPay.toLocaleString('en-US')}.`
+        : `${deal.brandName} campaign completed.`,
     };
   } else {
     result = {
@@ -1178,7 +1178,7 @@ export const startLiveStream = (
     };
     return { ...charged, socialMedia: sm };
   });
-  return { success: true, message: 'Live!' };
+  return { success: true, message: "You're live." };
 };
 
 export const tickLiveStream = (
@@ -1375,7 +1375,7 @@ export const boostPostWithGems = (
       socialMedia: sm,
     };
   });
-  return { success: true, message: 'Post boosted!' };
+  return { success: true, message: 'Post boosted.' };
 };
 
 /**

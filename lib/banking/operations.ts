@@ -20,7 +20,7 @@ import {
 } from '@/contexts/game/types';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { SAVINGS_BALANCE_SOFT_CAP, SAVINGS_CAP_EFFICIENCY } from '@/lib/economy/constants';
-import { effectiveDepositAPR, effectiveLoanAPR } from './rateEnvironment';
+import { effectiveDepositAPR, effectiveLoanAPR, LOAN_APR_FLOOR } from './rateEnvironment';
 import {
   calculatePeriodicPayment,
   creditScoreAPRAdjustment,
@@ -29,6 +29,7 @@ import {
   splitPayment,
 } from './amortization';
 import { computeCreditScore } from './creditScore';
+import { withArticle } from '@/utils/grammar';
 
 const BUDGET_BUCKET_CAP = 12; // keep last 12 weeks of spend
 const HISTORY_CAP = 100;
@@ -851,13 +852,113 @@ export function addSavingsGoal(
     currentAmount: 0,
     ...goal,
   };
-  return { banking: { ...banking, savingsGoals: [...banking.savingsGoals, full] }, goal: full };
+  const kept = pruneSpentSavingsGoals(banking.savingsGoals, goal.createdWeek);
+  return { banking: { ...banking, savingsGoals: [...kept, full] }, goal: full };
 }
 
 /** Completion reward cap for a manually-funded goal: min(1% of target, $500). */
 export const GOAL_COMPLETION_REWARD_CAP = 500;
 /** Happiness granted on completing a savings goal. */
 export const GOAL_COMPLETION_HAPPINESS = 4;
+
+/**
+ * A goal must be this many weeks old (from its stored `createdWeek`) when it
+ * completes for the completion reward to pay (ECO-3, swarm 3).
+ *
+ * The reward was capped at one per week but cost nothing: open a $50k goal,
+ * fund it, withdraw it, $500 and +4 happiness, every week, on money that never
+ * left the player's hands. A goal has to exist for two months before it pays.
+ */
+export const GOAL_REWARD_MIN_AGE_WEEKS = 8;
+
+/**
+ * How long a completed goal the player has emptied is kept on the list. Such a
+ * goal can take no contribution (it is complete), give no withdrawal (it is
+ * empty) and is skipped by the tick, so it only grows the save. A year keeps
+ * recent wins visible. A goal still in its GOAL_REWARD_HOLD_WEEKS hold holds
+ * money, so it is never pruned before its reward is read.
+ */
+export const SPENT_GOAL_RETENTION_WEEKS = 52;
+
+/** Was this goal old enough, at `completedWeek`, for its completion to pay? */
+export function goalOldEnoughForReward(
+  goal: Pick<SavingsGoal, 'createdWeek'>,
+  completedWeek: number,
+): boolean {
+  const created = goal.createdWeek;
+  // A goal with no usable creation week cannot prove its age, so it does not pay.
+  if (typeof created !== 'number' || !isFinite(created)) return false;
+  return completedWeek - created >= GOAL_REWARD_MIN_AGE_WEEKS;
+}
+
+/**
+ * The completion reward a goal earns when it completes at `currentWeek`, or
+ * zero when it is too young. One definition for the manual contribute path and
+ * the weekly auto-contribute sweep. The one-per-week rule stays with the caller,
+ * which knows what else completed this week.
+ */
+export function goalCompletionReward(
+  goal: Pick<SavingsGoal, 'createdWeek' | 'targetAmount'>,
+  currentWeek: number,
+): { cash: number; happiness: number } {
+  if (!goalOldEnoughForReward(goal, currentWeek)) return { cash: 0, happiness: 0 };
+  const target = safe(goal.targetAmount);
+  return {
+    cash: Math.max(0, Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(target * 0.01))),
+    happiness: GOAL_COMPLETION_HAPPINESS,
+  };
+}
+
+/**
+ * How many weeks a completed goal must stay full before its completion reward
+ * pays (ECO-3, swarm 3 F1b-1). The age gate alone left a farm: open goals, let
+ * them age for free, then each week fill one, collect, and withdraw. The reward
+ * now pays on the weekly tick exactly this many weeks after completion, and
+ * only if the goal still holds its whole target then. Withdrawing earlier
+ * forfeits it, and a completed goal cannot be refilled, so it pays at most once.
+ * No save-format change: `completedWeek` and `currentAmount` already say it all.
+ */
+export const GOAL_REWARD_HOLD_WEEKS = 4;
+
+/**
+ * The reward this goal pays on the tick at `currentWeek`, or zero. It pays only
+ * on the tick where `currentWeek - completedWeek === GOAL_REWARD_HOLD_WEEKS`,
+ * when the goal still holds its target and was old enough when it completed.
+ * Both weeks are `weeksLived` (absolute). The one-per-week rule stays with the
+ * caller.
+ */
+export function goalHoldRewardDue(
+  goal: Pick<SavingsGoal, 'createdWeek' | 'targetAmount' | 'currentAmount' | 'completedWeek' | 'holdRewardSettled'>,
+  currentWeek: number,
+): { cash: number; happiness: number } {
+  const none = { cash: 0, happiness: 0 };
+  // Paid already: by this rule, or at completion under the pre-v60 rule.
+  if (goal.holdRewardSettled === true) return none;
+  const completedWeek = goal.completedWeek;
+  if (typeof completedWeek !== 'number' || !isFinite(completedWeek)) return none;
+  if (typeof currentWeek !== 'number' || !isFinite(currentWeek)) return none;
+  if (currentWeek - completedWeek !== GOAL_REWARD_HOLD_WEEKS) return none;
+  const target = safe(goal.targetAmount);
+  if (target <= 0 || safe(goal.currentAmount) < target) return none;
+  return goalCompletionReward(goal, completedWeek);
+}
+
+/**
+ * Drop goals that are completed, empty, and were completed at least
+ * `SPENT_GOAL_RETENTION_WEEKS` before `currentWeek`. Everything else is kept,
+ * in order. Returns the same array when nothing is dropped.
+ */
+export function pruneSpentSavingsGoals(goals: SavingsGoal[], currentWeek: number): SavingsGoal[] {
+  if (!Array.isArray(goals)) return [];
+  if (typeof currentWeek !== 'number' || !isFinite(currentWeek)) return goals;
+  const kept = goals.filter((g) => {
+    if (!g || typeof g !== 'object') return true;
+    if (typeof g.completedWeek !== 'number') return true;
+    if (safe(g.currentAmount) > 0) return true;
+    return currentWeek - g.completedWeek < SPENT_GOAL_RETENTION_WEEKS;
+  });
+  return kept.length === goals.length ? goals : kept;
+}
 
 /**
  * Contribute REAL money to a savings goal (audit no-op fix). Previously this only
@@ -867,9 +968,11 @@ export const GOAL_COMPLETION_HAPPINESS = 4;
  *   - money is pulled from a real source - the goal's `linkedAccountId` balance
  *     if set (assets conserved, handled here), otherwise the returned `cashDebit`
  *     tells the action layer how much to debit from `stats.money`;
- *   - reaching the target marks `completedWeek` exactly once and returns a bounded
- *     completion reward (happiness + `min(1% of target, $500)` cash) for the
- *     action to credit via the money helper.
+ *   - reaching the target marks `completedWeek` exactly once. The bounded
+ *     completion reward (happiness + `min(1% of target, $500)` cash) is no
+ *     longer paid here: the weekly tick pays it GOAL_REWARD_HOLD_WEEKS later if
+ *     the goal is still full (`goalHoldRewardDue`), so `rewardCash` and
+ *     `happinessDelta` are always 0.
  *
  * Returns `contributed` (actually moved into the goal) and `cashDebit` (the slice
  * of that funded from cash - 0 when funded from a linked account).
@@ -935,24 +1038,17 @@ export function contributeToGoal(
   const nextCurrent = Math.min(target > 0 ? target : current + contributed, current + contributed);
 
   let completed = false;
-  let rewardCash = 0;
-  let happinessDelta = 0;
+  // ECO-3 (swarm 3 F1b-1): completing a goal no longer pays here. The reward
+  // pays on the weekly tick GOAL_REWARD_HOLD_WEEKS after completion, if the
+  // goal is still full (`goalHoldRewardDue`, read by `applySavingsGoals`).
+  // Paying at completion let a goal be filled, paid and emptied in one visit.
+  // The two fields stay on the result so callers keep one shape.
+  const rewardCash = 0;
+  const happinessDelta = 0;
   let completedWeek: number | undefined = goal.completedWeek;
   if (target > 0 && nextCurrent >= target) {
     completed = true;
     completedWeek = currentWeek;
-    // One rewarded completion per week. `completedWeek` already stops a goal
-    // paying twice, but nothing limited how many goals a player could open, and
-    // a funded goal can be withdrawn: create, fund, withdraw, repeat paid $500
-    // and +4 happiness per tap with no week passing. Goals are never deleted,
-    // so another goal stamped with this week is a reliable record.
-    const rewardedThisWeek = banking.savingsGoals.some(
-      (g, i) => i !== idx && g?.completedWeek === currentWeek,
-    );
-    if (!rewardedThisWeek) {
-      happinessDelta = GOAL_COMPLETION_HAPPINESS;
-      rewardCash = Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(target * 0.01));
-    }
   }
 
   nextGoals[idx] = { ...goal, currentAmount: nextCurrent, completedWeek };
@@ -978,13 +1074,13 @@ export function quoteLoan(
     /** Political-perk APR reduction (decimal, e.g. 0.05 = 5% off). Computed by the caller from gameState.politics. */
     aprReduction?: number;
     /**
-     * Hard floor for the offered APR, overriding the default 0.025.
+     * Hard floor for the offered APR, raising the default `LOAN_APR_FLOOR`.
      *
      * Callers applying an `aprReduction` that could otherwise cross the deposit
      * hard cap pass this. `SAVINGS_APR_HARD_CAP` is 5.5% and the anti-arbitrage
      * contract (rateEnvironment.ts:12-21) requires the cheapest loan to stay
-     * strictly above it - the 0.025 default does not, so any large reduction
-     * opens a risk-free borrow-low/save-high carry. R3-M2.
+     * strictly above it. The default floor now does that by itself (ECO-4);
+     * this stays for callers that want a higher one (the politics floor). R3-M2.
      */
     aprFloor?: number;
     /** Hard APR cap (decimal) from the Private Banking IAP - caps the offered rate (e.g. 0.03 = "VIP 3% APR"). */
@@ -992,7 +1088,7 @@ export function quoteLoan(
     /**
      * Live-rate-environment additive loan delta (decimal APR; +raises, −cheapens).
      * Sourced from `banking.rateEnvironment.loanDelta`. Applied AFTER the credit /
-     * politics adjustments and floored at the same 0.025 floor via `effectiveLoanAPR`.
+     * politics adjustments and floored at `LOAN_APR_FLOOR` via `effectiveLoanAPR`.
      */
     loanDelta?: number;
     /**
@@ -1007,7 +1103,7 @@ export function quoteLoan(
 ): { rejected: false; offeredAPR: number; weeklyPayment: number; totalRepaid: number } | { rejected: true; reason: string } {
   const minScore = MIN_SCORE_BY_LOAN_TYPE[request.type];
   if (banking.creditScore.score < minScore) {
-    return { rejected: true, reason: `Need credit score ≥ ${minScore} for a ${request.type} loan` };
+    return { rejected: true, reason: `Need credit score ≥ ${minScore} for ${withArticle(`${request.type} loan`)}` };
   }
   if (safe(request.principal) <= 0 || safe(request.termWeeks) <= 0) {
     return { rejected: true, reason: 'Invalid loan terms' };
@@ -1021,21 +1117,23 @@ export function quoteLoan(
     mortgage: 0.065,
   };
   const aprReduction = Math.max(0, Math.min(0.2, safe(request.aprReduction, 0)));
+  // LOAN_APR_FLOOR sits above the deposit hard cap, so no combination of the
+  // discounts below can price a loan a deposit out-earns (ECO-4).
   const aprFloor = typeof request.aprFloor === 'number' && isFinite(request.aprFloor)
-    ? Math.max(0.025, request.aprFloor)
-    : 0.025;
+    ? Math.max(LOAN_APR_FLOOR, request.aprFloor)
+    : LOAN_APR_FLOOR;
   const aprAdjustment = safe(request.aprAdjustment, 0);
   let offeredAPR = Math.max(
     aprFloor,
     baseByType[request.type] + creditScoreAPRAdjustment(banking.creditScore.score) - aprReduction + aprAdjustment
   );
-  // Private Banking IAP caps the rate (never below the 0.025 floor).
+  // Private Banking IAP caps the rate (never below the floor).
   if (typeof request.aprCap === 'number' && isFinite(request.aprCap)) {
     offeredAPR = Math.min(offeredAPR, Math.max(aprFloor, request.aprCap));
   }
   // Live rate environment: recession/crash raise the offered rate, boom cheapens
-  // it. Floored at the same 0.025 floor. The rateEnvironment invariant test keeps
-  // the cheapest boom-adjusted loan above the deposit hard cap (no arbitrage).
+  // it. `effectiveLoanAPR` floors it at LOAN_APR_FLOOR, which the
+  // rateEnvironment invariant test keeps above the deposit hard cap.
   if (typeof request.loanDelta === 'number' && isFinite(request.loanDelta) && request.loanDelta !== 0) {
     offeredAPR = effectiveLoanAPR(offeredAPR, { depositMult: 1, loanDelta: request.loanDelta });
   }
@@ -1264,8 +1362,9 @@ export function withdrawFromGoal(
     // GOAL_COMPLETION_REWARD_CAP per cycle, on money that never leaves the
     // player's hands, plus GOAL_COMPLETION_HAPPINESS each time.
     //
-    // `completedWeek` records that the reward was PAID, which withdrawing does
-    // not undo. It is now permanent. Withdrawal itself stays allowed - the
+    // `completedWeek` records that the goal COMPLETED (the reward itself pays
+    // on the tick GOAL_REWARD_HOLD_WEEKS later, only if the goal is still
+    // full then), which withdrawing does not undo. It is now permanent. Withdrawal itself stays allowed - the
     // money is the player's - and refusing a re-contribution to a completed
     // goal is the behaviour that already shipped, so this adds no new trap.
     completedWeek: goal.completedWeek,

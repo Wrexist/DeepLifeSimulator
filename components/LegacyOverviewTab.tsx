@@ -11,6 +11,7 @@ import { geneticTraitViews } from '@/lib/legacy/genetics';
 import { tier1Title, tier1Value, tier2 } from '@/lib/config/hierarchy';
 import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const { width, height } = Dimensions.get('window');
 
@@ -20,6 +21,8 @@ interface Props {
 }
 
 export default function LegacyOverviewTab({ visible, onClose }: Props) {
+  // A11Y-2: sheets fade instead of sliding under Reduce Motion.
+  const reducedMotion = useReducedMotion();
   const legacyBonuses = useGameSelector((s) => s.legacyBonuses);
   const generationNumber = useGameSelector((s) => s.generationNumber);
   const activeTraits = useGameSelector((s) => s.activeTraits);
@@ -39,7 +42,7 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
   const bonuses = legacyBonuses || { incomeMultiplier: 1, learningMultiplier: 1, reputationBonus: 0 };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType={reducedMotion ? 'fade' : 'slide'} transparent onRequestClose={onClose}>
       <View style={styles.container}>
         <View style={[styles.content, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>

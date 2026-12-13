@@ -233,6 +233,20 @@ export async function readCheckpointSidecar(slot: number): Promise<Checkpoints |
   return outcome.status === 'ok' ? outcome.checkpoints : null;
 }
 
+/**
+ * Forget what this session wrote for one slot (SAV-5, swarm 3).
+ *
+ * `deleteSaveSlot` removes the sidecar key itself (literal key, to avoid an
+ * import cycle) and must also drop this fingerprint. Checkpoint ids are
+ * deterministic (`cp_<lineage>_<weeksLived>`), so restoring the same life into
+ * the deleted slot in the same session produced the same fingerprint, the
+ * write was skipped as "unchanged", and the key was already gone: the next
+ * load had no checkpoints at all.
+ */
+export function forgetCheckpointSidecarSession(slot: number): void {
+  sessionWritten.delete(slot);
+}
+
 /** Remove a slot's sidecar (slot deletion / cleanup). Never throws. */
 export async function removeCheckpointSidecar(slot: number): Promise<void> {
   try {

@@ -159,7 +159,7 @@ describe('Settings: grouped list (production build)', () => {
     // The innermost such node is the confirm dialog (Settings' own Modal wraps it).
     const confirmShown = () => {
       const holders = renderer.root.findAll(
-        (n: Node) => typeof n.props.visible === 'boolean' && texts(n).some((t) => t.startsWith('Are you sure you want to restart?')),
+        (n: Node) => typeof n.props.visible === 'boolean' && texts(n).some((t) => t.startsWith('This life is deleted')),
       );
       return holders[holders.length - 1]?.props.visible === true;
     };

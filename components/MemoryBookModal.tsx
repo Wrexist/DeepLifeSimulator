@@ -28,6 +28,7 @@ import {
 import { Memory } from '@/lib/legacy/memories';
 import { scale, fontScale } from '@/utils/scaling';
 import { hitSlopToMinTarget, CLOSE_BUTTON_A11Y } from '@/utils/touchTargets';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const { width, height } = Dimensions.get('window');
 
@@ -62,10 +63,14 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   const memories = useGameSelector((s) => s.memories) || [];
+  const reducedMotion = useReducedMotion();
 
-  // Entry animation
+  // Entry animation (A11Y-2: none under Reduce Motion).
   useEffect(() => {
-    if (visible) {
+    if (visible && reducedMotion) {
+      fadeAnim.setValue(1);
+      slideAnim.setValue(0);
+    } else if (visible) {
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -83,7 +88,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
       fadeAnim.setValue(0);
       slideAnim.setValue(50);
     }
-  }, [visible]);
+  }, [visible, reducedMotion, fadeAnim, slideAnim]);
 
   const filteredMemories = useMemo(() => {
     return memories.filter(m => {
@@ -192,7 +197,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                     {memory.effects.xpBonus && (
                       <View style={[styles.effectBadge, { backgroundColor: withAlpha(accent.info, 0.08) }]}>
                         <Zap size={scale(12)} color="#3B82F6" />
-                        <Text style={[styles.effectText, { color: accent.info }]}>
+                        <Text style={[styles.effectText, { color: accent.brandText }]}>
                           {memory.effects.xpBonus.skillId}
                         </Text>
                       </View>

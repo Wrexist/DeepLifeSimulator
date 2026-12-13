@@ -1599,6 +1599,51 @@ const migrations: Record<number, (state: any) => any> = {
     state.version = 59;
     return state;
   },
+  /**
+   * v60 - adds `prestige.paidRewardIds` (SOC-5, owner decision 1, swarm 3,
+   * 2026-12-13): the account's record of one-time GEM rewards already paid in
+   * an earlier life (`chapter:<id>`, `first-prestige`). Chapter gems and the
+   * first-prestige scenario gems now pay once per account; the ledger travels
+   * wherever gems travel (prestige, heirs, Restart Game's carry-over).
+   *
+   * A CARVE-OUT: default `undefined`, so no backfill and no `repairGameState`
+   * mirror. Absence RESOLVES at read time through `paidRewardIdsOf`
+   * (lib/progress/paidRewards.ts) to facts the save already holds: this
+   * life's `completedChapters`, and `first-prestige` once
+   * `prestige.totalPrestiges > 0`. Both are monotonic within a life, so unlike
+   * v58 there is nothing a snapshot would preserve that the resolver cannot
+   * read at the next life boundary. Writing a value would be a guess: a save
+   * has no record of the chapters an EARLIER life completed, and stamping them
+   * would deny gems that were never paid under the new rule.
+   *
+   * Same release, no schema: Restart Game also carries
+   * `prestige.claimedAmbitions` (SOC-1), prestige carries the Mindset (SOC-4),
+   * and a Spark Rewind takes back the lifetime swipe/match/super-like counts
+   * it added (SOC-2).
+   *
+   * Also in v60: `SavingsGoal.holdRewardSettled` (ECO-3). The completion reward
+   * moved from "paid at completion" to "paid 4 weeks later if still full", so a
+   * goal completed under the old rule already HAS its reward. Every goal that
+   * already carries a `completedWeek` is stamped settled - a fact about the old
+   * rule, not a guess - so a goal completed in the 4 weeks before the update
+   * cannot pay twice (jury A P2-1, Codex review on PR #308). A goal the old
+   * one-per-week cap skipped was never going to be paid under the old rule
+   * either. Field on an ELEMENT, absent = not settled: no `repairGameState`
+   * mirror (a partial save's goals resolve as unsettled, which is the new-rule
+   * default).
+   */
+  60: (state) => {
+    const goals = (state as { banking?: { savingsGoals?: unknown } }).banking?.savingsGoals;
+    if (Array.isArray(goals)) {
+      for (const g of goals) {
+        if (g && typeof g === 'object' && typeof (g as { completedWeek?: unknown }).completedWeek === 'number') {
+          (g as { holdRewardSettled?: boolean }).holdRewardSettled = true;
+        }
+      }
+    }
+    state.version = 60;
+    return state;
+  },
 };
 
 /**

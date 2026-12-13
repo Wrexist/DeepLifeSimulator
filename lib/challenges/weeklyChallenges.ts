@@ -13,6 +13,7 @@ import { fnv1a32, mulberry32 } from '@/utils/seededRoll';
 import type { Company, GameState } from '@/contexts/game/types';
 import { livingPets } from '@/lib/pets/lifecycle';
 import { chosenCompanyOf } from '@/lib/events/socialCircle';
+import { earnedEducationCount } from '@/lib/progress/lifeChapters';
 
 export interface WeeklyChallengeObjective {
  id: string;
@@ -115,10 +116,11 @@ export const WEEKLY_CHALLENGES: WeeklyChallengeDefinition[] = [
  objectives: [
  {
  id: 'education_2',
- description: 'Complete 2+ educations',
+ description: 'Graduate from 2 programmes in this life',
  target: 2,
- checkCurrent: (s) =>
- (s.educations ?? []).filter((e: any) => e?.completed).length,
+ // Graduated on the tick only: a seeded, inherited or prestige-granted
+ // degree is also `completed: true` and used to pay this leg (CEM-3).
+ checkCurrent: (s) => earnedEducationCount(s),
  },
  {
  id: 'savings_10k',

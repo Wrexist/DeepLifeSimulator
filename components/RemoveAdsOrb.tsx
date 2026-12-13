@@ -29,6 +29,8 @@ import { FEATURE_FLAGS } from '@/lib/config/featureFlags';
 import { scale, fontScale } from '@/utils/scaling';
 import { haptic } from '@/utils/haptics';
 import type { GameState } from '@/contexts/game/types';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 
 const FIRST_DELAY: [number, number] = [120000, 180000];
 const REPEAT_DELAY: [number, number] = [600000, 900000];
@@ -75,6 +77,8 @@ export default function RemoveAdsOrb() {
   const blocked = blockingMoment || queueHolder !== null;
 
   const [visible, setVisible] = useState(false);
+  // OSM-14: under Reduce Motion the orb appears and leaves in place.
+  const reducedMotion = useReducedMotion();
   const slideX = useRef(new Animated.Value(-160)).current;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -88,13 +92,18 @@ export default function RemoveAdsOrb() {
   }, []);
 
   const hide = useCallback(() => {
+    if (reducedMotion) {
+      slideX.setValue(-160);
+      setVisible(false);
+      return;
+    }
     Animated.timing(slideX, {
       toValue: -160,
       duration: duration.base,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => setVisible(false));
-  }, [slideX]);
+  }, [slideX, reducedMotion]);
 
   const schedule = useCallback((delay: number) => {
     addTimer(() => setVisible(true), delay);
@@ -122,14 +131,18 @@ export default function RemoveAdsOrb() {
       if (allowed) schedule(30000);
       return;
     }
-    slideX.setValue(-160);
-    Animated.spring(slideX, { toValue: 0, useNativeDriver: true, damping: 14, stiffness: 140 }).start();
+    if (reducedMotion) {
+      slideX.setValue(0);
+    } else {
+      slideX.setValue(-160);
+      Animated.spring(slideX, { toValue: 0, useNativeDriver: true, damping: 14, stiffness: 140 }).start();
+    }
     addTimer(() => {
       hide();
       schedule(rand(REPEAT_DELAY));
     }, VISIBLE_MS);
     return clearTimers;
-  }, [visible, allowed, blocked, slideX, hide, schedule, addTimer, clearTimers]);
+  }, [visible, allowed, blocked, slideX, hide, schedule, addTimer, clearTimers, reducedMotion]);
 
   const openOffer = useCallback(() => {
     if (blocked) return;
@@ -160,6 +173,12 @@ export default function RemoveAdsOrb() {
         onPress={openOffer}
         accessibilityRole="button"
         accessibilityLabel="Remove ads offer, opens the shop"
+        // A11Y-9: the nested Dismiss is unreachable by VoiceOver inside this
+        // labelled button, so it is offered as an action (as AdRewardOrb does).
+        accessibilityActions={[{ name: 'dismiss', label: 'Dismiss' }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'dismiss') dismiss();
+        }}
         style={styles.orb}
       >
         <View style={styles.orbCircle}>
@@ -171,7 +190,7 @@ export default function RemoveAdsOrb() {
         </View>
         <Pressable
           onPress={dismiss}
-          hitSlop={10}
+          hitSlop={hitSlopToMinTarget(scale(12) + scale(4))}
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           style={styles.orbClose}

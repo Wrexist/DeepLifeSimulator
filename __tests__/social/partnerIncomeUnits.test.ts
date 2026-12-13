@@ -104,9 +104,15 @@ describe('the labels and the tick agree', () => {
   });
 
   it('the Bank app reads the tick’s own function rather than re-deriving it', () => {
+    // Both bank apps read `loanAffordabilityIncome` (ECO-2), which calls the
+    // tick's `householdPartnerIncome`; the behaviour is pinned in
+    // __tests__/banking/loanAffordabilityIncome.test.ts.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const src: string = require('fs').readFileSync('components/computer/AdvancedBankApp.tsx', 'utf8');
-    expect(src).toContain('householdPartnerIncome(gameState.relationships)');
+    expect(src).toContain('loanAffordabilityIncome(gameState)');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const helper: string = require('fs').readFileSync('contexts/game/actions/LoanActions.ts', 'utf8');
+    expect(helper).toContain('householdPartnerIncome(state.relationships)');
     // The copy that was there: `income += Math.round(rel.income * 0.25)`.
     // Matched on the STATEMENT, not the phrase — the comment above the call
     // quotes the old expression on purpose, and a test that forbids naming a

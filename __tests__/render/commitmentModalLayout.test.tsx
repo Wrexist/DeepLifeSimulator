@@ -79,10 +79,10 @@ describe('ActivityCommitmentModal - render', () => {
       <ActivityCommitmentModal visible onClose={() => {}} />,
     );
     // Header + footer were the only things the player could see.
-    expect(json).toContain('Activity Commitments');
-    expect(json).toContain('Save Changes');
+    expect(json).toContain('Activity commitments');
+    expect(json).toContain('Save changes');
     // The body: the explainer and all four commitment areas.
-    expect(json).toContain('How It Works');
+    expect(json).toContain('How it works');
     for (const area of ['Career', 'Skills', 'Relationships', 'Health']) {
       expect(json).toContain(area);
     }
@@ -96,7 +96,7 @@ describe('ActivityCommitmentModal - render', () => {
     );
 
     const backdrop = renderer.root.findAll(
-      (n) => n.props?.accessibilityLabel === 'Close Activity Commitments',
+      (n) => n.props?.accessibilityLabel === 'Close activity commitments',
     )[0];
     expect(backdrop).toBeDefined();
 

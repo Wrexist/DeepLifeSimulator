@@ -803,7 +803,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
             <View style={styles.monitorMetaRow}>
               <View style={styles.monitorMeta}>
                 <Zap size={scale(12)} color={colors.dark.textSecondary} />
-                <Text style={styles.monitorMetaText}>Drains ~{LIVE_ENERGY_DRAIN_PER_SEC}/s live</Text>
+                <Text style={styles.monitorMetaText}>Uses about {LIVE_ENERGY_DRAIN_PER_SEC} energy a second while live</Text>
               </View>
               <View style={styles.monitorMeta}>
                 <Eye size={scale(12)} color={colors.dark.textSecondary} />
@@ -833,7 +833,8 @@ export default function GamingStreamingApp({ onBack }: Props) {
             onPress={handleGoLive}
             disabled={!ready}
             accessibilityRole="button"
-            accessibilityLabel="Go live"
+            // A11Y-7: speak what the button shows, including why it is off.
+            accessibilityLabel={capped ? 'Go live, weekly cap reached' : canGo ? 'Go live' : `Go live, need ${LIVE_MIN_ENERGY} energy`}
             accessibilityState={{ disabled: !ready }}
             style={({ pressed }) => [styles.publishBtnWrap, pressed && { opacity: 0.85 }]}
           >
@@ -1343,7 +1344,7 @@ const styles = StyleSheet.create({
   gearRight: { alignItems: 'flex-end', gap: 2 },
   gearTierRow: { flexDirection: 'row', marginTop: 2 },
   gearPrice: { fontSize: fs.xs, fontVariant: ['tabular-nums'] },
-  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(36), minWidth: scale(64), borderRadius: br.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  gearBtn: { paddingHorizontal: sp.md, minHeight: scale(44), minWidth: scale(64), borderRadius: br.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   gearBtnText: { fontSize: fs.sm, fontWeight: '600' },
 
   // ── Empty state ──

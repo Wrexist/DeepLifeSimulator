@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   rejectedText: {
     flex: 1,
     fontSize: responsiveFontSize.sm,
-    color: accent.danger,
+    color: accent.dangerText,
     fontWeight: '600',
   },
   quoteCard: {

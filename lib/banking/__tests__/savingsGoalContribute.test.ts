@@ -6,7 +6,14 @@
  *     linked account balance (assets conserved) when linkedAccountId is set;
  *   - marks completedWeek once and returns a bounded completion reward.
  */
-import { addSavingsGoal, contributeToGoal, GOAL_COMPLETION_REWARD_CAP } from '../operations';
+import {
+  addSavingsGoal,
+  contributeToGoal,
+  goalHoldRewardDue,
+  GOAL_COMPLETION_REWARD_CAP,
+  GOAL_REWARD_HOLD_WEEKS,
+  GOAL_REWARD_MIN_AGE_WEEKS,
+} from '../operations';
 import type { BankingState } from '@/contexts/game/types';
 
 function banking(over: Partial<BankingState> = {}): BankingState {
@@ -51,27 +58,28 @@ describe('contributeToGoal - cash-funded (unlinked)', () => {
     expect(r.banking.savingsGoals[0].currentAmount).toBe(300);
   });
 
-  it('completes exactly once with a bounded reward and stamps completedWeek', () => {
+  it('completes exactly once and stamps completedWeek; the reward waits for the tick (ECO-3)', () => {
     const { banking: b, goal } = addSavingsGoal(banking(), { name: 'Done', targetAmount: 300, category: 'other', createdWeek: 0 });
     const r = contributeToGoal(b, goal.id, 300, 9);
     expect(r.completed).toBe(true);
     expect(r.banking.savingsGoals[0].completedWeek).toBe(9);
-    expect(r.happinessDelta).toBeGreaterThan(0);
-    // Reward is bounded to min(1% of target, $500).
-    expect(r.rewardCash).toBe(Math.min(GOAL_COMPLETION_REWARD_CAP, Math.floor(300 * 0.01)));
-    expect(r.rewardCash).toBeLessThanOrEqual(GOAL_COMPLETION_REWARD_CAP);
+    // Completion no longer pays here: the weekly tick pays it
+    // GOAL_REWARD_HOLD_WEEKS later if the goal is still full.
+    expect(r.happinessDelta).toBe(0);
+    expect(r.rewardCash).toBe(0);
 
     // Contributing again to a completed goal is rejected (no second reward).
     const again = contributeToGoal(r.banking, goal.id, 100, 10);
     expect(again.ok).toBe(false);
   });
 
-  it('reward never exceeds the $500 cap even for a huge goal', () => {
+  it('the held reward never exceeds the $500 cap even for a huge goal', () => {
     const { banking: b, goal } = addSavingsGoal(banking(), { name: 'House', targetAmount: 1_000_000, category: 'house', createdWeek: 0 });
-    // Fund to target in one shot (clamped to target).
-    const r = contributeToGoal(b, goal.id, 1_000_000, 1);
+    // At the minimum goal age (ECO-3), so the reward is eligible at all.
+    const r = contributeToGoal(b, goal.id, 1_000_000, GOAL_REWARD_MIN_AGE_WEEKS);
     expect(r.completed).toBe(true);
-    expect(r.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
+    const held = r.banking.savingsGoals[0];
+    expect(goalHoldRewardDue(held, GOAL_REWARD_MIN_AGE_WEEKS + GOAL_REWARD_HOLD_WEEKS).cash).toBe(GOAL_COMPLETION_REWARD_CAP);
   });
 });
 

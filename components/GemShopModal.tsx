@@ -39,6 +39,7 @@ import AlertHost from '@/components/ui/AlertHost';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { track } from '@/lib/analytics';
 import { nothingToRestoreMessage } from '@/lib/shop/storeAccount';
+import { isPurchaseCancel, purchaseAddedMessage } from '@/lib/shop/purchaseCopy';
 
 /**
  * Presentation-only companions to the gem-upgrade catalogue (M8). The object
@@ -46,8 +47,9 @@ import { nothingToRestoreMessage } from '@/lib/shop/storeAccount';
  * out of it; every id/name/description/price comes from `GEM_UPGRADES`, which
  * the reducer reads too.
  */
+// OSM-18: no "Most popular" - it came from a static flag, not from anything
+// players did.
 const UPGRADE_RIBBON: Partial<Record<GemUpgradeId, string>> = {
-  multiplier: 'Most popular',
   immortality: 'Ultimate',
   tycoon: 'Prestige',
   chronomaster: 'Prestige',
@@ -395,22 +397,23 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         // the alert (nested AlertHost), so unmounting it while the
         // message is still up would take the message with it.
         const returnAfter = id === initialPurchaseId;
+        // OSM-16: say what arrived.
         gameAlert(
           'Purchase complete',
-          result.message || 'Your items have been added to your account.',
+          purchaseAddedMessage(id),
           returnAfter ? [{ text: 'OK', style: 'default', onPress: onClose }] : undefined,
         );
       } else {
         const errorMessage = result.message || 'Unable to complete purchase. Please try again.';
-        if (!errorMessage.includes('cancelled')) {
-          gameAlert('Purchase Failed', errorMessage);
+        if (!isPurchaseCancel(result)) {
+          gameAlert('Purchase failed', errorMessage);
         }
       }
     } catch (error) {
       // The raw exception (a StoreKit/Play code, a JS TypeError) stays in the
       // log; the player gets a sentence they can act on.
       logger.error('Purchase error:', error);
-      gameAlert('Purchase Failed', 'Something went wrong with the purchase. Please try again, or contact support if it keeps happening.');
+      gameAlert('Purchase failed', 'Something went wrong with the purchase. Please try again, or contact support if it keeps happening.');
     } finally {
       setPurchasingId(null);
     }
@@ -468,7 +471,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     } catch (error) {
       logger.error('Failed to save after gem upgrade purchase:', error);
       gameAlert(
-        'Purchase Successful',
+        'Purchase complete',
         'Your upgrade has been activated. We couldn’t save just now, but it will be saved automatically in a moment.',
       );
     }
@@ -495,7 +498,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       gameAlert(copy.title, copy.message, [{ text: 'OK', style: 'default' }]);
     } catch (error) {
       logger.error('Restore purchases error:', error);
-      gameAlert('Restore Failed', 'Unable to restore purchases. Please try again or contact support.', [
+      gameAlert('Restore failed', 'Unable to restore purchases. Please try again or contact support.', [
         { text: 'OK', style: 'default' },
       ]);
     } finally {
@@ -520,7 +523,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     const displayPrice = resolveDisplayPrice(p.id);
     const available = isProductAvailable(p.id);
     const name = config?.name ?? `${p.gems.toLocaleString('en-US')} Gems`;
-    const kicker = kickerOf([p.id === bestGemId && 'Best value', config?.popular === true && 'Most popular']);
+    const kicker = kickerOf([p.id === bestGemId && 'Best value']);
     // "Value climbs with the tier": honest +X% more gems-per-$ vs the smallest
     // pack, appended to the ratio line so bigger packs read as the better deal.
     const baseValueLine = gemValueLine(p.id, p.gems, p.perDollar);
@@ -576,7 +579,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         key={`hero-${item.id}`}
         testID={`store-featured-${item.id}`}
         art={art}
-        kicker={item.kicker}
+        // OSM-12: a value word needs a price behind it, the same rule as the
+        // value line and the gem-pack rows.
+        kicker={available ? item.kicker : undefined}
         title={item.title}
         description={item.description}
         features={item.features}
@@ -596,21 +601,23 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     ownedLabel?: string;
     kicker?: string;
   }) => {
-    const config = getProductConfig(item.id);
     const displayPrice = resolveDisplayPrice(item.id);
     const owned = item.owned === true;
     const available = isProductAvailable(item.id);
     const art = storeArtFor(item.id);
     if (!art) return null;
+    const features = getProductDisplayMeta(item.id).contents;
     return (
       <StoreRow
         key={item.id}
         testID={`store-row-${item.id}`}
         art={art}
-        kicker={item.kicker}
+        kicker={available ? item.kicker : undefined}
         title={item.title}
-        description={config?.description ?? ''}
-        features={getProductDisplayMeta(item.id).contents}
+        // OSM-21: a row with a contents list says it once - the description
+        // restated the same facts ("5% savings APR" twice).
+        description={features && features.length > 0 ? undefined : getProductConfig(item.id)?.description ?? ''}
+        features={features}
         priceLabel={priceLabelFor(item.id, owned)}
         status={owned ? item.ownedLabel ?? 'Owned' : undefined}
         accessibilityLabel={ctaA11y(item.id, item.title, displayPrice, owned, available, item.ownedLabel)}
@@ -687,7 +694,11 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     {
       id: bestGem.id,
       title: getProductConfig(bestGem.id)?.name ?? `${bestGem.gems.toLocaleString('en-US')} Gems`,
-      description: `${bestGem.gems.toLocaleString('en-US')} gems - the best gem value in the store.`,
+      // OSM-12: "best value" is a claim about prices, so it is made only when
+      // the store has given us one.
+      description: isProductAvailable(bestGem.id)
+        ? `${bestGem.gems.toLocaleString('en-US')} gems, the best gem value in the store.`
+        : `${bestGem.gems.toLocaleString('en-US')} gems.`,
       valueLine: bestGemValueLine,
       kicker: 'Best value',
       owned: false,
@@ -712,12 +723,10 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     {
       id: IAP_PRODUCTS.GEMS_STARTER,
       title: 'Starter Pack',
-      kicker: getProductConfig(IAP_PRODUCTS.GEMS_STARTER)?.popular ? 'Most popular' : undefined,
     },
     {
       id: IAP_PRODUCTS.GEMS_PREMIUM,
       title: 'Premium Pack',
-      kicker: getProductConfig(IAP_PRODUCTS.GEMS_PREMIUM)?.popular ? 'Most popular' : undefined,
     },
     {
       id: IAP_PRODUCTS.GEMS_ULTIMATE,
@@ -792,7 +801,8 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     },
     {
       id: IAP_PRODUCTS.MINDSET,
-      title: 'Mindset',
+      // OSM-9: the config name is "Fast Promotions"; same SKU and grant.
+      title: getProductConfig(IAP_PRODUCTS.MINDSET)?.name ?? 'Fast Promotions',
       owned: perks?.mindset === true,
     },
     {
@@ -921,10 +931,13 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
   // Starter offer: highlight the one-time Starter Pack to players who haven't
   // converted yet (no ads-removed / lifetime / DeepLife+). Reuses the existing
   // GEMS_STARTER SKU + its real store price - no new product needed.
+  // OSM-18: and not once the store ledger holds any real-money purchase - a
+  // "first buy" offer to somebody who has bought is noise.
   const showStarterOffer =
     !hasDeepLifePlusEntitlement(settings) &&
     settings?.adsRemoved !== true &&
-    settings?.lifetimePremium !== true;
+    settings?.lifetimePremium !== true &&
+    (iapState.purchases ?? []).length === 0;
   const starterOffer = {
     id: IAP_PRODUCTS.GEMS_STARTER,
     title: getProductConfig(IAP_PRODUCTS.GEMS_STARTER)?.name ?? 'Starter Pack',
@@ -932,7 +945,6 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       getProductConfig(IAP_PRODUCTS.GEMS_STARTER)?.description ??
       'A big gem head start - your best first buy.',
     features: getProductDisplayMeta(IAP_PRODUCTS.GEMS_STARTER).contents,
-    kicker: 'Best first buy',
     owned: false,
   };
 
@@ -1023,7 +1035,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                   style={({ pressed }) => [styles.tabBtn, pressed && { opacity: 0.8 }]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${tabItem.label} tab`}
+                  accessibilityLabel={tabItem.label}
                 >
                   <View style={styles.tabContent}>
                     <Icon size={scale(13)} color={isSelected ? colors.dark.text : colors.dark.textMuted} />

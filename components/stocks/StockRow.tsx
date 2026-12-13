@@ -9,6 +9,7 @@ import { fontScale, responsiveFontSize, responsiveSpacing, responsiveBorderRadiu
 
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 interface Props {
   symbol: string;
@@ -207,17 +208,28 @@ export default function StockRow({
   const canCycle = prevClose != null;
   const pillLabel = pillMode === 'price' && prevClose != null ? formatPriceChange(price - prevClose) : undefined;
 
+  // APP-5: an owned row used to carry sector, shares, avg AND P/L on one
+  // clipped line, with the share PRICE on the right and the position's value
+  // nowhere. The value is the number a holder wants, so it takes the right
+  // column; the price moves into the meta ("9,108.87 sh at $130.27"), and avg
+  // cost and P/L get their own line that wraps rather than clips.
+  const positionValue = owned ? (shares as number) * price : 0;
+  const sharesLabel = (shares ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const a11yLabel =
     `${symbol}, ${formatPrice(price)}` +
     (changePct != null && isFinite(changePct)
       ? `, ${up ? 'up' : down ? 'down' : 'flat'} ${(Math.abs(changePct) * 100).toFixed(2)} percent this week`
       : '') +
-    (owned ? `, you own ${shares?.toFixed(2)} shares` : '') + ', illustrative trend chart';
+    (owned
+      ? `, you own ${sharesLabel} shares worth ${formatMoney(positionValue)}` +
+        ((averagePrice ?? 0) > 0 ? `, average cost ${formatPrice(averagePrice as number)}` : '') +
+        (pnlPct != null ? `, ${pnlPct >= 0 ? 'up' : 'down'} ${Math.abs(pnlPct * 100).toFixed(1)} percent overall` : '')
+      : '') + ', illustrative trend chart';
 
   // Second line, Apple Stocks style: one muted line, the sector first
   // ("Tech · 0.60% yield"). VIS2-33: the fallback is never the sector again.
   const detail = owned
-    ? ` · ${shares?.toFixed(2)} sh · avg ${formatPrice(averagePrice ?? 0)}`
+    ? ` · ${sharesLabel} sh at ${formatPrice(price)}`
     : ` · ${
         dividendYield
           ? `${(dividendYield * 100).toFixed(2)}% yield`
@@ -235,7 +247,7 @@ export default function StockRow({
             {symbol}
           </Text>
         </View>
-        <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={1}>
+        <Text style={[styles.meta, { color: theme.textMuted }]} numberOfLines={owned ? 2 : 1}>
           {/* Apple Stocks rows are neutral: the sector is muted text, not a
               coloured chip. Only the signed change pill carries colour. */}
           <Text style={[styles.sectorText, { color: theme.textMuted }]}>
@@ -243,20 +255,25 @@ export default function StockRow({
             {stateSuffix}
           </Text>
           {detail}
-          {pnlPct != null && (
-            <Text style={[styles.metaPnl, { color: theme.textMuted }]}>
-              {' '}· P/L {pnlPct >= 0 ? '+' : ''}
-              {(pnlPct * 100).toFixed(1)}%
-            </Text>
-          )}
         </Text>
+        {owned && ((averagePrice ?? 0) > 0 || pnlPct != null) && (
+          <Text style={[styles.meta, { color: theme.textMuted }]} testID={`stock-pnl-${symbol}`}>
+            {(averagePrice ?? 0) > 0 ? `avg ${formatPrice(averagePrice as number)}` : ''}
+            {pnlPct != null && (
+              <Text style={[styles.metaPnl, { color: theme.textMuted }]}>
+                {(averagePrice ?? 0) > 0 ? ' · ' : ''}P/L {pnlPct >= 0 ? '+' : ''}
+                {(pnlPct * 100).toFixed(1)}%
+              </Text>
+            )}
+          </Text>
+        )}
       </View>
 
       <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={scale(44)} height={scale(26)} />
 
       <View style={styles.rightCol}>
         <Text style={[styles.price, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {formatPrice(price)}
+          {owned ? formatMoney(positionValue) : formatPrice(price)}
         </Text>
         {/* VIS2-25: no prior price yet means no change to show. A bare "-"
             pill on every row of a fresh market was noise. */}

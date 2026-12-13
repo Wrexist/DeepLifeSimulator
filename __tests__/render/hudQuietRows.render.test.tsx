@@ -31,6 +31,7 @@ import { createTestGameState } from '../helpers/createTestGameState';
 import { accentSplit, actionColors, duration, easing, elevationStyle, glass, glassOpaque } from '@/lib/config/theme';
 import { MIN_TOUCH_TARGET } from '@/utils/touchTargets';
 import { scale } from '@/utils/scaling';
+import { resolveCalendar } from '@/utils/weekCounters';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -78,7 +79,7 @@ describe('the HUD is two rows of one touch target each', () => {
     expect(row1.some((l) => l.startsWith('Cash:'))).toBe(true);
     expect(row1.some((l) => l.startsWith('Gems:'))).toBe(true);
     expect(row1).toContain('Buy gems');
-    expect(row1.some((l) => /week \d of 4, age \d+\. .*season$/.test(l))).toBe(true);
+    expect(row1.some((l) => /week \d, age \d+\. .*season$/.test(l))).toBe(true);
     expect(row1).toContain('Advance to next week');
 
     for (const stat of ['Health', 'Happiness', 'Energy']) {
@@ -111,11 +112,11 @@ describe('the HUD is two rows of one touch target each', () => {
     // form keeps it (stage-2 shots: "February ..." cut the week off at 375).
     expect(describeHudDate({ month: 'February', week: 4, year: 2025, age: 20 })).toEqual({
       line: 'Feb · wk 4',
-      spoken: 'February 2025, week 4 of 4, age 20',
+      spoken: 'February 2025, week 4, age 20',
     });
     expect(describeHudDate({ month: 1, week: 1, year: 2025, age: 20 })).toEqual({
       line: 'Jan · wk 1',
-      spoken: 'January 2025, week 1 of 4, age 20',
+      spoken: 'January 2025, week 1, age 20',
     });
     for (const [i, long] of HUD_MONTHS_LONG.entries()) {
       const fromName = describeHudDate({ month: long, week: 2 });
@@ -125,10 +126,34 @@ describe('the HUD is two rows of one touch target each', () => {
     }
     // A legacy "March Week 2" shape still resolves to the month.
     expect(describeHudDate({ month: 'March Week 2', week: 2 }).line).toBe('Mar · wk 2');
-    // Week is clamped to the 1-4 display cycle, never the absolute counter.
-    expect(describeHudDate({ month: 12, week: 9, year: 2030, age: 41 }).line).toBe('Dec · wk 4');
+    // Week is clamped to the 1-5 week-of-month, never the absolute counter.
+    expect(describeHudDate({ month: 12, week: 9, year: 2030, age: 41 }).line).toBe('Dec · wk 5');
     // No month: the line drops it rather than printing a word that cannot fit.
     expect(describeHudDate(undefined).line).toBe('wk 1');
+  });
+
+  it('HOME-1: a fifth week reads as week 5, not a second week 4', () => {
+    const wk4 = describeHudDate({ month: 'January', week: 4, year: 2025, age: 20 });
+    const wk5 = describeHudDate({ month: 'January', week: 5, year: 2025, age: 20 });
+    expect(wk5.line).toBe('Jan · wk 5');
+    expect(wk5.line).not.toBe(wk4.line);
+    expect(wk5.spoken).not.toBe(wk4.spoken);
+    expect(wk5.spoken).not.toMatch(/of 4/);
+  });
+
+  it('HOME-1: every consecutive week of a year shows a different HUD line', () => {
+    // The calendar the tick stores (`date.week = resolveCalendar(...).weekOfMonth`).
+    const lineAt = (weeks: number) => {
+      const cal = resolveCalendar(weeks, 1);
+      return describeHudDate({ month: cal.monthNumber, week: cal.weekOfMonth, year: 2025, age: 20 }).line;
+    };
+    let fifthWeeks = 0;
+    for (let w = 0; w < 104; w++) {
+      expect(lineAt(w + 1)).not.toBe(lineAt(w));
+      if (resolveCalendar(w, 1).weekOfMonth === 5) fifthWeeks++;
+    }
+    // The case the clamp hid: four fifth weeks a year.
+    expect(fifthWeeks).toBe(8);
   });
 
   it('the month list is the one the game writes', () => {

@@ -181,7 +181,7 @@ export default function ManagePropertyModal({
                     <Pressable
                       disabled={!moveIn.allowed}
                       onPress={handleMakeHome}
-                      style={({ pressed }) => [styles.btn, { backgroundColor: moveIn.allowed ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
+                      style={({ pressed }) => [styles.btn, { backgroundColor: moveIn.allowed ? accent.fill : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                       accessibilityRole="button"
                       accessibilityLabel="Make this my home"
                       accessibilityState={{ disabled: !moveIn.allowed }}
@@ -199,21 +199,23 @@ export default function ManagePropertyModal({
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Rental mode</Text>
               </View>
 
-              <View style={styles.chipRow}>
+              <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Rental mode">
                 {(['longTerm', 'airbnb', ...(allowCommercial ? ['commercial' as RentMode] : [])] as RentMode[]).map((m) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable accessibilityRole="radio"
+                    accessibilityState={{ checked: chosenMode === m }}
+                    accessibilityLabel={`Rental mode, ${MODE_LABEL[m]}`}
                     key={m}
                     onPress={() => setChosenMode(m)}
                     style={({ pressed }) => [
                       styles.chip,
                       {
-                        borderColor: chosenMode === m ? accent.info : theme.border,
-                        backgroundColor: chosenMode === m ? accent.info : theme.surfaceElevated,
+                        borderColor: chosenMode === m ? accent.tintBorder : theme.border,
+                        backgroundColor: chosenMode === m ? accent.tint : theme.surfaceElevated,
                       },
                       pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: chosenMode === m ? 'white' : theme.text }]}>
+                    <Text style={[styles.chipText, { color: chosenMode === m ? accent.brandText : theme.text }]}>
                       {MODE_LABEL[m]}
                     </Text>
                   </Pressable>
@@ -250,7 +252,7 @@ export default function ManagePropertyModal({
                 <Pressable accessibilityRole="button"
                   disabled={rent <= 0}
                   onPress={() => onSetRentMode(chosenMode, rent)}
-                  style={({ pressed }) => [styles.btn, { backgroundColor: rent > 0 ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
+                  style={({ pressed }) => [styles.btn, { backgroundColor: rent > 0 ? accent.fill : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={styles.btnText}>Rent out</Text>
                 </Pressable>
@@ -414,7 +416,7 @@ export default function ManagePropertyModal({
               <View style={[styles.section, { backgroundColor: theme.surfaceElevated, borderColor: accent.purple }]}>
                 <View style={styles.sectionHeader}>
                   <Building2 size={scale(14)} color={accent.purple} />
-                  <Text style={[styles.sectionTitle, { color: accent.purple }]}>Laundering front</Text>
+                  <Text style={[styles.sectionTitle, { color: accent.premiumText }]}>Laundering front</Text>
                 </View>
                 <Text style={[styles.helpText, { color: theme.textMuted }]}>
                   Use this commercial property to launder dark-web BTC. Each active front cuts mixer fees and shortens delays.
@@ -433,7 +435,7 @@ export default function ManagePropertyModal({
             <View style={[styles.section, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
               <View style={styles.sectionHeader}>
                 <DoorOpen size={scale(14)} color={accent.danger} />
-                <Text style={[styles.sectionTitle, { color: accent.danger }]}>Sell</Text>
+                <Text style={[styles.sectionTitle, { color: accent.dangerText }]}>Sell</Text>
               </View>
               <Text style={[styles.helpText, { color: theme.textMuted }]}>
                 Sells at market value. {percent(SALE_CLOSING_COST_RATE)} closing costs and {percent(PROPERTY_GAINS_TAX_RATE)} tax

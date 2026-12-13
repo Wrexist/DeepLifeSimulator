@@ -356,7 +356,7 @@ class SubscriptionService {
       
       if (result.success) {
         await this.syncSubscriptions();
-        return { success: true, message: 'Subscription activated successfully!' };
+        return { success: true, message: 'Subscription activated.' };
       }
       
       return { success: false, message: result.message || 'Purchase failed' };
@@ -386,8 +386,8 @@ class SubscriptionService {
         return {
           success: true,
           message: lifetime
-            ? 'Premium unlocked forever - thank you!'
-            : 'Subscription activated successfully!',
+            ? 'Premium unlocked forever - thank you.'
+            : 'Subscription activated.',
         };
       }
       return { success: false, message: result.message || 'Purchase failed' };

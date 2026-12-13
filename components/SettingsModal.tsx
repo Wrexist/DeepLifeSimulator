@@ -384,7 +384,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
     } catch (error) {
       logger.error('Restore purchases error:', error);
       gameAlert(
-        'Restore Failed',
+        'Restore failed',
         'Unable to restore purchases. Please try again or contact support.',
         [{ text: 'OK', style: 'default' }]
       );
@@ -560,7 +560,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       showRewardAnimation(
         canOpen
           ? `You received ${formatMoney(amount)} for joining our Discord.`
-          : `You received ${formatMoney(amount)}!\nVisit ${DISCORD_URL} to join our Discord.`,
+          : `You received ${formatMoney(amount)}.\nVisit ${DISCORD_URL} to join our Discord.`,
         amount
       );
     } catch (error) {

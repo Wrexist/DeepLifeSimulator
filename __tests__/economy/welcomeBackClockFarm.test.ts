@@ -141,6 +141,44 @@ describe('applyWelcomeBackBonus', () => {
   });
 });
 
+describe('HOME-2: the amount is bounded by game weeks played, not the clock gap', () => {
+  it('one forward scrub per played week pays one reward-week each time, not 3.5 weeks of salary', () => {
+    let s = applyWelcomeBackBonus(employedState(), NOW);
+    const paid: number[] = [];
+    for (let i = 1; i <= 4; i++) {
+      const before = s.stats.money;
+      // One played week, then the device clock moved forward another 7 days.
+      s = applyWelcomeBackBonus({ ...s, weeksLived: WEEK + i, lastLogin: NOW - 7 * DAY }, NOW);
+      paid.push(s.stats.money - before);
+    }
+    expect(paid).toEqual([500, 500, 500, 500]);
+  });
+
+  it('a genuine week-long absence after several played weeks still pays the full seven days', () => {
+    const first = applyWelcomeBackBonus(employedState(), NOW);
+    const later = { ...first, weeksLived: WEEK + 10, lastLogin: NOW - 7 * DAY };
+    expect(computeWelcomeBackBonus(later, 7)).toBe(3500);
+  });
+
+  it('a marker from an earlier life (ahead of this one) falls back to weeks played in this life', () => {
+    const s = employedState({
+      weeksLived: 400,
+      lifeStartWeek: 398,
+      settings: { ...createTestGameState().settings, lastWelcomeBackWeek: 900 },
+    });
+    expect(computeWelcomeBackBonus(s, 7)).toBe(1000);
+  });
+
+  it('the popup and the grant read the same capped figure', () => {
+    const first = applyWelcomeBackBonus(employedState(), NOW);
+    const nextWeek = { ...first, weeksLived: WEEK + 2, lastLogin: NOW - 7 * DAY };
+    const shown = computeWelcomeBackBonus(nextWeek, 7);
+    const granted = applyWelcomeBackBonus(nextWeek, NOW).stats.money - first.stats.money;
+    expect(granted).toBe(shown);
+    expect(shown).toBe(1000);
+  });
+});
+
 describe('the v44 field is a carve-out', () => {
   it('is absent from a fresh state, so an absent key means "never claimed"', async () => {
     const { initialGameState } = await import('@/contexts/game/initialState');

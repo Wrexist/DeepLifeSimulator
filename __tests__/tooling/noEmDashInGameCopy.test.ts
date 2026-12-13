@@ -9,6 +9,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { stringLiterals } from '../helpers/stringLiterals';
 
 // Built from the code point so the sweep that enforces this rule can never
 // rewrite the needle itself (v1 of this file used a literal and the sweep
@@ -103,6 +104,32 @@ describe('no em dash in game copy (owner rule, ratcheted at zero)', () => {
       }
     }
     expect(scanned).toBeGreaterThan(500); // the walk actually walked
+    expect(offenders).toEqual([]);
+  });
+
+  // Swarm 3 TXT-8: the iOS ATT prompt (app.config.js) and the store listing
+  // (marketing/aso/metadata.mjs) are player-visible and were outside the walk.
+  // Strings only: their comments are build notes, not copy.
+  it('app config and store metadata strings are clean', () => {
+    for (const name of ['app.config.js', 'marketing/aso/metadata.mjs']) {
+      const src = fs.readFileSync(path.join(ROOT, name), 'utf-8');
+      const hits = stringLiterals(src).filter((p) => p.text.includes(EM)).map((p) => p.text.slice(0, 60));
+      expect(`${name}: ${hits.length ? hits.join(' | ') : 'clean'}`).toBe(`${name}: clean`);
+    }
+  });
+
+  it('no string spells an em dash as an escape either', () => {
+    const ESCAPE = /\\u2014|\\u\{2014\}/i;
+    const offenders: string[] = [];
+    for (const dir of RUNTIME_DIRS) {
+      for (const file of walk(path.join(ROOT, dir))) {
+        // Tests build the needle from its code point on purpose.
+        if (/[\\/]__tests__[\\/]|\.test\.tsx?$/.test(file)) continue;
+        const src = fs.readFileSync(file, 'utf-8');
+        if (!/u\{?2014/i.test(src)) continue;
+        if (stringLiterals(src).some((p) => ESCAPE.test(p.text))) offenders.push(path.relative(ROOT, file));
+      }
+    }
     expect(offenders).toEqual([]);
   });
 

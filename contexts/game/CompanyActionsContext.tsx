@@ -86,7 +86,7 @@ export function CompanyActionsProvider({ children }: CompanyActionsProviderProps
     }
     const result = CompanyActions.buyMiner(latestState, setGameState, minerId, minerName, cost);
     if (!result.success) {
-      showError('Purchase Failed', result.message || 'Could not purchase miner');
+      showError('Purchase failed', result.message || 'Could not purchase miner');
     }
     return result;
   }, [setGameState, showError]);

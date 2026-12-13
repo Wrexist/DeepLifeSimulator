@@ -124,6 +124,7 @@ function SicknessModal() {
       isProcessingRef.current = true;
       shownRef.current = true;
       setIsVisible(true);
+      // motion-exempt: opacity fade only, no movement
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: duration.base,
@@ -271,7 +272,7 @@ function SicknessModal() {
       );
       recommendations.push('Treatment can ease symptoms but will not stop its progression.');
     } else if ('weeksUntilDeath' in disease && typeof disease.weeksUntilDeath === 'number' && disease.weeksUntilDeath <= 4) {
-      recommendations.push(`URGENT: Only ${countOf(disease.weeksUntilDeath, 'week')} until death - seek immediate treatment!`);
+      recommendations.push(`Only ${countOf(disease.weeksUntilDeath, 'week')} until death. Get treatment now.`);
       if (disease.severity === 'critical' && disease.curable) {
         recommendations.push('Experimental treatment recommended for critical diseases');
       } else if (disease.curable) {

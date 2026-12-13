@@ -52,6 +52,11 @@ describe('buildGoalRows', () => {
     }
   });
 
+  it('labels the chapter row as the chapter\'s count, not the goal\'s (HOME-17)', () => {
+    const chapterRow = buildGoalRows(createTestGameState(), []).find((r) => r.system === 'chapter' && r.id.startsWith('chapter:'));
+    expect(chapterRow?.fraction).toMatch(/^chapter \d+ of \d+ done$/);
+  });
+
   it('shows a single pending application as awaiting review, not one of three applications', () => {
     const state = createTestGameState({ currentJob: undefined });
     const pending = { ...state, careers: [{ ...state.careers[0], applied: true, accepted: false }] };

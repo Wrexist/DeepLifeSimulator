@@ -24,7 +24,7 @@ it('keeps owned-device guidance and explains the cash shortfall', () => {
   const tile = view.renderer.root.findAll(n => n.props.testID === 'market-item-smartphone' && typeof n.props.onPress === 'function')[0];
   act(() => tile.props.onPress());
   const json = JSON.stringify(view.renderer.toJSON());
-  expect(json).toContain('Unlocks Mobile Apps');
+  expect(json).toContain('Opens the phone apps as you finish each chapter.');
   expect(json).toContain('more needed');
   expect(json).toContain('Owned');
   view.unmount();
@@ -63,5 +63,29 @@ it('locks unaffordable creator equipment and enables an exact-cash purchase', ()
   act(() => mic().props.onPress());
   expect(getState().stats.money).toBe(0);
   expect(getState().gamingStreaming?.equipment.microphone).toBe(true);
+  view.unmount();
+});
+
+// Swarm 3 TXT-1: the device confirm used to promise apps that a first-life
+// player finds chapter-locked. (The phone costs under the $1,000 confirm
+// threshold, so the computer is the device that reaches the dialog.)
+it('the computer purchase confirm names when each app opens', () => {
+  const fresh = (s: GameState): GameState => ({
+    ...s,
+    stats: { ...s.stats, money: 5000 },
+    completedChapters: [],
+    lifeStartWeek: s.weeksLived,
+    items: s.items.map(i => ({ ...i, owned: false })),
+  });
+  const view = renderWithProviders(<Seed mutate={fresh}><MarketScreenContent embedded /></Seed>);
+  const tile = view.renderer.root.findAll(n => n.props.testID === 'market-item-computer' && typeof n.props.onPress === 'function')[0];
+  act(() => tile.props.onPress());
+  const buy = view.renderer.root.findAll(n => n.props.testID === 'possession-sheet-buy' && typeof n.props.onPress === 'function')[0];
+  act(() => buy.props.onPress());
+  const message: string = view.renderer.root.findByType(ConfirmDialog).props.message;
+  expect(message).not.toContain('unlocks the computer apps');
+  expect(message).not.toContain('This opens the computer apps');
+  expect(message).toContain('Crypto opens when you finish Chapter 3: On the Rise.');
+  expect(message).toContain('YouVideo opens when you finish Chapter 4: Building an Empire.');
   view.unmount();
 });

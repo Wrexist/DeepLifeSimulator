@@ -335,7 +335,7 @@ export const AIRCRAFT_TEMPLATES: VehicleTemplate[] = [
 export const DRIVERS_LICENSE = {
   cost: 500,
   minAge: 16,
-  description: "Required to own and drive any vehicle. Visit the DMV to get yours!",
+  description: "Required to own and drive any vehicle. Visit the DMV to get yours.",
 };
 
 // Aircraft live in the same catalog so every existing lookup, purchase and

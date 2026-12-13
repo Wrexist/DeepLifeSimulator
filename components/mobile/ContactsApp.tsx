@@ -24,6 +24,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, FlatList, Pressable } from 'react-native';
 import {
   ArrowLeft,
@@ -59,6 +60,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import type { Relationship } from '@/contexts/game/types';
 import { aggregateContacts, ContactView, contactsNeedingAttention, contactTagLabel } from '@/lib/contacts/aggregator';
+import { withChildBondsFromFamily } from '@/lib/social/childBond';
 import {
   netMoneyPosition,
   openFavors,
@@ -69,6 +71,7 @@ import {
   cashDebtDueWeek,
   cashLoanRepayableWeek,
   hasCashDebtDueDate,
+  favorPhrase,
 } from '@/lib/contacts/favors';
 import { goOnDate, giveGift, proposeMarriage, calculateDivorceCosts, DATE_CONFIGS, GIFT_CONFIGS, type DateType } from '@/contexts/game/actions/DatingActions';
 import { isPlayerJailed } from '@/contexts/game/actions/_guards';
@@ -241,11 +244,14 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
 
   // aggregateContacts walks 5+ arrays. Only re-run when the underlying source
   // arrays actually change - not on every gameState mutation (e.g., stat ticks).
+  // SOC-6: a child's strength is read through `childBondScore`, the same read
+  // the Family tab uses, so one child shows one bond on both screens.
   const allContacts = useMemo(
-    () => aggregateContacts(gameState),
+    () => withChildBondsFromFamily(aggregateContacts(gameState), gameState),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       gameState.relationships,
+      gameState.family?.children,
       gameState.politics?.lobbyists,
       gameState.politics?.alliances,
       gameState.darkWeb?.vendors,
@@ -381,6 +387,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
 
   const detailContact = networkDetailId ? allContacts.find((c) => c.id === networkDetailId) : undefined;
   const inDetail = !!detailContact;
+  useAppBack(networkDetailId != null, () => setNetworkDetailId(null));
 
   const handleBack = useCallback(() => {
     if (networkDetailId) setNetworkDetailId(null);
@@ -1463,7 +1470,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
             {
               // The one signed change on the screen: green up, red down, muted at 0.
               label: 'Net',
-              value: `${moneyPos.net >= 0 ? '+' : '−'}${formatMoney(Math.abs(moneyPos.net))}`,
+              value: `${moneyPos.net > 0 ? '+' : moneyPos.net < 0 ? '−' : ''}${formatMoney(Math.abs(moneyPos.net))}`,
               tint: moneyPos.net > 0 ? accent.success : moneyPos.net < 0 ? accent.dangerText : theme.textMuted,
             },
           ]}
@@ -1778,17 +1785,6 @@ function RowDivider() {
  * A favour kind as a phrase with its article. The copy used to splice the raw
  * kind id into "can owe you a intro".
  */
-function favorPhrase(kind: string): string {
-  switch (kind) {
-    case 'money': return 'a cash favor';
-    case 'influence': return 'a political favor';
-    case 'discount': return 'a discount';
-    case 'safety': return 'a cover-up';
-    case 'intro': return 'an introduction';
-    default: return 'a favor';
-  }
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex1: { flex: 1 },

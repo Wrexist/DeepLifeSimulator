@@ -28,6 +28,8 @@ import { decisionDeadline } from '@/lib/mail/filters';
 import { fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
 import { mailPalette } from './mailPalette';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
+import { textCaps } from '@/lib/config/hierarchy';
 
 interface Props {
   message: MailMessage;
@@ -96,9 +98,15 @@ function MailRow({
       ]
         .filter(Boolean)
         .join(' ')}
+      // A11Y-9: the star toggle inside this row is hidden from VoiceOver by the
+      // row's label, so it is offered as an action too.
+      accessibilityActions={[{ name: 'star', label: message.starred ? 'Remove star' : 'Add star' }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'star') onToggleStar(message.id);
+      }}
     >
       <View style={[s.avatar, { backgroundColor: senderColor(message.senderEmail) }]}>
-        <Text style={s.avatarText}>{senderInitial(message.senderName)}</Text>
+        <Text style={s.avatarText} maxFontSizeMultiplier={textCaps.chrome}>{senderInitial(message.senderName)}</Text>
       </View>
 
       <View style={s.body}>
@@ -192,7 +200,7 @@ function MailRow({
       <Pressable
         onPress={() => onToggleStar(message.id)}
         style={({ pressed }) => [s.star, pressed && { opacity: PRESSED_OPACITY }]}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        hitSlop={hitSlopToMinTarget(scale(17) + scale(4))}
         accessibilityRole="button"
         accessibilityLabel={message.starred ? 'Remove star' : 'Add star'}
       >

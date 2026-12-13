@@ -56,6 +56,7 @@ import AchievementMilestone, {
   type ClaimSnapshot,
 } from '@/components/moments/AchievementMilestone';
 import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
+import { readyToClaimCount } from '@/lib/profile/achievementClaims';
 
 type AchievementCategory = 'all' | 'career' | 'wealth' | 'social' | 'travel' | 'family' | 'health' | 'crime' | 'special';
 
@@ -274,7 +275,7 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
       // same number and names the done-but-unclaimed ones as ready, instead of
       // "39 completed" one tap away from "0/159" (Stage 0 evidence).
       claimed: categorizedAchievements.filter(a => a.claimed).length,
-      readyToClaim: categorizedAchievements.filter(a => a.progress >= 1 && !a.claimed).length,
+      readyToClaim: readyToClaimCount(categorizedAchievements),
       byCategory,
     };
   }, [categorizedAchievements]);

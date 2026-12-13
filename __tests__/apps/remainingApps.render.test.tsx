@@ -187,8 +187,10 @@ describe('Politics: system stage, flat CTA, no borrowed info blue', () => {
     const [stage, ...rest] = stages(root);
     expect(rest).toHaveLength(0);
     expect(stage.props.hue).toBe(appStageHue('political'));
-    // Wave D (S3 §B8): the caption carries the band word too.
-    expect(stage.props.number.label).toMatch(/^Approval · [A-Z][a-z]+$/);
+    // Wave D (S3 §B8): the caption carries the band word too - for an office
+    // holder. A fresh life is a citizen, who has no rating yet (swarm 3 CEM-4).
+    expect(stage.props.number.label).toBe('Approval');
+    expect(stage.props.number.format(stage.props.number.value)).toBe('No rating yet');
     unmount();
   });
 

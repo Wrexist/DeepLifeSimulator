@@ -5,14 +5,17 @@
  * goals a player could open, and a funded goal can be withdrawn again. With
  * $50k in cash: create a $50k goal, fund it (+$500, +4 happiness), withdraw
  * the $50k, create another, repeat - unbounded money with no week passing.
- * 2026-10-17 audit. The reward is now one per week, shared by the manual
- * contribute path and the weekly auto-contribute sweep.
+ * 2026-10-17 audit. The reward is now one per week, and (ECO-3, swarm 3) it
+ * pays only on the weekly tick GOAL_REWARD_HOLD_WEEKS after completion, for a
+ * goal still full then, so funding and emptying a goal pays nothing.
  */
 import {
   addSavingsGoal,
   contributeToGoal,
   withdrawFromGoal,
   GOAL_COMPLETION_REWARD_CAP,
+  GOAL_REWARD_HOLD_WEEKS,
+  GOAL_REWARD_MIN_AGE_WEEKS,
 } from '@/lib/banking/operations';
 import { applySavingsGoals } from '@/contexts/game/actions/weekly/applySavingsGoals';
 import { initialGameState } from '@/contexts/game/initialState';
@@ -29,13 +32,15 @@ function openGoal(banking: BankingState, target: number, extra: Record<string, u
     name: 'Farm',
     category: 'emergency',
     targetAmount: target,
-    createdWeek: WEEK,
+    // Old enough to pay (ECO-3), so these tests isolate the one-per-week rule.
+    // The age gate itself is pinned in swarm3EconomyFixes.test.ts.
+    createdWeek: WEEK - GOAL_REWARD_MIN_AGE_WEEKS,
     ...extra,
   } as never);
 }
 
 describe('savings goal completion rewards', () => {
-  it('pays once per week however many goals are opened, funded and emptied', () => {
+  it('pays nothing for opening, funding and emptying goals, however many', () => {
     let banking = emptyBanking();
     let cash = 50_000;
     let rewards = 0;
@@ -55,38 +60,43 @@ describe('savings goal completion rewards', () => {
       cash += out.cashCredit;
       banking = out.banking;
     }
+    // ...and the ticks through the hold pay nothing either: every goal is empty.
+    for (let w = WEEK + 1; w <= WEEK + GOAL_REWARD_HOLD_WEEKS + 1; w++) {
+      const tick = applySavingsGoals({ banking, cash, currentWeek: w });
+      rewards += tick.rewardCash;
+      happiness += tick.happinessDelta;
+      banking = tick.banking!;
+    }
 
-    expect(rewards).toBe(GOAL_COMPLETION_REWARD_CAP);
-    expect(happiness).toBe(4);
+    expect(rewards).toBe(0);
+    expect(happiness).toBe(0);
     expect(cash).toBe(50_000);
   });
 
-  it('pays again in a later week', () => {
+  it('pays once, on the tick the hold ends, for a goal kept full', () => {
     const first = openGoal(emptyBanking(), 50_000);
-    const a = contributeToGoal(first.banking, first.goal.id, 50_000, WEEK);
-    const second = openGoal(a.banking, 50_000);
-    const b = contributeToGoal(second.banking, second.goal.id, 50_000, WEEK + 1);
-    expect(a.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
-    expect(b.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
+    let banking = contributeToGoal(first.banking, first.goal.id, 50_000, WEEK).banking;
+    const paid: number[] = [];
+    for (let w = WEEK + 1; w <= WEEK + GOAL_REWARD_HOLD_WEEKS + 3; w++) {
+      const tick = applySavingsGoals({ banking, cash: 0, currentWeek: w });
+      if (tick.rewardCash > 0) paid.push(w);
+      banking = tick.banking!;
+    }
+    expect(paid).toEqual([WEEK + GOAL_REWARD_HOLD_WEEKS]);
   });
 
-  it('caps the weekly sweep at one reward when several goals complete together', () => {
+  it('pays every goal whose hold ends together, with the happiness granted once', () => {
     let banking = emptyBanking();
     for (let i = 0; i < 5; i++) {
       banking = openGoal(banking, 50_000, { autoContribute: 50_000 }).banking;
     }
-    const result = applySavingsGoals({ banking, cash: 250_000, currentWeek: WEEK });
-    expect(result.completedGoalIds).toHaveLength(5);
-    expect(result.rewardCash).toBe(GOAL_COMPLETION_REWARD_CAP);
+    const completing = applySavingsGoals({ banking, cash: 250_000, currentWeek: WEEK });
+    expect(completing.completedGoalIds).toHaveLength(5);
+    expect(completing.rewardCash).toBe(0);
+    const result = applySavingsGoals({ banking: completing.banking, cash: 0, currentWeek: WEEK + GOAL_REWARD_HOLD_WEEKS });
+    // Finishing five goals in one week no longer forfeits four of them.
+    expect(result.rewardCash).toBe(5 * GOAL_COMPLETION_REWARD_CAP);
     expect(result.happinessDelta).toBe(4);
-  });
-
-  it('does not let the sweep pay again in a week a manual completion already paid', () => {
-    const manual = openGoal(emptyBanking(), 50_000);
-    const funded = contributeToGoal(manual.banking, manual.goal.id, 50_000, WEEK);
-    const swept = openGoal(funded.banking, 50_000, { autoContribute: 50_000 });
-    const result = applySavingsGoals({ banking: swept.banking, cash: 50_000, currentWeek: WEEK });
-    expect(result.completedGoalIds).toEqual([swept.goal.id]);
-    expect(result.rewardCash).toBe(0);
+    expect(result.rewardedGoalIds).toHaveLength(5);
   });
 });

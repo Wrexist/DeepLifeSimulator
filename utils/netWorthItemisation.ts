@@ -26,7 +26,7 @@ import { getOwnedLuxuryItems, getLuxuryHoldingValue } from '@/lib/luxury';
 import { MINER_PRICES } from '@/lib/economy/constants';
 import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
 import { calculateVehicleSellPrice } from '@/lib/vehicles/resale';
-import { companyOwnerShare } from '@/lib/business/ownership';
+import { companyCountEfficiency, companyWeeklyIncomeFor } from '@/lib/economy/companyIncome';
 import { getInflatedPrice } from '@/lib/economy/inflation';
 import { ITEM_SELL_RATE } from '@/lib/config/gameConstants';
 import { isItemOwned } from '@/lib/travel/passport';
@@ -244,15 +244,17 @@ export function buildNetWorthItemisation(gameState: GameState): NetWorthItemisat
       possessions.push({ name: item.name || item.id, sellValue: isFinite(sellValue) ? sellValue : undefined });
     });
 
+  const portfolioEfficiency = companyCountEfficiency(companies?.length);
   companies?.forEach((company) => {
     if (!company) return;
     assets.push({
       id: company.id,
       type: 'business',
       baseValue: 0,
-      // Annualised, matching the canonical calculation (weekly × 52), and only
-      // the share the player still owns after an IPO (ECO2-1).
-      trailingWeeklyProfit: (company.weeklyIncome || 0) * companyOwnerShare(gameState, company.id),
+      // Annualised, matching the canonical calculation (weekly × 52): what the
+      // company actually PAYS the player each week, owner's share included
+      // (ECO2-1), the same figure `netWorth` values it on (ECO-6).
+      trailingWeeklyProfit: companyWeeklyIncomeFor(gameState, company, portfolioEfficiency),
       valuationMultiple: WEEKS_PER_YEAR,
       group: 'business',
       rowName: company.name || company.id,

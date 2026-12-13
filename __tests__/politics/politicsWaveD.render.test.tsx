@@ -86,7 +86,7 @@ const press = (node: ReactTestInstance) => act(() => { node.props.onPress(); });
 
 beforeEach(() => {
   mockAlerts.length = 0;
-  mockRun.value = { success: true, message: 'Congratulations! You won the election and are now Local Council Member!' };
+  mockRun.value = { success: true, message: 'You won the election and are now Local Council Member.' };
 });
 
 describe('officeStageArt: office rank -> existing art', () => {
@@ -113,8 +113,10 @@ describe('officeStageArt: office rank -> existing art', () => {
     const [stage] = citizen.root.findAllByType(AppStage);
     expect(stage.props.source).toBe(studioNightArt.briefcase.base);
     expect(stage.props.hue).toBe(appStageHue('political'));
-    expect(stage.props.number.value).toBe(42);
-    expect(stage.props.number.label).toBe('Approval · Divisive');
+    // Swarm 3 CEM-4: a citizen holds no office, so there is no approval to show
+    // (the default 50, or any stored figure, read as a rating they never earned).
+    expect(stage.props.number.label).toBe('Approval');
+    expect(stage.props.number.format(stage.props.number.value)).toBe('No rating yet');
     // Never text over art: the masthead line lives below the stage.
     expect(stage.props.children).toBeUndefined();
     citizen.unmount();
@@ -124,6 +126,7 @@ describe('officeStageArt: office rank -> existing art', () => {
     expect(desk.props.source).toBe(studioNightArt.desk.base);
     expect(desk.props.masks[0]).toMatchObject({ part: 'lamp', active: true });
     expect(desk.props.number.label).toBe('Approval · Beloved');
+    expect(desk.props.number.value).toBe(80);
     mayor.unmount();
   });
 });
@@ -168,7 +171,7 @@ describe('election night', () => {
   });
 
   it('a loss opens the quiet frame with the failure cue and no light', () => {
-    mockRun.value = { success: false, message: 'You lost the election. Better luck next time!' };
+    mockRun.value = { success: false, message: 'You lost the election. Better luck next time.' };
     const { root, unmount } = mount(politicsState(0, 40));
     press(runButton(root));
     const lost = root.findAllByType(MomentSheet).find((m) => m.props.testID === 'politics-election-lost')!;
@@ -211,7 +214,7 @@ describe('election night', () => {
       seen.add(r.message.slice(0, 60));
       if (!r.success && electionOutcome(r) === 'lost') loss = r;
     }
-    expect([...seen]).toContain('You lost the election. Better luck next time!');
+    expect([...seen]).toContain('You lost the election. Better luck next time.');
     expect(loss).not.toBeNull();
 
     const young = createTestGameState();

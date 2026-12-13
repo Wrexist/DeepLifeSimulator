@@ -117,21 +117,23 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
             <View>
               <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Down payment</Text>
-              <View style={styles.chipRow}>
+              <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Down payment">
                 {(Object.keys(DOWN_PAYMENT_FRACTIONS) as DownPaymentTier[]).map((t) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable accessibilityRole="radio"
+                    accessibilityState={{ checked: tier === t }}
+                    accessibilityLabel={`Down payment, ${TIER_LABEL[t]}`}
                     key={t}
                     onPress={() => setTier(t)}
                     style={({ pressed }) => [
                       styles.chip,
                       {
-                        borderColor: tier === t ? accent.info : theme.border,
-                        backgroundColor: tier === t ? accent.info : theme.surfaceElevated,
+                        borderColor: tier === t ? accent.tintBorder : theme.border,
+                        backgroundColor: tier === t ? accent.tint : theme.surfaceElevated,
                       },
                       pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: tier === t ? 'white' : theme.text }]}>
+                    <Text style={[styles.chipText, { color: tier === t ? accent.brandText : theme.text }]}>
                       {TIER_LABEL[t]}
                     </Text>
                   </Pressable>
@@ -142,21 +144,23 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
             {tier !== 'cash' && (
               <View>
                 <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
-                <View style={styles.chipRow}>
+                <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Term">
                   {(['15y', '30y'] as MortgageTerm[]).map((tt) => (
-                    <Pressable accessibilityRole="button"
+                    <Pressable accessibilityRole="radio"
+                      accessibilityState={{ checked: term === tt }}
+                      accessibilityLabel={`Term, ${TERM_LABEL[tt]}`}
                       key={tt}
                       onPress={() => setTerm(tt)}
                       style={({ pressed }) => [
                         styles.chip,
                         {
-                          borderColor: term === tt ? accent.info : theme.border,
-                          backgroundColor: term === tt ? accent.info : theme.surfaceElevated,
+                          borderColor: term === tt ? accent.tintBorder : theme.border,
+                          backgroundColor: term === tt ? accent.tint : theme.surfaceElevated,
                         },
                         pressed && { opacity: PRESSED_OPACITY },
                       ]}
                     >
-                      <Text style={[styles.chipText, { color: term === tt ? 'white' : theme.text }]}>
+                      <Text style={[styles.chipText, { color: term === tt ? accent.brandText : theme.text }]}>
                         {TERM_LABEL[tt]}
                       </Text>
                     </Pressable>
@@ -192,7 +196,7 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
             {quote && quote.rejected && (
               <View style={[styles.errorRow, { backgroundColor: withAlpha(colors.palette.danger, 0.1) }]}>
                 <AlertCircle size={scale(14)} color={accent.danger} />
-                <Text style={[styles.errorText, { color: accent.danger }]}>{quote.reason}</Text>
+                <Text style={[styles.errorText, { color: accent.dangerText }]}>{quote.reason}</Text>
               </View>
             )}
 
@@ -228,7 +232,7 @@ export default function BuyPropertyModal({ visible, property, gameState, weeklyI
             onPress={() => onConfirm({ tier, term, asResidence: commercial ? false : asResidence })}
             style={({ pressed }) => [
               styles.confirm,
-              { backgroundColor: quote && !quote.rejected ? accent.info : theme.border },
+              { backgroundColor: quote && !quote.rejected ? accent.fill : theme.border },
               pressed && { opacity: PRESSED_OPACITY },
             ]}
           >

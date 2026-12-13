@@ -205,6 +205,77 @@ describe('Street Hustle', () => {
   });
 });
 
+describe('WLP-1: the delivery lock reads the reducer\'s transport rule', () => {
+  const deliveryCard = (root: ReactTestInstance) =>
+    root.findAllByType(JobCard).find((n) => n.props.testID === 'street-job-delivery');
+  const noBike = (overrides: Partial<GameState> = {}) => {
+    const base = createTestGameState();
+    return unemployedState({
+      items: base.items.map((i) => (i.id === 'bike' ? { ...i, owned: false } : i)),
+      stats: { ...base.stats, energy: 100 },
+      weeklyStreetJobs: {},
+      ...overrides,
+    });
+  };
+
+  it('a scooter renter with no bike is not locked out of delivery', () => {
+    const state = noBike({
+      vehicles: [{ id: 'scooter_rental_basic', name: 'City Scooter Pass', type: 'scooter', owned: true } as unknown as NonNullable<GameState['vehicles']>[number]],
+    });
+    const { root, unmount } = mount(state);
+    tab(root, 1);
+    const card = deliveryCard(root)!;
+    expect(card).toBeTruthy();
+    expect(card.props.locked).toBe(false);
+    expect(String(card.props.lockReason ?? '')).not.toMatch(/Bike/);
+    unmount();
+  });
+
+  it('no transport at all: delivery stays locked on the bike', () => {
+    const { root, unmount } = mount(noBike({ vehicles: [] }));
+    tab(root, 1);
+    const card = deliveryCard(root)!;
+    expect(card.props.locked).toBe(true);
+    expect(card.props.lockReason).toMatch(/Bike/);
+    unmount();
+  });
+});
+
+describe('WLP-3 / WLP-8 / WLP-10: the Crime segment', () => {
+  const wanted = () => unemployedState({ criminalXp: 40, wantedLevel: 2, criminalLevel: 1 });
+
+  it('the criminal record (wanted level, arrest odds) is on Crime, not on legal Street Hustle', () => {
+    const { root, json, unmount } = mount(wanted());
+    tab(root, 1);
+    expect(json()).not.toContain('chance of being caught');
+    tab(root, 2);
+    const out = json();
+    expect(out).toContain('chance of being caught');
+    expect(out).toContain('wanted 2');
+    unmount();
+  });
+
+  it('the pickpocket job is not named "Street Hustle" on the Crime list', () => {
+    const { root, unmount } = mount(unemployedState());
+    tab(root, 2);
+    const card = root.findAllByType(JobCard).find((n) => n.props.testID === 'crime-job-pickpocket_basic');
+    expect(card?.props.title).toBe('Pickpocket');
+    unmount();
+  });
+
+  it('the Crime Jobs fold counts only jobs that can be taken now', () => {
+    const state = unemployedState();
+    const { root, unmount } = mount(state);
+    tab(root, 2);
+    const total = (state.streetJobs || []).filter((j) => j.illegal).length;
+    const open = root.findAllByType(JobCard).filter((n) => String(n.props.testID).startsWith('crime-job-') && !n.props.locked).length;
+    const fold = root.findAll((n) => typeof n.props.summary === 'string' && / available · /.test(n.props.summary))[0];
+    expect(fold.props.summary.startsWith(`${open} available`)).toBe(true);
+    expect(open).toBeLessThan(total);
+    unmount();
+  });
+});
+
 describe('Crime - the Underworld', () => {
   it('has a stage header, three skill rings in a row, and white payouts', () => {
     const { root, json, unmount } = mount(unemployedState());

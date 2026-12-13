@@ -58,23 +58,31 @@ export default function BoostPostModal({ visible, postId, onDismiss }: BoostPost
       title="Boost this post"
       subtitle="Triples the viral chance and recomputes engagement at your tier ceiling."
       footer={
-        <Pressable
-          onPress={handleBoost}
-          disabled={!canBuy}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canBuy }}
-          accessibilityLabel={alreadyBoosted ? 'Already boosted this week' : canAfford ? `Spend ${GEM_COST} gems to boost` : 'Not enough gems'}
-          style={[
-            styles.cta,
-            { backgroundColor: canBuy ? PULSE_COLORS.accent : theme.border },
-            !canBuy && styles.ctaDisabled,
-          ]}
-        >
-          <Gem size={fontScale(16)} color={uiPalette.white} />
-          <Text style={styles.ctaText}>
-            {alreadyBoosted ? 'Boosted this week' : canAfford ? `Spend ${GEM_COST} to boost` : 'Not enough gems'}
+        // Short of gems: a muted "Need N more" in place of the button, the
+        // store's pattern (Stage 10, P1-5), never a dead disabled CTA (APP-20).
+        !alreadyBoosted && !canAfford ? (
+          <Text testID="pulse-boost-shortfall" style={[styles.shortfall, { color: theme.textSecondary }]}>
+            {`Need ${(GEM_COST - gems).toLocaleString('en-US')} more gems`}
           </Text>
-        </Pressable>
+        ) : (
+          <Pressable
+            onPress={handleBoost}
+            disabled={!canBuy}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canBuy }}
+            accessibilityLabel={alreadyBoosted ? 'Already boosted this week' : `Spend ${GEM_COST} gems to boost`}
+            style={[
+              styles.cta,
+              { backgroundColor: canBuy ? PULSE_COLORS.accent : theme.border },
+              !canBuy && styles.ctaDisabled,
+            ]}
+          >
+            <Gem size={fontScale(16)} color={uiPalette.white} />
+            <Text style={styles.ctaText}>
+              {alreadyBoosted ? 'Boosted this week' : `Spend ${GEM_COST} to boost`}
+            </Text>
+          </Pressable>
+        )
       }
     >
       <View style={[styles.badge, { backgroundColor: PULSE_COLORS.accent }]}>
@@ -117,6 +125,7 @@ const styles = StyleSheet.create({
   ctaDisabled: {
     opacity: 0.6,
   },
+  shortfall: { fontSize: fontScale(15), paddingVertical: responsiveSpacing.sm },
   ctaText: {
     color: uiPalette.white,
     fontSize: fontScale(15),

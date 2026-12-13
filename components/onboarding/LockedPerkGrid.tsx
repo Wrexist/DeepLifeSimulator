@@ -2,8 +2,10 @@
  * The locked perks, opened (S1 O6): a 4-column grid of 64 pt silhouettes in
  * place of twenty full cards. Each silhouette is the perk's own object, unlit
  * (`EntryObject silhouette`), with no lock disc. Tapping one shows its name and
- * its requirement as one muted line under the grid; a screen reader hears both
- * on the cell itself.
+ * its requirement as one muted line directly under the tapped row (OSM-7: it
+ * used to sit under all twenty tiles, behind the footer and off screen, so a
+ * tap on row 1 only moved a faint frame). A screen reader hears both on the
+ * cell itself.
  */
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -26,40 +28,52 @@ export interface LockedPerkGridProps {
   requirementFor: (perk: PerkDefinition) => string;
 }
 
+/** The perks split into grid rows of {@link LOCKED_PERK_COLUMNS}. */
+export function lockedPerkRows<T>(perks: readonly T[], columns: number = LOCKED_PERK_COLUMNS): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < perks.length; i += columns) rows.push(perks.slice(i, i + columns));
+  return rows;
+}
+
 export default function LockedPerkGrid({ perks, requirementFor }: LockedPerkGridProps) {
   const [focusedId, setFocusedId] = useState<string | null>(perks[0]?.id ?? null);
   const focused = perks.find((p) => p.id === focusedId) ?? perks[0];
 
   return (
     <View testID="locked-perk-grid" style={styles.wrap}>
-      <View style={styles.grid}>
-        {perks.map((perk) => {
-          const requirement = requirementFor(perk);
-          const isFocused = focused?.id === perk.id;
-          return (
-            <View key={perk.id} style={styles.cell}>
-              <Pressable
-                testID={`locked-perk-${perk.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${perk.title}, locked.${requirement ? ` ${requirement}` : ''}`}
-                accessibilityState={{ selected: isFocused }}
-                onPress={() => setFocusedId(perk.id)}
-                style={[styles.target, isFocused && styles.targetFocused]}
-              >
-                <EntryObject art={perkArt(perk.id)} size={LOCKED_PERK_SIZE} silhouette testID={`locked-perk-object-${perk.id}`} />
-              </Pressable>
+      {lockedPerkRows(perks).map((row, rowIndex) => {
+        const holdsFocus = !!focused && row.some((p) => p.id === focused.id);
+        return (
+          <View key={row[0]?.id ?? rowIndex} style={styles.rowWrap}>
+            <View style={styles.grid}>
+              {row.map((perk) => {
+                const requirement = requirementFor(perk);
+                const isFocused = focused?.id === perk.id;
+                return (
+                  <View key={perk.id} style={styles.cell}>
+                    <Pressable
+                      testID={`locked-perk-${perk.id}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${perk.title}, locked.${requirement ? ` ${requirement}` : ''}`}
+                      accessibilityState={{ selected: isFocused }}
+                      onPress={() => setFocusedId(perk.id)}
+                      style={[styles.target, isFocused && styles.targetFocused]}
+                    >
+                      <EntryObject art={perkArt(perk.id)} size={LOCKED_PERK_SIZE} silhouette testID={`locked-perk-object-${perk.id}`} />
+                    </Pressable>
+                  </View>
+                );
+              })}
             </View>
-          );
-        })}
-      </View>
-      {focused ? (
-        <View style={styles.detail} testID="locked-perk-detail">
-          <Text style={styles.detailTitle} numberOfLines={1}>
-            {focused.title}
-          </Text>
-          <Text style={styles.detailLine}>{requirementFor(focused) || focused.requirement}</Text>
-        </View>
-      ) : null}
+            {holdsFocus && focused ? (
+              <View style={styles.detail} testID="locked-perk-detail">
+                <Text style={styles.detailTitle}>{focused.title}</Text>
+                <Text style={styles.detailLine}>{requirementFor(focused) || focused.requirement}</Text>
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -68,10 +82,11 @@ const styles = StyleSheet.create({
   wrap: {
     gap: rhythm.tight,
   },
+  rowWrap: {
+    gap: rhythm.tight,
+  },
   grid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: rhythm.tight,
   },
   cell: {
     width: `${100 / LOCKED_PERK_COLUMNS}%`,

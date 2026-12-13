@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     borderColor: colors.dark.border,
   },
   tileValue: { color: WHITE, fontSize: fontScale(16), fontWeight: '600' },
-  tileLabel: { color: MUTED, fontSize: fontScale(10) },
+  tileLabel: { color: MUTED, fontSize: fontScale(12) },
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   levelText: { color: WHITE, fontSize: fontScale(13), fontWeight: '600' },
   actions: { flexDirection: 'row', gap: scale(10) },

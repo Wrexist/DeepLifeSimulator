@@ -25,7 +25,7 @@ function dynastyLife(): GameState {
     loans: [],
     realEstate: [],
     // Founded in this life: it carries a `foundedWeek`, so it counts.
-    companies: [{ id: 'fam_bank', name: 'Family Bank', weeklyIncome: BANK_WEEKLY, foundedWeek: 10 } as never],
+    companies: [{ id: 'fam_bank', name: 'Family Bank', weeklyIncome: BANK_WEEKLY, foundedWeek: 10, employees: 200 } as never],
     familyBusinesses: [{ companyId: 'fam_bank', foundedGeneration: 1, generationsHeld: 0, brandValue: 0, reputation: 50 }],
   });
 }

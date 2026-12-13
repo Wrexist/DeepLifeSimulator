@@ -46,6 +46,7 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { useAppBack } from '@/hooks/useAppBack';
 import {
   View,
   Text,
@@ -127,6 +128,7 @@ import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { cue } from '@/utils/cue';
 import { linkSurface, mailPalette } from './mailPalette';
+import { hitSlopToMinTarget } from '@/utils/touchTargets';
 
 type View_ = MailFolder | 'starred';
 
@@ -215,6 +217,7 @@ function MailAppInner({ onBack }: Props) {
   const [filter, setFilter] = useState<MailFilter | null>(null);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  useAppBack(openId != null, () => setOpenId(null));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
 
@@ -439,7 +442,7 @@ function MailAppInner({ onBack }: Props) {
           {query.length > 0 ? (
             <Pressable
               onPress={() => setQuery('')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={hitSlopToMinTarget(scale(15))}
               accessibilityRole="button"
               accessibilityLabel="Clear search" style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}
             >
