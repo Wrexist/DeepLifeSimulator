@@ -87,6 +87,8 @@
     { "id": "dice", "model": "dice", "view": "hero", "class": "hero", "parts": [] },
     { "id": "gift-box", "model": "gift-box", "view": "hero", "class": "hero", "parts": [] },
     { "id": "headphones", "model": "headphones", "view": "hero", "class": "hero", "parts": ["led"] },
-    { "id": "frame", "model": "frame", "view": "hero", "class": "hero", "parts": [] }
+    { "id": "frame", "model": "frame", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "car-sedan", "model": "car-sedan", "view": "hero", "class": "hero", "parts": ["lamp"] },
+    { "id": "motorbike", "model": "motorbike", "view": "hero", "class": "hero", "parts": ["lamp"] }
   ]
 }

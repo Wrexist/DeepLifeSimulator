@@ -46,6 +46,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   businessRestaurant: {
     window: { x: 0.652, y: 0.238, w: 0.142, h: 0.238, file: 'business-restaurant.mask.window.webp', sha256: '04619bee4b5a8c00' },
   },
+  carSedan: {
+    lamp: { x: 0.23, y: 0.349, w: 0.651, h: 0.276, file: 'car-sedan.mask.lamp.webp', sha256: '818272785d77d0e8' },
+  },
   card: {
     chip: { x: 0.191, y: 0.421, w: 0.112, h: 0.089, file: 'card.mask.chip.webp', sha256: '63faf4d5b2c9aeba' },
     edge: { x: 0.099, y: 0.248, w: 0.802, h: 0.504, file: 'card.mask.edge.webp', sha256: 'e93d6254c6cc6be0' },
@@ -144,6 +147,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   },
   memorial: {
     candle: { x: 0.546, y: 0.511, w: 0.095, h: 0.216, file: 'memorial.mask.candle.webp', sha256: 'bf3cebe1856b2f24' },
+  },
+  motorbike: {
+    lamp: { x: 0.703, y: 0.296, w: 0.059, h: 0.078, file: 'motorbike.mask.lamp.webp', sha256: '75dc8faaac2838c3' },
   },
   officeExec: {
     lamp: { x: 0.558, y: 0.303, w: 0.048, h: 0.049, file: 'office-exec.mask.lamp.webp', sha256: 'b90032f7023764c9' },

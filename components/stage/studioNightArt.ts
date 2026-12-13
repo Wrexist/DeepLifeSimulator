@@ -489,6 +489,21 @@ export const studioNightArt = {
     base: require('@/assets/images/studio-night/frame.webp'),
     masks: {},
   } as StudioNightAsset<never>,
+  // ---- Immersive 2 Stage B: the household's vehicle on Home's plinth. Original,
+  // generic models (no badge, no grille logo, no brand cue), 512x512 heroes.
+  // lamp = headlights (and, on the car, the cabin glass): lit means it is yours.
+  carSedan: {
+    base: require('@/assets/images/studio-night/car-sedan.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/car-sedan.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'lamp'>,
+  motorbike: {
+    base: require('@/assets/images/studio-night/motorbike.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/motorbike.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'lamp'>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

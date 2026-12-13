@@ -37,8 +37,11 @@ export interface HomeHousehold {
   children: HouseholdChild[];
   /** Children not drawn. */
   moreChildren: number;
-  /** The car in use: its catalogue id (for the cutout) and its name. */
-  car: { id: string; name: string } | null;
+  /**
+   * The vehicle in use: its catalogue id, its name, and which generic
+   * studio-night model draws it (`car-sedan` or `motorbike`).
+   */
+  car: { id: string; name: string; kind: 'car' | 'motorcycle' } | null;
 }
 
 type HouseholdState = Pick<GameState, 'relationships' | 'family' | 'vehicles' | 'activeVehicleId'>;
@@ -71,7 +74,7 @@ export function selectHousehold(state: HouseholdState | null | undefined): HomeH
   const vehicles = Array.isArray(state.vehicles) ? state.vehicles : [];
   const active = vehicles.find((v) => v?.id === state.activeVehicleId && v.owned !== false);
   const car = active && (active.type === 'car' || active.type === 'motorcycle')
-    ? { id: active.id, name: active.name || 'Your car' }
+    ? { id: active.id, name: active.name || 'Your car', kind: active.type }
     : null;
 
   if (!partner && ordered.length === 0 && !car) return EMPTY;

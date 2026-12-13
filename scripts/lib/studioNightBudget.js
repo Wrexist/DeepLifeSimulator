@@ -68,6 +68,11 @@ const path = require('path');
  *   W15: four season strips (new `strip` class, 720x180) 46 KB
  *                                                   -------
  *   family on disk                                   1,701 KB  (163 files)
+ *   B3: the household's vehicle on Home's plinth, two
+ *       original generic heroes + one lamp mask each
+ *       (car-sedan 17.9 + 1.4, motorbike 29.7 + 0.8)    50 KB  (4 files)
+ *                                                   -------
+ *   family on disk                                   1,751 KB  (167 files)
  * The owner approved raising this ceiling to about 2,000 KB for the
  * Immersive 2 art (PLAN owner answers, 13 Dec 2026). Stage B fits under
  * 1,800, so it is not raised here; Stage D (about 85-190 KB) is the stage

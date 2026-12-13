@@ -90,12 +90,17 @@ mansion). Heroes carry a contact shadow only, no plinth. In the condo and the wa
 player's own floor is a `window`; the rest are `pane`, so "lights on" means this home.
 `heroCatalog` is separate from `catalog` so the v1 GLB build is unchanged.
 
-The manifest now holds 85 assets. Immersive 2 Stage B added 7: `room-shared` and `room-bedsit` (the two cheapest rentals,
+The manifest now holds 87 assets. Immersive 2 Stage B added 7: `room-shared` and `room-bedsit` (the two cheapest rentals,
 same four parts as `room`), `office-exec` (the corner office, the top tier of the default workplace),
 and four `season-*` ground strips in the `strip` class (720x180, no parts, framed frontally by a
 manifest `camera` override). Every house exterior now also carries `screen` (a study window,
 `emit-screen-study`) and `lamp` (a living-room window, `emit-lamp-living`), picked per pane by the
 `pick` option of `windows()` in models.mjs, so the render is unchanged and only the masks moved.
+Stage B (B3) then added 2 more, for the household's vehicle on Home's plinth: `car-sedan` (a compact
+sedan) and `motorbike`, both ORIGINAL generic models with no badge, grille logo or brand cue, hero
+class, one `lamp` part each (headlights, and on the car the cabin glass as the interior light), named
+`emit-lamp-*`. They replace nothing: the photographic `lib/vehicles` `_final` cutouts are still
+required by the vehicle catalogue and the store-frame scripts.
 
 After any bake that changes a shipped mask, run `node scripts/gen-mask-bounds.cjs`: it rewrites
 `lib/home/sceneHotspots.generated.ts` (normalised alpha bounds of every shipped mask, with a sha256

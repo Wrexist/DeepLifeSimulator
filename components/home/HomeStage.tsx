@@ -27,11 +27,13 @@
  *     front and centre at full size, and the partner and up to two children
  *     stand smaller BEHIND (a "+N" counts the rest). Existing art only
  *     (CharacterAvatar on plinth-wide) and existing state, said in words in
- *     the scene label, the car in use included. The car is not DRAWN yet:
- *     the only transparent car cutouts (`lib/vehicles` `_final`) carry
- *     real-brand grilles and badges and are photographic, and the Garage art
- *     is an opaque navy square, so the drive waits on a studio-night car bake
- *     (owner item). An empty household is exactly the old look.
+ *     the scene label, the car in use included. The car in use is drawn
+ *     beside the plinth, smaller than the people, from an ORIGINAL generic
+ *     studio-night bake (`car-sedan`, or `motorbike` for a motorcycle; no
+ *     badge or brand cue), its lamps lit because it is yours. Static: no
+ *     animation, so Reduce Motion changes nothing. It stays at the lower left
+ *     with the household, away from the net worth caption, and its name is
+ *     in the scene label. An empty household is exactly the old look.
  *   - The week pulse marks what changed (`weekReaction`, IM3-02); a cold week
  *     dims the region it names (the window for arrears, the screen for a lost
  *     job) for one pulse.
@@ -88,7 +90,7 @@ import { currentCareerOf } from '@/lib/careers/promotionState';
 import { countStressfulEducations } from '@/lib/education/educationStress';
 import { useLandingCount, weekShareCounts } from '@/hooks/useLandingCount';
 import Glow from '@/components/stage/Glow';
-import type { GlowMaskPart } from '@/components/stage/GlowMask';
+import GlowMask, { type GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import NumberHero from '@/components/ui/NumberHero';
 import MotionPressable from '@/components/ui/MotionPressable';
@@ -138,6 +140,15 @@ export const HOUSEHOLD_SCALE = 0.8;
 /** Horizontal offsets of the back-row figures from the plinth centre, in plinth widths. */
 const PARTNER_OFFSET = 0.27;
 const CHILD_OFFSETS = [-0.27, -0.38] as const;
+/**
+ * The household's vehicle (`car-sedan` / `motorbike`, 512 x 512 heroes). Its
+ * box is a little wider than the player, so the drawn car (78% of the canvas
+ * wide, 42% high) stays LOWER than the people. `VEHICLE_GROUND` is where its
+ * wheels touch in the canvas (measured on the bake's alpha), so the wheels
+ * land on the slot's floor, the plinth's base line.
+ */
+export const VEHICLE_SIZE = scale(88);
+const VEHICLE_GROUND = { car: 0.709, motorcycle: 0.787 } as const;
 /**
  * The season strip (720 x 180, IM2 W15): its ground runs from 32/180 to
  * 157/180 of its canvas. It spans the scene's drawn width and its ground ends
@@ -446,6 +457,23 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
     </View>
   );
 
+  const vehicle = household.car ? (
+    <GlowMask
+      testID="home-stage-vehicle"
+      base={(household.car.kind === 'motorcycle' ? studioNightArt.motorbike : studioNightArt.carSedan).base}
+      parts={[
+        {
+          part: 'lamp',
+          source: (household.car.kind === 'motorcycle' ? studioNightArt.motorbike : studioNightArt.carSedan).masks.lamp,
+          active: true,
+          hue: LIGHT_HUE.lamp,
+        },
+      ]}
+      transition="instant"
+      style={[styles.vehicle, { marginBottom: -VEHICLE_SIZE * (1 - VEHICLE_GROUND[household.car.kind]) }]}
+    />
+  ) : null;
+
   const avatar = people ? (
     <View style={styles.widePlinth} testID="home-stage-household">
       <Image
@@ -643,6 +671,9 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
           ) : (
             <View testID="home-stage-avatar">{avatar}</View>
           )}
+          {/* Beside the household, outside the details button: the words are
+              in the scene label, so the drawing itself is decorative. */}
+          {vehicle}
         </View>
       </HeroStage>
     </View>
@@ -655,7 +686,8 @@ const styles = StyleSheet.create({
   root: { position: 'relative', width: '100%' },
   breathClip: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   fill: { ...ABSOLUTE, width: '100%', height: '100%' },
-  avatarSlot: { position: 'absolute', left: responsiveSpacing.sm, bottom: 0 },
+  avatarSlot: { position: 'absolute', left: responsiveSpacing.sm, bottom: 0, flexDirection: 'row', alignItems: 'flex-end' },
+  vehicle: { width: VEHICLE_SIZE, height: VEHICLE_SIZE, marginLeft: -responsiveSpacing.sm },
   // The avatar's feet land on the plinth's top face.
   plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
   plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },

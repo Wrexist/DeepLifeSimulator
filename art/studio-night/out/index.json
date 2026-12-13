@@ -218,6 +218,29 @@
         }
       }
     },
+    "car-sedan": {
+      "model": "car-sedan",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "car-sedan.webp": {
+          "bytes": 18380,
+          "sha256": "96d9a1ce851ee1973f4802b0072cd9cd9955a320c17b571bc88e24c0f652ad17"
+        },
+        "car-sedan.mask.lamp.webp": {
+          "bytes": 1430,
+          "sha256": "818272785d77d0e81a3bb7cd0bcc7ccd2e3fcee419d7c7fe8a9f2b153f513276"
+        },
+        "car-sedan.mask.webp": {
+          "bytes": 1430,
+          "sha256": "818272785d77d0e81a3bb7cd0bcc7ccd2e3fcee419d7c7fe8a9f2b153f513276"
+        }
+      }
+    },
     "card": {
       "model": "card",
       "view": "collectible",
@@ -1156,6 +1179,29 @@
         "memorial.mask.webp": {
           "bytes": 926,
           "sha256": "bf3cebe1856b2f24bf5720832ddb4c32167132725b23abc5b39c20d45c9469be"
+        }
+      }
+    },
+    "motorbike": {
+      "model": "motorbike",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "motorbike.webp": {
+          "bytes": 30374,
+          "sha256": "5355824e01157fb3e2c384b0d10849baff91d1e4d3274b6e91376c3f4678a80e"
+        },
+        "motorbike.mask.lamp.webp": {
+          "bytes": 822,
+          "sha256": "75dc8faaac2838c38e246fce9a75a24203bc0979161f1bed3a33c47664d10715"
+        },
+        "motorbike.mask.webp": {
+          "bytes": 822,
+          "sha256": "75dc8faaac2838c38e246fce9a75a24203bc0979161f1bed3a33c47664d10715"
         }
       }
     },

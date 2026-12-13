@@ -1027,6 +1027,95 @@ export function easelFrame() {
   return g;
 }
 
+// Immersive 2 Stage B: the household's vehicle on Home's plinth. ORIGINAL and
+// generic on purpose: no badge, no grille logo, no brand-shaped lamps or
+// grille, nothing that reads as a real make. Long axis on X, front = +X, so
+// the hero camera (32 degrees) gives a three-quarter front view. Lamps are
+// `emit-lamp-*`: headlights, plus the cabin glass as the interior light, so
+// "this car is yours" can light it.
+const CAR_BODY = '#71899A', CAR_TRIM = '#2B3642';
+function carWheel(p, x, z, r = .34, w = .26) {
+  const t = cyl(p, r, r, w, [x, r, z], CAR_TRIM, 'tyre'); t.rotation.x = Math.PI / 2;
+  const h = metalCyl(p, r * .58, w + .02, [x, r, z], STEEL, 'wheel-hub', 24, .6); h.rotation.x = Math.PI / 2;
+  const c = cyl(p, r * .2, r * .2, w + .05, [x, r, z], IRON, 'wheel-cap'); c.rotation.x = Math.PI / 2;
+}
+export function carSedan() {
+  const g = group('car-sedan');
+  // Lower body: side profile with two wheel arches, extruded across the car.
+  part(g, geometry('car-body', () => {
+    const s = new T.Shape(), arch = .44, y0 = .3;
+    s.moveTo(-2.08, y0);
+    for (const cx of [-1.32, 1.32]) { s.lineTo(cx - arch, y0); s.absarc(cx, y0, arch, Math.PI, 0, true); }
+    s.lineTo(2.08, y0); s.lineTo(2.14, .6); s.quadraticCurveTo(2.12, .84, 1.9, .87);
+    s.lineTo(.78, .95); s.lineTo(-1.4, .95); s.lineTo(-2.0, .9); s.quadraticCurveTo(-2.14, .84, -2.12, .6); s.lineTo(-2.08, y0);
+    const e = new T.ExtrudeGeometry(s, { depth: 1.62, bevelEnabled: true, bevelThickness: .07, bevelSize: .07, bevelSegments: 3, curveSegments: 20 });
+    e.translate(0, 0, -.81); return e;
+  }), CAR_BODY, [0, 0, 0], 'car-body', .25);
+  // Cabin glass (the interior light) and the roof over it.
+  part(g, geometry('car-cabin', () => {
+    const s = new T.Shape();
+    s.moveTo(.82, .9); s.lineTo(.12, 1.4); s.lineTo(-1.0, 1.4); s.lineTo(-1.5, .9); s.lineTo(.82, .9);
+    const e = new T.ExtrudeGeometry(s, { depth: 1.36, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2 });
+    e.translate(0, 0, -.68); return e;
+  }), '#33475A', [0, 0, 0], 'emit-lamp-cabin', .1);
+  box(g, [1.24, .07, 1.52], [-.44, 1.46, 0], CAR_BODY, 'car-roof', .03).material = material(CAR_BODY, .25);
+  for (const z of [-.75, .75]) {
+    // Pillars: A (raked), B (upright), C (raked), body colour.
+    rod(g, [.86, .92, z], [.14, 1.44, z], .045, CAR_BODY, 'pillar', .25);
+    box(g, [.1, .5, .05], [-.42, 1.17, z], CAR_BODY, 'pillar', .02);
+    rod(g, [-1.54, .92, z], [-1.02, 1.44, z], .05, CAR_BODY, 'pillar', .25);
+    // Door seams, handles and a plain sill.
+    const sz = Math.sign(z) * .89;
+    for (const x of [.62, -.42, -1.38]) box(g, [.012, .5, .008], [x, .66, sz], CAR_TRIM, 'door-seam', .003);
+    for (const x of [.3, -.74]) box(g, [.14, .03, .02], [x, .82, sz], STEEL, 'door-handle', .01);
+    box(g, [2.0, .07, .03], [-.38, .36, sz], CAR_TRIM, 'sill', .015);
+    // Mirror.
+    box(g, [.12, .09, .16], [.68, 1.0, z + Math.sign(z) * .16], CAR_BODY, 'mirror', .03);
+  }
+  // Front: plain dark intake (no badge), two lamps, a bumper strip.
+  box(g, [.06, .14, .9], [2.21, .52, 0], CAR_TRIM, 'intake', .03);
+  box(g, [.1, .08, 1.6], [2.19, .36, 0], CAR_TRIM, 'bumper-front', .03);
+  for (const z of [-.58, .58]) box(g, [.08, .1, .34], [2.18, .72, z], 'cream', 'emit-lamp-headlight', .03);
+  // Rear: two tail lamps (not lit: the glow means the car is yours, not braking).
+  box(g, [.1, .08, 1.6], [-2.17, .36, 0], CAR_TRIM, 'bumper-rear', .03);
+  for (const z of [-.6, .6]) box(g, [.08, .09, .32], [-2.18, .74, z], '#8C4A42', 'tail-lamp', .02);
+  for (const x of [-1.32, 1.32]) for (const z of [-.8, .8]) carWheel(g, x, z);
+  g.rotation.y = -.18;
+  return g;
+}
+export function motorbike() {
+  const g = group('motorbike');
+  // A plain standard bike, side-on along X: two disc wheels, a tank, a seat,
+  // a block engine, a fork and a round lamp. No tank badge, no livery.
+  for (const x of [-.78, .78]) {
+    arc(g, .33, .07, Math.PI * 2, [x, .4, 0], CAR_TRIM, 'tyre', 0, 40);
+    const d = cyl(g, .27, .27, .05, [x, .4, 0], '#4A545E', 'wheel-disc'); d.rotation.x = Math.PI / 2;
+    const h = metalCyl(g, .07, .14, [x, .4, 0], STEEL, 'wheel-hub', 20, .6); h.rotation.x = Math.PI / 2;
+  }
+  // Frame and swingarm.
+  rod(g, [-.78, .4, .06], [-.1, .52, .06], .03, IRON, 'swingarm', .4);
+  rod(g, [-.78, .4, -.06], [-.1, .52, -.06], .03, IRON, 'swingarm', .4);
+  rod(g, [-.1, .52, 0], [.5, 1.02, 0], .04, IRON, 'frame', .4);
+  rod(g, [-.45, .9, 0], [.15, .92, 0], .035, IRON, 'frame', .4);
+  // Engine block, exhaust.
+  box(g, [.46, .34, .3], [.0, .5, 0], '#59636C', 'engine', .05).material = material('#59636C', .5);
+  rod(g, [.16, .4, .14], [-.62, .46, .18], .04, STEEL, 'exhaust', .7);
+  // Tank and seat.
+  ball(g, [.34, .15, .17], [.22, 1.02, 0], CAR_BODY, 'tank');
+  box(g, [.62, .09, .26], [-.38, .96, 0], CAR_TRIM, 'seat', .04);
+  box(g, [.3, .08, .2], [-.72, .92, 0], CAR_BODY, 'tail', .04);
+  // Fork, bars, lamp.
+  for (const z of [-.09, .09]) rod(g, [.78, .4, z], [.56, 1.12, z], .025, STEEL, 'fork', .6);
+  rod(g, [.52, 1.2, -.34], [.52, 1.2, .34], .02, IRON, 'handlebar', .4);
+  for (const z of [-.34, .34]) { const gr = cyl(g, .028, .028, .12, [.52, 1.2, z], CAR_TRIM, 'grip'); gr.rotation.x = Math.PI / 2; }
+  const shell = cyl(g, .1, .08, .1, [.66, 1.08, 0], CAR_TRIM, 'lamp-shell'); shell.rotation.z = Math.PI / 2;
+  const lens = cyl(g, .085, .085, .02, [.72, 1.08, 0], 'cream', 'emit-lamp-headlight'); lens.rotation.z = Math.PI / 2;
+  // Stand, so it parks upright.
+  rod(g, [-.12, .5, -.12], [-.22, .02, -.3], .015, IRON, 'kickstand', .4);
+  g.rotation.y = -.18;
+  return g;
+}
+
 export const catalog = {
   ...Object.fromEntries(['lost-items','delivery','cleaning','garden','pet-care','study','network','retail','recycling','vehicle'].map(kind=>['work-'+kind,{title:kind,build:()=>workProp(kind),category:'Work'}])),
   ...Object.fromEntries(['gym','clinic','university','cafe','studio','lounge'].map(type=>['destination-'+type,{title:type[0].toUpperCase()+type.slice(1),build:()=>destination(type),category:'Destination'}])),
@@ -1094,4 +1183,7 @@ export const heroCatalog = {
   'gift-box': { title: 'Gift box', build: giftBox, category: 'Hero' },
   'headphones': { title: 'Headphones', build: headphones, category: 'Hero' },
   'frame': { title: 'Picture frame', build: easelFrame, category: 'Hero' },
+  // Immersive 2 Stage B: the household's vehicle on Home's plinth.
+  'car-sedan': { title: 'Compact sedan', build: carSedan, category: 'Hero' },
+  'motorbike': { title: 'Motorcycle', build: motorbike, category: 'Hero' },
 };

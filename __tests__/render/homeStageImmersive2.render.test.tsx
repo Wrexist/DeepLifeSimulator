@@ -6,7 +6,7 @@
 import React from 'react';
 import { Animated } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import HomeStage from '@/components/home/HomeStage';
+import HomeStage, { HOUSEHOLD_SCALE, LIGHT_HUE, VEHICLE_SIZE } from '@/components/home/HomeStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { duration, nextWeek as nextWeekMotion } from '@/lib/config/motion';
@@ -99,7 +99,7 @@ describe('the household on the plinth', () => {
     const { r } = render(room());
     expect(hosts(r, 'home-stage-plinth-wide')).toHaveLength(0);
     expect(hosts(r, 'home-stage-household')).toHaveLength(0);
-    expect(hosts(r, 'home-stage-car')).toHaveLength(0);
+    expect(hosts(r, 'home-stage-vehicle')).toHaveLength(0);
     expect(r.root.findAll((n) => n.props.source === studioNightArt.plinth.base).length).toBeGreaterThan(0);
   });
 
@@ -119,8 +119,7 @@ describe('the household on the plinth', () => {
     expect(hosts(r, 'home-stage-household-child-c')).toHaveLength(0);
     const more = hosts(r, 'home-stage-household-more')[0];
     expect(more.props.children).toBe('+1');
-    // No car picture until a studio-night car bake exists (owner item).
-    expect(hosts(r, 'home-stage-car')).toHaveLength(0);
+    expect(hosts(r, 'home-stage-vehicle-base')[0].props.source).toBe(studioNightArt.carSedan.base);
     const label = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('Lights:'))[0]
       .props.accessibilityLabel as string;
     expect(label).toContain('With you: Sam, your spouse; a, 8; b, 4; and 1 more child.');
@@ -142,6 +141,56 @@ describe('the household on the plinth', () => {
     const label = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('Lights:'))[0]
       .props.accessibilityLabel as string;
     expect(label).toContain(`Your car: ${car.name}.`);
+    expect(hosts(r, 'home-stage-vehicle-base')[0].props.source).toBe(studioNightArt.carSedan.base);
+  });
+
+  it('the car is drawn beside the plinth, lit because it is yours, and static', () => {
+    const car = sedan();
+    const props = { onOpenDetails: () => {}, onOpenNetWorth: () => {} };
+    // Static: the car adds no animation (the stage's own idle drift is the same with or without it).
+    render(room(), props);
+    const withoutCar = timingMock.mock.calls.length;
+    timingMock.mockClear();
+    const { r } = render(room({ vehicles: [car], activeVehicleId: car.id }), props);
+    expect(timingMock.mock.calls.length).toBe(withoutCar);
+    const lit = hosts(r, 'home-stage-vehicle-lamp-lit')[0];
+    expect(lit.props.source).toBe(studioNightArt.carSedan.masks.lamp);
+    expect(lit.props.tintColor).toBe(LIGHT_HUE.lamp);
+    // Decorative (its words are in the scene label), and not part of the details button or the net worth caption.
+    expect(hosts(r, 'home-stage-vehicle')[0].props.importantForAccessibility).toBe('no-hide-descendants');
+    const inside = (id: string) => pressable(r, id).findAll((n) => n.props.testID === 'home-stage-vehicle');
+    expect(inside('home-stage-avatar')).toHaveLength(0);
+    expect(inside('home-stage-networth')).toHaveLength(0);
+  });
+
+  it('the car is smaller than the people', () => {
+    const car = sedan();
+    const { r } = render(room({ relationships: [rel('p', 'partner')], vehicles: [car], activeVehicleId: car.id }));
+    const player = r.root.findAll((n) => n.props.seed !== undefined && n.props.alive === true)[0];
+    // The drawn sedan is 42% of its box high (the bake's alpha bounds).
+    expect(VEHICLE_SIZE * 0.42).toBeLessThan(player.props.size * HOUSEHOLD_SCALE);
+    expect(VEHICLE_SIZE * 0.78).toBeLessThan(player.props.size * 1.25);
+  });
+
+  it('a motorcycle draws the generic motorbike, not the sedan', () => {
+    const bike = { ...sedan(), id: 'bike_x', name: 'Street bike', type: 'motorcycle' as const };
+    const { r } = render(room({ vehicles: [bike], activeVehicleId: 'bike_x' }));
+    expect(hosts(r, 'home-stage-vehicle-base')[0].props.source).toBe(studioNightArt.motorbike.base);
+    expect(hosts(r, 'home-stage-vehicle-lamp-lit')[0].props.source).toBe(studioNightArt.motorbike.masks.lamp);
+  });
+
+  it('Reduce Motion changes nothing: the same static, lit car', () => {
+    reducedMock.mockReturnValue(true);
+    const car = sedan();
+    const { r } = render(room({ vehicles: [car], activeVehicleId: car.id }));
+    expect(hosts(r, 'home-stage-vehicle-lamp-lit')).toHaveLength(1);
+    expect(timingMock).not.toHaveBeenCalled();
+  });
+
+  it('a plane is not drawn on the drive', () => {
+    const plane = { ...sedan(), id: 'jet', type: 'plane' as const };
+    const { r } = render(room({ vehicles: [plane], activeVehicleId: 'jet' }));
+    expect(hosts(r, 'home-stage-vehicle')).toHaveLength(0);
   });
 });
 

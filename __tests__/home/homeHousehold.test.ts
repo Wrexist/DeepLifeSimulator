@@ -50,7 +50,11 @@ describe('selectHousehold', () => {
   it('the car is the active one, and only a car or a motorcycle', () => {
     const sedan = car('economy_sedan');
     expect(selectHousehold(createTestGameState({ vehicles: [sedan], activeVehicleId: sedan.id })).car).toEqual({
-      id: 'economy_sedan', name: sedan.name,
+      id: 'economy_sedan', name: sedan.name, kind: 'car',
+    });
+    const bike: Vehicle = { ...sedan, id: 'bike_x', type: 'motorcycle' };
+    expect(selectHousehold(createTestGameState({ vehicles: [bike], activeVehicleId: 'bike_x' })).car).toMatchObject({
+      id: 'bike_x', kind: 'motorcycle',
     });
     expect(selectHousehold(createTestGameState({ vehicles: [sedan], activeVehicleId: undefined })).car).toBeNull();
     const plane: Vehicle = { ...sedan, id: 'light_jet', type: 'plane' };
