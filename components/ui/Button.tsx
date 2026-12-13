@@ -101,14 +101,14 @@ export default function Button({
   testID,
 }: ButtonProps) {
   const inert = disabled || loading;
-  const { scale: pressScale, shake, onPressIn, onPressOut } = usePressMotion(inert);
+  const { scale: pressScale, shake, onPressIn, onPressOut, armedPress } = usePressMotion(inert);
   const skin = BUTTON_SKINS[emphasis];
   const resolvedCue: CueEvent | null = cue === undefined ? (emphasis === 'primary' ? 'confirm' : null) : cue;
 
   const handlePress = () => {
     if (inert) return;
     fireCueHaptic(resolvedCue ?? undefined);
-    onPress();
+    armedPress(onPress);
   };
 
   return (

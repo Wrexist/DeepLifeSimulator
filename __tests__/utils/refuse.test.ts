@@ -5,6 +5,8 @@
 import { Animated } from 'react-native';
 import {
   __resetRefuseForTests,
+  REFUSAL_COALESCE_MS,
+  runArmed,
   armRefuseTarget,
   disarmRefuseTarget,
   isRefusalMessage,
@@ -59,6 +61,16 @@ describe('lackingVitalFrom', () => {
     expect(lackingVitalFrom('Too sick to work')).toBe('health');
     expect(lackingVitalFrom('Not enough happiness')).toBe('happiness');
   });
+  it('flashes only when the PLAYER lacks the vital (P2-2)', () => {
+    expect(lackingVitalFrom('Rex is too tired - let them sleep.')).toBeNull();
+    expect(lackingVitalFrom('Your review is too weak to promote - reach 70 performance.')).toBeNull();
+    expect(lackingVitalFrom('Too weak to lift that')).toBeNull();
+    expect(lackingVitalFrom("You're too tired for a date.")).toBe('energy');
+    expect(lackingVitalFrom('You are too tired to play.')).toBe('energy');
+    expect(lackingVitalFrom('Not enough energy. Need 20, have 5')).toBe('energy');
+    expect(lackingVitalFrom('Not enough health. Need 10, have 4')).toBe('health');
+    expect(lackingVitalFrom('Your pet needs more energy')).toBeNull();
+  });
   it('a full vital or a money gate lacks no vital', () => {
     expect(lackingVitalFrom('Already fully rested.')).toBeNull();
     expect(lackingVitalFrom('Need $12 to grab a healthy meal.')).toBeNull();
@@ -93,6 +105,30 @@ describe('signalRefusal', () => {
     expect(signalRefusal({ now: 5000 })).toBe(false);
     expect(stale).not.toHaveBeenCalled();
     expect(gone.shake).not.toHaveBeenCalled();
+  });
+
+  it('a second signal inside the coalesce window is the same refusal (P1-1)', () => {
+    const shake = jest.fn();
+    armRefuseTarget({ shake }, 1000);
+    signalRefusal({ message: 'Need 20 gems to rewind', now: 1000 });
+    signalRefusal({ message: 'Not enough energy', now: 1000 + REFUSAL_COALESCE_MS - 1 });
+    expect(jest.mocked(cue).mock.calls.filter(([e]) => e === 'refuse')).toHaveLength(1);
+    expect(shake).toHaveBeenCalledTimes(1);
+    // The first named no vital, so the toast's vital still flashes, once.
+    expect(getRingFlash()?.vital).toBe('energy');
+    signalRefusal({ message: 'Not enough energy', now: 1000 + REFUSAL_COALESCE_MS });
+    expect(jest.mocked(cue).mock.calls.filter(([e]) => e === 'refuse')).toHaveLength(2);
+  });
+
+  it('runArmed arms for the handler and drops the arm after it (P2-3)', async () => {
+    const shake = jest.fn();
+    const target = { shake };
+    runArmed(target, () => signalRefusal({ now: 1000 }), 1000);
+    expect(shake).toHaveBeenCalledTimes(1);
+    runArmed(target, () => undefined, 5000);
+    await Promise.resolve();
+    signalRefusal({ now: 5000 });
+    expect(shake).toHaveBeenCalledTimes(1);
   });
 
   it('a second flash restarts the clock and re-renders (new sequence number)', () => {

@@ -5,6 +5,9 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/contexts/GameContext';
+import { useGameStateGetter } from '@/contexts/game/useGameSelector';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { advanceWeekAndLand } from '@/utils/weekLand';
 import { initialGameState } from '@/contexts/game/initialState';
 import type { GameState, JailActivity } from '@/contexts/game/types';
 import { prisonFoodBase, resolvePrisonFoodPurchase } from '@/lib/economy/foodPurchase';
@@ -72,6 +75,10 @@ export function jailIllnessNote(state: Pick<GameState, 'diseases'>): string | nu
 export default function JailScreen({ onClose }: JailScreenProps) {
   const { gameState, performJailActivity, payBail, setGameState, nextWeek } = useGame();
   const { showError } = useError();
+  // The week's land beat (IM1-04): Serve a Week lands like Next Week does.
+  const getGameState = useGameStateGetter();
+  const reducedMotion = useReducedMotion();
+  const landRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { jailActivities, jailWeeks, stats, foods, economy } = gameState;
   const illnessNote = jailIllnessNote(gameState);
   const insets = useSafeAreaInsets();
@@ -139,7 +146,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
             if (servingRef.current) return;
             servingRef.current = true;
             void Promise.resolve()
-              .then(() => nextWeek())
+              .then(() => advanceWeekAndLand(nextWeek, getGameState, reducedMotion, landRef))
               .catch((error: unknown) => {
                 logger.error('Serve-a-week tick failed:', error);
                 showError('weekly-interaction', 'Could not finish the weekly transition. Please try again.');

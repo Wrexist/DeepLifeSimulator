@@ -14,11 +14,19 @@
  * several modules away from the button that caused them. Rather than thread a
  * shake handle into every one, the pressable primitives (`Button`,
  * `DepthCard`, `MotionPressable`, anything using `useRefuseShake`) ARM
- * themselves as the refuse target on press-in, and the toast channel calls
+ * themselves as the refuse target for the duration of their press handler
+ * (`runArmed`): armed just before `onPress` runs, disarmed in a microtask
+ * after its synchronous part. A press-in that ends as a scroll or a cancel
+ * never reaches `onPress`, so it never arms. The toast channel calls
  * `signalRefusal` when a toast reads as a refusal (`isRefusalMessage`). The
- * armed control shakes if it was pressed within `REFUSE_TARGET_WINDOW_MS`;
- * otherwise only the cue and the ring answer. A target is consumed by the
- * shake, so one press can never shake twice.
+ * armed control shakes; otherwise only the cue and the ring answer. A target
+ * is consumed by the shake, so one press can never shake twice.
+ *
+ * One refusal, one answer. A call site that signals directly (a HUD quick
+ * action, Spark's rewind) usually also raises the refusal toast, which would
+ * signal again. Signals inside `REFUSAL_COALESCE_MS` of the last one are the
+ * same refusal: no second cue, no second shake, no second ring flash (the
+ * later call may still flash the ring when the first named no vital).
  *
  * The rule the audit set (IM1-02 risk): a shake never runs on a success path.
  * The decision is the action's RESULT (the refusal toast, a `success: false`),
@@ -38,19 +46,38 @@ export interface RefuseTarget {
   shake: () => void;
 }
 
-/** A refusal this long after the press still shakes the pressed control. */
+/** Upper bound on how long an arm may stand (a backstop; `runArmed` disarms sooner). */
 export const REFUSE_TARGET_WINDOW_MS = 1000;
 
-let armed: { target: RefuseTarget; at: number } | null = null;
+/** Two signals this close together are one refusal (a direct signal plus its toast). */
+export const REFUSAL_COALESCE_MS = 300;
 
-/** Called on press-in by a pressable that can shake. */
+let armed: { target: RefuseTarget; at: number } | null = null;
+let lastSignal: { at: number; ringed: boolean } | null = null;
+
+/** Arm `target` as the control a refusal should shake. Prefer `runArmed`. */
 export function armRefuseTarget(target: RefuseTarget, now: number = Date.now()): void {
   armed = { target, at: now };
 }
 
-/** Called on unmount, so a gone control is never asked to shake. */
+/** Called on unmount (and after a press), so a gone control is never asked to shake. */
 export function disarmRefuseTarget(target: RefuseTarget): void {
   if (armed?.target === target) armed = null;
+}
+
+/**
+ * Run a press handler with `target` armed: a refusal raised by the handler's
+ * synchronous part (or a microtask it queued first) shakes this control; once
+ * the handler is done the arm is dropped, so a later, unrelated refusal can
+ * never shake it. Never swallows the handler's own throw.
+ */
+export function runArmed<T>(target: RefuseTarget, fn: () => T, now: number = Date.now()): T {
+  armRefuseTarget(target, now);
+  try {
+    return fn();
+  } finally {
+    void Promise.resolve().then(() => disarmRefuseTarget(target));
+  }
 }
 
 /**
@@ -78,21 +105,28 @@ export function isRefusalMessage(message: string | null | undefined): boolean {
 }
 
 /**
- * The vital a refusal is for, if the message names one. "Already fully
- * rested" names energy but lacks nothing, so it is not a lack.
+ * The player as the subject, at the start of the message: nothing ("Too
+ * tired ...", "Not enough energy"), "You", "You're" or "You are". A refusal
+ * about someone else ("Rex is too tired", "Your review is too weak") must not
+ * flash the player's ring.
+ */
+const PLAYER_SUBJECT = String.raw`^\s*(?:you(?:'re|\u2019re| are)?\s+)?`;
+const PLAYER_TOO = (words: string) => new RegExp(`${PLAYER_SUBJECT}too (?:${words})\\b`, 'i');
+const PLAYER_LACKS = (vital: string) =>
+  new RegExp(`${PLAYER_SUBJECT}(?:need|have no|don'?t have enough|not enough|low on|out of)\\b[^.]*\\b${vital}\\b`, 'i');
+
+/**
+ * The vital a refusal is for, if the message names one and the player is the
+ * one lacking it. "Already fully rested" names energy but lacks nothing.
+ * "Weak" is not read as health: it describes reviews and arguments as often
+ * as bodies.
  */
 export function lackingVitalFrom(message: string | null | undefined): PreviewVital | null {
   if (!message) return null;
   if (/^\s*already fully\b/i.test(message)) return null;
-  if (/\btoo (tired|exhausted)\b/i.test(message) || /\b(not enough|need|needs|low on|out of)\b[^.]*\benergy\b/i.test(message)) {
-    return 'energy';
-  }
-  if (/\btoo (sick|ill|weak)\b/i.test(message) || /\b(not enough|need|needs|low on)\b[^.]*\bhealth\b/i.test(message)) {
-    return 'health';
-  }
-  if (/\b(not enough|need|needs|low on)\b[^.]*\bhappiness\b/i.test(message)) {
-    return 'happiness';
-  }
+  if (PLAYER_TOO('tired|exhausted').test(message) || PLAYER_LACKS('energy').test(message)) return 'energy';
+  if (PLAYER_TOO('sick|ill').test(message) || PLAYER_LACKS('health').test(message)) return 'health';
+  if (PLAYER_LACKS('happiness').test(message)) return 'happiness';
   return null;
 }
 
@@ -134,6 +168,17 @@ export function signalRefusal(signal: RefusalSignal = {}): boolean {
   let shook = false;
   try {
     const vital = signal.lacking !== undefined ? signal.lacking : lackingVitalFrom(signal.message);
+    const prior = lastSignal;
+    if (prior && now - prior.at >= 0 && now - prior.at < REFUSAL_COALESCE_MS) {
+      // The same refusal reaching us a second time (its toast): no second
+      // cue or shake. The ring only if the first signal named no vital.
+      if (vital && !prior.ringed) {
+        flashRing(vital);
+        prior.ringed = true;
+      }
+      return false;
+    }
+    lastSignal = { at: now, ringed: !!vital };
     if (vital) flashRing(vital);
     cue('refuse', { key: signal.key, now });
     const target = armed;
@@ -151,4 +196,5 @@ export function signalRefusal(signal: RefusalSignal = {}): boolean {
 /** Test seam. */
 export function __resetRefuseForTests(): void {
   armed = null;
+  lastSignal = null;
 }

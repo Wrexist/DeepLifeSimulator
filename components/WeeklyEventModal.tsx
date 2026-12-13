@@ -419,7 +419,7 @@ export default function WeeklyEventModal() {
                 key={choice.id || `choice-${index}`}
                 style={styles.choiceRow}
                 onPress={() => {
-                  armOutcome(`${event.id}:${choice.id}`);
+                  armOutcome(`${event.id}:${choice.id}`, (s) => !(s.pendingEvents ?? []).some((e) => e?.id === event.id));
                   handleResolveEvent(event.id, choice.id);
                 }}
                 // Reigns-style preview: the HUD rings this choice touches

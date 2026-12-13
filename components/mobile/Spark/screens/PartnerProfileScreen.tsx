@@ -155,7 +155,8 @@ export default function PartnerProfileScreen({ matchId, onBack, onClosed }: Part
           text: 'Send money',
           style: 'destructive',
           onPress: () => {
-            sparkHaptics.error();
+            // The money is gone: a loss (`failure`), not a refusal.
+            sparkHaptics.loss();
             fallForCatfish(setGameState, gameState, profile.id, CATFISH_SCAM_LOSS);
             saveGame?.();
             onClosed();

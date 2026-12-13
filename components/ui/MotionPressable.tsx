@@ -7,8 +7,9 @@ import { duration } from '@/lib/config/theme';
 /**
  * Shared immediate press response. No haptic on routine taps; no layout animation.
  *
- * Press-in arms the control as the refuse target (IM1-02, `utils/refuse.ts`),
- * so a refusal raised by the action it starts shakes it. `onDisabledPress`
+ * The press handler runs with the control armed as the refuse target (IM1-02,
+ * `utils/refuse.ts`), so a refusal raised by the action it starts shakes it.
+ * Press-in does not arm: a press-in that becomes a scroll must never shake. `onDisabledPress`
  * lets a disabled row still answer a tap with a refusal (the shake and the
  * `refuse` cue) instead of nothing: the row stays disabled for screen readers
  * and looks disabled, but a finger that lands on it is told no.
@@ -22,7 +23,7 @@ export default function MotionPressable({ children, style, disabled, onPressIn, 
   }) {
   const reduced = useReducedMotion();
   const value = useRef(new Animated.Value(1)).current;
-  const { offset, arm } = useRefuseShake();
+  const { offset, armedPress } = useRefuseShake();
   const animate = (toValue: number) => {
     value.stopAnimation();
     if (reduced) { value.setValue(1); return; }
@@ -33,8 +34,10 @@ export default function MotionPressable({ children, style, disabled, onPressIn, 
     <Pressable {...props} disabled={disabled && !refusable}
       accessibilityRole={props.accessibilityRole ?? 'button'}
       accessibilityState={{ ...props.accessibilityState, disabled: !!disabled || props.accessibilityState?.disabled }}
-      onPress={refusable ? () => onDisabledPress?.() : onPress}
-      onPressIn={event => { arm(); if (disabled) return; animate(0.975); onPressIn?.(event); }}
+      onPress={refusable
+        ? () => armedPress(() => onDisabledPress?.())
+        : onPress && (event => armedPress(() => onPress(event)))}
+      onPressIn={event => { if (disabled) return; animate(0.975); onPressIn?.(event); }}
       onPressOut={event => { if (disabled) return; animate(1); onPressOut?.(event); }}
       style={({ pressed }) => [style, { opacity: disabled ? 0.5 : pressed ? 0.86 : 1 }]}>
       {children}
