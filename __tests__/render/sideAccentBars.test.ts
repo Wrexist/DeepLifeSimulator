@@ -98,7 +98,7 @@ describe('the swept card surfaces have no side accent bar', () => {
     expect(code(read('components/computer/BitcoinMiningApp.tsx'))).toMatch(/borderColor: WARNING/);
     // StockRow's sector moved off the border entirely (S3 A5, neutral rows);
     // the card keeps its full four-sided neutral border.
-    expect(code(read('components/stocks/StockRow.tsx'))).toMatch(/borderColor: theme\.border \}\]\}/);
+    expect(code(read('components/stocks/StockRow.tsx'))).toMatch(/borderColor: theme\.border \}(?:, pressed && \{ opacity: [^}]+\})?\]\}/);
   });
 
   it('StockRow has no stripe left in EITHER variant', () => {

@@ -5,14 +5,14 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
   scale,
   fontScale,
 } from '@/utils/scaling';
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * The "you don't own this device yet" empty state, shared by both launcher
  * wrappers. Not a dead end: the CTA points straight at the surface that sells
  * the device (Life -> shop segment).
  */
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Monitor, Smartphone } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useGame } from '@/contexts/GameContext';
@@ -37,17 +37,16 @@ export default function NoDeviceState({ device }: { device: 'computer' | 'phone'
       <Text style={[styles.message, darkMode && styles.messageDark]}>
         {device === 'computer' ? t('computer.noComputerMessage') : t('mobile.noPhoneMessage')}
       </Text>
-      <TouchableOpacity
-        style={styles.cta}
+      <Pressable
+        style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
         onPress={() =>
           router.navigate({ pathname: '/(tabs)/life', params: { segment: 'shop', ts: String(Date.now()) } })
         }
-        activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={`Shop for a ${device} in the Market`}
       >
         <Text style={styles.ctaText}>Shop the Market</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -69,7 +68,7 @@ const styles = StyleSheet.create({
   // The one heading on this surface, so the heavier weight is earned.
   title: {
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginBottom: responsiveSpacing.md,
   },
@@ -87,8 +86,8 @@ const styles = StyleSheet.create({
   cta: {
     marginTop: layoutSpace.comfortable,
     borderWidth: 1,
-    borderColor: '#3B82F6',
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    borderColor: colors.palette.info,
+    backgroundColor: withAlpha(colors.palette.info, 0.1),
     borderRadius: layoutRadius.lg,
     paddingVertical: layoutSpace.compact,
     paddingHorizontal: layoutSpace.lg,
@@ -97,7 +96,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: {
-    color: '#3B82F6',
+    color: colors.palette.info,
     fontSize: fontScale(14),
     fontWeight: '600',
   },

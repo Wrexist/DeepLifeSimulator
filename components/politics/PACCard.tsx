@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { DollarSign, Plus, Send, Bitcoin } from 'lucide-react-native';
 import { PACPoolState } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   pac: PACPoolState;
@@ -57,22 +58,22 @@ export default function PACCard({ pac, darkMode, onRaiseClean, onRaiseDirty, onS
 
       <View style={styles.actionsRow}>
         {onRaiseClean && (
-          <TouchableOpacity accessibilityRole="button" onPress={onRaiseClean} style={[styles.btn, { backgroundColor: accent.success }]}>
+          <Pressable accessibilityRole="button" onPress={onRaiseClean} style={({ pressed }) => [styles.btn, { backgroundColor: accent.success }, pressed && { opacity: PRESSED_OPACITY }]}>
             <Plus size={scale(12)} color="white" />
             <Text style={styles.btnText}>Raise clean</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
         {onRaiseDirty && (
-          <TouchableOpacity accessibilityRole="button" onPress={onRaiseDirty} style={[styles.btn, { backgroundColor: accent.warning }]}>
+          <Pressable accessibilityRole="button" onPress={onRaiseDirty} style={({ pressed }) => [styles.btn, { backgroundColor: accent.warning }, pressed && { opacity: PRESSED_OPACITY }]}>
             <Bitcoin size={scale(12)} color="white" />
             <Text style={styles.btnText}>Funnel BTC</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
         {onSpend && total > 0 && (
-          <TouchableOpacity accessibilityRole="button" onPress={onSpend} style={[styles.btn, { backgroundColor: accent.info }]}>
+          <Pressable accessibilityRole="button" onPress={onSpend} style={({ pressed }) => [styles.btn, { backgroundColor: accent.info }, pressed && { opacity: PRESSED_OPACITY }]}>
             <Send size={scale(12)} color="white" />
             <Text style={styles.btnText}>Spend</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
     </View>
@@ -95,11 +96,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
-  total: { fontSize: responsiveFontSize['2xl'], fontWeight: '800' },
+  total: { fontSize: responsiveFontSize['2xl'], fontWeight: typography.weight.bold },
   splitRow: { flexDirection: 'row', gap: responsiveSpacing.md },
   splitCell: { flex: 1 },
   splitLabel: { fontSize: responsiveFontSize.xs },
-  splitValue: { fontSize: responsiveFontSize.md, fontWeight: '700' },
+  splitValue: { fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
   track: {
     height: scale(4),
     borderRadius: responsiveBorderRadius.full,
@@ -116,5 +117,5 @@ const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
   },
-  btnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  btnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
 });

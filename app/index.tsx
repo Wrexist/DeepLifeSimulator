@@ -1,4 +1,4 @@
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, radius, duration } from '@/lib/config/theme';
 import { WORDMARK } from '@/lib/config/brand';
 import React, { useState, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, Text, View } from 'react-native';
@@ -56,8 +56,8 @@ export default function Index() {
       Animated.loop(
         Animated.sequence([
           Animated.delay(delay),
-          Animated.timing(value, { toValue: 1, duration: 400, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-          Animated.timing(value, { toValue: 0.3, duration: 400, easing: Easing.in(Easing.ease), useNativeDriver: true }),
+          Animated.timing(value, { toValue: 1, duration: duration.reveal, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+          Animated.timing(value, { toValue: 0.3, duration: duration.reveal, easing: Easing.in(Easing.ease), useNativeDriver: true }),
           Animated.delay(800 - delay),
         ])
       );
@@ -88,7 +88,7 @@ export default function Index() {
     }
     Animated.timing(bgOpacity, {
       toValue: 1,
-      duration: 350,
+      duration: duration.reveal,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
@@ -341,18 +341,18 @@ const loadingStyles = StyleSheet.create({
   heroGap: { height: 44 },
   progressBlock: { width: '100%', alignItems: 'center' },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#3B82F6' },
+  dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.palette.info },
   track: {
     width: '72%',
     height: 6,
     backgroundColor: 'rgba(30, 41, 59, 0.9)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 3,
+    borderColor: withAlpha(colors.palette.white, 0.08),
+    borderRadius: radius.pill,
     overflow: 'hidden',
     marginTop: 24,
   },
-  bar: { height: '100%', backgroundColor: '#3B82F6', borderRadius: 3 },
+  bar: { height: '100%', backgroundColor: colors.palette.info, borderRadius: radius.pill },
   message: { color: uiPalette.muted, fontSize: 13, fontWeight: '500', marginTop: 14, textAlign: 'center' },
   footer: {
     // Was a low-alpha gray at ~2.4-3.9:1; the token passes AA on dark cards.

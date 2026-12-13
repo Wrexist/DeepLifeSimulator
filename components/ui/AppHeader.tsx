@@ -1,4 +1,5 @@
 import { responsiveSpacing as layoutSpace , fontScale, responsiveBorderRadius, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * AppHeader - the one top bar for every launcher-hosted app.
  *
@@ -21,7 +22,7 @@ import { responsiveSpacing as layoutSpace , fontScale, responsiveBorderRadius, r
  * share the type ladder and nothing else.
  */
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { withAlpha } from '@/lib/config/theme';
@@ -57,10 +58,9 @@ export default function AppHeader({ title, onBack, backLabel = 'Back', right, st
 export function AppBackButton({ onBack, label = 'Back' }: { onBack: () => void; label?: string }) {
   const { theme } = useTheme();
   return (
-    <TouchableOpacity onPress={onBack} hitSlop={8} style={styles.back}
-      activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.back, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={label}>
       <ArrowLeft size={scale(22)} color={theme.text} />
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -97,15 +97,15 @@ export function HeaderChip({
   );
   if (onPress) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
         hitSlop={6}
-        style={[styles.chip, styles.interactiveChip, { backgroundColor: fill, borderColor: rim }]}
+        style={({ pressed }) => [styles.chip, styles.interactiveChip, { backgroundColor: fill, borderColor: rim }, pressed && { opacity: PRESSED_OPACITY }]}
         accessibilityRole="button"
         accessibilityLabel={`${label} ${value}`}
       >
         {body}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
   return (

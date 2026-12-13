@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, financeColors, withAlpha, typography, elevationStyle, duration } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * MemoryBookModal Component
  * 
@@ -7,14 +8,7 @@ import { uiPalette } from '@/lib/config/theme';
  */
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { safeSettings } from '@/utils/safeGameState';
-import { Platform, Modal,
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Dimensions,
-  Animated } from 'react-native';
+import { Modal, View, Text, ScrollView, StyleSheet, Dimensions, Animated, Pressable } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import {
   X,
@@ -44,12 +38,12 @@ interface Props {
 
 // Category colors for memory cards
 const MEMORY_COLORS: Record<string, { gradient: string[]; accent: string; icon: any }> = {
-  wisdom: { gradient: ['#8B5CF6', '#6366F1'], accent: '#A78BFA', icon: Star },
-  skill: { gradient: ['#3B82F6', '#2563EB'], accent: uiPalette.blue, icon: Zap },
-  fortune: { gradient: ['#10B981', '#059669'], accent: '#34D399', icon: Gift },
-  legacy: { gradient: ['#F59E0B', '#D97706'], accent: '#FBBF24', icon: Crown },
-  love: { gradient: ['#EC4899', '#DB2777'], accent: '#F472B6', icon: Heart },
-  default: { gradient: ['#6366F1', '#4F46E5'], accent: '#818CF8', icon: Sparkles },
+  wisdom: { gradient: ['#8B5CF6', colors.palette.gems], accent: financeColors.investment, icon: Star },
+  skill: { gradient: [accent.info, '#2563EB'], accent: uiPalette.blue, icon: Zap },
+  fortune: { gradient: [accent.success, '#059669'], accent: colors.palette.successLight, icon: Gift },
+  legacy: { gradient: [accent.warning, '#D97706'], accent: colors.palette.warningLight, icon: Crown },
+  love: { gradient: ['#EC4899', '#DB2777'], accent: financeColors.property, icon: Heart },
+  default: { gradient: [colors.palette.gems, '#4F46E5'], accent: '#818CF8', icon: Sparkles },
 };
 
 function getMemoryStyle(memory: Memory) {
@@ -75,7 +69,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: duration.base,
           useNativeDriver: true,
         }),
         Animated.spring(slideAnim, {
@@ -138,21 +132,19 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
           },
         ]}
       >
-        <TouchableOpacity accessibilityRole="button"
-          style={[
+        <Pressable accessibilityRole="button"
+          style={({ pressed }) => [
             styles.card,
             settings.darkMode ? styles.cardDark : styles.cardLight,
-            !memory.unlocked && styles.lockedCard,
-          ]}
+            !memory.unlocked && styles.lockedCard, pressed && memory.unlocked && { opacity: 0.7 }]}
           onPress={() => memory.unlocked && setSelectedMemory(memory)}
-          activeOpacity={memory.unlocked ? 0.7 : 1}
         >
           {memory.unlocked ? (
             <View style={[styles.cardGradientBorder, { backgroundColor: memoryStyle.gradient[0] }]}>
               <View style={[styles.cardInner, settings.darkMode && styles.cardInnerDark]}>
                 <View style={styles.cardHeader}>
                   <View style={styles.titleContainer}>
-                    <View style={[styles.iconContainer, { backgroundColor: `${memoryStyle.accent}20` }]}>
+                    <View style={[styles.iconContainer, { backgroundColor: withAlpha(memoryStyle.accent, 0.13) }]}>
                       <MemoryIcon size={scale(16)} color={memoryStyle.accent} />
                     </View>
                     <View style={styles.titleContent}>
@@ -164,7 +156,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                       </Text>
                     </View>
                   </View>
-                  <View style={[styles.genTag, { backgroundColor: `${memoryStyle.accent}20` }]}>
+                  <View style={[styles.genTag, { backgroundColor: withAlpha(memoryStyle.accent, 0.13) }]}>
                     <Text style={[styles.genTagText, { color: memoryStyle.accent }]}>
                       Gen {memory.generation}
                     </Text>
@@ -190,17 +182,17 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                       </View>
                     )}
                     {memory.effects.reputation && (
-                      <View style={[styles.effectBadge, { backgroundColor: '#F59E0B15' }]}>
+                      <View style={[styles.effectBadge, { backgroundColor: withAlpha(accent.warning, 0.08) }]}>
                         <Star size={scale(12)} color="#F59E0B" />
-                        <Text style={[styles.effectText, { color: '#F59E0B' }]}>
+                        <Text style={[styles.effectText, { color: accent.warning }]}>
                           +{memory.effects.reputation}
                         </Text>
                       </View>
                     )}
                     {memory.effects.xpBonus && (
-                      <View style={[styles.effectBadge, { backgroundColor: '#3B82F615' }]}>
+                      <View style={[styles.effectBadge, { backgroundColor: withAlpha(accent.info, 0.08) }]}>
                         <Zap size={scale(12)} color="#3B82F6" />
-                        <Text style={[styles.effectText, { color: '#3B82F6' }]}>
+                        <Text style={[styles.effectText, { color: accent.info }]}>
                           {memory.effects.xpBonus.skillId}
                         </Text>
                       </View>
@@ -248,7 +240,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
               </View>
             </View>
           )}
-        </TouchableOpacity>
+        </Pressable>
       </Animated.View>
     );
   };
@@ -271,14 +263,14 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
             <View style={[styles.detailHeader, { backgroundColor: memoryStyle.gradient[0] }]}>
               <MemoryIcon size={scale(32)} color={uiPalette.white} />
               <Text style={styles.detailTitle}>{selectedMemory.title}</Text>
-              <TouchableOpacity
-                style={styles.detailCloseButton}
+              <Pressable
+                style={({ pressed }) => [styles.detailCloseButton, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setSelectedMemory(null)}
                 hitSlop={hitSlopToMinTarget(scale(36))}
                 {...CLOSE_BUTTON_A11Y}
               >
                 <X size={scale(20)} color={uiPalette.white} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <ScrollView style={styles.detailContent}>
@@ -347,7 +339,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <BookOpen size={scale(24)} color={settings.darkMode ? '#A78BFA' : '#7C3AED'} />
+              <BookOpen size={scale(24)} color={settings.darkMode ? financeColors.investment : '#7C3AED'} />
               <View>
                 <Text style={[styles.title, settings.darkMode && styles.textDark]}>
                   Ancestral Memories
@@ -357,14 +349,14 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                 </Text>
               </View>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={onClose}
-              style={styles.closeButton}
+              style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
               hitSlop={hitSlopToMinTarget(scale(40))}
               {...CLOSE_BUTTON_A11Y}
             >
-              <X size={scale(24)} color={settings.darkMode ? uiPalette.white : '#000000'} />
-            </TouchableOpacity>
+              <X size={scale(24)} color={settings.darkMode ? uiPalette.white : colors.palette.black} />
+            </Pressable>
           </View>
 
           {/* Stats Bar */}
@@ -391,13 +383,12 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
           {/* Filters */}
           <View style={styles.filters}>
             {(['all', 'unlocked', 'locked'] as const).map((f) => (
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 key={f}
-                style={[
+                style={({ pressed }) => [
                   styles.filterButton,
                   filter === f && styles.filterActive,
-                  settings.darkMode && styles.filterButtonDark,
-                ]}
+                  settings.darkMode && styles.filterButtonDark, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setFilter(f)}
               >
                 {f === 'unlocked' && <Unlock size={scale(14)} color={filter === f ? uiPalette.white : (settings.darkMode ? uiPalette.muted : uiPalette.lightMuted)} />}
@@ -412,7 +403,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
                 >
                   {f.charAt(0).toUpperCase() + f.slice(1)}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
 
@@ -447,7 +438,7 @@ export default function MemoryBookModal({ visible, onClose }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.dark.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -456,16 +447,7 @@ const styles = StyleSheet.create({
     height: height * 0.85,
     borderRadius: scale(24),
     padding: scale(20),
-    ...Platform.select({
-      web: { boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-      },
-    }),
-    elevation: 10,
+    ...elevationStyle('e3'),
   },
   header: {
     flexDirection: 'row',
@@ -480,7 +462,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(22),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   subtitle: {
@@ -490,7 +472,7 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: scale(8),
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: withAlpha(colors.palette.black, 0.05),
     borderRadius: scale(20),
   },
   statsBar: {
@@ -510,7 +492,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   statLabel: {
@@ -519,7 +501,7 @@ const styles = StyleSheet.create({
   },
   statDivider: {
     width: 1,
-    backgroundColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
     marginHorizontal: scale(8),
   },
   filters: {
@@ -649,7 +631,7 @@ const styles = StyleSheet.create({
     gap: scale(6),
     paddingTop: scale(10),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)',
+    borderTopColor: withAlpha(colors.palette.black, 0.05),
     marginBottom: scale(8),
   },
   inheritedText: {
@@ -705,7 +687,7 @@ const styles = StyleSheet.create({
     marginTop: scale(2),
   },
   genTagLocked: {
-    backgroundColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: withAlpha(colors.palette.black, 0.1),
     paddingHorizontal: scale(8),
     paddingVertical: scale(4),
     borderRadius: scale(8),
@@ -740,7 +722,7 @@ const styles = StyleSheet.create({
   // Detail Modal Styles
   detailOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: withAlpha(colors.palette.black, 0.7),
     justifyContent: 'center',
     alignItems: 'center',
     padding: scale(20),
@@ -762,7 +744,7 @@ const styles = StyleSheet.create({
   },
   detailTitle: {
     fontSize: fontScale(20),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginTop: scale(10),
     textAlign: 'left',
@@ -772,7 +754,7 @@ const styles = StyleSheet.create({
     top: scale(16),
     right: scale(16),
     padding: scale(4),
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: withAlpha(colors.palette.black, 0.2),
     borderRadius: scale(16),
   },
   detailContent: {
@@ -796,7 +778,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(10),
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: withAlpha(accent.warning, 0.1),
     padding: scale(12),
     borderRadius: scale(12),
   },
@@ -818,7 +800,7 @@ const styles = StyleSheet.create({
   },
   effectCardValue: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginTop: scale(6),
   },

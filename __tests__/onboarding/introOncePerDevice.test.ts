@@ -68,7 +68,7 @@ describe('ONB-10 - the beats are non-interactive', () => {
   it('only navigation is tappable: back, skip and the chapter button', () => {
     // Back and skip are plain touchables; the chapter button is the shared
     // onboarding CTA (VIS-17).
-    const touchables = intro.match(/<TouchableOpacity|<OnboardingFloatingButton/g) ?? [];
+    const touchables = intro.match(/<Pressable|<TouchableOpacity|<OnboardingFloatingButton/g) ?? [];
     expect(touchables.length).toBe(3);
   });
 });

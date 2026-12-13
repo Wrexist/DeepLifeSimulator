@@ -1,4 +1,4 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { uiPalette, withAlpha, typography } from '@/lib/config/theme';
 /**
  * LikesScreen - the "who liked you" inbox that finally delivers the Ultra
  * "See who liked you" perk.
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   // The locked screen's one headline.
   lockedCount: {
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   lockedSub: {
     fontSize: fontScale(13),

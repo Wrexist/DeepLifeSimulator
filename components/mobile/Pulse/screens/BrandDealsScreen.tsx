@@ -11,7 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View  } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
-import { scale, fontScale, responsiveSpacing, touchTargets, getAppScreenBottomPadding } from '@/utils/scaling';
+import { scale, fontScale, responsiveSpacing, touchTargets, getAppScreenBottomPadding, responsiveBorderRadius } from '@/utils/scaling';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Chip from '@/components/ui/Chip';
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   histDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
+    borderRadius: responsiveBorderRadius.sm,
   },
   histText: {
     flex: 1,

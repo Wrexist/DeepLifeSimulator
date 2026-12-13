@@ -19,6 +19,12 @@
  * Motion: no slide; the fade stays, since it is tied to the finger and is
  * not motion the player did not ask for.
  *
+ * The slide happens INSIDE a clip the size of the stage's own slot. Without
+ * it the lagging stage slid down past its slot into the content below, and
+ * the Bank's "$0" balance showed through the translucent Deposit / Withdraw
+ * buttons ("$0eposit", acceptance P1-6). The clip is on the stage, so every
+ * app that takes an AppStage gets it.
+ *
  * The identity hue appears here and nowhere else in the app's content
  * (S3 §1.1: launcher icon, this pool, the active segment icon).
  */
@@ -108,7 +114,8 @@ export default function AppStage({
 
   if (source) {
     return (
-      <Animated.View testID={testID} style={[style, collapse]} onLayout={onLayout}>
+      <View testID={testID} style={[styles.clip, style]} onLayout={onLayout}>
+        <Animated.View testID={testID ? `${testID}-collapse` : undefined} style={collapse}>
         <HeroStage
           source={source}
           masks={masks}
@@ -120,23 +127,24 @@ export default function AppStage({
         >
           {children}
         </HeroStage>
-      </Animated.View>
+        </Animated.View>
+      </View>
     );
   }
 
   return (
-    <Animated.View
-      testID={testID}
-      style={[styles.bare, style, collapse]}
-      onLayout={onLayout}
-    >
-      {caption ? <View style={styles.caption}>{caption}</View> : null}
-      {children}
-    </Animated.View>
+    <View testID={testID} style={[styles.bare, styles.clip, style]} onLayout={onLayout}>
+      <Animated.View testID={testID ? `${testID}-collapse` : undefined} style={collapse}>
+        {caption ? <View style={styles.caption}>{caption}</View> : null}
+        {children}
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // The collapse slide stays inside the stage's own slot (P1-6).
+  clip: { overflow: 'hidden' },
   bare: { position: 'relative', width: '100%', minHeight: STAGE_HEIGHT.card / 2 },
   caption: { paddingHorizontal: responsiveSpacing.md, paddingVertical: responsiveSpacing.sm },
 });

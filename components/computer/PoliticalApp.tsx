@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, actionColors, typography } from '@/lib/config/theme';
 /**
  * PoliticalApp - Remake 5 · Campaign-HQ DNA pass.
  *
@@ -20,7 +20,7 @@ import { uiPalette , getThemeColors, accent, withAlpha, actionColors } from '@/l
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   Briefcase,
   ClipboardList,
@@ -589,17 +589,16 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
             </Text>
           </View>
         )} />
-        <TouchableOpacity
+        <Pressable
           onPress={() => setSubView({ kind: 'ladder' })}
-          activeOpacity={0.85}
-          style={[getGlassButton(darkMode), styles.linkBtn]}
+          style={({ pressed }) => [getGlassButton(darkMode), styles.linkBtn, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="View the full career ladder"
         >
           <Landmark size={scale(14)} color={LINK} />
           <Text style={[styles.linkBtnText, { color: LINK }]}>View full career ladder</Text>
           <ChevronRight size={scale(15)} color={LINK} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <StatStrip
@@ -752,18 +751,17 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
               {POLITICAL_PARTIES.map((p) => {
                 const isCurrent = party === p.id;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={p.id}
                     onPress={() => handleJoinParty(p.id)}
                     disabled={isCurrent}
-                    activeOpacity={0.85}
-                    style={[getGlassButton(darkMode), styles.partyBtn, isCurrent && { opacity: 0.45 }]}
+                    style={({ pressed }) => [getGlassButton(darkMode), styles.partyBtn, isCurrent && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: isCurrent, selected: isCurrent }}
                     accessibilityLabel={isCurrent ? `Already in the ${p.name} Party` : `Join the ${p.name} Party`}
                   >
                     <Text style={[styles.partyBtnText, { color: theme.text }]}>{p.name}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </View>
@@ -795,16 +793,15 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 <Text style={[styles.lifeCardMeta, { color: theme.textSecondary }]}>
                   {formatMoney(appointment.weeklySalary)}/wk · serving since week {politics.appointment?.startedWeek ?? 0}
                 </Text>
-                <TouchableOpacity
+                <Pressable
                   onPress={handleResignAppointment}
-                  activeOpacity={0.85}
-                  style={[getGlassButton(darkMode), styles.secondaryCta]}
+                  style={({ pressed }) => [getGlassButton(darkMode), styles.secondaryCta, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Step down as ${appointment.title}`}
                 >
                   <LogOut size={scale(15)} color={theme.textSecondary} />
                   <Text style={[styles.secondaryCtaText, { color: theme.textSecondary }]}>Step down</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             ) : null}
 
@@ -817,17 +814,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 partyMachine: hasPartyMachine(party),
               });
               return (
-                <TouchableOpacity
+                <Pressable
                   key={offer.id}
                   onPress={() => handleTakeAppointment(offer.id)}
                   disabled={!!offer.blocker}
-                  activeOpacity={0.85}
-                  style={[
-                    getGlassCard(darkMode, 6),
+                  style={({ pressed }) => [getGlassCard(darkMode, 6),
                     styles.lifeCard,
                     { backgroundColor: theme.surface, borderColor: theme.border },
-                    !!offer.blocker && { opacity: 0.55 },
-                  ]}
+                    !!offer.blocker && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: !!offer.blocker }}
                   accessibilityLabel={
@@ -847,7 +841,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                   {offer.blocker ? (
                     <Text style={[styles.helperText, { color: accent.warning }]}>{offer.blocker}</Text>
                   ) : null}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -877,15 +871,12 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 it only cools in a week you keep your hands out.
               </Text>
             ) : null}
-            <TouchableOpacity
+            <Pressable
               onPress={() => setShowEmbezzle(true)}
               disabled={skimAllowance <= 0 || skimmedAlready}
-              activeOpacity={0.85}
-              style={[
-                getGlassButton(darkMode),
+              style={({ pressed }) => [getGlassButton(darkMode),
                 styles.secondaryCta,
-                (skimAllowance <= 0 || skimmedAlready) && { opacity: 0.45 },
-              ]}
+                (skimAllowance <= 0 || skimmedAlready) && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
               accessibilityState={{ disabled: skimAllowance <= 0 || skimmedAlready }}
               accessibilityLabel="Divert campaign funds into your personal accounts"
@@ -898,7 +889,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                     ? `Divert funds (up to ${formatMoney(skimAllowance)} this week)`
                     : 'Not enough in the chest to be worth the risk'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </CollapsibleSection>
 
@@ -924,11 +915,10 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 </Text>
               </View>
             ) : null}
-            <TouchableOpacity
+            <Pressable
               onPress={handleRetire}
               disabled={!!retireBlocker}
-              activeOpacity={0.85}
-              style={[getGlassButton(darkMode), styles.secondaryCta, !!retireBlocker && { opacity: 0.45 }]}
+              style={({ pressed }) => [getGlassButton(darkMode), styles.secondaryCta, !!retireBlocker && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
               accessibilityState={{ disabled: !!retireBlocker }}
               accessibilityLabel="Stand down from office with a pension"
@@ -937,7 +927,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
               <Text style={[styles.secondaryCtaText, { color: theme.textSecondary }]}>
                 {retireBlocker ?? 'Stand down with a pension'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
             <Text style={[styles.helperText, { color: theme.textMuted }]}>
               Retiring keeps your title and pays a pension scaled by the office you held, the elections you
               won and how the public saw you on the way out. You can still take appointments afterwards.
@@ -968,11 +958,10 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         </AppStage>
 
         {/* Primary action: enact a new policy (gate explained at level 0). */}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setShowEnactPolicy(true)}
           disabled={careerLevel === 0}
-          activeOpacity={0.85}
-          style={[styles.ctaShadow, careerLevel !== 0 && getPlatformShadows(5, 0.3, 2, 8)]}
+          style={({ pressed }) => [styles.ctaShadow, careerLevel !== 0 && getPlatformShadows(5, 0.3, 2, 8), pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityState={{ disabled: careerLevel === 0 }}
           accessibilityLabel={careerLevel === 0 ? 'Win an election to enact policies' : 'Enact a policy'}
@@ -983,7 +972,7 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
               {careerLevel === 0 ? 'Win an election to enact policies' : 'Enact a policy'}
             </Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
 
         <SectionTitle title="Bills on the books" />
         {enacted.length === 0 ? (
@@ -1039,16 +1028,15 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
             />
           ))
         )}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setSubView({ kind: 'hireLobbyist' })}
-          activeOpacity={0.85}
-          style={[getGlassButton(darkMode), styles.secondaryCta]}
+          style={({ pressed }) => [getGlassButton(darkMode), styles.secondaryCta, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Hire a lobbyist from the catalog"
         >
           <Handshake size={scale(15)} color={LINK} />
           <Text style={[styles.secondaryCtaText, { color: LINK }]}>Hire a lobbyist</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={{ gap: responsiveSpacing.sm }}>
@@ -1058,16 +1046,15 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         ) : (
           alliances.map((a) => <AllyRow key={a.id} ally={a} theme={theme} darkMode={darkMode} />)
         )}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setSubView({ kind: 'formAlliance' })}
-          activeOpacity={0.85}
-          style={[getGlassButton(darkMode), styles.secondaryCta]}
+          style={({ pressed }) => [getGlassButton(darkMode), styles.secondaryCta, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Form a political alliance"
         >
           <Users size={scale(15)} color={LINK} />
           <Text style={[styles.secondaryCtaText, { color: LINK }]}>Form an alliance</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={{ gap: responsiveSpacing.sm }}>
@@ -1312,22 +1299,19 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                   <Text style={[styles.rosterMeta, { color: theme.textSecondary }]} numberOfLines={1}>{describeSpecialties(lob.specialties)} · +{lob.influence} influence</Text>
                   <Text style={[styles.cardSubText, { color: theme.textMuted }]} numberOfLines={2}>{lob.description}</Text>
                 </View>
-                <TouchableOpacity
+                <Pressable
                   onPress={() => handleHireLobbyist(lob.id)}
                   disabled={!affordable}
-                  activeOpacity={0.85}
-                  style={[
-                    styles.pickerBtn,
+                  style={({ pressed }) => [styles.pickerBtn,
                     affordable
                       ? { backgroundColor: withAlpha(LINK, 0.16), borderColor: withAlpha(LINK, 0.3) }
-                      : { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
+                      : { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Hire ${lob.name} for ${formatMoney(lob.cost)}`}
                   accessibilityState={{ disabled: !affordable }}
                 >
                   <Text style={[styles.pickerBtnText, { color: affordable ? LINK : theme.textMuted }]}>{formatMoney(lob.cost)}</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             );
           })
@@ -1365,15 +1349,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
                 <Text style={[styles.rosterMeta, { color: theme.textSecondary }]} numberOfLines={1}>{t.role} · +{ALLIANCE_INFLUENCE} influence</Text>
                 <Text style={[styles.cardSubText, { color: theme.textMuted }]} numberOfLines={2}>{t.description}</Text>
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => handleFormAlliance(t.id, t.name)}
-                activeOpacity={0.85}
-                style={[styles.pickerBtn, { backgroundColor: withAlpha(LINK, 0.16), borderColor: withAlpha(LINK, 0.3) }]}
+                style={({ pressed }) => [styles.pickerBtn, { backgroundColor: withAlpha(LINK, 0.16), borderColor: withAlpha(LINK, 0.3) }, pressed && { opacity: 0.85 }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Form an alliance with ${t.name}`}
               >
                 <Text style={[styles.pickerBtnText, { color: LINK }]}>Ally</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ))
         )}
@@ -1682,10 +1665,9 @@ function VoteCard({
   const impact = policy?.approvalImpact ?? 0;
   const { forPct, againstPct } = forAgainst(impact);
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.85}
-      style={[getGlassCard(darkMode, 6), styles.voteCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.voteCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={`View ${name} details`}
     >
@@ -1723,7 +1705,7 @@ function VoteCard({
         <View style={{ flex: forPct, backgroundColor: accent.success }} />
         <View style={{ flex: againstPct, backgroundColor: accent.danger }} />
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1743,10 +1725,9 @@ function LobbyistRow({
   const cat = getLobbyistById(lobbyist.id);
   const meterPct = clamp((lobbyist.influence / 50) * 100, 6, 100);
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.85}
-      style={[getGlassCard(darkMode, 6), styles.rosterRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.rosterRow, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={`View ${lobbyist.name}`}
     >
@@ -1768,7 +1749,7 @@ function LobbyistRow({
         <Text style={[styles.rosterInfluenceLabel, { color: theme.textMuted }]}>infl.</Text>
         <ChevronRight size={scale(16)} color={theme.textMuted} />
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1969,7 +1950,7 @@ const styles = StyleSheet.create({
   },
 
   // --- Vote / policy detail ----------------------------------------------
-  detailTitle: { fontSize: responsiveFontSize.lg, fontWeight: '800' },
+  detailTitle: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   detailDesc: { fontSize: responsiveFontSize.sm, lineHeight: responsiveFontSize.xl },
   typeTag: {
     alignSelf: 'flex-start',

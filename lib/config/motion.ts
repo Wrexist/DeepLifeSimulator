@@ -259,6 +259,16 @@ export const REFUSE_SHAKE = { distance: 6, repeats: 2, totalMs: 240 } as const;
 export const PRESS_SCALE = 0.97;
 
 /**
+ * The opacity a plain Pressable dims to while held (Stage 10). The literal
+ * sweep turned ~470 TouchableOpacity into Pressable; a button with no
+ * activeOpacity used to dim to TouchableOpacity's default 0.2, which reads as
+ * a near-blackout on a dark canvas once the fade is gone. One value, mild, the
+ * way an iOS row highlights. Explicit per-button values stay where a button
+ * chose its own.
+ */
+export const PRESSED_OPACITY = 0.7;
+
+/**
  * The moment "motes" (audit/S2.md M-kit): the one-shot particle burst on a
  * once-a-life celebration. The whole burst, stagger included, is over by
  * `durationMs`; no loop. Passed to `ConfettiBurst` as its `duration`.

@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, financeColors, withAlpha, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Journal Component
  * 
@@ -6,15 +7,7 @@ import { uiPalette } from '@/lib/config/theme';
  * and detailed entry views
  */
 import React, { useState, useMemo, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-  TouchableOpacity,
-  TextInput,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, FlatList, TextInput, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import {
   BookOpen,
@@ -53,13 +46,13 @@ interface CategoryInfo {
 }
 
 const CATEGORIES: CategoryInfo[] = [
-  { id: 'all', label: 'All', icon: BookOpen, color: '#6366F1', bgColor: '#EEF2FF' },
-  { id: 'career', label: 'Career', icon: Briefcase, color: '#3B82F6', bgColor: '#DBEAFE' },
+  { id: 'all', label: 'All', icon: BookOpen, color: colors.palette.gems, bgColor: '#EEF2FF' },
+  { id: 'career', label: 'Career', icon: Briefcase, color: accent.info, bgColor: '#DBEAFE' },
   { id: 'relationship', label: 'Relationships', icon: Heart, color: '#EC4899', bgColor: '#FCE7F3' },
-  { id: 'achievement', label: 'Achievements', icon: Trophy, color: '#F59E0B', bgColor: '#FEF3C7' },
+  { id: 'achievement', label: 'Achievements', icon: Trophy, color: accent.warning, bgColor: '#FEF3C7' },
   { id: 'travel', label: 'Travel', icon: Plane, color: '#8B5CF6', bgColor: '#EDE9FE' },
-  { id: 'family', label: 'Family', icon: Users, color: '#10B981', bgColor: '#D1FAE5' },
-  { id: 'crime', label: 'Crime', icon: AlertTriangle, color: '#EF4444', bgColor: '#FEE2E2' },
+  { id: 'family', label: 'Family', icon: Users, color: accent.success, bgColor: '#D1FAE5' },
+  { id: 'crime', label: 'Crime', icon: AlertTriangle, color: accent.danger, bgColor: '#FEE2E2' },
   { id: 'health', label: 'Health', icon: Activity, color: '#14B8A6', bgColor: '#CCFBF1' },
 ];
 
@@ -178,7 +171,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
     return (
       <View style={[styles.compactContainer, settings.darkMode && styles.containerDark]}>
         <View style={styles.compactHeader}>
-          <BookOpen size={18} color={settings.darkMode ? '#A78BFA' : '#6366F1'} />
+          <BookOpen size={18} color={settings.darkMode ? financeColors.investment : colors.palette.gems} />
           <Text style={[styles.compactTitle, settings.darkMode && styles.textDark]}>
             Journal
           </Text>
@@ -196,12 +189,12 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
               const categoryInfo = getCategoryInfo(entry.category);
               const CategoryIcon = categoryInfo.icon;
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   key={entry.id}
-                  style={[styles.compactEntry, settings.darkMode && styles.compactEntryDark]}
+                  style={({ pressed }) => [styles.compactEntry, settings.darkMode && styles.compactEntryDark, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSelectedEntry(entry)}
                 >
-                  <View style={[styles.compactIconContainer, { backgroundColor: settings.darkMode ? `${categoryInfo.color}30` : categoryInfo.bgColor }]}>
+                  <View style={[styles.compactIconContainer, { backgroundColor: settings.darkMode ? withAlpha(categoryInfo.color, 0.19) : categoryInfo.bgColor }]}>
                     <CategoryIcon size={14} color={categoryInfo.color} />
                   </View>
                   <View style={styles.compactEntryContent}>
@@ -213,7 +206,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
                     </Text>
                   </View>
                   <ChevronRight size={16} color={settings.darkMode ? uiPalette.muted : uiPalette.muted} />
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
             {entries.length > 3 && (
@@ -261,14 +254,14 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
               </Text>
             </View>
           </View>
-          <TouchableOpacity
-            style={styles.modalCloseButton}
+          <Pressable
+            style={({ pressed }) => [styles.modalCloseButton, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setSelectedEntry(null)}
             accessibilityRole="button"
             accessibilityLabel="Close entry"
           >
             <X size={24} color={uiPalette.white} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         {/* Content */}
@@ -282,7 +275,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
             <Text style={[styles.modalSectionLabel, settings.darkMode && styles.textMuted]}>
               Category
             </Text>
-            <View style={[styles.categoryBadge, { backgroundColor: settings.darkMode ? `${categoryInfo.color}30` : categoryInfo.bgColor }]}>
+            <View style={[styles.categoryBadge, { backgroundColor: settings.darkMode ? withAlpha(categoryInfo.color, 0.19) : categoryInfo.bgColor }]}>
               <CategoryIcon size={14} color={categoryInfo.color} />
               <Text style={[styles.categoryBadgeText, { color: categoryInfo.color }]}>
                 {categoryInfo.label}
@@ -300,7 +293,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
-          <BookOpen size={24} color={settings.darkMode ? '#A78BFA' : '#6366F1'} />
+          <BookOpen size={24} color={settings.darkMode ? financeColors.investment : colors.palette.gems} />
           <Text style={[styles.title, settings.darkMode && styles.textDark]}>
             Life Journal
           </Text>
@@ -322,15 +315,15 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
-        <TouchableOpacity
-          style={styles.filterButton}
+        <Pressable
+          style={({ pressed }) => [styles.filterButton, pressed && { opacity: PRESSED_OPACITY }]}
           onPress={() => setShowFilters(!showFilters)}
           accessibilityRole="button"
           accessibilityLabel="Filter entries by category"
           accessibilityState={{ expanded: showFilters }}
         >
-          <Filter size={18} color={showFilters ? '#6366F1' : (settings.darkMode ? uiPalette.muted : uiPalette.lightMuted)} />
-        </TouchableOpacity>
+          <Filter size={18} color={showFilters ? colors.palette.gems : (settings.darkMode ? uiPalette.muted : uiPalette.lightMuted)} />
+        </Pressable>
       </View>
 
       {/* Category Filters */}
@@ -343,13 +336,12 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
               const count = category.id === 'all' ? stats.total : (stats.byCategory[category.id] || 0);
 
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   key={category.id}
-                  style={[
+                  style={({ pressed }) => [
                     styles.categoryChip,
                     isActive && { backgroundColor: category.color },
-                    !isActive && settings.darkMode && styles.categoryChipDark,
-                  ]}
+                    !isActive && settings.darkMode && styles.categoryChipDark, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSelectedCategory(category.id)}
                 >
                   <CategoryIcon size={14} color={isActive ? uiPalette.white : category.color} />
@@ -360,14 +352,14 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
                   ]}>
                     {category.label} ({count})
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
 
           {/* Sort Control */}
-          <TouchableOpacity accessibilityRole="button"
-            style={styles.sortButton}
+          <Pressable accessibilityRole="button"
+            style={({ pressed }) => [styles.sortButton, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
           >
             <Clock size={14} color={settings.darkMode ? uiPalette.muted : uiPalette.lightMuted} />
@@ -379,7 +371,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
             ) : (
               <ChevronUp size={14} color={settings.darkMode ? uiPalette.muted : uiPalette.lightMuted} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 
@@ -429,8 +421,8 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
                     <View style={[styles.yearLine, settings.darkMode && styles.yearLineDark]} />
                   </View>
                 )}
-                <TouchableOpacity accessibilityRole="button"
-                  style={[styles.entryCard, settings.darkMode && styles.entryCardDark]}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.entryCard, settings.darkMode && styles.entryCardDark, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSelectedEntry(entry)}
                 >
                   {/* Timeline dot */}
@@ -444,7 +436,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
                   {/* Entry content */}
                   <View style={styles.entryContent}>
                     <View style={styles.entryHeader}>
-                      <View style={[styles.entryIconContainer, { backgroundColor: settings.darkMode ? `${categoryInfo.color}30` : categoryInfo.bgColor }]}>
+                      <View style={[styles.entryIconContainer, { backgroundColor: settings.darkMode ? withAlpha(categoryInfo.color, 0.19) : categoryInfo.bgColor }]}>
                         <CategoryIcon size={16} color={categoryInfo.color} />
                       </View>
                       <View style={styles.entryHeaderText}>
@@ -465,7 +457,7 @@ export default function Journal({ compact = false, bottomInset }: JournalProps) 
                       </Text>
                     )}
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             );
           }}
@@ -502,7 +494,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginLeft: scale(10),
   },
@@ -514,13 +506,13 @@ const styles = StyleSheet.create({
   },
   statsText: {
     fontSize: fontScale(12),
-    color: '#6366F1',
+    color: colors.palette.gems,
     fontWeight: '600',
   },
   // Dark mode: a tinted chip with accent text. The light chip (#EEF2FF) used
   // to stay in dark mode with slate text on it, about 2.4:1 contrast (CMP-17).
   headerStatsDark: {
-    backgroundColor: 'rgba(167, 139, 250, 0.16)',
+    backgroundColor: withAlpha(financeColors.investment, 0.16),
   },
   statsTextDark: {
     color: '#C4B5FD',
@@ -720,7 +712,7 @@ const styles = StyleSheet.create({
   compactBadgeText: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    color: '#6366F1',
+    color: colors.palette.gems,
   },
   compactEntries: {},
   compactEntry: {
@@ -787,12 +779,12 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   modalMeta: {
     fontSize: fontScale(13),
-    color: 'rgba(255,255,255,0.8)',
+    color: withAlpha(uiPalette.white, 0.8),
     marginTop: scale(2),
   },
   modalCloseButton: {

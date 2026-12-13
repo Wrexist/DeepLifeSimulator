@@ -11,12 +11,13 @@
  * takes to find them.
  */
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { BookOpen, CalendarClock, ChevronRight, NotebookPen, Share2 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import BaseModal from '@/components/ui/BaseModal';
 import { useTheme } from '@/hooks/useTheme';
 import { fontScale, scale } from '@/utils/scaling';
+import { colors, withAlpha } from '@/lib/config/theme';
 
 /** Which surface a row opens. The parent owns the actual modals. */
 export type StorySurface = 'story' | 'timeline' | 'journal' | 'share';
@@ -54,7 +55,7 @@ const ROWS: { id: StorySurface; label: string; blurb: string; icon: LucideIcon; 
     label: 'Share',
     blurb: 'A card of this life, ready to send',
     icon: Share2,
-    color: '#34D399',
+    color: colors.palette.successLight,
   },
 ];
 
@@ -67,16 +68,15 @@ export default function YourStoryModal({ visible, onClose, onOpen }: YourStoryMo
         {ROWS.map((row) => {
           const Icon = row.icon;
           return (
-            <TouchableOpacity
+            <Pressable
               key={row.id}
-              activeOpacity={0.8}
               onPress={() => onOpen(row.id)}
-              style={[styles.row, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              style={({ pressed }) => [styles.row, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={row.label}
               accessibilityHint={row.blurb}
             >
-              <View style={[styles.iconBubble, { backgroundColor: `${row.color}21`, borderColor: `${row.color}66` }]}>
+              <View style={[styles.iconBubble, { backgroundColor: withAlpha(row.color, 0.13), borderColor: withAlpha(row.color, 0.4) }]}>
                 <Icon size={scale(16)} color={row.color} />
               </View>
               <View style={styles.rowText}>
@@ -88,7 +88,7 @@ export default function YourStoryModal({ visible, onClose, onOpen }: YourStoryMo
                 </Text>
               </View>
               <ChevronRight size={scale(15)} color={theme.textMuted} />
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>

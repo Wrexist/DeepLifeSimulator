@@ -7,7 +7,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { scale, fontScale } from '@/utils/scaling';
-import { accent, colors } from '@/lib/config/theme';
+import { accent, colors, typography, duration } from '@/lib/config/theme';
 
 export function ClaimableBadge({ count }: { count: number }): React.ReactElement | null {
   // Pauses (at rest) under Reduce Motion, on a blurred screen and in background.
@@ -21,8 +21,8 @@ export function ClaimableBadge({ count }: { count: number }): React.ReactElement
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(scale, { toValue: 1.18, duration: 700, useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1.18, duration: duration.celebrate, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: duration.celebrate, useNativeDriver: true }),
       ]),
     );
     loop.start();
@@ -51,5 +51,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { color: colors.palette.white, fontSize: fontScale(11), fontWeight: '800' },
+  text: { color: colors.palette.white, fontSize: fontScale(11), fontWeight: typography.weight.bold },
 });

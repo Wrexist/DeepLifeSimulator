@@ -1,4 +1,4 @@
-import { colors, uiPalette } from '@/lib/config/theme';
+import { colors, uiPalette, accent, financeColors, withAlpha, typography, elevationStyle, radius } from '@/lib/config/theme';
 /**
  * Styles for IdentityCard. Extracted verbatim to slim the component file.
  * Static module-level StyleSheet.
@@ -99,22 +99,12 @@ export const styles = StyleSheet.create({
     height: scale(68),
     borderRadius: responsiveBorderRadius.md,
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: colors.dark.borderStrong,
     // Now wraps an SVG rather than being an <Image>: centre and clip the child
     // so the ring stays a ring.
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    // Light mode: subtle shadow for the avatar
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 6px rgba(59, 130, 246, 0.2)' } as any,
-      default: {
-        shadowColor: 'rgba(59, 130, 246, 0.2)',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 1,
-        shadowRadius: 6,
-      },
-    }),
   },
   // A ring 4pt larger than the avatar on every side, so it is centred on the
   // frame (scale(68), compact 52). It was a raw 60 box at -3/-3, which sat
@@ -124,7 +114,7 @@ export const styles = StyleSheet.create({
     width: scale(76),
     height: scale(76),
     borderRadius: scale(38),
-    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    backgroundColor: withAlpha(accent.info, 0.15),
     top: -scale(4),
     left: -scale(4),
     zIndex: -1,
@@ -138,7 +128,7 @@ export const styles = StyleSheet.create({
     ...Platform.select({
       web: { textShadow: '0px 1px 2px rgba(0,0,0,0.1)' } as any,
       default: {
-        textShadowColor: 'rgba(0,0,0,0.1)',
+        textShadowColor: withAlpha(colors.palette.black, 0.1),
         textShadowOffset: { width: 0, height: 1 },
         textShadowRadius: 2,
       },
@@ -171,7 +161,7 @@ export const styles = StyleSheet.create({
     flexGrow: 1,
     minWidth: '47%',
     height: responsiveSpacing['4xl'], // fixed height across all four cards
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: withAlpha(uiPalette.white, 0.06),
     borderRadius: responsiveBorderRadius.md,
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: responsiveSpacing.sm,
@@ -182,18 +172,18 @@ export const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: responsiveFontSize.xs,
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(uiPalette.line, 0.55),
     marginBottom: 4,
     textAlign: 'center',
     fontWeight: '600',
     letterSpacing: 0.3,
   },
   statLabelDark: {
-    color: 'rgba(226, 232, 240, 0.55)',
+    color: withAlpha(uiPalette.line, 0.55),
   },
   statValue: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.paper,
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -206,16 +196,7 @@ export const styles = StyleSheet.create({
     marginBottom: responsiveSpacing.lg,
     width: '100%',
     overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.1)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 4,
+    ...elevationStyle('e1'),
   },
   listItem: {
     flexDirection: 'row',
@@ -225,7 +206,7 @@ export const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.sm,
     minHeight: scale(44),
     borderBottomWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: colors.dark.border,
   },
   listItemContent: {
     flexDirection: 'row',
@@ -253,7 +234,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     padding: scale(20),
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.1)',
+    borderBottomColor: withAlpha(colors.palette.black, 0.1),
     minHeight: scale(60),
   },
   modalHeaderContent: {
@@ -265,7 +246,7 @@ export const styles = StyleSheet.create({
   },
   modalTitleNew: {
     fontSize: fontScale(22),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     flexShrink: 1,
   },
@@ -283,11 +264,11 @@ export const styles = StyleSheet.create({
     marginBottom: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    borderBottomColor: colors.dark.border,
   },
   modalTitle: {
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     textAlign: 'center',
   },
@@ -307,7 +288,7 @@ export const styles = StyleSheet.create({
   },
   modalSectionTitle: {
     fontSize: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginBottom: scale(18),
     lineHeight: fontScale(28),
@@ -355,7 +336,7 @@ export const styles = StyleSheet.create({
   },
   closeButton: {
     alignSelf: 'center',
-    borderRadius: 12,
+    borderRadius: radius.card,
     overflow: 'hidden',
   },
   closeText: {
@@ -424,11 +405,11 @@ export const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   positiveBonus: {
-    color: '#10B981',
+    color: accent.success,
     fontWeight: '500',
   },
   negativeBonus: {
-    color: '#EF4444',
+    color: accent.danger,
     fontWeight: '500',
   },
   youthPillButton: {
@@ -453,7 +434,7 @@ export const styles = StyleSheet.create({
   },
   youthPillButtonText: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: '#C4B5FD',
     fontVariant: ['tabular-nums'],
   },
@@ -480,20 +461,10 @@ export const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
     gap: 4,
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 4px rgba(245, 158, 11, 0.4)' } as any,
-      default: {
-        shadowColor: '#F59E0B',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.4,
-        shadowRadius: 4,
-      },
-    }),
-    elevation: 5,
   },
   prestigeBadgeText: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   streakBadge: {
@@ -508,15 +479,15 @@ export const styles = StyleSheet.create({
     // the prestige badge above which also uses inline orange/amber. There is
     // no semantic "streak" token in lib/config/theme.ts; keep literal until
     // theme tokens grow a `streak` entry, then migrate.
-    backgroundColor: 'rgba(251, 146, 60, 0.15)',
+    backgroundColor: withAlpha(financeColors.vehicle, 0.15),
     borderRadius: responsiveBorderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderColor: withAlpha(uiPalette.white, 0.4),
   },
   streakBadgeText: {
     fontSize: fontScale(12),
-    fontWeight: '700',
-    color: '#FB923C',
+    fontWeight: typography.weight.bold,
+    color: financeColors.vehicle,
     letterSpacing: scale(0.2),
   },
   positiveText: {

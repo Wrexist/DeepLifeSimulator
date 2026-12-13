@@ -25,14 +25,7 @@
  * store does not have.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Check, Clock, Gift, X } from 'lucide-react-native';
 import { iapService } from '@/services/IAPService';
 import { track } from '@/lib/analytics';
@@ -58,6 +51,7 @@ import { kicker as kickerStyle, numberStyles, textCaps, tier1Title, tier2, tier3
 import { scale, responsiveSpacing } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface OfferCenterModalProps {
   visible: boolean;
@@ -196,16 +190,16 @@ function OfferCenterModal({ visible, onClose }: OfferCenterModalProps) {
                 This week&apos;s offer
               </Text>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={onClose}
-              style={styles.closeBtn}
+              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]}
               // The circle is drawn at 34pt; the slop brings the target to 44.
               hitSlop={hitSlopToMinTarget(scale(34))}
               accessibilityRole="button"
               accessibilityLabel="Close offers"
             >
               <X size={scale(18)} color={colors.dark.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* `flexShrink: 1` is load-bearing: the sheet is sized by `maxHeight`

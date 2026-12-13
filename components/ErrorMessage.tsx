@@ -1,10 +1,12 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, accent, colors as themeColors, duration, elevationStyle, withAlpha, radius } from '@/lib/config/theme';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotiView } from '@/components/anim/MotiStub';
 import { X, RefreshCw, Info, AlertCircle, AlertOctagon, XCircle, FileText } from 'lucide-react-native';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface ErrorMessageProps {
  visible: boolean;
@@ -52,13 +54,13 @@ export default function ErrorMessage({
  const getSeverityColors = () => {
  switch (severity) {
  case 'info':
- return ['#3B82F6', uiPalette.blue];
+ return [accent.info, uiPalette.blue];
  case 'warning':
- return ['#F59E0B', '#FBBF24'];
+ return [accent.warning, themeColors.palette.warningLight];
  case 'critical':
- return ['#DC2626', '#EF4444'];
+ return ['#DC2626', accent.danger];
  default: // error
- return ['#EF4444', '#F87171'];
+ return [accent.danger, themeColors.palette.dangerLight];
  }
  };
 
@@ -88,7 +90,7 @@ export default function ErrorMessage({
  from={{ opacity: 0, translateY: -20 }}
  animate={{ opacity: 1, translateY: 0 }}
  exit={{ opacity: 0, translateY: -20 }}
- transition={{ type: 'timing', duration: 300 }}
+ transition={{ type: 'timing', duration: duration.base }}
  style={[
  styles.container,
  // Sit below the status bar / notch, and stagger multiple banners so they
@@ -105,25 +107,25 @@ export default function ErrorMessage({
  <Text style={styles.message}>{message}</Text>
  </View>
  {onDismiss && (
- <TouchableOpacity onPress={onDismiss} style={styles.dismissButton} hitSlop={hitSlopToMinTarget(28)} accessibilityRole="button" accessibilityLabel="Dismiss">
+ <Pressable onPress={onDismiss} style={({ pressed }) => [styles.dismissButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={hitSlopToMinTarget(28)} accessibilityRole="button" accessibilityLabel="Dismiss">
  <X size={20} color={uiPalette.white}/>
- </TouchableOpacity>
+ </Pressable>
  )}
  </View>
  
  {(onRetry || (isRealError && onReport)) && (
  <View style={styles.actions}>
  {onRetry && (
- <TouchableOpacity accessibilityRole="button" onPress={onRetry} style={styles.retryButton}>
+ <Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.retryButton, pressed && { opacity: PRESSED_OPACITY }]}>
  <RefreshCw size={16} color={uiPalette.white}/>
  <Text style={styles.retryText}>Retry</Text>
- </TouchableOpacity>
+ </Pressable>
  )}
  {isRealError && onReport && (
- <TouchableOpacity accessibilityRole="button" onPress={onReport} style={styles.supportButton}>
+ <Pressable accessibilityRole="button" onPress={onReport} style={({ pressed }) => [styles.supportButton, pressed && { opacity: PRESSED_OPACITY }]}>
  <FileText size={16} color={uiPalette.white}/>
  <Text style={styles.supportText}>Report</Text>
- </TouchableOpacity>
+ </Pressable>
  )}
  </View>
  )}
@@ -136,16 +138,11 @@ export default function ErrorMessage({
 const styles = StyleSheet.create({
  container: {
  margin: 16,
- borderRadius: 12,
- boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.2)',
- shadowColor: '#000',
- shadowOpacity: 0.2,
- shadowOffset: { width: 0, height: 4 },
- shadowRadius: 8,
- elevation: 8,
+ borderRadius: responsiveBorderRadius.lg,
+ ...elevationStyle('e3'),
  },
  gradient: {
- borderRadius: 12,
+ borderRadius: responsiveBorderRadius.lg,
  padding: 16,
  },
  content: {
@@ -159,15 +156,15 @@ const styles = StyleSheet.create({
  flex: 1,
  },
  title: {
- fontSize: 16,
- fontWeight: 'bold',
+ fontSize: fontScale(16),
+ fontWeight: typography.weight.bold,
  color: uiPalette.white,
  marginBottom: 4,
  },
  message: {
- fontSize: 14,
+ fontSize: fontScale(14),
  color: uiPalette.white,
- lineHeight: 20,
+ lineHeight: fontScale(20),
  },
  dismissButton: {
  padding: 4,
@@ -182,28 +179,28 @@ const styles = StyleSheet.create({
  retryButton: {
  flexDirection: 'row',
  alignItems: 'center',
- backgroundColor: 'rgba(255,255,255,0.2)',
+ backgroundColor: withAlpha(uiPalette.white, 0.2),
  paddingHorizontal: 12,
  paddingVertical: 6,
- borderRadius: 6,
+ borderRadius: radius.control,
  },
  retryText: {
  color: uiPalette.white,
- fontSize: 12,
+ fontSize: fontScale(12),
  fontWeight: '600',
  marginLeft: 4,
  },
  supportButton: {
  flexDirection: 'row',
  alignItems: 'center',
- backgroundColor: 'rgba(255,255,255,0.2)',
+ backgroundColor: withAlpha(uiPalette.white, 0.2),
  paddingHorizontal: 12,
  paddingVertical: 6,
- borderRadius: 6,
+ borderRadius: radius.control,
  },
  supportText: {
  color: uiPalette.white,
- fontSize: 12,
+ fontSize: fontScale(12),
  fontWeight: '600',
  marginLeft: 4,
  },});

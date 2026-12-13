@@ -1,6 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors, duration, accent } from '@/lib/config/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Modal, View, Text, StyleSheet, Animated, Pressable, Image } from 'react-native';
 import {
  Gift,
  Gem,
@@ -8,6 +8,8 @@ import {
  Zap,
  Play,
 } from 'lucide-react-native';
+import Button from '@/components/ui/Button';
+import { studioNightArt } from '@/components/stage/studioNightArt';
 import { useGameState } from '@/contexts/game';
 import { useSetGameState, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -22,6 +24,18 @@ import { scale, responsivePadding, responsiveBorderRadius, responsiveFontSize, r
 // `gameConstants` is a pure data module already imported statically all over the
 // app, so there is nothing to defer.
 import { DAILY_LOGIN_REWARDS } from '@/lib/config/gameConstants';
+
+/**
+ * The streak line. `loginStreak` counts consecutive DAYS the app was opened
+ * (home.tsx resets it to 1 after a gap longer than the grace window), not how
+ * long the life has run, so a long life opened after a few days away is
+ * correctly on day 1. The old "Day 1 streak" read as a bug on such a life; say
+ * what it counts instead.
+ */
+export function dailyStreakLine(loginStreak: number): string {
+ const n = Number.isFinite(loginStreak) ? Math.max(1, Math.floor(loginStreak)) : 1;
+ return n <= 1 ? 'Login streak: day 1, started today' : `Login streak: ${n} days in a row`;
+}
 
 interface DailyRewardPopupProps {
  visible: boolean;
@@ -126,7 +140,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  fadeAnim.setValue(0);
  Animated.parallel([
  Animated.spring(scaleAnim, { toValue: 1, tension: 60, friction: 9, useNativeDriver: true }),
- Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
+ Animated.timing(fadeAnim, { toValue: 1, duration: duration.fast, useNativeDriver: true }),
  ]).start();
  }
  }, [visible, scaleAnim, fadeAnim]);
@@ -146,25 +160,25 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  };
  setTimeout(finish, 400);
  Animated.parallel([
- Animated.timing(scaleAnim, { toValue: 0.96, duration: 160, useNativeDriver: true }),
- Animated.timing(fadeAnim, { toValue: 0, duration: 160, useNativeDriver: true }),
+ Animated.timing(scaleAnim, { toValue: 0.96, duration: duration.fast, useNativeDriver: true }),
+ Animated.timing(fadeAnim, { toValue: 0, duration: duration.fast, useNativeDriver: true }),
  ]).start(finish);
  };
 
  const palette = isDarkMode
  ? {
- backdrop: 'rgba(0, 0, 0, 0.65)',
+ backdrop: withAlpha(colors.palette.black, 0.65),
  sheet: uiPalette.navy,
- border: 'rgba(255,255,255,0.06)',
+ border: withAlpha(uiPalette.white, 0.06),
  title: uiPalette.paper,
  subtitle: uiPalette.muted,
- infoBg: 'rgba(255,255,255,0.04)',
+ infoBg: withAlpha(uiPalette.white, 0.04),
  infoText: uiPalette.secondary,
  }
 : {
- backdrop: 'rgba(15, 23, 42, 0.55)',
+ backdrop: withAlpha(uiPalette.ink, 0.55),
  sheet: uiPalette.white,
- border: 'rgba(15,23,42,0.06)',
+ border: withAlpha(uiPalette.ink, 0.06),
  title: uiPalette.navy,
  subtitle: uiPalette.lightMuted,
  infoBg: uiPalette.lightSurface,
@@ -183,9 +197,9 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  {/* Tapping outside closes it, like Android back. The gems are already
  credited, so nothing rides on the button; a modal that silently ate the
  player's 'Next week' taps behind it read as a frozen game (VIS-26). */}
- <TouchableOpacity
+ <Pressable
  style={StyleSheet.absoluteFill}
- activeOpacity={1}
+
  onPress={handleClaim}
  accessibilityLabel="Close daily reward"
  accessibilityRole="button"
@@ -201,21 +215,28 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  },
  ]}
  >
+ {/* The gem object from the shared studio-night bake: the thing the
+ player was given, not a coloured disc behind a gift glyph (Stage 10
+ P1-3). Still, no glow: nothing here carries state. */}
  <View style={styles.iconWrap}>
- <View style={styles.iconCircle}>
- <Gift size={scale(28)} color={uiPalette.white} strokeWidth={2.4} />
- </View>
+ <Image
+ source={studioNightArt.gem.base}
+ style={styles.gemObject}
+ resizeMode="contain"
+ accessible={false}
+ testID="daily-reward-gem"
+ />
  </View>
 
  <Text style={[styles.title, { color: palette.title }]}>Daily reward</Text>
  <Text style={[styles.subtitle, { color: palette.subtitle }]}>
- Day {loginStreak} streak
+ {dailyStreakLine(loginStreak)}
  </Text>
 
  <View style={styles.rewards}>
  <View style={[styles.rewardRow, { borderColor: palette.border, backgroundColor: palette.infoBg }]}>
- <View style={[styles.rewardIcon, { backgroundColor: 'rgba(139, 92, 246, 0.15)' }]}>
- <Gem size={scale(20)} color="#8B5CF6" strokeWidth={2.4} />
+ <View style={[styles.rewardIcon, { backgroundColor: palette.infoBg }]}>
+ <Gem size={scale(20)} color={palette.subtitle} strokeWidth={2.4} />
  </View>
  <Text style={[styles.rewardLabel, { color: palette.subtitle }]}>Gems added</Text>
  <Text style={[styles.rewardAmount, { color: palette.title }]}>+{safeRewardAmount.toLocaleString('en-US')}</Text>
@@ -237,42 +258,40 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  </View>
  </View>
 
+ {/* The optional doubler is the secondary (tonal) button: the one
+ accent fill on this sheet is Done. */}
  {bonusMode && (
- <TouchableOpacity
+ <Button
+ emphasis="secondary"
+ fullWidth
  style={styles.adButton}
  onPress={() => { void handleWatchAd(); }}
- activeOpacity={0.88}
- accessibilityRole="button"
+ icon={bonusMode === 'perk'
+ ? <Gift size={scale(16)} color={accent.brandText} strokeWidth={2.6} />
+ : <Play size={scale(16)} color={accent.brandText} strokeWidth={2.6} />}
+ label={bonusMode === 'perk'
+ ? `${AD_FREE_PERK_LABEL}: +${adBonus.toLocaleString('en-US')} more gems`
+ : `Watch ad: +${adBonus.toLocaleString('en-US')} more gems`}
  accessibilityLabel={bonusMode === 'perk'
  ? `${AD_FREE_PERK_LABEL}: claim ${adBonus} more gems`
  : `Watch an ad for ${adBonus} more gems`}
- >
- {bonusMode === 'perk'
- ? <Gift size={scale(16)} color="#8B5CF6" strokeWidth={2.6} />
- : <Play size={scale(16)} color="#8B5CF6" strokeWidth={2.6} />}
- <Text style={styles.adButtonText}>
- {bonusMode === 'perk'
- ? `${AD_FREE_PERK_LABEL}: +${adBonus.toLocaleString('en-US')} more gems`
- : `Watch ad: +${adBonus.toLocaleString('en-US')} more gems`}
- </Text>
- </TouchableOpacity>
+ />
  )}
  {adNote && (
  <Text style={[styles.adNote, { color: palette.subtitle }]}>{adNote}</Text>
  )}
 
- <TouchableOpacity
- style={styles.claimButton}
+ {/* The day's gems are credited when the popup opens, so the button
+ closes rather than claims - 'Claim Reward' promised a grant that had
+ already happened (VIS-26). The shared primary: the one accent fill. */}
+ <Button
+ label="Done"
  onPress={handleClaim}
- activeOpacity={0.88}
- accessibilityRole="button"
- // The day's gems are credited when the popup opens, so the button
- // closes rather than claims - 'Claim Reward' promised a grant that had
- // already happened (VIS-26).
+ size="lg"
+ fullWidth
  accessibilityLabel="Close daily reward. Your gems are already in your wallet"
- >
- <Text style={styles.claimButtonText}>Done</Text>
- </TouchableOpacity>
+ testID="daily-reward-done"
+ />
  </Animated.View>
  </View>
  </Modal>
@@ -300,17 +319,13 @@ const styles = StyleSheet.create({
  alignItems: 'flex-start',
  marginBottom: responsiveSpacing.sm,
  },
- iconCircle: {
+ gemObject: {
  width: scale(56),
  height: scale(56),
- borderRadius: scale(28),
- backgroundColor: '#8B5CF6',
- alignItems: 'center',
- justifyContent: 'center',
  },
  title: {
  fontSize: responsiveFontSize.xl,
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  textAlign: 'left',
  },
  subtitle: {
@@ -346,8 +361,8 @@ const styles = StyleSheet.create({
  },
  rewardAmount: {
  fontSize: responsiveFontSize.lg,
- fontWeight: '800',
- letterSpacing: 0.2,
+ fontWeight: typography.weight.bold,
+ fontVariant: ['tabular-nums'],
  },
  infoBlock: {
  borderRadius: responsiveBorderRadius.lg,
@@ -364,41 +379,15 @@ const styles = StyleSheet.create({
  },
  infoText: {
  flex: 1,
- fontSize: responsiveFontSize.xs,
+ fontSize: responsiveFontSize.sm,
  fontWeight: '500',
  },
  adButton: {
- flexDirection: 'row',
- alignItems: 'center',
- justifyContent: 'center',
- gap: responsiveSpacing.xs,
- borderWidth: 1,
- borderColor: '#8B5CF6',
- borderRadius: responsiveBorderRadius.lg,
- paddingVertical: responsiveSpacing.md,
  marginBottom: responsiveSpacing.sm,
- minHeight: scale(44),
- },
- adButtonText: {
- color: '#8B5CF6',
- fontSize: responsiveFontSize.base,
- fontWeight: '600',
  },
  adNote: {
- fontSize: responsiveFontSize.xs,
+ fontSize: responsiveFontSize.sm,
  textAlign: 'left',
  marginBottom: responsiveSpacing.sm,
- },
- claimButton: {
- backgroundColor: '#8B5CF6',
- borderRadius: responsiveBorderRadius.lg,
- paddingVertical: responsiveSpacing.md,
- alignItems: 'center',
- },
- claimButtonText: {
- color: uiPalette.white,
- fontSize: responsiveFontSize.base,
- fontWeight: '700',
- letterSpacing: 0.3,
  },
 });

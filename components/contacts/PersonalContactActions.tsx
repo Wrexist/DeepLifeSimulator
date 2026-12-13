@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Phone, Coffee, DollarSign, Handshake, Heart } from 'lucide-react-native';
 import type { Relationship } from '@/contexts/game/types';
 import { isFamilyRelationship, relationshipBondCost, BORROW_PITY_REFUSALS } from '@/contexts/game/actions/ContactsActions';
@@ -61,19 +61,19 @@ export default function PersonalContactActions({ relationship: r, money, week, d
           : key === 'bond' && (r.relationshipScore ?? 0) >= 100 ? 'Bond is already at 100.'
           : blocked?.[key] || (cost > 0 && money < cost ? `Need ${formatMoney(cost)} cash.` : undefined);
         return (
-          <TouchableOpacity key={key} accessibilityRole="button"
+          <Pressable key={key} accessibilityRole="button"
             accessibilityLabel={`${label} with ${r.name}`}
             accessibilityHint={reason ?? detail}
             accessibilityState={{ disabled: !!reason }} disabled={!!reason}
-            onPress={() => { if (!reason) onAction(key); }} activeOpacity={0.75}
-            style={[styles.row, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            onPress={() => { if (!reason) onAction(key); }}
+            style={({ pressed }) => [styles.row, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: 0.75 }]}>
             <Icon size={scale(18)} color={reason ? theme.textMuted : accent.brand} />
             <View style={styles.copy}>
               <Text style={[styles.title, { color: reason ? theme.textSecondary : theme.text }]}>{label}</Text>
               <Text style={[styles.detail, { color: theme.textSecondary }]}>{detail}</Text>
               {reason && <Text style={[styles.detail, { color: accent.warning }]}>{reason}</Text>}
             </View>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>

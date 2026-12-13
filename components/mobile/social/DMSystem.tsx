@@ -1,4 +1,5 @@
-import { uiPalette, accent } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * DM System Component for Social App
  * 
@@ -16,12 +17,12 @@ import {
  View,
  Text,
  StyleSheet,
- TouchableOpacity,
  ScrollView,
  Modal,
  TextInput,
  KeyboardAvoidingView,
  Platform,
+ Pressable,
 } from 'react-native';
 import { MS_PER_HOUR, MS_PER_DAY, MS_PER_WEEK } from '@/lib/config/gameConstants';
 import {
@@ -548,15 +549,15 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  const getClueTypeInfo = (type: ClueType) => {
  switch (type) {
  case 'money':
- return { icon: DollarSign, color: '#10B981', label: 'Money Tip'};
+ return { icon: DollarSign, color: accent.success, label: 'Money Tip'};
  case'career':
- return { icon: Briefcase, color: '#3B82F6', label: 'Career Hint'};
+ return { icon: Briefcase, color: colors.palette.info, label: 'Career Hint'};
  case'location':
  return { icon: MapPin, color: '#8B5CF6', label: 'Location Secret'};
  case'relationship':
  return { icon: Heart, color: '#EC4899', label: 'Relationship Advice'};
  case'item':
- return { icon: Gift, color: '#F59E0B', label: 'Item Discovery'};
+ return { icon: Gift, color: accent.warning, label: 'Item Discovery'};
  case'secret':
  return { icon: Lock, color: '#6366F1', label: 'Hidden Secret'};
  case'quest':
@@ -585,14 +586,14 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  <View style={styles.conversationList}>
  {/* Header */}
  <View style={styles.header}>
- <TouchableOpacity
+ <Pressable
  onPress={onBack}
- style={styles.backButton}
+ style={({ pressed }) => [styles.backButton, pressed && { opacity: PRESSED_OPACITY }]}
  accessibilityRole="button"
  accessibilityLabel="Back"
  >
  <ArrowLeft size={scale(24)} color={uiPalette.paper} />
- </TouchableOpacity>
+ </Pressable>
  <Text style={styles.headerTitle}>Messages</Text>
  {totalUnread > 0 && (
  <View style={styles.unreadBadge}>
@@ -629,9 +630,9 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  const ClueIcon = clueInfo?.icon;
  
  return (
- <TouchableOpacity
+ <Pressable
  key={conversation.id}
- style={styles.conversationItem}
+ style={({ pressed }) => [styles.conversationItem, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => handleOpenConversation(conversation)}
  >
  {/* Avatar */}
@@ -657,7 +658,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  <CheckCircle size={14} color="#3B82F6" />
  )}
  {clueInfo && ClueIcon && (
- <View style={[styles.clueTypeBadge, { backgroundColor:`${clueInfo.color}20`}]}>
+ <View style={[styles.clueTypeBadge, { backgroundColor:withAlpha(clueInfo.color, 0.13)}]}>
  <ClueIcon size={12} color={clueInfo.color} />
  </View>
  )}
@@ -679,7 +680,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  </View>
  )}
  </View>
- </TouchableOpacity>
+ </Pressable>
  );
  })
  )}
@@ -702,14 +703,14 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  >
  {/* Thread Header */}
  <View style={styles.threadHeader}>
- <TouchableOpacity
+ <Pressable
  onPress={() => setSelectedConversation(null)}
- style={styles.backButton}
+ style={({ pressed }) => [styles.backButton, pressed && { opacity: PRESSED_OPACITY }]}
  accessibilityRole="button"
  accessibilityLabel="Back to messages"
  >
  <ArrowLeft size={scale(24)} color={uiPalette.paper} />
- </TouchableOpacity>
+ </Pressable>
  <View style={styles.threadHeaderInfo}>
  <Text style={styles.threadHeaderName}>{selectedConversation.senderName}</Text>
  <Text style={styles.threadHeaderHandle}>@{selectedConversation.senderHandle}</Text>
@@ -745,26 +746,26 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  
  {/* Clue button */}
  {message.hasClue &&!message.clueRevealed && (
- <TouchableOpacity
- style={styles.revealClueButton}
+ <Pressable
+ style={({ pressed }) => [styles.revealClueButton, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => handleRevealClue(message)}
  >
  <View style={styles.revealClueButtonGradient}>
  <Eye size={14} color={uiPalette.white}/>
  <Text style={styles.revealClueButtonText}>Reveal clue</Text>
  </View>
- </TouchableOpacity>
+ </Pressable>
  )}
  
  {/* Revealed clue badge */}
  {message.hasClue && message.clueRevealed && (
- <TouchableOpacity
- style={styles.clueRevealedBadge}
+ <Pressable
+ style={({ pressed }) => [styles.clueRevealedBadge, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => handleRevealClue(message)}
  >
  <CheckCircle size={12} color="#10B981" />
  <Text style={styles.clueRevealedText}>Clue Revealed - Tap to view</Text>
- </TouchableOpacity>
+ </Pressable>
  )}
  
  <Text style={[
@@ -787,16 +788,16 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  onChangeText={setMessageInput}
  multiline
  />
- <TouchableOpacity
- style={[styles.sendButton,!messageInput.trim() && styles.sendButtonDisabled]}
+ <Pressable
+ style={({ pressed }) => [styles.sendButton,!messageInput.trim() && styles.sendButtonDisabled, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={handleSendMessage}
  disabled={!messageInput.trim()}
  accessibilityRole="button"
  accessibilityLabel="Send message"
  accessibilityState={{ disabled: !messageInput.trim() }}
  >
- <Send size={scale(20)} color={messageInput.trim() ?'#3B82F6': uiPalette.muted} />
- </TouchableOpacity>
+ <Send size={scale(20)} color={messageInput.trim() ?colors.palette.info: uiPalette.muted} />
+ </Pressable>
  </View>
  </KeyboardAvoidingView>
  );
@@ -820,7 +821,7 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  <View style={styles.clueModalGradient}>
  {/* Header */}
  <View style={styles.clueModalHeader}>
- <View style={[styles.clueModalIcon, { backgroundColor: `${clueInfo.color}30`}]}>
+ <View style={[styles.clueModalIcon, { backgroundColor: withAlpha(clueInfo.color, 0.19)}]}>
  <ClueIcon size={32} color={clueInfo.color} />
  </View>
  <Text style={styles.clueModalType}>{clueInfo.label}</Text>
@@ -848,12 +849,12 @@ export default function DMSystem({ onBack }: DMSystemProps) {
  </View>
 
  {/* Footer */}
- <TouchableOpacity
- style={styles.clueModalButton}
+ <Pressable
+ style={({ pressed }) => [styles.clueModalButton, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => setShowClueModal(false)}
  >
  <Text style={styles.clueModalButtonText}>Close</Text>
- </TouchableOpacity>
+ </Pressable>
  </View>
  </View>
  </View>
@@ -907,11 +908,11 @@ const styles = StyleSheet.create({
  headerTitle: {
  flex: 1,
  fontSize: fontScale(20),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  color: uiPalette.paper,
  },
  unreadBadge: {
- backgroundColor: '#3B82F6',
+ backgroundColor: colors.palette.info,
  borderRadius: scale(12),
  paddingHorizontal: scale(8),
  paddingVertical: scale(2),
@@ -919,7 +920,7 @@ const styles = StyleSheet.create({
  unreadBadgeText: {
  color: uiPalette.white,
  fontSize: fontScale(12),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  },
  searchContainer: {
  flexDirection: 'row',
@@ -1009,7 +1010,7 @@ const styles = StyleSheet.create({
  color: uiPalette.muted,
  },
  unreadDot: {
- backgroundColor: '#3B82F6',
+ backgroundColor: colors.palette.info,
  borderRadius: scale(10),
  width: scale(20),
  height: scale(20),
@@ -1020,7 +1021,7 @@ const styles = StyleSheet.create({
  unreadDotText: {
  color: uiPalette.white,
  fontSize: fontScale(11),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  },
  emptyState: {
  alignItems: 'flex-start',
@@ -1057,7 +1058,7 @@ const styles = StyleSheet.create({
  },
  threadHeaderName: {
  fontSize: fontScale(16),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  color: uiPalette.paper,
  },
  threadHeaderHandle: {
@@ -1099,7 +1100,7 @@ const styles = StyleSheet.create({
  ...getPlatformShadows(3, 0.18, 2, 6),
  },
  playerMessage: {
- backgroundColor: '#3B82F6',
+ backgroundColor: colors.palette.info,
  alignSelf: 'flex-end',
  borderBottomRightRadius: scale(4),
  ...getPlatformShadows(3, 0.28, 2, 6),
@@ -1118,7 +1119,7 @@ const styles = StyleSheet.create({
  marginTop: scale(6),
  },
  playerMessageTime: {
- color: 'rgba(255,255,255,0.7)',
+ color: withAlpha(uiPalette.white, 0.7),
  },
  revealClueButton: {
  marginTop: scale(10),
@@ -1142,14 +1143,14 @@ const styles = StyleSheet.create({
  clueRevealedBadge: {
  flexDirection: 'row',
  alignItems: 'center',
- backgroundColor: 'rgba(16, 185, 129, 0.2)',
+ backgroundColor: withAlpha(accent.success, 0.2),
  paddingVertical: scale(6),
  paddingHorizontal: scale(10),
  borderRadius: scale(8),
  marginTop: scale(10),
  },
  clueRevealedText: {
- color: '#10B981',
+ color: accent.success,
  fontSize: fontScale(11),
  marginLeft: scale(6),
  },
@@ -1183,7 +1184,7 @@ const styles = StyleSheet.create({
  // Clue Modal styles
  modalOverlay: {
  flex: 1,
- backgroundColor: 'rgba(0,0,0,0.8)',
+ backgroundColor: withAlpha(colors.palette.black, 0.8),
  justifyContent: 'center',
  alignItems: 'center',
  padding: scale(20),
@@ -1212,11 +1213,11 @@ const styles = StyleSheet.create({
  },
  clueModalType: {
  fontSize: fontScale(18),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  color: uiPalette.paper,
  },
  clueModalContent: {
- backgroundColor: 'rgba(0,0,0,0.3)',
+ backgroundColor: withAlpha(colors.palette.black, 0.3),
  borderRadius: scale(12),
  padding: scale(16),
  marginBottom: scale(20),
@@ -1237,7 +1238,7 @@ const styles = StyleSheet.create({
  },
  clueRewardValue: {
  fontSize: fontScale(14),
- color: '#10B981',
+ color: accent.success,
  fontWeight: '600',
  },
  clueActionSection: {},
@@ -1252,7 +1253,7 @@ const styles = StyleSheet.create({
  fontWeight: '600',
  },
  clueModalButton: {
- backgroundColor: '#3B82F6',
+ backgroundColor: colors.palette.info,
  borderRadius: scale(10),
  paddingVertical: scale(12),
  alignItems: 'center',
@@ -1260,7 +1261,7 @@ const styles = StyleSheet.create({
  clueModalButtonText: {
  color: uiPalette.white,
  fontSize: fontScale(16),
- fontWeight: 'bold',
+ fontWeight: typography.weight.bold,
  },
 });
 

@@ -1,3 +1,5 @@
+import { colors, uiPalette, withAlpha, typography, elevationStyle } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * PremiumPassPromo - an occasional, animated upsell popup for the Legacy Pass
  * premium track. Surfaces the value the player is ALREADY leaving on the table
@@ -14,7 +16,7 @@
  * the pass; "Maybe later" backs off for a while.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Modal, View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Crown, Sparkles, X, ChevronRight } from 'lucide-react-native';
 import { useGameSelector } from '@/contexts/game/useGameSelector';
@@ -122,10 +124,10 @@ function PremiumPassPromo() {
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={styles.overlay}>
         <Animated.View style={[styles.card, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }], opacity: pop }]}>
-          <View style={[styles.inner, { backgroundColor: '#FBBF24' }]}>
-            <TouchableOpacity onPress={close} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Dismiss premium offer" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <View style={[styles.inner, { backgroundColor: colors.palette.warningLight }]}>
+            <Pressable onPress={close} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Dismiss premium offer" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={scale(18)} color="#3B2F00" />
-            </TouchableOpacity>
+            </Pressable>
 
             <View style={styles.crownWrap}><Crown size={scale(34)} color="#3B2F00" fill="#3B2F00" /></View>
             <Text style={styles.title}>Your rewards are piling up</Text>
@@ -140,13 +142,13 @@ function PremiumPassPromo() {
               <Text style={styles.valuePillText}>{stats.locked} rewards waiting</Text>
             </View>
 
-            <TouchableOpacity onPress={goToPass} style={styles.ctaPrimary} accessibilityRole="button" accessibilityLabel="Unlock premium rewards">
+            <Pressable onPress={goToPass} style={({ pressed }) => [styles.ctaPrimary, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Unlock premium rewards">
               <Text style={styles.ctaPrimaryText}>Unlock Premium</Text>
               <ChevronRight size={scale(16)} color="#2A2000" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={close} style={styles.ctaSecondary} accessibilityRole="button" accessibilityLabel="Maybe later">
+            </Pressable>
+            <Pressable onPress={close} style={({ pressed }) => [styles.ctaSecondary, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Maybe later">
               <Text style={styles.ctaSecondaryText}>Maybe later</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </Animated.View>
       </View>
@@ -155,20 +157,20 @@ function PremiumPassPromo() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: scale(24) },
-  card: { width: '100%', maxWidth: scale(360), borderRadius: scale(22), overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: scale(14), shadowOffset: { width: 0, height: scale(6) }, elevation: 10 },
+  overlay: { flex: 1, backgroundColor: colors.dark.overlay, alignItems: 'center', justifyContent: 'center', padding: scale(24) },
+  card: { width: '100%', maxWidth: scale(360), borderRadius: scale(22), overflow: 'hidden', ...elevationStyle('e3') },
   inner: { padding: scale(20), alignItems: 'flex-start', overflow: 'hidden' },
-  closeBtn: { position: 'absolute', top: scale(10), right: scale(10), width: scale(30), height: scale(30), borderRadius: scale(15), backgroundColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center' },
-  crownWrap: { width: scale(60), height: scale(60), borderRadius: scale(30), backgroundColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: scale(12) },
-  title: { fontSize: fontScale(19), fontWeight: '900', color: '#2A2000', textAlign: 'left', marginBottom: scale(8) },
+  closeBtn: { position: 'absolute', top: scale(10), right: scale(10), width: scale(30), height: scale(30), borderRadius: scale(15), backgroundColor: withAlpha(uiPalette.white, 0.4), alignItems: 'center', justifyContent: 'center' },
+  crownWrap: { width: scale(60), height: scale(60), borderRadius: scale(30), backgroundColor: withAlpha(uiPalette.white, 0.4), alignItems: 'center', justifyContent: 'center', marginBottom: scale(12) },
+  title: { fontSize: fontScale(19), fontWeight: typography.weight.bold, color: '#2A2000', textAlign: 'left', marginBottom: scale(8) },
   body: { fontSize: fontScale(13), fontWeight: '600', color: '#3B2F00', textAlign: 'left', lineHeight: fontScale(19), opacity: 0.95 },
-  bold: { fontWeight: '900', color: '#2A2000' },
-  valuePill: { flexDirection: 'row', alignItems: 'center', gap: scale(5), backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: scale(999), paddingHorizontal: scale(12), paddingVertical: scale(5), marginTop: scale(14) },
-  valuePillText: { fontSize: fontScale(11), fontWeight: '900', color: '#3B2F00', letterSpacing: 0.3 },
-  ctaPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(4), backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: scale(999), paddingVertical: scale(12), paddingHorizontal: scale(28), marginTop: scale(16), alignSelf: 'stretch' },
-  ctaPrimaryText: { fontSize: fontScale(15), fontWeight: '900', color: '#2A2000' },
+  bold: { fontWeight: typography.weight.bold, color: '#2A2000' },
+  valuePill: { flexDirection: 'row', alignItems: 'center', gap: scale(5), backgroundColor: withAlpha(uiPalette.white, 0.55), borderRadius: scale(999), paddingHorizontal: scale(12), paddingVertical: scale(5), marginTop: scale(14) },
+  valuePillText: { fontSize: fontScale(11), fontWeight: typography.weight.bold, color: '#3B2F00', letterSpacing: 0.3 },
+  ctaPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(4), backgroundColor: withAlpha(uiPalette.white, 0.75), borderRadius: scale(999), paddingVertical: scale(12), paddingHorizontal: scale(28), marginTop: scale(16), alignSelf: 'stretch' },
+  ctaPrimaryText: { fontSize: fontScale(15), fontWeight: typography.weight.bold, color: '#2A2000' },
   ctaSecondary: { paddingVertical: scale(10), marginTop: scale(4) },
-  ctaSecondaryText: { fontSize: fontScale(12.5), fontWeight: '700', color: '#3B2F00', opacity: 0.8 },
+  ctaSecondaryText: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: '#3B2F00', opacity: 0.8 },
 });
 
 /**

@@ -257,6 +257,19 @@ describe('Condition and fuel: two neutral bars, coloured only when low', () => {
   });
 });
 
+describe('Your Vehicles rows', () => {
+  // Acceptance §4: beside the Active chip the model name cut to "Compact Hatchb…".
+  it('the model name may take two lines rather than truncating', () => {
+    const view = render(withState({ money: 50_000, vehicles: [car('compact_hatchback')] }));
+    const root = view.renderer.root;
+    tab(root, /Garage/);
+    const names = root.findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('fleet-name-') && typeof n.type === 'string');
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(n.props.numberOfLines).toBe(2);
+    view.unmount();
+  });
+});
+
 describe('Empty garage', () => {
   it('is the EmptyStage, and its one primary goes to the Dealership', () => {
     const view = render(withState({ money: 50_000 }));

@@ -1,7 +1,7 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { TouchableOpacity, Modal } from 'react-native';
+import { Pressable, Modal } from 'react-native';
 import StockTradeModal from '@/components/stocks/StockTradeModal';
 import PlaceOrderModal from '@/components/crypto/PlaceOrderModal';
 import DCAModal from '@/components/crypto/DCAModal';
@@ -10,10 +10,10 @@ import { createTestGameState } from '../helpers/createTestGameState';
 Object.assign(jest.requireMock('react-native'), { PanResponder: { create: () => ({ panHandlers: {} }) } });
 
 jest.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: () => true }));
-// Any pressable, not only TouchableOpacity: the stock sheet's Execute is the
+// Any pressable, not only a bare Pressable: the stock sheet's Execute is the
 // shared `Button` (Pressable) since immersive Stage 7 (S3 A5).
 const button = (t: TestRenderer.ReactTestRenderer, label: string) =>
-  t.root.findAllByType(TouchableOpacity).find(n => n.props.accessibilityLabel === label)
+  t.root.findAllByType(Pressable).find(n => n.props.accessibilityLabel === label)
   ?? t.root.findAll(n => typeof n.props.onPress === 'function' && (n.props.accessibilityLabel ?? n.props.label) === label)[0];
 const input = (t: TestRenderer.ReactTestRenderer, label: string) => t.root.findAllByType(AmountSlider).find(n => n.props.accessibilityLabel === label)!;
 

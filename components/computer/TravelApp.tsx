@@ -30,7 +30,7 @@ import CatalogArt from '@/components/ui/CatalogArt';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
 import {
   ArrowRight,
   Plane,
@@ -111,7 +111,7 @@ import { cue } from '@/utils/cue';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
-import { getThemeColors, accent, withAlpha, uiPalette } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, uiPalette, typography } from '@/lib/config/theme';
 import {
   responsiveFontSize as fs,
   responsiveSpacing as sp,
@@ -119,6 +119,7 @@ import {
   scale,
   touchTargets,
   getAppScreenBottomPadding,
+  responsiveBorderRadius,
 } from '@/utils/scaling';
 import { formatMoney } from '@/utils/moneyFormatting';
 import {
@@ -514,19 +515,16 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                   <Text style={[styles.actDesc, { color: theme.textMuted }]} numberOfLines={1}>{payoff}</Text>
                 ) : null}
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => handleActivity(a)}
                 disabled={disabled}
-                activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={done ? `${a.name} already done` : `Do ${a.name}`}
                 accessibilityState={{ disabled }}
-                style={[
-                  styles.actBtn,
+                style={({ pressed }) => [styles.actBtn,
                   q.ok && !done
                     ? { backgroundColor: accent.tint, borderColor: accent.tintBorder }
-                    : { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
+                    : { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
               >
                 {done ? (
                   <>
@@ -538,7 +536,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                 ) : (
                   <Text style={[styles.actBtnText, { color: theme.textMuted }]}>{blockedLabel}</Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             </View>
           );
         })}
@@ -652,12 +650,11 @@ export default function TravelApp({ onBack }: TravelAppProps) {
       {renderTravelEdge()}
 
       {!ownsPassport && (
-        <TouchableOpacity
+        <Pressable
           onPress={handlePassport}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel={`Purchase passport for ${formatMoney(passportPrice)}`}
-          style={[getGlassCard(darkMode, 6), styles.passportCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          style={({ pressed }) => [getGlassCard(darkMode, 6), styles.passportCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
         >
           <View style={getGlassIconContainer(darkMode, 44)}>
             <Globe size={scale(22)} color={theme.textSecondary} />
@@ -669,7 +666,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           <View style={[styles.passportBadge, { backgroundColor: accent.fill }]}>
             <Sparkles size={scale(14)} color="white" />
           </View>
-        </TouchableOpacity>
+        </Pressable>
       )}
 
       <SectionTitle title="Where to next" subtitle="Tap a destination for fares, effects and what can happen." />
@@ -1221,13 +1218,12 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             if (!dest) return null;
             const meta = metaFor(dest.id);
             return (
-              <TouchableOpacity
+              <Pressable
                 key={`${entry.destinationId}-${entry.week}-${idx}`}
                 onPress={() => setDetailId(dest.id)}
-                activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`${dest.name} stamp, Week ${entry.week} Year ${entry.year}. View details`}
-                style={styles.stamp}
+                style={({ pressed }) => [styles.stamp, pressed && { opacity: 0.85 }]}
               >
                 <View style={[styles.stampInner, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}>
                   <Text style={[styles.stampCode, { color: theme.text }]}>{meta.code}</Text>
@@ -1235,7 +1231,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
                   <View style={[styles.stampDivider, { backgroundColor: theme.border }]} />
                   <Text style={[styles.stampMeta, { color: theme.textSecondary }]}>WK {entry.week} · YR {entry.year}</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
@@ -1341,18 +1337,17 @@ function StorefrontBody({
         <Chip label={`+${formatMoney(weeklyIncome)}/wk`} tone="success" icon={<TrendingUp size={scale(11)} color={accent.success} />} />
         <Chip label={`Cost ${formatMoney(cost)}`} icon={<DollarSign size={scale(11)} color={theme.textSecondary} />} />
       </View>
-      <TouchableOpacity
+      <Pressable
         onPress={onInvest}
         disabled={invested}
-        activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={invested ? 'Already invested' : `Invest ${formatMoney(cost)}`}
         accessibilityState={{ disabled: invested }}
-        style={[styles.investBtn, { backgroundColor: invested ? theme.surfaceElevated : accent.tint, borderColor: invested ? theme.border : accent.tintBorder }]}
+        style={({ pressed }) => [styles.investBtn, { backgroundColor: invested ? theme.surfaceElevated : accent.tint, borderColor: invested ? theme.border : accent.tintBorder }, pressed && { opacity: 0.85 }]}
       >
         {invested ? <CheckCircle size={scale(14)} color={theme.textSecondary} /> : <Store size={scale(14)} color={accent.brandText} />}
         <Text style={[styles.investBtnText, { color: invested ? theme.textSecondary : accent.brandText }]}>{invested ? 'Invested - earning' : 'Invest'}</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -1404,15 +1399,14 @@ function TripReturnModal({
       onClose={onClose}
       title={`Welcome back from ${result.destinationName}`}
       footer={
-        <TouchableOpacity
+        <Pressable
           onPress={onClose}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel="Done"
-          style={[styles.modalBtn, { backgroundColor: accent.fill }]}
+          style={({ pressed }) => [styles.modalBtn, { backgroundColor: accent.fill }, pressed && { opacity: 0.85 }]}
         >
           <Text style={styles.modalBtnText}>Done</Text>
-        </TouchableOpacity>
+        </Pressable>
       }
     >
       <View style={styles.modalBody}>
@@ -1541,10 +1535,10 @@ const styles = StyleSheet.create({
   heroInner: { borderRadius: br['2xl'], overflow: 'hidden', padding: sp.lg, gap: sp.sm },
   detailRouteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   routeEnd: { minWidth: scale(64) },
-  routeCode: { fontSize: fs['3xl'], fontWeight: '700', letterSpacing: 1 },
+  routeCode: { fontSize: fs['3xl'], fontWeight: typography.weight.bold, letterSpacing: 1 },
   routeCity: { fontSize: fs.xs },
   routeMid: { flex: 1, alignItems: 'center', gap: 2 },
-  detailName: { fontSize: fs.xl, fontWeight: '700' },
+  detailName: { fontSize: fs.xl, fontWeight: typography.weight.bold },
   detailTagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sp.xs },
   detailDesc: { fontSize: fs.sm, lineHeight: fs.lg },
 
@@ -1580,10 +1574,10 @@ const styles = StyleSheet.create({
   passFromCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 1 },
   passRouteMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp.xs, paddingHorizontal: sp.sm, paddingBottom: sp.md },
   // A dotted route line: zero height, all four sides drawn dashed.
-  passRouteLine: { flex: 1, height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: 1 },
+  passRouteLine: { flex: 1, height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: responsiveBorderRadius.xs },
   passToEnd: { alignItems: 'flex-end', maxWidth: '55%' },
   // The perforation: a full-width dashed hairline, four-sided (Hard Rule #7).
-  passPerforation: { height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: 1, marginHorizontal: sp.md },
+  passPerforation: { height: 0, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: responsiveBorderRadius.xs, marginHorizontal: sp.md },
   passBottom: { padding: sp.md, gap: sp.md },
   passProgressRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md, paddingRight: sp.xs },
   passProgressText: { flex: 1, gap: 2 },

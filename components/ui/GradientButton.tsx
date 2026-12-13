@@ -13,7 +13,7 @@ import { actionColors, colors as themeColors, uiPalette, withAlpha } from '@/lib
  * no longer paint anything.
  */
 import React, { useRef } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { Animated, StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 
 import { haptic } from '@/utils/haptics';
 
@@ -73,8 +73,7 @@ export default function GradientButton({
 
   return (
     <Animated.View style={[styles.wrap, { transform: [{ scale: scaleAnim }] }, style]}>
-      <TouchableOpacity
-        activeOpacity={0.92}
+      <Pressable
         onPress={onPress}
         disabled={disabled || !onPress}
         onPressIn={() => {
@@ -85,7 +84,7 @@ export default function GradientButton({
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: disabled || !onPress }}
-        style={styles.touch}
+        style={({ pressed }) => [styles.touch, pressed && { opacity: 0.92 }]}
       >
         <View style={styles.clip}>
           <View testID="gradient-button-fill" style={fillStyle} />
@@ -106,7 +105,7 @@ export default function GradientButton({
             </Text>
           </View>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -134,9 +133,9 @@ const styles = StyleSheet.create({
   disabledFill: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: RADIUS,
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    backgroundColor: withAlpha(themeColors.palette.light400, 0.12),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.07)',
+    borderColor: withAlpha(themeColors.palette.white, 0.07),
   },
   content: {
     flexDirection: 'row',
@@ -156,6 +155,6 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   labelDisabled: {
-    color: 'rgba(226, 232, 240, 0.5)',
+    color: withAlpha(themeColors.palette.light200, 0.5),
   },
 });

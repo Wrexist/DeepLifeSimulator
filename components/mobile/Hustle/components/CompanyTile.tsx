@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     marginTop: responsiveSpacing.sm,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
   },
   scandalText: {

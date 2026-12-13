@@ -3,9 +3,9 @@ import { saveBeforeLeaving } from '@/utils/saveBeforeLeaving';
 import { Volume2, VolumeX , X, Vibrate,
   VibrateOff,
   Save, HelpCircle, Calendar, Sparkles, RefreshCw, MessageCircle, Users, Shield, Code, DollarSign, Gem, Gift, Megaphone, Bell, BellOff, Bug, Trash2, Flag, ChevronLeft, BarChart3 } from 'lucide-react-native';
-import { actionColors, uiPalette, colors, withAlpha } from '@/lib/config/theme';
+import { actionColors, uiPalette, colors, duration, withAlpha } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, Linking, Animated, Platform, StyleSheet } from 'react-native';
+import { View, Text, Pressable, Modal, ScrollView, Linking, Animated, Platform, StyleSheet } from 'react-native';
 import AlertHost from '@/components/ui/AlertHost';
 // import { BlurView } from 'expo-blur'; // Removed - TurboModule crash fix
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,6 +52,7 @@ import { analytics } from '@/lib/analytics';
 import { nothingToRestoreMessage } from '@/lib/shop/storeAccount';
 import { firebaseAnalyticsService } from '@/services/FirebaseAnalyticsService';
 import { hasUsageAnalyticsConsent, isUsageAnalyticsAllowed, saveUsageAnalyticsConsent } from '@/utils/usageAnalyticsConsent';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 const HelpModal = React.lazy(() => import('./HelpModal'));
 
 // Dev/QA tooling is gated behind a build-time flag so the heavy simulator +
@@ -434,7 +435,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
       }),
       Animated.timing(rewardOpacityAnim, {
         toValue: 1,
-        duration: 250,
+        duration: duration.base,
         useNativeDriver: true,
       }),
       Animated.sequence([
@@ -453,12 +454,12 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
     Animated.parallel([
       Animated.timing(rewardScaleAnim, {
         toValue: 0,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }),
       Animated.timing(rewardOpacityAnim, {
         toValue: 0,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }),
     ]).start(() => setShowRewardPopup(false));
@@ -596,6 +597,9 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
             iconTestID={`setting-toggle-chip-${item.id}`}
             label={item.title}
             secondary={item.subtitle}
+            // Two lines: beside a Switch one line cut "Soft feedback.
+            // Respects silent mo…" (acceptance §4).
+            secondaryLines={2}
             toggle={{ value: !!item.value, onValueChange: (value) => handleToggle(item.id, value) }}
             accessibilityLabel={item.title}
             accessibilityHint={`${item.description} Currently ${item.value ? 'enabled' : 'disabled'}.`}
@@ -818,24 +822,24 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
             <View style={styles.headerContent}>
               <View style={styles.titleContainer}>
                 {page === 'lifeGoals' ? (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => setPage('settings')}
-                    style={styles.backButton}
+                    style={({ pressed }) => [styles.backButton, pressed && { opacity: PRESSED_OPACITY }]}
                     accessibilityRole="button"
                     accessibilityLabel="Back to Settings"
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     testID="settings-back"
                   >
                     <ChevronLeft size={scale(22)} color={colors.dark.textSecondary} />
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : null}
                 <Text style={[styles.title, styles.titleDark]} accessibilityRole="header">
                   {page === 'lifeGoals' ? 'Life Goals' : t('settings.title')}
                 </Text>
               </View>
-              <TouchableOpacity onPress={onClose} style={styles.glassCloseButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <Pressable onPress={onClose} style={({ pressed }) => [styles.glassCloseButton, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <X size={20} color={uiPalette.white} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 
@@ -875,7 +879,7 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
           {/* Tap-anywhere dismiss stays, but the wrapper is NOT an accessible
               element: as one it hid the title, amount and button from
               VoiceOver. The "Done" button is the named exit. */}
-          <TouchableOpacity style={styles.rewardOverlayTouch} activeOpacity={1} onPress={dismissRewardPopup} accessible={false}>
+          <Pressable style={styles.rewardOverlayTouch} onPress={dismissRewardPopup} accessible={false}>
             <Animated.View style={[
               styles.rewardCard,
               localStyles.rewardCardNeutral,
@@ -919,15 +923,15 @@ function SettingsModal({ visible, onClose }: SettingsModalProps) {
                 <Text style={styles.rewardMessage}>{rewardPopupMessage}</Text>
 
                 {/* Dismiss button */}
-                <TouchableOpacity style={styles.rewardDismissButton} onPress={dismissRewardPopup} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Done, dismiss">
+                <Pressable style={({ pressed }) => [styles.rewardDismissButton, pressed && { opacity: 0.8 }]} onPress={dismissRewardPopup} accessibilityRole="button" accessibilityLabel="Done, dismiss">
                   {/* Flat brand primary, the one CTA fill (VIS2-7). */}
                   <View style={[styles.rewardDismissGradient, localStyles.primaryFill]}>
                     <Text style={styles.rewardDismissText}>Done</Text>
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </Animated.View>
-          </TouchableOpacity>
+          </Pressable>
         </Animated.View>
       )}
       {/* iOS presents an RN Modal from the view controller nearest its mount
@@ -950,7 +954,6 @@ const localStyles = StyleSheet.create({
   rewardCardNeutral: {
     backgroundColor: colors.dark.surface,
     borderColor: colors.dark.border,
-    shadowColor: '#000000',
   },
   // The removed accent stripe carried the top spacing (3pt + 20pt margin).
   rewardBodyTop: {
@@ -959,8 +962,6 @@ const localStyles = StyleSheet.create({
   rewardBadgeAccent: {
     backgroundColor: withAlpha(colors.palette.primary, 0.16),
     borderColor: withAlpha(colors.palette.primaryLight, 0.4),
-    shadowOpacity: 0,
-    elevation: 0,
   },
   rewardAmountNeutral: {
     backgroundColor: colors.dark.surfaceInset,

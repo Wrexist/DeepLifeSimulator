@@ -5,6 +5,7 @@ import { Animated, Image, StyleSheet, Text, View } from 'react-native';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useTheme } from '@/hooks/useTheme';
 import { responsiveSpacing as layoutSpace, scale, responsiveBorderRadius } from '@/utils/scaling';
+import { duration } from '@/lib/config/theme';
 
 const scenes = {
   'contacts-modern': require('@/assets/images/scenes/contacts-modern.webp'),
@@ -48,8 +49,8 @@ export default function SceneCard({ scene, title, subtitle, thumbnail = false }:
     drift.setValue(0);
     if (!ambient) return;
     const motion = Animated.loop(Animated.sequence([
-      Animated.timing(drift, { toValue: 1, duration: 3600, useNativeDriver: true, isInteraction: false }),
-      Animated.timing(drift, { toValue: 0, duration: 3600, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(drift, { toValue: 1, duration: duration.ambientCycle, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(drift, { toValue: 0, duration: duration.ambientCycle, useNativeDriver: true, isInteraction: false }),
     ]));
     motion.start();
     return () => { motion.stop(); drift.setValue(0); };

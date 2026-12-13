@@ -1,11 +1,12 @@
-import { accent, colors, getThemeColors, withAlpha } from '@/lib/config/theme';
+import { accent, colors, getThemeColors, withAlpha, uiPalette, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * HobbiesModal - the Hobby Mastery screen (v21). Practice hobbies weekly to
  * level them up; each level grants a stronger reward + perk. Refills the gap
  * left when the old hobbies were removed.
  */
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Bike, BookOpen, CakeSlice, Camera, ChefHat, Code, Fish, Footprints, Gem, Guitar, HandHeart, Mic, Music, Palette, PenLine, PersonStanding, Puzzle, Sparkles, Sprout, X, Zap } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -109,9 +110,9 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
             Practice to master - each level pays off more
           </Text>
         </View>
-        <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(22))} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(22))} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
           <X size={scale(22)} color={theme.text} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={[styles.energyRow]}>
@@ -161,17 +162,15 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
 
               <Text style={[styles.perk, { color: theme.textSecondary }]}>{p.perk(pursuit.level)}</Text>
 
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 onPress={() => handlePractice(p.id)}
                 disabled={disabled}
                 testID={`hobby-practice-${p.id}`}
-                style={[
+                style={({ pressed }) => [
                   styles.practiceBtn,
                   disabled
                     ? { backgroundColor: theme.surfaceElevated, borderColor: theme.border }
-                    : { backgroundColor: PRACTICE_BUTTON.background, borderColor: PRACTICE_BUTTON.border },
-                ]}
-                activeOpacity={0.85}
+                    : { backgroundColor: PRACTICE_BUTTON.background, borderColor: PRACTICE_BUTTON.border }, pressed && { opacity: 0.85 }]}
               >
                 <Text style={[styles.practiceText, { color: disabled ? theme.textMuted : PRACTICE_BUTTON.label }]}>
                   {capped
@@ -180,7 +179,7 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
                       ? `Need ${energyCost} energy`
                       : `Practice (−${energyCost} energy) · ${practicedThisWeek}/${p.weeklyCap}`}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           );
         })}
@@ -197,7 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.md, paddingTop: responsiveSpacing.md, paddingBottom: responsiveSpacing.sm,
     borderBottomWidth: 1,
   },
-  title: { fontSize: fontScale(20), fontWeight: '800' },
+  title: { fontSize: fontScale(20), fontWeight: typography.weight.bold },
   subtitle: { fontSize: fontScale(12), marginTop: scale(2) },
   closeBtn: { padding: scale(4) },
   energyRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6), paddingHorizontal: responsiveSpacing.md, paddingTop: responsiveSpacing.sm },
@@ -208,13 +207,13 @@ const styles = StyleSheet.create({
     width: scale(44), height: scale(44), borderRadius: scale(22), borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center', justifyContent: 'center',
   },
-  name: { fontSize: fontScale(16), fontWeight: '700' },
+  name: { fontSize: fontScale(16), fontWeight: typography.weight.bold },
   tagline: { fontSize: fontScale(12), marginTop: scale(2) },
   tierBadge: { paddingHorizontal: scale(8), paddingVertical: scale(3), borderRadius: scale(999), borderWidth: 1 },
-  tierText: { fontSize: fontScale(10.5), fontWeight: '700' },
-  barBg: { height: scale(6), borderRadius: scale(3), backgroundColor: 'rgba(148,163,184,0.2)', overflow: 'hidden' },
+  tierText: { fontSize: fontScale(11), fontWeight: typography.weight.bold },
+  barBg: { height: scale(6), borderRadius: scale(3), backgroundColor: withAlpha(uiPalette.muted, 0.2), overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: scale(3) },
   perk: { fontSize: fontScale(12), fontWeight: '600' },
   practiceBtn: { paddingVertical: scale(11), borderRadius: responsiveBorderRadius.md, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
-  practiceText: { fontSize: fontScale(13.5), fontWeight: '600' },
+  practiceText: { fontSize: fontScale(14), fontWeight: '600' },
 });

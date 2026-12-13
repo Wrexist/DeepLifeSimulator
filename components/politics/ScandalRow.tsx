@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { AlertTriangle, Clock, Shield, CheckCircle2, XCircle } from 'lucide-react-native';
 import { PoliticalScandalEntry } from '@/contexts/game/types';
 import { SEVERITY_PARAMS } from '@/lib/politics/scandals';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   scandal: PoliticalScandalEntry;
@@ -73,9 +74,9 @@ export default function ScandalRow({ scandal, darkMode, onSuppress }: Props) {
                 </Text>
               </View>
               {onSuppress && (
-                <TouchableOpacity accessibilityRole="button" onPress={onSuppress} style={[styles.suppressBtn, { backgroundColor: color }]}>
+                <Pressable accessibilityRole="button" onPress={onSuppress} style={({ pressed }) => [styles.suppressBtn, { backgroundColor: color }, pressed && { opacity: PRESSED_OPACITY }]}>
                   <Text style={styles.suppressBtnText}>Suppress</Text>
-                </TouchableOpacity>
+                </Pressable>
               )}
             </View>
           </>
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
     gap: responsiveSpacing.xs,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
-  headline: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: '700' },
+  headline: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
   meta: { fontSize: responsiveFontSize.xs },
   suppressTrack: {
     height: scale(4),
@@ -120,5 +121,5 @@ const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.xs,
     borderRadius: responsiveBorderRadius.full,
   },
-  suppressBtnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: '700' },
+  suppressBtnText: { color: 'white', fontSize: responsiveFontSize.xs, fontWeight: typography.weight.bold },
 });

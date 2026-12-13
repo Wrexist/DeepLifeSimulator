@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { duration } from '@/lib/config/theme';
 
 /** Shared immediate press response. No haptic on routine taps; no layout animation. */
 export default function MotionPressable({ children, style, disabled, onPressIn, onPressOut, ...props }:
@@ -10,7 +11,7 @@ export default function MotionPressable({ children, style, disabled, onPressIn, 
   const animate = (toValue: number) => {
     value.stopAnimation();
     if (reduced) { value.setValue(1); return; }
-    Animated.timing(value, { toValue, duration: 140, useNativeDriver: true }).start();
+    Animated.timing(value, { toValue, duration: duration.press, useNativeDriver: true }).start();
   };
   return <Animated.View style={{ transform: [{ scale: value }] }}>
     <Pressable {...props} disabled={disabled}

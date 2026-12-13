@@ -208,9 +208,26 @@ describe('the caption', () => {
     const annual = householdPartnerIncome(mockGameState.relationships) * WEEKS_PER_YEAR;
     expect(annual).toBeGreaterThan(0);
     expect(text).toContain(formatMoney(annual));
-    expect(text).toContain('/yr household income');
+    // Named as what it is: the partner's contribution, not household income
+    // (acceptance §4: "$364/yr household income" beside "$1,500/yr").
+    expect(text).toContain(' · partner contributes ');
+    expect(text).not.toContain('household income');
     // One unit for one household: no weekly figure anywhere on the screen.
     expect(text).not.toMatch(/\/wk|per week|Income\/wk/);
+  });
+});
+
+describe('child rows', () => {
+  it('the mood and bond line may wrap, so the bond is never cut to "bond 8…"', () => {
+    mount(<FamilyTab embedded />);
+    const lines = renderer.root.findAll(
+      (n) => typeof n.props?.testID === 'string' && n.props.testID.startsWith('family-child-line-') && typeof n.type === 'string',
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) {
+      expect(l.props.numberOfLines).toBe(2);
+      expect(String(l.props.children)).toMatch(/bond \d+%$/);
+    }
   });
 });
 

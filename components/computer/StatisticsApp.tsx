@@ -1,4 +1,5 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * StatisticsApp - Apple Health DNA pass (on top of Slate Glass).
  *
@@ -22,7 +23,7 @@ import { formatLifeWeek } from '@/utils/formatLifeWeek';
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Svg, { Polyline, Polygon, Line, Circle } from 'react-native-svg';
 import {
   Activity,
@@ -83,7 +84,7 @@ import { haptic } from '@/utils/haptics';
 import { trendOf } from '@/lib/statistics/trends';
 import type { LifetimeStatistics } from '@/contexts/game/types';
 import { aggregateContacts, contactCountsByKind } from '@/lib/contacts/aggregator';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, typography, uiPalette } from '@/lib/config/theme';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 import {
@@ -288,7 +289,7 @@ export default function StatisticsApp({ onBack }: Props) {
     }
   })();
 
-  const trackColor = darkMode ? 'rgba(148, 163, 184, 0.20)' : 'rgba(15, 23, 42, 0.08)';
+  const trackColor = darkMode ? withAlpha(uiPalette.muted, 0.2) : withAlpha(uiPalette.ink, 0.08);
 
   // =====================================================================
   // OVERVIEW (Apple Health "Summary")
@@ -297,12 +298,11 @@ export default function StatisticsApp({ onBack }: Props) {
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       {/* Net worth HERO - the ONE headline number, so it comes FIRST. It used to
           sit under a cluster of four rings that outranked it by area (Program 4). */}
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={() => setDetail({ kind: 'metric', id: 'networth' })}
         accessibilityRole="button"
         accessibilityLabel="Net worth detail"
-        style={styles.stage}
+        style={({ pressed }) => [styles.stage, pressed && { opacity: 0.85 }]}
       >
         {/* The app stage (S3 §1.2 / B9): net worth as the one number on a
             quiet pool, the trend, the line and the peak under it. White
@@ -349,15 +349,14 @@ export default function StatisticsApp({ onBack }: Props) {
             </View>
           </View>
         </AppStage>
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Vitals ring cluster - the signature silhouette, second to the number. */}
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={() => setDetail({ kind: 'vitals' })}
         accessibilityRole="button"
         accessibilityLabel="Vitals detail"
-        style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
       >
         <SectionTitle title="Vitals" right={<ChevronRight size={scale(18)} color={theme.textMuted} />} />
         <View style={styles.vitalsRow}>
@@ -382,23 +381,22 @@ export default function StatisticsApp({ onBack }: Props) {
             </View>
           ))}
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Records - one nav row; the bests themselves live on the Records page. */}
       {records.length > 0 ? (
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           onPress={() => setDetail({ kind: 'records' })}
           accessibilityRole="button"
           accessibilityLabel={`Records, ${records.length} personal bests`}
-          style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
         >
           <SectionTitle
             title="Records"
             subtitle={`${records.length} personal best${records.length === 1 ? '' : 's'}`}
             right={<ChevronRight size={scale(18)} color={theme.textMuted} />}
           />
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
 
       {/* Weekly earnings trend (net worth already has the hero above). */}
@@ -407,25 +405,21 @@ export default function StatisticsApp({ onBack }: Props) {
         Icon={Zap}
         color={STAT_IDENTITY.money.color}
         series={earningsSeries}
-        current={`${formatMoney(earningsTrend.recentAverage)}/wk`}
+        current={earningsReadout(earningsTrend).current}
+        note={earningsReadout(earningsTrend).note}
         trend={earningsTrend}
-        footer={[
-          { label: 'Recent avg / wk', value: formatMoney(earningsTrend.recentAverage) },
-          { label: 'Sample', value: `${earningsTrend.sampleSize}wk` },
-          { label: 'Baseline / wk', value: formatMoney(earningsTrend.baselineAverage) },
-        ]}
+        footer={earningsReadout(earningsTrend).footer}
         theme={theme}
         darkMode={darkMode}
         onPress={() => setDetail({ kind: 'metric', id: 'earnings' })}
       />
 
       {/* Career summary -> detail */}
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={() => setDetail({ kind: 'career' })}
         accessibilityRole="button"
         accessibilityLabel="Career history detail"
-        style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
       >
         <SectionTitle title="Career" right={<ChevronRight size={scale(18)} color={theme.textMuted} />} />
         <StatStrip
@@ -435,7 +429,7 @@ export default function StatisticsApp({ onBack }: Props) {
             { label: 'Career $', value: formatMoney(careerSummary.totalEarnings) },
           ]}
         />
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Lifetime money (kept) */}
       <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -696,13 +690,12 @@ export default function StatisticsApp({ onBack }: Props) {
         <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <SectionTitle title="Past lives" />
           {gameState.previousLives.slice(0, 8).map((pl, idx: number) => (
-            <TouchableOpacity
+            <Pressable
               key={idx}
-              activeOpacity={0.8}
               onPress={() => setDetail({ kind: 'life', index: idx })}
               accessibilityRole="button"
               accessibilityLabel={`Life ${idx + 1} detail`}
-              style={[styles.pastLifeRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
+              style={({ pressed }) => [styles.pastLifeRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.8 }]}
             >
               <View style={{ flex: 1 }}>
                 <Text style={[styles.cardName, { color: theme.text }]}>Life {idx + 1}{typeof pl.generation === 'number' ? ` · Gen ${pl.generation}` : ''}</Text>
@@ -712,7 +705,7 @@ export default function StatisticsApp({ onBack }: Props) {
                 </Text>
               </View>
               <ChevronRight size={scale(16)} color={theme.textMuted} />
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
       ) : null}
@@ -886,7 +879,7 @@ export default function StatisticsApp({ onBack }: Props) {
           number={{
             value: isNW ? Math.round(netWorth) : earningsTrend.recentAverage,
             label: isNW ? 'Net worth' : 'Weekly earnings',
-            format: isNW ? undefined : (n) => `${formatMoney(n)}/wk`,
+            format: isNW ? undefined : () => earningsReadout(earningsTrend).current,
           }}
           style={styles.stage}
         >
@@ -1105,12 +1098,45 @@ function Sparkline({
   );
 }
 
+/**
+ * What the Weekly earnings card prints. The card averages the sampled
+ * earnings history; with no sample that average is 0, and it printed as
+ * "$0/wk" on a life drawing $3,750 a week (acceptance §4). An empty history
+ * is "no data", not zero: a dash and the reason, never a number.
+ */
+export function earningsReadout(trend: ReturnType<typeof trendOf>): {
+  current: string;
+  note?: string;
+  footer: { label: string; value: string }[];
+} {
+  if (trend.sampleSize === 0) {
+    return {
+      current: '-',
+      note: 'No paid weeks yet',
+      footer: [
+        { label: 'Recent avg / wk', value: '-' },
+        { label: 'Sample', value: '0 wk' },
+        { label: 'Baseline / wk', value: '-' },
+      ],
+    };
+  }
+  return {
+    current: `${formatMoney(trend.recentAverage)}/wk`,
+    footer: [
+      { label: 'Recent avg / wk', value: formatMoney(trend.recentAverage) },
+      { label: 'Sample', value: `${trend.sampleSize} wk` },
+      { label: 'Baseline / wk', value: formatMoney(trend.baselineAverage) },
+    ],
+  };
+}
+
 function MetricTrendCard({
   title,
   Icon,
   color,
   series,
   current,
+  note,
   trend,
   footer,
   theme,
@@ -1122,6 +1148,8 @@ function MetricTrendCard({
   color: string;
   series: number[];
   current: string;
+  /** A muted line under the value (why there is no number yet). */
+  note?: string;
   trend: ReturnType<typeof trendOf>;
   footer: { label: string; value: string }[];
   theme: Theme;
@@ -1129,12 +1157,11 @@ function MetricTrendCard({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title} detail`}
-      style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.metricHead}>
         <View style={[getGlassIconContainer(darkMode, 34), styles.tintBubble, { backgroundColor: withAlpha(color, 0.15), borderColor: withAlpha(color, 0.3) }]}>
@@ -1143,6 +1170,7 @@ function MetricTrendCard({
         <View style={{ flex: 1 }}>
           <Text style={[styles.metricTitle, { color: theme.text }]}>{title}</Text>
           <Text style={[styles.metricCurrent, { color: theme.text }]} numberOfLines={2}>{current}</Text>
+          {note ? <Text style={[styles.cardSub, { color: theme.textSecondary }]}>{note}</Text> : null}
         </View>
         <TrendChip trend={trend} />
         <ChevronRight size={scale(16)} color={theme.textMuted} />
@@ -1151,7 +1179,7 @@ function MetricTrendCard({
         <Sparkline data={series} color={accent.brand} width={scale(300)} height={scale(48)} />
       </View>
       <StatStrip items={footer.map((f) => ({ label: f.label, value: f.value }))} />
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1179,12 +1207,11 @@ function DeltaChip({ delta, isFirst }: { delta: number; isFirst: boolean }) {
 function SystemRow({ card, theme, darkMode, onPress }: { card: SystemCard; theme: Theme; darkMode: boolean; onPress: () => void }) {
   const meta = SYSTEM_META[card.id] ?? { Icon: Layers as IconType, color: accent.info };
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${card.label} detail`}
-      style={[getGlassCard(darkMode, 6), styles.systemRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.systemRow, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
     >
       <View style={[getGlassIconContainer(darkMode, 42), styles.tintBubble, { backgroundColor: withAlpha(meta.color, 0.15), borderColor: withAlpha(meta.color, 0.3) }]}>
         <meta.Icon size={scale(20)} color={meta.color} />
@@ -1207,7 +1234,7 @@ function SystemRow({ card, theme, darkMode, onPress }: { card: SystemCard; theme
         <Text style={[styles.systemLeadValue, { color: theme.text }]} numberOfLines={2}>{card.lead.value}</Text>
       </View>
       <ChevronRight size={scale(16)} color={theme.textMuted} />
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1251,15 +1278,15 @@ function TimelineItem({
               <Gem size={scale(10)} color={theme.textSecondary} />
             </View>
           ) : (
-            <TouchableOpacity
+            <Pressable
               onPress={onClaim}
               accessibilityRole="button"
               accessibilityLabel={`Claim ${reward} gems for ${milestone.label}`}
-              style={[styles.claimChip, styles.claimTagRow, { backgroundColor: accent.tint, borderColor: withAlpha(accent.brand, 0.35) }]}
+              style={({ pressed }) => [styles.claimChip, styles.claimTagRow, { backgroundColor: accent.tint, borderColor: withAlpha(accent.brand, 0.35) }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.claimChipText, { color: accent.brand }]}>Claim +{reward}</Text>
               <Gem size={scale(11)} color={accent.brand} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
       </View>
@@ -1353,7 +1380,7 @@ const styles = StyleSheet.create({
   // The app stage: full-bleed (undoes scrollPad's inset), its body under the number.
   stage: { marginHorizontal: -sp.md },
   stageBody: { paddingHorizontal: sp.md, paddingBottom: sp.sm, gap: sp.xs },
-  heroValue: { fontSize: fs['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
+  heroValue: { fontSize: fs['3xl'], fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
   heroSpark: { marginTop: sp.sm, marginHorizontal: -scale(4), alignItems: 'center' },
   chartScale: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: scale(4) },
   detailSpark: { marginTop: sp.md, alignItems: 'center' },
@@ -1396,7 +1423,7 @@ const styles = StyleSheet.create({
   systemRight: { alignItems: 'flex-end', maxWidth: scale(96) },
   systemLabel: { fontSize: fs.md, fontWeight: '600', letterSpacing: 0.2 },
   systemLeadValue: { ...numberStyles.medium, textAlign: 'right' },
-  systemBigLead: { fontSize: fs['3xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
+  systemBigLead: { fontSize: fs['3xl'], fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
   systemDetailHead: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   systemDetailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },
   detailRows: { gap: sp.xs, marginTop: sp.xs },

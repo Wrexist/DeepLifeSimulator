@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, accent, withAlpha, colors } from '@/lib/config/theme';
 /**
  * ElderCard - the late-game "Retirement / Elder" surface on the home feed.
  *
@@ -24,7 +24,7 @@ import { uiPalette } from '@/lib/config/theme';
  * Safe on every save.
  */
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Armchair, Landmark, Trophy, Users, Clock, Sparkles } from 'lucide-react-native';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
@@ -211,10 +211,10 @@ function ElderCard() {
               Projected pension <Text style={styles.pensionAmount}>{formatMoney(view.projectedPension)}/wk</Text>
             </Text>
           </View>
-          <TouchableOpacity accessibilityRole="button" style={styles.retireBtn} onPress={doRetire} activeOpacity={0.85}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.retireBtn, pressed && { opacity: 0.85 }]} onPress={doRetire}>
             <Armchair size={scale(15)} color={uiPalette.navy} />
             <Text style={styles.retireText}>Retire now</Text>
-          </TouchableOpacity>
+          </Pressable>
         </>
       ) : null}
 
@@ -239,11 +239,11 @@ function ElderCard() {
               const a = s.activity;
               const disabled = !s.available;
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <Pressable accessibilityRole="button"
                   key={a.id}
-                  style={[styles.activityRow, disabled && styles.activityRowDisabled]}
+                  style={({ pressed }) => [styles.activityRow, disabled && styles.activityRowDisabled, pressed && { opacity: 0.85 }]}
                   onPress={() => doActivity(a.id)}
-                  activeOpacity={0.85}
+
                 >
                   <View style={styles.activityEmojiBubble}>
                     <Text style={styles.activityEmoji}>{a.emoji}</Text>
@@ -268,7 +268,7 @@ function ElderCard() {
                     )}
                     {s.onCooldown ? <Clock size={scale(12)} color={uiPalette.muted} /> : null}
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -318,16 +318,16 @@ const styles = StyleSheet.create({
     borderRadius: scale(19),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(250, 204, 21, 0.15)',
+    backgroundColor: withAlpha(accent.gold, 0.15),
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  kicker: { fontSize: fontScale(9.5), fontWeight: '800', color: '#FACC15' },
-  title: { fontSize: fontScale(15.5), fontWeight: '800', color: uiPalette.paper, marginTop: scale(1) },
-  sub: { fontSize: fontScale(11.5), color: uiPalette.muted, marginTop: scale(2) },
+  kicker: { fontSize: fontScale(10), fontWeight: typography.weight.bold, color: accent.gold },
+  title: { fontSize: fontScale(16), fontWeight: typography.weight.bold, color: uiPalette.paper, marginTop: scale(1) },
+  sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(2) },
 
   pensionRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-  pensionText: { fontSize: fontScale(12.5), color: uiPalette.line, fontWeight: '600' },
-  pensionAmount: { color: '#FACC15', fontWeight: '800' },
+  pensionText: { fontSize: fontScale(13), color: uiPalette.line, fontWeight: '600' },
+  pensionAmount: { color: accent.gold, fontWeight: typography.weight.bold },
   retireBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -335,9 +335,9 @@ const styles = StyleSheet.create({
     gap: scale(8),
     paddingVertical: scale(11),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: '#FBBF24',
+    backgroundColor: colors.palette.warningLight,
   },
-  retireText: { fontSize: fontScale(13.5), fontWeight: '800', color: uiPalette.navy },
+  retireText: { fontSize: fontScale(14), fontWeight: typography.weight.bold, color: uiPalette.navy },
 
   pensionCard: {
     flexDirection: 'row',
@@ -345,16 +345,16 @@ const styles = StyleSheet.create({
     gap: scale(10),
     padding: scale(11),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: withAlpha(accent.success, 0.12),
     borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderColor: withAlpha(colors.palette.successLight, 0.35),
   },
-  pensionCardLabel: { fontSize: fontScale(10.5), color: uiPalette.muted, fontWeight: '600' },
-  pensionCardValue: { fontSize: fontScale(15), color: '#34D399', fontWeight: '800', marginTop: scale(1) },
+  pensionCardLabel: { fontSize: fontScale(11), color: uiPalette.muted, fontWeight: '600' },
+  pensionCardValue: { fontSize: fontScale(15), color: colors.palette.successLight, fontWeight: typography.weight.bold, marginTop: scale(1) },
   pensionCardNote: { fontSize: fontScale(10), color: uiPalette.muted, fontStyle: 'italic' },
 
   section: { gap: scale(8) },
-  sectionTitle: { fontSize: fontScale(12), fontWeight: '700', color: uiPalette.secondary },
+  sectionTitle: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: uiPalette.secondary },
   legacyHead: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
 
   activityList: { gap: scale(8) },
@@ -366,15 +366,15 @@ const styles = StyleSheet.create({
     borderRadius: scale(10),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.12),
   },
   activityEmoji: { fontSize: fontScale(17) },
-  activityLabel: { fontSize: fontScale(13), fontWeight: '700', color: uiPalette.line },
-  activityDesc: { fontSize: fontScale(10.5), color: uiPalette.muted, marginTop: scale(1) },
+  activityLabel: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.line },
+  activityDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
   activityMeta: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-  costChip: { fontSize: fontScale(11), fontWeight: '800', color: '#FACC15' },
-  costChipBad: { color: '#F87171' },
-  freeChip: { fontSize: fontScale(10.5), fontWeight: '700', color: '#34D399' },
+  costChip: { fontSize: fontScale(11), fontWeight: typography.weight.bold, color: accent.gold },
+  costChipBad: { color: colors.palette.dangerLight },
+  freeChip: { fontSize: fontScale(11), fontWeight: typography.weight.bold, color: colors.palette.successLight },
 
   legacyGrid: { flexDirection: 'row', gap: scale(8) },
   legacyStat: {
@@ -382,13 +382,13 @@ const styles = StyleSheet.create({
     paddingVertical: scale(8),
     paddingHorizontal: scale(6),
     borderRadius: responsiveBorderRadius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: withAlpha(uiPalette.white, 0.05),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(uiPalette.white, 0.08),
     alignItems: 'center',
   },
-  legacyStatValue: { fontSize: fontScale(12.5), fontWeight: '800', color: uiPalette.paper },
-  legacyStatLabel: { fontSize: fontScale(9.5), color: uiPalette.muted, marginTop: scale(2), textAlign: 'center' },
+  legacyStatValue: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.paper },
+  legacyStatLabel: { fontSize: fontScale(10), color: uiPalette.muted, marginTop: scale(2), textAlign: 'center' },
   legacyFamilyRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   legacyFamilyText: { flex: 1, fontSize: fontScale(11), color: uiPalette.secondary, fontWeight: '600' },
 });

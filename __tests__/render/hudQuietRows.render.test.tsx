@@ -12,7 +12,7 @@
  */
 import React from 'react';
 import { act } from 'react-test-renderer';
-import { Animated, TouchableOpacity } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 import TopStatsBar, { describeHudDate, HUD_MONTHS_LONG } from '@/components/TopStatsBar';
 import {
   styles,
@@ -45,11 +45,13 @@ function Probe() {
 
 type Node = ReturnType<ReturnType<typeof renderWithProviders>['renderer']['root']['findByProps']>;
 type Style = Record<string, unknown>;
+// A Pressable's style may be a function of its press state; read it at rest.
 const flatten = (st: unknown): Style =>
+  typeof st === 'function' ? flatten((st as (s: { pressed: boolean }) => unknown)({ pressed: false })) :
   Array.isArray(st) ? st.reduce<Style>((acc, s) => ({ ...acc, ...flatten(s) }), {}) : (st && typeof st === 'object' ? st as Style : {});
 
 function labelsIn(node: Node): string[] {
-  return node.findAllByType(TouchableOpacity).map((n) => String(n.props.accessibilityLabel ?? ''));
+  return node.findAllByType(Pressable).map((n) => String(n.props.accessibilityLabel ?? ''));
 }
 
 beforeEach(() => { mockReducedMotion = false; });
@@ -96,7 +98,7 @@ describe('the HUD is two rows of one touch target each', () => {
     expect(String(dateLine.props.accessibilityLabel)).toMatch(/season$/);
     expect(flatten(dateLine.props.style).minHeight).toBe(scale(MIN_TOUCH_TARGET));
     // Exactly one season control in the bar.
-    const seasonControls = r.renderer.root.findAllByType(TouchableOpacity)
+    const seasonControls = r.renderer.root.findAllByType(Pressable)
       .filter((n) => /season$/.test(String(n.props.accessibilityLabel ?? '')));
     expect(seasonControls).toHaveLength(1);
     act(() => dateLine.props.onPress());
@@ -177,7 +179,7 @@ describe('quiet chrome', () => {
       return typeof bg === 'string' && (bg === actionColors.primary || bg === '#2563EB');
     }).filter((n) => typeof n.type === 'string');
     expect(filled).toHaveLength(1);
-    const next = r.renderer.root.findAllByType(TouchableOpacity)
+    const next = r.renderer.root.findAllByType(Pressable)
       .find((n) => n.props.accessibilityLabel === 'Advance to next week')!;
     expect(next.findAll((n) => flatten(n.props?.style).backgroundColor === actionColors.primary).length).toBeGreaterThan(0);
     r.unmount();
@@ -185,10 +187,10 @@ describe('quiet chrome', () => {
 
   it('the vital quick actions are an opaque glass popover of tonal buttons, not blue fills', () => {
     const r = renderWithProviders(<TopStatsBar />);
-    const energy = r.renderer.root.findAllByType(TouchableOpacity)
+    const energy = r.renderer.root.findAllByType(Pressable)
       .find((n) => /^Energy \d+ of 100/.test(String(n.props.accessibilityLabel ?? '')))!;
     act(() => energy.props.onLongPress());
-    const rest = r.renderer.root.findAllByType(TouchableOpacity).find((n) => n.props.accessibilityLabel === 'Rest')!;
+    const rest = r.renderer.root.findAllByType(Pressable).find((n) => n.props.accessibilityLabel === 'Rest')!;
     expect(rest).toBeDefined();
     const fills = rest.findAll((n) => typeof n.type === 'string' && flatten(n.props?.style).backgroundColor !== undefined)
       .map((n) => flatten(n.props.style).backgroundColor);
@@ -352,10 +354,10 @@ describe('HUD touch targets are 44 pt EFFECTIVE (drawn + hitSlop), without overl
 
   it('quick-action buttons are drawn 44 pt tall and carry no slop into the next button', () => {
     const r = renderWithProviders(<TopStatsBar />);
-    const health = r.renderer.root.findAllByType(TouchableOpacity)
+    const health = r.renderer.root.findAllByType(Pressable)
       .find((n) => /^Health \d+ of 100/.test(String(n.props.accessibilityLabel ?? '')))!;
     act(() => health.props.onLongPress());
-    const buttons = r.renderer.root.findAllByType(TouchableOpacity)
+    const buttons = r.renderer.root.findAllByType(Pressable)
       .filter((n) => ['Eat Healthy', 'Exercise'].some((l) => String(n.props.accessibilityLabel ?? '').startsWith(l)));
     // Two stacked buttons: the case where a slop would reach the neighbour.
     expect(buttons).toHaveLength(2);
@@ -370,7 +372,7 @@ describe('HUD touch targets are 44 pt EFFECTIVE (drawn + hitSlop), without overl
 
   it('Next week: 36 pt drawn + slop reaches 44 pt, inside its row and short of the date line', () => {
     const r = renderWithProviders(<TopStatsBar />);
-    const next = r.renderer.root.findAllByType(TouchableOpacity)
+    const next = r.renderer.root.findAllByType(Pressable)
       .find((n) => n.props.accessibilityLabel === 'Advance to next week')!;
     expect(next.props.hitSlop).toEqual(NEXT_WEEK_SLOP);
     expect(flatten(styles.nextWeekButton).height).toBe(NEXT_WEEK_HEIGHT);

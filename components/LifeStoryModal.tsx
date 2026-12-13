@@ -1,4 +1,5 @@
-import { uiPalette, colors } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, radius } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * LifeStoryModal - Auto-generated narrative of the player's life
  *
@@ -7,15 +8,7 @@ import { uiPalette, colors } from '@/lib/config/theme';
  */
 
 import React, { useMemo } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Share,
-} from 'react-native';
+import { Modal, View, Text, ScrollView, StyleSheet, Share, Pressable } from 'react-native';
 import { X, BookOpen, Share2, ChevronRight } from 'lucide-react-native';
 import { useGameState } from '@/contexts/game/GameStateContext';
 import { generateLifeStory, generateShareableStory, type LifeStory, type StoryChapter } from '@/lib/lifeMoments/storyGenerator';
@@ -23,7 +16,7 @@ import FadeInUp from '@/components/anim/FadeInUp';
 import { haptic } from '@/utils/haptics';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
-import { fontScale, scale } from '@/utils/scaling';
+import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
 
 interface Props {
   visible: boolean;
@@ -83,12 +76,12 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
               </View>
             </View>
             <View style={styles.headerActions}>
-              <TouchableOpacity onPress={handleShare} style={styles.shareButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Share life story">
+              <Pressable onPress={handleShare} style={({ pressed }) => [styles.shareButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Share life story">
                 <Share2 size={20} color={uiPalette.white} />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
+              </Pressable>
+              <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
                 <X size={22} color={uiPalette.white} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 
@@ -159,7 +152,7 @@ function ChapterCard({ chapter, index }: { chapter: StoryChapter; index: number 
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.dark.overlay,
     justifyContent: 'flex-end',
   },
   container: {
@@ -208,7 +201,7 @@ const styles = StyleSheet.create({
   shareButton: {
     padding: 8,
     backgroundColor: colors.dark.surfaceInteractive,
-    borderRadius: 10,
+    borderRadius: radius.control,
   },
   closeButton: {
     padding: 8,
@@ -238,11 +231,11 @@ const styles = StyleSheet.create({
   },
   chapterCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: withAlpha(uiPalette.white, 0.06),
   },
   chapterHeader: {
     marginBottom: 12,
@@ -281,10 +274,10 @@ const styles = StyleSheet.create({
   },
   closingCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: colors.dark.borderStrong,
     marginBottom: 16,
   },
   closingText: {

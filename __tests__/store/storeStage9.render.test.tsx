@@ -21,7 +21,8 @@ import SubscriptionModal from '@/components/SubscriptionModal';
 import YouthPillModal, { youthPillYearsBack } from '@/components/YouthPillModal';
 import Button from '@/components/ui/Button';
 import StoreNotice from '@/components/store/StoreNotice';
-import StoreRow from '@/components/store/StoreRow';
+import StoreRow, { GemCountTitle } from '@/components/store/StoreRow';
+import { StyleSheet } from 'react-native';
 import FeaturedOfferCard from '@/components/store/FeaturedOfferCard';
 import { pileRows } from '@/components/store/StoreObjectThumb';
 import {
@@ -95,6 +96,23 @@ function storeReadyState() {
     products,
   });
 }
+
+describe('gem count title', () => {
+  it('never shrinks the count: it holds its width and the unit wraps instead', () => {
+    const { renderer, unmount } = renderWithProviders(<GemCountTitle gems={50000} />);
+    try {
+      const texts = renderer.root.findAll((n) => typeof n.type === 'string' && n.props.children === '50,000');
+      expect(texts.length).toBeGreaterThan(0);
+      const flat = StyleSheet.flatten(texts[0].props.style);
+      expect(flat.flexShrink).toBe(0);
+      const row = texts[0].parent!;
+      const rowStyle = StyleSheet.flatten(row.props.style ?? row.parent?.props.style);
+      expect(rowStyle?.flexWrap ?? 'wrap').toBe('wrap');
+    } finally {
+      unmount();
+    }
+  });
+});
 
 describe('store art: every product is a studio-night object', () => {
   it('maps every product id the store can sell to an object in the shared bake', () => {

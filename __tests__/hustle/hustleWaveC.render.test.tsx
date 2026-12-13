@@ -33,7 +33,8 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import SceneCard from '@/components/ui/SceneCard';
 import * as HustleActions from '@/contexts/game/actions/HustleActions';
 import HustleApp from '@/components/mobile/Hustle/HustleApp';
-import DashboardScreen from '@/components/mobile/Hustle/screens/DashboardScreen';
+import DashboardScreen, { takeHomeDelta } from '@/components/mobile/Hustle/screens/DashboardScreen';
+import Button from '@/components/ui/Button';
 import CreateCompanyScreen, { foundingGetsSheet } from '@/components/mobile/Hustle/screens/CreateCompanyScreen';
 import CompanyTile from '@/components/mobile/Hustle/components/CompanyTile';
 import AcquireModal from '@/components/mobile/Hustle/modals/AcquireModal';
@@ -147,7 +148,28 @@ describe('Hustle dashboard: the HQ stage', () => {
     expect(stage.props.masks.length).toBeGreaterThan(0);
     expect(stage.props.masks.every((m: { active: boolean }) => m.active)).toBe(true);
     expect(stage.props.number.label).toBe('Take-home per week');
-    expect(typeof stage.props.number.delta.value).toBe('number');
+    // No staff, no payroll: no second number restating the first (acceptance §4).
+    expect(stage.props.number.delta).toBeUndefined();
+    unmount();
+  });
+
+  it('the take-home delta names the payroll it nets out, and only when there is one', () => {
+    expect(takeHomeDelta(8_000, 0)).toBeUndefined();
+    expect(takeHomeDelta(8_000, 2_000)).toEqual({ value: 6_000, caption: 'net of $2,000 payroll' });
+    expect(takeHomeDelta(100, 5_000)).toEqual({ value: -4_900, caption: 'net of $5,000 payroll' });
+    const c = company('a', 'factory', 100, 10);
+    const { root, unmount } = mount(createTestGameState({ companies: [c] }), dashboard());
+    const [stage] = root.findAllByType(AppStage);
+    expect(stage.props.number.delta.caption).toMatch(/^net of \$[\d,]+ payroll$/);
+    unmount();
+  });
+
+  it('the section action fits beside its title: a short label, the full action spoken', () => {
+    const c = company('a', 'restaurant', 5_000);
+    const { root, unmount } = mount(createTestGameState({ companies: [c] }), dashboard());
+    const btn = root.findAllByType(Button).find((b) => b.props.testID === 'hustle-found-company')!;
+    expect(btn.props.label).toBe('New company');
+    expect(btn.props.accessibilityLabel).toBe('Found a company');
     unmount();
   });
 

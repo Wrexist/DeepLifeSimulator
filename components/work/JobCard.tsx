@@ -157,10 +157,14 @@ export default function JobCard({
           {rowLine ? (
             <View style={styles.lineRow}>
               {tone === 'gate' ? <Lock size={scale(12)} color={LINE_TONE.gate} /> : null}
+              {/* A gate line lists what the job needs, and a requirement cut
+                  mid-clause ("Master's Degree and …", acceptance §4) is the
+                  one fact the player needs: a gate may take three lines. */}
               <Text
                 style={[styles.line, { color: LINE_TONE[tone] }]}
-                numberOfLines={2}
+                numberOfLines={tone === 'gate' ? 3 : 2}
                 maxFontSizeMultiplier={textCaps.body}
+                testID={testID ? `${testID}-line` : undefined}
               >
                 {rowLine}
               </Text>

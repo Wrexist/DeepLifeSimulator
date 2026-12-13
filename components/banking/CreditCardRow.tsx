@@ -1,6 +1,6 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { CreditCard as CardIcon, Gift } from 'lucide-react-native';
 import { CreditCard } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
@@ -32,8 +32,7 @@ export default function CreditCardRow({ card, darkMode, onPress }: Props) {
   const utilizationPct = Math.max(0, Math.min(1, utilization));
 
   return (
-    <TouchableOpacity
-      activeOpacity={onPress ? 0.7 : 1}
+    <Pressable
       onPress={onPress}
       // Hard Rule #7: the tier used to read as a scale(6) coloured bar down the
       // left edge. That is the banned decorative side stripe - and because the
@@ -44,9 +43,10 @@ export default function CreditCardRow({ card, darkMode, onPress }: Props) {
       // The tier keeps its colour; it just wears it the way the rule allows -
       // a full border on all four sides, plus the card icon that was already
       // tinted. Nothing about which tier you are looking at is lost.
-      style={[
+      style={({ pressed }) => [
         getGlassCard(darkMode, 6),
         { backgroundColor: theme.surface, borderColor: c1, borderWidth: 1, borderRadius: responsiveBorderRadius.xl },
+        pressed && { opacity: onPress ? 0.7 : 1 },
       ]}
     >
       <View style={styles.inner}>
@@ -81,7 +81,7 @@ export default function CreditCardRow({ card, darkMode, onPress }: Props) {
           </View>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   sub: {
     fontSize: responsiveFontSize.sm,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: withAlpha(colors.palette.success, 0.15),
     paddingHorizontal: responsiveSpacing.xs,
     paddingVertical: 1,
     borderRadius: responsiveBorderRadius.sm,
@@ -140,6 +140,6 @@ const styles = StyleSheet.create({
   rewardsText: {
     fontSize: responsiveFontSize.xs,
     color: accent.success,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

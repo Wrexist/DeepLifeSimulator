@@ -1,4 +1,5 @@
 import { responsiveSpacing as layoutSpace , fontScale, scale, responsiveBorderRadius, responsiveSpacing } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * SegmentedControl - the one shared tab/segment control for the app's in-screen
  * tab bars (Market, Work, Computer). Dark-glass container, neutral raised active
@@ -13,11 +14,11 @@ import { responsiveSpacing as layoutSpace , fontScale, scale, responsiveBorderRa
  * only pay off when the segments genuinely differ in what they offer.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react-native';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
-import { accent } from '@/lib/config/theme';
+import { accent, withAlpha, uiPalette, colors } from '@/lib/config/theme';
 
 
 export interface Segment<T extends string> {
@@ -139,17 +140,17 @@ export default function SegmentedControl<T extends string>({
               previous[seg.key]?.x === layout.x && previous[seg.key]?.width === layout.width
                 ? previous : { ...previous, [seg.key]: { x: layout.x, width: layout.width } }) : undefined}>
 
-            <TouchableOpacity
-              style={[
+            <Pressable
+              style={({ pressed }) => [
                 styles.tab,
                 compact && styles.tabCompact,
                 scrollable && styles.tabScroll,
                 stacked && styles.tabStacked,
                 active && [styles.tabActive, activeFill],
                 locked && styles.tabLocked,
+                pressed && { opacity: 0.85 },
               ]}
               onPress={() => (locked ? onLockedPress?.(seg.key, seg.lockReason || '') : onChange(seg.key))}
-              activeOpacity={0.85}
               accessibilityRole="tab"
               disabled={locked && !onLockedPress}
               accessibilityState={locked ? { selected: active, disabled: !onLockedPress } : { selected: active }}
@@ -165,7 +166,7 @@ export default function SegmentedControl<T extends string>({
               >
                 {seg.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
             {seg.accessory}
           </View>
         );
@@ -174,12 +175,12 @@ export default function SegmentedControl<T extends string>({
     return (
       <View style={[styles.container, material, compact && styles.containerCompact, styles.scrollSelf, style]}
         onLayout={({ nativeEvent }) => setOuterWidth(nativeEvent.layout.width)}>
-        {overflow && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Show previous tabs"
+        {overflow && <Pressable accessibilityRole="button" accessibilityLabel="Show previous tabs"
           accessibilityState={{ disabled: scrollX <= 1 }} disabled={scrollX <= 1}
           onPress={() => moveTo(offset.current - viewportWidth * 0.8)}
-          style={[styles.scrollArrow, { backgroundColor: theme.surfaceInteractive }, scrollX <= 1 && styles.arrowDisabled]}>
+          style={({ pressed }) => [styles.scrollArrow, { backgroundColor: theme.surfaceInteractive }, scrollX <= 1 && styles.arrowDisabled, pressed && { opacity: PRESSED_OPACITY }]}>
           <ChevronLeft size={scale(18)} color={theme.text} />
-        </TouchableOpacity>}
+        </Pressable>}
         <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false}
           style={styles.scrollViewport} contentContainerStyle={styles.scrollContent}
           onLayout={({ nativeEvent }) => setViewportWidth(nativeEvent.layout.width)}
@@ -188,12 +189,12 @@ export default function SegmentedControl<T extends string>({
           scrollEventThrottle={16} accessibilityRole="tablist">
           {body}
         </ScrollView>
-        {overflow && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Show more tabs"
+        {overflow && <Pressable accessibilityRole="button" accessibilityLabel="Show more tabs"
           accessibilityState={{ disabled: scrollX >= maxScroll - 1 }} disabled={scrollX >= maxScroll - 1}
           onPress={() => moveTo(offset.current + viewportWidth * 0.8)}
-          style={[styles.scrollArrow, { backgroundColor: theme.surfaceInteractive }, scrollX >= maxScroll - 1 && styles.arrowDisabled]}>
+          style={({ pressed }) => [styles.scrollArrow, { backgroundColor: theme.surfaceInteractive }, scrollX >= maxScroll - 1 && styles.arrowDisabled, pressed && { opacity: PRESSED_OPACITY }]}>
           <ChevronRight size={scale(18)} color={theme.text} />
-        </TouchableOpacity>}
+        </Pressable>}
       </View>
     );
   }
@@ -207,16 +208,16 @@ export default function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
     borderRadius: responsiveBorderRadius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: withAlpha(colors.palette.white, 0.08),
     padding: layoutSpace.xs,
     gap: layoutSpace.xs,
   },
   // Subordinate (nested) look: flatter fill, tighter padding, no rim.
   containerCompact: {
-    backgroundColor: 'rgba(15, 23, 42, 0.32)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.32),
     borderColor: 'transparent',
     padding: layoutSpace.xs,
     gap: layoutSpace.xs,

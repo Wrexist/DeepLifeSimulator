@@ -1,4 +1,5 @@
-import { accent, actionColors, colors, uiPalette } from '@/lib/config/theme';
+import { accent, actionColors, colors, duration, elevationStyle, financeColors, typography, uiPalette, withAlpha } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Skill Tree Modal Component
  * 
@@ -6,11 +7,11 @@ import { accent, actionColors, colors, uiPalette } from '@/lib/config/theme';
  * Different from SkillTalentTree which is for crime skills
  */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Platform, View,
+import { View,
   Text,
   StyleSheet,
   Modal,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Animated,
   Dimensions } from 'react-native';
@@ -91,7 +92,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
     shortName: 'Career',
     description: 'Advance your professional skills',
     icon: Briefcase,
-    color: ['#3B82F6', '#1D4ED8'],
+    color: [colors.palette.info, '#1D4ED8'],
     nodes: [
       {
         id: 'networking',
@@ -103,7 +104,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         row: 0,
         column: 1,
         icon: Users,
-        color: ['#3B82F6', uiPalette.blue],
+        color: [colors.palette.info, uiPalette.blue],
         category: 'career',
       },
       {
@@ -117,7 +118,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 0,
         requires: ['networking'],
         icon: Crown,
-        color: ['#8B5CF6', '#A78BFA'],
+        color: [colors.palette.fitness, financeColors.investment],
         category: 'career',
       },
       {
@@ -131,7 +132,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 2,
         requires: ['networking'],
         icon: TrendingUp,
-        color: ['#10B981', '#34D399'],
+        color: [colors.palette.success, colors.palette.successLight],
         category: 'career',
       },
       {
@@ -145,7 +146,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 1,
         requires: ['leadership', 'negotiation'],
         icon: Award,
-        color: ['#F59E0B', '#FBBF24'],
+        color: [colors.palette.warning, colors.palette.warningLight],
         category: 'career',
       },
     ],
@@ -156,7 +157,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
     shortName: 'Social',
     description: 'Master interpersonal relationships',
     icon: Heart,
-    color: ['#EC4899', '#DB2777'],
+    color: [colors.palette.reputation, '#DB2777'],
     nodes: [
       {
         id: 'charisma',
@@ -168,7 +169,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         row: 0,
         column: 1,
         icon: Sparkles,
-        color: ['#EC4899', '#F472B6'],
+        color: [colors.palette.reputation, financeColors.property],
         category: 'social',
       },
       {
@@ -182,7 +183,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 0,
         requires: ['charisma'],
         icon: Heart,
-        color: ['#EF4444', '#F87171'],
+        color: [colors.palette.danger, colors.palette.dangerLight],
         category: 'social',
       },
       {
@@ -196,7 +197,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 2,
         requires: ['charisma'],
         icon: Target,
-        color: ['#8B5CF6', '#A78BFA'],
+        color: [colors.palette.fitness, financeColors.investment],
         category: 'social',
       },
       {
@@ -210,7 +211,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 1,
         requires: ['empathy', 'persuasion'],
         icon: Crown,
-        color: ['#F59E0B', '#FBBF24'],
+        color: [colors.palette.warning, colors.palette.warningLight],
         category: 'social',
       },
     ],
@@ -221,7 +222,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
     shortName: 'Health',
     description: 'Optimize your body and mind',
     icon: Dumbbell,
-    color: ['#10B981', '#059669'],
+    color: [colors.palette.success, '#059669'],
     nodes: [
       {
         id: 'stamina',
@@ -233,7 +234,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         row: 0,
         column: 1,
         icon: Zap,
-        color: ['#F59E0B', '#FBBF24'],
+        color: [colors.palette.warning, colors.palette.warningLight],
         category: 'health',
       },
       {
@@ -247,7 +248,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 0,
         requires: ['stamina'],
         icon: Shield,
-        color: ['#3B82F6', uiPalette.blue],
+        color: [colors.palette.info, uiPalette.blue],
         category: 'health',
       },
       {
@@ -261,7 +262,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 2,
         requires: ['stamina'],
         icon: Dumbbell,
-        color: ['#EF4444', '#F87171'],
+        color: [colors.palette.danger, colors.palette.dangerLight],
         category: 'health',
       },
       {
@@ -275,7 +276,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 1,
         requires: ['resilience', 'peak_performance'],
         icon: Sparkles,
-        color: ['#10B981', '#34D399'],
+        color: [colors.palette.success, colors.palette.successLight],
         category: 'health',
       },
     ],
@@ -286,7 +287,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
     shortName: 'Finance',
     description: 'Master the art of wealth',
     icon: DollarSign,
-    color: ['#10B981', '#059669'],
+    color: [colors.palette.success, '#059669'],
     nodes: [
       {
         id: 'budgeting',
@@ -298,7 +299,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         row: 0,
         column: 1,
         icon: DollarSign,
-        color: ['#10B981', '#34D399'],
+        color: [colors.palette.success, colors.palette.successLight],
         category: 'finance',
       },
       {
@@ -312,7 +313,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 0,
         requires: ['budgeting'],
         icon: TrendingUp,
-        color: ['#3B82F6', uiPalette.blue],
+        color: [colors.palette.info, uiPalette.blue],
         category: 'finance',
       },
       {
@@ -326,7 +327,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 2,
         requires: ['budgeting'],
         icon: Shield,
-        color: ['#8B5CF6', '#A78BFA'],
+        color: [colors.palette.fitness, financeColors.investment],
         category: 'finance',
       },
       {
@@ -340,7 +341,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 1,
         requires: ['investing', 'tax_strategy'],
         icon: Crown,
-        color: ['#F59E0B', '#FBBF24'],
+        color: [colors.palette.warning, colors.palette.warningLight],
         category: 'finance',
       },
     ],
@@ -351,7 +352,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
     shortName: 'Mind',
     description: 'Expand your knowledge',
     icon: GraduationCap,
-    color: ['#8B5CF6', '#7C3AED'],
+    color: [colors.palette.fitness, '#7C3AED'],
     nodes: [
       {
         id: 'quick_learner',
@@ -363,7 +364,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         row: 0,
         column: 1,
         icon: Brain,
-        color: ['#8B5CF6', '#A78BFA'],
+        color: [colors.palette.fitness, financeColors.investment],
         category: 'education',
       },
       {
@@ -377,7 +378,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 0,
         requires: ['quick_learner'],
         icon: Target,
-        color: ['#3B82F6', uiPalette.blue],
+        color: [colors.palette.info, uiPalette.blue],
         category: 'education',
       },
       {
@@ -391,7 +392,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 2,
         requires: ['quick_learner'],
         icon: Sparkles,
-        color: ['#EC4899', '#F472B6'],
+        color: [colors.palette.reputation, financeColors.property],
         category: 'education',
       },
       {
@@ -405,7 +406,7 @@ const SKILL_CATEGORIES: SkillCategory[] = [
         column: 1,
         requires: ['critical_thinking', 'memory_palace'],
         icon: Crown,
-        color: ['#F59E0B', '#FBBF24'],
+        color: [colors.palette.warning, colors.palette.warningLight],
         category: 'education',
       },
     ],
@@ -457,7 +458,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: duration.base,
           useNativeDriver: true,
         }),
         Animated.spring(scaleAnim, {
@@ -613,9 +614,9 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
         const unlockedCount = category.nodes.filter(n => isNodeUnlocked(n.id)).length;
 
         return (
-          <TouchableOpacity
+          <Pressable
             key={category.id}
-            style={styles.categoryTab}
+            style={({ pressed }) => [styles.categoryTab, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => { setSelectedCategory(category.id); setSelectedNode(null); }}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
@@ -644,7 +645,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
                 {unlockedCount}/{category.nodes.length}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>
@@ -681,12 +682,12 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
     const center = nodeCenter(node);
 
     return (
-      <TouchableOpacity
+      <Pressable
         key={node.id}
-        style={[
+        style={({ pressed }) => [[
           styles.nodeWrapper,
           { top: center.y - NODE_SIZE / 2, left: center.x - NODE_WRAPPER_WIDTH / 2 },
-        ]}
+        ], pressed && { opacity: PRESSED_OPACITY }]}
         accessibilityRole="button"
         accessibilityLabel={`${node.name}, ${status}`}
         // Selecting only - see `handleUnlockNode`. The details panel below is
@@ -707,7 +708,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           )}
           {status === 'unlocked' && (
             <View style={styles.checkOverlay}>
-              <CheckCircle size={16} color="#10B981" />
+              <CheckCircle size={16} color={colors.palette.success} />
             </View>
           )}
           <NodeIcon
@@ -730,7 +731,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
         >
           {node.name}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -752,7 +753,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
                 y1={from.y}
                 x2={to.x}
                 y2={to.y}
-                stroke={isActive ? '#10B981' : uiPalette.slate}
+                stroke={isActive ? colors.palette.success : uiPalette.slate}
                 strokeWidth={2}
                 strokeDasharray={isActive ? undefined : '6,5'}
               />
@@ -780,7 +781,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
             </Text>
           </View>
           {status === 'unlocked' && (
-            <CheckCircle size={24} color="#10B981" />
+            <CheckCircle size={24} color={colors.palette.success} />
           )}
         </View>
 
@@ -805,7 +806,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           </Text>
 
           <View style={styles.detailsEffect}>
-            <Sparkles size={16} color="#F59E0B" />
+            <Sparkles size={16} color={colors.palette.warning} />
             <Text style={[styles.detailsEffectText, settings.darkMode && styles.textDark]}>
               {selectedNode.effect}
             </Text>
@@ -813,28 +814,28 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
 
           <View style={styles.detailsRequirements}>
             <View style={styles.requirement}>
-              <DollarSign size={14} color={gameState.stats.money >= selectedNode.cost ? '#10B981' : '#EF4444'} />
+              <DollarSign size={14} color={gameState.stats.money >= selectedNode.cost ? colors.palette.success : colors.palette.danger} />
               <Text style={[
                 styles.requirementText,
-                { color: gameState.stats.money >= selectedNode.cost ? '#10B981' : '#EF4444' }
+                { color: gameState.stats.money >= selectedNode.cost ? colors.palette.success : colors.palette.danger }
               ]}>
                 ${selectedNode.cost.toLocaleString('en-US')}
               </Text>
             </View>
             <View style={styles.requirement}>
-              <Brain size={14} color={skillPoints >= lifeSkillPointCost(selectedNode.id) ? '#10B981' : '#EF4444'} />
+              <Brain size={14} color={skillPoints >= lifeSkillPointCost(selectedNode.id) ? colors.palette.success : colors.palette.danger} />
               <Text style={[
                 styles.requirementText,
-                { color: skillPoints >= lifeSkillPointCost(selectedNode.id) ? '#10B981' : '#EF4444' }
+                { color: skillPoints >= lifeSkillPointCost(selectedNode.id) ? colors.palette.success : colors.palette.danger }
               ]}>
                 {lifeSkillPointCost(selectedNode.id)} {lifeSkillPointCost(selectedNode.id) === 1 ? 'point' : 'points'}
               </Text>
             </View>
             <View style={styles.requirement}>
-              <Star size={14} color={gameState.date.age >= selectedNode.levelRequired ? '#10B981' : '#EF4444'} />
+              <Star size={14} color={gameState.date.age >= selectedNode.levelRequired ? colors.palette.success : colors.palette.danger} />
               <Text style={[
                 styles.requirementText,
-                { color: gameState.date.age >= selectedNode.levelRequired ? '#10B981' : '#EF4444' }
+                { color: gameState.date.age >= selectedNode.levelRequired ? colors.palette.success : colors.palette.danger }
               ]}>
                 Age {selectedNode.levelRequired}+
               </Text>
@@ -852,8 +853,8 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
 
         {status === 'available' && (
           <View style={styles.detailsFooter}>
-            <TouchableOpacity
-              style={styles.unlockButton}
+            <Pressable
+              style={({ pressed }) => [styles.unlockButton, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => handleUnlockNode(selectedNode)}
               accessibilityRole="button"
             >
@@ -863,7 +864,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
                   Unlock · ${selectedNode.cost.toLocaleString('en-US')} · {lifeSkillPointCost(selectedNode.id)} {lifeSkillPointCost(selectedNode.id) === 1 ? 'pt' : 'pts'}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         )}
       </View>
@@ -886,9 +887,8 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           button. It is hidden from screen readers; the labelled X is the
           named exit. */}
       <View style={styles.overlay}>
-        <TouchableOpacity
+        <Pressable
           style={StyleSheet.absoluteFill}
-          activeOpacity={1}
           onPress={onClose}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -919,7 +919,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               further. */}
           <View style={styles.header}>
             <View style={styles.headerContent}>
-              <Brain size={28} color={settings.darkMode ? uiPalette.blue : '#3B82F6'} />
+              <Brain size={28} color={settings.darkMode ? uiPalette.blue : colors.palette.info} />
               <Text
                 style={[styles.headerTitle, settings.darkMode && styles.textDark]}
                 numberOfLines={1}
@@ -928,26 +928,26 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
                 Life Skills
               </Text>
             </View>
-            <TouchableOpacity
+            <Pressable
                 onPress={onClose}
-                style={[styles.closeButton, minTouchTargetStyle]}
+                style={({ pressed }) => [[styles.closeButton, minTouchTargetStyle], pressed && { opacity: PRESSED_OPACITY }]}
                 hitSlop={hitSlopToMinTarget(scale(24))}
                 {...CLOSE_BUTTON_A11Y}
               >
               <X size={24} color={settings.darkMode ? uiPalette.paper : uiPalette.navy} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
           {/* The stats get their own row. Sharing the title's row squeezed all
               three to "Life Ski...", "6 P..." and "1 Unl..." on a 390pt phone. */}
           <View style={styles.headerStats}>
             <View style={styles.statBadge}>
-              <Star size={14} color="#F59E0B" />
+              <Star size={14} color={colors.palette.warning} />
               <Text style={styles.statBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {skillPoints} {skillPoints === 1 ? 'Point' : 'Points'} left
               </Text>
             </View>
             <View style={styles.statBadge}>
-              <CheckCircle size={14} color="#10B981" />
+              <CheckCircle size={14} color={colors.palette.success} />
               <Text style={styles.statBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {unlockedSkills.length} Unlocked
               </Text>
@@ -990,21 +990,21 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
               <Text style={styles.celebrateEyebrow}>Skill unlocked</Text>
               <Text style={styles.celebrateName} accessibilityRole="header">{celebrated.name}</Text>
               <Text style={styles.celebrateCategory}>{currentCategory.name}</Text>
-              <View style={[styles.celebrateEffect, { borderColor: `${celebrated.color[0]}55`, backgroundColor: `${celebrated.color[0]}1F` }]}>
-                <Sparkles size={scale(16)} color="#FBBF24" />
+              <View style={[styles.celebrateEffect, { borderColor: withAlpha(celebrated.color[0], 0.33), backgroundColor: withAlpha(celebrated.color[0], 0.12) }]}>
+                <Sparkles size={scale(16)} color={colors.palette.warningLight} />
                 <Text style={styles.celebrateEffectText}>{celebrated.effect}</Text>
               </View>
               <Text style={styles.celebrateDesc}>{celebrated.description}</Text>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setCelebrated(null)}
                 accessibilityRole="button"
                 accessibilityLabel="Done"
-                style={styles.celebrateButtonWrap}
+                style={({ pressed }) => [styles.celebrateButtonWrap, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <View style={[styles.celebrateButton, { backgroundColor: accent.fill }]}>
                   <Text style={styles.celebrateButtonText}>Done</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </Animated.View>
           </View>
         );
@@ -1017,7 +1017,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: withAlpha(colors.palette.black, 0.7),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: fontScale(20),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginLeft: scale(10),
   },
@@ -1070,7 +1070,7 @@ const styles = StyleSheet.create({
   statBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    backgroundColor: withAlpha(colors.palette.info, 0.1),
     paddingHorizontal: scale(10),
     paddingVertical: scale(4),
     borderRadius: scale(12),
@@ -1083,7 +1083,7 @@ const styles = StyleSheet.create({
   statBadgeText: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    color: '#3B82F6',
+    color: colors.palette.info,
     marginLeft: scale(4),
     flexShrink: 1,
     minWidth: 0,
@@ -1153,16 +1153,7 @@ const styles = StyleSheet.create({
     borderRadius: NODE_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 6,
-      },
-    }),
-    elevation: 6,
+    ...elevationStyle('e2'),
   },
   nodeLocked: {
     opacity: 0.5,
@@ -1200,7 +1191,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   nodeNameUnlocked: {
-    color: '#10B981',
+    color: colors.palette.success,
   },
   nodeNameLocked: {
     color: uiPalette.lightMuted,
@@ -1241,12 +1232,12 @@ const styles = StyleSheet.create({
   },
   detailsTitle: {
     fontSize: fontScale(16),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   detailsCategory: {
     fontSize: fontScale(12),
-    color: 'rgba(255,255,255,0.8)',
+    color: withAlpha(colors.palette.white, 0.8),
     marginTop: scale(2),
   },
   detailsBody: {
@@ -1260,7 +1251,7 @@ const styles = StyleSheet.create({
   detailsEffect: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: withAlpha(colors.palette.warning, 0.1),
     paddingHorizontal: scale(10),
     paddingVertical: scale(6),
     borderRadius: scale(8),
@@ -1305,7 +1296,7 @@ const styles = StyleSheet.create({
   },
   requiresText: {
     fontSize: fontScale(11),
-    color: '#EF4444',
+    color: colors.palette.danger,
     fontStyle: 'italic',
   },
   textDark: {
@@ -1340,7 +1331,7 @@ const styles = StyleSheet.create({
   celebrateEyebrow: {
     fontSize: fontScale(12),
     fontWeight: '600',
-    color: '#FBBF24',
+    color: colors.palette.warningLight,
   },
   celebrateName: {
     fontSize: fontScale(26),

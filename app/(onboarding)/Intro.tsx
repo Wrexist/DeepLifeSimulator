@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PRODUCT_NAME, WORDMARK } from '@/lib/config/brand';
-import { AccessibilityInfo, Animated, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
@@ -17,6 +17,7 @@ import IntroStage from '@/components/onboarding/IntroStage';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { isValidSlotNumber } from '@/src/features/onboarding/slotSafety';
 import { markIntroSeen } from '@/src/features/onboarding/introSeen';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * The header mark: a 192 px WebP (64 pt at 3x), not the 1.5 MB app icon PNG
@@ -85,12 +86,12 @@ export default function Intro() {
 
   return <View style={[styles.root, { paddingTop: insets.top }]}>
     <View style={styles.header}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={back} style={styles.quiet}><ArrowLeft color={THEME.textSecondary} size={scale(22)} /></TouchableOpacity>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={back} style={({ pressed }) => [styles.quiet, pressed && { opacity: PRESSED_OPACITY }]}><ArrowLeft color={THEME.textSecondary} size={scale(22)} /></Pressable>
       <View style={styles.brand} accessible accessibilityLabel={PRODUCT_NAME}>
         <Image source={LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.brandText}>{WORDMARK.top}</Text>
       </View>
-      <TouchableOpacity accessibilityRole="button" onPress={finish} style={styles.quiet}><Text style={styles.muted}>{text('skip')}</Text></TouchableOpacity>
+      <Pressable accessibilityRole="button" onPress={finish} style={({ pressed }) => [styles.quiet, pressed && { opacity: PRESSED_OPACITY }]}><Text style={styles.muted}>{text('skip')}</Text></Pressable>
     </View>
     {/* VIS-17: page dots, not a segmented step bar. This is a read-only
         introduction shown once per device, so it must not read as steps 1-3

@@ -1,10 +1,12 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, accent, typography, elevationStyle } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Platform, View, Text, StyleSheet, TouchableOpacity, TextInput, Modal, Share } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Modal, Share, Pressable } from 'react-native';
 import { OptimizedFlatList } from '../OptimizedFlatList';
 import { remoteLogger, LogEntry } from '@/services/RemoteLoggingService';
 import { X, Share2, Trash2, Search } from 'lucide-react-native';
 import { logger } from '@/utils/logger';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface LogViewerProps {
   visible: boolean;
@@ -39,9 +41,9 @@ export default function LogViewer({ visible, onClose }: LogViewerProps) {
   const getLevelColor = (level: string) => {
     switch (level) {
       case 'DEBUG': return uiPalette.muted;
-      case 'INFO': return '#3B82F6';
-      case 'WARN': return '#F59E0B';
-      case 'ERROR': return '#EF4444';
+      case 'INFO': return colors.palette.info;
+      case 'WARN': return accent.warning;
+      case 'ERROR': return accent.danger;
       default: return uiPalette.lightMuted;
     }
   };
@@ -87,15 +89,15 @@ export default function LogViewer({ visible, onClose }: LogViewerProps) {
         <View style={styles.header}>
           <Text style={styles.title}>Log Viewer</Text>
           <View style={styles.headerButtons}>
-            <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
+            <Pressable onPress={handleShare} style={({ pressed }) => [styles.iconButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <Share2 size={20} color={uiPalette.slate} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => remoteLogger.clearLogs()} style={styles.iconButton}>
+            </Pressable>
+            <Pressable onPress={() => remoteLogger.clearLogs()} style={({ pressed }) => [styles.iconButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <Trash2 size={20} color="#EF4444" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onClose} style={styles.iconButton}>
+            </Pressable>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.iconButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <X size={24} color={uiPalette.slate} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
 
@@ -111,13 +113,11 @@ export default function LogViewer({ visible, onClose }: LogViewerProps) {
           </View>
           <View style={styles.filterContainer}>
             {['DEBUG', 'INFO', 'WARN', 'ERROR'].map(level => (
-              <TouchableOpacity
+              <Pressable
                 key={level}
-                style={[
-                  styles.filterChip,
+                style={({ pressed }) => [styles.filterChip,
                   filterLevel === level && styles.activeFilterChip,
-                  { borderColor: getLevelColor(level) }
-                ]}
+                  { borderColor: getLevelColor(level) }, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setFilterLevel(filterLevel === level ? null : level)}
               >
                 <Text style={[
@@ -125,7 +125,7 @@ export default function LogViewer({ visible, onClose }: LogViewerProps) {
                   filterLevel === level && styles.activeFilterText,
                   { color: filterLevel === level ? uiPalette.white : getLevelColor(level) }
                 ]}>{level}</Text>
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         </View>
@@ -160,8 +160,8 @@ const styles = StyleSheet.create({
     borderBottomColor: uiPalette.line,
   },
   title: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: fontScale(18),
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   headerButtons: {
@@ -184,14 +184,14 @@ const styles = StyleSheet.create({
     backgroundColor: uiPalette.paper,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     borderWidth: 1,
     borderColor: uiPalette.line,
     gap: 8,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: fontScale(14),
     color: uiPalette.navy,
   },
   filterContainer: {
@@ -202,16 +202,16 @@ const styles = StyleSheet.create({
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: responsiveBorderRadius.xl,
     borderWidth: 1,
     backgroundColor: uiPalette.white,
   },
   activeFilterChip: {
-    backgroundColor: '#3B82F6', // Will be overridden by inline style
+    backgroundColor: colors.palette.info, // Will be overridden by inline style
     borderColor: 'transparent',
   },
   filterText: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     fontWeight: '600',
   },
   activeFilterText: {
@@ -223,18 +223,9 @@ const styles = StyleSheet.create({
   logItem: {
     backgroundColor: uiPalette.white,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     marginBottom: 8,
-    ...Platform.select({
-      web: { boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 2,
-      },
-    }),
-    elevation: 2,
+    ...elevationStyle('e1'),
   },
   logHeader: {
     flexDirection: 'row',
@@ -242,34 +233,34 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   logLevel: {
-    fontSize: 12,
-    fontWeight: 'bold',
+    fontSize: fontScale(12),
+    fontWeight: typography.weight.bold,
   },
   logTime: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     color: uiPalette.muted,
   },
   logMessage: {
-    fontSize: 14,
+    fontSize: fontScale(14),
     color: uiPalette.slate,
     marginBottom: 4,
   },
   logContext: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     color: uiPalette.lightMuted,
     fontFamily: 'monospace',
     backgroundColor: uiPalette.lightSurface,
     padding: 8,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
     marginTop: 4,
   },
   logError: {
-    fontSize: 12,
-    color: '#EF4444',
+    fontSize: fontScale(12),
+    color: accent.danger,
     fontFamily: 'monospace',
     backgroundColor: '#FEF2F2',
     padding: 8,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
     marginTop: 4,
   },
 });

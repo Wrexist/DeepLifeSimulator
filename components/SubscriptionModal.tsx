@@ -51,7 +51,7 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ScrollView,
   Platform,
@@ -95,6 +95,7 @@ import {
   type PlanPrice,
 } from '@/lib/subscription/planPricing';
 import { useSubscriptionPrices, useOnceLatch } from '@/hooks/useSubscriptionPrices';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -523,15 +524,15 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           {/* Close */}
-          <TouchableOpacity
+          <Pressable
             onPress={handleClose}
-            style={styles.closeBtn}
+            style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityLabel="Close DeepLife Plus"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <X size={scale(20)} color={colors.dark.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             {/* Hero - the crest on a still stage, the wordmark and the
@@ -729,21 +730,21 @@ export default function SubscriptionModal({ visible, onClose }: Props) {
 
           {/* Footer links */}
           <View style={styles.footerRow}>
-            <TouchableOpacity onPress={handleRestore} disabled={busy} accessibilityRole="button" accessibilityLabel="Restore purchases" style={styles.footerHit}>
+            <Pressable onPress={handleRestore} disabled={busy} accessibilityRole="button" accessibilityLabel="Restore purchases" style={({ pressed }) => [styles.footerHit, pressed && { opacity: PRESSED_OPACITY }]}>
               <Text style={styles.footerLink}>Restore</Text>
-            </TouchableOpacity>
+            </Pressable>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={handleManage} accessibilityRole="button" accessibilityLabel="Manage subscription" style={styles.footerHit}>
+            <Pressable onPress={handleManage} accessibilityRole="button" accessibilityLabel="Manage subscription" style={({ pressed }) => [styles.footerHit, pressed && { opacity: PRESSED_OPACITY }]}>
               <Text style={styles.footerLink}>Manage</Text>
-            </TouchableOpacity>
+            </Pressable>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={openTerms} accessibilityRole="link" accessibilityLabel="Terms of Use" style={styles.footerHit}>
+            <Pressable onPress={openTerms} accessibilityRole="link" accessibilityLabel="Terms of Use" style={({ pressed }) => [styles.footerHit, pressed && { opacity: PRESSED_OPACITY }]}>
               <Text style={styles.footerLink}>Terms of Use</Text>
-            </TouchableOpacity>
+            </Pressable>
             <Text style={styles.footerDivider}>·</Text>
-            <TouchableOpacity onPress={openPrivacy} accessibilityRole="link" accessibilityLabel="Privacy Policy" style={styles.footerHit}>
+            <Pressable onPress={openPrivacy} accessibilityRole="link" accessibilityLabel="Privacy Policy" style={({ pressed }) => [styles.footerHit, pressed && { opacity: PRESSED_OPACITY }]}>
               <Text style={styles.footerLink}>Privacy</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* ── Compliant legal disclosure ───────────────────────────────────

@@ -1,4 +1,4 @@
-import { colors, uiPalette } from '@/lib/config/theme';
+import { colors, uiPalette, typography, accent, withAlpha } from '@/lib/config/theme';
 /**
  * GoalsCard - ONE answer to "what should I do next?".
  *
@@ -20,7 +20,7 @@ import { colors, uiPalette } from '@/lib/config/theme';
  */
 import FirstSessionCoach from '@/components/FirstSessionCoach';
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   BookOpen,
@@ -85,12 +85,12 @@ export interface GoalsCardRow {
  *  row here and its card below read as the same thing. Icon-only, per the
  *  Card contract (accent never colors the container). */
 const SYSTEM_META: Record<GoalRowSystem, { color: string; Icon: typeof Target }> = {
-  chapter: { color: '#A855F7', Icon: BookOpen },
+  chapter: { color: accent.purple, Icon: BookOpen },
   challenge: { color: '#F472B6', Icon: Swords },
   liveops: { color: '#38BDF8', Icon: Sparkles },
   ambition: { color: uiPalette.blue, Icon: Target },
   scenario: { color: '#38BDF8', Icon: Flag },
-  catalogue: { color: '#34D399', Icon: Compass },
+  catalogue: { color: colors.palette.successLight, Icon: Compass },
 };
 
 /**
@@ -308,16 +308,16 @@ function Row({ row, lead, onPress }: { row: GoalsCardRow; lead: boolean; onPress
     );
   }
   return (
-    <TouchableOpacity
-      style={rowStyle}
+    <Pressable
+      style={({ pressed }) => [rowStyle, pressed && { opacity: 0.85 }]}
       onPress={onPress}
-      activeOpacity={0.85}
+
       accessibilityRole="button"
       accessibilityLabel={`${row.title}. ${row.fraction ?? ''}`}
       accessibilityHint={row.route ? 'Opens the related screen' : 'Shows the full goal details'}
     >
       {body}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -390,19 +390,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.08),
   },
   leadTitle: {
     color: uiPalette.paper,
     fontSize: fontScale(17),
     lineHeight: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: -0.2,
   },
   leadBarBg: {
     height: scale(6),
     borderRadius: scale(3),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     marginTop: scale(7),
     overflow: 'hidden',
   },
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   barBg: {
     height: scale(3),
     borderRadius: scale(2),
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.2),
     marginTop: scale(4),
     overflow: 'hidden',
   },

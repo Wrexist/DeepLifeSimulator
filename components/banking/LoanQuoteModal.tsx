@@ -1,16 +1,17 @@
 import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, AlertCircle } from 'lucide-react-native';
 import { GameState, Loan } from '@/contexts/game/types';
 import { getLoanQuote } from '@/contexts/game/actions/LoanActions';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -78,9 +79,9 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Apply for a Loan</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -88,24 +89,25 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Type</Text>
             <View style={styles.chipRow}>
               {LOAN_TYPES.map((t) => (
-                <TouchableOpacity
+                <Pressable
                   key={t.type}
                   accessibilityRole="radio"
                   accessibilityLabel={t.label}
                   accessibilityState={{ selected: type === t.type }}
                   onPress={() => setType(t.type)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.chip,
                     {
                       borderColor: type === t.type ? accent.info : theme.border,
                       backgroundColor: type === t.type ? accent.info : theme.surfaceElevated,
                     },
+                    pressed && { opacity: PRESSED_OPACITY },
                   ]}
                 >
                   <Text style={[styles.chipText, { color: type === t.type ? 'white' : theme.text }]}>
                     {t.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </View>
@@ -114,24 +116,25 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Term</Text>
             <View style={styles.chipRow}>
               {TERM_OPTIONS.map((t) => (
-                <TouchableOpacity
+                <Pressable
                   key={t.weeks}
                   accessibilityRole="radio"
                   accessibilityLabel={`${t.weeks} week loan term`}
                   accessibilityState={{ selected: termWeeks === t.weeks }}
                   onPress={() => setTermWeeks(t.weeks)}
-                  style={[
+                  style={({ pressed }) => [
                     styles.chip,
                     {
                       borderColor: termWeeks === t.weeks ? accent.info : theme.border,
                       backgroundColor: termWeeks === t.weeks ? accent.info : theme.surfaceElevated,
                     },
+                    pressed && { opacity: PRESSED_OPACITY },
                   ]}
                 >
                   <Text style={[styles.chipText, { color: termWeeks === t.weeks ? 'white' : theme.text }]}>
                     {t.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </View>
@@ -185,7 +188,7 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
           )}
         </ScrollView>
 
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Accept loan"
           accessibilityState={{ disabled: !quote || quote.rejected || !checking }}
@@ -200,13 +203,14 @@ export default function LoanQuoteModal({ visible, gameState, weeklyIncome, darkM
               depositAccountId: checking.id,
             });
           }}
-          style={[
+          style={({ pressed }) => [
             styles.confirm,
             { backgroundColor: quote && !quote.rejected && checking ? accent.info : theme.border },
+            pressed && { opacity: PRESSED_OPACITY },
           ]}
         >
           <Text style={styles.confirmText}>Accept Loan</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -236,7 +240,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   fieldLabel: {
     fontSize: responsiveFontSize.sm,
@@ -269,12 +273,12 @@ const styles = StyleSheet.create({
   },
   currency: {
     fontSize: responsiveFontSize.xl,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   input: {
     flex: 1,
     fontSize: responsiveFontSize.xl,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     paddingVertical: responsiveSpacing.md,
     paddingLeft: responsiveSpacing.xs,
   },
@@ -282,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: responsiveSpacing.xs,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: withAlpha(colors.palette.danger, 0.1),
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
   },
@@ -300,7 +304,7 @@ const styles = StyleSheet.create({
   },
   quoteTitle: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginBottom: responsiveSpacing.xs,
   },
   quoteRow: {
@@ -312,7 +316,7 @@ const styles = StyleSheet.create({
   },
   quoteValue: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   confirm: {
     paddingVertical: responsiveSpacing.md,
@@ -322,6 +326,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

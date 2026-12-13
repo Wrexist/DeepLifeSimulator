@@ -1,4 +1,4 @@
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 import { signedCount } from '@/utils/signedAmount';
 /**
  * OnionApp - Dark Web screen.
@@ -33,11 +33,11 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   Platform,
   StyleProp,
   ViewStyle,
   TextStyle,
+  Pressable,
 } from 'react-native';
 import { ShoppingBag, Target, Wallet, Wrench } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
@@ -85,7 +85,7 @@ import { gameAlert } from '@/utils/gameAlert';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCue } from '@/hooks/useCue';
-import { duration } from '@/lib/config/motion';
+import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 
 // ---------------------------------------------------------------------------
 // Terminal design language (local - a deliberate single-look dark console
@@ -126,7 +126,7 @@ type BtnTone = 'phosphor' | 'danger' | 'neutral';
 
 const TONE: Record<BtnTone, { fill: string; border: string; text: string }> = {
   phosphor: { fill: 'rgba(34,197,94,0.13)', border: 'rgba(34,197,94,0.50)', text: TERM.green },
-  danger: { fill: 'rgba(239,68,68,0.13)', border: 'rgba(239,68,68,0.50)', text: RISK },
+  danger: { fill: withAlpha(accent.danger, 0.13), border: withAlpha(accent.danger, 0.5), text: RISK },
   neutral: { fill: 'transparent', border: TERM.border, text: TERM.greenDim },
 };
 
@@ -353,26 +353,23 @@ function BracketButton({
 }) {
   const t = TONE[tone];
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled }}
-      style={[
-        styles.bracketBtn,
+      style={({ pressed }) => [styles.bracketBtn,
         { backgroundColor: t.fill, borderColor: t.border },
         full && styles.bracketBtnFull,
         loud && !disabled ? getPlatformShadows(5, 0.3, 2, 8) : null,
         disabled && styles.bracketBtnDisabled,
-        style,
-      ]}
+        style, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <Text style={[styles.bracketLabel, { color: disabled ? TERM.muted : t.text }]} numberOfLines={1}>
         [ {label} ]
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -395,7 +392,7 @@ function TerminalPanel({
   style?: StyleProp<ViewStyle>;
 }) {
   const borderColor =
-    tone === 'danger' ? 'rgba(239,68,68,0.30)' : TERM.border;
+    tone === 'danger' ? withAlpha(accent.danger, 0.3) : TERM.border;
   const box: StyleProp<ViewStyle> = [
     getGlassCard(darkMode, elevation),
     styles.panel,
@@ -409,15 +406,14 @@ function TerminalPanel({
   );
   if (onPress) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
-        activeOpacity={0.8}
-        style={box}
+        style={({ pressed }) => [box, pressed && { opacity: 0.8 }]}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
       >
         {inner}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
   return <View style={box}>{inner}</View>;
@@ -1937,7 +1933,7 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: responsiveSpacing.sm },
   entryTitle: { flex: 1, fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green },
   entryPrice: { fontFamily: MONO, fontSize: responsiveFontSize.md, fontWeight: '600', color: TERM.green, fontVariant: ['tabular-nums'] },
-  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: '700', color: TERM.green },
+  detailTitle: { fontFamily: MONO, fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold, color: TERM.green },
   scamTag: { fontFamily: MONO, fontSize: responsiveFontSize.xs, fontWeight: '600' },
 
   // Actions
@@ -1964,7 +1960,7 @@ const styles = StyleSheet.create({
 
   // Threat monitor
   threatRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: '700', fontVariant: ['tabular-nums'] },
+  threatValue: { fontFamily: MONO, fontSize: responsiveFontSize['4xl'], fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
 
   // Hex-dump block
   hexBlock: {

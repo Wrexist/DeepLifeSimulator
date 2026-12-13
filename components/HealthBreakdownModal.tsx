@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent } from '@/lib/config/theme';
 import React, { useMemo } from 'react';
 import { TrendingDown, Briefcase, GraduationCap, Utensils, AlertTriangle, Home } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -54,7 +54,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: 'Natural Decay',
         value: drift.decayHealth,
         icon: TrendingDown,
-        color: '#EF4444',
+        color: accent.danger,
         description: 'Health naturally decreases over time; wealth slows it, never speeds it',
       });
     }
@@ -70,7 +70,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
             label,
             value: drift.jobHealth,
             icon: Briefcase,
-            color: '#EF4444',
+            color: accent.danger,
             description: `Working costs ${Math.abs(drift.jobHealth)} health per week`,
           });
         } else {
@@ -78,7 +78,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
             label,
             value: drift.jobHealth,
             icon: Briefcase,
-            color: '#10B981',
+            color: accent.success,
             description: `This work keeps you fit: +${drift.jobHealth} health per week`,
           });
         }
@@ -93,7 +93,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: drift.educationLabel,
         value: drift.educationHealth,
         icon: GraduationCap,
-        color: '#F59E0B',
+        color: accent.warning,
         description: `Studying costs ${Math.abs(drift.educationHealth)} health per week`,
       });
     }
@@ -117,7 +117,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: drift.dietLabel,
         value: drift.dietHealth,
         icon: Utensils,
-        color: '#10B981',
+        color: accent.success,
         description: `Active diet plan provides ${drift.dietHealth} health per week`,
       });
     }
@@ -143,7 +143,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
           label: `Disease: ${diseaseName}`,
           value: healthEffect,
           icon: AlertTriangle,
-          color: '#EF4444',
+          color: accent.danger,
           description: `Active disease reduces health by ${Math.abs(healthEffect)} per week`,
         });
       });
@@ -163,7 +163,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: 'Your housing',
         value: housing.health,
         icon: Home,
-        color: '#10B981',
+        color: accent.success,
         description: `Your home adds ${housing.health} health per week`,
       });
     } else if (housing.health < 0) {
@@ -171,7 +171,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         label: housing.homeless ? 'No place to live' : 'Your housing',
         value: housing.health,
         icon: Home,
-        color: '#EF4444',
+        color: accent.danger,
         description: housing.homeless
           ? `Sleeping rough costs ${Math.abs(housing.health)} health per week - rent or buy a home`
           : `Your housing costs ${Math.abs(housing.health)} health per week`,

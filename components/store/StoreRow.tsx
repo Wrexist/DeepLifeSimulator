@@ -12,6 +12,12 @@
  * type, on the right; the action under it is ONE `secondary` Button. An owned
  * product shows its status word instead of a button.
  *
+ * A gem upgrade the player cannot afford yet shows a muted `shortfall` line
+ * ("Need 3,825 more") where the button would be, never a wide disabled
+ * button: that button crushed the name and description into "Money Multipl…"
+ * and "regenerate s 50%" (Stage 10, P1-5). The text column is `flex: 1` with
+ * `minWidth: 0`, and titles wrap to two lines rather than truncating.
+ *
  * Presentation only: the caller passes the label, the handler and whether the
  * button is inert, exactly as it decided them before. This component never
  * decides whether something can be bought.
@@ -55,6 +61,8 @@ export interface StoreRowProps {
   status?: string;
   /** The ONE secondary action. Omitted: no button (store offline). */
   action?: StoreRowAction;
+  /** Muted line shown INSTEAD of the action, e.g. "Need 3,825 more". */
+  shortfall?: string;
   /** Spoken summary of the row (name, price). */
   accessibilityLabel?: string;
   testID?: string;
@@ -72,6 +80,7 @@ export default function StoreRow({
   priceKind = 'money',
   status,
   action,
+  shortfall,
   accessibilityLabel,
   testID,
 }: StoreRowProps) {
@@ -129,6 +138,15 @@ export default function StoreRow({
                 {status}
               </Text>
             </View>
+          ) : shortfall ? (
+            <Text
+              style={styles.shortfall}
+              numberOfLines={2}
+              maxFontSizeMultiplier={textCaps.body}
+              testID={testID ? `${testID}-shortfall` : undefined}
+            >
+              {shortfall}
+            </Text>
           ) : action ? (
             <Button
               label={action.label}
@@ -158,13 +176,15 @@ const styles = StyleSheet.create({
   title: { ...tier2, color: colors.dark.text, flexShrink: 1 },
   line: { ...tier4, color: colors.dark.textSecondary },
   valueLine: { ...tier4, color: colors.dark.textMuted, fontVariant: ['tabular-nums'] },
-  trailing: { alignItems: 'flex-end', gap: responsiveSpacing.xs, flexShrink: 0 },
+  // Capped so the text column always keeps most of the row.
+  trailing: { alignItems: 'flex-end', gap: responsiveSpacing.xs, flexShrink: 0, maxWidth: '42%' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
   // Money is white everywhere; tabular so a column of prices aligns.
   price: { ...tier2, color: colors.dark.text, fontVariant: ['tabular-nums'] },
   priceOwned: { color: colors.dark.textMuted },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs, minHeight: MIN_TARGET },
   status: { ...tier4, color: colors.dark.textSecondary },
+  shortfall: { ...tier4, color: colors.dark.textMuted, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });
 
 /** The gem count as the row's title: "1,000" in UI number type, then the unit. */
@@ -181,8 +201,11 @@ export function GemCountTitle({ gems }: { gems: number }) {
   );
 }
 
+// The count is the row's number hero and must never truncate: beside a wide
+// status ("Price unavailable") it shrank to "50,0...". It holds its width, and
+// the unit wraps under it instead when the column is tight.
 const countStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'baseline', gap: responsiveSpacing.xs },
-  count: { ...numberStyles.medium, color: colors.dark.text },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: responsiveSpacing.xs },
+  count: { ...numberStyles.medium, color: colors.dark.text, flexShrink: 0 },
   unit: { ...tier4, color: colors.dark.textSecondary },
 });

@@ -34,7 +34,9 @@ jest.mock('@/contexts/GameContext', () => ({
 const flat = (style: unknown): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   const walk = (s: unknown) => {
-    if (Array.isArray(s)) s.forEach(walk);
+    // A Pressable's style may be a function of its press state: read it at rest.
+    if (typeof s === 'function') walk((s as (st: { pressed: boolean }) => unknown)({ pressed: false }));
+    else if (Array.isArray(s)) s.forEach(walk);
     else if (s && typeof s === 'object') Object.assign(out, s);
   };
   walk(style);

@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { accent, colors as theme, getThemeColors } from '@/lib/config/theme';
+import { accent, colors as theme, getThemeColors, typography } from '@/lib/config/theme';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
 import { NEW_LIFE_SLOT_UNSET } from '@/src/features/onboarding/slotSafety';
@@ -80,30 +80,30 @@ export default function DeathFallback({ onRetry }: DeathFallbackProps) {
           The death screen could not be shown. Your save is safe. You can try again, start a new life,
           or return to the main menu.
         </Text>
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
-          style={[styles.button, { backgroundColor: accent.info }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: accent.info }, pressed && { opacity: 0.8 }]}
           onPress={onRetry}
-          activeOpacity={0.8}
+
         >
           <Text style={styles.buttonText}>Try Again</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           accessibilityRole="button"
-          style={[styles.button, { backgroundColor: c.surfaceElevated }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: c.surfaceElevated }, pressed && { opacity: 0.8 }]}
           onPress={handleNewLife}
-          activeOpacity={0.8}
+
         >
           <Text style={[styles.buttonText, { color: c.text }]}>Start New Life</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           accessibilityRole="button"
-          style={[styles.button, { backgroundColor: c.surfaceElevated }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: c.surfaceElevated }, pressed && { opacity: 0.8 }]}
           onPress={handleMainMenu}
-          activeOpacity={0.8}
+
         >
           <Text style={[styles.buttonText, { color: c.text }]}>Main Menu</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Modal>
   );
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(24),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     marginBottom: scale(12),
     textAlign: 'left',
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act } from 'react-test-renderer';
-import { TouchableOpacity } from 'react-native';
+import { Pressable } from 'react-native';
 import TopStatsBar from '@/components/TopStatsBar';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import { styles, HUD_ITEM_GAP } from '@/components/TopStatsBarStyles';
@@ -18,10 +18,10 @@ import { styles, HUD_ITEM_GAP } from '@/components/TopStatsBarStyles';
  */
 it('keeps every HUD utility a direct control, with long-press quick actions', () => {
   const r = renderWithProviders(<TopStatsBar />);
-  const button = (label: string) => r.renderer.root.findAllByType(TouchableOpacity)
+  const button = (label: string) => r.renderer.root.findAllByType(Pressable)
     .find(node => node.props.accessibilityLabel === label);
   // A11Y-1: a vital ring's label now carries its value ("Health 72 of 100").
-  const vital = (stat: string) => r.renderer.root.findAllByType(TouchableOpacity)
+  const vital = (stat: string) => r.renderer.root.findAllByType(Pressable)
     .find(node => /^\w+ \d+ of \d+/.test(node.props.accessibilityLabel ?? '')
       && node.props.accessibilityLabel.startsWith(`${stat} `));
 
@@ -33,16 +33,16 @@ it('keeps every HUD utility a direct control, with long-press quick actions', ()
   expect(button('Advance to next week')).toBeDefined();
   expect(vital('Health')).toBeDefined();
   // The season control: the date line, a direct 44 pt control.
-  const season = r.renderer.root.findAllByType(TouchableOpacity)
+  const season = r.renderer.root.findAllByType(Pressable)
     .filter(node => / season$/.test(node.props.accessibilityLabel ?? ''));
   expect(season).toHaveLength(1);
 
   // Purchase and readout have separate, non-nested touch ownership.
   const buyGems = button('Buy gems')!;
-  const gemBalance = r.renderer.root.findAllByType(TouchableOpacity)
+  const gemBalance = r.renderer.root.findAllByType(Pressable)
     .find(node => node.props.accessibilityLabel?.startsWith('Gems:'))!;
   expect(buyGems).toBeDefined();
-  expect(gemBalance.findAllByType(TouchableOpacity)).not.toContain(buyGems);
+  expect(gemBalance.findAllByType(Pressable)).not.toContain(buyGems);
   // Drawn narrow (VIS-5); the hitSlop brings the TARGET to 44 pt wide. The
   // right slop must stay inside the row gap: the date line is a LATER sibling
   // and would win any overlap, so a wider right slop is not target at all.

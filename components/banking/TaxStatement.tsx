@@ -37,7 +37,7 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 import type { BankingState } from '@/contexts/game/types';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import {
@@ -162,7 +162,7 @@ export default function TaxStatement({
     when: string;
     value: string;
   }[] = [
-    { icon: LineChart, tint: '#a855f7', tintRGB: '168, 85, 247', label: 'Stock gains + dividends', when: 'at each sale', value: `${Math.round(CAPITAL_GAINS_TAX_RATE * taxMult * 100)}%` },
+    { icon: LineChart, tint: accent.purple, tintRGB: '168, 85, 247', label: 'Stock gains + dividends', when: 'at each sale', value: `${Math.round(CAPITAL_GAINS_TAX_RATE * taxMult * 100)}%` },
     { icon: Coins, tint: accent.warning, tintRGB: '245, 158, 11', label: 'Crypto gains', when: 'every 52nd week', value: `${Math.round(CAPITAL_GAINS_TAX_RATE * taxMult * 100)}%` },
     { icon: Building2, tint: '#06b6d4', tintRGB: '6, 182, 212', label: 'Property gains', when: 'when you sell', value: `${Math.round(PROPERTY_GAINS_TAX_RATE * 100)}%` },
     { icon: Landmark, tint: '#06b6d4', tintRGB: '6, 182, 212', label: 'Property tax', when: 'in weekly carrying costs', value: '~1.2%/yr' },
@@ -217,7 +217,7 @@ export default function TaxStatement({
                 styles.bandRow,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
                 band.isCurrent && {
-                  backgroundColor: darkMode ? 'rgba(59, 130, 246, 0.10)' : 'rgba(59, 130, 246, 0.06)',
+                  backgroundColor: darkMode ? withAlpha(colors.palette.info, 0.1) : withAlpha(colors.palette.info, 0.06),
                 },
               ]}
             >
@@ -276,7 +276,7 @@ export default function TaxStatement({
               i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
             ]}
           >
-            <View style={[styles.rowIcon, { backgroundColor: `rgba(${row.tintRGB}, 0.14)` }]}>
+            <View style={[styles.rowIcon, { backgroundColor: withAlpha(row.tint, 0.14) }]}>
               <row.icon size={scale(12)} color={row.tint} />
             </View>
             <View style={{ flex: 1 }}>
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   cellValue: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
 
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: 0.2,
   },
   body: {
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   headLabel: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     letterSpacing: 0.2,
   },
   headMeta: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   },
   bandRate: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     width: scale(34),
     fontVariant: ['tabular-nums'],
   },
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   },
   bandAmount: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
 

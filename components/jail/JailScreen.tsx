@@ -1,8 +1,8 @@
-import { accent, colors, elevation, uiPalette } from '@/lib/config/theme';
+import { accent, colors, elevation, uiPalette, withAlpha, typography } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { countOf } from '@/utils/grammar';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/contexts/GameContext';
 import { initialGameState } from '@/contexts/game/initialState';
@@ -35,7 +35,8 @@ import { gameAlert } from '@/utils/gameAlert';
 import { logger } from '@/utils/logger';
 import { useError } from '@/contexts/UIUXContext';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
-import { fontScale } from '@/utils/scaling';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface JailScreenProps {
   onClose?: () => void;
@@ -268,13 +269,13 @@ export default function JailScreen({ onClose }: JailScreenProps) {
 
   const getActivityColor = (activityId: string) => {
     switch (activityId) {
-      case 'prison_job': return ['#10B981', '#34D399'];
+      case 'prison_job': return [colors.palette.success, colors.palette.successLight];
       case 'library_study': return ['#8B5CF6', '#A78BFA'];
-      case 'prison_workshop': return ['#F59E0B', '#FBBF24'];
+      case 'prison_workshop': return [colors.palette.warning, colors.palette.warningLight];
       case 'legal_appeal': return [uiPalette.surface, uiPalette.lightMuted];
-      case 'good_behavior': return ['#059669', '#34D399'];
+      case 'good_behavior': return ['#059669', colors.palette.successLight];
       case 'prison_meditation': return ['#6366F1', '#818CF8'];
-      case 'prison_exercise': return ['#EF4444', '#F87171'];
+      case 'prison_exercise': return [colors.palette.danger, colors.palette.dangerLight];
       case 'prison_yoga': return ['#EC4899', '#F472B6'];
       default: return [uiPalette.lightMuted, uiPalette.muted];
     }
@@ -335,9 +336,9 @@ export default function JailScreen({ onClose }: JailScreenProps) {
             <Text style={styles.headerTitle}>Prison</Text>
           </View>
           {onClose && (
-            <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close">
               <X size={20} color={uiPalette.white} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
 
@@ -376,10 +377,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
             <Text style={styles.sectionDescription}>
               Pay {formatMoney(bailCost)} to be released immediately
             </Text>
-            <TouchableOpacity
+            <Pressable
               onPress={handlePayBail}
               disabled={stats.money < bailCost}
-              style={styles.bailButton}
+              style={({ pressed }) => [styles.bailButton, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityState={{ disabled: stats.money < bailCost }}
             >
@@ -393,20 +394,20 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                   {stats.money < bailCost ? 'Not enough money' : `Pay bail ${formatMoney(bailCost)}`}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
             {/* Always-available escape so the player can never get stuck here. */}
             <Text style={[styles.sectionDescription, styles.serveTimeHint]}>
               If you can't pay bail or do activities, serve your time.
             </Text>
-            <TouchableOpacity accessibilityRole="button" onPress={handleServeTime} style={styles.bailButton}>
+            <Pressable accessibilityRole="button" onPress={handleServeTime} style={({ pressed }) => [styles.bailButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <View style={[styles.bailButtonGradient, { backgroundColor: elevation.e2.fill }]}>
                 <View style={styles.serveTimeRow}>
                   <Clock size={16} color={uiPalette.white} />
                   <Text style={styles.bailButtonText}>Serve a week</Text>
                 </View>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Prison Food Section */}
@@ -438,7 +439,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                 const energyRestore = scaledFoodRestore(base.energy, eaten);
                 
                 return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     key={food.id}
                     onPress={() => {
                       if (!canAfford) {
@@ -460,7 +461,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                       );
                     }}
                     disabled={!canAfford}
-                    style={styles.foodCard}
+                    style={({ pressed }) => [styles.foodCard, pressed && { opacity: PRESSED_OPACITY }]}
                   >
                     <View
                       style={[
@@ -469,7 +470,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                       ]}
                     >
                       <View style={styles.foodCardHeader}>
-                        <Utensils size={16} color={canAfford ? '#F59E0B' : uiPalette.lightMuted} />
+                        <Utensils size={16} color={canAfford ? colors.palette.warning : uiPalette.lightMuted} />
                         <Text style={[styles.foodPrice, !canAfford && styles.disabledText]}>
                           {formatMoney(price)}
                         </Text>
@@ -494,7 +495,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                         </View>
                       </View>
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </ScrollView>
@@ -516,10 +517,10 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                 const doneThisWeek = isActivityDoneThisWeek(activity.id);
 
                 return (
-                  <TouchableOpacity accessibilityRole="button"
+                  <Pressable accessibilityRole="button"
                     key={activity.id}
                     onPress={() => handleActivity(activity.id)}
-                    style={styles.activityCard}
+                    style={({ pressed }) => [styles.activityCard, pressed && { opacity: PRESSED_OPACITY }]}
                   >
                     <View
                       style={[
@@ -620,7 +621,7 @@ export default function JailScreen({ onClose }: JailScreenProps) {
                         </View>
                       ) : null}
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </View>
@@ -693,7 +694,7 @@ const styles = StyleSheet.create({
   },
   statusCard: {
     marginTop: 20,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     overflow: 'hidden',
   },
   statusGradient: {
@@ -723,7 +724,7 @@ const styles = StyleSheet.create({
   },
   bailCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     padding: 20,
     marginTop: 20,
     borderWidth: 1,
@@ -741,7 +742,7 @@ const styles = StyleSheet.create({
     lineHeight: fontScale(20),
   },
   bailButton: {
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     overflow: 'hidden',
   },
   bailButtonGradient: {
@@ -751,7 +752,7 @@ const styles = StyleSheet.create({
   },
   bailButtonText: {
     fontSize: fontScale(16),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   serveTimeHint: {
@@ -775,7 +776,7 @@ const styles = StyleSheet.create({
   activityCard: {
     width: '48%',
     marginBottom: 15,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     overflow: 'hidden',
   },
   activityGradient: {
@@ -799,7 +800,7 @@ const styles = StyleSheet.create({
   },
   activityName: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 6,
   },
@@ -818,10 +819,10 @@ const styles = StyleSheet.create({
   rewardItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.white, 0.2),
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
   },
   rewardText: {
     fontSize: fontScale(10),
@@ -836,7 +837,7 @@ const styles = StyleSheet.create({
   costText: {
     fontSize: fontScale(10),
     color: '#FCD34D',
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
   },
   disabledText: {
     color: uiPalette.lightMuted,
@@ -847,10 +848,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
   },
   cooldownText: {
     fontSize: fontScale(10),
@@ -863,22 +864,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: withAlpha(colors.palette.success, 0.2),
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: colors.palette.success,
   },
   doneThisWeekText: {
     fontSize: fontScale(10),
-    color: '#10B981',
+    color: colors.palette.success,
     marginLeft: 4,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
   },
   statsCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     padding: 20,
     marginTop: 20,
     marginBottom: 30,
@@ -896,7 +897,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     backgroundColor: uiPalette.slate,
-    borderRadius: 8,
+    borderRadius: responsiveBorderRadius.md,
     marginBottom: 10,
   },
   statLabel: {
@@ -906,7 +907,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginTop: 2,
   },
@@ -927,7 +928,7 @@ const styles = StyleSheet.create({
   foodCard: {
     width: 140,
     marginRight: 12,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     overflow: 'hidden',
   },
   foodCardGradient: {
@@ -942,8 +943,8 @@ const styles = StyleSheet.create({
   },
   foodPrice: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
-    color: '#F59E0B',
+    fontWeight: typography.weight.bold,
+    color: colors.palette.warning,
   },
   foodName: {
     fontSize: fontScale(14),
@@ -957,10 +958,10 @@ const styles = StyleSheet.create({
   foodBenefitItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: withAlpha(colors.palette.white, 0.1),
     paddingHorizontal: 6,
     paddingVertical: 3,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
   },
   foodBenefitText: {
     fontSize: fontScale(11),

@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, colors, withAlpha, typography } from '@/lib/config/theme';
 /**
  * The Dynasty board - the reachable surface for prestige tiers 2-5.
  *
@@ -23,7 +23,7 @@ import { uiPalette } from '@/lib/config/theme';
  * in `lib/dynasty/` has a control here.
  */
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { Lock, Check, Sparkles, Landmark, Gem, Swords } from 'lucide-react-native';
 import type { GameState } from '@/contexts/game/types';
 import { useMoneyActions } from '@/contexts/game/MoneyActionsContext';
@@ -69,10 +69,9 @@ interface RowProps {
  */
 function Row({ title, subtitle, action, onPress, enabled, done, locked, isDark }: RowProps) {
   const Icon = done ? Check : locked ? Lock : Sparkles;
-  const tint = done ? '#10B981' : enabled ? '#D97706' : isDark ? uiPalette.muted : uiPalette.lightMuted;
+  const tint = done ? colors.palette.success : enabled ? '#D97706' : isDark ? uiPalette.muted : uiPalette.lightMuted;
   return (
-    <TouchableOpacity
-      activeOpacity={enabled ? 0.8 : 1}
+    <Pressable
       onPress={() => {
         if (!enabled || !onPress) return;
         onPress();
@@ -80,7 +79,7 @@ function Row({ title, subtitle, action, onPress, enabled, done, locked, isDark }
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
       accessibilityLabel={`${title}. ${subtitle}`}
-      style={{
+      style={({ pressed }) => [{
         flexDirection: 'row',
         alignItems: 'center',
         gap: scale(10),
@@ -89,23 +88,23 @@ function Row({ title, subtitle, action, onPress, enabled, done, locked, isDark }
         borderRadius: scale(12),
         borderWidth: 1,
         borderColor: done
-          ? 'rgba(16, 185, 129, 0.5)'
-          : isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-        backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(243, 244, 246, 0.7)',
+          ? withAlpha(colors.palette.success, 0.5)
+          : isDark ? withAlpha(colors.palette.white, 0.1) : withAlpha(colors.palette.black, 0.08),
+        backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : withAlpha(colors.palette.light100, 0.7),
         opacity: locked ? 0.55 : 1,
-      }}
+      }, pressed && { opacity: enabled ? 0.8 : 1 }]}
     >
       <Icon size={16} color={tint} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: fontScale(14), fontWeight: '700', color: isDark ? uiPalette.line : uiPalette.surface }}>
+        <Text style={{ fontSize: fontScale(14), fontWeight: typography.weight.bold, color: isDark ? uiPalette.line : uiPalette.surface }}>
           {title}
         </Text>
         <Text style={{ fontSize: fontScale(11), color: isDark ? uiPalette.muted : uiPalette.lightMuted }}>
           {subtitle}
         </Text>
       </View>
-      <Text style={{ fontSize: fontScale(12), fontWeight: '800', color: tint }}>{action}</Text>
-    </TouchableOpacity>
+      <Text style={{ fontSize: fontScale(12), fontWeight: typography.weight.bold, color: tint }}>{action}</Text>
+    </Pressable>
   );
 }
 
@@ -124,7 +123,7 @@ function Section({ icon: Icon, title, blurb, unlocked, requirement, isDark, chil
     <View style={{ marginBottom: scale(16) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(6), marginBottom: scale(4) }}>
         <Icon size={14} color={unlocked ? '#D97706' : isDark ? uiPalette.muted : uiPalette.lightMuted} />
-        <Text style={{ fontSize: fontScale(13), fontWeight: '700', color: isDark ? uiPalette.secondary : uiPalette.lightMuted }}>
+        <Text style={{ fontSize: fontScale(13), fontWeight: typography.weight.bold, color: isDark ? uiPalette.secondary : uiPalette.lightMuted }}>
           {title}
         </Text>
         {!unlocked && <Lock size={12} color={isDark ? uiPalette.muted : uiPalette.lightMuted} />}

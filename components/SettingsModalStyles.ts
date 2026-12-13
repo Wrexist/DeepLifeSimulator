@@ -1,11 +1,11 @@
-import { colors, elevation, uiPalette } from '@/lib/config/theme';
+import { colors, elevation, elevationStyle, radius, typography, uiPalette, withAlpha } from '@/lib/config/theme';
 /**
  * Styles for SettingsModal.
  *
  * Extracted verbatim from components/SettingsModal.tsx to keep the modal logic
  * readable. Static module-level StyleSheet — no component-scope dependencies.
  */
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import {
   responsivePadding,
   responsiveFontSize,
@@ -15,14 +15,13 @@ import {
   fontScale,
 } from '@/utils/scaling';
 import { Z_INDEX } from '@/utils/zIndexConstants';
-import { getShadow } from '@/utils/shadow';
 
 export const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: colors.dark.overlay,
     backdropFilter: 'none',
   },
   blurOverlay: {
@@ -54,8 +53,8 @@ export const styles = StyleSheet.create({
     padding: responsivePadding.large,
     paddingBottom: responsivePadding.medium,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.06)',
-    backgroundColor: '#FAFBFC',
+    borderBottomColor: withAlpha(colors.palette.black, 0.06),
+    backgroundColor: colors.palette.light50,
   },
   glassHeader: { backgroundColor: elevation.e0.fill, paddingHorizontal: responsiveSpacing.md, paddingVertical: responsiveSpacing.sm },
   glassOverlay: {
@@ -64,11 +63,11 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 20,
+    backgroundColor: withAlpha(colors.palette.black, 0.2),
+    borderRadius: radius.stage,
   },
   glassTitleIcon: { width: scale(24), height: scale(24), alignItems: 'center', justifyContent: 'center', marginRight: responsiveSpacing.compact },
-  glassCloseButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: elevation.e1.fill, alignItems: 'center', justifyContent: 'center' },
+  glassCloseButton: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: elevation.e1.fill, alignItems: 'center', justifyContent: 'center' },
   backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -responsiveSpacing.sm },
   headerContent: {
     flexDirection: 'row',
@@ -81,7 +80,7 @@ export const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.xl,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   titleDark: {
@@ -151,17 +150,7 @@ export const styles = StyleSheet.create({
     paddingVertical: responsiveSpacing.sm,
     paddingHorizontal: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.md,
-    ...Platform.select({
-      ios: {
-        ...getShadow(4, '#000'),
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        ...getShadow(4, '#000'),
-      },
-    }),
+    ...elevationStyle('e1'),
   },
   inactiveTab: {
     flexDirection: 'row',
@@ -213,32 +202,21 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: responsiveSpacing.sm,
-    ...Platform.select({
-      ios: {
-        ...getShadow(4, '#EF4444'),
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        ...getShadow(4, '#EF4444'),
-      },
-    }),
   },
   dangerTitle: {
     fontSize: responsiveFontSize.base,
     fontWeight: '600',
-    color: '#EF4444',
+    color: colors.palette.danger,
   },
   completedBadge: {
     width: scale(24),
     height: scale(24),
     borderRadius: scale(12),
-    backgroundColor: '#10B981',
+    backgroundColor: colors.palette.success,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderColor: withAlpha(colors.palette.white, 0.5),
   },
   goalTitle: {
     display: 'none',
@@ -252,17 +230,6 @@ export const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     overflow: 'visible',
     position: 'relative',
-    ...Platform.select({
-      ios: {
-        ...getShadow(16, '#5865F2'),
-      },
-      android: {
-        elevation: 8,
-      },
-      web: {
-        ...getShadow(16, '#5865F2'),
-      },
-    }),
   },
   discordButtonGlow: {
     position: 'absolute',
@@ -287,7 +254,7 @@ export const styles = StyleSheet.create({
     position: 'relative',
     zIndex: 1,
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(colors.palette.white, 0.3),
   },
   discordButtonContent: {
     flexDirection: 'row',
@@ -304,7 +271,7 @@ export const styles = StyleSheet.create({
   },
   discordButtonText: {
     color: uiPalette.white,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontSize: responsiveFontSize.base + 2,
     textAlign: 'center',
   },
@@ -316,26 +283,15 @@ export const styles = StyleSheet.create({
     opacity: 0.9,
   },
   discordBadge: {
-    backgroundColor: '#10B981',
+    backgroundColor: colors.palette.success,
     paddingHorizontal: responsiveSpacing.sm,
     paddingVertical: 4,
     borderRadius: responsiveBorderRadius.md,
     marginLeft: responsiveSpacing.sm,
-    ...Platform.select({
-      ios: {
-        ...getShadow(4, '#10B981'),
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        ...getShadow(4, '#10B981'),
-      },
-    }),
   },
   discordBadgeText: {
     color: uiPalette.white,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontSize: responsiveFontSize.xs,
     letterSpacing: 0.5,
   },
@@ -344,7 +300,7 @@ export const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: colors.dark.overlay,
     zIndex: Z_INDEX.MODAL,
   },
   rewardOverlayTouch: {
@@ -360,18 +316,10 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     // Solid slate panel so the card reads as a real surface (the indigo film
     // and accent stripe are gone: one accent, E14 L2).
-    backgroundColor: 'rgba(15,23,42,0.97)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.97),
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.35,
-        shadowRadius: 24,
-      },
-      android: { elevation: 16 },
-    }),
+    borderColor: withAlpha(colors.palette.white, 0.3),
+    ...elevationStyle('e3'),
   },
   rewardGradient: {
     alignItems: 'center',
@@ -389,20 +337,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
-      },
-      android: { elevation: 8 },
-    }),
+    borderColor: withAlpha(colors.palette.white, 0.4),
   },
   rewardTitle: {
     fontSize: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     letterSpacing: 0.5,
     marginBottom: scale(8),
@@ -416,12 +355,12 @@ export const styles = StyleSheet.create({
     paddingVertical: scale(8),
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: withAlpha(colors.palette.white, 0.25),
     marginBottom: scale(12),
   },
   rewardAmountText: {
     fontSize: fontScale(26),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: colors.dark.text,
   },
   rewardAmountLabel: {
@@ -431,7 +370,7 @@ export const styles = StyleSheet.create({
   },
   rewardMessage: {
     fontSize: fontScale(14),
-    color: 'rgba(255, 255, 255, 0.75)',
+    color: withAlpha(colors.palette.white, 0.75),
     textAlign: 'center',
     lineHeight: fontScale(20),
     marginBottom: scale(20),
@@ -448,7 +387,7 @@ export const styles = StyleSheet.create({
   },
   rewardDismissText: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     letterSpacing: 0.5,
   },

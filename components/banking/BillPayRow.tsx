@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Switch } from 'react-native';
+import { View, Text, StyleSheet, Switch, Pressable } from 'react-native';
 import { Receipt, Trash2, Repeat, AlertTriangle } from 'lucide-react-native';
 import { BillPayRule } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import { getGlassCard, getGlassIconContainer } from '@/utils/glassmorphismStyles';
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   rule: BillPayRule;
@@ -29,7 +30,7 @@ export default function BillPayRow({ rule, currentWeek, darkMode, onToggle, onDe
 
   return (
     <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: responsiveBorderRadius.xl }]}>
-      <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: 'rgba(59, 130, 246, 0.15)', borderWidth: 1, borderColor: 'rgba(59, 130, 246, 0.30)' }]}>
+      <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: withAlpha(colors.palette.info, 0.15), borderWidth: 1, borderColor: withAlpha(colors.palette.info, 0.3) }]}>
         <Receipt size={scale(18)} color={accent.info} />
       </View>
       <View style={styles.body}>
@@ -56,15 +57,15 @@ export default function BillPayRow({ rule, currentWeek, darkMode, onToggle, onDe
         <View style={styles.actions}>
           {onToggle && <Switch accessibilityLabel={`Automatic payments for ${rule.label}`} value={rule.enabled} onValueChange={onToggle} />}
           {onDelete && (
-            <TouchableOpacity
+            <Pressable
               onPress={onDelete}
-              style={[styles.deleteBtn, minTouchTargetStyle]}
+              style={({ pressed }) => [styles.deleteBtn, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
               hitSlop={hitSlopToMinTarget(scale(14))}
               accessibilityRole="button"
               accessibilityLabel={`Delete the recurring bill ${rule.label}`}
             >
               <Trash2 size={scale(14)} color={accent.danger} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
       </View>
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   metaRow: {
     flexDirection: 'row',
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   actions: {

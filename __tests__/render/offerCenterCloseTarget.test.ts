@@ -16,7 +16,7 @@ describe('OfferCenterModal close button', () => {
     expect(width).not.toBeNull();
     const drawn = Number(width![1]);
 
-    const button = SRC.match(/<TouchableOpacity[^>]*?style={styles\.closeBtn}[\s\S]*?>/);
+    const button = SRC.match(/<(?:TouchableOpacity|Pressable)[^>]*?style={(?:styles\.closeBtn|\(\{ pressed \}\) => \[styles\.closeBtn[^\]]*\])}[\s\S]*?>/);
     expect(button).not.toBeNull();
     expect(button![0]).toContain(`hitSlop={hitSlopToMinTarget(scale(${drawn}))}`);
 

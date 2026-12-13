@@ -1,10 +1,9 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors, elevationStyle, radius } from '@/lib/config/theme';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Platform,
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   Modal,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   TextInput,
   Switch,
   ActivityIndicator,
+  Pressable,
 } from 'react-native';
 import { useGame } from '@/contexts/GameContext';
 import { initialGameState } from '@/contexts/game/initialState';
@@ -55,7 +55,7 @@ import {
   Trophy,
   Layers,
 } from 'lucide-react-native';
-import { responsiveFontSize } from '@/utils/scaling';
+import { responsiveFontSize, responsiveBorderRadius } from '@/utils/scaling';
 import LogViewer from '@/components/dev/LogViewer';
 import PrimitiveGallery from '@/components/dev/PrimitiveGallery';
 import AIDebugMenu from '@/components/debug/AIDebugMenu';
@@ -64,27 +64,28 @@ import { updateMoney, MONEY_CEILING } from '@/contexts/game/actions/MoneyActions
 import { LIFE_SKILL_IDS } from '@/lib/skillTrees/lifeSkillEffects';
 import { LIFE_AMBITIONS } from '@/lib/ambitions/catalog';
 import { ALL_SIMULATIONS, runAllSimulations, getBaseSimState, type SimResult } from '@/lib/devtools/simulations';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // ---------------------------------------------------------------------------
 // Slate-Glass palette (matches SettingsModal's dark glass surfaces).
 // ---------------------------------------------------------------------------
 const C = {
   bg: 'rgba(2, 6, 23, 0.96)', // slate-950
-  panel: 'rgba(15, 23, 42, 0.98)', // slate-900
+  panel: withAlpha(uiPalette.ink, 0.98), // slate-900
   card: 'rgba(30, 41, 59, 0.7)', // slate-800
   cardSolid: 'rgba(30, 41, 59, 1)',
-  border: 'rgba(51, 65, 85, 0.8)', // slate-700
-  borderSoft: 'rgba(51, 65, 85, 0.45)',
+  border: withAlpha(uiPalette.slate, 0.8), // slate-700
+  borderSoft: withAlpha(uiPalette.slate, 0.45),
   text: uiPalette.line, // slate-200
   textDim: uiPalette.muted, // slate-400
   textFaint: uiPalette.lightMuted, // slate-500
   accent: '#6366F1', // indigo-500
   accentSoft: 'rgba(99, 102, 241, 0.16)',
-  green: '#10B981',
-  greenSoft: 'rgba(16, 185, 129, 0.16)',
-  red: '#EF4444',
-  redSoft: 'rgba(239, 68, 68, 0.16)',
-  amber: '#F59E0B',
+  green: colors.palette.success,
+  greenSoft: withAlpha(colors.palette.success, 0.16),
+  red: colors.palette.danger,
+  redSoft: withAlpha(colors.palette.danger, 0.16),
+  amber: colors.palette.warning,
   violet: '#8B5CF6',
   cyan: '#22D3EE',
 };
@@ -697,30 +698,30 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
     const accent = TONE_ACCENT[b.tone];
     const Icon = b.icon;
     return (
-      <TouchableOpacity
+      <Pressable
         key={key}
-        style={[styles.chip, { borderColor: `${accent}55`, backgroundColor: `${accent}14`, opacity: disabled ? 0.4 : 1 }]}
+        style={({ pressed }) => [styles.chip, { borderColor: withAlpha(accent, 0.33), backgroundColor: withAlpha(accent, 0.08), opacity: disabled ? 0.4 : 1 }, pressed && { opacity: PRESSED_OPACITY }]}
         onPress={b.onPress}
         disabled={disabled}
-        activeOpacity={0.7}
+
       >
-        <View style={[styles.chipIcon, { backgroundColor: `${accent}22` }]}>
+        <View style={[styles.chipIcon, { backgroundColor: withAlpha(accent, 0.13) }]}>
           <Icon size={16} color={accent} />
         </View>
         <Text style={styles.chipLabel} numberOfLines={2}>
           {b.label}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
   const renderTabButton = (key: TabKey, label: string, Icon: IconType) => {
     const active = tab === key;
     return (
-      <TouchableOpacity style={[styles.tab, active && styles.tabActive]} onPress={() => setTab(key)} activeOpacity={0.8}>
+      <Pressable style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && { opacity: 0.8 }]} onPress={() => setTab(key)}>
         <Icon size={16} color={active ? C.accent : C.textDim} />
         <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -732,7 +733,7 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
     return (
       <View key={sim.id} style={styles.simCard}>
         <View style={styles.simHeaderRow}>
-          <TouchableOpacity style={styles.simTitleWrap} onPress={() => setExpandedSim(expanded ? null : sim.id)} activeOpacity={0.7}>
+          <Pressable style={({ pressed }) => [styles.simTitleWrap, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => setExpandedSim(expanded ? null : sim.id)}>
             {r ? (
               r.pass ? (
                 <CheckCircle2 size={18} color={C.green} />
@@ -751,11 +752,11 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
             {r?.details && r.details.length > 0 ? (
               expanded ? <ChevronDown size={16} color={C.textDim} /> : <ChevronRight size={16} color={C.textDim} />
             ) : null}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.runBtn} onPress={() => runOne(sim.id)} disabled={running} activeOpacity={0.8}>
+          </Pressable>
+          <Pressable style={({ pressed }) => [styles.runBtn, pressed && { opacity: 0.8 }]} onPress={() => runOne(sim.id)} disabled={running}>
             {running ? <ActivityIndicator size="small" color={C.accent} /> : <Play size={14} color={C.accent} />}
             <Text style={styles.runBtnText}>Run</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
         {expanded && r?.details && (
           <View style={styles.detailsBox}>
@@ -789,9 +790,9 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
                 <Text style={styles.subtitle}>DEV BUILD · v{gameState.version ?? '?'}</Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <X size={20} color={C.textDim} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Tabs */}
@@ -815,9 +816,9 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
                 autoCorrect={false}
               />
               {search.length > 0 && (
-                <TouchableOpacity onPress={() => setSearch('')}>
+                <Pressable onPress={() => setSearch('')} style={({ pressed }) => pressed && { opacity: PRESSED_OPACITY }}>
                   <X size={16} color={C.textFaint} />
-                </TouchableOpacity>
+                </Pressable>
               )}
             </View>
           )}
@@ -831,27 +832,27 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
                   <Text style={styles.inputCardTitle}>Set exact values</Text>
                   <View style={styles.inputRow}>
                     <TextInput style={styles.input} placeholder="Money $" placeholderTextColor={C.textFaint} keyboardType="numeric" value={moneyInput} onChangeText={setMoneyInput} />
-                    <TouchableOpacity style={styles.inputBtn} onPress={() => { const v = parseFloat(moneyInput); if (Number.isFinite(v)) { setMoney(v); setMoneyInput(''); } }}>
+                    <Pressable style={({ pressed }) => [styles.inputBtn, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => { const v = parseFloat(moneyInput); if (Number.isFinite(v)) { setMoney(v); setMoneyInput(''); } }}>
                       <Text style={styles.inputBtnText}>Set $</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                   <View style={styles.inputRow}>
                     <TextInput style={styles.input} placeholder="Gems" placeholderTextColor={C.textFaint} keyboardType="numeric" value={gemInput} onChangeText={setGemInput} />
-                    <TouchableOpacity style={styles.inputBtn} onPress={() => { const v = parseInt(gemInput, 10); if (Number.isFinite(v)) { setGems(v); setGemInput(''); } }}>
+                    <Pressable style={({ pressed }) => [styles.inputBtn, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => { const v = parseInt(gemInput, 10); if (Number.isFinite(v)) { setGems(v); setGemInput(''); } }}>
                       <Text style={styles.inputBtnText}>Set Gems</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                   <View style={styles.inputRow}>
                     <TextInput style={styles.input} placeholder="Age" placeholderTextColor={C.textFaint} keyboardType="numeric" value={ageInput} onChangeText={setAgeInput} />
-                    <TouchableOpacity style={styles.inputBtn} onPress={() => { const v = parseInt(ageInput, 10); if (Number.isFinite(v)) { setAge(v); setAgeInput(''); } }}>
+                    <Pressable style={({ pressed }) => [styles.inputBtn, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => { const v = parseInt(ageInput, 10); if (Number.isFinite(v)) { setAge(v); setAgeInput(''); } }}>
                       <Text style={styles.inputBtnText}>Set Age</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                   <View style={styles.inputRow}>
                     <TextInput style={styles.input} placeholder="All stats → N (0-100)" placeholderTextColor={C.textFaint} keyboardType="numeric" value={statInput} onChangeText={setStatInput} />
-                    <TouchableOpacity style={styles.inputBtn} onPress={() => { const v = parseInt(statInput, 10); if (Number.isFinite(v)) { patch((prev) => ({ ...prev, stats: { ...prev.stats, health: clamp100(v), happiness: clamp100(v), energy: clamp100(v), fitness: clamp100(v), reputation: clamp100(v) } })); setStatInput(''); } }}>
+                    <Pressable style={({ pressed }) => [styles.inputBtn, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => { const v = parseInt(statInput, 10); if (Number.isFinite(v)) { patch((prev) => ({ ...prev, stats: { ...prev.stats, health: clamp100(v), happiness: clamp100(v), energy: clamp100(v), fitness: clamp100(v), reputation: clamp100(v) } })); setStatInput(''); } }}>
                       <Text style={styles.inputBtnText}>Set Stats</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 </View>
 
@@ -899,17 +900,17 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
                 <Text style={styles.sectionBlurb}>Each sim deep-clones your state, runs the REAL game logic end-to-end, and reports PASS/FAIL. Live state is never mutated.</Text>
 
                 <View style={styles.runAllRow}>
-                  <TouchableOpacity style={styles.runAllBtn} onPress={runAll} disabled={runningAll} activeOpacity={0.85}>
+                  <Pressable style={({ pressed }) => [styles.runAllBtn, pressed && { opacity: 0.85 }]} onPress={runAll} disabled={runningAll}>
                     {runningAll ? <ActivityIndicator size="small" color={uiPalette.white} /> : <Play size={16} color={uiPalette.white} />}
                     <Text style={styles.runAllText}>{runningAll ? 'Running…' : 'Run all'}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                   {simSummary.ran > 0 && (
                     <View style={styles.summaryPills}>
-                      <View style={[styles.pill, { backgroundColor: C.greenSoft, borderColor: `${C.green}55` }]}>
+                      <View style={[styles.pill, { backgroundColor: C.greenSoft, borderColor: withAlpha(C.green, 0.33) }]}>
                         <CheckCircle2 size={13} color={C.green} />
                         <Text style={[styles.pillText, { color: C.green }]}>{simSummary.passed}</Text>
                       </View>
-                      <View style={[styles.pill, { backgroundColor: C.redSoft, borderColor: `${C.red}55` }]}>
+                      <View style={[styles.pill, { backgroundColor: C.redSoft, borderColor: withAlpha(C.red, 0.33) }]}>
                         <XCircle size={13} color={C.red} />
                         <Text style={[styles.pillText, { color: C.red }]}>{simSummary.failed}</Text>
                       </View>
@@ -930,7 +931,7 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
       <AIDebugMenu visible={showAIDebug} onClose={() => setShowAIDebug(false)} />
       <PrimitiveGallery visible={showGallery} onClose={() => setShowGallery(false)} />
       <Modal visible={showTestRunner} transparent animationType="slide" onRequestClose={() => setShowTestRunner(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' }}>
+        <View style={{ flex: 1, backgroundColor: withAlpha(colors.palette.black, 0.92) }}>
           <TestRunner onClose={() => setShowTestRunner(false)} />
         </View>
       </Modal>
@@ -939,70 +940,67 @@ export default function DevToolsModal({ visible, onClose }: DevToolsModalProps) 
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 12 },
+  overlay: { flex: 1, backgroundColor: colors.dark.overlay, justifyContent: 'center', alignItems: 'center', padding: 12 },
   panel: {
     width: '100%',
     maxWidth: 520,
     maxHeight: '92%',
     backgroundColor: C.panel,
-    borderRadius: 20,
+    borderRadius: responsiveBorderRadius['2xl'],
     borderWidth: 1,
     borderColor: C.border,
     overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 16px 40px rgba(0,0,0,0.5)' } as any,
-      default: { shadowColor: '#000', shadowOffset: { width: 0, height: 16 }, shadowOpacity: 0.5, shadowRadius: 30, elevation: 16 },
-    }),
+    ...elevationStyle('e3'),
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.borderSoft },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: `${C.accent}44` },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700', color: C.text },
+  brandIcon: { width: 34, height: 34, borderRadius: responsiveBorderRadius.md, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: withAlpha(C.accent, 0.27) },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold, color: C.text },
   subtitle: { fontSize: 10, fontWeight: '600', color: C.textFaint, marginTop: 1 },
-  closeBtn: { padding: 6, borderRadius: 8 },
+  closeBtn: { padding: 6, borderRadius: responsiveBorderRadius.md },
   tabBar: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 12, gap: 8 },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 10, backgroundColor: C.card, borderWidth: 1, borderColor: C.borderSoft },
-  tabActive: { backgroundColor: C.accentSoft, borderColor: `${C.accent}66` },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: responsiveBorderRadius.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.borderSoft },
+  tabActive: { backgroundColor: C.accentSoft, borderColor: withAlpha(C.accent, 0.4) },
   tabText: { fontSize: 12, fontWeight: '600', color: C.textDim },
   tabTextActive: { color: C.text },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 12, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 10 : 4, backgroundColor: C.card, borderRadius: 10, borderWidth: 1, borderColor: C.borderSoft },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 12, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 10 : 4, backgroundColor: C.card, borderRadius: responsiveBorderRadius.md, borderWidth: 1, borderColor: C.borderSoft },
   searchInput: { flex: 1, color: C.text, fontSize: 14, padding: 0 },
-  content: { paddingHorizontal: 12, paddingTop: 12 },
-  inputCard: { backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 12 },
-  inputCardTitle: { fontSize: 11, fontWeight: '700', color: C.textDim, marginBottom: 8 },
+  content: { flexShrink: 1, paddingHorizontal: 12, paddingTop: 12 },
+  inputCard: { backgroundColor: C.card, borderRadius: responsiveBorderRadius.lg, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 12 },
+  inputCardTitle: { fontSize: 11, fontWeight: typography.weight.bold, color: C.textDim, marginBottom: 8 },
   inputRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  input: { flex: 1, backgroundColor: C.cardSolid, borderRadius: 8, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 10 : 6, color: C.text, fontSize: 14 },
-  inputBtn: { backgroundColor: C.accent, borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
-  inputBtnText: { color: uiPalette.white, fontWeight: '700', fontSize: 13 },
-  godRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 12, gap: 12 },
+  input: { flex: 1, backgroundColor: C.cardSolid, borderRadius: responsiveBorderRadius.md, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: Platform.OS === 'ios' ? 10 : 6, color: C.text, fontSize: 14 },
+  inputBtn: { backgroundColor: C.accent, borderRadius: responsiveBorderRadius.md, paddingHorizontal: 16, justifyContent: 'center' },
+  inputBtnText: { color: uiPalette.white, fontWeight: typography.weight.bold, fontSize: 13 },
+  godRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: responsiveBorderRadius.lg, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 12, gap: 12 },
   godLabel: { fontSize: 14, fontWeight: '600', color: C.text },
   godDesc: { fontSize: 11, color: C.textFaint, marginTop: 2 },
-  skipBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accentSoft, borderRadius: 10, borderWidth: 1, borderColor: `${C.accent}55`, padding: 10, marginBottom: 12 },
+  skipBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accentSoft, borderRadius: responsiveBorderRadius.md, borderWidth: 1, borderColor: withAlpha(C.accent, 0.33), padding: 10, marginBottom: 12 },
   skipText: { color: C.text, fontSize: 12, fontWeight: '600' },
   group: { marginBottom: 14 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginLeft: 2 },
-  groupTitle: { fontSize: 11, fontWeight: '700', color: C.textDim },
+  groupTitle: { fontSize: 11, fontWeight: typography.weight.bold, color: C.textDim },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
-  chipIcon: { width: 26, height: 26, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  chip: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 10, borderRadius: responsiveBorderRadius.md, borderWidth: 1 },
+  chipIcon: { width: 26, height: 26, borderRadius: responsiveBorderRadius.md, alignItems: 'center', justifyContent: 'center' },
   chipLabel: { flex: 1, color: C.text, fontSize: 12, fontWeight: '600' },
   sectionBlurb: { color: C.textDim, fontSize: 12, lineHeight: 17, marginBottom: 14 },
   emptyText: { color: C.textFaint, fontSize: 13, textAlign: 'left', marginTop: 20 },
   runAllRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  runAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accent, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 10 },
-  runAllText: { color: uiPalette.white, fontWeight: '800', fontSize: 14 },
+  runAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accent, paddingHorizontal: 20, paddingVertical: 11, borderRadius: responsiveBorderRadius.md },
+  runAllText: { color: uiPalette.white, fontWeight: typography.weight.bold, fontSize: 14 },
   summaryPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
-  pillText: { fontSize: 13, fontWeight: '700' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: responsiveBorderRadius.md, borderWidth: 1 },
+  pillText: { fontSize: 13, fontWeight: typography.weight.bold },
   pillMuted: { color: C.textFaint, fontSize: 12, fontWeight: '600' },
-  simCard: { backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 10 },
+  simCard: { backgroundColor: C.card, borderRadius: responsiveBorderRadius.lg, borderWidth: 1, borderColor: C.borderSoft, padding: 12, marginBottom: 10 },
   simHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   simTitleWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
-  simName: { color: C.text, fontSize: 14, fontWeight: '700' },
+  statusDot: { width: 10, height: 10, borderRadius: radius.pill },
+  simName: { color: C.text, fontSize: 14, fontWeight: typography.weight.bold },
   simDesc: { color: C.textDim, fontSize: 11, lineHeight: 15, marginTop: 2 },
-  runBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: `${C.accent}55`, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
-  runBtnText: { color: C.accent, fontWeight: '700', fontSize: 12 },
+  runBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: withAlpha(C.accent, 0.33), paddingHorizontal: 12, paddingVertical: 7, borderRadius: responsiveBorderRadius.md },
+  runBtnText: { color: C.accent, fontWeight: typography.weight.bold, fontSize: 12 },
   detailsBox: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.borderSoft, gap: 3 },
   detailLine: { color: C.textDim, fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', lineHeight: 16 },
 });

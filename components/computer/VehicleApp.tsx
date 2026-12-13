@@ -1,6 +1,6 @@
 import CatalogArt from '@/components/ui/CatalogArt';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
-import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 /**
  * VehicleApp - desktop vehicle screen. Car-marketplace DNA.
  *
@@ -34,7 +34,7 @@ import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 
 import { useTimerManager } from '@/hooks/useTimerManager';
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   Car, ShoppingBag, Shield, Fuel, Wrench, AlertCircle, IdCard,
   ChevronRight, Gauge, Zap, Star, Lock,
@@ -100,7 +100,7 @@ import AcquireSheet from '@/components/stage/AcquireSheet';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import Button, { type ButtonEmphasis } from '@/components/ui/Button';
 import { appStageHue } from '@/lib/config/appIdentity';
-import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
 
 // Identity (S3 §1.1, Stage 7): the clay hue from APP_IDENTITY lives ONLY in
 // the AppStage pool and the active segment icon. It was `accent.amber`, so
@@ -490,17 +490,14 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
     const refuel = refuelAction(v, cash);
     const repair = repairAction(v, cash);
     return (
-      <TouchableOpacity
-        activeOpacity={0.9}
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel={`View details for ${v.name}`}
         onPress={() => setDetailVehicleId(v.id)}
         testID="vehicle-active-card"
-        style={[
-          getGlassCard(darkMode, 6),
+        style={({ pressed }) => [getGlassCard(darkMode, 6),
           styles.flatCard,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
+          { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.9 }]}
       >
         <View style={styles.heroInner}>
           <View style={styles.heroTopRow}>
@@ -548,7 +545,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             </View>
           )}
         </View>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -569,19 +566,20 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
           { backgroundColor: theme.surface, borderColor: isActive ? accent.tintBorder : theme.border },
         ]}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel={`View details for ${v.name}`}
           onPress={() => setDetailVehicleId(v.id)}
-          style={styles.fleetHeader}
+          style={({ pressed }) => [styles.fleetHeader, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <View style={[styles.thumbStage, { backgroundColor: theme.surfaceElevated }]}>
             <CatalogArt family="vehicles" id={v.id} zoom={1.3} style={{ width: '100%', height: '100%' }} />
           </View>
           <View style={{ flex: 1 }}>
             <View style={styles.fleetNameRow}>
-              <Text style={[styles.fleetName, { color: theme.text }]} numberOfLines={1}>
+              {/* Two lines: beside the Active chip one line cut the model to
+                  "Compact Hatchb…" (acceptance §4). */}
+              <Text style={[styles.fleetName, { color: theme.text }]} numberOfLines={2} testID={`fleet-name-${v.id}`}>
                 {v.name}
               </Text>
               {isActive && <Chip label="Active" selected />}
@@ -591,7 +589,7 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             </Text>
           </View>
           <ChevronRight size={scale(18)} color={theme.textMuted} />
-        </TouchableOpacity>
+        </Pressable>
 
         <ProgressBar
           value={Math.max(0, Math.min(100, cond)) / 100}
@@ -736,15 +734,15 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             <Text style={[styles.activePillText, { color: accent.brandText }]}>Your active vehicle</Text>
           </View>
         ) : (
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Set ${v.name} as active vehicle`}
             onPress={() => handleSetActive(v)}
-            style={[styles.wideBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
+            style={({ pressed }) => [styles.wideBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Star size={scale(15)} color={accent.brandText} />
             <Text style={[styles.wideBtnText, { color: accent.brandText }]}>Set as active vehicle</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
         {/* Actions */}
@@ -821,16 +819,16 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
             ) : (
               <DetailRow label="Status" value="No active insurance" theme={theme} valueColor={accent.danger} />
             )}
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               accessibilityLabel="Manage insurance for this vehicle"
               onPress={openInsuranceTab}
-              style={[styles.manageChip, { backgroundColor: accent.tint, borderColor: accent.tintBorder }]}
+              style={({ pressed }) => [styles.manageChip, { backgroundColor: accent.tint, borderColor: accent.tintBorder }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Shield size={scale(13)} color={accent.brandText} />
               <Text style={[styles.manageChipText, { color: accent.brandText }]}>Manage insurance</Text>
               <ChevronRight size={scale(14)} color={accent.brandText} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -997,29 +995,29 @@ function VehicleAppInner({ onBack }: VehicleAppProps) {
                       rejects the purchase anyway; offering three Buy buttons next
                       to an active policy just invited error taps. */}
                   {!ins?.active && INSURANCE_PLANS.map((p) => (
-                    <TouchableOpacity
+                    <Pressable
                       key={p.type}
                       accessibilityRole="button"
                       accessibilityLabel={`Buy ${p.type} insurance for ${v.name}`}
                       accessibilityState={{ disabled: cash < p.monthlyCost * 6 }}
                       disabled={cash < p.monthlyCost * 6}
                       onPress={() => handleBuyInsurance(v, p.type)}
-                      style={[styles.planBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }, cash < p.monthlyCost * 6 && { opacity: 0.55 }]}
+                      style={({ pressed }) => [styles.planBtn, { backgroundColor: accent.tint, borderColor: accent.tintBorder }, cash < p.monthlyCost * 6 && { opacity: 0.55 }, pressed && { opacity: PRESSED_OPACITY }]}
                     >
                       <Text style={[styles.planType, { color: accent.brandText }]}>{p.type}</Text>
                       <Text style={[styles.planCoverage, { color: theme.text }]}>{p.coveragePercent}% cover</Text>
                       <Text style={[styles.planPrice, { color: theme.textSecondary }]}>${p.monthlyCost * 6} / 6mo</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                   {ins?.active && (
-                    <TouchableOpacity
+                    <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Cancel insurance for ${v.name}`}
                       onPress={() => handleCancelInsurance(v)}
-                      style={[styles.cancelBtn, { backgroundColor: withAlpha(accent.danger, 0.12), borderColor: withAlpha(accent.danger, 0.3) }]}
+                      style={({ pressed }) => [styles.cancelBtn, { backgroundColor: withAlpha(accent.danger, 0.12), borderColor: withAlpha(accent.danger, 0.3) }, pressed && { opacity: PRESSED_OPACITY }]}
                     >
                       <Text style={[styles.planType, { color: accent.dangerText }]}>Cancel policy</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   )}
                 </View>
               </View>
@@ -1184,17 +1182,17 @@ function ActionChip({
   disabled?: boolean;
 }) {
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityState={{ disabled: !!disabled }}
-      style={[styles.actionBtn, { backgroundColor: fill }, disabled && { opacity: 0.55 }]}
+      style={({ pressed }) => [styles.actionBtn, { backgroundColor: fill }, disabled && { opacity: 0.55 }, pressed && { opacity: PRESSED_OPACITY }]}
     >
       {Icon && <Icon size={scale(12)} color={color} />}
       <Text style={[styles.actionBtnText, { color }]} numberOfLines={1}>{label}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1258,7 +1256,7 @@ const styles = StyleSheet.create({
     fontSize: responsiveFontSize.xs,
     fontWeight: '600',
   },
-  heroName: { fontSize: responsiveFontSize['2xl'], fontWeight: '700' },
+  heroName: { fontSize: responsiveFontSize['2xl'], fontWeight: typography.weight.bold },
   heroSub: { fontSize: responsiveFontSize.xs },
   stageCar: { marginTop: responsiveSpacing.xs },
   vitals: { gap: responsiveSpacing.xs },

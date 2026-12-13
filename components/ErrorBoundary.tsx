@@ -1,6 +1,6 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, accent } from '@/lib/config/theme';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Share, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, Platform, Share, Linking, Pressable } from 'react-native';
 // CRITICAL: Use fallback instead of direct expo-linear-gradient import to prevent crashes
 import { RefreshCw, AlertTriangle, Home, Download, MessageCircle, FileText } from 'lucide-react-native';
 import { logger } from '@/utils/logger';
@@ -15,6 +15,7 @@ import {
 import { isLastSaveOnDisk } from '@/utils/lastSaveOnDisk';
 import { DISCORD_URL } from '@/lib/config/appConfig';
 import { router } from 'expo-router';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * `readSaveSlot` returns the persisted ENVELOPE (`{v, data, checksum, hmac}`),
@@ -783,8 +784,8 @@ Discord: ${DISCORD_URL}`;
 
               {/* Primary Action Buttons */}
               <View style={styles.buttonContainer}>
-                <TouchableOpacity accessibilityRole="button"
-                  style={[styles.button, styles.retryButton]}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.button, styles.retryButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={this.handleRetry}
                   disabled={this.state.retryCount >= this.maxRetries}
                 >
@@ -792,34 +793,34 @@ Discord: ${DISCORD_URL}`;
                   <Text style={styles.buttonText}>
                     {this.state.retryCount >= this.maxRetries ? 'Max Retries' : 'Try Again'}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
 
-                <TouchableOpacity accessibilityRole="button"
-                  style={[styles.button, styles.homeButton]}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.button, styles.homeButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={this.handleGoHome}
                 >
                   <Home size={20} color={uiPalette.white} />
                   <Text style={styles.buttonText}>Main Menu</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
 
               {/* Bug Report & Discord Buttons */}
               <View style={styles.bugReportButtonContainer}>
-                <TouchableOpacity accessibilityRole="button"
-                  style={[styles.button, styles.exportButton]}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.button, styles.exportButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={this.handleExportLog}
                 >
                   <Download size={20} color={uiPalette.white} />
                   <Text style={styles.buttonText}>Export Crash Log</Text>
-                </TouchableOpacity>
+                </Pressable>
 
-                <TouchableOpacity accessibilityRole="button"
-                  style={[styles.button, styles.discordButton]}
+                <Pressable accessibilityRole="button"
+                  style={({ pressed }) => [styles.button, styles.discordButton, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={this.handleOpenDiscord}
                 >
                   <MessageCircle size={20} color={uiPalette.white} />
                   <Text style={styles.buttonText}>Join Discord</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
 
               <Text style={styles.helpText}>
@@ -863,7 +864,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: '#DC2626',
     marginBottom: 8,
     textAlign: 'left',
@@ -913,10 +914,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   retryButton: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: accent.info,
   },
   homeButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: accent.success,
   },
   buttonText: {
     color: uiPalette.white,
@@ -936,7 +937,7 @@ const styles = StyleSheet.create({
     width: '100%',
     // Plain full border, no side stripe (DEV.md Hard Rule 7).
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: accent.warning,
   },
   recoveryTitle: {
     fontSize: 14,
@@ -957,7 +958,7 @@ const styles = StyleSheet.create({
     width: '100%',
     // Plain full border, no side stripe (DEV.md Hard Rule 7).
     borderWidth: 1,
-    borderColor: '#3B82F6',
+    borderColor: accent.info,
   },
   bugReportHeader: {
     flexDirection: 'row',
@@ -967,7 +968,7 @@ const styles = StyleSheet.create({
   },
   bugReportTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: '#1E40AF',
   },
   bugReportText: {
@@ -983,7 +984,7 @@ const styles = StyleSheet.create({
   },
   exportButton: {
     flex: 1,
-    backgroundColor: '#3B82F6',
+    backgroundColor: accent.info,
   },
   discordButton: {
     flex: 1,

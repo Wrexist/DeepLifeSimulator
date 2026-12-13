@@ -1,4 +1,5 @@
 import { AppBackButton } from '@/components/ui/AppHeader';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * One open message.
  *
@@ -18,7 +19,7 @@ import { AppBackButton } from '@/components/ui/AppHeader';
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   Archive,
   BadgeCheck,
@@ -29,7 +30,7 @@ import {
   TriangleAlert,
 } from 'lucide-react-native';
 import type { MailMessage } from '@/contexts/game/types';
-import { getThemeColors } from '@/lib/config/theme';
+import { getThemeColors, withAlpha, uiPalette } from '@/lib/config/theme';
 import { senderColor, senderInitial } from '@/lib/mail/senders';
 import { docDate, docMoney, type MailCalendarAnchor } from '@/lib/mail/format';
 import { decisionDeadline } from '@/lib/mail/filters';
@@ -113,27 +114,27 @@ function MailDetail({
       <View style={s.toolbar}>
         <AppBackButton onBack={onBack} label="Back to mail" />
         <View style={s.toolSpacer} />
-        <TouchableOpacity
+        <Pressable
           onPress={onArchive}
-          style={s.toolBtn}
+          style={({ pressed }) => [s.toolBtn, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel="Archive"
         >
           <Archive size={scale(19)} color={theme.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           onPress={onDelete}
-          style={s.toolBtn}
+          style={({ pressed }) => [s.toolBtn, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel="Delete"
         >
           <Trash2 size={scale(19)} color={theme.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           onPress={onToggleStar}
-          style={s.toolBtn}
+          style={({ pressed }) => [s.toolBtn, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel={message.starred ? 'Remove star' : 'Add star'}
@@ -143,7 +144,7 @@ function MailDetail({
             color={message.starred ? pal.star : theme.text}
             fill={message.starred ? pal.star : 'transparent'}
           />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -218,38 +219,38 @@ function MailDetail({
         {/* The scam's call to action, before resolution. */}
         {message.action && !resolved ? (
           <View style={s.actions}>
-            <TouchableOpacity
-              style={[s.actionBtn, message.action.kind === 'danger' ? s.dangerBtn : s.safeBtn]}
+            <Pressable
+              style={({ pressed }) => [s.actionBtn, message.action?.kind === 'danger' ? s.dangerBtn : s.safeBtn, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={onAct}
               accessibilityRole="button"
               accessibilityLabel={message.action.label}
             >
               <Text style={s.actionBtnText}>{message.action.label}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[s.actionBtn, s.reportBtn]}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [s.actionBtn, s.reportBtn, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={onReport}
               accessibilityRole="button"
               accessibilityLabel="Report phishing"
             >
               <ShieldCheck size={scale(15)} color={pal.positive} />
               <Text style={s.reportBtnText}>Report phishing</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         ) : null}
 
         {/* Reporting stays available on ordinary mail too - a mechanic that only
             offers the button on the scam has already given the game away. */}
         {!message.action && message.folder !== 'spam' ? (
-          <TouchableOpacity
-            style={[s.actionBtn, s.reportBtn, s.reportAlone]}
+          <Pressable
+            style={({ pressed }) => [s.actionBtn, s.reportBtn, s.reportAlone, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={onReport}
             accessibilityRole="button"
             accessibilityLabel="Report phishing"
           >
             <ShieldCheck size={scale(15)} color={pal.positive} />
             <Text style={s.reportBtnText}>Report phishing</Text>
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
 
         {/* A decision with a deadline - the thing mail can do that no other
@@ -263,12 +264,10 @@ function MailDetail({
               {decisionDeadline(message, currentWeek)?.label ?? 'Awaiting your reply'}
             </Text>
             {message.decision.choices.map((choice) => (
-              <TouchableOpacity
+              <Pressable
                 key={choice.id}
-                style={[
-                  s.choiceBtn,
-                  choice.kind === 'primary' && s.choicePrimary,
-                ]}
+                style={({ pressed }) => [s.choiceBtn,
+                  choice.kind === 'primary' && s.choicePrimary, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => onChoose(choice.id)}
                 accessibilityRole="button"
                 accessibilityLabel={choice.label}
@@ -291,7 +290,7 @@ function MailDetail({
                     {choice.detail}
                   </Text>
                 ) : null}
-              </TouchableOpacity>
+              </Pressable>
             ))}
             {/* Naming the default is the whole point of a deadline. A silent
                 lapse would be a trap; a stated one is a choice to make later. */}
@@ -342,14 +341,14 @@ function MailDetail({
             ))}
 
             {message.actionTaken === 'accepted' && lost > 0 && !message.disputed ? (
-              <TouchableOpacity
-                style={[s.actionBtn, s.disputeBtn]}
+              <Pressable
+                style={({ pressed }) => [s.actionBtn, s.disputeBtn, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={onDispute}
                 accessibilityRole="button"
                 accessibilityLabel="Dispute the charge with your bank"
               >
                 <Text style={s.disputeBtnText}>Dispute the charge with your bank</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {message.disputed ? (
@@ -402,7 +401,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     senderBody: { flex: 1 },
     senderLine: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
     senderName: { fontSize: fontScale(14), fontWeight: '600', color: theme.text },
-    senderEmail: { fontSize: fontScale(11.5), color: theme.textSecondary },
+    senderEmail: { fontSize: fontScale(12), color: theme.textSecondary },
     date: { fontSize: fontScale(11), color: theme.textSecondary, marginTop: scale(1) },
     unverified: {
       flexDirection: 'row',
@@ -417,13 +416,13 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     unverifiedText: {
       flex: 1,
-      fontSize: fontScale(11.5),
+      fontSize: fontScale(12),
       lineHeight: fontScale(16),
       color: pal.warn,
     },
     body: {
       marginTop: responsiveSpacing.md,
-      fontSize: fontScale(13.5),
+      fontSize: fontScale(14),
       lineHeight: fontScale(21),
       color: theme.text,
     },
@@ -460,13 +459,13 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       gap: responsiveSpacing.xs,
     },
     threadHead: {
-      fontSize: fontScale(10.5),
+      fontSize: fontScale(11),
       fontWeight: '600',
       color: theme.textSecondary,
     },
     threadRow: { gap: scale(1) },
     threadSender: { fontSize: fontScale(12), fontWeight: '600', color: theme.text },
-    threadSubject: { fontSize: fontScale(11.5), color: theme.text },
+    threadSubject: { fontSize: fontScale(12), color: theme.text },
     threadSnippet: {
       fontSize: fontScale(11),
       lineHeight: fontScale(16),
@@ -491,15 +490,15 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       borderColor: pal.border,
     },
     choicePrimary: { backgroundColor: pal.linkStrong, borderColor: pal.linkStrong },
-    choiceLabel: { fontSize: fontScale(13.5), fontWeight: '600', color: theme.text },
+    choiceLabel: { fontSize: fontScale(14), fontWeight: '600', color: theme.text },
     choiceLabelPrimary: { color: pal.onAccent },
     choiceDetail: {
       marginTop: scale(2),
-      fontSize: fontScale(11.5),
+      fontSize: fontScale(12),
       lineHeight: fontScale(16),
       color: theme.textSecondary,
     },
-    choiceDetailPrimary: { color: 'rgba(255,255,255,0.85)' },
+    choiceDetailPrimary: { color: withAlpha(uiPalette.white, 0.85) },
     lapseNote: {
       fontSize: fontScale(11),
       lineHeight: fontScale(16),
@@ -516,7 +515,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       gap: responsiveSpacing.xs,
     },
     outcomeHead: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
-    outcomeTitle: { flex: 1, fontSize: fontScale(13.5), fontWeight: '600', color: theme.text },
+    outcomeTitle: { flex: 1, fontSize: fontScale(14), fontWeight: '600', color: theme.text },
     tellsHead: {
       marginTop: responsiveSpacing.sm,
       fontSize: fontScale(11),
@@ -540,7 +539,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     disputedNote: {
       marginTop: responsiveSpacing.xs,
-      fontSize: fontScale(11.5),
+      fontSize: fontScale(12),
       lineHeight: fontScale(17),
       color: theme.textSecondary,
     },

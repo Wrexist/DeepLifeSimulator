@@ -60,7 +60,9 @@ describe('render - GemShopModal (IAP store)', () => {
     expect(text()).toContain('Gem wallet');
     expect(text()).toContain('100 Gems');
     expect(text()).toContain('Store unavailable');
-    expect(text()).toContain('Price unavailable');
+    // Stage 10 §4: one availability rule in both hosts. With the whole store
+    // offline the notice says why and no row repeats "Price unavailable".
+    expect(text()).not.toContain('Price unavailable');
     expect(text()).not.toContain('$0.99');
     expect(text()).not.toContain('Featured tab');
     act(() => renderer.root.findAllByProps({ accessibilityLabel: 'Spend gems tab' }).find(n => typeof n.props.onPress === 'function')!.props.onPress());
@@ -72,16 +74,31 @@ describe('render - GemShopModal (IAP store)', () => {
     unmount();
   });
   it('mounts (visible) on the default Gems tab with a known pack at a real-$ price', () => {
-    const { renderer, json, unmount } = renderWithProviders(
-      <GemShopModal visible onClose={() => {}} />,
-    );
-    expect(renderer.toJSON()).not.toBeNull();
-    // Default tab is 'gems': the ladder renders the $0.99 pack…
-    expect(json).toContain('100 Gems');
-    expect(json).toContain('$0.99');
-    // …with a truthful, computed per-gem value line (no fabricated slash price).
-    expect(json).toContain('gems / $1');
-    unmount();
+    // Stage 10 §4 changed the OFFLINE half of this test: the store no longer
+    // prints the config fallback ($0.99, "gems / $1") under its own "Store
+    // unavailable" notice, the same rule the gem wallet already followed. A
+    // loaded catalogue still shows the price and its computed value line.
+    const offline = renderWithProviders(<GemShopModal visible onClose={() => {}} />);
+    expect(offline.renderer.toJSON()).not.toBeNull();
+    expect(offline.json).toContain('100 Gems');
+    expect(offline.json).toContain('Store unavailable');
+    expect(offline.json).not.toContain('$0.99');
+    expect(offline.json).not.toContain('gems / $1');
+    offline.unmount();
+
+    const spy = jest.spyOn(iapService, 'getState').mockReturnValue({
+      ...iapService.getState(), isConnected: true,
+      products: [{ productId: IAP_PRODUCTS.GEMS_100, displayPrice: '$0.99', priceAmount: 0.99, currency: 'USD' }],
+    });
+    try {
+      const { json, unmount } = renderWithProviders(<GemShopModal visible onClose={() => {}} />);
+      // Default tab is 'gems': the ladder renders the $0.99 pack…
+      expect(json).toContain('100 Gems');
+      expect(json).toContain('$0.99');
+      // …with a truthful per-gem value line in the storefront currency.
+      expect(json).toMatch(/gems per \$1/);
+      unmount();
+    } finally { spy.mockRestore(); }
   });
 
   it('keeps the Restore footer thin so it does not eat the SE viewport (VIS2-21)', () => {

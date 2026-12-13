@@ -1,9 +1,10 @@
 import { colors, radius } from '@/lib/config/theme';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { ArrowLeft, Info } from 'lucide-react-native';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import { fontScale, responsivePadding, responsiveSpacing, scale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface OnboardingGlassHeaderProps {
   title: string;
@@ -24,28 +25,28 @@ export default function OnboardingGlassHeader({ title, onBack, onInfo }: Onboard
   const theme = colors.dark;
   return (
     <View style={styles.header}>
-      <TouchableOpacity
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={onBack}
-        style={[styles.disc, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+        style={({ pressed }) => [styles.disc, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <ArrowLeft size={scale(22)} color={theme.text} />
-      </TouchableOpacity>
+      </Pressable>
 
       <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
         {title}
       </Text>
 
       {onInfo ? (
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="More information"
           onPress={onInfo}
-          style={[styles.disc, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+          style={({ pressed }) => [styles.disc, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Info size={scale(20)} color={theme.textSecondary} />
-        </TouchableOpacity>
+        </Pressable>
       ) : (
         <View style={styles.placeholder} />
       )}

@@ -3,7 +3,7 @@
  * This maintains backward compatibility with existing code
  */
 import React, { Component, ReactNode, ErrorInfo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { logger } from '@/utils/logger';
 import { fontScale, scale } from '@/utils/scaling';
 import { GameStateProvider } from './GameStateContext';
@@ -20,6 +20,8 @@ import { GameState } from './types';
 import { IAPHandler } from '@/components/IAPHandler';
 import { ReviewPromptHandler } from '@/components/ReviewPromptHandler';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { uiPalette, colors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * Lightweight error boundary for individual provider isolation.
@@ -84,14 +86,14 @@ function ProviderErrorFallback({
         Try again, or restart the app. If the issue persists, contact support.
       </Text>
       {onRetry && (
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Try again"
           onPress={onRetry}
-          style={styles.retryButton}
+          style={({ pressed }) => [styles.retryButton, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.retryText}>Try again</Text>
-        </TouchableOpacity>
+        </Pressable>
       )}
     </View>
   );
@@ -178,19 +180,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
-    backgroundColor: '#0f172a',
+    backgroundColor: uiPalette.ink,
   },
   errorTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#fff',
+    fontWeight: typography.weight.bold,
+    color: colors.palette.white,
     marginBottom: 12,
     textAlign: 'center',
   },
   errorProvider: {
     fontSize: 12,
     fontFamily: 'monospace',
-    color: '#f97316',
+    color: accent.amber,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
   },
   errorHint: {
     fontSize: 12,
-    color: '#94a3b8',
+    color: colors.palette.light400,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: fontScale(15),
     fontWeight: '600',
-    color: '#fff',
+    color: colors.palette.white,
   },
 });
 

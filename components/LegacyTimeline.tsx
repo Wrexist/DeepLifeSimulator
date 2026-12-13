@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography, elevationStyle } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * LegacyTimeline Component
  * 
@@ -6,13 +7,7 @@ import { uiPalette } from '@/lib/config/theme';
  * and achievement badges
  */
 import React, { useState, useMemo, useEffect } from 'react';
-import { Platform, View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Modal, Dimensions, Pressable } from 'react-native';
 import {
   X,
   Crown,
@@ -139,7 +134,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
   const getDeathReasonDisplay = (reason?: string) => {
     switch (reason) {
       case 'health':
-        return { text: 'Health Failure', color: '#EF4444', icon: Heart };
+        return { text: 'Health Failure', color: accent.danger, icon: Heart };
       case 'happiness':
         return { text: 'Despair', color: '#8B5CF6', icon: Heart };
       // The tick records a natural death as 'age' (GameState.deathReason);
@@ -148,7 +143,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
       case 'old_age':
         return { text: 'Old Age', color: uiPalette.lightMuted, icon: Calendar };
       case 'accident':
-        return { text: 'Accident', color: '#F59E0B', icon: Zap };
+        return { text: 'Accident', color: accent.warning, icon: Zap };
       default:
         return { text: 'Unknown', color: uiPalette.lightMuted, icon: X };
     }
@@ -163,24 +158,24 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerContent}>
-              <Crown size={scale(24)} color={settings.darkMode ? '#F59E0B' : '#D97706'} />
+              <Crown size={scale(24)} color={settings.darkMode ? accent.warning : '#D97706'} />
               <Text style={[styles.title, settings.darkMode && styles.titleDark]}>
                 Legacy Timeline
               </Text>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={onClose}
-              style={styles.closeButton}
+              style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
               hitSlop={hitSlopToMinTarget(scale(40))}
               {...CLOSE_BUTTON_A11Y}
             >
               <X size={scale(24)} color={settings.darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Current Generation Badge */}
           <View style={styles.currentGenBadge}>
-            <View style={[styles.currentGenGradient, { backgroundColor: '#3B82F6' }]}>
+            <View style={[styles.currentGenGradient, { backgroundColor: accent.info }]}>
               <Text style={styles.currentGenText}>
                 Current: Generation {currentGeneration}
               </Text>
@@ -263,10 +258,9 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                       )}
 
                       {/* Generation Card */}
-                      <TouchableOpacity
-                        style={styles.generationCard}
+                      <Pressable
+                        style={({ pressed }) => [styles.generationCard, pressed && { opacity: PRESSED_OPACITY }]}
                         onPress={() => toggleExpand(index)}
-                        activeOpacity={0.7}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: isExpanded }}
                         // "View Family Tree" is drawn inside this card, which
@@ -278,7 +272,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                       >
                         <View style={[styles.cardGradient, { backgroundColor: (settings.darkMode
                               ? [uiPalette.slate, uiPalette.surface]
-                              : ['#F9FAFC', uiPalette.lightSurface])[0] }]}>
+                              : [uiPalette.paper, uiPalette.lightSurface])[0] }]}>
                           {/* Generation Header */}
                           <View style={styles.genHeader}>
                             <View style={styles.genHeaderLeft}>
@@ -425,7 +419,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                               )}
 
                               {/* Death Reason */}
-                              <View style={[styles.deathReason, { backgroundColor: `${deathInfo.color}15` }]}>
+                              <View style={[styles.deathReason, { backgroundColor: withAlpha(deathInfo.color, 0.08) }]}>
                                 <DeathIcon size={scale(16)} color={deathInfo.color} />
                                 <View style={styles.deathReasonContent}>
                                   <Text style={[styles.deathReasonLabel, settings.darkMode && styles.deathReasonLabelDark]}>
@@ -439,15 +433,15 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
 
                               {/* View Family Tree Button */}
                               {onOpenFamilyTree && (
-                                <TouchableOpacity
-                                  style={styles.familyTreeButton}
+                                <Pressable
+                                  style={({ pressed }) => [styles.familyTreeButton, pressed && { opacity: PRESSED_OPACITY }]}
                                   onPress={() => onOpenFamilyTree(life.generation || 0)}
                                   accessibilityRole="button"
                                   accessibilityLabel="View Family Tree"
                                 >
                                   <Users size={scale(16)} color="#3B82F6" />
                                   <Text style={styles.familyTreeButtonText}>View Family Tree</Text>
-                                </TouchableOpacity>
+                                </Pressable>
                               )}
                             </View>
                           )}
@@ -477,7 +471,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
                             </View>
                           )}
                         </View>
-                      </TouchableOpacity>
+                      </Pressable>
                     </View>
                   );
                 })}
@@ -516,7 +510,7 @@ export default function LegacyTimeline({ visible, onClose, onOpenFamilyTree }: L
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: withAlpha(colors.palette.black, 0.7),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -526,16 +520,7 @@ const styles = StyleSheet.create({
     maxHeight: '85%',
     borderRadius: scale(24),
     padding: scale(20),
-    ...Platform.select({
-      web: { boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.3)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-      },
-    }),
-    elevation: 10,
+    ...elevationStyle('e3'),
   },
   header: {
     flexDirection: 'row',
@@ -550,7 +535,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(22),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   titleDark: {
@@ -571,7 +556,7 @@ const styles = StyleSheet.create({
   },
   currentGenText: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
   legacySummary: {
@@ -593,7 +578,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: fontScale(16),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginTop: scale(4),
   },
@@ -610,6 +595,7 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+    flexShrink: 1,
   },
   emptyState: {
     alignItems: 'flex-start',
@@ -656,16 +642,7 @@ const styles = StyleSheet.create({
   generationCard: {
     borderRadius: scale(16),
     overflow: 'hidden',
-    ...Platform.select({
-      web: { boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-    }),
-    elevation: 4,
+    ...elevationStyle('e1'),
   },
   cardGradient: {
     padding: scale(16),
@@ -686,7 +663,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(6),
-    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    backgroundColor: withAlpha(accent.warning, 0.1),
     paddingHorizontal: scale(12),
     paddingVertical: scale(6),
     borderRadius: scale(20),
@@ -701,7 +678,7 @@ const styles = StyleSheet.create({
   },
   ribbonText: {
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: '#8B5CF6',
   },
   bestBand: {
@@ -709,15 +686,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
     borderRadius: scale(12),
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+    backgroundColor: withAlpha(accent.warning, 0.08),
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.25)',
+    borderColor: withAlpha(accent.warning, 0.25),
   },
   bestBandDark: {
-    backgroundColor: 'rgba(245, 158, 11, 0.10)',
+    backgroundColor: withAlpha(accent.warning, 0.1),
   },
   bestText: {
-    fontSize: fontScale(11.5),
+    fontSize: fontScale(12),
     fontWeight: '600',
     color: '#92400E',
   },
@@ -731,25 +708,25 @@ const styles = StyleSheet.create({
   },
   rememberedTitle: {
     fontSize: fontScale(13),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     color: uiPalette.lightMuted,
     textAlign: 'left',
     marginBottom: scale(4),
   },
   rememberedRow: {
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.25)',
+    borderColor: withAlpha(uiPalette.muted, 0.25),
     borderRadius: scale(12),
     paddingHorizontal: scale(12),
     paddingVertical: scale(8),
-    backgroundColor: 'rgba(148, 163, 184, 0.06)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.06),
   },
   rememberedRowDark: {
-    backgroundColor: 'rgba(148, 163, 184, 0.10)',
+    backgroundColor: withAlpha(uiPalette.muted, 0.1),
   },
   rememberedName: {
-    fontSize: fontScale(12.5),
-    fontWeight: '700',
+    fontSize: fontScale(13),
+    fontWeight: typography.weight.bold,
     color: uiPalette.slate,
   },
   rememberedMeta: {
@@ -759,8 +736,8 @@ const styles = StyleSheet.create({
   },
   genNumber: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
-    color: '#F59E0B',
+    fontWeight: typography.weight.bold,
+    color: accent.warning,
   },
   dateBadge: {
     flexDirection: 'row',
@@ -784,13 +761,13 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: withAlpha(uiPalette.white, 0.6),
     padding: scale(12),
     borderRadius: scale(12),
     alignItems: 'center',
   },
   statCardDark: {
-    backgroundColor: 'rgba(51, 65, 85, 0.6)',
+    backgroundColor: withAlpha(uiPalette.slate, 0.6),
   },
   statLabel: {
     fontSize: fontScale(11),
@@ -802,7 +779,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: fontScale(15),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginTop: scale(2),
   },
@@ -811,7 +788,7 @@ const styles = StyleSheet.create({
   },
   expandedContent: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
     paddingTop: scale(12),
     marginTop: scale(4),
   },
@@ -825,7 +802,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(6),
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    backgroundColor: withAlpha(colors.palette.gems, 0.1),
     paddingHorizontal: scale(10),
     paddingVertical: scale(6),
     borderRadius: scale(16),
@@ -866,7 +843,7 @@ const styles = StyleSheet.create({
     width: scale(6),
     height: scale(6),
     borderRadius: scale(3),
-    backgroundColor: '#3B82F6',
+    backgroundColor: accent.info,
   },
   careerText: {
     fontSize: fontScale(12),
@@ -917,22 +894,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: scale(8),
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    backgroundColor: withAlpha(accent.info, 0.1),
     paddingVertical: scale(10),
     borderRadius: scale(10),
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: withAlpha(uiPalette.white, 0.3),
   },
   familyTreeButtonText: {
     fontSize: fontScale(13),
     fontWeight: '600',
-    color: '#3B82F6',
+    color: accent.info,
   },
   achievements: {
     marginTop: scale(8),
     paddingTop: scale(12),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
   },
   achievementsHeader: {
     flexDirection: 'row',
@@ -957,7 +934,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: scale(4),
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: withAlpha(accent.warning, 0.15),
     paddingHorizontal: scale(10),
     paddingVertical: scale(5),
     borderRadius: scale(12),

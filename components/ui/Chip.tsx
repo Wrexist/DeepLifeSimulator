@@ -11,7 +11,7 @@ import { responsiveSpacing as layoutSpace , responsiveBorderRadius, scale, touch
  * exposed to screen readers.
  */
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { accent, withAlpha } from '@/lib/config/theme';
 
@@ -67,16 +67,15 @@ export default function Chip({
   const box = [styles.chip, size === 'md' && styles.chipMd, { backgroundColor: fill, borderColor: rim }, style];
   if (onPress) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
-        style={[box, styles.interactive]}
-        activeOpacity={0.8}
+        style={({ pressed }) => [box, styles.interactive, pressed && { opacity: 0.8 }]}
         accessibilityRole="button"
         accessibilityState={{ selected }}
         accessibilityLabel={accessibilityLabel ?? label}
       >
         {body}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
   return (

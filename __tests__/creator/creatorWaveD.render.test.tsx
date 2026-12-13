@@ -18,7 +18,7 @@
 import fs from 'fs';
 import path from 'path';
 import React, { useEffect } from 'react';
-import { Animated } from 'react-native';
+import { Animated, ImageBackground, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance } from 'react-test-renderer';
 import { renderWithProviders } from '@/__tests__/render/helpers/renderWithProviders';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
@@ -38,6 +38,7 @@ import GamingStreamingApp from '@/components/computer/GamingStreamingApp';
 import VideoSummaryModal, { viralMomentCue, type VideoSummary } from '@/components/computer/VideoSummaryModal';
 import StreamSummaryModal, { type StreamSummary } from '@/components/computer/StreamSummaryModal';
 import ChannelBanner from '@/components/creator/ChannelBanner';
+import ImageScrim from '@/components/ui/ImageScrim';
 import UploadProgressBar, { UPLOAD_PROGRESS_MS } from '@/components/creator/UploadProgressBar';
 import ChannelPreview, { LIVE_PULSE_SCALE, shouldPulseLive } from '@/components/streaming/ChannelPreview';
 
@@ -84,6 +85,8 @@ function mount(state: GameState, ui: React.ReactElement) {
 
 type Style = Record<string, unknown>;
 const flat = (style: unknown): Style => {
+  // A Pressable's style may be a function of its press state: read it at rest.
+  if (typeof style === 'function') return flat((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<Style>((acc, s) => ({ ...acc, ...flat(s) }), {});
   return style && typeof style === 'object' ? (style as Style) : {};
 };
@@ -163,6 +166,23 @@ describe('YouVideo: Studio layout', () => {
     expect(stages).toHaveLength(1);
     expect(banner.findAllByType(AppStage)).toHaveLength(1);
     expect(stages[0].props.number.label).toBe('Subscribers');
+    unmount();
+  });
+
+  // Acceptance §4: "Subscribers" sat on the key art inside a quadratic scrim
+  // that is still light at kicker height, and was unreadable over a bright
+  // lamp. The name and the number now sit on the canvas under the art.
+  it('Channel banner: no text on the art; the scrim stays on the art for the avatar edge', () => {
+    const { root, unmount } = mount(youVideoState(), <GamingApp onBack={() => undefined} />);
+    act(() => tabs(root)[1].props.onPress());
+    const banner = root.findByType(ChannelBanner);
+    const art = banner.findAllByType(ImageBackground)[0];
+    expect(art).toBeTruthy();
+    expect(art.findAllByType(ImageScrim)).toHaveLength(1);
+    expect(art.findAllByType(Text)).toHaveLength(0);
+    expect(art.findAllByType(AppStage)).toHaveLength(0);
+    const identity = banner.findAll((n) => n.props.testID === 'youvideo-banner-identity')[0];
+    expect(identity.findAllByType(AppStage)).toHaveLength(1);
     unmount();
   });
 

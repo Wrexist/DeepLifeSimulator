@@ -2,11 +2,11 @@ import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useState, useEffect, useMemo, useCallback, useContext, useSyncExternalStore } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Modal, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
 import { X } from 'lucide-react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import Button from '@/components/ui/Button';
 import { StockOrderSide, StockOrderType, marketFillPrice, askPrice, bidPrice } from '@/lib/stocks/orderBook';
@@ -15,6 +15,7 @@ import { GameStoreContext } from '@/contexts/game/useGameSelector';
 
 import { formatMoney } from '@/utils/moneyFormatting';
 import { STOCK_CAPITAL_GAINS_TAX_RATE } from '@/lib/stocks/weeklyTick';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // 2% commission - MUST match STOCK_FEE in contexts/game/actions/StockActions.ts
 // (buy validation here mirrors buyStockMarket's gross-cost check).
@@ -148,9 +149,8 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, { backgroundColor: theme.overlay }]}>
-        <TouchableOpacity
+        <Pressable
           style={styles.backdropTouch}
-          activeOpacity={1}
           onPress={onClose}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -158,9 +158,9 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
         <View style={[getGlassCard(darkMode, 12), styles.sheet, { backgroundColor: theme.surface, borderColor: darkMode ? theme.glassBorder : theme.border }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: theme.text }]}>Trade {symbol}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
               <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -285,16 +285,16 @@ function SegRow({
       {options.map((o) => {
         const active = o.key === value;
         return (
-          <TouchableOpacity
+          <Pressable
             key={o.key}
             accessibilityRole="radio"
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.key)}
-            style={[styles.seg, active && { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+            style={({ pressed }) => [styles.seg, active && { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Text style={[styles.segText, { color: active ? theme.text : theme.textSecondary }]}>{o.label}</Text>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   backdropTouch: { ...StyleSheet.absoluteFillObject },
   sheet: { borderRadius: responsiveBorderRadius['2xl'], borderWidth: 1, padding: responsiveSpacing.lg, gap: responsiveSpacing.md, maxHeight: '90%' },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   subtitle: { fontSize: responsiveFontSize.sm },
   segRow: { flexDirection: 'row', gap: scale(2), padding: scale(2), borderRadius: responsiveBorderRadius.lg, borderWidth: 1 },
   seg: { minHeight: scale(44), justifyContent: 'center', flex: 1, paddingVertical: responsiveSpacing.sm, borderRadius: responsiveBorderRadius.md, borderWidth: 1, borderColor: 'transparent', alignItems: 'center' },

@@ -1,11 +1,12 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { BudgetCategory, BudgetWeekBucket } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 
 
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   buckets: BudgetWeekBucket[];
@@ -41,9 +42,9 @@ const CATEGORY_COLOR: Record<BudgetCategory, string> = {
   food: accent.warning,
   transport: '#06b6d4',
   health: '#22c55e',
-  education: '#a855f7',
+  education: accent.purple,
   entertainment: '#ec4899',
-  lifestyle: '#f97316',
+  lifestyle: accent.amber,
   vice: accent.danger,
   savings: accent.success,
   debt: uiPalette.lightMuted,
@@ -101,7 +102,7 @@ export default function BudgetBreakdown({ buckets, darkMode, weeks = 4, targets,
               <View style={[styles.dot, { backgroundColor: color }]} />
               <Text style={[styles.catLabel, { color: theme.text }]}>{CATEGORY_LABEL[key]}</Text>
               {cap != null && cap > 0 && (
-                <View style={[styles.capChip, { backgroundColor: (over ? accent.danger : accent.success) + '22' }]}>
+                <View style={[styles.capChip, { backgroundColor: withAlpha(over ? accent.danger : accent.success, 0.13) }]}>
                   <Text style={[styles.capChipText, { color: over ? accent.danger : accent.success }]}>
                     {over ? 'over' : 'ok'} · {formatMoney(cap)}/wk
                   </Text>
@@ -120,9 +121,9 @@ export default function BudgetBreakdown({ buckets, darkMode, weeks = 4, targets,
           </>
         );
         return onSetTarget ? (
-          <TouchableOpacity accessibilityRole="button" key={key} style={styles.row} activeOpacity={0.7} onPress={() => onSetTarget(key)}>
+          <Pressable accessibilityRole="button" key={key} style={({ pressed }) => [styles.row, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => onSetTarget(key)}>
             {rowBody}
-          </TouchableOpacity>
+          </Pressable>
         ) : (
           <View key={key} style={styles.row}>{rowBody}</View>
         );
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   row: {
     gap: 4,
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   capChip: {
     paddingHorizontal: responsiveSpacing.xs,
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
   },
   capChipText: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   setHint: {
     fontSize: responsiveFontSize.xs,

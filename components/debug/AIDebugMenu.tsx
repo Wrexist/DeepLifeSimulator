@@ -1,4 +1,5 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors as themeColors, withAlpha, elevationStyle, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * AI Debug Menu Component
  * Simplified and powerful debug interface for testing game mechanics
@@ -11,15 +12,18 @@ import { uiPalette } from '@/lib/config/theme';
  */
 
 import React, { useState, useCallback, useMemo } from 'react';
-import { Platform, View,
+import {
+  Platform,
+  View,
   Text,
   ScrollView,
-  TouchableOpacity,
   StyleSheet,
   Modal,
   Alert,
   ActivityIndicator,
-  TextInput } from 'react-native';
+  TextInput,
+  Pressable,
+} from 'react-native';
 import Gradient from '@/components/ui/Gradient';
 import {
   X,
@@ -506,9 +510,9 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.title}>Debug Suite</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <X size={responsiveIconSize.xl} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Tab Bar */}
@@ -517,16 +521,16 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={tab.key}
-                  style={[styles.tab, isActive && styles.activeTab]}
+                  style={({ pressed }) => [styles.tab, isActive && styles.activeTab, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setActiveTab(tab.key)}
                 >
                   <Icon size={responsiveIconSize.sm} color={isActive ? uiPalette.white : (darkMode ? uiPalette.muted : uiPalette.lightMuted)} />
                   <Text style={[styles.tabText, isActive && styles.activeTabText]}>
                     {tab.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -550,21 +554,21 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                     icon={<Upload size={responsiveIconSize.sm} color={uiPalette.white} />}
                     onPress={handleQuickSnapshot}
                     disabled={isLoading}
-                    colors={['#10B981', '#059669']}
+                    colors={[accent.success, '#059669']}
                   />
                   <QuickButton
                     label="Check Integrity"
                     icon={<Shield size={responsiveIconSize.sm} color={uiPalette.white} />}
                     onPress={handleRunIntegrityCheck}
                     disabled={isLoading}
-                    colors={['#F59E0B', '#D97706']}
+                    colors={[accent.warning, '#D97706']}
                   />
                   <QuickButton
                     label="Reset Game"
                     icon={<RotateCcw size={responsiveIconSize.sm} color={uiPalette.white} />}
                     onPress={handleResetGame}
                     disabled={isLoading}
-                    colors={['#EF4444', '#DC2626']}
+                    colors={[accent.danger, '#DC2626']}
                   />
                   <QuickButton
                     label="Save State"
@@ -592,14 +596,14 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                     icon={<DollarSign size={responsiveIconSize.xs} color={uiPalette.white} />}
                     onPress={() => handleLoadPreset('millionaire')}
                     disabled={isLoading}
-                    colors={['#10B981', '#059669']}
+                    colors={[accent.success, '#059669']}
                   />
                   <QuickButton
                     label="Smart Student"
                     icon={<TrendingUp size={responsiveIconSize.xs} color={uiPalette.white} />}
                     onPress={() => handleLoadPreset('student')}
                     disabled={isLoading}
-                    colors={['#3B82F6', '#1D4ED8']}
+                    colors={[themeColors.palette.info, '#1D4ED8']}
                   />
                 </View>
               </View>
@@ -618,26 +622,26 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                     onChangeText={setSearchQuery}
                     placeholderTextColor={darkMode ? uiPalette.muted : uiPalette.lightMuted}
                   />
-                  <TouchableOpacity
-                    style={[styles.filterButton, selectedCategory === 'all' && styles.activeFilter]}
+                  <Pressable
+                    style={({ pressed }) => [styles.filterButton, selectedCategory === 'all' && styles.activeFilter, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => setSelectedCategory('all')}
                   >
                     <Filter size={responsiveIconSize.xs} color={selectedCategory === 'all' ? uiPalette.white : (darkMode ? uiPalette.muted : uiPalette.lightMuted)} />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
 
                 {/* Category Filters */}
                 <View style={styles.categoryRow}>
                   {['money', 'job', 'social', 'item', 'stats', 'progression'].map(category => (
-                    <TouchableOpacity
+                    <Pressable
                       key={category}
-                      style={[styles.categoryButton, selectedCategory === category && styles.activeCategory]}
+                      style={({ pressed }) => [styles.categoryButton, selectedCategory === category && styles.activeCategory, pressed && { opacity: PRESSED_OPACITY }]}
                       onPress={() => setSelectedCategory(selectedCategory === category ? 'all' : category)}
                     >
                       <Text style={[styles.categoryText, selectedCategory === category && styles.activeCategoryText]}>
                         {category}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                 </View>
 
@@ -654,16 +658,16 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                 {/* Action List */}
                 <View style={styles.actionList}>
                   {filteredActions.slice(0, 20).map((item) => (
-                    <TouchableOpacity
+                    <Pressable
                       key={item.id}
-                      style={styles.actionItem}
+                      style={({ pressed }) => [styles.actionItem, pressed && { opacity: PRESSED_OPACITY }]}
                       onPress={() => handleRunSingleAction(item)}
                     >
                       <View style={styles.actionHeader}>
                         <Text style={styles.actionName}>{item.name}</Text>
                         <Text style={styles.actionCategory}>{item.category}</Text>
                       </View>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                 </View>
               </View>
@@ -683,24 +687,24 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                       {simulation.progress.current}/{simulation.progress.total} - {simulation.progress.currentAction}
                     </Text>
                     <View style={styles.simulationControls}>
-                      <TouchableOpacity
-                        style={[styles.controlButton, simulation.isPaused && styles.activeControl]}
+                      <Pressable
+                        style={({ pressed }) => [styles.controlButton, simulation.isPaused && styles.activeControl, pressed && { opacity: PRESSED_OPACITY }]}
                         onPress={handlePauseScenario}
                       >
                         {simulation.isPaused ? <Play size={responsiveIconSize.sm} color={uiPalette.white} /> : <Pause size={responsiveIconSize.sm} color={uiPalette.white} />}
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.controlButton} onPress={handleStopScenario}>
+                      </Pressable>
+                      <Pressable style={({ pressed }) => [styles.controlButton, pressed && { opacity: PRESSED_OPACITY }]} onPress={handleStopScenario}>
                         <Square size={responsiveIconSize.sm} color={uiPalette.white} />
-                      </TouchableOpacity>
+                      </Pressable>
                     </View>
                   </View>
                 )}
 
                 {/* Scenario List */}
                 {scenarios.map(scenario => (
-                  <TouchableOpacity
+                  <Pressable
                     key={scenario.id}
-                    style={styles.scenarioItem}
+                    style={({ pressed }) => [styles.scenarioItem, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => handleStartScenario(scenario)}
                     disabled={simulation.isRunning}
                   >
@@ -709,7 +713,7 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                       <Text style={styles.scenarioCount}>{scenario.actions.length} actions</Text>
                     </View>
                     <Text style={styles.scenarioDesc}>{scenario.description}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             )}
@@ -732,7 +736,7 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                 {gameState && (
                   <View style={styles.monitorGrid}>
                     <View style={styles.monitorItem}>
-                      <DollarSign size={responsiveIconSize.md} color={darkMode ? '#10B981' : '#059669'} />
+                      <DollarSign size={responsiveIconSize.md} color={darkMode ? accent.success : '#059669'} />
                       <Text style={styles.monitorLabel}>Money</Text>
                       <Text style={styles.monitorValue}>
                         {formatMoney(gameState.stats?.money || 0)}
@@ -740,7 +744,7 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                     </View>
 
                     <View style={styles.monitorItem}>
-                      <Heart size={responsiveIconSize.md} color={darkMode ? '#EF4444' : '#DC2626'} />
+                      <Heart size={responsiveIconSize.md} color={darkMode ? accent.danger : '#DC2626'} />
                       <Text style={styles.monitorLabel}>Health</Text>
                       <Text style={styles.monitorValue}>{gameState.stats?.health || 0}%</Text>
                     </View>
@@ -752,7 +756,7 @@ export default function AIDebugMenu({ visible, onClose }: AIDebugMenuProps) {
                     </View>
 
                     <View style={styles.monitorItem}>
-                      <Clock size={responsiveIconSize.md} color={darkMode ? '#F59E0B' : '#D97706'} />
+                      <Clock size={responsiveIconSize.md} color={darkMode ? accent.warning : '#D97706'} />
                       <Text style={styles.monitorLabel}>Age</Text>
                       <Text style={styles.monitorValue}>
                         {Math.floor(gameState.date?.age ?? 18)} years
@@ -781,15 +785,12 @@ interface QuickButtonProps {
 
 function QuickButton({ label, icon, onPress, disabled, colors, fullWidth }: QuickButtonProps) {
   return (
-    <TouchableOpacity
-      style={[
-        buttonStyles.button,
+    <Pressable
+      style={({ pressed }) => [buttonStyles.button,
         fullWidth && buttonStyles.fullWidth,
-        disabled && buttonStyles.disabled,
-      ]}
+        disabled && buttonStyles.disabled, pressed && { opacity: PRESSED_OPACITY }]}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.7}
     >
       <LinearGradient
         colors={disabled ? [uiPalette.lightMuted, uiPalette.lightSecondary] : colors}
@@ -800,7 +801,7 @@ function QuickButton({ label, icon, onPress, disabled, colors, fullWidth }: Quic
         {icon}
         <Text style={buttonStyles.label}>{label}</Text>
       </LinearGradient>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -839,7 +840,7 @@ function createStyles(darkMode: boolean) {
       justifyContent: 'center',
       alignItems: 'center',
       padding: responsiveSpacing.xl,
-      backgroundColor: darkMode ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.9)',
+      backgroundColor: darkMode ? themeColors.dark.overlay : withAlpha(themeColors.palette.white, 0.9),
     },
     modal: {
       backgroundColor: darkMode ? uiPalette.surface : uiPalette.white,
@@ -848,26 +849,10 @@ function createStyles(darkMode: boolean) {
       maxHeight: '85%',
       maxWidth: 480,
       overflow: 'hidden',
-      shadowColor: darkMode ? '#000' : 'rgba(0,0,0,0.15)',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: darkMode ? 0.25 : 0.1,
-      shadowRadius: 16,
-      elevation: darkMode ? 10 : 8,
+      ...elevationStyle('e3'),
       // Light mode: subtle border for definition
       borderWidth: darkMode ? 0 : 1,
-      borderColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.05)',
-      // Light mode: subtle inner shadow for depth
-      ...(darkMode ? {} : {
-        ...Platform.select({
-          web: { boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.08)' } as any,
-          default: {
-            shadowColor: 'rgba(0,0,0,0.08)',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 1,
-            shadowRadius: 8,
-          },
-        }),
-      }),
+      borderColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.05),
     },
     header: {
       flexDirection: 'row',
@@ -875,8 +860,8 @@ function createStyles(darkMode: boolean) {
       alignItems: 'center',
       padding: responsiveSpacing.xl,
       borderBottomWidth: 1,
-      borderBottomColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.08)',
-      backgroundColor: darkMode ? uiPalette.navy : '#FAFAFA',
+      borderBottomColor: darkMode ? uiPalette.slate : themeColors.light.border,
+      backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper,
       // Light mode: subtle gradient for elegance
       ...(!darkMode && {
         backgroundColor: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%)',
@@ -884,20 +869,20 @@ function createStyles(darkMode: boolean) {
     },
     title: {
       fontSize: responsiveFontSize['2xl'],
-      fontWeight: 'bold',
+      fontWeight: typography.weight.bold,
       color: darkMode ? uiPalette.paper : uiPalette.navy,
     },
     closeButton: {
       padding: responsiveSpacing.xs,
       borderRadius: responsiveBorderRadius.md,
-      backgroundColor: darkMode ? 'rgba(55, 65, 81, 0.5)' : 'rgba(0,0,0,0.04)',
+      backgroundColor: darkMode ? 'rgba(55, 65, 81, 0.5)' : withAlpha(themeColors.palette.black, 0.04),
       borderWidth: darkMode ? 0 : 1,
-      borderColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.06)',
+      borderColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.06),
     },
     tabBar: {
       flexDirection: 'row',
       borderBottomWidth: 1,
-      borderBottomColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.06)',
+      borderBottomColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.black, 0.06),
       backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper,
     },
     tab: {
@@ -909,15 +894,10 @@ function createStyles(darkMode: boolean) {
       paddingHorizontal: responsiveSpacing.sm,
       gap: responsiveSpacing.xs,
       // Light mode: subtle hover/press effect
-      backgroundColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.02)',
+      backgroundColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.02),
     },
     activeTab: {
-      backgroundColor: darkMode ? '#3B82F6' : '#3B82F6',
-      shadowColor: darkMode ? '#3B82F6' : '#3B82F6',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: darkMode ? 0.3 : 0.2,
-      shadowRadius: 4,
-      elevation: 3,
+      backgroundColor: themeColors.palette.info,
     },
     tabText: {
       fontSize: responsiveFontSize.xs,
@@ -937,7 +917,7 @@ function createStyles(darkMode: boolean) {
       backgroundColor: darkMode ? uiPalette.slate : uiPalette.lightSurface,
       borderRadius: responsiveBorderRadius.md,
       borderWidth: darkMode ? 0 : 1,
-      borderColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.04)',
+      borderColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.04),
     },
     statusText: {
       color: darkMode ? uiPalette.secondary : uiPalette.slate,
@@ -945,8 +925,9 @@ function createStyles(darkMode: boolean) {
       fontWeight: '500',
     },
     content: {
+      flexShrink: 1,
       padding: responsiveSpacing.xl,
-      backgroundColor: darkMode ? 'transparent' : '#FAFAFA',
+      backgroundColor: darkMode ? 'transparent' : uiPalette.paper,
     },
     tabContent: {
       minHeight: 300,
@@ -961,7 +942,7 @@ function createStyles(darkMode: boolean) {
         ...Platform.select({
           web: { textShadow: '0px 1px 2px rgba(0,0,0,0.1)' } as any,
           default: {
-            textShadowColor: 'rgba(0,0,0,0.1)',
+            textShadowColor: withAlpha(themeColors.palette.black, 0.1),
             textShadowOffset: { width: 0, height: 1 },
             textShadowRadius: 2,
           },
@@ -984,51 +965,28 @@ function createStyles(darkMode: boolean) {
     searchInput: {
       flex: 1,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.12)',
+      borderColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.black, 0.12),
       borderRadius: responsiveBorderRadius.lg,
       paddingHorizontal: responsiveSpacing.md,
       paddingVertical: responsiveSpacing.sm,
       fontSize: responsiveFontSize.base,
       color: darkMode ? uiPalette.paper : uiPalette.navy,
       backgroundColor: darkMode ? uiPalette.navy : uiPalette.white,
-      ...Platform.select({
-        web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.08)',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 1,
-          shadowRadius: 4,
-        },
-      }),
-      elevation: darkMode ? 0 : 2,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     filterButton: {
       padding: responsiveSpacing.sm,
       borderRadius: responsiveBorderRadius.lg,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.12)',
+      borderColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.black, 0.12),
       backgroundColor: darkMode ? uiPalette.navy : uiPalette.white,
       alignItems: 'center',
       justifyContent: 'center',
-      ...Platform.select({
-        web: { boxShadow: '0px 1px 2px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.06)',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 1,
-          shadowRadius: 2,
-        },
-      }),
-      elevation: darkMode ? 0 : 1,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     activeFilter: {
-      backgroundColor: darkMode ? '#3B82F6' : '#3B82F6',
-      borderColor: darkMode ? '#3B82F6' : '#3B82F6',
-      shadowColor: darkMode ? '#3B82F6' : '#3B82F6',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: darkMode ? 0.3 : 0.2,
-      shadowRadius: 4,
-      elevation: 3,
+      backgroundColor: themeColors.palette.info,
+      borderColor: themeColors.palette.info,
     },
     categoryRow: {
       flexDirection: 'row',
@@ -1041,27 +999,13 @@ function createStyles(darkMode: boolean) {
       paddingVertical: responsiveSpacing.xs,
       borderRadius: responsiveBorderRadius.lg,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.12)',
+      borderColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.black, 0.12),
       backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper,
-      ...Platform.select({
-        web: { boxShadow: '0px 1px 2px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.04)',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 1,
-          shadowRadius: 2,
-        },
-      }),
-      elevation: darkMode ? 0 : 1,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     activeCategory: {
-      backgroundColor: darkMode ? '#8B5CF6' : '#8B5CF6',
-      borderColor: darkMode ? '#8B5CF6' : '#8B5CF6',
-      shadowColor: darkMode ? '#8B5CF6' : '#8B5CF6',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: darkMode ? 0.3 : 0.2,
-      shadowRadius: 4,
-      elevation: 3,
+      backgroundColor: '#8B5CF6',
+      borderColor: '#8B5CF6',
     },
     categoryText: {
       fontSize: responsiveFontSize.xs,
@@ -1075,28 +1019,19 @@ function createStyles(darkMode: boolean) {
     actionList: {
       maxHeight: 300,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.08)',
+      borderColor: darkMode ? uiPalette.slate : themeColors.light.border,
       borderRadius: responsiveBorderRadius.lg,
       backgroundColor: darkMode ? uiPalette.navy : uiPalette.white,
       padding: responsiveSpacing.sm,
-      ...Platform.select({
-        web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.06)',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 1,
-          shadowRadius: 4,
-        },
-      }),
-      elevation: darkMode ? 0 : 2,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     actionItem: {
       padding: responsiveSpacing.md,
       borderBottomWidth: 1,
-      borderBottomColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.06)',
+      borderBottomColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.black, 0.06),
       borderRadius: responsiveBorderRadius.sm,
       marginBottom: responsiveSpacing.xs,
-      backgroundColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.01)',
+      backgroundColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.01),
     },
     actionHeader: {
       flexDirection: 'row',
@@ -1125,17 +1060,8 @@ function createStyles(darkMode: boolean) {
       padding: responsiveSpacing.lg,
       marginBottom: responsiveSpacing.lg,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(59, 130, 246, 0.2)',
-      ...Platform.select({
-        web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(59, 130, 246, 0.1)',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 1,
-          shadowRadius: 4,
-        },
-      }),
-      elevation: darkMode ? 0 : 2,
+      borderColor: darkMode ? uiPalette.slate : withAlpha(themeColors.palette.info, 0.2),
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     simulationTitle: {
       fontSize: responsiveFontSize.lg,
@@ -1159,44 +1085,21 @@ function createStyles(darkMode: boolean) {
       padding: responsiveSpacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      ...Platform.select({
-        web: { boxShadow: '0px 1px 2px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.1)',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 1,
-          shadowRadius: 2,
-        },
-      }),
-      elevation: darkMode ? 0 : 1,
+      ...(darkMode ? {} : elevationStyle('e1')),
       borderWidth: darkMode ? 0 : 1,
-      borderColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.05)',
+      borderColor: darkMode ? 'transparent' : withAlpha(themeColors.palette.black, 0.05),
     },
     activeControl: {
-      backgroundColor: darkMode ? '#10B981' : '#10B981',
-      shadowColor: darkMode ? '#10B981' : '#10B981',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: darkMode ? 0.3 : 0.2,
-      shadowRadius: 4,
-      elevation: 3,
+      backgroundColor: accent.success,
     },
     scenarioItem: {
-      backgroundColor: darkMode ? uiPalette.navy : '#FEFEFE',
+      backgroundColor: darkMode ? uiPalette.navy : uiPalette.white,
       borderRadius: responsiveBorderRadius.lg,
       padding: responsiveSpacing.lg,
       marginBottom: responsiveSpacing.md,
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.08)',
-      ...Platform.select({
-        web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.06)',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 1,
-          shadowRadius: 4,
-        },
-      }),
-      elevation: darkMode ? 0 : 2,
+      borderColor: darkMode ? uiPalette.slate : themeColors.light.border,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     scenarioHeader: {
       flexDirection: 'row',
@@ -1233,22 +1136,13 @@ function createStyles(darkMode: boolean) {
     monitorItem: {
       flex: 1,
       minWidth: 120,
-      backgroundColor: darkMode ? uiPalette.navy : '#FEFEFE',
+      backgroundColor: darkMode ? uiPalette.navy : uiPalette.white,
       borderRadius: responsiveBorderRadius.lg,
       padding: responsiveSpacing.lg,
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: darkMode ? uiPalette.slate : 'rgba(0,0,0,0.08)',
-      ...Platform.select({
-        web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 1)' } as any,
-        default: {
-          shadowColor: darkMode ? 'transparent' : 'rgba(0,0,0,0.06)',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 1,
-          shadowRadius: 4,
-        },
-      }),
-      elevation: darkMode ? 0 : 2,
+      borderColor: darkMode ? uiPalette.slate : themeColors.light.border,
+      ...(darkMode ? {} : elevationStyle('e1')),
     },
     monitorLabel: {
       fontSize: responsiveFontSize.xs,
@@ -1258,7 +1152,7 @@ function createStyles(darkMode: boolean) {
     },
     monitorValue: {
       fontSize: responsiveFontSize.xl,
-      fontWeight: 'bold',
+      fontWeight: typography.weight.bold,
       color: darkMode ? uiPalette.paper : uiPalette.navy,
       marginTop: responsiveSpacing.xs,
       // Light mode: subtle text shadow for important values
@@ -1266,7 +1160,7 @@ function createStyles(darkMode: boolean) {
         ...Platform.select({
           web: { textShadow: '0px 1px 2px rgba(0,0,0,0.1)' } as any,
           default: {
-            textShadowColor: 'rgba(0,0,0,0.1)',
+            textShadowColor: withAlpha(themeColors.palette.black, 0.1),
             textShadowOffset: { width: 0, height: 1 },
             textShadowRadius: 2,
           },

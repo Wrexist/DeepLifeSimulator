@@ -37,7 +37,7 @@ import MotionPressable from '@/components/ui/MotionPressable';
 import Button from '@/components/ui/Button';
 import DepthCard from '@/components/ui/DepthCard';
 import ProgressBar from '@/components/ui/ProgressBar';
-import AppLauncher, { lockedFoldText } from '@/components/launcher/AppLauncher';
+import AppLauncher, { launcherLabel, lockedFoldText } from '@/components/launcher/AppLauncher';
 import LockedAppSheet, { HERO_ICON, lockedAppHue, routeDestination } from '@/components/launcher/LockedAppSheet';
 import { ICON_RADIUS_RATIO, ICON_SIZE, INSTALL_SEGMENTS, LOCK_GLYPH } from '@/components/launcher/LauncherIcon';
 import { APP_CATALOG, appsForHost } from '@/components/launcher/appCatalog';
@@ -121,6 +121,15 @@ afterEach(() => {
 });
 
 describe('L1 the grid is a home screen', () => {
+  // Acceptance §4: "Political Office" cut to "Political Of…" under its icon.
+  it('every tile label fits a quarter-width tile; the full name stays in the a11y label', () => {
+    expect(launcherLabel('political', 'Political Office')).toBe('Politics');
+    expect(launcherLabel('bank', 'Bank')).toBe('Bank');
+    for (const app of APP_CATALOG) {
+      expect(launcherLabel(app.id, app.name).length).toBeLessThanOrEqual(11);
+    }
+  });
+
   it('draws no card box behind an icon', () => {
     const { root, unmount } = mount('phone', freshState());
     const all = tiles(root);

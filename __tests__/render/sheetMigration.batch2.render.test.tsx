@@ -11,7 +11,7 @@
  * the nested AlertHost is the real one.
  */
 import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import Sheet from '@/components/ui/Sheet';
 import AlertHost from '@/components/ui/AlertHost';
@@ -165,7 +165,7 @@ describe('Stage 2 S2D batch 2: surfaces now present through Sheet', () => {
     });
     expect(r.root.findAllByType(Sheet).filter((s) => s.props.visible)).toHaveLength(0);
     const row = r.root
-      .findAllByType(TouchableOpacity)
+      .findAllByType(Pressable)
       .find((n) => n.findAllByType(Text).some((t) => t.children.includes('First job')));
     if (!row) throw new Error('journal row not rendered');
     tap(row);
@@ -183,7 +183,7 @@ describe('Stage 2 S2D batch 2: surfaces now present through Sheet', () => {
     const details = r.root.findByProps({ accessibilityLabel: 'Details' });
     if (!details.props.accessibilityState.expanded) tap(details);
     const cashButton = r.root
-      .findAllByType(TouchableOpacity)
+      .findAllByType(Pressable)
       .find((n) => n.findAllByType(Text).some((t) => t.children.some((c) => typeof c === 'string' && /cash flow/i.test(c))));
     if (!cashButton) throw new Error('cash-flow row not reachable');
     tap(cashButton);

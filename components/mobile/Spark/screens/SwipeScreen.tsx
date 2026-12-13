@@ -1,4 +1,4 @@
-import { accent, colors, uiPalette } from '@/lib/config/theme';
+import { accent, colors, uiPalette, duration } from '@/lib/config/theme';
 /**
  * SwipeScreen - main browse surface for Spark.
  *
@@ -232,7 +232,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
             // snap-back (starting a new timing supersedes any running one).
             Animated.timing(promote, {
               toValue: 0,
-              duration: 160,
+              duration: duration.fast,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }).start();

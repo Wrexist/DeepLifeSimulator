@@ -1,6 +1,6 @@
-import { uiPalette, accent } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
 import React, { useState, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, Modal, ScrollView, TextInput, Pressable } from 'react-native';
 import { X, Calendar, Users, DollarSign, Check, MapPin, Heart } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from "@/utils/safeGameState";
@@ -21,6 +21,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface WeddingPlanningModalProps {
   visible: boolean;
@@ -136,15 +137,15 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
               <Heart size={scale(24)} color={isDarkMode ? '#F472B6' : '#EC4899'} />
               <Text style={[styles.title, isDarkMode && styles.titleDark]}>Plan wedding</Text>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={onClose}
-              style={styles.closeButton}
+              style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityLabel="Close wedding planning modal"
               accessibilityRole="button"
               hitSlop={hitSlopToMinTarget(scale(32))}
             >
-              <X size={scale(24)} color={isDarkMode ? uiPalette.white : '#000'} />
-            </TouchableOpacity>
+              <X size={scale(24)} color={isDarkMode ? uiPalette.white : colors.palette.black} />
+            </Pressable>
           </View>
 
           {/* Stats Bar */}
@@ -212,10 +213,10 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                   const isSelected = selectedVenueId === venue.id;
                   const venueColor = getVenueTypeColor(venue.type);
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={venue.id}
                       onPress={() => setSelectedVenueId(venue.id)}
-                      style={[styles.venueCard, isSelected && styles.venueCardSelected]}
+                      style={({ pressed }) => [styles.venueCard, isSelected && styles.venueCardSelected, pressed && { opacity: PRESSED_OPACITY }]}
                     >
                       <View style={[
                         styles.venueCardContent,
@@ -245,7 +246,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                           </View>
                         )}
                       </View>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
                 </ScrollView>
@@ -296,9 +297,9 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                   { key: 'music', state: music, setState: setMusic, addon: WEDDING_ADDONS.music, cost: WEDDING_ADDONS.music.cost },
                   { key: 'decorations', state: decorations, setState: setDecorations, addon: WEDDING_ADDONS.decorations, cost: WEDDING_ADDONS.decorations.cost },
                 ].map(({ key, state, setState, addon, cost }) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={key}
-                    style={[styles.serviceOption, isDarkMode && styles.serviceOptionDark]}
+                    style={({ pressed }) => [styles.serviceOption, isDarkMode && styles.serviceOptionDark, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => setState(!state)}
                   >
                     <View style={[styles.checkbox, state && styles.checkboxChecked]}>
@@ -315,7 +316,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                     <Text style={[styles.serviceCost, isDarkMode && styles.serviceCostDark]}>
                       ${cost.toLocaleString('en-US')}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             )}
@@ -366,14 +367,14 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
 
           {/* Footer */}
           <View style={[styles.footer, isDarkMode && styles.footerDark]}>
-            <TouchableOpacity
-              style={[styles.cancelButton, isDarkMode && styles.cancelButtonDark]}
+            <Pressable
+              style={({ pressed }) => [styles.cancelButton, isDarkMode && styles.cancelButtonDark, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={onClose}
             >
               <Text style={[styles.cancelButtonText, isDarkMode && styles.cancelButtonTextDark]}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.confirmButton, (!selectedVenueId || !canAfford) && styles.confirmButtonDisabled]}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.confirmButton, (!selectedVenueId || !canAfford) && styles.confirmButtonDisabled, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={handlePlanWedding}
               disabled={!selectedVenueId || !canAfford}
             >
@@ -386,7 +387,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
                 <Heart size={scale(18)} color={uiPalette.white} />
                 <Text style={styles.confirmButtonText}>Plan wedding</Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -403,7 +404,7 @@ export default function WeddingPlanningModal({ visible, onClose, partnerId, part
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     alignItems: 'center',
     padding: scale(20),
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
     backgroundColor: uiPalette.white,
     borderRadius: scale(20),
     overflow: 'hidden',
-    ...getShadow(20, '#000'),
+    ...getShadow(20, colors.palette.black),
   },
   containerDark: {
     backgroundColor: uiPalette.surface,
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: scale(16),
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.1)',
+    borderBottomColor: withAlpha(colors.palette.black, 0.1),
   },
   headerContent: {
     flexDirection: 'row',
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   titleDark: {
@@ -471,8 +472,8 @@ const styles = StyleSheet.create({
   },
   moneyText: {
     fontSize: fontScale(13),
-    color: '#10B981',
-    fontWeight: 'bold',
+    color: accent.success,
+    fontWeight: typography.weight.bold,
   },
   warningBadge: {
     backgroundColor: '#FEE2E2',
@@ -521,7 +522,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginBottom: scale(12),
   },
@@ -574,7 +575,7 @@ const styles = StyleSheet.create({
   },
   venueName: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     marginTop: scale(8),
     textAlign: 'center',
@@ -593,11 +594,11 @@ const styles = StyleSheet.create({
   venueCost: {
     fontSize: fontScale(14),
     fontWeight: '600',
-    color: '#10B981',
+    color: accent.success,
     marginTop: scale(8),
   },
   venueCostDark: {
-    color: '#34D399',
+    color: colors.palette.successLight,
   },
   selectedBadge: {
     position: 'absolute',
@@ -706,10 +707,10 @@ const styles = StyleSheet.create({
   serviceCost: {
     fontSize: fontScale(14),
     fontWeight: '600',
-    color: '#10B981',
+    color: accent.success,
   },
   serviceCostDark: {
-    color: '#34D399',
+    color: colors.palette.successLight,
   },
   costBreakdown: {
     padding: scale(16),
@@ -726,7 +727,7 @@ const styles = StyleSheet.create({
   },
   costRowTotal: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
     paddingTop: scale(8),
     marginTop: scale(4),
   },
@@ -750,10 +751,10 @@ const styles = StyleSheet.create({
     gap: scale(12),
     padding: scale(16),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
   },
   footerDark: {
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: colors.dark.border,
   },
   cancelButton: {
     flex: 1,
@@ -790,7 +791,7 @@ const styles = StyleSheet.create({
   },
   confirmButtonText: {
     fontSize: fontScale(16),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
 });

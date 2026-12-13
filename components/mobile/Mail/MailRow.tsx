@@ -18,15 +18,16 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Star, Paperclip, BadgeCheck, Clock } from 'lucide-react-native';
 import type { MailMessage } from '@/contexts/game/types';
-import { getThemeColors } from '@/lib/config/theme';
+import { getThemeColors, typography, withAlpha, uiPalette, colors } from '@/lib/config/theme';
 import { senderColor, senderInitial } from '@/lib/mail/senders';
 import { docDateShort, type MailCalendarAnchor } from '@/lib/mail/format';
 import { decisionDeadline } from '@/lib/mail/filters';
 import { fontScale, responsiveSpacing, scale, touchTargets } from '@/utils/scaling';
 import { mailPalette } from './mailPalette';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   message: MailMessage;
@@ -80,10 +81,9 @@ function MailRow({
         : null;
 
   return (
-    <TouchableOpacity
-      style={s.row}
+    <Pressable
+      style={({ pressed }) => [s.row, pressed && { opacity: PRESSED_OPACITY }]}
       onPress={() => onPress(message.id)}
-      activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={[
         unread ? 'Unread.' : '',
@@ -189,9 +189,9 @@ function MailRow({
         ) : null}
       </View>
 
-      <TouchableOpacity
+      <Pressable
         onPress={() => onToggleStar(message.id)}
-        style={s.star}
+        style={({ pressed }) => [s.star, pressed && { opacity: PRESSED_OPACITY }]}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         accessibilityRole="button"
         accessibilityLabel={message.starred ? 'Remove star' : 'Add star'}
@@ -201,8 +201,8 @@ function MailRow({
           color={message.starred ? mail.star : theme.textSecondary}
           fill={message.starred ? mail.star : 'transparent'}
         />
-      </TouchableOpacity>
-    </TouchableOpacity>
+      </Pressable>
+    </Pressable>
   );
 }
 
@@ -219,7 +219,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
       // Row separators are a structural divider, which Hard Rule #7 explicitly
       // allows - they are not a decorative accent stripe.
       borderBottomWidth: 1,
-      borderBottomColor: darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+      borderBottomColor: darkMode ? withAlpha(uiPalette.white, 0.06) : withAlpha(colors.palette.black, 0.06),
     },
     avatar: {
       width: scale(36),
@@ -236,7 +236,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     body: { flex: 1, gap: scale(1) },
     line: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
-    sender: { flex: 1, fontSize: fontScale(13.5), color: theme.text },
+    sender: { flex: 1, fontSize: fontScale(14), color: theme.text },
     date: { fontSize: fontScale(11), color: theme.textSecondary },
     subject: { flex: 1, fontSize: fontScale(13), color: theme.text },
     // Gmail's amount column: white, tabular, never the "good" green.
@@ -248,11 +248,11 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     // A resolved phishing message: struck and muted, so it reads as settled.
     struck: { textDecorationLine: 'line-through', color: theme.textSecondary },
-    address: { fontSize: fontScale(10.5), color: theme.textSecondary },
+    address: { fontSize: fontScale(11), color: theme.textSecondary },
     preview: { flex: 1, fontSize: fontScale(12), color: theme.textSecondary },
     // Unread weight. The one weight step on this row - everything else is
     // regular, so bold means "not read yet" and nothing else.
-    strong: { fontWeight: '700', color: theme.text },
+    strong: { fontWeight: typography.weight.bold, color: theme.text },
     chips: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -270,7 +270,7 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     chipDue: {
       borderColor: mail.border,
-      backgroundColor: darkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+      backgroundColor: darkMode ? withAlpha(uiPalette.white, 0.03) : withAlpha(colors.palette.black, 0.02),
     },
     chipUrgent: {
       borderColor: mail.warnBorder,

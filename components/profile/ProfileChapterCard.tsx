@@ -35,6 +35,16 @@ interface ChapterView {
   weeksUntil: number;
 }
 
+/**
+ * The chapter's NAME for the kicker. Every chapter's `title` is literally
+ * "Chapter N", so "Chapter 1 · {title}" read "Chapter 1 · Chapter 1"
+ * (acceptance §4). The subtitle ("Fresh Start") is the name; the title is
+ * kept only if it ever carries something other than the number.
+ */
+export function chapterName(chapter: { title: string; subtitle: string }): string {
+  return /^chapter\s+\d+$/i.test(chapter.title.trim()) && chapter.subtitle ? chapter.subtitle : chapter.title;
+}
+
 export function selectChapter(s: GameState): ChapterView {
   const empty: ChapterView = { kind: 'none', number: 0, chapterTitle: '', goalTitle: '', goalLine: '', done: 0, total: 0, weeksUntil: 0 };
   try {
@@ -45,7 +55,7 @@ export function selectChapter(s: GameState): ChapterView {
       return {
         kind: 'active',
         number: LIFE_CHAPTERS.indexOf(active) + 1,
-        chapterTitle: active.title,
+        chapterTitle: chapterName(active),
         goalTitle: open?.title ?? 'Every goal done',
         goalLine: open?.description ?? 'Collect the chapter on Home.',
         done: progress.completedGoals,
@@ -59,9 +69,11 @@ export function selectChapter(s: GameState): ChapterView {
         ...empty,
         kind: 'upcoming',
         number: upcoming.number,
-        chapterTitle: upcoming.chapter.title,
-        goalTitle: upcoming.chapter.title,
-        goalLine: upcoming.chapter.subtitle,
+        chapterTitle: chapterName(upcoming.chapter),
+        // The kicker already says "Chapter N opens in …": the title is the
+        // chapter's name, the line its first goal, never the number twice.
+        goalTitle: chapterName(upcoming.chapter),
+        goalLine: upcoming.chapter.goals[0]?.description ?? '',
         total: upcoming.chapter.goals.length,
         weeksUntil: upcoming.weeksUntil,
       };

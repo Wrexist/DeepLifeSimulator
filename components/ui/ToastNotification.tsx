@@ -1,13 +1,13 @@
-import { uiPalette , accent, shadows, typography, withAlpha } from '@/lib/config/theme';
+import { uiPalette, accent, shadows, typography, withAlpha, colors, duration as motionDuration } from '@/lib/config/theme';
 import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Animated,
-  TouchableOpacity,
   Easing,
   Platform,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react-native';
@@ -23,6 +23,7 @@ import { useFeedback } from '@/utils/feedbackSystem';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { announceTransient } from '@/utils/accessibility';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface ToastNotificationProps {
   id: string;
@@ -70,7 +71,7 @@ export default function ToastNotification({
     if (reducedMotion) {
       Animated.timing(opacityAnim, {
         toValue: 0,
-        duration: 200,
+        duration: motionDuration.fast,
         useNativeDriver: true,
       }).start(() => {
         onDismiss(id);
@@ -80,19 +81,19 @@ export default function ToastNotification({
     Animated.parallel([
       Animated.timing(slideAnim, {
         toValue: position === 'top' ? -100 : 100,
-        duration: 250,
+        duration: motionDuration.base,
         useNativeDriver: true,
         easing: Easing.in(Easing.ease),
       }),
       Animated.timing(opacityAnim, {
         toValue: 0,
-        duration: 250,
+        duration: motionDuration.base,
         useNativeDriver: true,
       }),
       Animated.timing(scaleAnim, {
         // Mirror the entry scale so exit contracts to the same start point.
         toValue: 0.92,
-        duration: 250,
+        duration: motionDuration.base,
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -109,25 +110,25 @@ export default function ToastNotification({
       scaleAnim.setValue(1);
       Animated.timing(opacityAnim, {
         toValue: 1,
-        duration: 200,
+        duration: motionDuration.fast,
         useNativeDriver: true,
       }).start();
     } else {
       Animated.parallel([
         Animated.timing(slideAnim, {
           toValue: 0,
-          duration: 200,
+          duration: motionDuration.fast,
           useNativeDriver: true,
           easing: Easing.out(Easing.ease),
         }),
         Animated.timing(opacityAnim, {
           toValue: 1,
-          duration: 200,
+          duration: motionDuration.fast,
           useNativeDriver: true,
         }),
         Animated.timing(scaleAnim, {
           toValue: 1,
-          duration: 200,
+          duration: motionDuration.fast,
           useNativeDriver: true,
           // Ease-out settle instead of elastic overshoot - a utility surface
           // shouldn't bounce.
@@ -211,26 +212,24 @@ export default function ToastNotification({
             {message}
           </Text>
           {action && (
-            <TouchableOpacity
-              style={styles.actionButton}
+            <Pressable
+              style={({ pressed }) => [styles.actionButton, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={action.onPress}
-              activeOpacity={0.7}
               accessibilityLabel={action.label}
               accessibilityRole="button"
             >
               <Text style={styles.actionButtonText}>{action.label}</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
-          <TouchableOpacity
-            style={styles.dismissButton}
+          <Pressable
+            style={({ pressed }) => [styles.dismissButton, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={handleDismiss}
-            activeOpacity={0.7}
             accessibilityLabel="Dismiss notification"
             accessibilityRole="button"
             accessibilityHint="Double tap to dismiss this notification"
           >
             <X size={responsiveIconSize.xs} color={tint} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
     </Animated.View>
@@ -286,7 +285,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsiveSpacing.sm,
     minHeight: scale(44),
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: withAlpha(colors.palette.white, 0.2),
     borderRadius: responsiveBorderRadius.sm,
   },
   actionButtonText: {

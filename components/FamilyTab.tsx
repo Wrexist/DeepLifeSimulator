@@ -1,6 +1,7 @@
 import { familyPlanningBlock } from '@/lib/dating/familyPlanning';
 import { isFeatureUnlocked, unlockRequirement } from '@/lib/progress/featureUnlocks';
-import { uiPalette , colors, accent } from '@/lib/config/theme';
+import { colors, accent, typography, withAlpha } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Family Tab - spouse / partner, children, pregnancy and the parenting loop.
  *
@@ -20,7 +21,7 @@ import { uiPalette , colors, accent } from '@/lib/config/theme';
  * pairs were dead branches. Colours come from `lib/config/theme.ts`.
  */
 import React, { useState, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Modal, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
@@ -200,11 +201,11 @@ function ActionRow({
 }) {
  const locked = Boolean(lockedReason);
  return (
- <TouchableOpacity
- style={[styles.actionRow, locked && styles.actionRowLocked]}
+ <Pressable
+ style={({ pressed }) => [styles.actionRow, locked && styles.actionRowLocked, pressed && { opacity: 0.75 }]}
  onPress={onPress}
  disabled={locked || !onPress}
- activeOpacity={0.75}
+
  accessibilityRole="button"
  accessibilityLabel={label}
  accessibilityHint={lockedReason || hint}
@@ -224,7 +225,7 @@ function ActionRow({
  </View>
  {!locked && <ChevronRight size={scale(18)} color={c.textMuted} />}
  </View>
- </TouchableOpacity>
+ </Pressable>
  );
 }
 
@@ -840,7 +841,8 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <Text style={styles.personName} numberOfLines={1}>{child.name}</Text>
  {isAdult && <Star size={scale(12)} color={accent.gold} fill={accent.gold} />}
  </View>
- <Text style={styles.personLine} numberOfLines={1}>{line}</Text>
+ {/* Two lines: one cut the bond to "bond 8…" (acceptance §4). */}
+ <Text style={styles.personLine} numberOfLines={2} testID={`family-child-line-${child.id}`}>{line}</Text>
  </View>
  <ChevronRight size={scale(18)} color={c.textMuted} />
  </View>
@@ -890,12 +892,12 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  ? describeRejectReason(elig.reason, { cooldownUntilWeek: elig.cooldownUntilWeek, weeksLived })
  : '';
  return (
- <TouchableOpacity accessibilityRole="button"
+ <Pressable accessibilityRole="button"
  key={action.id}
- style={[styles.parentingAction, disabled && styles.parentingActionDisabled]}
+ style={({ pressed }) => [styles.parentingAction, disabled && styles.parentingActionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => handleParentingAction(child.id, action.id)}
  disabled={disabled}
- activeOpacity={0.7}
+
  >
  <View style={styles.parentingActionIcon}>
  <Icon size={scale(20)} color={accent.info} />
@@ -924,7 +926,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <Text style={styles.parentingReason}>{reasonText}</Text>
  )}
  </View>
- </TouchableOpacity>
+ </Pressable>
  );
  })}
  </View>
@@ -948,14 +950,14 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  <View style={styles.modalContent}>
  <View style={styles.modalHeader}>
  <Text style={styles.modalTitle} numberOfLines={1}>{child.name}</Text>
- <TouchableOpacity
+ <Pressable
  onPress={() => setShowChildModal(false)}
- style={[styles.closeButton, minTouchTargetStyle]}
+ style={({ pressed }) => [styles.closeButton, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
  hitSlop={hitSlopToMinTarget(scale(24))}
  {...CLOSE_BUTTON_A11Y}
  >
  <X size={scale(20)} color={c.text} />
- </TouchableOpacity>
+ </Pressable>
  </View>
 
  <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
@@ -1080,9 +1082,18 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  </>
  )}
  <Text style={styles.captionNumber}>{children.length}</Text>
- {children.length === 1 ? ' child · ' : ' children · '}
+ {children.length === 1 ? ' child' : ' children'}
+ {/* What householdPartnerIncome IS: the partner's share paid into the
+     week, not the household's income. "$364/yr household income" sat
+     beside a spouse who "earns $1,500/yr" (acceptance §4). Hidden at zero:
+     with no earning partner there is no contribution to name. */}
+ {familyIncomeAnnual > 0 ? (
+ <>
+ {' · partner contributes '}
  <Text style={styles.captionNumber}>{formatMoney(familyIncomeAnnual)}</Text>
- /yr household income
+ /yr
+ </>
+ ) : null}
  </Text>
  </View>
  );
@@ -1108,14 +1119,14 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  </Text>
  </View>
  {onClose && (
- <TouchableOpacity
+ <Pressable
  onPress={onClose}
- style={[styles.closeButton, minTouchTargetStyle]}
+ style={({ pressed }) => [styles.closeButton, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
  hitSlop={hitSlopToMinTarget(scale(24))}
  {...CLOSE_BUTTON_A11Y}
  >
  <X size={scale(20)} color={c.text} />
- </TouchableOpacity>
+ </Pressable>
  )}
  </View>
  )}
@@ -1246,7 +1257,7 @@ const styles = StyleSheet.create({
  width: scale(36),
  height: scale(36),
  borderRadius: scale(12),
- backgroundColor: 'rgba(59, 130, 246, 0.14)',
+ backgroundColor: withAlpha(accent.info, 0.14),
  alignItems: 'center',
  justifyContent: 'center',
  },
@@ -1256,7 +1267,7 @@ const styles = StyleSheet.create({
  },
  headerTitle: {
  fontSize: fontScale(22),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  },
  headerSubtitle: {
@@ -1283,7 +1294,7 @@ const styles = StyleSheet.create({
  },
  sectionTitle: {
  fontSize: fontScale(13),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.textMuted,
  marginBottom: scale(10),
  },
@@ -1476,7 +1487,7 @@ const styles = StyleSheet.create({
  modalTitle: {
  flex: 1,
  fontSize: fontScale(18),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  },
  modalScroll: {
@@ -1512,7 +1523,7 @@ const styles = StyleSheet.create({
  },
  childProfileName: {
  fontSize: fontScale(20),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  },
  childProfileAge: {
@@ -1537,7 +1548,7 @@ const styles = StyleSheet.create({
  },
  childStatValue: {
  fontSize: fontScale(15),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  marginTop: scale(6),
  textAlign: 'center',
@@ -1563,7 +1574,7 @@ const styles = StyleSheet.create({
  heirBannerText: {
  color: colors.dark.background,
  fontSize: fontScale(15),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  },
  // ── Parenting section ─────────────────────────────────────────────────
  parentingSection: {
@@ -1587,14 +1598,14 @@ const styles = StyleSheet.create({
  marginBottom: 0,
  },
  parentingQuotaBadge: {
- backgroundColor: 'rgba(59, 130, 246, 0.16)',
+ backgroundColor: withAlpha(accent.info, 0.16),
  borderRadius: scale(10),
  paddingHorizontal: scale(8),
  paddingVertical: scale(3),
  },
  parentingQuotaText: {
  fontSize: fontScale(11),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: accent.info,
  },
  nurtureRow: {
@@ -1609,7 +1620,7 @@ const styles = StyleSheet.create({
  },
  nurtureValue: {
  fontSize: fontScale(14),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  marginTop: scale(2),
  },
@@ -1635,7 +1646,7 @@ const styles = StyleSheet.create({
  width: scale(38),
  height: scale(38),
  borderRadius: scale(10),
- backgroundColor: 'rgba(59, 130, 246, 0.14)',
+ backgroundColor: withAlpha(accent.info, 0.14),
  alignItems: 'center',
  justifyContent: 'center',
  marginRight: scale(10),
@@ -1645,7 +1656,7 @@ const styles = StyleSheet.create({
  },
  parentingActionLabel: {
  fontSize: fontScale(14),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: c.text,
  },
  parentingActionDesc: {
@@ -1699,7 +1710,7 @@ const styles = StyleSheet.create({
  },
  pregnancyTitle: {
  fontSize: fontScale(14),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: '#F472B6',
  },
  pregnancySubtext: {
@@ -1726,7 +1737,7 @@ const styles = StyleSheet.create({
  },
  pregnancyPercent: {
  fontSize: fontScale(12),
- fontWeight: '700',
+ fontWeight: typography.weight.bold,
  color: '#F472B6',
  minWidth: scale(32),
  textAlign: 'right',

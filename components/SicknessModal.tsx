@@ -1,10 +1,10 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, duration, uiPalette, withAlpha } from '@/lib/config/theme';
 import { plural, countOf } from '@/utils/grammar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Animated,
 } from 'react-native';
@@ -23,6 +23,7 @@ import { scale } from '@/utils/scaling';
 import { gameAlert } from '@/utils/gameAlert';
 import Sheet from '@/components/ui/Sheet';
 import { useInterruptionSlot, INTERRUPTION_PRIORITY } from '@/contexts/InterruptionContext';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 const BlurView = BlurViewFallback;
 
 function SicknessModal() {
@@ -125,7 +126,7 @@ function SicknessModal() {
       setIsVisible(true);
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 300,
+        duration: duration.base,
         useNativeDriver: true,
       }).start(() => {
         isProcessingRef.current = false;
@@ -136,7 +137,7 @@ function SicknessModal() {
       isProcessingRef.current = true;
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 200,
+        duration: duration.fast,
         useNativeDriver: true,
       }).start(() => {
         shownRef.current = false;
@@ -169,7 +170,7 @@ function SicknessModal() {
     setIsClosing(true);
     Animated.timing(fadeAnim, {
       toValue: 0,
-      duration: 200,
+      duration: duration.fast,
       useNativeDriver: true,
     }).start(() => {
       shownRef.current = false;
@@ -193,8 +194,8 @@ function SicknessModal() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'mild': return '#F59E0B';
-      case 'serious': return '#EF4444';
+      case 'mild': return colors.palette.warning;
+      case 'serious': return colors.palette.danger;
       case 'critical': return '#DC2626';
       default: return uiPalette.lightMuted;
     }
@@ -202,10 +203,10 @@ function SicknessModal() {
 
   const getSeverityGradient = (severity: string) => {
     switch (severity) {
-      case 'mild': return ['rgba(245, 158, 11, 0.3)', 'rgba(217, 119, 6, 0.4)'];
-      case 'serious': return ['rgba(239, 68, 68, 0.3)', 'rgba(220, 38, 38, 0.4)'];
-      case 'critical': return ['rgba(220, 38, 38, 0.4)', 'rgba(185, 28, 28, 0.5)'];
-      default: return ['rgba(107, 114, 128, 0.3)', 'rgba(75, 85, 99, 0.4)'];
+      case 'mild': return withAlpha(colors.palette.warning, 0.3);
+      case 'serious': return withAlpha(colors.palette.danger, 0.3);
+      case 'critical': return 'rgba(220, 38, 38, 0.4)';
+      default: return 'rgba(107, 114, 128, 0.3)';
     }
   };
 
@@ -327,8 +328,8 @@ function SicknessModal() {
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.headerIconContainer}>
-                <Stethoscope size={24} color={darkMode ? uiPalette.blue : '#3B82F6'} />
-                <Sparkles size={12} color={darkMode ? uiPalette.blue : '#3B82F6'} style={styles.sparkleIcon} />
+                <Stethoscope size={24} color={darkMode ? uiPalette.blue : colors.palette.info} />
+                <Sparkles size={12} color={darkMode ? uiPalette.blue : colors.palette.info} style={styles.sparkleIcon} />
               </View>
               <View>
                 <Text style={[styles.title, darkMode && styles.titleDark]}>
@@ -339,17 +340,16 @@ function SicknessModal() {
                 </Text>
               </View>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={handleClose}
-              style={styles.closeButton}
-              activeOpacity={0.7}
+              style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}
               hitSlop={hitSlopToMinTarget(scale(36))}
               {...CLOSE_BUTTON_A11Y}
             >
               <View style={[styles.closeButtonInner, darkMode && styles.closeButtonInnerDark]}>
                 <X size={18} color={darkMode ? uiPalette.white : uiPalette.surface} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </BlurView>
 
@@ -362,12 +362,10 @@ function SicknessModal() {
           {/* Total Effects Summary */}
           {Object.keys(totalEffects).length > 0 && (
             <View style={styles.section}>
-              <View style={[styles.effectsCard, { backgroundColor: (darkMode 
-                  ? ['rgba(239, 68, 68, 0.15)', 'rgba(220, 38, 38, 0.2)'] 
-                  : ['rgba(254, 242, 242, 0.8)', 'rgba(254, 226, 226, 0.9)'])[0] }]}>
+              <View style={[styles.effectsCard, { backgroundColor: (darkMode ? withAlpha(colors.palette.danger, 0.15) : 'rgba(254, 242, 242, 0.8)') }]}>
                 <View style={styles.sectionHeader}>
-                  <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)' }]}>
-                    <AlertTriangle size={18} color="#EF4444" />
+                  <View style={[styles.iconBadge, { backgroundColor: darkMode ? withAlpha(colors.palette.danger, 0.2) : withAlpha(colors.palette.danger, 0.1) }]}>
+                    <AlertTriangle size={18} color={colors.palette.danger} />
                   </View>
                   <Text style={[styles.sectionTitle, darkMode && styles.sectionTitleDark]}>
                     Total Effects
@@ -397,8 +395,8 @@ function SicknessModal() {
           {/* Quick Treatment Options */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)' }]}>
-                <Stethoscope size={18} color="#3B82F6" />
+              <View style={[styles.iconBadge, { backgroundColor: darkMode ? withAlpha(colors.palette.info, 0.2) : withAlpha(colors.palette.info, 0.1) }]}>
+                <Stethoscope size={18} color={colors.palette.info} />
               </View>
               <Text style={[styles.sectionTitle, darkMode && styles.sectionTitleDark]}>
                 Quick Treatment
@@ -406,8 +404,8 @@ function SicknessModal() {
             </View>
             
             <View style={styles.treatmentButtons}>
-              <TouchableOpacity accessibilityRole="button" 
-                style={styles.treatmentButton}
+              <Pressable accessibilityRole="button" 
+                style={({ pressed }) => [styles.treatmentButton, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => {
                   if (isClosing || !performHealthActivity) return;
                   setIsClosing(true);
@@ -426,19 +424,16 @@ function SicknessModal() {
                   }
                 }}
                 disabled={playerMoney < doctorPrice || isClosing || !performHealthActivity}
-                activeOpacity={0.7}
               >
-                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= doctorPrice 
-                    ? ['rgba(59, 130, 246, 0.7)', 'rgba(37, 99, 235, 0.8)'] 
-                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)'])[0] }]}>
+                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= doctorPrice ? withAlpha(colors.palette.info, 0.7) : 'rgba(107, 114, 128, 0.4)') }]}>
                   <Stethoscope size={20} color={uiPalette.white} />
                   <Text style={styles.treatmentButtonText}>Visit Doctor</Text>
                   <Text style={styles.treatmentButtonPrice}>${doctorPrice.toLocaleString('en-US')}</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
 
-              <TouchableOpacity accessibilityRole="button" 
-                style={styles.treatmentButton}
+              <Pressable accessibilityRole="button" 
+                style={({ pressed }) => [styles.treatmentButton, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => {
                   if (isClosing || !performHealthActivity) return;
                   setIsClosing(true);
@@ -457,24 +452,21 @@ function SicknessModal() {
                   }
                 }}
                 disabled={playerMoney < hospitalPrice || isClosing || !performHealthActivity}
-                activeOpacity={0.7}
               >
-                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= hospitalPrice && !isClosing
-                    ? ['rgba(239, 68, 68, 0.7)', 'rgba(220, 38, 38, 0.8)']
-                    : ['rgba(107, 114, 128, 0.4)', 'rgba(75, 85, 99, 0.5)'])[0] }]}>
+                <View style={[styles.treatmentButtonGradient, { backgroundColor: (playerMoney >= hospitalPrice && !isClosing ? withAlpha(colors.palette.danger, 0.7) : 'rgba(107, 114, 128, 0.4)') }]}>
                   <Heart size={20} color={uiPalette.white} />
                   <Text style={styles.treatmentButtonText}>Hospital Stay</Text>
                   <Text style={styles.treatmentButtonPrice}>${hospitalPrice.toLocaleString('en-US')}</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 
           {/* Individual Diseases */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(139, 92, 246, 0.2)' : 'rgba(139, 92, 246, 0.1)' }]}>
-                <Pill size={18} color="#8B5CF6" />
+              <View style={[styles.iconBadge, { backgroundColor: darkMode ? withAlpha(colors.palette.fitness, 0.2) : withAlpha(colors.palette.fitness, 0.1) }]}>
+                <Pill size={18} color={colors.palette.fitness} />
               </View>
               <Text style={[styles.sectionTitle, darkMode && styles.sectionTitleDark]}>
                 Current Conditions
@@ -498,8 +490,8 @@ function SicknessModal() {
               return (
                 <View key={index} style={styles.diseaseCardWrapper}>
                   <View style={[[styles.diseaseCard, isUrgent && styles.urgentDiseaseCard], { backgroundColor: (isUrgent 
-                      ? ['rgba(220, 38, 38, 0.3)', 'rgba(185, 28, 28, 0.4)']
-                      : getSeverityGradient(disease.severity))[0] }]}>
+                      ? 'rgba(220, 38, 38, 0.3)'
+                      : getSeverityGradient(disease.severity)) }]}>
                     <View style={styles.diseaseHeader}>
                       <View style={styles.diseaseTitleRow}>
                         <Text style={[styles.diseaseName, darkMode && styles.diseaseNameDark]}>
@@ -554,7 +546,7 @@ function SicknessModal() {
                     {weeksUntilDeath !== null && (
                       <View style={styles.deathCountdown}>
                         <View style={styles.countdownHeader}>
-                          <AlertTriangle size={14} color={isUrgent ? '#DC2626' : '#F59E0B'} />
+                          <AlertTriangle size={14} color={isUrgent ? '#DC2626' : colors.palette.warning} />
                           <Text style={[
                             styles.countdownTitle,
                             darkMode && styles.countdownTitleDark,
@@ -567,7 +559,7 @@ function SicknessModal() {
                           <View style={[[
                               styles.progressFill,
                               { width: `${Math.max(0, Math.min(100, (weeksUntilDeath / 20) * 100))}%` }
-                            ], { backgroundColor: (isUrgent ? ['#DC2626', '#991B1B'] : ['#F59E0B', '#D97706'])[0] }]} />
+                            ], { backgroundColor: (isUrgent ? '#DC2626' : colors.palette.warning) }]} />
                         </View>
                       </View>
                     )}
@@ -576,7 +568,7 @@ function SicknessModal() {
                     {naturalRecoveryWeeks !== null && (
                       <View style={styles.recoveryProgress}>
                         <View style={styles.recoveryHeader}>
-                          <Heart size={14} color="#10B981" />
+                          <Heart size={14} color={colors.palette.success} />
                           <Text style={[styles.recoveryTitle, darkMode && styles.recoveryTitleDark]}>
                             Natural Recovery: {naturalRecoveryWeeks} week{naturalRecoveryWeeks !== 1 ? 's' : ''} remaining
                           </Text>
@@ -587,7 +579,7 @@ function SicknessModal() {
                               { 
                                 width: `${Math.max(0, Math.min(100, ((template?.naturalRecoveryWeeks || naturalRecoveryWeeks - naturalRecoveryWeeks) / (template?.naturalRecoveryWeeks || naturalRecoveryWeeks)) * 100))}%`
                               }
-                            ], { backgroundColor: '#10B981' }]} />
+                            ], { backgroundColor: colors.palette.success }]} />
                         </View>
                       </View>
                     )}
@@ -618,7 +610,7 @@ function SicknessModal() {
                   
                     {disease.curable && (
                       <View style={styles.curableBadge}>
-                        <View style={[styles.curableBadgeGradient, { backgroundColor: darkMode ? 'rgba(16, 185, 129, 0.3)' : 'rgba(240, 253, 244, 0.8)' }]}>
+                        <View style={[styles.curableBadgeGradient, { backgroundColor: darkMode ? withAlpha(colors.palette.success, 0.3) : 'rgba(240, 253, 244, 0.8)' }]}>
                           <Text style={[styles.curableText, darkMode && styles.curableTextDark]}>
                             Curable - visit a doctor or hospital
                           </Text>
@@ -632,8 +624,8 @@ function SicknessModal() {
                     {manageable && (
                       <View style={styles.curableBadge}>
                         <View style={[styles.curableBadgeGradient, { backgroundColor: (managedWeeksLeft > 0
-                            ? (darkMode ? ['rgba(16, 185, 129, 0.3)', 'rgba(5, 150, 105, 0.4)'] : ['rgba(240, 253, 244, 0.8)', 'rgba(220, 252, 231, 0.9)'])
-                            : (darkMode ? ['rgba(245, 158, 11, 0.3)', 'rgba(217, 119, 6, 0.4)'] : ['rgba(255, 251, 235, 0.8)', 'rgba(254, 243, 199, 0.9)']))[0] }]}>
+                            ? (darkMode ? withAlpha(colors.palette.success, 0.3) : 'rgba(240, 253, 244, 0.8)')
+                            : (darkMode ? withAlpha(colors.palette.warning, 0.3) : 'rgba(255, 251, 235, 0.8)')) }]}>
                           <Text style={[
                             styles.curableText,
                             darkMode && styles.curableTextDark,
@@ -656,17 +648,15 @@ function SicknessModal() {
           {gameState.diseaseHistory && gameState.diseaseHistory.totalDiseases > 0 && (
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)' }]}>
-                  <Activity size={18} color="#10B981" />
+                <View style={[styles.iconBadge, { backgroundColor: darkMode ? withAlpha(colors.palette.success, 0.2) : withAlpha(colors.palette.success, 0.1) }]}>
+                  <Activity size={18} color={colors.palette.success} />
                 </View>
                 <Text style={[styles.sectionTitle, darkMode && styles.sectionTitleDark]}>
                   Disease History
                 </Text>
               </View>
               
-              <View style={[styles.historyCard, { backgroundColor: (darkMode 
-                  ? ['rgba(55, 65, 81, 0.3)', 'rgba(31, 41, 55, 0.4)'] 
-                  : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)'])[0] }]}>
+              <View style={[styles.historyCard, { backgroundColor: (darkMode ? withAlpha(uiPalette.slate, 0.3) : withAlpha(colors.palette.light100, 0.6)) }]}>
                 <View style={styles.historyStats}>
                   <View style={styles.historyStatItem}>
                     <Text style={[styles.historyStatValue, darkMode && styles.historyStatValueDark]}>
@@ -716,17 +706,15 @@ function SicknessModal() {
           {/* Dynamic Treatment Recommendations */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View style={[styles.iconBadge, { backgroundColor: darkMode ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.1)' }]}>
-                <Heart size={18} color="#F59E0B" />
+              <View style={[styles.iconBadge, { backgroundColor: darkMode ? withAlpha(colors.palette.warning, 0.2) : withAlpha(colors.palette.warning, 0.1) }]}>
+                <Heart size={18} color={colors.palette.warning} />
               </View>
               <Text style={[styles.sectionTitle, darkMode && styles.sectionTitleDark]}>
                 Treatment Recommendations
               </Text>
             </View>
             
-            <View style={[styles.recommendationsCard, { backgroundColor: (darkMode 
-                ? ['rgba(55, 65, 81, 0.3)', 'rgba(31, 41, 55, 0.4)'] 
-                : ['rgba(243, 244, 246, 0.6)', 'rgba(229, 231, 235, 0.7)'])[0] }]}>
+            <View style={[styles.recommendationsCard, { backgroundColor: (darkMode ? withAlpha(uiPalette.slate, 0.3) : withAlpha(colors.palette.light100, 0.6)) }]}>
               {diseases.length > 0 ? (
                 diseases.map((disease, index) => {
                   const recommendations = getTreatmentRecommendations(disease);
@@ -769,11 +757,11 @@ function SicknessModal() {
 
         {/* Footer */}
         <View style={styles.footer}>
-          <TouchableOpacity accessibilityRole="button" onPress={handleClose} style={styles.continueButton} activeOpacity={0.7}>
-            <View style={[styles.buttonGradient, { backgroundColor: 'rgba(239, 68, 68, 0.7)' }]}>
+          <Pressable accessibilityRole="button" onPress={handleClose} style={({ pressed }) => [styles.continueButton, pressed && { opacity: PRESSED_OPACITY }]}>
+            <View style={[styles.buttonGradient, { backgroundColor: withAlpha(colors.palette.danger, 0.7) }]}>
               <Text style={styles.buttonText}>I Understand</Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </Animated.View>
     </Sheet>

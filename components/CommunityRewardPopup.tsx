@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, accent } from '@/lib/config/theme';
 /**
  * CommunityRewardPopup - the one-time "join our Discord for a cash reward"
  * invite, shown once early in a life and never again.
@@ -40,7 +40,7 @@ import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scali
 
 // Blurple → the lighter brand tint. Same two-stop treatment as the ad sheet's
 // money/vitality gradients, so the CTA and hero read as the same component family.
-const MONEY_GREEN = '#10B981';
+const MONEY_GREEN = accent.success;
 
 interface CommunityRewardPopupProps {
   visible: boolean;
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   title: {
     textAlign: 'left',
     fontSize: fontScale(22),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     textAlign: 'left',
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   rewardKicker: {
     fontSize: fontScale(10),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
   },
   rewardRow: {
     flexDirection: 'row',
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   },
   rewardValue: {
     fontSize: fontScale(28),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   rewardUnit: {
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   ctaText: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
   },
   linkRow: {
     flexDirection: 'row',

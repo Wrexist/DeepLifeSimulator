@@ -1,4 +1,5 @@
-import { elevation, uiPalette } from '@/lib/config/theme';
+import { elevation, uiPalette, withAlpha, colors, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Settings → "Cloud backup".
  *
@@ -18,7 +19,7 @@ import { elevation, uiPalette } from '@/lib/config/theme';
  * "overwrite anyway" escape hatch, which would only ever destroy progress.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { CloudUpload, CloudDownload, Smartphone, KeyRound, Trash2 } from 'lucide-react-native';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -132,68 +133,68 @@ export default function CloudBackupRow() {
         </Text>
 
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back up this game to the cloud now"
             disabled={busy !== null}
             onPress={() => void handleBackUp()}
-            style={[styles.action, busy !== null && styles.actionDisabled]}
+            style={({ pressed }) => [styles.action, busy !== null && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <CloudUpload size={scale(14)} color="#38BDF8" />
             <Text style={styles.actionText}>{busy === 'backup' ? 'Backing up…' : 'Back up now'}</Text>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel="Restore this game from the cloud backup"
             disabled={busy !== null}
             onPress={() => setConfirmRestore(true)}
-            style={[styles.action, busy !== null && styles.actionDisabled]}
+            style={({ pressed }) => [styles.action, busy !== null && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <CloudDownload size={scale(14)} color="#FBBF24" />
             <Text style={[styles.actionText, styles.actionTextWarning]}>
               {busy === 'restore' ? 'Restoring…' : 'Restore from cloud'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel="Get a code to move this save to a new phone"
             disabled={busy !== null}
             onPress={() => setTransfer('show')}
-            style={[styles.action, busy !== null && styles.actionDisabled]}
+            style={({ pressed }) => [styles.action, busy !== null && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Smartphone size={scale(14)} color="#38BDF8" />
             <Text style={styles.actionText}>Move to a new phone</Text>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel="Enter a transfer code from another device"
             disabled={busy !== null}
             onPress={() => setTransfer('enter')}
-            style={[styles.action, busy !== null && styles.actionDisabled]}
+            style={({ pressed }) => [styles.action, busy !== null && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <KeyRound size={scale(14)} color="#38BDF8" />
             <Text style={styles.actionText}>I have a code</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel="Delete this device's cloud backup permanently"
             disabled={busy !== null}
             onPress={() => setConfirmDelete(true)}
-            style={[styles.action, busy !== null && styles.actionDisabled]}
+            style={({ pressed }) => [styles.action, busy !== null && styles.actionDisabled, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Trash2 size={scale(14)} color="#F87171" />
             <Text style={[styles.actionText, styles.actionTextDanger]}>
               {busy === 'delete' ? 'Deleting…' : 'Delete cloud backup'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: responsiveBorderRadius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: withAlpha(colors.palette.white, 0.1),
     gap: verticalScale(4),
     marginBottom: responsiveSpacing.md,
     padding: responsiveSpacing.md,
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   title: {
     color: uiPalette.paper,
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   status: {
     color: uiPalette.muted,
@@ -280,12 +281,12 @@ const styles = StyleSheet.create({
   actionText: {
     color: '#38BDF8',
     fontSize: fontScale(12),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   actionTextWarning: {
-    color: '#FBBF24',
+    color: colors.palette.warningLight,
   },
   actionTextDanger: {
-    color: '#F87171',
+    color: colors.palette.dangerLight,
   },
 });

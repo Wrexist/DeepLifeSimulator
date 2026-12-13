@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, radius, elevationStyle } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MotiView } from '@/components/anim/MotiStub';
@@ -19,7 +19,7 @@ export default function LoadingSpinner({
   message = 'Loading...',
   variant = 'default',
   size = 'large',
-  color = '#3B82F6',
+  color = accent.info,
 }: LoadingSpinnerProps) {
   if (!visible) return null;
 
@@ -47,7 +47,7 @@ export default function LoadingSpinner({
   if (variant === 'overlay') {
     return (
       <View style={styles.overlay}>
-        <View style={[styles.overlayGradient, { backgroundColor: 'rgba(0,0,0,0.7)' }]}>
+        <View style={[styles.overlayGradient, { backgroundColor: withAlpha(colors.palette.black, 0.7) }]}>
           <View style={styles.overlayContent}>
             {renderContent()}
           </View>
@@ -90,14 +90,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   overlayContent: {
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    borderRadius: 12,
+    backgroundColor: withAlpha(uiPalette.white, 0.95),
+    borderRadius: radius.card,
     padding: 24,
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 8,
-    elevation: 8,
+    ...elevationStyle('e3'),
   },
   defaultContainer: {
     flex: 1,

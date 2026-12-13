@@ -1,6 +1,6 @@
 import React from 'react';
 import { act } from 'react-test-renderer';
-import { Animated, TouchableOpacity } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 import TopStatsBar from '@/components/TopStatsBar';
 import { renderWithProviders } from './helpers/renderWithProviders';
 import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
@@ -38,7 +38,7 @@ function setup() {
   const view = renderWithProviders(<Probe />);
   act(() => setState(prev => ({ ...prev, weeksLived: 155, lifeStartWeek: 0, pendingEvents: [] })));
   jest.mocked(global.requestAnimationFrame).mockClear();
-  const button = () => view.renderer.root.findAllByType(TouchableOpacity)
+  const button = () => view.renderer.root.findAllByType(Pressable)
     .find(node => /^(Advance to next week|Advancing to next week)$/.test(node.props.accessibilityLabel))!;
   return { ...view, button, cancel, runFrame: () => act(() => { frame!(0); }) };
 }

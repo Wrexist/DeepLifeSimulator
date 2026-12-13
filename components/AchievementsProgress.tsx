@@ -25,10 +25,10 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
   FlatList,
   useWindowDimensions,
+  Pressable,
 } from 'react-native';
 import type { ListRenderItem } from 'react-native';
 import { useGameActions } from '@/contexts/GameContext';
@@ -55,7 +55,7 @@ import AchievementMilestone, {
   type AchievementClaimMoment,
   type ClaimSnapshot,
 } from '@/components/moments/AchievementMilestone';
-import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
 
 type AchievementCategory = 'all' | 'career' | 'wealth' | 'social' | 'travel' | 'family' | 'health' | 'crime' | 'special';
 
@@ -360,32 +360,32 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
 
       {/* Controls Row */}
       <View style={styles.controls}>
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: showFilters }}
           aria-expanded={showFilters}
           onPress={() => setShowFilters(!showFilters)}
-          style={[styles.chip, showFilters && styles.chipOn]}
+          style={({ pressed }) => [styles.chip, showFilters && styles.chipOn, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Filter size={scale(14)} color={showFilters ? colors.dark.text : colors.dark.textSecondary} />
           <Text style={[styles.chipText, showFilters && styles.chipTextOn]}>Filters</Text>
-        </TouchableOpacity>
+        </Pressable>
 
         <View style={styles.sortControls} accessibilityRole="radiogroup" accessibilityLabel="Sort achievements">
           {(['progress', 'rarity', 'title'] as const).map((s) => (
-            <TouchableOpacity
+            <Pressable
               key={s}
               accessibilityRole="radio"
               accessibilityLabel={`Sort by ${s}`}
               accessibilityState={{ checked: sort === s }}
               aria-checked={sort === s}
               onPress={() => setSort(s)}
-              style={[styles.sortButton, sort === s && styles.chipOn]}
+              style={({ pressed }) => [styles.sortButton, sort === s && styles.chipOn, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.chipText, sort === s && styles.chipTextOn]}>
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
       </View>
@@ -400,29 +400,29 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
               const count = category.id === 'all' ? stats.total : (categoryStats?.total || 0);
 
               return (
-                <TouchableOpacity
+                <Pressable
                   key={category.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isActive }}
                   aria-pressed={isActive}
-                  style={[styles.chip, isActive && styles.chipOn]}
+                  style={({ pressed }) => [styles.chip, isActive && styles.chipOn, pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSelectedCategory(category.id)}
                   testID={`achievement-filter-${category.id}`}
                 >
                   <Text style={[styles.chipText, isActive && styles.chipTextOn]}>
                     {category.label} ({count})
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
 
           {/* Secret Toggle */}
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="switch"
             accessibilityState={{ checked: showSecret }}
             aria-checked={showSecret}
-            style={styles.secretToggle}
+            style={({ pressed }) => [styles.secretToggle, pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setShowSecret(!showSecret)}
           >
             {showSecret ? (
@@ -433,7 +433,7 @@ export default function AchievementsProgress({ contentPaddingBottom = 0 }: Achie
             <Text style={[styles.chipText, showSecret && styles.chipTextOn]}>
               {showSecret ? 'Hide Secrets' : 'Show Secret Hints'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
 

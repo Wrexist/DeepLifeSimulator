@@ -1,3 +1,4 @@
+import { accent } from '@/lib/config/theme';
 import React, { useMemo } from 'react';
 import { PiggyBank, TrendingUp } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
@@ -100,13 +101,13 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
       title: 'Savings',
       kind: 'neutral',
       icon: PiggyBank,
-      iconColor: '#F59E0B',
+      iconColor: accent.warning,
       entries: [
         {
           label: 'Savings Account',
           valueText: formatMoney(breakdown.savings),
           icon: PiggyBank,
-          color: '#F59E0B',
+          color: accent.warning,
           description: 'Money deposited in your bank account',
           monoFootnote: exactMoneyLine(breakdown.savings),
         },
@@ -118,7 +119,7 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
           label: account.name,
           valueText: formatMoney(account.balance),
           icon: PiggyBank,
-          color: '#F59E0B',
+          color: accent.warning,
           description:
             accountTypeLabel(account.type) +
             (account.baseAPR > 0 ? ` · ${(account.baseAPR * 100).toFixed(2)}% APR` : ''),
@@ -138,8 +139,8 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
           label: item.symbol,
           valueText: formatMoney(item.totalValue),
           icon: TrendingUp,
-          color: '#10B981',
-          iconColor: isPositive ? '#10B981' : '#EF4444',
+          color: accent.success,
+          iconColor: isPositive ? accent.success : accent.danger,
           description: [
             `${item.shares.toLocaleString('en-US')} shares @ ${formatMoney(item.currentPrice)} each`,
             `Avg: ${formatMoney(item.averagePrice)} | Current: ${formatMoney(item.currentPrice)}`,

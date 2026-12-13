@@ -5,7 +5,8 @@
  */
 import React, { useEffect } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { eventPillPlacement } from '@/utils/scaling';
 import type { GameState } from '@/contexts/game/types';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 
@@ -115,6 +116,22 @@ describe('tab layout and Home\'s Decisions row', () => {
     act(() => setHomeStageVisible(false));
     await flush();
     expect(pillOf(tree).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  // Acceptance P1-4 / S1 N4: docked on the tab bar's top edge, as wide as the
+  // bar's content, labelled at every height - never a floating chip on content.
+  it('the pill is docked to the tab bar and spelled out', async () => {
+    const tree = render(oneDecision());
+    await flush();
+    const dock = tree.root.findAll((n) => n.props.testID === 'event-inbox-pill')[0];
+    expect(dock).toBeTruthy();
+    const style = StyleSheet.flatten(dock.props.style);
+    expect(style.position).toBe('absolute');
+    expect(style.bottom).toBe(eventPillPlacement(0).bottom);
+    expect(typeof style.left).toBe('number');
+    expect(style.left).toBe(style.right);
+    expect(JSON.stringify(tree.toJSON())).toContain('1 decision waiting');
     act(() => tree.unmount());
   });
 

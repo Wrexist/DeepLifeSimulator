@@ -1,11 +1,12 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, radius } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * AchievementsModal - the full AchievementsProgress list (a windowed FlatList) in a
  * fullscreen sheet, opened from the Home summary card's "View all". Keeps every
  * bit of the achievements feature intact, just off the Home tab by default.
  */
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { X } from 'lucide-react-native';
 import AchievementsProgress from '@/components/AchievementsProgress';
 import { scale } from '@/utils/scaling';
@@ -34,15 +35,15 @@ export default function AchievementsModal({ visible, onClose }: AchievementsModa
     >
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity
+          <Pressable
             onPress={onClose}
-            style={styles.close}
+            style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityRole="button"
             accessibilityLabel="Close achievements"
           >
             <X size={scale(22)} color={uiPalette.paper} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
         {/* PERF-1: the list scrolls (and windows) itself - no outer ScrollView. */}
         <AchievementsProgress contentPaddingBottom={scale(40)} />
@@ -54,5 +55,5 @@ export default function AchievementsModal({ visible, onClose }: AchievementsModa
 const styles = StyleSheet.create({
   container: { flex: 1 },
   topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: scale(12), paddingBottom: scale(2) },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: uiPalette.surface },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: uiPalette.surface },
 });

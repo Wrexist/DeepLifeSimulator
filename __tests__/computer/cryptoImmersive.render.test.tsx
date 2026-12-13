@@ -17,7 +17,7 @@ import { appStageHue } from '@/lib/config/appIdentity';
 import { accent, getThemeColors } from '@/lib/config/theme';
 import { MONEY_OUT_LARGE_SHARE } from '@/lib/config/motion';
 import { MINER_PRICES } from '@/lib/economy/constants';
-import { formatMoneyCompact } from '@/utils/moneyFormatting';
+import { formatMoney, formatMoneyCompact } from '@/utils/moneyFormatting';
 import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { renderWithProviders } from '../render/helpers/renderWithProviders';
@@ -70,7 +70,8 @@ describe('Trade: Coinbase rows', () => {
       expect(glyph.props.source).toBe(studioNightArt.coin.base);
       // The row itself has no fill of its own (it was surfaceElevated).
       const row = byTestID(view, `coin-row-${coin.id}`).find((n) => typeof n.props.onPress === 'function')!;
-      const flat = JSON.stringify(row.props.style);
+      const style = typeof row.props.style === 'function' ? row.props.style({ pressed: false }) : row.props.style;
+      const flat = JSON.stringify(style);
       expect(flat).not.toContain('backgroundColor');
     }
     // The rows sit in one grouped e1 card.
@@ -216,6 +217,29 @@ describe('Portfolio: the number stage', () => {
     expect(s.props.hue).toBe(appStageHue('bitcoin'));
     expect(s.props.number.label).toBe('Portfolio value');
     expect(s.props.number.delta.caption).toBe('unrealized');
+    view.unmount();
+  });
+
+  // Acceptance §4: the holding row showed the coin PRICE on the right and cut
+  // the position's value off the end of a one-line meta ("65.493 · $2,…").
+  it('a holding row puts the position value on the right and the price in a meta that may wrap', () => {
+    const view = render((s) => ({
+      ...withMoney(1000)(s),
+      cryptos: s.cryptos.map((c) => (c.id === 'btc' ? { ...c, owned: 65.493, price: 40_872 } : c)),
+    }));
+    pressByLabel(view, 'Portfolio');
+    const holdings = view.renderer.root.findAll((n) => n.type === DepthCard && n.props.testID === 'crypto-holdings')[0];
+    expect(holdings).toBeTruthy();
+    const right = holdings.findAll((n) => n.props.testID === 'coin-row-btc-right' && typeof n.type === 'string')[0]
+      ?? holdings.findAll((n) => n.props.testID === 'coin-row-btc-right')[0];
+    expect(right.props.children).toBe(formatMoney(65.493 * 40_872));
+    const meta = holdings.findAll((n) => n.props.testID === 'coin-row-btc-meta')[0];
+    expect(meta.props.numberOfLines).toBe(2);
+    expect(JSON.stringify(meta.props.children)).toContain('65.493 at $40,872');
+    // The market list (Trade) keeps the price on the right.
+    pressByLabel(view, 'Trade');
+    const marketRight = byTestID(view, 'coin-row-btc-right')[0];
+    expect(marketRight.props.children).toBe('$40,872');
     view.unmount();
   });
 });

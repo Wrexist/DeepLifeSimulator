@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Platform, TouchableOpacity, PanResponder, StyleSheet, TextInputProps } from 'react-native';
+import { View, Text, TextInput, Platform, PanResponder, StyleSheet, TextInputProps, Pressable } from 'react-native';
 import { getThemeColors, accent } from '@/lib/config/theme';
 import { responsiveSpacing, responsiveFontSize, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
 import { tier1Value } from '@/lib/config/hierarchy';
 import { parseAmount } from '@/utils/parseAmount';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props extends Pick<TextInputProps, 'value' | 'onChangeText' | 'accessibilityLabel'> {
   maxAmount?: number;
@@ -122,20 +123,20 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
       <View pointerEvents="none" style={[styles.thumb, { backgroundColor: theme.text, left: ratio * Math.max(0, width - THUMB) }]} />
     </View>
     <View style={styles.row}>
-      {[.1, .25, .5, 1].map(p => <TouchableOpacity key={p} disabled={max <= 0} onPress={() => choose(p)} accessibilityRole="button"
+      {[.1, .25, .5, 1].map(p => <Pressable key={p} disabled={max <= 0} onPress={() => choose(p)} accessibilityRole="button"
         accessibilityLabel={`${accessibilityLabel}: ${p === 1 ? 'Max' : `${p * 100}%`}`} accessibilityState={{ disabled: max <= 0 }}
-        style={[styles.choice, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}>
+        style={({ pressed }) => [styles.choice, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}>
         <Text style={{ color: theme.text }}>{p === 1 ? 'Max' : `${p * 100}%`}</Text>
-      </TouchableOpacity>)}
+      </Pressable>)}
     </View>
     <View style={styles.row}>
-      <TouchableOpacity style={styles.fine} accessibilityRole="button" accessibilityLabel={`Decrease ${accessibilityLabel}`} onPress={() => adjust(-1)}><Text style={{ color: theme.textSecondary }}>-</Text></TouchableOpacity>
+      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Decrease ${accessibilityLabel}`} onPress={() => adjust(-1)}><Text style={{ color: theme.textSecondary }}>-</Text></Pressable>
       <Text style={[styles.range, { color: theme.textSecondary }]}>0 to {format(max)}</Text>
-      <TouchableOpacity style={styles.fine} accessibilityRole="button" accessibilityLabel={`Increase ${accessibilityLabel}`} onPress={() => adjust(1)}><Text style={{ color: theme.textSecondary }}>+</Text></TouchableOpacity>
+      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Increase ${accessibilityLabel}`} onPress={() => adjust(1)}><Text style={{ color: theme.textSecondary }}>+</Text></Pressable>
     </View>
     {!bounded && <View style={styles.row}>
-      <TouchableOpacity style={styles.choice} accessibilityRole="button" accessibilityLabel={`Smaller range for ${accessibilityLabel}`} onPress={() => setRange(Math.max(1, range / 10))}><Text style={{ color: accent.info }}>Smaller range</Text></TouchableOpacity>
-      <TouchableOpacity style={styles.choice} accessibilityRole="button" accessibilityLabel={`Larger range for ${accessibilityLabel}`} onPress={() => setRange(Math.min(1e15, range * 10))}><Text style={{ color: accent.info }}>Larger range</Text></TouchableOpacity>
+      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Smaller range for ${accessibilityLabel}`} onPress={() => setRange(Math.max(1, range / 10))}><Text style={{ color: accent.info }}>Smaller range</Text></Pressable>
+      <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Larger range for ${accessibilityLabel}`} onPress={() => setRange(Math.min(1e15, range * 10))}><Text style={{ color: accent.info }}>Larger range</Text></Pressable>
     </View>}
   </View>;
 }

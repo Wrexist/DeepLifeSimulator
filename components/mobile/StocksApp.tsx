@@ -1,4 +1,5 @@
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * StocksApp - mobile stock trading, Apple Stocks DNA.
  *
@@ -20,7 +21,7 @@ import { getThemeColors, accent } from '@/lib/config/theme';
 
 import { countOf } from '@/utils/grammar';
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { BarChart3, Briefcase, Clock, X, Star } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +52,7 @@ import {
   toggleStockWatchlist,
 } from '@/contexts/game/actions/StockActions';
 
-import { formatMoney } from '@/utils/moneyFormatting';
+import { formatMoney, formatHudMoney } from '@/utils/moneyFormatting';
 import { gameAlert } from '@/utils/gameAlert';
 import { EmptyCard as EmptyText } from '@/components/ui/EmptyState';
 import AppHeader, { CashChip } from '@/components/ui/AppHeader';
@@ -118,6 +119,18 @@ function formatPrice(n: number): string {
 export function formatSignedMoney(n: number): string {
   if (!isFinite(n) || Math.abs(n) < 1) return '$0';
   return `${n > 0 ? '+' : ''}${formatMoney(n)}`;
+}
+
+/**
+ * Money for a quarter-width StatStrip tile. `formatMoney` keeps two decimals
+ * ("-$185.09K"), which a quarter of a 393pt card cut to "-$185…" (acceptance
+ * §4) - and on the web build the tile's shrink-to-fit does nothing. The HUD's
+ * width-bounded format (at most 7 characters, never rounded up) keeps every
+ * value whole; the exact figure stays in the hero line above the strip.
+ */
+export function formatStripMoney(n: number, signed = false): string {
+  if (!isFinite(n) || Math.abs(n) < 1) return '$0';
+  return `${signed && n > 0 ? '+' : ''}${formatHudMoney(n)}`;
 }
 
 /** Signed percent (fraction in), "0.0%" when it rounds to zero. */
@@ -421,15 +434,15 @@ function StocksAppInner({ onBack }: StocksAppProps) {
         <View style={styles.listHeader}>
           <SectionTitle title={sectorFilter ? `${SECTOR_LABEL[sectorFilter]} stocks` : 'All stocks'} />
           {sectorFilter && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => setSectorFilter(null)}
-              style={[styles.clearChip, { backgroundColor: theme.surfaceElevated }]}
+              style={({ pressed }) => [styles.clearChip, { backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel="Clear sector filter"
             >
               <X size={scale(12)} color={theme.textSecondary} />
               <Text style={[styles.clearChipText, { color: theme.textSecondary }]}>Clear</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
 
@@ -528,14 +541,14 @@ function StocksAppInner({ onBack }: StocksAppProps) {
       {portfolioStripEmpty ? null : (
       <StatStrip
         items={[
-          { label: 'Cost basis', value: formatMoney(costBasis) },
+          { label: 'Cost basis', value: formatStripMoney(costBasis) },
           {
             label: 'Unrealized',
-            value: formatSignedMoney(unrealized),
+            value: formatStripMoney(unrealized, true),
             tint: unrealized > 0 ? accent.success : unrealized < 0 ? accent.dangerText : undefined,
           },
-          { label: 'Realized', value: formatMoney(realizedGains), tint: realizedGains < 0 ? accent.dangerText : undefined },
-          { label: 'Dividends', value: formatMoney(totalDividends), sub: `${formatMoney(dividendsThisYear)} this year` },
+          { label: 'Realized', value: formatStripMoney(realizedGains), tint: realizedGains < 0 ? accent.dangerText : undefined },
+          { label: 'Dividends', value: formatStripMoney(totalDividends), sub: `${formatStripMoney(dividendsThisYear)} this year` },
         ]}
       />
       )}
@@ -788,10 +801,9 @@ function StocksAppInner({ onBack }: StocksAppProps) {
           </View>
 
           <View style={styles.ctaRow}>
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <Pressable
               onPress={() => toggleWatch(symbol)}
-              style={[styles.watchPill, { borderColor: theme.border, backgroundColor: theme.surface }]}
+              style={({ pressed }) => [styles.watchPill, { borderColor: theme.border, backgroundColor: theme.surface }, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityState={{ selected: watched }}
               accessibilityLabel={watched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
@@ -800,7 +812,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
               <Text style={[styles.watchPillText, { color: theme.textSecondary }]}>
                 {watched ? 'Watching' : 'Watch'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
 
             {/* The one primary of the screen: the global accent fill. */}
             <Button
@@ -912,21 +924,18 @@ function SectorTile({
   const glyph = data.state === 'strong' ? '↑' : data.state === 'weak' ? '↓' : '•';
   const word = data.state === 'strong' ? 'Strong' : data.state === 'weak' ? 'Weak' : 'Neutral';
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={`${SECTOR_LABEL[data.sector]} sector, ${word}, ${data.count} stocks${
         data.weeks != null && data.state !== 'neutral' ? `, ${countOf(data.weeks, 'week')} left` : ''
       }`}
-      style={[
-        getGlassCard(darkMode, 6),
+      style={({ pressed }) => [getGlassCard(darkMode, 6),
         styles.sectorTile,
         // Selected = a neutral raised tile with a stronger neutral border; no
         // purple (S3 A5: Stocks is monochrome).
-        { backgroundColor: active ? theme.surfaceElevated : theme.surface, borderColor: active ? theme.textSecondary : theme.border, borderWidth: active ? 1.5 : 1 },
-      ]}
+        { backgroundColor: active ? theme.surfaceElevated : theme.surface, borderColor: active ? theme.textSecondary : theme.border, borderWidth: active ? 1.5 : 1 }, pressed && { opacity: 0.8 }]}
     >
       <View style={styles.sectorTileHead}>
         <View style={[styles.legendDot, { backgroundColor: SECTOR_COLOR[data.sector] }]} />
@@ -940,7 +949,7 @@ function SectorTile({
       <Text style={[styles.sectorTileMeta, { color: theme.textMuted }]} numberOfLines={1}>
         {data.count} stocks{data.weeks != null && data.state !== 'neutral' ? ` · ${data.weeks}w` : ''}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -959,7 +968,7 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
     // rule's explicit structural exceptions.
     <View style={[
       styles.orderRow,
-      { backgroundColor: `${sideColor}0F` },
+      { backgroundColor: withAlpha(sideColor, 0.06) },
       !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
     ]}>
       <View style={styles.orderContent}>
@@ -985,16 +994,16 @@ function OrderRow({ theme, order, isLast, onCancel }: { theme: Theme; order: Ord
           </Text>
         </View>
         {onCancel && (
-          <TouchableOpacity
+          <Pressable
             onPress={onCancel}
-            style={[styles.cancelBtn, { borderColor: theme.border }]}
+            style={({ pressed }) => [styles.cancelBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`Cancel ${o.side} order for ${o.symbol}`}
           >
             <X size={scale(13)} color={accent.dangerText} />
             <Text style={[styles.cancelBtnText, { color: accent.dangerText }]}>Cancel</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
     </View>

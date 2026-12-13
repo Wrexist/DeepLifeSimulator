@@ -1,8 +1,9 @@
 import { MEDIA_ART } from './mediaArtAssets';
 import { videoArtKey } from '@/lib/content/mediaArtwork';
-import { uiPalette, creatorBrand, getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette, creatorBrand, getThemeColors, accent, typography, withAlpha, colors } from '@/lib/config/theme';
 import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { getAge } from '@/lib/progress/lifeChapters';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * GamingApp (YouVideo) - the video half of the creator career.
  *
@@ -38,10 +39,10 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   TextInput,
   ImageBackground,
   ImageSourcePropType,
+  Pressable,
 } from 'react-native';
 import {
   Video as VideoIcon,
@@ -440,12 +441,11 @@ export default function GamingApp({ onBack }: Props) {
             title="Featured"
             right={<Chip label="All videos" icon={<ChevronRight size={scale(12)} color={theme.textSecondary} />} onPress={() => goTab('videos')} />}
           />
-          <TouchableOpacity
+          <Pressable
             onPress={() => openVideo(videos[0].id)}
-            activeOpacity={0.9}
             accessibilityRole="button"
             accessibilityLabel={`Featured video ${videos[0].title}`}
-            style={[getGlassCard(darkMode, 6), styles.featuredCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+            style={({ pressed }) => [getGlassCard(darkMode, 6), styles.featuredCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.9 }]}
           >
             <VideoThumb v={videos[0]} style={styles.featuredThumb} scrim showPlay overlayTitle />
             <View style={styles.featuredBody}>
@@ -453,7 +453,7 @@ export default function GamingApp({ onBack }: Props) {
                 {videos[0].game ?? 'General'} · {videos[0].views.toLocaleString('en-US')} views · +{(videos[0].subscribersGained ?? 0).toLocaleString('en-US')} subs
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </>
       )}
 
@@ -553,17 +553,17 @@ export default function GamingApp({ onBack }: Props) {
                 placeholderTextColor={theme.textMuted}
                 style={[styles.input, styles.titleInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}
               />
-              <TouchableOpacity
+              <Pressable
                 onPress={() => {
                   titleShuffles.current += 1;
                   setTitle(suggestVideoTitle(selectedGame, titleShuffles.current, title));
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Suggest a title"
-                style={[styles.shuffleBtn, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}
+                style={({ pressed }) => [styles.shuffleBtn, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Shuffle size={scale(18)} color={theme.textSecondary} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
             <View style={styles.topicHeadRow}>
               <Text style={[styles.label, { color: theme.textMuted, marginTop: 0 }]}>Topic</Text>
@@ -941,14 +941,13 @@ function VideoList({
       {videos.map((v, i) => {
         const age = videoAgeLabel(v, week);
         return (
-          <TouchableOpacity
+          <Pressable
             key={v.id}
             onPress={() => onOpen(v.id)}
-            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={`Open video ${v.title}`}
             testID={`video-row-${v.id}`}
-            style={[styles.vRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
+            style={({ pressed }) => [styles.vRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }, pressed && { opacity: 0.85 }]}
           >
             <VideoThumb v={v} style={styles.rowThumb} />
             <View style={styles.vRowBody}>
@@ -958,7 +957,7 @@ function VideoList({
               </Text>
             </View>
             <ChevronRight size={scale(18)} color={theme.textMuted} />
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </DepthCard>
@@ -989,14 +988,13 @@ function GearRow({
   darkMode: boolean;
 }) {
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={done}
-      activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: done, selected: done }}
-      style={[getGlassCard(darkMode, 6), styles.gearRow, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.gearRow, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
     >
       <View style={[getGlassIconContainer(darkMode, 36), { backgroundColor: theme.surfaceElevated, borderColor: theme.border, borderWidth: 1 }]}>
         <Icon size={scale(16)} color={theme.textSecondary} />
@@ -1014,7 +1012,7 @@ function GearRow({
         {done ? <Check size={scale(12)} color={theme.textMuted} /> : null}
         <Text style={[styles.gearActionText, { color: done ? theme.textMuted : theme.text }]}>{actionLabel}</Text>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1077,19 +1075,19 @@ const styles = StyleSheet.create({
   thumbPlayWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   thumbPlayBtn: {
     width: scale(44), height: scale(44), borderRadius: scale(22),
-    backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.55), alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: withAlpha(uiPalette.white, 0.5),
   },
   thumbChipRow: { position: 'absolute', top: sp.sm, right: sp.sm, flexDirection: 'row', gap: sp.xs },
   thumbChip: {
     flexDirection: 'row', alignItems: 'center', gap: scale(3),
-    backgroundColor: 'rgba(0,0,0,0.66)', paddingHorizontal: scale(7), paddingVertical: scale(3), borderRadius: br.sm,
+    backgroundColor: withAlpha(colors.palette.black, 0.66), paddingHorizontal: scale(7), paddingVertical: scale(3), borderRadius: br.sm,
   },
   thumbChipText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
   thumbBadge: { position: 'absolute', top: sp.sm, left: sp.sm },
   thumbBadgeText: { color: uiPalette.white, fontSize: fs.xs, fontWeight: '600' },
   thumbTitleWrap: { padding: sp.md },
-  thumbTitleText: { color: uiPalette.white, fontSize: fs.md, fontWeight: '700' },
+  thumbTitleText: { color: uiPalette.white, fontSize: fs.md, fontWeight: typography.weight.bold },
 
   // Video rows (Channel "Recent videos", the Videos tab): 16:9 thumbs in one list.
   vRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, padding: sp.sm, minHeight: 44 },
@@ -1134,7 +1132,7 @@ const styles = StyleSheet.create({
   // Video detail.
   detailHeroCard: { borderRadius: br['2xl'], borderWidth: 1, overflow: 'hidden' },
   detailThumb: { width: '100%', height: scale(200) },
-  detailTitle: { fontSize: fs.xl, fontWeight: '800' },
+  detailTitle: { fontSize: fs.xl, fontWeight: typography.weight.bold },
   detailBackRow: { flexDirection: 'row', justifyContent: 'center', marginTop: sp.xs },
   detailMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
   perfBanner: { flexDirection: 'row', alignItems: 'center', gap: sp.xs, padding: sp.sm, borderRadius: br.lg, marginTop: sp.xs },

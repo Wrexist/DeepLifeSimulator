@@ -12,7 +12,7 @@
  */
 import React from 'react';
 import { act } from 'react-test-renderer';
-import { Animated, TouchableOpacity } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 import TopStatsBar from '@/components/TopStatsBar';
 import { styles } from '@/components/TopStatsBarStyles';
 import { renderWithProviders } from './helpers/renderWithProviders';
@@ -28,7 +28,7 @@ function Probe() {
 }
 
 function cashText(view: ReturnType<typeof renderWithProviders>): { text: string; node: ReturnType<typeof view.renderer.root.findByType> } {
-  const button = view.renderer.root.findAllByType(TouchableOpacity)
+  const button = view.renderer.root.findAllByType(Pressable)
     .find(node => String(node.props.accessibilityLabel ?? '').startsWith('Cash:'));
   if (!button) throw new Error('HUD cash chip not rendered');
   const node = button.findByType(Animated.Text);
@@ -74,7 +74,7 @@ describe('HUD cash never truncates', () => {
     expect(styles.dateLine.flexShrink).toBe(1);
     // And the cash really is ON row 1.
     const row1 = view.renderer.root.findByProps({ testID: 'hud-row-1' });
-    expect(row1.findAllByType(TouchableOpacity)
+    expect(row1.findAllByType(Pressable)
       .some(n => String(n.props.accessibilityLabel ?? '').startsWith('Cash:'))).toBe(true);
     view.unmount();
   });

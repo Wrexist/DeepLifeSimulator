@@ -1,6 +1,6 @@
 import { colors } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, Share } from 'react-native';
+import { Modal, View, Text, ScrollView, Share, Pressable } from 'react-native';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
 import { useRouter } from 'expo-router';
 import { useOnboarding } from '@/src/features/onboarding/OnboardingContext';
@@ -1067,12 +1067,12 @@ function DeathPopup() {
               <Text style={styles.sectionTitle}>Keep this life</Text>
               <DepthCard level="e1" padding="compact" testID="death-keep-life">
                 {keepRows.map((row, i) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={row.key}
                     testID={`death-keep-${row.key}`}
-                    style={[styles.optionRow, i === keepRows.length - 1 && styles.optionRowLast]}
+                    style={({ pressed }) => [styles.optionRow, i === keepRows.length - 1 && styles.optionRowLast, pressed && { opacity: 0.85 }]}
                     onPress={row.onPress}
-                    activeOpacity={0.85}
+
                     accessibilityRole="button"
                     accessibilityLabel={row.accessibilityLabel}
                     accessibilityHint={row.accessibilityHint}
@@ -1089,7 +1089,7 @@ function DeathPopup() {
                       </View>
                     ) : null}
                     {row.chevron ? <ChevronRight size={scale(18)} color={neutralIcon} /> : null}
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </DepthCard>
             </View>

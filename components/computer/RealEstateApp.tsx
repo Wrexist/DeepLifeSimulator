@@ -1,4 +1,4 @@
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 /**
  * RealEstateApp - desktop real-estate screen. "Zillow DNA" pass, on the shared
  * primitives (AppHeader, SegmentedControl, StatStrip, Chip, SectionTitle,
@@ -34,7 +34,7 @@ import { getThemeColors, accent } from '@/lib/config/theme';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, Pressable } from 'react-native';
 import Svg, { Polyline, Circle } from 'react-native-svg';
 import {
   Home,
@@ -470,10 +470,9 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
         : { label: 'Idle', tone: 'neutral' };
 
     return (
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={() => openDetail(p.id, 'portfolio')}
-        style={[getGlassCard(darkMode, 6), styles.rowCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        style={({ pressed }) => [getGlassCard(darkMode, 6), styles.rowCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
         accessibilityLabel={`${p.name}, ${formatMoney(value)}, ${status.label}. Open to manage`}
       >
@@ -499,7 +498,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -801,15 +800,14 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
             </Text>
           ) : null}
           {currentTier && !ownsHome ? (
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <Pressable
               onPress={handleEndRental}
-              style={styles.tintedBtn}
+              style={({ pressed }) => [styles.tintedBtn, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel="Move out"
             >
               <Text style={styles.tintedBtnText}>Move out</Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : null}
         </View>
 
@@ -835,11 +833,10 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                   <Text style={[styles.rentStat, { color: theme.textSecondary }]}>You live here</Text>
                 ) : (
                   <>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
+                    <Pressable
                       disabled={!allowed}
                       onPress={() => handleRent(tier.id)}
-                      style={[styles.tintedBtn, !allowed && { opacity: 0.45 }]}
+                      style={({ pressed }) => [styles.tintedBtn, !allowed && { opacity: 0.45 }, pressed && { opacity: 0.8 }]}
                       accessibilityRole="button"
                       accessibilityLabel={`Rent the ${tier.name}`}
                       // Without this a screen reader announces an ordinary
@@ -851,7 +848,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
                     >
                       <KeyRound size={scale(14)} color={accent.brandText} />
                       <Text style={styles.tintedBtnText}>Move in</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                     {!allowed && reason ? (
                       <Text style={[styles.rentReason, { color: theme.textMuted }]}>{reason}</Text>
                     ) : null}
@@ -1485,7 +1482,7 @@ const styles = StyleSheet.create({
 
   // Detail sub-page.
   detailArt: { width: '100%', aspectRatio: 16 / 10, padding: responsiveSpacing.sm, borderRadius: responsiveBorderRadius['2xl'], overflow: 'hidden' },
-  detailTitle: { fontSize: responsiveFontSize.xl, fontWeight: '700' },
+  detailTitle: { fontSize: responsiveFontSize.xl, fontWeight: typography.weight.bold },
   detailMeta: { fontSize: responsiveFontSize.sm },
   rentStatusCard: { padding: scale(14), borderRadius: scale(14), borderWidth: 1, gap: scale(6) },
   rentStatusTitle: { fontSize: responsiveFontSize.md, fontWeight: '600' },

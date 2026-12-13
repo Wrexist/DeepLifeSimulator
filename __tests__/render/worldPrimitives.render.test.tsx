@@ -469,15 +469,30 @@ describe('AppStage', () => {
   it('collapses on scroll (fade + half-speed slide); Reduce Motion keeps only the fade', () => {
     const scrollY = new Animated.Value(0);
     const r = render(<AppStage number={{ value: 1 }} scrollY={scrollY} testID="a" />);
-    const style = flat(byId(r, 'a').props.style);
+    const style = flat(byId(r, 'a-collapse').props.style);
     expect(style.opacity).toBeDefined();
     expect(style.transform).toHaveLength(1);
 
     reducedMock.mockReturnValue(true);
     const reduced = render(<AppStage number={{ value: 1 }} scrollY={scrollY} testID="b" />);
-    const rs = flat(byId(reduced, 'b').props.style);
+    const rs = flat(byId(reduced, 'b-collapse').props.style);
     expect(rs.opacity).toBeDefined();
     expect(rs.transform).toHaveLength(0);
+  });
+
+  // Acceptance P1-6: the half-speed slide carried the stage below its own slot,
+  // so the Bank's balance showed through the action row under it. The slide now
+  // runs inside a clip the size of the slot, for the bare and the object stage.
+  it('clips the collapse slide to its own slot, so nothing shows through the content below', () => {
+    const scrollY = new Animated.Value(0);
+    const bare = render(<AppStage number={{ value: 1 }} scrollY={scrollY} testID="c" />);
+    expect(flat(byId(bare, 'c').props.style).overflow).toBe('hidden');
+    expect(flat(byId(bare, 'c').props.style).transform).toBeUndefined();
+    const withObject = render(
+      <AppStage source={studioNightArt.laptop.base} number={{ value: 1 }} scrollY={scrollY} testID="d" />,
+    );
+    expect(flat(byId(withObject, 'd').props.style).overflow).toBe('hidden');
+    expect(flat(byId(withObject, 'd-collapse').props.style).transform).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,6 @@
 /** Flat gold HUD circle. Still: the 5 s gleam loop went in the plain pass. */
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle, Pressable } from 'react-native';
 import { Store } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { accent } from '@/lib/config/theme';
@@ -25,10 +25,9 @@ function GoldStoreButton({
   accessibilityHint = 'Tap to open the shop for gems, upgrades, perks, and Remove Ads',
 }: GoldStoreButtonProps) {
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      style={buttonStyle}
-      activeOpacity={0.85}
+      style={({ pressed }) => [buttonStyle, pressed && { opacity: 0.85 }]}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
@@ -40,7 +39,7 @@ function GoldStoreButton({
         </Svg>
         <Store size={22} color="#7C2D12" />
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

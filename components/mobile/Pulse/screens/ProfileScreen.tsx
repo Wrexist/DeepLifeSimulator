@@ -35,6 +35,7 @@ import { duration } from '@/lib/config/motion';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseRecentPost, PulseComment } from '@/contexts/game/types';
+import { typography, radius } from '@/lib/config/theme';
 
 type ProfileTab = 'posts' | 'replies' | 'media' | 'likes';
 
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
   },
   displayName: {
     fontSize: fontScale(22),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },  // the one headline on this screen
   handle: {
     fontSize: fontScale(13),
@@ -450,7 +451,7 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.minimum,
     paddingHorizontal: responsiveSpacing.md,
     paddingVertical: responsiveSpacing.xs,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   studioBtn: {

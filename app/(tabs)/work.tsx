@@ -5,7 +5,7 @@ import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadiu
     fontScale,
     getTabBarSafePadding,
 } from '@/utils/scaling';
-import { uiPalette , colors as themeColors, accent, colors } from '@/lib/config/theme';
+import { uiPalette, colors as themeColors, accent, colors, withAlpha, radius, duration, typography } from '@/lib/config/theme';
 import React, { useState, useEffect, useMemo } from 'react';
 import { checkCareerRequirements } from '@/lib/careers/careerRequirements';
 import { applicationBlockReason } from '@/lib/careers/applicationOdds';
@@ -18,13 +18,15 @@ import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { summarizeCriminalRecord, criminalProgress } from '@/lib/crime/criminalRecord';
 import { activeLegacyBuffs } from '@/lib/legacy/activeBuffs';
-import { View,
-    Text,
-    ScrollView,
-    TouchableOpacity,
-    Modal,
-    StyleSheet,
-    Animated } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  Modal,
+  StyleSheet,
+  Animated,
+  Pressable,
+} from 'react-native';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import JobCard, { JobCardMetadata } from '@/components/work/JobCard';
 import PromotionCelebrationModal from '@/components/work/PromotionCelebrationModal';
@@ -228,7 +230,7 @@ function WorkScreenContent() {
             feedbackOpacity.setValue(0);
             animationRef = Animated.timing(feedbackOpacity, {
                 toValue: 1,
-                duration: 200,
+                duration: duration.fast,
                 useNativeDriver: true,
             });
 
@@ -236,7 +238,7 @@ function WorkScreenContent() {
                 if (isMounted) {
                     animationRef = Animated.timing(feedbackOpacity, {
                         toValue: 0,
-                        duration: 200,
+                        duration: duration.fast,
                         delay: 2500,
                         useNativeDriver: true,
                     });
@@ -955,7 +957,9 @@ function WorkScreenContent() {
                 locked={locked}
                 lockReason={lockReason}
                 line={locked && lockReason && !sharedGate
-                    ? (isLocked && unmetGates && unmetGates.length > 0 ? `Requires - ${unmetGates.join(' · ')}` : lockReason)
+                    // The lock glyph already says "requires": the row line is the
+                    // requirements themselves, so they fit (acceptance §4).
+                    ? (isLocked && unmetGates && unmetGates.length > 0 ? unmetGates.join(' · ') : lockReason)
                     : `Tops out ${formatMoney(ceilingPay)}/wk`}
                 lineTone={locked && lockReason && !sharedGate ? 'gate' : 'default'}
                 testID={`career-row-${career.id}`}
@@ -1507,9 +1511,8 @@ function WorkScreenContent() {
                 animationType="fade"
                 onRequestClose={() => setManageJobId(null)}
             >
-                <TouchableOpacity
+                <Pressable
                     style={local.sheetOverlay}
-                    activeOpacity={1}
                     accessible={false}
                     importantForAccessibility="no"
                     onPress={() => setManageJobId(null)}
@@ -1526,39 +1529,36 @@ function WorkScreenContent() {
                         <Text style={local.sheetTitle}>Your Job</Text>
                         <Text style={local.sheetSubtitle}>What would you like to do?</Text>
 
-                        <TouchableOpacity
-                            style={local.sheetAction}
-                            activeOpacity={0.85}
+                        <Pressable
+                            style={({ pressed }) => [local.sheetAction, pressed && { opacity: 0.85 }]}
                             onPress={() => { if (manageJobId) handleAskForRaise(manageJobId); }}
                             accessibilityRole="button"
                             accessibilityLabel="Ask for a raise"
                         >
                             <TrendingUp size={scale(17)} color="#34D399" />
                             <Text style={local.sheetActionText}>Ask for a Raise</Text>
-                        </TouchableOpacity>
+                        </Pressable>
 
-                        <TouchableOpacity
-                            style={local.sheetAction}
-                            activeOpacity={0.85}
+                        <Pressable
+                            style={({ pressed }) => [local.sheetAction, pressed && { opacity: 0.85 }]}
                             onPress={() => { setManageJobId(null); setShowQuitJobConfirm(true); }}
                             accessibilityRole="button"
                             accessibilityLabel="Quit job"
                         >
                             <X size={scale(17)} color="#F87171" />
-                            <Text style={[local.sheetActionText, { color: '#F87171' }]}>Quit Job</Text>
-                        </TouchableOpacity>
+                            <Text style={[local.sheetActionText, { color: colors.palette.dangerLight }]}>Quit Job</Text>
+                        </Pressable>
 
-                        <TouchableOpacity
-                            style={local.sheetCancel}
-                            activeOpacity={0.85}
+                        <Pressable
+                            style={({ pressed }) => [local.sheetCancel, pressed && { opacity: 0.85 }]}
                             onPress={() => setManageJobId(null)}
                             accessibilityRole="button"
                             accessibilityLabel="Cancel"
                         >
                             <Text style={local.sheetCancelText}>Cancel</Text>
-                        </TouchableOpacity>
+                        </Pressable>
                     </View>
-                </TouchableOpacity>
+                </Pressable>
             </Modal>
 
             <PromotionCelebrationModal
@@ -1580,21 +1580,21 @@ const local = StyleSheet.create({
     },
     buffChip: {
         borderWidth: 1,
-        borderColor: 'rgba(168, 85, 247, 0.40)',
-        backgroundColor: 'rgba(168, 85, 247, 0.12)',
-        borderRadius: 999,
+        borderColor: withAlpha(accent.purple, 0.4),
+        backgroundColor: withAlpha(accent.purple, 0.12),
+        borderRadius: radius.pill,
         paddingHorizontal: layoutSpace.sm,
         paddingVertical: layoutSpace.xs,
     },
     buffChipText: {
         fontSize: fontScale(11),
-        fontWeight: '700',
-        color: '#C084FC',
+        fontWeight: typography.weight.bold,
+        color: accent.premiumText,
     },
     progressCard: {
         borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.35)',
-        backgroundColor: 'rgba(148, 163, 184, 0.10)',
+        borderColor: withAlpha(colors.palette.light400, 0.35),
+        backgroundColor: withAlpha(colors.palette.light400, 0.1),
         borderRadius: layoutRadius.md,
         padding: layoutSpace.sm,
         marginBottom: layoutSpace.sm,
@@ -1602,24 +1602,24 @@ const local = StyleSheet.create({
     },
     progressTitle: {
         fontSize: fontScale(12),
-        fontWeight: '800',
-        color: 'rgba(203, 213, 225, 0.95)',
+        fontWeight: typography.weight.bold,
+        color: withAlpha(colors.palette.light300, 0.95),
     },
     progressTrack: {
         height: scale(5),
-        borderRadius: 999,
-        backgroundColor: 'rgba(15, 23, 42, 0.5)',
+        borderRadius: radius.pill,
+        backgroundColor: withAlpha(uiPalette.ink, 0.5),
         overflow: 'hidden',
     },
     progressFill: {
         height: '100%',
-        borderRadius: 999,
+        borderRadius: radius.pill,
         backgroundColor: uiPalette.muted,
     },
     recordLine: {
         fontSize: fontScale(11),
         fontWeight: '600',
-        color: 'rgba(148, 163, 184, 0.95)',
+        color: withAlpha(colors.palette.light400, 0.95),
     },
     // One-line section subtitles - replaced the three InfoButton "?" modals.
     workTabs: {
@@ -1703,7 +1703,7 @@ const local = StyleSheet.create({
     // Action sheet
     sheetOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.55)',
+        backgroundColor: withAlpha(colors.palette.black, 0.55),
         justifyContent: 'flex-end',
     },
     sheet: {
@@ -1711,7 +1711,7 @@ const local = StyleSheet.create({
         borderTopLeftRadius: layoutRadius['2xl'],
         borderTopRightRadius: layoutRadius['2xl'],
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderColor: withAlpha(colors.palette.white, 0.1),
         paddingHorizontal: layoutSpace.md,
         paddingTop: layoutSpace.sm,
         paddingBottom: layoutSpace.xl,
@@ -1722,18 +1722,18 @@ const local = StyleSheet.create({
         width: scale(38),
         height: scale(4),
         borderRadius: layoutRadius.sm,
-        backgroundColor: 'rgba(148, 163, 184, 0.4)',
+        backgroundColor: withAlpha(colors.palette.light400, 0.4),
         marginBottom: layoutSpace.sm,
     },
     sheetTitle: {
         fontSize: fontScale(18),
-        fontWeight: '800',
+        fontWeight: typography.weight.bold,
         color: uiPalette.paper,
         letterSpacing: -0.3,
     },
     sheetSubtitle: {
         fontSize: fontScale(13),
-        color: 'rgba(226, 232, 240, 0.6)',
+        color: withAlpha(colors.palette.light200, 0.6),
         marginBottom: layoutSpace.xs,
     },
     sheetAction: {
@@ -1743,13 +1743,13 @@ const local = StyleSheet.create({
         paddingVertical: layoutSpace.compact,
         paddingHorizontal: layoutSpace.compact,
         borderRadius: layoutRadius.lg,
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
+        backgroundColor: withAlpha(uiPalette.ink, 0.6),
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderColor: withAlpha(colors.palette.white, 0.08),
     },
     sheetActionText: {
         fontSize: fontScale(15),
-        fontWeight: '700',
+        fontWeight: typography.weight.bold,
         color: uiPalette.paper,
     },
     sheetCancel: {
@@ -1759,8 +1759,8 @@ const local = StyleSheet.create({
     },
     sheetCancelText: {
         fontSize: fontScale(14),
-        fontWeight: '700',
-        color: 'rgba(226, 232, 240, 0.55)',
+        fontWeight: typography.weight.bold,
+        color: withAlpha(colors.palette.light200, 0.55),
     },});
 
 

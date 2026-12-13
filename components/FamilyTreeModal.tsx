@@ -1,8 +1,8 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, colors, accent, radius } from '@/lib/config/theme';
 import React, { useState, useMemo } from 'react';
-import { scale, fontScale } from '@/utils/scaling';
+import { scale, fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { View, Text, SectionList, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, SectionList, StyleSheet, Dimensions, Pressable } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { FamilyTree, FamilyMemberNode } from '@/lib/legacy/familyTree';
@@ -10,6 +10,7 @@ import { X } from 'lucide-react-native';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import Sheet from '@/components/ui/Sheet';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const { width, height } = Dimensions.get('window');
 
@@ -53,13 +54,11 @@ export default function FamilyTreeModal({ visible, onClose }: Props) {
     const isSelected = selectedMemberId === member.id;
     
     return (
-      <TouchableOpacity accessibilityRole="button"
+      <Pressable accessibilityRole="button"
         key={member.id}
-        style={[
-          styles.nodeContainer,
+        style={({ pressed }) => [styles.nodeContainer,
           isSelected && styles.nodeSelected,
-          settings.darkMode ? styles.nodeDark : styles.nodeLight
-        ]}
+          settings.darkMode ? styles.nodeDark : styles.nodeLight, pressed && { opacity: PRESSED_OPACITY }]}
         onPress={() => setSelectedMemberId(isSelected ? null : member.id)}
       >
         <View style={styles.avatarContainer}>
@@ -92,7 +91,7 @@ export default function FamilyTreeModal({ visible, onClose }: Props) {
              </Text>
           </View>
         )}
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -114,14 +113,14 @@ export default function FamilyTreeModal({ visible, onClose }: Props) {
       <Text style={[styles.title, settings.darkMode && styles.textDark]}>
         Family Tree
       </Text>
-      <TouchableOpacity
+      <Pressable
           onPress={onClose}
-          style={[styles.closeButton, minTouchTargetStyle]}
+          style={({ pressed }) => [styles.closeButton, minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]}
           hitSlop={hitSlopToMinTarget(scale(24))}
           {...CLOSE_BUTTON_A11Y}
         >
-        <X size={24} color={settings.darkMode ? uiPalette.white : '#000000'} />
-      </TouchableOpacity>
+        <X size={24} color={settings.darkMode ? uiPalette.white : colors.palette.black} />
+      </Pressable>
     </View>
 
     {/* C-2: Virtualized with SectionList to prevent OOM on large family trees */}
@@ -198,7 +197,7 @@ const styles = StyleSheet.create({
   },
   genText: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.lightSecondary,
     marginRight: 10,
     width: 100,
@@ -216,14 +215,14 @@ const styles = StyleSheet.create({
   nodeContainer: {
     width: '48%', // 2 columns
     backgroundColor: uiPalette.white,
-    borderRadius: 12,
+    borderRadius: responsiveBorderRadius.lg,
     padding: 12,
     borderWidth: 1,
     borderColor: uiPalette.line,
     marginBottom: 8,
   },
   nodeSelected: {
-    borderColor: '#3B82F6',
+    borderColor: accent.info,
     backgroundColor: '#EFF6FF',
   },
   nodeLight: {
@@ -232,7 +231,7 @@ const styles = StyleSheet.create({
   avatarContainer: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     backgroundColor: uiPalette.slate,
     justifyContent: 'center',
     alignItems: 'center',

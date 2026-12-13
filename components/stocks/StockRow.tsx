@@ -1,6 +1,6 @@
 import { uiPalette , getThemeColors, accent, colors } from '@/lib/config/theme';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { illustrativeStockTrend } from '@/lib/stocks/illustrativeTrend';
 import { ChevronRight, Star } from 'lucide-react-native';
@@ -8,6 +8,7 @@ import { Sector, sectorForSymbol } from '@/lib/stocks/sectors';
 import { fontScale, responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 
 import { getGlassCard } from '@/utils/glassmorphismStyles';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   symbol: string;
@@ -38,7 +39,7 @@ export const SECTOR_COLOR: Record<Sector, string> = {
   healthcare: accent.purple,
   consumer: accent.warning,
   industrial: uiPalette.muted,
-  energy: '#fbbf24',
+  energy: colors.palette.warningLight,
 };
 
 export const SECTOR_LABEL: Record<Sector, string> = {
@@ -261,7 +262,7 @@ export default function StockRow({
             pill on every row of a fresh market was noise. */}
         {hasChange ? (
           canCycle ? (
-            <TouchableOpacity
+            <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}
               testID={`stock-pill-${symbol}`}
               onPress={() => setPillMode((m) => (m === 'pct' ? 'price' : 'pct'))}
               hitSlop={8}
@@ -269,7 +270,7 @@ export default function StockRow({
               accessibilityLabel={pillMode === 'pct' ? 'Show price change' : 'Show percent change'}
             >
               <ChangeChip changePct={changePct} darkMode={darkMode} label={pillLabel} />
-            </TouchableOpacity>
+            </Pressable>
           ) : (
             <ChangeChip changePct={changePct} darkMode={darkMode} />
           )
@@ -277,16 +278,16 @@ export default function StockRow({
       </View>
 
       {onToggleWatch && (
-        <TouchableOpacity
+        <Pressable
           onPress={onToggleWatch}
           hitSlop={8}
-          style={styles.starBtn}
+          style={({ pressed }) => [styles.starBtn, pressed && { opacity: PRESSED_OPACITY }]}
           accessibilityRole="button"
           accessibilityState={{ selected: !!watched }}
           accessibilityLabel={watched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}
         >
           <Star size={scale(16)} color={watched ? accent.warning : theme.textMuted} fill={watched ? accent.warning : 'transparent'} />
-        </TouchableOpacity>
+        </Pressable>
       )}
 
       {onPress && <ChevronRight size={scale(15)} color={theme.textMuted} />}
@@ -295,9 +296,8 @@ export default function StockRow({
 
   if (grouped) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
-        activeOpacity={onPress ? 0.7 : 1}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={a11yLabel}
         // Hard Rule #7 removed the sector's side bar; the faint sector tint that
@@ -306,30 +306,30 @@ export default function StockRow({
         //
         // The borderBottom below stays - a neutral `theme.border` hairline row
         // divider is one of the rule's explicit structural exceptions.
-        style={[
+        style={({ pressed }) => [
           styles.groupRow,
           !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+          pressed && { opacity: onPress ? 0.7 : 1 },
         ]}
       >
         {content}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={onPress ? 0.85 : 1}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={a11yLabel}
       // Hard Rule #7: no side bar. The border is the neutral hairline (S3 A5:
       // rows are neutral; the sector is the muted label beside the ticker).
-      style={[getGlassCard(darkMode, 6), styles.cardOuter, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.cardOuter, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: onPress ? 0.85 : 1 }]}
     >
       <View style={styles.cardInner}>
         {content}
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

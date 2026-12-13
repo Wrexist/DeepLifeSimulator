@@ -222,6 +222,29 @@ describe('Crime - the Underworld', () => {
   });
 });
 
+describe('gate lines keep the requirement (acceptance §4: "Master\'s Degree and …")', () => {
+  it('a gate line may take three lines; a plain line keeps two', () => {
+    const r = renderWithProviders(
+      <>
+        <JobCard title="Analyst" description="" metadata={[]} accent="career" reward="$2,406/wk" buttonText="Apply" locked lockReason="x" line="Education: Master's Degree and Bachelor's Degree" lineTone="gate" testID="g" />
+        <JobCard title="Clerk" description="" metadata={[]} accent="career" reward="$110/wk" buttonText="Apply" line="Tops out $500/wk" testID="p" />
+      </>,
+    );
+    const lineOf = (id: string) => r.renderer.root.findAll((n) => n.props.testID === id && typeof n.type === 'string')[0];
+    expect(lineOf('g-line').props.numberOfLines).toBe(3);
+    expect(lineOf('p-line').props.numberOfLines).toBe(2);
+    r.unmount();
+  });
+
+  it('career rows do not spend the line on a "Requires -" prefix the lock glyph already says', () => {
+    const { root, unmount } = mount(employedState());
+    const lines = root.findAllByType(JobCard).map((c) => c.props.line as string | undefined);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l ?? '').not.toMatch(/^Requires - /);
+    unmount();
+  });
+});
+
 describe('money is never coloured', () => {
   function payColours(root: ReactTestInstance): string[] {
     return root.findAllByType(JobCard).map((card) => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import IdentityCard from '@/components/IdentityCard';
-import { Text, TouchableOpacity } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import type { GameState } from '@/contexts/game/types';
 import { createTestGameState } from '../helpers/createTestGameState';
@@ -23,7 +23,7 @@ function render(initial = createTestGameState({ educations: [], loans: [], realE
   act(() => { tree = TestRenderer.create(<IdentityCard />); });
   const details = tree.root.findByProps({ accessibilityLabel: 'Details' });
   if (!details.props.accessibilityState.expanded) act(() => details.props.onPress());
-  const cashButton = tree.root.findAllByType(TouchableOpacity).find(node =>
+  const cashButton = tree.root.findAllByType(Pressable).find(node =>
     node.findAllByType(Text).some(t => t.children.some(c => typeof c === 'string' && /cash flow/i.test(c)))
   );
   if (!cashButton) throw new Error('Cash-flow entry not reachable');

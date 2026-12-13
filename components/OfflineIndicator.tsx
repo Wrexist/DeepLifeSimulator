@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, withAlpha } from '@/lib/config/theme';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WifiOff, Wifi } from 'lucide-react-native';
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(59, 130, 246, 0.9)',
+    backgroundColor: withAlpha(accent.info, 0.9),
     paddingVertical: 8,
     paddingHorizontal: 16,
     flexDirection: 'row',
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(30, 41, 59, 0.9)',
   },
   containerOffline: {
-    backgroundColor: 'rgba(239, 68, 68, 0.9)',
+    backgroundColor: withAlpha(accent.danger, 0.9),
   },
   text: {
     color: uiPalette.white,

@@ -1,6 +1,6 @@
-import { uiPalette, accent } from '@/lib/config/theme';
+import { uiPalette, accent, colors, withAlpha, typography } from '@/lib/config/theme';
 import React, { useMemo, useState } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { X, AlertTriangle, DollarSign, Heart, Gem, Scale, TrendingDown, Shield, Star } from 'lucide-react-native';
 import { scale, fontScale } from '@/utils/scaling';
 import { getShadow } from '@/utils/shadow';
@@ -15,6 +15,7 @@ import {
   type DivorceLiquidity,
 } from '@/contexts/game/actions/DatingActions';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface DivorceConfirmModalProps {
   visible: boolean;
@@ -101,9 +102,9 @@ export default function DivorceConfirmModal({
               <AlertTriangle size={scale(24)} color="#EF4444" />
               <Text style={[styles.title, isDarkMode && styles.titleDark]}>Confirm divorce</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton} hitSlop={hitSlopToMinTarget(scale(24) + 8)} {...CLOSE_BUTTON_A11Y}>
-              <X size={scale(24)} color={isDarkMode ? uiPalette.white : '#000'} />
-            </TouchableOpacity>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={hitSlopToMinTarget(scale(24) + 8)} {...CLOSE_BUTTON_A11Y}>
+              <X size={scale(24)} color={isDarkMode ? uiPalette.white : colors.palette.black} />
+            </Pressable>
           </View>
 
           <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
@@ -179,13 +180,11 @@ export default function DivorceConfirmModal({
                 {lawyerOutcomes.map((outcome) => {
                   const isSelected = selectedLawyer === outcome.lawyer.id;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={outcome.lawyer.id}
-                      style={[
-                        styles.lawyerCard,
+                      style={({ pressed }) => [styles.lawyerCard,
                         isSelected && styles.lawyerCardSelected,
-                        isDarkMode && styles.lawyerCardDark,
-                      ]}
+                        isDarkMode && styles.lawyerCardDark, pressed && { opacity: PRESSED_OPACITY }]}
                       onPress={() => setSelectedLawyer(
                         selectedLawyer === outcome.lawyer.id ? null : outcome.lawyer.id
                       )}
@@ -206,7 +205,7 @@ export default function DivorceConfirmModal({
                             <View style={[
                               styles.lawyerTierBadge,
                               { backgroundColor: outcome.lawyer.tier === 'premium' ? '#FFD700' : 
-                                                outcome.lawyer.tier === 'standard' ? uiPalette.blue : '#F59E0B' }
+                                                outcome.lawyer.tier === 'standard' ? uiPalette.blue : accent.warning }
                             ]}>
                               <Star 
                                 size={scale(12)} 
@@ -301,18 +300,16 @@ export default function DivorceConfirmModal({
                         </View>
 
                       </View>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
 
               {/* No Lawyer Option */}
-              <TouchableOpacity
-                style={[
-                  styles.noLawyerOption,
+              <Pressable
+                style={({ pressed }) => [styles.noLawyerOption,
                   !selectedLawyer && styles.noLawyerOptionSelected,
-                  isDarkMode && styles.noLawyerOptionDark,
-                ]}
+                  isDarkMode && styles.noLawyerOptionDark, pressed && { opacity: PRESSED_OPACITY }]}
                 onPress={() => setSelectedLawyer(null)}
               >
                 <Text style={[
@@ -322,7 +319,7 @@ export default function DivorceConfirmModal({
                 ]}>
                   {!selectedLawyer ? '✓ ' : ''}Accept settlement without fighting
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {/* Final Costs Summary */}
@@ -463,16 +460,16 @@ export default function DivorceConfirmModal({
 
           {/* Footer */}
           <View style={[styles.footer, isDarkMode && styles.footerDark]}>
-            <TouchableOpacity
-              style={[styles.cancelButton, isDarkMode && styles.cancelButtonDark]}
+            <Pressable
+              style={({ pressed }) => [styles.cancelButton, isDarkMode && styles.cancelButtonDark, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={onClose}
             >
               <Text style={[styles.cancelButtonText, isDarkMode && styles.cancelButtonTextDark]}>
                 Cancel
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.confirmButton}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.confirmButton, pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => onConfirm(selectedLawyer || undefined)}
             >
               <View style={[styles.confirmButtonGradient, { backgroundColor: accent.danger }]}>
@@ -480,7 +477,7 @@ export default function DivorceConfirmModal({
                   {selectedLawyer ? 'Divorce with lawyer' : 'Divorce'}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -491,7 +488,7 @@ export default function DivorceConfirmModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     alignItems: 'center',
     padding: scale(20),
@@ -504,7 +501,7 @@ const styles = StyleSheet.create({
     backgroundColor: uiPalette.white,
     borderRadius: scale(20),
     overflow: 'hidden',
-    ...getShadow(20, '#000'),
+    ...getShadow(20, colors.palette.black),
   },
   containerDark: {
     backgroundColor: uiPalette.surface,
@@ -515,7 +512,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: scale(20),
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.1)',
+    borderBottomColor: withAlpha(colors.palette.black, 0.1),
   },
   headerContent: {
     flexDirection: 'row',
@@ -524,7 +521,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(24),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
   },
   titleDark: {
@@ -551,7 +548,7 @@ const styles = StyleSheet.create({
   },
   warningText: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: '#DC2626',
     marginBottom: scale(10),
   },
@@ -577,7 +574,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontScale(20),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.navy,
     marginBottom: scale(16),
   },
@@ -632,7 +629,7 @@ const styles = StyleSheet.create({
   },
   gemValue: {
     color: '#FFD700',
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
   },
   infoSubtext: {
     fontSize: fontScale(12),
@@ -644,7 +641,7 @@ const styles = StyleSheet.create({
     color: uiPalette.muted,
   },
   gemSubtext: {
-    color: '#10B981',
+    color: accent.success,
     fontWeight: '500',
   },
   divider: {
@@ -658,7 +655,7 @@ const styles = StyleSheet.create({
   totalLabel: {
     flex: 1,
     fontSize: fontScale(18),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
   },
   totalLabelDark: {
@@ -666,8 +663,8 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
-    color: '#EF4444',
+    fontWeight: typography.weight.bold,
+    color: accent.danger,
   },
   totalValueDark: {
     color: '#FCA5A5',
@@ -682,11 +679,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#D1FAE5',
     borderRadius: scale(8),
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: accent.success,
   },
   savingsText: {
     fontSize: fontScale(14),
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     color: '#059669',
   },
   lawyerContainer: {
@@ -732,7 +729,7 @@ const styles = StyleSheet.create({
   },
   lawyerName: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.surface,
     marginBottom: scale(4),
   },
@@ -760,7 +757,7 @@ const styles = StyleSheet.create({
   },
   selectedBadgeText: {
     color: uiPalette.white,
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
     fontSize: fontScale(14),
   },
   lawyerStats: {
@@ -827,10 +824,10 @@ const styles = StyleSheet.create({
     color: uiPalette.white,
   },
   positiveSavings: {
-    color: '#10B981',
+    color: accent.success,
   },
   negativeSavings: {
-    color: '#EF4444',
+    color: accent.danger,
   },
   lawyerROI: {
     fontSize: fontScale(10),
@@ -847,7 +844,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: scale(8),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
   },
   lawyerCostLabel: {
     fontSize: fontScale(16),
@@ -859,11 +856,11 @@ const styles = StyleSheet.create({
   },
   lawyerCostValue: {
     fontSize: fontScale(18),
-    fontWeight: 'bold',
-    color: '#F59E0B',
+    fontWeight: typography.weight.bold,
+    color: accent.warning,
   },
   lawyerCostValueDark: {
-    color: '#FBBF24',
+    color: colors.palette.warningLight,
   },
   noLawyerOption: {
     padding: scale(12),
@@ -874,7 +871,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   noLawyerOptionSelected: {
-    borderColor: '#10B981',
+    borderColor: accent.success,
     backgroundColor: '#D1FAE5',
   },
   noLawyerOptionDark: {
@@ -890,7 +887,7 @@ const styles = StyleSheet.create({
   },
   noLawyerTextSelected: {
     color: '#059669',
-    fontWeight: 'bold',
+    fontWeight: typography.weight.bold,
   },
   effectsList: {
     backgroundColor: uiPalette.paper,
@@ -942,10 +939,10 @@ const styles = StyleSheet.create({
     gap: scale(12),
     padding: scale(20),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: withAlpha(colors.palette.black, 0.1),
   },
   footerDark: {
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: colors.dark.border,
   },
   cancelButton: {
     flex: 1,
@@ -976,7 +973,7 @@ const styles = StyleSheet.create({
   },
   confirmButtonText: {
     fontSize: fontScale(18),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
   },
 });

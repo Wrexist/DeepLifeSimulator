@@ -1,7 +1,7 @@
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { MEDIA_ART } from './mediaArtAssets';
 import { mediaArtForTopic, STREAM_ART_KEYS } from '@/lib/content/mediaArtwork';
-import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, colors } from '@/lib/config/theme';
+import { uiPalette, creatorBrand, getThemeColors, accent, actionColors, colors, typography, withAlpha } from '@/lib/config/theme';
 /**
  * GamingStreamingApp - "Streaming", the live half of the creator career.
  *
@@ -44,9 +44,9 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   Image,
   ImageSourcePropType,
+  Pressable,
 } from 'react-native';
 import {
   Radio,
@@ -515,13 +515,12 @@ export default function GamingStreamingApp({ onBack }: Props) {
 
   // Twitch VOD row: box-art thumb + duration badge + peak viewers + metrics.
   const renderVodCard = (s: StreamHistoryItem) => (
-    <TouchableOpacity
+    <Pressable
       key={s.id}
       onPress={() => setRoute({ kind: 'broadcast', id: s.id })}
-      activeOpacity={0.9}
       accessibilityRole="button"
       accessibilityLabel={`${s.game} broadcast, ${fmt(s.viewers)} peak viewers, view details`}
-      style={[getGlassCard(darkMode, 6), styles.vodCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={({ pressed }) => [getGlassCard(darkMode, 6), styles.vodCard, { backgroundColor: theme.surface, borderColor: theme.border }, pressed && { opacity: 0.9 }]}
     >
       <View style={styles.vodThumbWrap}>
         <Image source={gameArtFor(s.game)} style={styles.vodThumb} resizeMode="cover" resizeMethod="resize" />
@@ -554,7 +553,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
           <Text style={{ color: theme.text }}>{formatMoney(s.earnings ?? 0)}</Text>
         </Text>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 
   // ── Dashboard (Twitch channel home) ───────────────────────────────────────
@@ -599,12 +598,12 @@ export default function GamingStreamingApp({ onBack }: Props) {
           // The dashboard's one primary. It only opens the console (category +
           // energy gate live there), which is why it is never disabled here -
           // the gate would be a lie this far from the control.
-          <TouchableOpacity onPress={() => setActiveTab('live')} activeOpacity={0.8}
+          <Pressable onPress={() => setActiveTab('live')}
             accessibilityRole="button" accessibilityLabel="Open the Go Live console"
-            style={[styles.publishBtn, { backgroundColor: actionColors.primary }]}>
+            style={({ pressed }) => [styles.publishBtn, { backgroundColor: actionColors.primary }, pressed && { opacity: 0.8 }]}>
             <Play size={scale(15)} color={uiPalette.white} />
             <Text style={styles.publishBtnText}>Go live</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
         {/* The three numbers a streamer decides on. The rest of the revenue
@@ -760,16 +759,15 @@ export default function GamingStreamingApp({ onBack }: Props) {
         </View>
 
         {/* Stop Stream - end + finalise the broadcast. */}
-        <TouchableOpacity
+        <Pressable
           onPress={() => handleStopStream(false)}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel="Stop stream"
-          style={[styles.publishBtn, { backgroundColor: LIVE_RED }]}
+          style={({ pressed }) => [styles.publishBtn, { backgroundColor: LIVE_RED }, pressed && { opacity: 0.85 }]}
         >
           <Square size={scale(14)} color={uiPalette.white} />
           <Text style={styles.publishBtnText}>Stop stream</Text>
-        </TouchableOpacity>
+        </Pressable>
       </>
     );
   };
@@ -831,14 +829,13 @@ export default function GamingStreamingApp({ onBack }: Props) {
               Energy {Math.round(energy)} · Stop anytime to collect earnings.
             </Text>
           </View>
-          <TouchableOpacity
+          <Pressable
             onPress={handleGoLive}
             disabled={!ready}
-            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="Go live"
             accessibilityState={{ disabled: !ready }}
-            style={styles.publishBtnWrap}
+            style={({ pressed }) => [styles.publishBtnWrap, pressed && { opacity: 0.85 }]}
           >
             {/* The tab's ONE primary. */}
             <View style={[styles.publishBtn, { backgroundColor: canGo && !capped ? actionColors.primary : theme.surfaceElevated }]}>
@@ -847,7 +844,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
                 {capped ? 'Weekly cap reached' : canGo ? 'Go live' : `Need ${LIVE_MIN_ENERGY} energy`}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </View>
         {/* Category - the SELECTION control, so it lives here and nowhere else. */}
         <View style={styles.section}>
@@ -856,18 +853,15 @@ export default function GamingStreamingApp({ onBack }: Props) {
             {GAME_OPTIONS.map((g) => {
               const selected = selectedGame.id === g.id;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={g.id}
                   onPress={() => setSelectedGame(g)}
-                  activeOpacity={0.9}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   accessibilityLabel={`Stream ${g.name}`}
-                  style={[
-                    getGlassCard(darkMode, 6),
+                  style={({ pressed }) => [getGlassCard(darkMode, 6),
                     styles.gameTile,
-                    { backgroundColor: theme.surface, borderColor: selected ? IDENTITY : theme.border, borderWidth: 2 },
-                  ]}
+                    { backgroundColor: theme.surface, borderColor: selected ? IDENTITY : theme.border, borderWidth: 2 }, pressed && { opacity: 0.9 }]}
                 >
                   <View style={styles.gameTileClip}>
                     <Image source={MEDIA_ART[STREAM_ART_KEYS[g.id]]} style={styles.gameTileImg} resizeMode="cover" resizeMethod="resize" />
@@ -881,7 +875,7 @@ export default function GamingStreamingApp({ onBack }: Props) {
                     <Text style={[styles.gameTileName, { color: theme.text }]}>{g.name}</Text>
                     <Text style={[styles.gameTileHint, { color: theme.textSecondary }]} numberOfLines={1}>{g.viewersHint}</Text>
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -990,17 +984,16 @@ export default function GamingStreamingApp({ onBack }: Props) {
                   {owned ? 'Owned' : `${formatMoney(ACCESSORY_PRICES[k] ?? 0)} · +${ACCESSORY_QUALITY[k]} quality${affordable ? '' : ` - Need ${formatMoney((ACCESSORY_PRICES[k] ?? 0) - gameState.stats.money)} more`}`}
                 </Text>
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => handleAccessory(k)}
                 disabled={locked}
                 accessibilityState={{ disabled: locked }}
-                activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={owned ? `${ACCESSORY_LABELS[k]} owned` : `Buy ${ACCESSORY_LABELS[k]}`}
-                style={[styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                style={({ pressed }) => [styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
               >
                 <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : theme.text }]}>{owned ? 'Owned' : affordable ? 'Buy' : 'Need cash'}</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           );
         })}
@@ -1030,21 +1023,20 @@ export default function GamingStreamingApp({ onBack }: Props) {
                 <Text style={[styles.gearPrice, { color: theme.textMuted }]}>
                   {maxed ? 'Max tier' : affordable ? formatMoney(cost) : `Need ${formatMoney(cost - gameState.stats.money)} more`}
                 </Text>
-                <TouchableOpacity
+                <Pressable
                   onPress={() => handlePCUpgrade(k)}
-                  activeOpacity={0.85}
                   disabled={locked}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: locked }}
                   accessibilityLabel={maxed
                     ? `${PC_LABELS[k]} is at max tier`
                     : `Upgrade ${PC_LABELS[k]} to tier ${tier + 1} for ${formatMoney(cost)}`}
-                  style={[styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  style={({ pressed }) => [styles.gearBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }, pressed && { opacity: 0.85 }]}
                 >
                   <Text style={[styles.gearBtnText, { color: locked ? theme.textMuted : theme.text }]}>
                     {maxed ? 'Maxed' : affordable ? 'Upgrade' : 'Need cash'}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           );
@@ -1264,7 +1256,7 @@ const styles = StyleSheet.create({
   // Fixed clamped height (not aspectRatio) so the hero can't balloon on wide
   // frames; scale() caps at 1.8x, preserving the ~16:9 look on phones.
   viewersPill: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
-  viewersPillText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, fontVariant: ['tabular-nums'] },
+  viewersPillText: { fontSize: fs.xs, fontWeight: typography.weight.bold, color: uiPalette.white, fontVariant: ['tabular-nums'] },
 
   // ── Stream health card ──
   healthRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md, paddingTop: sp.xs },
@@ -1288,10 +1280,10 @@ const styles = StyleSheet.create({
 
   // ── Go Live monitor ──
   monitorTierChip: { flexDirection: 'row', alignItems: 'center', gap: scale(4), paddingHorizontal: sp.sm, paddingVertical: 4, borderRadius: br.full, backgroundColor: 'rgba(2,6,23,0.55)' },
-  monitorTierText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white },
+  monitorTierText: { fontSize: fs.xs, fontWeight: typography.weight.bold, color: uiPalette.white },
   monitorMetaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: sp.md, marginTop: 2 },
   monitorMeta: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
-  monitorMetaText: { fontSize: fs.sm, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
+  monitorMetaText: { fontSize: fs.sm, fontWeight: typography.weight.bold, color: withAlpha(uiPalette.white, 0.9) },
 
   // ── Game picker tiles ──
   gameTile: { width: '47.5%', flexGrow: 0, borderRadius: br.lg, overflow: 'hidden' },
@@ -1299,8 +1291,8 @@ const styles = StyleSheet.create({
   gameTileImg: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   gameTileCheck: { position: 'absolute', top: sp.xs, right: sp.xs, width: scale(22), height: scale(22), borderRadius: scale(11), alignItems: 'center', justifyContent: 'center', backgroundColor: creatorBrand.stream.action },
   gameTileLabel: { padding: sp.sm, gap: 1 },
-  gameTileName: { fontSize: fs.sm, fontWeight: '700', color: uiPalette.white },
-  gameTileHint: { fontSize: fs.xs, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
+  gameTileName: { fontSize: fs.sm, fontWeight: typography.weight.bold, color: uiPalette.white },
+  gameTileHint: { fontSize: fs.xs, fontWeight: '600', color: withAlpha(uiPalette.white, 0.8) },
 
   // ── Duration tiles ──
 
@@ -1322,7 +1314,7 @@ const styles = StyleSheet.create({
   vodThumbWrap: { width: scale(104), height: scale(72), borderRadius: br.lg, overflow: 'hidden', position: 'relative' },
   vodThumb: { width: '100%', height: '100%' },
   vodDurBadge: { position: 'absolute', right: scale(4), bottom: scale(4), flexDirection: 'row', alignItems: 'center', gap: scale(3), paddingHorizontal: scale(5), paddingVertical: 2, borderRadius: br.sm, backgroundColor: 'rgba(2,6,23,0.72)' },
-  vodDurText: { fontSize: fs.xs, fontWeight: '700', color: uiPalette.white, fontVariant: ['tabular-nums'] },
+  vodDurText: { fontSize: fs.xs, fontWeight: typography.weight.bold, color: uiPalette.white, fontVariant: ['tabular-nums'] },
   vodBody: { flex: 1, gap: sp.xs },
   vodMeta: { fontSize: fs.xs, fontVariant: ['tabular-nums'] },
   vodGame: { fontSize: fs.md, fontWeight: '600', flex: 1 },
@@ -1334,10 +1326,10 @@ const styles = StyleSheet.create({
   weekChipText: { fontSize: fs.xs, fontWeight: '600' },
 
   // ── Detail sub-views ──
-  detailSub: { fontSize: fs.sm, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  detailSub: { fontSize: fs.sm, fontWeight: '600', color: withAlpha(uiPalette.white, 0.85) },
   bigPeakRow: { flexDirection: 'row', alignItems: 'baseline', gap: sp.xs, marginTop: 2 },
-  bigPeakVal: { fontSize: fs['3xl'], fontWeight: '800', color: uiPalette.white, fontVariant: ['tabular-nums'] },
-  bigPeakLabel: { fontSize: fs.xs, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
+  bigPeakVal: { fontSize: fs['3xl'], fontWeight: typography.weight.bold, color: uiPalette.white, fontVariant: ['tabular-nums'] },
+  bigPeakLabel: { fontSize: fs.xs, fontWeight: '600', color: withAlpha(uiPalette.white, 0.75) },
 
   // ── Best stream ──
   bestRow: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },

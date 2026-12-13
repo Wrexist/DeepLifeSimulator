@@ -25,7 +25,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing } from 'react-native';
-import { scale } from '@/utils/scaling';
+import { scale, responsiveBorderRadius } from '@/utils/scaling';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -99,7 +99,7 @@ function Flake({
         left: startX,
         width: size,
         height: size * 1.6,
-        borderRadius: 1,
+        borderRadius: responsiveBorderRadius.xs,
         backgroundColor: color,
         opacity: progress.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 1, 1, 0] }),
         transform: [

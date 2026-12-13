@@ -1,6 +1,7 @@
 import PersonalContactActions, { CONTACT_INTERACTIONS } from '@/components/contacts/PersonalContactActions';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * ContactsApp - iOS Contacts as a personal CRM (immersive Stage 7 wave C,
  * audit/S3.md §A2, on top of Remake 11).
@@ -23,7 +24,7 @@ import { formatMoney } from '@/utils/moneyFormatting';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, FlatList, Pressable } from 'react-native';
 import {
   ArrowLeft,
   Heart,
@@ -102,7 +103,7 @@ import { mindsetEffects, mindsetPrice } from '@/lib/mindset/effects';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { childParentSources } from '@/lib/avatar/family';
 import { getMoodLabel } from '@/lib/social/npcDepth';
-import { getThemeColors, accent, colors } from '@/lib/config/theme';
+import { getThemeColors, accent, colors, typography } from '@/lib/config/theme';
 import { kicker, rhythm } from '@/lib/config/hierarchy';
 import { getGlassCard, getGlassButton } from '@/utils/glassmorphismStyles';
 import ProgressRing from '@/components/ui/ProgressRing';
@@ -700,10 +701,9 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
       >
         {/* iOS Contacts: the whole row is the tap into the profile (the
             chevron it replaces toggled the same panel). */}
-        <TouchableOpacity
-          style={styles.cardHeader}
+        <Pressable
+          style={({ pressed }) => [styles.cardHeader, pressed && { opacity: 0.85 }]}
           onPress={() => setExpandedId(expanded ? null : c.id)}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           accessibilityLabel={`${c.name}, ${expanded ? 'close' : 'open'} profile`}
@@ -762,7 +762,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
             accessibilityLabel={`${c.name}: bond ${Math.round(c.strength)}, ${word}${rec.overdue ? ', overdue' : ''}`}
             testID={`contact-ring-${c.id}`}
           />
-        </TouchableOpacity>
+        </Pressable>
 
         {feedback?.id === c.id ? (
           <Text style={[styles.feedback, { color: theme.textSecondary }]}>{feedback.message}</Text>
@@ -917,11 +917,10 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
                     const canAfford = (gameState.stats?.money ?? 0) >= cost;
                     const DIcon = t.Icon;
                     return (
-                      <TouchableOpacity
+                      <Pressable
                         key={t.type}
-                        style={[styles.dateRow, { backgroundColor: theme.surfaceElevated }]}
+                        style={({ pressed }) => [styles.dateRow, { backgroundColor: theme.surfaceElevated }, pressed && { opacity: 0.85 }]}
                         onPress={() => handleDate(c.id, t.type)}
-                        activeOpacity={0.85}
                         accessibilityRole="button"
                         accessibilityLabel={`${t.label} date, ${cost === 0 ? 'free' : `$${cost}`} - ${t.vibe}`}
                       >
@@ -940,7 +939,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
                         >
                           {cost === 0 ? 'Free' : `$${cost}`}
                         </Text>
-                      </TouchableOpacity>
+                      </Pressable>
                     );
                   })}
                 </View>
@@ -1003,11 +1002,10 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   const renderNetworkTile = (c: ContactView) => {
     const { Icon, color } = kindMeta(c.kind);
     return (
-      <TouchableOpacity
+      <Pressable
         key={c.id}
-        style={[cardSurface, styles.tile]}
+        style={({ pressed }) => [cardSurface, styles.tile, pressed && { opacity: 0.85 }]}
         onPress={() => setNetworkDetailId(c.id)}
-        activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={`View ${c.name}`}
       >
@@ -1044,7 +1042,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
           <Text style={[styles.viewLink, { color: theme.textSecondary }]}>View</Text>
           <ChevronRight size={scale(14)} color={theme.textSecondary} />
         </View>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -1489,10 +1487,9 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
       )}
       {settled.length > 0 ? (
         <View>
-          <TouchableOpacity
-            style={[styles.toggleBtn, getGlassButton(darkMode)]}
+          <Pressable
+            style={({ pressed }) => [styles.toggleBtn, getGlassButton(darkMode), pressed && { opacity: PRESSED_OPACITY }]}
             onPress={() => setShowSettled((s) => !s)}
-            activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel={showSettled ? 'Hide settled favors' : 'Show settled favors'}
           >
@@ -1504,7 +1501,7 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
               color={theme.textSecondary}
               style={{ transform: [{ rotate: showSettled ? '180deg' : '0deg' }] }}
             />
-          </TouchableOpacity>
+          </Pressable>
           {showSettled ? (
             <View style={[cardSurface, { marginTop: sp.sm }]}>
               {settled.map((f, i) => (
@@ -1875,7 +1872,7 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: fs.sm, fontWeight: '600' },
   // Network detail page.
   detailHeroRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
-  detailName: { fontSize: fs.xl, fontWeight: '700' },
+  detailName: { fontSize: fs.xl, fontWeight: typography.weight.bold },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md, paddingVertical: sp.sm },
   detailKey: { fontSize: fs.sm },
   detailVal: { fontSize: fs.sm, fontWeight: '600', flexShrink: 1, textAlign: 'right' },

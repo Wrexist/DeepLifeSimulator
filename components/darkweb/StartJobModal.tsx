@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, Target } from 'lucide-react-native';
 import { DarkWebJobTemplate, JOB_TEMPLATES } from '@/lib/darkweb/jobs';
@@ -7,7 +7,8 @@ import { DarkWebState } from '@/contexts/game/types';
 import { darkWebJobsStartedInWeek, MAX_DARKWEB_JOBS_PER_WEEK } from '@/lib/darkweb/operations';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -66,9 +67,9 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Start a Job</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: responsiveSpacing.sm }}>
@@ -77,11 +78,11 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
             const eligible = meetsSkillReqs(tpl) && !alreadyRunning;
             const active = selected?.id === tpl.id;
             return (
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 key={tpl.id}
                 disabled={!eligible}
                 onPress={() => setSelected(tpl)}
-                style={[
+                style={({ pressed }) => [
                   styles.tplCard,
                   {
                     backgroundColor: theme.surfaceElevated,
@@ -89,6 +90,7 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
                     borderWidth: active ? 2 : 1,
                     opacity: eligible ? 1 : 0.5,
                   },
+                  pressed && { opacity: PRESSED_OPACITY },
                 ]}
               >
                 <View style={styles.tplHeader}>
@@ -117,7 +119,7 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
                     </Text>
                   )}
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -127,13 +129,13 @@ export default function StartJobModal({ visible, darkWeb, weeksLived, darkMode, 
             You can take on one job a week. Come back next week.
           </Text>
         )}
-        <TouchableOpacity accessibilityRole="button"
+        <Pressable accessibilityRole="button"
           disabled={!selected || weekFull}
           onPress={() => selected && !weekFull && onStart(selected.id)}
-          style={[styles.confirm, { backgroundColor: selected && !weekFull ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: selected && !weekFull ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.confirmText}>Start Job</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -152,15 +154,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { fontSize: responsiveFontSize.lg, fontWeight: '700' },
+  title: { fontSize: responsiveFontSize.lg, fontWeight: typography.weight.bold },
   tplCard: {
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
     gap: 4,
   },
   tplHeader: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.xs },
-  tplName: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: '700' },
-  tplPayout: { fontSize: responsiveFontSize.sm, fontWeight: '800' },
+  tplName: { flex: 1, fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
+  tplPayout: { fontSize: responsiveFontSize.sm, fontWeight: typography.weight.bold },
   tplDesc: { fontSize: responsiveFontSize.sm },
   tplFoot: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
   tplMeta: { fontSize: responsiveFontSize.xs },
@@ -169,5 +171,5 @@ const styles = StyleSheet.create({
     borderRadius: responsiveBorderRadius.lg,
     alignItems: 'center',
   },
-  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: '700' },
+  confirmText: { color: 'white', fontSize: responsiveFontSize.md, fontWeight: typography.weight.bold },
 });

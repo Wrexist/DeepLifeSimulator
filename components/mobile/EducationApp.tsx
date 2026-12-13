@@ -1,6 +1,6 @@
 import { gameAlert } from '@/utils/gameAlert';
 import { formatStudyDuration } from '@/utils/educationFormatting';
-import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, typography } from '@/lib/config/theme';
 /**
  * EducationApp - mobile education screen.
  *
@@ -29,7 +29,7 @@ import { uiPalette , getThemeColors, accent, withAlpha } from '@/lib/config/them
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import {
   GraduationCap, BookOpen, Trophy, Briefcase, Clock, Award, Pause, Play,
   ChevronRight, Shield, Scale, Gavel, Rocket, Cpu, TrendingUp, Stethoscope,
@@ -88,7 +88,7 @@ import { appStageHue } from '@/lib/config/appIdentity';
 import DepthCard from '@/components/ui/DepthCard';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import CourseCover from '@/components/education/CourseCover';
-import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
 import { numberStyles } from '@/lib/config/hierarchy';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
@@ -759,23 +759,21 @@ function EducationAppInner({ onBack }: EducationAppProps) {
             </Text>
             <View style={styles.actionRow}>
               {activeCampusEvent.choices.map((choice) => (
-                <TouchableOpacity
+                <Pressable
                   key={choice.label}
                   onPress={() => handleCampusEventChoice(choice)}
                   accessibilityRole="button"
                   accessibilityLabel={choice.label}
-                  style={[
-                    styles.actionBtn,
+                  style={({ pressed }) => [styles.actionBtn,
                     {
                       flex: 1,
                       backgroundColor: accent.tint,
                       borderWidth: 1,
                       borderColor: accent.tintBorder,
-                    },
-                  ]}
+                    }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={[styles.actionBtnText, { color: accent.brandText }]}>{choice.label}</Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </View>
@@ -808,15 +806,13 @@ function StudyGroupButton({ ed, theme, canAfford, onPress }: {
     ? 'Leave study group'
     : `Join study group · ${formatMoney(STUDY_GROUP_JOIN_COST)}`;
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={[
-        styles.actionBtn,
+      style={({ pressed }) => [styles.actionBtn,
         disabled
           ? { backgroundColor: theme.surfaceElevated }
-          : { backgroundColor: withAlpha(tint, 0.14), borderWidth: 1, borderColor: withAlpha(tint, 0.30) },
-      ]}
+          : { backgroundColor: withAlpha(tint, 0.14), borderWidth: 1, borderColor: withAlpha(tint, 0.30) }, pressed && { opacity: PRESSED_OPACITY }]}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -825,7 +821,7 @@ function StudyGroupButton({ ed, theme, canAfford, onPress }: {
       <Text style={[styles.actionBtnText, { color: disabled ? theme.textMuted : ink }]} numberOfLines={1}>
         {disabled ? `Study group · need ${formatMoney(STUDY_GROUP_JOIN_COST)}` : label}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -857,11 +853,10 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
       {/* The course card (cover, title, provider) is the head: tap it to open
           the full course page. Study stays a sibling, never nested inside
           another button, so a screen reader reaches both. */}
-      <TouchableOpacity
-        activeOpacity={0.85}
+      <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${ed.name}`}
+        accessibilityLabel={`Open ${ed.name}`} style={({ pressed }) => pressed && { opacity: 0.85 }}
       >
         <CourseCover programId={ed.id} hue={HUE} testID={`education-enrolled-${ed.id}-cover`} />
         <View style={styles.courseHead}>
@@ -906,21 +901,19 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
 
           <ChevronRight size={scale(18)} color={theme.textMuted} />
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       {/* ONE action on the card - the one taken every week. Study spans the
           full row so its gated label (sessions / energy / reason) stays
           legible. */}
       <View style={styles.courseFoot}>
-        <TouchableOpacity
+        <Pressable
           disabled={study.disabled}
           onPress={onStudy}
-          style={[
-            styles.actionBtn,
+          style={({ pressed }) => [styles.actionBtn,
             study.disabled
               ? { backgroundColor: theme.surfaceElevated }
-              : { backgroundColor: accent.tint, borderWidth: 1, borderColor: accent.tintBorder },
-          ]}
+              : { backgroundColor: accent.tint, borderWidth: 1, borderColor: accent.tintBorder }, pressed && { opacity: PRESSED_OPACITY }]}
           accessibilityRole="button"
           accessibilityLabel={study.label}
           accessibilityState={{ disabled: study.disabled }}
@@ -929,7 +922,7 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
           <Text style={[styles.actionBtnText, { color: study.disabled ? theme.textMuted : accent.brandText }]} numberOfLines={1}>
             {study.label}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </DepthCard>
   );
@@ -996,10 +989,9 @@ function DiplomaTile({ ed, theme, onOpen }: {
   const grade = gradeInfo(ed);
   const gradeLine = grade.noRecord ? 'On record' : `${grade.letter} ${grade.gpa.toFixed(2)} · ${grade.label}`;
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
       onPress={onOpen}
-      style={styles.wallCell}
+      style={({ pressed }) => [styles.wallCell, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={`View transcript for ${ed.name}, ${gradeLine}`}
       testID={`education-diploma-${ed.id}`}
@@ -1007,7 +999,7 @@ function DiplomaTile({ ed, theme, onOpen }: {
       <CourseCover programId={ed.id} sealLit hue={HUE} testID={`education-diploma-${ed.id}-cover`} />
       <Text style={[styles.wallName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
       <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>{gradeLine}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -1196,18 +1188,15 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
           {/* Recipe D primary CTA: outer wrap carries solid fill + shadow (so
               Android elevation & the flat fallback both read correct); inner
               clipped view carries the gradient wash + content. */}
-          <TouchableOpacity
+          <Pressable
             disabled={study.disabled}
             onPress={onStudy}
-            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={study.label}
             accessibilityState={{ disabled: study.disabled }}
-            style={[
-              styles.primaryCtaWrap,
+            style={({ pressed }) => [styles.primaryCtaWrap,
               { backgroundColor: study.disabled ? theme.surfaceElevated : accent.fill },
-              !study.disabled && getPlatformShadows(5, 0.3, 2, 8),
-            ]}
+              !study.disabled && getPlatformShadows(5, 0.3, 2, 8), pressed && { opacity: 0.85 }]}
           >
             {/* The wrap above carries the solid fill; the gradient that used to
                 sit here ran from the identity colour to a second shade of
@@ -1219,7 +1208,7 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
                 {study.label}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
 
           <StudyGroupButton
             ed={ed}
@@ -1240,9 +1229,9 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
           </Text>
 
           <View style={styles.actionRow}>
-            <TouchableOpacity
+            <Pressable
               onPress={onTogglePause}
-              style={[styles.actionBtn, { flex: 1, backgroundColor: theme.surfaceElevated }]}
+              style={({ pressed }) => [styles.actionBtn, { flex: 1, backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel={ed.paused ? 'Resume program' : 'Pause program'}
             >
@@ -1250,18 +1239,16 @@ function CourseDetail({ ed, theme, darkMode, bestGpa, scholarshipGpa, study, loa
               <Text style={[styles.actionBtnText, { color: ed.paused ? accent.success : accent.warning }]}>
                 {ed.paused ? 'Resume' : 'Pause'}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Pressable>
+            <Pressable
               onPress={onWithdraw}
-              style={[
-                styles.actionBtn,
-                { flex: 1, backgroundColor: withAlpha(accent.danger, darkMode ? 0.10 : 0.08), borderWidth: 1, borderColor: withAlpha(accent.danger, 0.30) },
-              ]}
+              style={({ pressed }) => [styles.actionBtn,
+                { flex: 1, backgroundColor: withAlpha(accent.danger, darkMode ? 0.10 : 0.08), borderWidth: 1, borderColor: withAlpha(accent.danger, 0.30) }, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel="Withdraw from program"
             >
               <Text style={[styles.actionBtnText, { color: accent.dangerText }]}>Withdraw</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       )}
@@ -1353,7 +1340,7 @@ const styles = StyleSheet.create({
 
   // --- Detail ---
   detailHeroRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.lg },
-  detailTitle: { fontSize: responsiveFontSize.xl, fontWeight: '700' },
+  detailTitle: { fontSize: responsiveFontSize.xl, fontWeight: typography.weight.bold },
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: responsiveSpacing.sm },
   detailStatCard: {
     flexGrow: 1,
@@ -1371,7 +1358,7 @@ const styles = StyleSheet.create({
 
   loanInner: { padding: responsiveSpacing.md, gap: responsiveSpacing.md },
   loanTopRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.md },
-  loanBalance: { fontSize: responsiveFontSize.xl, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  loanBalance: { fontSize: responsiveFontSize.xl, fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
   loanSub: { fontSize: responsiveFontSize.xs, marginTop: 1, fontVariant: ['tabular-nums'] },
 
   aboutText: { fontSize: responsiveFontSize.sm, lineHeight: scale(20), padding: responsiveSpacing.md },

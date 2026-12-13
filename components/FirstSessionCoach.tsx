@@ -1,4 +1,4 @@
-import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, actionColors, typography, duration, withAlpha, elevationStyle } from '@/lib/config/theme';
 /**
  * First-session coach - one action at a time, driven by what the life IS.
  *
@@ -42,7 +42,7 @@ import { uiPalette , getThemeColors, accent, actionColors } from '@/lib/config/t
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Briefcase, ArrowRight, PartyPopper, CalendarCheck, Home } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
@@ -203,7 +203,7 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
     enter.setValue(0);
     const a = Animated.timing(enter, {
       toValue: 1,
-      duration: 420,
+      duration: duration.reveal,
       easing: Easing.bezier(0.16, 1, 0.3, 1),
       useNativeDriver: true,
     });
@@ -333,7 +333,7 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
           the HUD's Next week fill - instead of blue, then green, then gold. */}
       <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.borderStrong }, embedded && styles.embedded]}>
         <View style={styles.row}>
-          <View style={[styles.badge, { backgroundColor: tone + '22', borderColor: tone + '55' }]}>
+          <View style={[styles.badge, { backgroundColor: withAlpha(tone, 0.13), borderColor: withAlpha(tone, 0.33) }]}>
             <Icon size={scale(18)} color={tone} />
           </View>
           <View style={styles.textCol}>
@@ -343,16 +343,16 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
         </View>
 
         <Animated.View style={{ transform: [{ scale: pulseScale }] }}>
-          <TouchableOpacity
+          <Pressable
             onPress={onAction}
-            activeOpacity={0.85}
+
             accessibilityRole="button"
             accessibilityLabel={cta}
-            style={[styles.cta, { backgroundColor: actionColors.primary }]}
+            style={({ pressed }) => [styles.cta, { backgroundColor: actionColors.primary }, pressed && { opacity: 0.85 }]}
           >
             <Text style={[styles.ctaText, { color: uiPalette.white }]}>{cta}</Text>
             <ArrowRight size={scale(16)} color={uiPalette.white} />
-          </TouchableOpacity>
+          </Pressable>
         </Animated.View>
       </View>
     </Animated.View>
@@ -373,11 +373,7 @@ const styles = StyleSheet.create({
     padding: responsiveSpacing.md,
     gap: scale(12),
     // Lifts it off the screen behind without a coloured stripe (Hard Rule #7).
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: scale(18),
-    shadowOffset: { width: 0, height: scale(8) },
-    elevation: 8,
+    ...elevationStyle('e2'),
   },
   embedded: { padding: 0, borderWidth: 0, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(12) },
@@ -390,7 +386,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textCol: { flex: 1, gap: scale(3) },
-  title: { fontSize: fontScale(15), fontWeight: '700' },
+  title: { fontSize: fontScale(15), fontWeight: typography.weight.bold },
   body: { fontSize: fontScale(13), lineHeight: fontScale(18) },
   cta: {
     flexDirection: 'row',
@@ -401,5 +397,5 @@ const styles = StyleSheet.create({
     paddingVertical: scale(11),
     borderRadius: scale(12),
   },
-  ctaText: { color: uiPalette.white, fontSize: fontScale(15), fontWeight: '700' },
+  ctaText: { color: uiPalette.white, fontSize: fontScale(15), fontWeight: typography.weight.bold },
 });

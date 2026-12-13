@@ -1,15 +1,17 @@
-import { uiPalette } from '@/lib/config/theme';
+import { colors, radius, typography, uiPalette } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Test Runner Component
  * UI component to run comprehensive tests from within the app
  */
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { X } from 'lucide-react-native';
 import { ComprehensiveGameSimulator, SimulationReport, BugReport } from '@/lib/simulation/ComprehensiveGameSimulator';
 import { useGame } from '@/contexts/GameContext';
 import { logger } from '@/utils/logger';
+import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 
 const log = logger.scope('TestRunner');
 
@@ -154,9 +156,9 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
 
   const getSeverityColor = (severity: BugReport['severity']) => {
     switch (severity) {
-      case 'critical': return '#EF4444';
-      case 'high': return '#F59E0B';
-      case 'medium': return '#3B82F6';
+      case 'critical': return colors.palette.danger;
+      case 'high': return colors.palette.warning;
+      case 'medium': return colors.palette.info;
       case 'low': return uiPalette.lightMuted;
       default: return uiPalette.lightMuted;
     }
@@ -168,13 +170,13 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
         <View style={styles.titleContainer}>
           <Text style={styles.title}>Comprehensive Test Runner</Text>
           {onClose && (
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]}>
               <X size={24} color={uiPalette.muted} />
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
-        <TouchableOpacity
-          style={[styles.button, isRunning && styles.buttonDisabled]}
+        <Pressable
+          style={({ pressed }) => [[styles.button, isRunning && styles.buttonDisabled], pressed && { opacity: PRESSED_OPACITY }]}
           onPress={runTests}
           disabled={isRunning}
         >
@@ -183,7 +185,7 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
           ) : (
             <Text style={styles.buttonText}>Run All Tests</Text>
           )}
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {!isRunning && !report && (
@@ -192,44 +194,44 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
           
           <View style={styles.optionRow}>
             <Text style={styles.optionLabel}>Include Long-Term Simulations</Text>
-            <TouchableOpacity
-              style={[styles.toggle, includeLongTerm && styles.toggleActive]}
+            <Pressable
+              style={({ pressed }) => [[styles.toggle, includeLongTerm && styles.toggleActive], pressed && { opacity: PRESSED_OPACITY }]}
               onPress={() => setIncludeLongTerm(!includeLongTerm)}
             >
               <Text style={[styles.toggleText, includeLongTerm && styles.toggleTextActive]}>
                 {includeLongTerm ? 'On' : 'Off'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {includeLongTerm && (
             <View style={styles.optionRow}>
               <Text style={styles.optionLabel}>Simulation Speed</Text>
               <View style={styles.speedButtons}>
-                <TouchableOpacity
-                  style={[styles.speedButton, simulationSpeed === 'fast' && styles.speedButtonActive]}
+                <Pressable
+                  style={({ pressed }) => [[styles.speedButton, simulationSpeed === 'fast' && styles.speedButtonActive], pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSimulationSpeed('fast')}
                 >
                   <Text style={[styles.speedButtonText, simulationSpeed === 'fast' && styles.speedButtonTextActive]}>
                     Fast
                   </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.speedButton, simulationSpeed === 'normal' && styles.speedButtonActive]}
+                </Pressable>
+                <Pressable
+                  style={({ pressed }) => [[styles.speedButton, simulationSpeed === 'normal' && styles.speedButtonActive], pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSimulationSpeed('normal')}
                 >
                   <Text style={[styles.speedButtonText, simulationSpeed === 'normal' && styles.speedButtonTextActive]}>
                     Normal
                   </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.speedButton, simulationSpeed === 'slow' && styles.speedButtonActive]}
+                </Pressable>
+                <Pressable
+                  style={({ pressed }) => [[styles.speedButton, simulationSpeed === 'slow' && styles.speedButtonActive], pressed && { opacity: PRESSED_OPACITY }]}
                   onPress={() => setSimulationSpeed('slow')}
                 >
                   <Text style={[styles.speedButtonText, simulationSpeed === 'slow' && styles.speedButtonTextActive]}>
                     Slow
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           )}
@@ -262,13 +264,13 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Passed:</Text>
-              <Text style={[styles.summaryValue, { color: '#10B981' }]}>
+              <Text style={[styles.summaryValue, { color: colors.palette.success }]}>
                 {report.passedTests} ({((report.passedTests / report.totalTests) * 100).toFixed(1)}%)
               </Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Failed:</Text>
-              <Text style={[styles.summaryValue, { color: '#EF4444' }]}>
+              <Text style={[styles.summaryValue, { color: colors.palette.danger }]}>
                 {report.failedTests} ({((report.failedTests / report.totalTests) * 100).toFixed(1)}%)
               </Text>
             </View>
@@ -281,17 +283,17 @@ export default function TestRunner({ onClose }: TestRunnerProps = {}) {
           <View style={styles.bugSummaryCard}>
             <Text style={styles.summaryTitle}>Bug Summary</Text>
             <View style={styles.bugCountRow}>
-              <View style={[styles.bugCountBadge, { backgroundColor: '#EF4444' }]}>
+              <View style={[styles.bugCountBadge, { backgroundColor: colors.palette.danger }]}>
                 <Text style={styles.bugCountText}>
                   Critical: {report.bugs.filter(b => b.severity === 'critical').length}
                 </Text>
               </View>
-              <View style={[styles.bugCountBadge, { backgroundColor: '#F59E0B' }]}>
+              <View style={[styles.bugCountBadge, { backgroundColor: colors.palette.warning }]}>
                 <Text style={styles.bugCountText}>
                   High: {report.bugs.filter(b => b.severity === 'high').length}
                 </Text>
               </View>
-              <View style={[styles.bugCountBadge, { backgroundColor: '#3B82F6' }]}>
+              <View style={[styles.bugCountBadge, { backgroundColor: colors.palette.info }]}>
                 <Text style={styles.bugCountText}>
                   Medium: {report.bugs.filter(b => b.severity === 'medium').length}
                 </Text>
@@ -375,8 +377,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: fontScale(24),
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     flex: 1,
   },
@@ -384,10 +386,10 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   button: {
-    backgroundColor: '#10B981',
+    backgroundColor: colors.palette.success,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: radius.control,
   },
   buttonDisabled: {
     backgroundColor: uiPalette.lightMuted,
@@ -409,13 +411,13 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     marginBottom: 16,
   },
   summaryTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: fontScale(20),
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 12,
   },
@@ -426,16 +428,16 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: uiPalette.muted,
-    fontSize: 16,
+    fontSize: fontScale(16),
   },
   summaryValue: {
     color: uiPalette.white,
-    fontSize: 16,
+    fontSize: fontScale(16),
     fontWeight: '600',
   },
   bugSummaryCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     marginBottom: 16,
   },
@@ -447,25 +449,25 @@ const styles = StyleSheet.create({
   bugCountBadge: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: responsiveBorderRadius.md,
   },
   bugCountText: {
     color: uiPalette.white,
     fontWeight: '600',
-    fontSize: 12,
+    fontSize: fontScale(12),
   },
   bugsContainer: {
     marginBottom: 16,
   },
   bugsTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: fontScale(20),
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 12,
   },
   bugCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     marginBottom: 12,
   },
@@ -478,31 +480,31 @@ const styles = StyleSheet.create({
   severityBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: responsiveBorderRadius.sm,
   },
   severityText: {
     color: uiPalette.white,
-    fontSize: 10,
-    fontWeight: 'bold',
+    fontSize: fontScale(10),
+    fontWeight: typography.weight.bold,
   },
   bugId: {
     color: uiPalette.muted,
-    fontSize: 12,
+    fontSize: fontScale(12),
   },
   bugDescription: {
     color: uiPalette.white,
-    fontSize: 16,
+    fontSize: fontScale(16),
     fontWeight: '600',
     marginBottom: 8,
   },
   bugCategory: {
     color: uiPalette.muted,
-    fontSize: 14,
+    fontSize: fontScale(14),
     marginBottom: 4,
   },
   bugAffected: {
     color: uiPalette.muted,
-    fontSize: 14,
+    fontSize: fontScale(14),
     marginBottom: 12,
   },
   bugSteps: {
@@ -510,25 +512,25 @@ const styles = StyleSheet.create({
   },
   bugStepsTitle: {
     color: uiPalette.white,
-    fontSize: 14,
+    fontSize: fontScale(14),
     fontWeight: '600',
     marginBottom: 4,
   },
   bugStep: {
     color: uiPalette.muted,
-    fontSize: 14,
+    fontSize: fontScale(14),
     marginLeft: 8,
   },
   optionsContainer: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: uiPalette.slate,
   },
   optionsTitle: {
-    fontSize: 16,
+    fontSize: fontScale(16),
     fontWeight: '600',
     color: uiPalette.lightSurface,
     marginBottom: 16,
@@ -540,14 +542,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   optionLabel: {
-    fontSize: 14,
+    fontSize: fontScale(14),
     color: uiPalette.secondary,
     flex: 1,
   },
   toggle: {
     width: 60,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.pill,
     backgroundColor: uiPalette.slate,
     justifyContent: 'center',
     alignItems: 'center',
@@ -555,11 +557,11 @@ const styles = StyleSheet.create({
     borderColor: uiPalette.lightSecondary,
   },
   toggleActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: colors.palette.success,
     borderColor: '#059669',
   },
   toggleText: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     fontWeight: '600',
     color: uiPalette.muted,
   },
@@ -573,17 +575,17 @@ const styles = StyleSheet.create({
   speedButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: radius.control,
     backgroundColor: uiPalette.slate,
     borderWidth: 1,
     borderColor: uiPalette.lightSecondary,
   },
   speedButtonActive: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: colors.palette.info,
     borderColor: '#2563EB',
   },
   speedButtonText: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     fontWeight: '600',
     color: uiPalette.muted,
   },
@@ -592,72 +594,72 @@ const styles = StyleSheet.create({
   },
   infoBox: {
     backgroundColor: '#1E3A5F',
-    borderRadius: 8,
+    borderRadius: radius.control,
     padding: 12,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#3B82F6',
+    borderColor: colors.palette.info,
   },
   infoText: {
-    fontSize: 12,
+    fontSize: fontScale(12),
     color: '#93C5FD',
-    lineHeight: 18,
+    lineHeight: fontScale(18),
     marginBottom: 2,
   },
   bugExpected: {
     marginBottom: 8,
   },
   bugExpectedLabel: {
-    color: '#10B981',
-    fontSize: 14,
+    color: colors.palette.success,
+    fontSize: fontScale(14),
     fontWeight: '600',
     marginBottom: 4,
   },
   bugExpectedText: {
     color: uiPalette.muted,
-    fontSize: 14,
+    fontSize: fontScale(14),
   },
   bugActual: {
     marginBottom: 8,
   },
   bugActualLabel: {
-    color: '#EF4444',
-    fontSize: 14,
+    color: colors.palette.danger,
+    fontSize: fontScale(14),
     fontWeight: '600',
     marginBottom: 4,
   },
   bugActualText: {
     color: uiPalette.muted,
-    fontSize: 14,
+    fontSize: fontScale(14),
   },
   warningsContainer: {
     marginBottom: 16,
   },
   warningsTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: fontScale(20),
+    fontWeight: typography.weight.bold,
     color: uiPalette.white,
     marginBottom: 12,
   },
   warningCard: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 16,
     marginBottom: 8,
   },
   warningText: {
-    color: '#F59E0B',
-    fontSize: 14,
+    color: colors.palette.warning,
+    fontSize: fontScale(14),
   },
   successContainer: {
     backgroundColor: uiPalette.surface,
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 32,
     alignItems: 'center',
   },
   successText: {
-    color: '#10B981',
-    fontSize: 18,
+    color: colors.palette.success,
+    fontSize: fontScale(18),
     fontWeight: '600',
   },
 });

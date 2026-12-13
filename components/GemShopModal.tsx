@@ -1,8 +1,8 @@
 import { accent, colors, financeColors, glassOpaque, radius, scrim } from '@/lib/config/theme';
 import { kicker as kickerStyle, textCaps, tier1Title, tier2, tier4 } from '@/lib/config/hierarchy';
-import { duration, easing } from '@/lib/config/motion';
+import { duration, easing, PRESSED_OPACITY } from '@/lib/config/motion';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, ScrollView, Animated, Platform } from 'react-native';
+import { Modal, View, Text, StyleSheet, ScrollView, Animated, Platform, Pressable } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { useMoneyActions } from '@/contexts/game/MoneyActionsContext';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
@@ -247,6 +247,22 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     const localized = p?.displayPrice ?? p?.localizedPrice ?? p?.price;
     if (typeof localized === 'string' && localized.trim().length > 0) return localized;
     return getProductConfig(id)?.price ?? '';
+  };
+
+  // ONE availability rule for the price column, in BOTH hosts (the store and
+  // the gem wallet), read from the same `isProductAvailable` the buy buttons
+  // use. The store used to print the config fallback ($2.99, $79.99) under its
+  // own "Store unavailable" notice while the wallet said "Price unavailable" for
+  // the same products in the same session (Stage 10 acceptance §4).
+  //   loaded                 -> the store's price
+  //   whole store offline    -> no price: the one notice at the top says why
+  //   this SKU missing only  -> "Price unavailable" (no notice is showing)
+  // Presentation only: `moneyAction` still decides the button exactly as
+  // before, and `handlePurchase` still receives `resolveDisplayPrice`.
+  const priceLabelFor = (id: string, owned = false): string | undefined => {
+    if (isProductAvailable(id)) return resolveDisplayPrice(id);
+    if (!storeReady || owned) return undefined;
+    return 'Price unavailable';
   };
 
   // Currency-honest value line for a gem pack:
@@ -515,7 +531,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         : 0;
     const valueLine =
       baseValueLine && bonusPct >= 5 ? `${baseValueLine} · +${bonusPct}% more per $` : baseValueLine;
-    const priceLabel = wallet && !available ? 'Price unavailable' : displayPrice;
+    // Same rule in both hosts: an unavailable pack shows no config price, no
+    // config-derived ratio and no value word computed from them.
+    const priceLabel = priceLabelFor(p.id);
     const art = storeArtFor(p.id);
     if (!art) return null;
     return (
@@ -523,13 +541,13 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         key={p.id}
         testID={`store-row-${p.id}`}
         art={art}
-        kicker={wallet && !available ? undefined : kicker}
+        kicker={available ? kicker : undefined}
         title={name}
         titleNode={<GemCountTitle gems={p.gems} />}
         description={wallet ? 'One-time top-up' : undefined}
         priceLabel={priceLabel}
-        valueLine={wallet ? (available ? baseValueLine : undefined) : valueLine}
-        accessibilityLabel={`${name}, ${priceLabel}`}
+        valueLine={available ? (wallet ? baseValueLine : valueLine) : undefined}
+        accessibilityLabel={`${name}, ${priceLabel ?? 'unavailable'}`}
         action={moneyAction(p.id, name, displayPrice, available, false)}
       />
     );
@@ -562,8 +580,8 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         title={item.title}
         description={item.description}
         features={item.features}
-        valueLine={item.valueLine}
-        priceLabel={displayPrice}
+        valueLine={available ? item.valueLine : undefined}
+        priceLabel={priceLabelFor(item.id, item.owned)}
         status={item.owned ? item.ownedLabel ?? 'Owned' : undefined}
         emphasis={emphasis}
         action={moneyAction(item.id, item.title, displayPrice, available, item.owned, item.ownedLabel)}
@@ -593,7 +611,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         title={item.title}
         description={config?.description ?? ''}
         features={getProductDisplayMeta(item.id).contents}
-        priceLabel={displayPrice}
+        priceLabel={priceLabelFor(item.id, owned)}
         status={owned ? item.ownedLabel ?? 'Owned' : undefined}
         accessibilityLabel={ctaA11y(item.id, item.title, displayPrice, owned, available, item.ownedLabel)}
         action={moneyAction(item.id, item.title, displayPrice, available, owned, item.ownedLabel)}
@@ -620,7 +638,12 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
     const valueLine = discounted
       ? `DeepLife+ · ${Math.round(DEEP_LIFE_PLUS_UPGRADE_DISCOUNT * 100)}% off (was ${item.price.toLocaleString('en-US')})`
       : undefined;
-    const buttonText = afford ? 'Redeem' : 'Not enough gems';
+    // Can't afford it yet: no wide disabled "Not enough gems" button (it crushed
+    // the name and copy beside it). A muted "Need N more" from the same two
+    // numbers instead. The button was disabled in exactly this case, so when an
+    // upgrade can be bought is unchanged.
+    const unaffordable = !afford && !item.owned;
+    const shortfall = unaffordable ? `Need ${(cost - gems).toLocaleString('en-US')} more` : undefined;
     return (
       <StoreRow
         key={item.id}
@@ -636,15 +659,18 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
         accessibilityLabel={
           item.owned
             ? `${item.name}, already owned`
-            : `${item.name}, costs ${cost.toLocaleString('en-US')} gems`
+            : unaffordable
+              ? `${item.name}, costs ${cost.toLocaleString('en-US')} gems. ${shortfall}`
+              : `${item.name}, costs ${cost.toLocaleString('en-US')} gems`
         }
-        action={{
-          label: buttonText,
+        shortfall={shortfall}
+        action={unaffordable ? undefined : {
+          label: 'Redeem',
           onPress: () => handleBuyUpgrade(item.id, cost),
           // `iapBusy` matches the IAP rows on this same screen: while a store
           // purchase or a Restore is in flight the whole shop is locked, so a gem
           // spend can't race an entitlement change mid-transaction.
-          disabled: (!afford && !item.owned) || iapBusy,
+          disabled: iapBusy,
           accessibilityLabel: `${item.name}, costs ${cost.toLocaleString('en-US')} gems`,
         }}
       />
@@ -939,9 +965,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
       onShow={() => setSheetShown(true)}
     >
       <View style={styles.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" accessibilityElementsHidden>
           <View style={[StyleSheet.absoluteFill, styles.scrim]} />
-        </TouchableOpacity>
+        </Pressable>
 
         <Animated.View style={[styles.sheet, { opacity: progress, transform: [{ translateY: sheetTranslate }] }]}>
           {/* Pull handle */}
@@ -963,9 +989,9 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               <Text style={styles.balanceValue} maxFontSizeMultiplier={textCaps.number}>{gems.toLocaleString('en-US')}</Text>
               <Text style={styles.balanceLabel} maxFontSizeMultiplier={textCaps.body}>Gems</Text>
             </View>}
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close store">
+            <Pressable onPress={onClose} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: PRESSED_OPACITY }]} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Close store">
               <X size={scale(18)} color={colors.dark.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           {/* Wallet: the gem object and the balance as the hero number. */}
@@ -990,11 +1016,11 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               const Icon = tabItem.icon;
               const isSelected = tab === tabItem.id;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={tabItem.id}
                   onPress={() => setTab(tabItem.id)}
-                  activeOpacity={0.8}
-                  style={styles.tabBtn}
+
+                  style={({ pressed }) => [styles.tabBtn, pressed && { opacity: 0.8 }]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${tabItem.label} tab`}
@@ -1012,7 +1038,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                     </Text>
                   </View>
                   {isSelected ? <View style={styles.tabUnderline} /> : null}
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -1147,11 +1173,11 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
               is its own breathing room; the old 12pt padding on both sides ate
               enough of an SE viewport to cut the lead card's value line. */}
           <View testID="gem-shop-footer" style={[styles.footer, { paddingBottom: Math.max(insets.bottom, responsiveSpacing.xs) }]}>
-            <TouchableOpacity
+            <Pressable
               onPress={handleRestorePurchases}
               disabled={iapBusy}
-              activeOpacity={0.7}
-              style={styles.restoreBtn}
+
+              style={({ pressed }) => [styles.restoreBtn, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel={restoring ? 'Restoring purchases' : 'Restore purchases'}
               accessibilityState={{ busy: restoring, disabled: iapBusy }}
@@ -1162,7 +1188,7 @@ function GemShopModal({ visible, onClose, initialTab, initialPurchaseId, wallet 
                 <RefreshCw size={scale(13)} color={colors.dark.textSecondary} />
               )}
               <Text style={styles.restoreText}>{restoring ? 'Restoring…' : 'Restore purchases'}</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </Animated.View>
       </View>

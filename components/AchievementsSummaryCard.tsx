@@ -1,4 +1,4 @@
-import { uiPalette , accent } from '@/lib/config/theme';
+import { uiPalette, accent, typography, withAlpha, colors } from '@/lib/config/theme';
 /**
  * AchievementsSummaryCard - compact Home summary of achievements.
  *
@@ -26,7 +26,7 @@ import { uiPalette , accent } from '@/lib/config/theme';
  * under that card, and two cards an inch apart should not be two designs.
  */
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
 import { ChevronRight, Gem, Sparkles, Target } from 'lucide-react-native';
 import { achievementArtwork } from '@/lib/config/achievementArtwork';
 import { rewardArtwork } from '@/lib/config/rewardArtwork';
@@ -71,14 +71,14 @@ export default function AchievementsSummaryCard({ onViewAll }: AchievementsSumma
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <Pressable
+
       onPress={onViewAll}
       accessibilityRole="button"
       accessibilityLabel={`Achievements: ${completed} of ${total} completed${
         claimableCount > 0 ? `, ${claimableCount} ready to claim` : ''
       }. Tap to view all.`}
-      style={[cardStyle, styles.card]}
+      style={({ pressed }) => [cardStyle, styles.card, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.header}>
         <View style={styles.trophyBubble}>
@@ -107,7 +107,7 @@ export default function AchievementsSummaryCard({ onViewAll }: AchievementsSumma
           ambient={false}
           showPill={false}
           accentColor="#8ED5B9"
-          trackColor="rgba(148,163,184,0.18)"
+          trackColor={withAlpha(uiPalette.muted, 0.18)}
           label="Achievements completed"
         >
           <Text style={styles.ringNum}>{pct}%</Text>
@@ -157,13 +157,13 @@ export default function AchievementsSummaryCard({ onViewAll }: AchievementsSumma
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   // Container comes from the shared `cardStyle` (components/ui/Card) - this
-  // card's root must stay a TouchableOpacity, so it spreads the style rather
+  // card's root must stay a pressable, so it spreads the style rather
   // than nesting a Card. These extras keep what `progressLinkCard` in
   // app/(tabs)/home.tsx also has (its neighbour in the feed): the shadow, and
   // no flex gap (the body spaces itself with marginTop).
@@ -180,23 +180,23 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   headerText: { flex: 1, minWidth: 0 },
-  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700' },
-  sub: { color: uiPalette.muted, fontSize: fontScale(11.5), marginTop: scale(1), fontWeight: '500' },
+  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold },
+  sub: { color: uiPalette.muted, fontSize: fontScale(12), marginTop: scale(1), fontWeight: '500' },
 
   claimChip: {
     flexDirection: 'row', alignItems: 'center', gap: scale(3),
     paddingHorizontal: scale(7), paddingVertical: scale(3),
     borderRadius: scale(999),
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
-    borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.32)',
+    backgroundColor: withAlpha(accent.warning, 0.14),
+    borderWidth: 1, borderColor: withAlpha(accent.warning, 0.32),
   },
   claimChipText: {
-    color: '#FBBF24', fontSize: fontScale(10.5), fontWeight: '800',
+    color: colors.palette.warningLight, fontSize: fontScale(11), fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
 
   body: { flexDirection: 'row', alignItems: 'center', gap: scale(14), marginTop: scale(13) },
-  ringNum: { color: uiPalette.paper, fontSize: fontScale(14), fontWeight: '800', lineHeight: fontScale(16) },
+  ringNum: { color: uiPalette.paper, fontSize: fontScale(14), fontWeight: typography.weight.bold, lineHeight: fontScale(16) },
   ringOf: { color: uiPalette.muted, fontSize: fontScale(9), fontWeight: '600' },
 
   list: { flex: 1, gap: scale(10) },
@@ -207,19 +207,19 @@ const styles = StyleSheet.create({
     width: scale(24), height: scale(24), borderRadius: scale(12),
     alignItems: 'center', justifyContent: 'center', borderWidth: 1,
   },
-  rowIconClaim: { backgroundColor: 'rgba(245,158,11,0.15)', borderColor: 'rgba(245,158,11,0.32)' },
+  rowIconClaim: { backgroundColor: withAlpha(accent.warning, 0.15), borderColor: withAlpha(accent.warning, 0.32) },
   rowIconProgress: { backgroundColor: 'rgba(129,140,248,0.15)', borderColor: 'rgba(129,140,248,0.32)' },
   rowMid: { flex: 1, minWidth: 0, gap: scale(4) },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: scale(8) },
-  rowTitle: { flex: 1, color: uiPalette.line, fontSize: fontScale(12), fontWeight: '700' },
-  rowClaim: { color: '#FBBF24', fontSize: fontScale(10), fontWeight: '700' },
+  rowTitle: { flex: 1, color: uiPalette.line, fontSize: fontScale(12), fontWeight: typography.weight.bold },
+  rowClaim: { color: colors.palette.warningLight, fontSize: fontScale(10), fontWeight: typography.weight.bold },
   rowBarRow: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },
   rowBar: { flex: 1, height: scale(4), borderRadius: scale(2), backgroundColor: uiPalette.slate, overflow: 'hidden' },
   rowBarFill: { height: '100%', borderRadius: scale(2), backgroundColor: '#818CF8' },
   rowPct: {
-    color: uiPalette.muted, fontSize: fontScale(9.5), fontWeight: '700',
+    color: uiPalette.muted, fontSize: fontScale(10), fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'], minWidth: scale(24), textAlign: 'right',
   },
   reward: { flexDirection: 'row', alignItems: 'center', gap: scale(3) },
-  rewardText: { color: '#818CF8', fontSize: fontScale(11), fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rewardText: { color: '#818CF8', fontSize: fontScale(11), fontWeight: typography.weight.bold, fontVariant: ['tabular-nums'] },
 });

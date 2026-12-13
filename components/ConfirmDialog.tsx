@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, colors } from '@/lib/config/theme';
 /**
  * ConfirmDialog - the game's shared confirm/deny popup (purchases, selling,
  * quitting a job, deleting a save). Redesigned to match the in-game sheet
@@ -11,7 +11,7 @@ import { uiPalette } from '@/lib/config/theme';
  * red) so cautionary and destructive flows keep their visual distinction.
  */
 import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { AlertTriangle, AlertCircle, CheckCircle, HelpCircle } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
@@ -40,10 +40,10 @@ interface ConfirmDialogProps {
 // The saturated shade leads each pair, so the gradient reads darkest at its
 // start. Values mirror the semantic palette.
 const TYPE_ACCENT: Record<DialogType, readonly [string, string]> = {
-  default: ['#3B82F6', uiPalette.blue],
-  warning: ['#F59E0B', '#FBBF24'],
-  danger: ['#EF4444', '#F87171'],
-  success: ['#10B981', '#34D399'],
+  default: [colors.palette.info, uiPalette.blue],
+  warning: [colors.palette.warning, colors.palette.warningLight],
+  danger: [colors.palette.danger, colors.palette.dangerLight],
+  success: [colors.palette.success, colors.palette.successLight],
 };
 
 const TYPE_ICON = {
@@ -126,26 +126,26 @@ export default function ConfirmDialog({
       <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
 
       <View style={styles.actions}>
-        <TouchableOpacity
+        <Pressable
           onPress={answerOnce(onCancel)}
           accessibilityRole="button"
           accessibilityLabel={cancelText}
-          activeOpacity={0.8}
-          style={[styles.cancelBtn, { borderColor: theme.borderStrong }]}
+
+          style={({ pressed }) => [styles.cancelBtn, { borderColor: theme.borderStrong }, pressed && { opacity: 0.8 }]}
         >
           <Text style={[styles.cancelText, { color: theme.text }]}>{cancelText}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           onPress={answerOnce(onConfirm)}
           accessibilityRole="button"
           accessibilityLabel={confirmText}
-          activeOpacity={0.85}
-          style={styles.confirmBtn}
+
+          style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
         >
           <View style={[styles.confirmFill, { backgroundColor: accent[0] }]}>
             <Text style={styles.confirmText}>{confirmText}</Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontScale(20),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     textAlign: 'left',
     marginBottom: responsiveSpacing.sm,
   },
@@ -212,6 +212,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: uiPalette.white,
     fontSize: fontScale(15),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

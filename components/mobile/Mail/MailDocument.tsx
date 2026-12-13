@@ -15,7 +15,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { MailAttachment } from '@/contexts/game/types';
-import { getThemeColors } from '@/lib/config/theme';
+import { getThemeColors, typography } from '@/lib/config/theme';
 import { fontScale, responsiveSpacing, scale, responsiveBorderRadius } from '@/utils/scaling';
 import { mailPalette } from './mailPalette';
 
@@ -151,13 +151,13 @@ const makeStyles = (theme: ReturnType<typeof getThemeColors>, darkMode: boolean)
     },
     totalValue: {
       fontSize: fontScale(15),
-      fontWeight: '700',
+      fontWeight: typography.weight.bold,
       color: theme.text,
       fontVariant: ['tabular-nums'],
     },
     note: {
       marginTop: responsiveSpacing.sm,
-      fontSize: fontScale(10.5),
+      fontSize: fontScale(11),
       lineHeight: fontScale(15),
       color: theme.textSecondary,
       fontStyle: 'italic',

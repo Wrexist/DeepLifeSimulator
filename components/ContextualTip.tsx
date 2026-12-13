@@ -1,4 +1,5 @@
-import { accent, uiPalette } from '@/lib/config/theme';
+import { accent, uiPalette, withAlpha, radius } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 /**
  * Contextual tips - a small inline banner on Home that fires when the player is
  * genuinely stuck (a vital critically low, broke, or a promotion waiting).
@@ -10,10 +11,10 @@ import { accent, uiPalette } from '@/lib/config/theme';
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AlertTriangle, DollarSign, Heart, Home, Sparkles, Trophy, X, Zap } from 'lucide-react-native';
-import { fontScale, responsiveSpacing } from '@/utils/scaling';
+import { fontScale, responsiveSpacing, responsiveBorderRadius } from '@/utils/scaling';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { safeAsyncStorage } from '@/utils/storageWrapper';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
@@ -83,21 +84,21 @@ export function ContextualTip({ type, detail, onDismiss }: ContextualTipProps) {
                 // room was first mentioned in the obituary (VIS playtest).
                 return {
                     icon: Home,
-                    color: '#F59E0B',
+                    color: accent.warning,
                     message: `Nowhere to live: at this rate ${warnStat} hits 0 in about ${plural(weeksToZero, 'week')}. A ${CHEAPEST_ROOM.name} is $${CHEAPEST_ROOM.weeklyRent}/wk under Housing in Life → Market.`,
                     route: '/(tabs)/life?segment=shop',
                 };
             case 'low_health':
                 return {
                     icon: Heart,
-                    color: '#EF4444',
+                    color: accent.danger,
                     message: 'Health is low. A walk in Life → Health is free; food in the Market helps too.',
                     route: '/(tabs)/life?segment=health',
                 };
             case 'low_happiness':
                 return {
                     icon: Sparkles,
-                    color: '#F59E0B',
+                    color: accent.warning,
                     // Was "Feeling down? Do activities you enjoy or socialize!" -
                     // no route, and the one free fix went unnamed while the
                     // character slid toward zero (Program 6 walkthrough).
@@ -107,7 +108,7 @@ export function ContextualTip({ type, detail, onDismiss }: ContextualTipProps) {
             case 'low_energy':
                 return {
                     icon: Zap,
-                    color: '#3B82F6',
+                    color: accent.info,
                     message: 'Low energy. Each week restores some; food in Life → Market restores it now.',
                     route: '/(tabs)/life?segment=shop',
                 };
@@ -121,7 +122,7 @@ export function ContextualTip({ type, detail, onDismiss }: ContextualTipProps) {
             case 'promotion_ready':
                 return {
                     icon: Trophy,
-                    color: '#F59E0B',
+                    color: accent.warning,
                     message: 'Promotion ready. Collect it in the Work tab.',
                     route: '/(tabs)/work',
                 };
@@ -143,28 +144,28 @@ export function ContextualTip({ type, detail, onDismiss }: ContextualTipProps) {
     // opens the screen the copy names. The X stays a separate target.
     return (
         <View style={[styles.tipContainer, lethal && styles.tipContainerLethal]}>
-            <TouchableOpacity
-                style={styles.tipBody}
+            <Pressable
+                style={({ pressed }) => [styles.tipBody, pressed && { opacity: 0.85 }]}
                 onPress={() => router.push(`${route}${route.includes('?') ? '&' : '?'}ts=${Date.now()}` as never)}
-                activeOpacity={0.85}
+
                 accessibilityRole="button"
                 accessibilityLabel={tipContent.message}
                 accessibilityHint="Opens the screen this tip names"
             >
-                <View style={[styles.tipIcon, { backgroundColor: tipContent.color + '20' }]}>
+                <View style={[styles.tipIcon, { backgroundColor: withAlpha(tipContent.color, 0.13) }]}>
                     <Icon size={14} color={tipContent.color} />
                 </View>
                 <Text style={[styles.tipText, lethal && styles.tipTextLethal]}>{tipContent.message}</Text>
-            </TouchableOpacity>
+            </Pressable>
             {!lethal && (
-                <TouchableOpacity
+                <Pressable
                     onPress={onDismiss}
-                    style={styles.dismissButton}
+                    style={({ pressed }) => [styles.dismissButton, pressed && { opacity: PRESSED_OPACITY }]}
                     accessibilityRole="button"
                     accessibilityLabel="Dismiss tip"
                 >
                     <X size={14} color={uiPalette.lightMuted} />
-                </TouchableOpacity>
+                </Pressable>
             )}
         </View>
     );
@@ -316,14 +317,14 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: uiPalette.surface,
-        borderRadius: 12,
+        borderRadius: responsiveBorderRadius.lg,
         padding: responsiveSpacing.sm,
         marginBottom: responsiveSpacing.sm,
     },
     // Full rim, all four sides (Hard Rule #7): the one tip that is a countdown.
     tipContainerLethal: {
         borderWidth: 1,
-        borderColor: 'rgba(239, 68, 68, 0.6)',
+        borderColor: withAlpha(accent.danger, 0.6),
     },
     tipTextLethal: {
         color: uiPalette.paper,
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
     tipIcon: {
         width: 28,
         height: 28,
-        borderRadius: 14,
+        borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 10,

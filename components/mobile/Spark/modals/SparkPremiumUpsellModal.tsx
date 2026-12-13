@@ -1,4 +1,4 @@
-import { uiPalette , withAlpha } from '@/lib/config/theme';
+import { uiPalette, withAlpha, colors, radius } from '@/lib/config/theme';
 /**
  * SparkPremiumUpsellModal - Spark Plus / Ultra, IN-GAME cash subscriptions.
  *
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tierPrice: {
-    color: 'rgba(255,255,255,0.92)',
+    color: withAlpha(uiPalette.white, 0.92),
     fontSize: fontScale(12),
     fontWeight: '500',
     marginTop: 2,
@@ -281,8 +281,8 @@ const styles = StyleSheet.create({
   recBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: withAlpha('#000000', 0.3),
+    borderRadius: radius.pill,
+    backgroundColor: withAlpha(colors.palette.black, 0.3),
   },
   recBadgeText: {
     color: uiPalette.white,

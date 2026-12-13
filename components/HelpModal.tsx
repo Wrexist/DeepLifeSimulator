@@ -1,7 +1,7 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, radius } from '@/lib/config/theme';
 import React, { useState, useMemo, useCallback } from 'react';
 import { logger } from '@/utils/logger';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, Linking, Pressable } from 'react-native';
 import { useGame } from '@/contexts/GameContext';
 import { safeSettings } from "@/utils/safeGameState";
 import { X, Mail, Crown } from 'lucide-react-native';
@@ -22,6 +22,7 @@ import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
 import Sheet from '@/components/ui/Sheet';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * The Dark Web app explainer (the app was once called the Onion Browser),
@@ -857,9 +858,9 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
         {/* Drawn 32 pt (a 24 pt glyph in 4 pt padding); the slop makes up a
             scaled 44 pt. A raw slop of 10 only just reached it on the widest
             phone and fell short under the tablet scale clamp. */}
-        <TouchableOpacity onPress={onClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close" hitSlop={CLOSE_SLOP}>
+        <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close" hitSlop={CLOSE_SLOP}>
           <X size={CLOSE_GLYPH} color={settings.darkMode ? uiPalette.secondary : uiPalette.lightMuted} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <TextInput accessibilityLabel="Search help"
@@ -880,9 +881,9 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
               const key = section.category + item.question;
               return (
                 <View key={key} style={styles.item}>
-                  <TouchableOpacity accessibilityRole="button" onPress={() => toggleItem(key)}>
+                  <Pressable accessibilityRole="button" onPress={() => toggleItem(key)} style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}>
                     <Text style={itemTextStyle}>{item.question}</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                   {expanded[key] && <Text style={answerStyle}>{item.answer}</Text>}
                 </View>
               );
@@ -891,8 +892,8 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
         ))}
       </ScrollView>
 
-      <TouchableOpacity accessibilityRole="button"
-        style={[styles.contactButton, settings.darkMode && styles.contactButtonDark]}
+      <Pressable accessibilityRole="button"
+        style={({ pressed }) => [styles.contactButton, settings.darkMode && styles.contactButtonDark, pressed && { opacity: PRESSED_OPACITY }]}
         onPress={handleContactSupport}
       >
         {hasDeepLifePlusEntitlement(gameState.settings) ? (
@@ -906,7 +907,7 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
             <Text style={styles.contactButtonText}>Contact Support</Text>
           </>
         )}
-      </TouchableOpacity>
+      </Pressable>
     </Sheet>
   );
 }
@@ -940,7 +941,7 @@ const styles = StyleSheet.create({
   searchInput: {
     borderWidth: 1,
     borderColor: uiPalette.secondary,
-    borderRadius: 8,
+    borderRadius: radius.control,
     paddingHorizontal: 8,
     paddingVertical: 6,
     marginBottom: 12,
@@ -987,10 +988,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#3B82F6',
+    backgroundColor: accent.info,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: radius.control,
     marginTop: 16,
     gap: 8,
   },

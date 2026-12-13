@@ -1,11 +1,12 @@
-import { uiPalette , getThemeColors, accent } from '@/lib/config/theme';
+import { uiPalette, getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X, CreditCard, Gift, AlertCircle } from 'lucide-react-native';
 import { CreditCardTier } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 interface CardProduct {
@@ -105,13 +106,13 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>Apply for a Credit Card</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Your credit score: <Text style={{ color: theme.text, fontWeight: '700' }}>{creditScore}</Text>
+          Your credit score: <Text style={{ color: theme.text, fontWeight: typography.weight.bold }}>{creditScore}</Text>
         </Text>
 
         {/*
@@ -133,7 +134,7 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
             const active = selected?.tier === p.tier;
             const eligible = creditScore >= p.minCreditScore;
             return (
-              <TouchableOpacity accessibilityRole="button"
+              <Pressable accessibilityRole="button"
                 key={p.tier}
                 onPress={() => setSelected(p)}
                 disabled={!eligible}
@@ -143,7 +144,7 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
                 // this row was already doing when selected - so the tier is
                 // still legible at a glance and selection still reads as the
                 // heavier rim.
-                style={[
+                style={({ pressed }) => [
                   styles.product,
                   {
                     backgroundColor: theme.surfaceElevated,
@@ -151,6 +152,7 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
                     borderWidth: active ? 2 : 1,
                     opacity: eligible ? 1 : 0.5,
                   },
+                  pressed && { opacity: PRESSED_OPACITY },
                 ]}
               >
                 <View style={{ flex: 1, gap: 4 }}>
@@ -174,7 +176,7 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
                         The annualFee data itself is untouched (ZERO REMOVAL). */}
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -188,14 +190,14 @@ export default function ApplyCardModal({ visible, creditScore, darkMode, onApply
           </View>
         )}
 
-        <TouchableOpacity accessibilityRole="button"
+        <Pressable accessibilityRole="button"
           disabled={!canApply}
           onPress={() => selected && onApply(selected.tier, selected.baseAPR)}
-          style={[styles.confirm, { backgroundColor: canApply ? accent.info : theme.border }]}
+          style={({ pressed }) => [styles.confirm, { backgroundColor: canApply ? accent.info : theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Gift size={scale(16)} color="white" />
           <Text style={styles.confirmText}>Apply Now</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     fontSize: responsiveFontSize.sm,
@@ -249,11 +251,11 @@ const styles = StyleSheet.create({
   },
   productName: {
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   minScore: {
     fontSize: responsiveFontSize.xs,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   productDesc: {
     fontSize: responsiveFontSize.sm,
@@ -274,13 +276,13 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   rejected: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: responsiveSpacing.xs,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: withAlpha(colors.palette.danger, 0.1),
     padding: responsiveSpacing.md,
     borderRadius: responsiveBorderRadius.lg,
   },
@@ -301,6 +303,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

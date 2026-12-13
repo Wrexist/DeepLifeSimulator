@@ -23,6 +23,8 @@ type StyleLike = Record<string, unknown> | StyleLike[] | null | undefined | fals
 
 function flatten(style: unknown): Record<string, unknown> {
   if (!style) return {};
+  // A Pressable's style may be a function of its press state: read it at rest.
+  if (typeof style === 'function') return flatten((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) {
     return (style as StyleLike[]).reduce<Record<string, unknown>>((acc, s) => ({ ...acc, ...flatten(s) }), {});
   }

@@ -2,7 +2,7 @@ import AmountSlider from '@/components/ui/AmountSlider';
 import { parseAmount } from '@/utils/parseAmount';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useState, useEffect, useMemo, useCallback, useContext, useSyncExternalStore } from 'react';
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Modal, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { CAPITAL_GAINS_TAX_RATE } from '@/lib/economy/taxLedger';
 import { X } from 'lucide-react-native';
@@ -12,7 +12,8 @@ import { priorWeekVolume } from '@/lib/markets/orderBook';
 import { GameStoreContext, type GameStore } from '@/contexts/game/useGameSelector';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, withAlpha, colors, typography } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -148,9 +149,8 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <TouchableOpacity
+        <Pressable
           style={styles.backdropTouch}
-          activeOpacity={1}
           onPress={onClose}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -160,9 +160,9 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
             <Text style={[styles.title, { color: theme.text }]}>
               Trade {coin?.symbol ?? ''}
             </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
               <X size={scale(20)} color={theme.textSecondary} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: responsiveSpacing.md }}>
@@ -237,7 +237,7 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
             )}
           </ScrollView>
 
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${type === 'market' ? 'Execute' : 'Place'} ${side === 'buy' ? 'Buy' : 'Sell'}`}
             accessibilityState={{ disabled: !valid }}
@@ -252,17 +252,18 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
                 stopPrice: type === 'stop' ? stopPrice : undefined,
               });
             }}
-            style={[
+            style={({ pressed }) => [
               styles.confirm,
               {
                 backgroundColor: valid ? (side === 'buy' ? accent.success : accent.danger) : theme.border,
               },
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Text style={styles.confirmText}>
               {type === 'market' ? 'Execute' : 'Place'} {side === 'buy' ? 'Buy' : 'Sell'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -286,24 +287,25 @@ function SegRow({
         const active = o.key === value;
         const activeColor = o.color ?? accent.info;
         return (
-          <TouchableOpacity
+          <Pressable
             key={o.key}
             accessibilityRole="radio"
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.key)}
-            style={[
+            style={({ pressed }) => [
               styles.seg,
               {
                 borderColor: active ? activeColor : theme.border,
                 backgroundColor: active ? activeColor : theme.surfaceElevated,
               },
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Text style={[styles.segText, { color: active ? 'white' : theme.text }]}>
               {o.label}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>
@@ -322,7 +324,7 @@ function Field({ theme, label, children }: { theme: ReturnType<typeof getThemeCo
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: withAlpha(colors.palette.black, 0.5),
     justifyContent: 'center',
     padding: responsiveSpacing.lg,
   },
@@ -341,7 +343,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     fontSize: responsiveFontSize.sm,
@@ -361,7 +363,7 @@ const styles = StyleSheet.create({
   },
   segText: {
     fontSize: responsiveFontSize.sm,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   fieldLabel: {
     fontSize: responsiveFontSize.sm,
@@ -375,7 +377,7 @@ const styles = StyleSheet.create({
   },
   input: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     paddingVertical: responsiveSpacing.md,
   },
   estimate: {
@@ -390,6 +392,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

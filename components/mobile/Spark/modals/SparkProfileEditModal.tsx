@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, radius } from '@/lib/config/theme';
 /**
  * SparkProfileEditModal - edit the player's own Spark dating profile.
  *
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.minimum,
     paddingHorizontal: scale(12),
     paddingVertical: scale(7),
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   chipText: {

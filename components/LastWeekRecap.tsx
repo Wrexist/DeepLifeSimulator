@@ -1,6 +1,6 @@
-import { colors, financeColors, uiPalette } from '@/lib/config/theme';
+import { colors, financeColors, uiPalette, accent, actionColors, withAlpha, typography } from '@/lib/config/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Animated, Pressable, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { TrendingUp, TrendingDown, Sparkles, Flame, Briefcase, Mail, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react-native';
 import DepthCard from '@/components/ui/DepthCard';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
@@ -171,13 +171,13 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
   // VIS-7: one card, two semantic colours. Money is the standard money green
   // used everywhere else (it was teal here); chips are neutral text, and only
   // a signed number carries green or red.
-  const netColor = positive ? (isDark ? financeColors.cash : '#047857') : (isDark ? '#FCA5A5' : '#B91C1C');
-  const gainColor = isDark ? financeColors.cash : '#047857';
-  const lossColor = isDark ? '#FCA5A5' : '#B91C1C';
+  const netColor = positive ? (isDark ? financeColors.cash : actionColors.success) : (isDark ? '#FCA5A5' : actionColors.danger);
+  const gainColor = isDark ? financeColors.cash : actionColors.success;
+  const lossColor = isDark ? '#FCA5A5' : actionColors.danger;
   const chipText = isDark ? uiPalette.secondary : uiPalette.slate;
   const chipIcon = isDark ? uiPalette.muted : uiPalette.lightSecondary;
   const fmt = (n: number) => `$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
-  const subColor = isDark ? 'rgba(226, 232, 240, 0.6)' : 'rgba(15, 23, 42, 0.55)';
+  const subColor = isDark ? withAlpha(uiPalette.line, 0.6) : withAlpha(uiPalette.ink, 0.55);
 
   return (
     <Animated.View
@@ -239,10 +239,9 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
           </View>
         )}
         {careerProgress > 0 && (
-          <TouchableOpacity
-            style={styles.badge}
+          <Pressable
+            style={({ pressed }) => [styles.badge, pressed && { opacity: 0.85 }]}
             onPress={() => router.push('/(tabs)/work')}
-            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={
               promotionBadge === 'ready'
@@ -254,7 +253,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
             <Text style={[styles.badgeText, { color: chipText }]}>
               {promotionBadge === 'ready' ? 'Promotion ready' : `Promotion ${careerProgress}%`}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
         {pendingEvents > 0 && (
           <View style={styles.badge}>
@@ -272,10 +271,9 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
           weeks from dying with $4,000 in the bank. One line, the causes, and
           the destination where the free offsets live. Program 6. */}
       {(drift.happiness <= -DRIFT_WORTH_NAMING || drift.health <= -DRIFT_WORTH_NAMING) && (
-        <TouchableOpacity
-          style={styles.driftRow}
+        <Pressable
+          style={({ pressed }) => [styles.driftRow, pressed && { opacity: 0.85 }]}
           onPress={() => router.push(`/(tabs)/life?segment=health&ts=${Date.now()}` as never)}
-          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel={`Each week: ${drift.happiness} happiness, ${drift.health} health. ${drift.causes}. Opens Health.`}
         >
@@ -301,7 +299,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
             )}
           </View>
           <ChevronRight size={scale(14)} color={uiPalette.lightMuted} />
-        </TouchableOpacity>
+        </Pressable>
       )}
 
       {/* The cliffhanger teaser - the game's one "tune in next week" beat.
@@ -373,12 +371,12 @@ const styles = StyleSheet.create({
     gap: scale(8),
   },
   cardDark: {
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.55),
+    borderColor: withAlpha(uiPalette.white, 0.08),
   },
   cardLight: {
-    backgroundColor: 'rgba(255, 255, 255, 0.65)',
-    borderColor: 'rgba(15, 23, 42, 0.08)',
+    backgroundColor: withAlpha(uiPalette.white, 0.65),
+    borderColor: withAlpha(uiPalette.ink, 0.08),
   },
   story: { fontSize: fontScale(13), lineHeight: fontScale(20) },
   topRow: {
@@ -390,7 +388,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: fontScale(10),
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   netCluster: {
     flexDirection: 'row',
@@ -407,7 +405,7 @@ const styles = StyleSheet.create({
   },
   netValue: {
     fontSize: fontScale(17),
-    fontWeight: '800',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   chipRow: {
@@ -421,12 +419,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   chipPos: {
-    color: '#34D399',
-    fontWeight: '700',
+    color: colors.palette.successLight,
+    fontWeight: typography.weight.bold,
   },
   chipNeg: {
-    color: '#F87171',
-    fontWeight: '700',
+    color: accent.dangerText,
+    fontWeight: typography.weight.bold,
   },
   driftRow: {
     flexDirection: 'row',
@@ -434,7 +432,7 @@ const styles = StyleSheet.create({
     marginTop: scale(10),
     paddingTop: scale(8),
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(148, 163, 184, 0.25)',
+    borderTopColor: withAlpha(uiPalette.muted, 0.25),
   },
   driftLine: {
     fontSize: fontScale(12),
@@ -458,11 +456,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   badgeNumber: {
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     fontVariant: ['tabular-nums'],
   },
   teaser: {
-    fontSize: fontScale(11.5),
+    fontSize: fontScale(12),
     fontWeight: '500',
   },
 });

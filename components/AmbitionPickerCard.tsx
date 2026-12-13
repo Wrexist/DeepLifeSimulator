@@ -1,4 +1,4 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, typography, withAlpha, colors } from '@/lib/config/theme';
 /**
  * AmbitionPickerCard - a way into the ambition system for lives that skipped it.
  *
@@ -21,7 +21,7 @@ import { uiPalette } from '@/lib/config/theme';
  * cannot cross-satisfy a different ambition either.
  */
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Check, Compass, Gem, Star } from 'lucide-react-native';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
@@ -90,34 +90,34 @@ function AmbitionPickerCard() {
       </View>
 
       {!expanded ? (
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="Choose a life ambition"
-          style={styles.cta}
+          style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
           onPress={() => {
             haptic.light();
             setExpanded(true);
           }}
-          activeOpacity={0.85}
+
         >
           <Star size={scale(15)} color={uiPalette.navy} />
           <Text style={styles.ctaText}>Pick an Ambition</Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : (
         // A plain column, not a capped inner ScrollView: this card sits inside
         // Home's vertical scroller, and a nested one captured every swipe that
         // started over the list - the page stopped scrolling under the thumb.
         <View style={styles.listContent}>
           {LIFE_AMBITIONS.map((a) => (
-            <TouchableOpacity
+            <Pressable
               key={a.id}
               accessibilityRole="button"
               accessibilityLabel={`Choose ${a.name}`}
-              style={[styles.option, { borderColor: `${a.color}55` }]}
+              style={({ pressed }) => [styles.option, { borderColor: withAlpha(a.color, 0.33) }, pressed && { opacity: 0.85 }]}
               onPress={() => choose(a.id)}
-              activeOpacity={0.85}
+
             >
-              <View style={[styles.optionCrest, { backgroundColor: `${a.color}22` }]}>
+              <View style={[styles.optionCrest, { backgroundColor: withAlpha(a.color, 0.13) }]}>
                 <Text style={styles.optionEmoji}>{a.emoji}</Text>
               </View>
               <View style={{ flex: 1 }}>
@@ -136,7 +136,7 @@ function AmbitionPickerCard() {
               ) : (
                 <Check size={scale(14)} color={uiPalette.lightMuted} />
               )}
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
       )}
@@ -147,8 +147,8 @@ function AmbitionPickerCard() {
 const styles = StyleSheet.create({
   // Container from components/ui/Card; crest from IconBubble.
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  kicker: { color: uiPalette.blue, fontSize: fontScale(10), fontWeight: '800' },
-  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: '700', marginTop: scale(1) },
+  kicker: { color: uiPalette.blue, fontSize: fontScale(10), fontWeight: typography.weight.bold },
+  title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },
   sub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2), lineHeight: fontScale(15) },
   cta: {
     flexDirection: 'row',
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(12),
     backgroundColor: uiPalette.blue,
   },
-  ctaText: { color: uiPalette.navy, fontSize: fontScale(13), fontWeight: '800' },
+  ctaText: { color: uiPalette.navy, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   listContent: { gap: scale(8) },
   option: {
     flexDirection: 'row',
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     gap: scale(11),
     padding: scale(11),
     borderRadius: scale(12),
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: withAlpha(uiPalette.ink, 0.5),
     borderWidth: 1,
   },
   optionCrest: {
@@ -178,8 +178,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optionEmoji: { fontSize: fontScale(17) },
-  optionTitle: { color: uiPalette.line, fontSize: fontScale(13), fontWeight: '700' },
-  optionSub: { color: uiPalette.muted, fontSize: fontScale(10.5), marginTop: scale(2) },
+  optionTitle: { color: uiPalette.line, fontSize: fontScale(13), fontWeight: typography.weight.bold },
+  optionSub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
   gemChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -187,9 +187,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(7),
     paddingVertical: scale(4),
     borderRadius: scale(8),
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
+    backgroundColor: withAlpha(colors.palette.warningLight, 0.12),
   },
-  gemChipText: { color: '#FBBF24', fontSize: fontScale(11), fontWeight: '800' },
+  gemChipText: { color: colors.palette.warningLight, fontSize: fontScale(11), fontWeight: typography.weight.bold },
 });
 
 export default React.memo(AmbitionPickerCard);

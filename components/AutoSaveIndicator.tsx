@@ -1,15 +1,16 @@
-import { uiPalette } from '@/lib/config/theme';
+import { uiPalette, accent, withAlpha, elevationStyle } from '@/lib/config/theme';
 import React, { useState, useEffect, useRef } from 'react';
-import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { CheckCircle, Clock, AlertCircle, Save } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { safeSettings } from '@/utils/safeGameState';
 import { saveQueue } from '@/utils/saveQueue';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
-import { responsiveFontSize } from '@/utils/scaling';
+import { responsiveFontSize, responsiveBorderRadius } from '@/utils/scaling';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { logger } from '@/utils/logger';
 import { Z_INDEX } from '@/utils/zIndexConstants';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface SaveStatus {
   status: 'saved' | 'saving' | 'pending' | 'error';
@@ -137,13 +138,13 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
   const getStatusColor = (): string => {
     switch (saveStatus.status) {
       case 'saved':
-        return '#10B981';
+        return accent.success;
       case 'saving':
-        return '#3B82F6';
+        return accent.info;
       case 'pending':
-        return '#F59E0B';
+        return accent.warning;
       case 'error':
-        return '#EF4444';
+        return accent.danger;
       default:
         return uiPalette.lightMuted;
     }
@@ -191,10 +192,9 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
     : [styles.container, safeAutoSaveSettings.darkMode && styles.containerDark, { top: insets.top + 70 }];
 
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <Pressable accessibilityRole="button"
       onPress={() => setShowDetails(!showDetails)}
-      style={containerStyle}
-      activeOpacity={0.7}
+      style={({ pressed }) => [containerStyle, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <View style={styles.statusRow}>
         {getStatusIcon()}
@@ -230,7 +230,7 @@ export default function AutoSaveIndicator({ position = 'absolute' }: AutoSaveInd
           )}
         </View>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -238,46 +238,26 @@ const styles = StyleSheet.create({
   container: {
     position: 'absolute',
     right: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 8,
+    backgroundColor: withAlpha(uiPalette.white, 0.9),
+    borderRadius: responsiveBorderRadius.md,
     paddingHorizontal: 12,
     paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-      },
-    }),
-    elevation: 3,
+    ...elevationStyle('e1'),
     zIndex: Z_INDEX.TOAST,
   },
   containerRelative: {
     // Inline chip: takes its own slot in the row it is rendered in, so it can
     // never sit on top of another element (it used to be absolute top-right).
     position: 'relative',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 8,
+    backgroundColor: withAlpha(uiPalette.white, 0.95),
+    borderRadius: responsiveBorderRadius.md,
     paddingHorizontal: 8,
     paddingVertical: 4,
     flexDirection: 'row',
     alignItems: 'center',
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.15)',
-    ...Platform.select({
-      web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.15)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 4,
-      },
-    }),
-    elevation: 4,
+    ...elevationStyle('e1'),
     zIndex: 10,
   },
   containerDark: {

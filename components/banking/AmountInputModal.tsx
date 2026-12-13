@@ -1,7 +1,7 @@
 import AmountSlider, { plainAmountText } from '@/components/ui/AmountSlider';
-import { getThemeColors, accent } from '@/lib/config/theme';
+import { getThemeColors, accent, typography } from '@/lib/config/theme';
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Sheet from '@/components/ui/Sheet';
 import { X } from 'lucide-react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
@@ -9,6 +9,7 @@ import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { parseAmount } from '@/utils/parseAmount';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 interface Props {
@@ -96,9 +97,9 @@ export default function AmountInputModal({
       <View style={styles.sheet}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={minTouchTargetStyle} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={hitSlopToMinTarget(scale(20))} style={({ pressed }) => [minTouchTargetStyle, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel="Close">
             <X size={scale(20)} color={theme.textSecondary} />
-          </TouchableOpacity>
+          </Pressable>
         </View>
         {subtitle && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{subtitle}</Text>}
 
@@ -111,15 +112,15 @@ export default function AmountInputModal({
             {presetChips.map((p) => {
               const label = formatAmount(isBtc ? p : Math.round(p * 100) / 100);
               return (
-                <TouchableOpacity
+                <Pressable
                   key={p}
                   onPress={() => setText(plainAmountText(isBtc ? p : Math.round(p * 100) / 100))}
                   accessibilityRole="button"
                   accessibilityLabel={`Use ${label}`}
-                  style={[styles.preset, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}
+                  style={({ pressed }) => [styles.preset, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
                 >
                   <Text style={[styles.presetText, { color: theme.text }]}>{label}</Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
@@ -132,19 +133,18 @@ export default function AmountInputModal({
           <Text accessibilityRole="alert" style={styles.error}>Exceeds available {formatAmount(maxAmount)}</Text>
         )}
 
-        <TouchableOpacity
+        <Pressable
           disabled={!valid}
           accessibilityRole="button"
           accessibilityLabel={valid ? `${confirmLabel} ${formatAmount(amount!)}` : confirmLabel}
           accessibilityState={{ disabled: !valid }}
           onPress={() => { if (valid && amount !== null) onConfirm(amount); }}
-          activeOpacity={0.7}
-          style={[styles.confirmWrap, valid && getPlatformShadows(5, 0.3, 2, 8)]}
+          style={({ pressed }) => [styles.confirmWrap, valid && getPlatformShadows(5, 0.3, 2, 8), pressed && { opacity: PRESSED_OPACITY }]}
         >
           <View style={[styles.confirm, { backgroundColor: valid ? accent.fill : theme.surfaceElevated }]}>
             <Text style={[styles.confirmText, !valid && { color: theme.textMuted }]}>{valid && amount !== null ? `${confirmLabel} ${formatAmount(amount)}` : confirmLabel}</Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Sheet>
   );
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: responsiveFontSize.lg,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   subtitle: {
     fontSize: responsiveFontSize.sm,
@@ -179,12 +179,12 @@ const styles = StyleSheet.create({
   },
   currency: {
     fontSize: responsiveFontSize.xl,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
   input: {
     flex: 1,
     fontSize: responsiveFontSize['2xl'],
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
     paddingVertical: responsiveSpacing.md,
     paddingLeft: responsiveSpacing.xs,
   },
@@ -222,6 +222,6 @@ const styles = StyleSheet.create({
   confirmText: {
     color: 'white',
     fontSize: responsiveFontSize.md,
-    fontWeight: '700',
+    fontWeight: typography.weight.bold,
   },
 });

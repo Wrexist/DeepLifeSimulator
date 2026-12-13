@@ -18,12 +18,14 @@
  * and muted when the price did not move.
  */
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
+import { Image, StyleSheet, Text, View, type LayoutChangeEvent, Pressable } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { CoinMarket, Crypto } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { formatMoney } from '@/utils/moneyFormatting';
 
 interface Props {
   coin: Crypto;
@@ -32,6 +34,13 @@ interface Props {
   onPress?: () => void;
   /** Show the held amount under the name. */
   showHoldings?: boolean;
+  /**
+   * `holding` (the Portfolio's Holdings list): the right column is what the
+   * position is WORTH and the price moves into the meta line. The market row
+   * kept the price on the right and pushed the value onto the end of a
+   * one-line meta, where it truncated ("65.493 · $2,…", acceptance §4).
+   */
+  variant?: 'market' | 'holding';
   /** Hairline under the row (every row of a grouped list but the last). */
   divider?: boolean;
 }
@@ -108,7 +117,7 @@ function RowSparkline({ history, color }: { history: readonly { price: number }[
   );
 }
 
-export default function CoinRow({ coin, market, darkMode, onPress, showHoldings, divider }: Props) {
+export default function CoinRow({ coin, market, darkMode, onPress, showHoldings, divider, variant = 'market' }: Props) {
   const theme = getThemeColors(darkMode);
   const change = coin.changePercent ?? 0;
   const dir = moveDirection(change);
@@ -121,16 +130,25 @@ export default function CoinRow({ coin, market, darkMode, onPress, showHoldings,
   const sparkColor = sparkDir === 'up' ? accent.success : sparkDir === 'down' ? accent.danger : theme.textMuted;
   const held = showHoldings && coin.owned > 0;
   const signed = `${change > 0 ? '+' : ''}${change.toFixed(2)}%`;
+  const asHolding = variant === 'holding' && coin.owned > 0;
+  const heldValue = coin.owned * coin.price;
+  const rightValue = asHolding ? formatMoney(heldValue) : formatPrice(coin.price);
+  // The meta may take two lines: it is information, not decoration, and a
+  // number cut to "$2,…" is worse than a second line.
+  const meta = asHolding
+    ? ` · ${formatCoin(coin.owned)} at ${formatPrice(coin.price)}`
+    : held
+      ? ` · ${formatCoin(coin.owned)} · ${formatPrice(heldValue)}`
+      : '';
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
-      activeOpacity={0.7}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${coin.name}, ${coin.symbol}, ${formatPrice(coin.price)}, ${signed} this week${held ? `, holding ${formatCoin(coin.owned)}` : ''}`}
+      accessibilityLabel={`${coin.name}, ${coin.symbol}, ${formatPrice(coin.price)}, ${signed} this week${held ? `, holding ${formatCoin(coin.owned)}` : ''}${asHolding ? `, worth ${formatMoney(heldValue)}` : ''}`}
       testID={`coin-row-${coin.id}`}
-      style={[styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}
+      style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <Image
         source={studioNightArt.coin.base}
@@ -142,23 +160,23 @@ export default function CoinRow({ coin, market, darkMode, onPress, showHoldings,
         <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
           {coin.name}
         </Text>
-        <Text style={[styles.sub, { color: theme.textMuted }]} numberOfLines={1}>
+        <Text style={[styles.sub, { color: theme.textMuted }]} numberOfLines={2} testID={`coin-row-${coin.id}-meta`}>
           {coin.symbol}
           {/* Each coin has its own regime; the row names it, muted. */}
           {market?.regime ? ` · ${REGIME_WORD[market.regime] ?? market.regime}` : ''}
-          {held ? ` · ${formatCoin(coin.owned)} · ${formatPrice(coin.owned * coin.price)}` : ''}
+          {meta}
         </Text>
       </View>
       <RowSparkline history={history} color={sparkColor} />
       <View style={styles.priceCol}>
-        <Text style={[styles.price, { color: theme.text }]} numberOfLines={1}>
-          {formatPrice(coin.price)}
+        <Text style={[styles.price, { color: theme.text }]} numberOfLines={1} testID={`coin-row-${coin.id}-right`}>
+          {rightValue}
         </Text>
         <View style={[styles.pill, { backgroundColor: pillFill }]} testID={`coin-row-${coin.id}-pill`}>
           <Text style={[styles.pillText, { color: pillText }]}>{signed}</Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
