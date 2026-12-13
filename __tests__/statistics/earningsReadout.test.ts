@@ -9,7 +9,7 @@ import { trendOf } from '@/lib/statistics/trends';
 describe('Statistics: Weekly earnings readout', () => {
   it('with no paid weeks sampled: a dash and the reason, no $0 anywhere', () => {
     const r = earningsReadout(trendOf([]));
-    expect(r.current).toBe('—');
+    expect(r.current).toBe('-');
     expect(r.note).toBe('No paid weeks yet');
     expect(JSON.stringify(r)).not.toMatch(/\$0/);
   });

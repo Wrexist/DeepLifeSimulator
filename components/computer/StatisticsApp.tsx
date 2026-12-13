@@ -1111,12 +1111,12 @@ export function earningsReadout(trend: ReturnType<typeof trendOf>): {
 } {
   if (trend.sampleSize === 0) {
     return {
-      current: '—',
+      current: '-',
       note: 'No paid weeks yet',
       footer: [
-        { label: 'Recent avg / wk', value: '—' },
+        { label: 'Recent avg / wk', value: '-' },
         { label: 'Sample', value: '0 wk' },
-        { label: 'Baseline / wk', value: '—' },
+        { label: 'Baseline / wk', value: '-' },
       ],
     };
   }

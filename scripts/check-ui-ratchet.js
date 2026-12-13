@@ -159,7 +159,8 @@ const METRICS = {
     // 1023 -> 971 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 971 -> 915 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 864 -> 344 on 2026-12-13 (immersive Stage 10: the literal sweep).
-    max: 344,
+    // 344 -> 339 on 2026-12-13 (immersive Stage 10 acceptance fixes).
+    max: 339,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },
@@ -179,7 +180,8 @@ const METRICS = {
     // 999 -> 961 on 2026-12-12 (plain pass: decorative gradients and glows flat, caps labels and tracking gone, app-wide).
     // 961 -> 862 on 2026-12-12 (immersive Stage 8 wave B: death, heir, prestige, share cards).
     // 722 -> 109 on 2026-12-13 (immersive Stage 10: the literal sweep).
-    max: 109,
+    // 109 -> 108 on 2026-12-13 (immersive Stage 10 acceptance fixes).
+    max: 108,
     goal: 100,
     pattern: /rgba?\(/g,
   },
