@@ -616,7 +616,16 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
         }
       };
       if (action === 'movein') {
-        run(moveInTogether);
+        // IM3-03: moving in is a family step, shown as the 'moved in' moment
+        // (the FamilyTab pattern). A refusal keeps its inline line.
+        const r = moveInTogether(contactId);
+        if (!r) return;
+        if (r.success) {
+          saveGame();
+          setFamilyStep({ kind: 'movedIn', partnerId: contactId, partnerName: rel?.name });
+        } else {
+          flash(r.message, contactId);
+        }
         return;
       }
       // APP-2: Break up deletes the relationship outright and cannot be undone,

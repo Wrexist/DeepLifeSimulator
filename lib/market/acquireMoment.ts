@@ -12,7 +12,29 @@
  * `__tests__/market/acquireMoment.test.ts` pins every key against the art
  * table.
  */
+import type { GameState } from '@/contexts/game/types';
+import { purchaseGetsMoment } from '@/lib/config/motion';
+import { getItemPurchasePrice } from '@/lib/economy/itemPricing';
+import { mindsetEffects } from '@/lib/mindset/effects';
 import { possessionVisual, type PossessionArtId } from './possessions';
+
+/**
+ * Whether buying `itemId` from `state` (the state BEFORE the buy) gets the
+ * AcquireSheet. The same price `buyItem` charges (`getItemPurchasePrice` with
+ * the same inputs) against the cash before the buy, through the one shared
+ * rule. `buyItem` reads it to stay silent at the tap when the sheet will fire
+ * its own `purchase` cue at the land, so a big buy is one beat, not two.
+ * Read-only: it prices nothing the charge does not already price.
+ */
+export function itemPurchaseGetsMoment(state: GameState, itemId: string): boolean {
+  const item = (state.items || []).find(i => i.id === itemId);
+  if (!item) return false;
+  const base = typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? item.price : 0;
+  const idx = state.economy?.priceIndex;
+  const priceIndex = typeof idx === 'number' && Number.isFinite(idx) && idx > 0 ? idx : 1;
+  const price = getItemPurchasePrice(base, priceIndex, state.prestige?.unlockedBonuses, mindsetEffects(state).marketPrice);
+  return purchaseGetsMoment(price, state.stats?.money ?? 0);
+}
 
 /**
  * The studio-night object a possession stands as in its moment. Items with

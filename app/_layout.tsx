@@ -661,6 +661,9 @@ const GenerationHandover = lazy(() => import('@/components/moments/GenerationHan
 // Immersive 2 Stage C (IM3-01): graduation, hired, first $1M, ambition and
 // chapter as moments, at most one a week. Presentation only.
 const LifeMilestones = lazy(() => import('@/components/moments/LifeMilestones'));
+// Immersive 2 Stage C cleanup (IM3-06): every arrest and release, from
+// anywhere, as one solemn / one quiet moment. Presentation only.
+const JailWatcher = lazy(() => import('@/components/jail/JailWatcher'));
 // ZeroStatPopup removed from the week-advance flow - low health/happiness is now
 // surfaced passively in the player card "Health Issues" section instead of as a
 // popup, so it is no longer rendered here.
@@ -1712,8 +1715,11 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
           even around an empty lazy component, sent React 19's act() flush
           into an endless suspend/retry loop in the startup suite
           (`__tests__/startup/errorHandling.test.ts` ran out of memory), so
-          the two lazy moments suspend together. Each keeps its own error
-          boundary, so one failing cannot take the other down. */}
+          the lazy moments suspend together. Each keeps its own error
+          boundary, so one failing cannot take the others down. The jail
+          watcher (IM3-06) joins them under the same rule and boundary: an
+          arrest or release seen from load would be a replay, so it needs the
+          same whole-session baseline. */}
       {hasStats && !showDeathPopup && (
         <Suspense fallback={null}>
           <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] BirthMilestone failed:', { error: error?.message })}>
@@ -1721,6 +1727,9 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
           </ErrorBoundary>
           <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] LifeMilestones failed:', { error: error?.message })}>
             <LifeMilestones held={weddingUp} />
+          </ErrorBoundary>
+          <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] JailWatcher failed:', { error: error?.message })}>
+            <JailWatcher />
           </ErrorBoundary>
         </Suspense>
       )}

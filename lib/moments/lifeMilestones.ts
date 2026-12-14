@@ -205,6 +205,12 @@ interface LifeRecord {
   /** Weeks that already produced their one moment. */
   weeksWithMoment: Set<number>;
   pending: LifeMilestoneCandidate | null;
+  /**
+   * Week -> the banner ids its sheet stands in for. Kept past the dismissal,
+   * because the banners flush after the week lands (the tick's 100 ms flush,
+   * the smart ticker's 1.6 s) and may read it after the sheet has closed.
+   */
+  folded: Map<number, Set<string>>;
 }
 
 const records = new Map<string, LifeRecord>();
@@ -216,7 +222,7 @@ const records = new Map<string, LifeRecord>();
 export function observeLifeMilestones(snap: LifeMilestoneSnapshot): void {
   const record = records.get(snap.lifeKey);
   if (!record) {
-    records.set(snap.lifeKey, { last: snap, seen: new Set(), weeksWithMoment: new Set(), pending: null });
+    records.set(snap.lifeKey, { last: snap, seen: new Set(), weeksWithMoment: new Set(), pending: null, folded: new Map() });
     return;
   }
   const prev = record.last;
@@ -236,6 +242,40 @@ export function observeLifeMilestones(snap: LifeMilestoneSnapshot): void {
   if (!top) return;
   record.pending = top;
   record.weeksWithMoment.add(snap.weeksLived);
+  record.folded.set(snap.weeksLived, new Set(milestoneBannerIds(top)));
+}
+
+/**
+ * The banner ids that announce the same milestone as `c`: the tick's
+ * notification ids (`education-complete-`, `hired-`, `ambition-fulfilled-`,
+ * `chapter-complete-`) and the smart ticker's `first_million`. The sheet
+ * stands in for them, so the week shows one announcement, not two.
+ */
+export function milestoneBannerIds(c: LifeMilestoneCandidate): string[] {
+  switch (c.kind) {
+    case 'first-million':
+      return ['first_million'];
+    case 'graduation':
+      return c.refId ? [`education-complete-${c.refId}`] : [];
+    case 'hired':
+      return c.refId ? [`hired-${c.refId}`] : [];
+    case 'ambition':
+      return c.refId ? [`ambition-fulfilled-${c.refId}`] : [];
+    case 'chapter':
+      return c.refId ? [`chapter-complete-${c.refId}`] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * True when the milestone sheet for `week` in this life stands in for the
+ * banner `bannerId`, so the banner is dropped. Read-only: a life the watcher
+ * has never observed (the host not mounted) folds nothing, so no announcement
+ * is ever lost, only a duplicate.
+ */
+export function lifeMilestoneFoldsBanner(lifeKey: string, week: number, bannerId: string): boolean {
+  return records.get(lifeKey)?.folded.get(week)?.has(bannerId) ?? false;
 }
 
 /** The moment waiting to be shown in this life, or null. */

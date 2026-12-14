@@ -22,7 +22,7 @@
  * lit, no fade), the cue still fires. Presentation only: both open after the
  * state committed and change nothing about the sentence, the bail or the jail.
  */
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { accent } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -37,6 +37,12 @@ import MomentSheet from '@/components/stage/MomentSheet';
 import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { sceneWindowMasks, WINDOW_HUE } from '@/components/market/HousingCard';
+import { isArrestSheetOpen, subscribeArrestSheet } from '@/lib/moments/jailMoments';
+
+/** True while the app-level arrest sheet is up: the jail view waits behind it. */
+export function useArrestSheetOpen(): boolean {
+  return useSyncExternalStore(subscribeArrestSheet, isArrestSheetOpen, isArrestSheetOpen);
+}
 
 /** The candle-warm light every region carries before it goes dark. */
 const LIGHT_HUE = accent.warning;

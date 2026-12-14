@@ -40,14 +40,14 @@ import { useError } from '@/contexts/UIUXContext';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale, responsiveBorderRadius } from '@/utils/scaling';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { jailLifeKey, noteBailPosted } from '@/lib/moments/jailMoments';
 
 interface JailScreenProps {
   onClose?: () => void;
   /**
-   * IM3-06: the host announces the release. Called with the bail charged,
-   * right after `payBail()`; the host shows the "Released" moment once
-   * `jailWeeks` actually reads zero, so a refused bail shows nothing. Omitted:
-   * the old "Bail posted" alert.
+   * Called with the bail charged, right after `payBail()`. The release itself
+   * is announced by the app-level jail watcher (`components/jail/JailWatcher`)
+   * once `jailWeeks` actually reads zero, so a refused bail shows nothing.
    */
   onBailPosted?: (bailCost: number) => void;
 }
@@ -121,15 +121,12 @@ export default function JailScreen({ onClose, onBailPosted }: JailScreenProps) {
 
   const handlePayBail = () => {
     if (stats.money >= bailCost) {
-      if (onBailPosted) {
-        // Recorded BEFORE the commit lands, so the host reads it when the
-        // release arrives. The moment replaces the alert.
-        onBailPosted(bailCost);
-        payBail();
-      } else {
-        payBail();
-        gameAlert('Bail posted', 'You have been released from jail.');
-      }
+      // IM3-06: noted BEFORE the commit lands, so the app-level watcher reads
+      // it when the release arrives and the moment says "Bail posted". The
+      // moment replaces the old alert.
+      noteBailPosted(jailLifeKey(gameState), gameState.weeksLived ?? 0, bailCost);
+      payBail();
+      onBailPosted?.(bailCost);
       if (onClose) onClose();
     } else {
       gameAlert('Not enough money', `You need ${formatMoney(bailCost)} to post bail - you have ${formatMoney(stats.money)}.`);

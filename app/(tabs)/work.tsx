@@ -76,10 +76,8 @@ import {
     Crown,
 } from 'lucide-react-native';
 import JailScreen from '@/components/jail/JailScreen';
-import { ArrestMoment, ReleaseMoment, type ReleaseVia } from '@/components/jail/JailMoments';
-import { computeBailCost } from '@/lib/config/gameConstants';
-import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
-import { resolveHomeScene } from '@/lib/home/homeScene';
+import { useArrestSheetOpen } from '@/components/jail/JailMoments';
+import { jailLifeKey, noteArrestCause } from '@/lib/moments/jailMoments';
 import SkillTalentTree from '@/components/SkillTalentTree';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -171,32 +169,10 @@ function WorkScreenContent() {
 
     const { promoteCareer, requestRaise, performStreetJob, applyForJob, quitJob } = useJobActions();
 
-    // IM3-06 ("#7"): arrest and release as moments. Presentation only: the
-    // arrest is the committed `inJail` result of `performStreetJob`, the
-    // release is `jailWeeks` reaching zero. While the arrest sheet is up the
-    // jail view waits behind it; "Continue" lets it in.
-    const [arrest, setArrest] = useState<{ jobId: string; jobName?: string } | null>(null);
-    const [arrestOpen, setArrestOpen] = useState(false);
-    const [release, setRelease] = useState<{ via: ReleaseVia; bailPaid?: number } | null>(null);
-    const [releaseOpen, setReleaseOpen] = useState(false);
-    // Set by JailScreen when the player posts bail; read when the release lands.
-    // Stamped with the week: a bail refused and then time served must not read as bail.
-    const bailRef = React.useRef<{ cost: number; week: number } | null>(null);
-    const jailWeeksNow = gameState.jailWeeks || 0;
-    // A release only counts inside the SAME life: a new life (prestige, an
-    // heir, Restart) also starts at zero weeks and is not a release.
-    const lifeKey = `${gameState.lineageId ?? ''}:${gameState.generationNumber ?? 1}:${gameState.lifeStartWeek ?? 0}`;
-    const prevJailRef = React.useRef({ weeks: jailWeeksNow, life: lifeKey });
-    useEffect(() => {
-        const prev = prevJailRef.current;
-        prevJailRef.current = { weeks: jailWeeksNow, life: lifeKey };
-        if (prev.weeks > 0 && jailWeeksNow <= 0 && prev.life === lifeKey && !gameState.showDeathPopup) {
-            const bail = bailRef.current;
-            setRelease(bail && bail.week === (gameState.weeksLived ?? 0) ? { via: 'bail', bailPaid: bail.cost } : { via: 'served' });
-            setReleaseOpen(true);
-        }
-        if (jailWeeksNow <= 0) bailRef.current = null;
-    }, [jailWeeksNow, lifeKey, gameState.showDeathPopup, gameState.weeksLived]);
+    // IM3-06: arrest and release are announced by the app-level JailWatcher
+    // (components/jail/JailWatcher.tsx), so an arrest from anywhere gets the
+    // same solemn moment. The jail view waits behind the arrest sheet.
+    const arrestSheetOpen = useArrestSheetOpen();
 
     // Employed-job actions: raise negotiation or quitting. A raise adds a
     // permanent salary premium, gated on performance + an 8-week cooldown;
@@ -341,11 +317,11 @@ function WorkScreenContent() {
             // effect is now inside performStreetJob's single updater (via
             // getStreetJobTerms), and the result message already names it.
             if ('inJail' in result && result.inJail) {
-                // The arrest moment replaces the red toast (IM3-06): a solemn
-                // sheet before the jail view, opened after the commit.
+                // The arrest moment replaces the red toast (IM3-06). The
+                // app-level watcher shows it when the commit lands; this note
+                // names the job so its workplace stands on the stage.
                 const job = (gameState.streetJobs || []).find(j => j.id === jobId);
-                setArrest({ jobId, jobName: job ? streetJobDisplayName(job) : undefined });
-                setArrestOpen(true);
+                noteArrestCause(jailLifeKey(gameState), gameState.weeksLived ?? 0, { jobId, jobName: job ? streetJobDisplayName(job) : undefined });
             } else if (result.success) {
                 showSuccess(result.message ?? '');
             } else {
@@ -1160,8 +1136,8 @@ function WorkScreenContent() {
 
     return (
         <View style={[styles.background, { backgroundColor: workScreenBackground }]}>
-            {gameState.jailWeeks > 0 && !arrestOpen ? (
-                <JailScreen onBailPosted={(cost) => { bailRef.current = { cost, week: gameState.weeksLived ?? 0 }; }} />
+            {gameState.jailWeeks > 0 && !arrestSheetOpen ? (
+                <JailScreen />
             ) : (
                 <>
                     <ScreenHeader
@@ -1616,27 +1592,6 @@ function WorkScreenContent() {
                 promotion={promotionCelebration}
                 onClose={() => setPromotionCelebration(null)}
             />
-
-            {/* Arrested (solemn) and Released (quiet): IM3-06. */}
-            {arrest ? (
-                <ArrestMoment
-                    visible={arrestOpen}
-                    onContinue={() => setArrestOpen(false)}
-                    jobId={arrest.jobId}
-                    jobName={arrest.jobName}
-                    weeks={jailWeeksNow}
-                    bailCost={arrestOpen && jailWeeksNow > 0 ? computeBailCost(jailWeeksNow, calculateNetWorth(gameState)) : undefined}
-                />
-            ) : null}
-            {release ? (
-                <ReleaseMoment
-                    visible={releaseOpen}
-                    onClose={() => setReleaseOpen(false)}
-                    via={release.via}
-                    bailPaid={release.bailPaid}
-                    sceneId={resolveHomeScene(gameState).sceneId}
-                />
-            ) : null}
 
         </View>
     );

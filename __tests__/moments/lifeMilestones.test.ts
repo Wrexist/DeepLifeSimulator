@@ -6,8 +6,10 @@
 import {
   LIFE_MILESTONE_RANK,
   diffLifeMilestones,
+  lifeMilestoneFoldsBanner,
   lifeMilestoneSnapshot,
   markLifeMilestoneSeen,
+  milestoneBannerIds,
   observeLifeMilestones,
   pendingLifeMilestone,
   pickWeeklyLifeMilestone,
@@ -196,5 +198,37 @@ describe('snapshot of a real state', () => {
     rich.lifetimeStatistics = { ...(rich.lifetimeStatistics ?? {}), peakNetWorth: 1_200_000 } as typeof rich.lifetimeStatistics;
     expect(lifeMilestoneSnapshot(rich).millionaire).toBe(true);
     expect(lifeMilestoneSnapshot(createTestGameState()).millionaire).toBe(false);
+  });
+});
+
+describe('banner fold: the sheet stands in for its own banner, nothing else', () => {
+  it('maps each kind to the banner id that announces it', () => {
+    const c = (kind: LifeMilestoneCandidate['kind'], refId: string | null): LifeMilestoneCandidate => ({ kind, id: 'x', refId, week: 1 });
+    expect(milestoneBannerIds(c('graduation', 'bachelor'))).toEqual(['education-complete-bachelor']);
+    expect(milestoneBannerIds(c('hired', 'engineer'))).toEqual(['hired-engineer']);
+    expect(milestoneBannerIds(c('ambition', 'tycoon'))).toEqual(['ambition-fulfilled-tycoon']);
+    expect(milestoneBannerIds(c('chapter', 'ch2'))).toEqual(['chapter-complete-ch2']);
+    expect(milestoneBannerIds(c('first-million', null))).toEqual(['first_million']);
+  });
+
+  it('folds only the shown milestone, only for its week, and still after the dismissal', () => {
+    observeLifeMilestones(snap(10));
+    observeLifeMilestones(everything(11));
+    expect(pendingLifeMilestone(KEY)?.kind).toBe('first-million');
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(true);
+    // The week's other milestones keep their banners.
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'education-complete-bachelor')).toBe(false);
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'hired-engineer')).toBe(false);
+    // Another week, another life: nothing folds.
+    expect(lifeMilestoneFoldsBanner(KEY, 12, 'first_million')).toBe(false);
+    expect(lifeMilestoneFoldsBanner('other:1', 11, 'first_million')).toBe(false);
+    markLifeMilestoneSeen(KEY, 'first-million');
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(true);
+  });
+
+  it('a load (baseline) or an unobserved life folds nothing', () => {
+    observeLifeMilestones(everything(200));
+    expect(lifeMilestoneFoldsBanner(KEY, 200, 'first_million')).toBe(false);
+    expect(lifeMilestoneFoldsBanner('never-seen:1', 5, 'hired-engineer')).toBe(false);
   });
 });

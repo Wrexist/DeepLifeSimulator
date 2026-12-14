@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useGameSelector, useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
 import { smartNotificationSystem, NotificationContext, resolveNotificationPrefs } from '@/utils/smartNotifications';
+import { lifeMilestoneFoldsBanner } from '@/lib/moments/lifeMilestones';
+import { lifeKeyOf } from '@/lib/moments/sessionMoments';
 
 /**
  * Auto-surfaces the single most urgent SmartNotification after each week
@@ -89,7 +91,11 @@ export default function SmartNotificationTicker() {
           .filter((n) => n.priority === 'critical' || n.priority === 'high')
           .sort((a, b) => (PRIORITY_RANK[b.priority] ?? 0) - (PRIORITY_RANK[a.priority] ?? 0));
         const fired = eligible[0];
-        if (fired) {
+        // IM3-01: the first-million sheet stands in for the ticker's
+        // Millionaire banner when both land on the same week. It is still
+        // recorded as shown below, so it never fires later either.
+        const foldedIntoSheet = !!fired && lifeMilestoneFoldsBanner(lifeKeyOf(gs), gs.weeksLived ?? -1, fired.id);
+        if (fired && !foldedIntoSheet) {
           // showNotification records the cooldown so the same warning doesn't
           // re-fire every single week.
           smartNotificationSystem.showNotification(fired, context);

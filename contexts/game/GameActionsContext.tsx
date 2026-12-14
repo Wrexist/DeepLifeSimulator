@@ -211,6 +211,8 @@ import { applyAutoCheckpoint } from './actions/weekly/applyAutoCheckpoint';
 import { applyLifetimeStatistics } from './actions/weekly/applyLifetimeStatistics';
 import { applyCliffhangerRoll } from './actions/weekly/applyCliffhangerRoll';
 import type { WeekContext } from './actions/weekly/weekContext';
+import { lifeMilestoneFoldsBanner } from '@/lib/moments/lifeMilestones';
+import { lifeKeyOf } from '@/lib/moments/sessionMoments';
 
 /**
  * Energy the Auto-Rest prestige bonus tops a depleted week up to.
@@ -4228,18 +4230,29 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // (deathTriggered is assigned by the updater, well before this 100ms
  // callback runs.)
  if (deathTriggered) return;
+ // IM3-01: a milestone the watcher shows as a sheet this week (graduation,
+ // hired, ambition, chapter) is announced by the sheet; its banner would say
+ // the same thing twice. Read-only, and folds nothing when the watcher has
+ // not observed the week (then the banner shows as before).
+ const landed = postTickState as GameState | null;
+ const landedKey = landed ? lifeKeyOf(landed) : '';
+ const landedWeek = landed?.weeksLived ?? -1;
+ const toShow = landed
+ ? uniqueNotifications.filter((n) => !lifeMilestoneFoldsBanner(landedKey, landedWeek, n.id))
+ : uniqueNotifications;
+ if (toShow.length === 0) return;
  // NOISE: a busy mid/late-game week can emit 5-10 subsystem messages
  // (crypto, banking, stocks, politics, relationships…). Showing each as
  // its own banner flooded the screen every "Next Week". Two or fewer
  // show as-is; more collapse into ONE "This week" summary banner (fixed
  // id, so consecutive weeks replace rather than stack).
- if (uniqueNotifications.length <= 2) {
- for (const n of uniqueNotifications) {
+ if (toShow.length <= 2) {
+ for (const n of toShow) {
  showInfoBanner(n.id, n.message, n.title);
  }
  } else {
- const shown = uniqueNotifications.slice(0, 3);
- const more = uniqueNotifications.length - shown.length;
+ const shown = toShow.slice(0, 3);
+ const more = toShow.length - shown.length;
  const summary = shown.map(n => n.message).join('\n')
  + (more > 0 ? `\n+${more} more this week` : '');
  showInfoBanner('weekly-summary', summary, 'This week');
