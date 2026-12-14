@@ -575,7 +575,10 @@ function MailAppInner({ onBack }: Props) {
               idle="none"
               style={s.emptyStage}
             />
+            {/* MailApp draws its own lit stage above, so the empty state
+                draws none: one object per empty folder, not two. */}
             <EmptyState
+              stage="none"
               observation={
                 searching
                   ? 'No matches'

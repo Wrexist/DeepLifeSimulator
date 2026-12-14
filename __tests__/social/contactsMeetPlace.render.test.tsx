@@ -30,15 +30,21 @@ const rel = (over: Partial<Relationship> & { id: string }): Relationship => ({
   name: over.id, type: 'friend', relationshipScore: 50, personality: 'friendly', gender: 'female', age: 30, lastInteractionWeek: 500, ...over,
 });
 
-it('the meet card shows the scene of the venue somebody is at', () => {
+it('the meet card shows the scene of the venue somebody is at, or none when no room is that venue', () => {
   const base = createTestGameState({ weeksLived: 500 });
   const state = { ...base, lifeStartWeek: 500 - MEET_WINDOW_WEEKS * 2 } as GameState;
   const intro = currentIntroduction(state);
   expect(intro).not.toBeNull();
   const r = mount(state);
   const stage = r.renderer.root.findAllByType(DatePlaceStage).find((s) => s.props.testID === 'contacts-meet-place');
-  expect(stage).toBeDefined();
-  expect(stage!.props.place).toBe(meetVenuePlace(intro!.venue.id));
+  const place = meetVenuePlace(intro!.venue.id);
+  if (place) {
+    expect(stage).toBeDefined();
+    expect(stage!.props.place).toBe(place);
+  } else {
+    // Work, building, street: no room stands for them, so no place is drawn.
+    expect(stage).toBeUndefined();
+  }
   r.unmount();
 });
 
@@ -68,5 +74,18 @@ it('a contact met at the gym shows the gym in "About them"; one with no recorded
   if (abouts[0]?.props.accessibilityState?.expanded === false) act(() => abouts[0].props.onPress());
   const ids = r.renderer.root.findAllByType(DatePlaceStage).map((s) => s.props.testID);
   expect(ids).not.toContain('contact-met-place-old-friend');
+  r.unmount();
+});
+
+it('a contact met at work shows no place: a cafe there would invent where they met', () => {
+  const state = createTestGameState({
+    weeksLived: 500,
+    relationships: [rel({ id: 'met-w4', name: 'Sam Reed', metAt: { venue: 'work', label: 'at work', week: 21 } })],
+  });
+  const r = mount(state);
+  pressLabel(r, 'Sam Reed, open profile');
+  pressLabel(r, 'About them');
+  const ids = r.renderer.root.findAllByType(DatePlaceStage).map((s) => s.props.testID);
+  expect(ids).not.toContain('contact-met-place-met-w4');
   r.unmount();
 });

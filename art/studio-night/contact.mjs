@@ -17,7 +17,10 @@ const index = JSON.parse(fs.readFileSync(path.join(outDir, 'index.json'), 'utf8'
 const ids = Object.keys(index.assets);
 const BG = { r: 7, g: 19, b: 33, alpha: 1 };
 const TILE_W = 300, TILE_H = 262, IMG_W = 284, IMG_H = 213, COLS = 6;
-const HUES = { window: '#F2C46B', screen: '#168BFF', lamp: '#F5B25C', vault: '#E2C27A', led: '#59D7C4', clasp: '#E2C27A', chip: '#E2C27A', edge: '#9CC8FF', gem: '#7FE0D2', seal: '#F08A5D', candle: '#F7B955' };
+const HUES = { window: '#F2C46B', screen: '#168BFF', lamp: '#F5B25C', vault: '#E2C27A', led: '#59D7C4', clasp: '#E2C27A', chip: '#E2C27A', edge: '#9CC8FF', gem: '#7FE0D2', seal: '#F08A5D', candle: '#F7B955',
+  // Creator desk and guitar parts (rig.mjs GLOW_PARTS): pearl rosette, the on-air
+  // red of a live mic, the webcam's tally, and the green screen's wash.
+  inlay: '#E6DCC8', mic: '#F0706A', camera: '#E2556B', backdrop: '#6FD58A' };
 
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const label = (text, sub) => Buffer.from(`<svg width="${TILE_W}" height="44" xmlns="http://www.w3.org/2000/svg">

@@ -1,6 +1,6 @@
 /**
- * Immersive 2 Stage D (IM2 W9): Spark's date has a place. Planning a date
- * shows the cafe; the date just played stands as its place (coffee = the
+ * Immersive 2 Stage D (IM2 W9): Spark's date has a place. While the venue
+ * picker is open nothing is drawn (no venue chosen yet); the date just played stands as its place (coffee = the
  * cafe, dinner = the lounge) with the window lit only when it went well.
  * Screen-local: nothing is written to the save.
  */
@@ -88,12 +88,25 @@ it('no place before a date is planned', () => {
   act(() => r.unmount());
 });
 
-it('planning a date shows the cafe, unlit', () => {
+it('the venue picker open shows no place: no venue has been chosen yet', () => {
   const r = mount();
   act(() => chip(r, 'Ask on a date').props.onPress());
+  // The picker is open (its venues are on screen) and no room is guessed.
+  expect(chip(r, 'Coffee')).toBeDefined();
+  expect(place(r)).toHaveLength(0);
+  act(() => r.unmount());
+});
+
+it('opening the picker again hides the last date until the next venue is chosen', () => {
+  mockPlay.mockReturnValue({ success: true, outcome: 'success', message: 'ok' });
+  const r = mount();
+  act(() => chip(r, 'Ask on a date').props.onPress());
+  act(() => chip(r, 'Coffee').props.onPress());
   expect(place(r)).toHaveLength(1);
-  expect(place(r)[0].props.place).toBe('destinationCafe');
-  expect(windowLit(r)).toBe(false);
+  act(() => chip(r, 'Ask on a date').props.onPress());
+  expect(place(r)).toHaveLength(0);
+  act(() => chip(r, 'Dinner').props.onPress());
+  expect(place(r)[0].props.place).toBe('destinationLounge');
   act(() => r.unmount());
 });
 

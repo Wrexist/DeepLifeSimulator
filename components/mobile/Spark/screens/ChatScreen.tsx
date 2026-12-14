@@ -72,7 +72,7 @@ import { gameAlert } from '@/utils/gameAlert';
 import FamilyStepMoment, { type FamilyStep } from '@/components/moments/FamilyStepMoment';
 import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
 import DatePlaceStage from '@/components/social/DatePlaceStage';
-import { ASK_ON_A_DATE_PLACE, sparkDatePlace, type DatePlaceArt } from '@/lib/social/datePlaces';
+import { sparkDatePlace, type DatePlaceArt } from '@/lib/social/datePlaces';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -326,19 +326,10 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
         />
       )}
 
-      {/* Where the date happens (IM2 W9): the cafe while a date is being
-          planned, then the place of the date just played, its window lit when
-          it went well. */}
-      {venuePending ? (
-        <View style={styles.place}>
-          <DatePlaceStage
-            place={ASK_ON_A_DATE_PLACE}
-            accessibilityLabel="The cafe, where a first date starts."
-            hue={SPARK_COLORS.accent}
-            testID="spark-date-place"
-          />
-        </View>
-      ) : lastDate ? (
+      {/* Where the date happens (IM2 W9): the place of the date just played,
+          its window lit when it went well. Nothing while the venue picker is
+          open - no venue has been chosen yet, so any room would be a guess. */}
+      {!venuePending && lastDate ? (
         <View style={styles.place}>
           <DatePlaceStage
             place={lastDate.place}

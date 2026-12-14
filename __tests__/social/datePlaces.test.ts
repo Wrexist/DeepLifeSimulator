@@ -5,7 +5,6 @@
  */
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import {
-  ASK_ON_A_DATE_PLACE,
   MEET_VENUE_PLACE,
   SPARK_DATE_PLACE,
   meetVenuePlace,
@@ -16,7 +15,7 @@ import { SPARK_DATE_VENUES } from '@/lib/spark/conversation';
 
 describe('date places', () => {
   it('every place is a registered scene with a window mask', () => {
-    const places = [ASK_ON_A_DATE_PLACE, ...Object.values(MEET_VENUE_PLACE), ...Object.values(SPARK_DATE_PLACE)].filter(
+    const places = [...Object.values(MEET_VENUE_PLACE), ...Object.values(SPARK_DATE_PLACE)].filter(
       (p): p is NonNullable<typeof p> => !!p,
     );
     for (const p of places) {
@@ -34,10 +33,16 @@ describe('date places', () => {
     expect(sparkDatePlace('unknown')).toBeNull();
   });
 
-  it('every meeting venue has a place; an absent or unknown origin has none (no fabricated memory)', () => {
-    for (const v of MEET_VENUES) expect(meetVenuePlace(v.id)).not.toBeNull();
+  it('only a venue whose place IS the room has one; everything else has none (no fabricated memory)', () => {
     expect(meetVenuePlace('gym')).toBe('destinationGym');
     expect(meetVenuePlace('class')).toBe('destinationUniversity');
+    // Work, the building and the street have no shipped room that is where
+    // those people met: a cafe or a lounge there would invent the meeting.
+    for (const v of MEET_VENUES) {
+      if (v.id === 'gym' || v.id === 'class') continue;
+      expect(meetVenuePlace(v.id)).toBeNull();
+    }
+    expect(Object.keys(MEET_VENUE_PLACE).sort()).toEqual(['class', 'gym']);
     expect(meetVenuePlace(undefined)).toBeNull();
     expect(meetVenuePlace('spark')).toBeNull();
   });

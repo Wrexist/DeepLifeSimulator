@@ -20,6 +20,7 @@ import type { EventChoice } from '@/lib/events/engine';
 import type { LifeMomentChoice } from '@/lib/lifeMoments/types';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { eventTemplates, starterEventTemplates } from '@/lib/events/engine';
+import { CLIFFHANGERS } from '@/lib/events/cliffhangerEvents';
 
 /**
  * Every authored template, generated against a fresh life (falling back to
@@ -68,6 +69,33 @@ describe('eventStageArt - every template (Immersive 2 W1)', () => {
   it('almost nothing reaches the default at all', () => {
     const fellBack = rows.filter((r) => r.source === 'default');
     expect(fellBack.length / rows.length).toBeLessThan(0.02);
+  });
+
+  it('no loss, crime, scandal or death stands on stage as something celebratory', () => {
+    // A crown, a gift, a pram, headphones, dice and a ring light all read as
+    // a good week. Every authored event and cliffhanger (setup and
+    // resolution) whose id names trouble must show something else.
+    const CELEBRATORY = new Set(['crown', 'giftBox', 'stroller', 'headphones', 'dice', 'ringLight', 'coinStack']);
+    const TROUBLE = /(^|_)(death|died|dies|funeral|grave|graves|grief|widow|widowed|obituary|passing|scandal|backlash|investigation|probe|corruption|whistleblower|complaint|protest|crime|criminal|police|raid|arrest|arrested|theft|stolen|robbery|burglary|fraud|scam|extortion|kidnap|ransomware|bankrupt|bankruptcy|lawsuit|class_action|layoff|layoffs|fired|termination|crash|recession|accident|injury|lobbyist|bribe|forgotten|hit_piece|short_attack|dip)(_|$)/;
+    const state = createTestGameState();
+    const cliffhangerIds = CLIFFHANGERS.flatMap((c) => {
+      let resolved: string | null = null;
+      try {
+        resolved = c.resolveEvent(state)?.id ?? null;
+      } catch {
+        resolved = null;
+      }
+      return resolved ? [c.id, resolved] : [c.id];
+    });
+    const ids = [...rows.map((r) => r.id), ...cliffhangerIds];
+    const trouble = ids.filter((id) => TROUBLE.test(id));
+    // The scan must actually see trouble, or it proves nothing.
+    expect(trouble.length).toBeGreaterThan(20);
+    const celebrated = trouble
+      .map((id) => ({ id, art: rows.find((r) => r.id === id)?.art ?? eventStageArt(ev(id)) }))
+      .filter((r) => CELEBRATORY.has(r.art))
+      .map((r) => `${r.id}:${r.art}`);
+    expect(celebrated).toEqual([]);
   });
 
   it('an inheritance shows a gift box, not a gem', () => {
@@ -154,6 +182,28 @@ describe('eventStageArt - the category object on the stage', () => {
     ['child_first_allowance', 'coin'],
     ['parent_teen_curfew', 'keyTag'],
     ['friend_distant', 'phone'],
+    // Juror fixes (IM2 Stage D): the subject wins, and trouble is never a reward.
+    ['pet_contest', 'workPetCare'],
+    ['ch_police_visit', 'idBadge'],
+    ['ch_police_visit_resolve', 'idBadge'],
+    ['parent_grown_child_visit', 'frame'],
+    ['political_scandal', 'phone'],
+    ['policy_backlash', 'phone'],
+    ['public_protest', 'phone'],
+    ['corruption_investigation', 'idBadge'],
+    ['whistleblower', 'idBadge'],
+    ['wealth_regulatory_probe', 'idBadge'],
+    ['constituent_complaint', 'keys'],
+    ['lobbyist_offer', 'wallet'],
+    ['wealth_bankrupt_sports_team', 'wallet'],
+    ['wealth_kidnap_threat', 'wallet'],
+    ['wealth_ransomware_demand', 'wallet'],
+    ['wealth_class_action', 'wallet'],
+    ['wealth_hit_piece', 'phone'],
+    ['audit_scandal', 'wallet'],
+    ['birthday_forgotten', 'phone'],
+    // Politics that is not trouble keeps its crown.
+    ['policy_proposal', 'crown'],
   ])('%s -> %s', (id, art) => {
     expect(eventStageArt(ev(id))).toBe(art);
   });

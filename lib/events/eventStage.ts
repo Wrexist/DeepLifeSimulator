@@ -83,6 +83,26 @@ const ID_RULES: readonly { art: EventStageArt; tokens: readonly string[] }[] = [
   { art: 'bookStack', tokens: ['book', 'books', 'library', 'teach', 'lesson', 'breakthrough'] },
   { art: 'dice', tokens: ['lottery', 'scratch', 'jackpot', 'casino', 'gamble', 'gambling', 'bet', 'betting', 'poker', 'raffle', 'game_night', 'game_show'] },
   { art: 'gem', tokens: ['lucky', 'luck', 'secret', 'superstitious', 'rare', 'legendary', 'antique'] },
+  // A pet event shows the pet's things, before the contest reads as a crown.
+  { art: 'workPetCare', tokens: ['pet', 'pets', 'petsitter', 'dog', 'puppy', 'cat', 'kitten'] },
+  // Trouble in public life is never a crown: a crown reads as a reward, and
+  // a scandal, an investigation or a bribe is the opposite. These rules run
+  // before the crown (and before the sport and festival objects) so a loss,
+  // a crime or a scandal never stands on stage as something celebratory.
+  // Money lost, demanded or offered dirty. An audit's scandal is the books.
+  {
+    art: 'wallet',
+    tokens: [
+      'bankrupt', 'bankruptcy', 'lobbyist', 'lobby', 'bribe', 'bribery', 'kidnap', 'ransomware', 'class_action', 'short_attack',
+      'market_dip', 'audit_scandal',
+    ],
+  },
+  // The story breaking: it reaches you as news.
+  { art: 'phone', tokens: ['scandal', 'backlash', 'protest', 'hit_piece', 'birthday_forgotten'] },
+  // Somebody looking into you: the badge of whoever is asking.
+  { art: 'idBadge', tokens: ['investigation', 'probe', 'whistleblower', 'corruption', 'police', 'raid', 'detective'] },
+  // A complaint about a local issue is the neighbourhood, as a neighbour's is.
+  { art: 'keys', tokens: ['constituent_complaint'] },
   // Power and the spotlight: office, awards, a crowd that knows your name.
   {
     art: 'crown',
@@ -90,11 +110,9 @@ const ID_RULES: readonly { art: EventStageArt; tokens: readonly string[] }[] = [
       'election', 'elected', 'campaign', 'vote', 'voting', 'policy', 'coalition', 'constituent', 'political', 'politics',
       'party_meeting', 'party_split', 'emergency_session', 'senate', 'mayor', 'governor',
       'award', 'nomination', 'trophy', 'champion', 'championship', 'tournament', 'talent', 'spotlight', 'autograph',
-      'fan', 'fans', 'exclusive_party', 'contest', 'town_hall', 'protest', 'summit', 'whistleblower', 'corruption', 'lobbyist', 'lobby',
+      'fan', 'fans', 'exclusive_party', 'contest', 'town_hall', 'summit',
     ],
   },
-  // A pet event shows the pet's things, before the contest reads as a crown.
-  { art: 'workPetCare', tokens: ['pet', 'pets', 'petsitter', 'dog', 'puppy', 'cat', 'kitten'] },
   { art: 'ringLight', tokens: ['talk_show', 'local_show', 'influencer', 'stream', 'streaming', 'creator', 'vlog', 'endorsement', 'casting', 'brand_deal'] },
   { art: 'headphones', tokens: ['music', 'musician', 'concert', 'band', 'podcast', 'song', 'festival', 'karaoke', 'dj'] },
   // News arrives on the phone, even when the id also names a job word
@@ -120,10 +138,10 @@ const ID_RULES: readonly { art: EventStageArt; tokens: readonly string[] }[] = [
     art: 'frame',
     tokens: [
       'family', 'reunion', 'ancestor', 'anniversary', 'memory', 'memories', 'wedding', 'in_laws', 'time_capsule',
-      'gratitude', 'bonding', 'proud', 'visit', 'reflection', 'letter', 'photo', 'album', 'nostalgia',
+      'gratitude', 'bonding', 'proud', 'grown_child_visit', 'family_visit', 'reflection', 'letter', 'photo', 'album', 'nostalgia',
     ],
   },
-  { art: 'idBadge', tokens: ['interview', 'hired', 'hiring', 'new_job', 'first_day', 'recruiter', 'headhunter', 'police', 'raid', 'detective'] },
+  { art: 'idBadge', tokens: ['interview', 'hired', 'hiring', 'new_job', 'first_day', 'recruiter', 'headhunter'] },
   { art: 'deliveryBag', tokens: ['gig', 'delivery', 'courier', 'tipper', 'meal', 'takeout'] },
   { art: 'cashPhone', tokens: ['banking', 'banking_app', 'payment', 'transfer'] },
   { art: 'coin', tokens: ['allowance', 'pocket_money', 'tip', 'tips'] },

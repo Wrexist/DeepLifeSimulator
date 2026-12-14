@@ -29,21 +29,18 @@ export const SPARK_DATE_PLACE: Readonly<Record<SparkDateVenueId, DatePlaceArt | 
   adventure: null,
 };
 
-/** The place "Ask on a date" opens on, before a venue is picked: the cafe. */
-export const ASK_ON_A_DATE_PLACE: DatePlaceArt = 'destinationCafe';
-
 /**
  * Meeting venue (`MEET_VENUES` ids, stored as `metAt.venue`) -> its place.
- * Class is the lecture room, the gym is the gym. Work is the cafe ("saving you
- * a seat at lunch", the coffees the work venue charges), the building is the
- * lounge (a neighbor at home), and the neighborhood is the corner cafe.
+ * Only the venues whose place IS the room: class is the lecture room, the gym
+ * is the gym. Work, the building and the street have no shipped room that is
+ * where those people actually met, and a stand-in (a cafe for the office, a
+ * lounge for the stairwell) would tell the player they met somebody somewhere
+ * they did not (the v51 rule), so those venues have no place and the screen
+ * draws none.
  */
 export const MEET_VENUE_PLACE: Readonly<Record<string, DatePlaceArt>> = {
   class: 'destinationUniversity',
   gym: 'destinationGym',
-  work: 'destinationCafe',
-  building: 'destinationLounge',
-  street: 'destinationCafe',
 };
 
 export function sparkDatePlace(venueId: string | undefined | null): DatePlaceArt | null {

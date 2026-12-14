@@ -26,8 +26,10 @@
  *    case. The channel strip in `utils/notificationText.ts` still covers old
  *    saved notifications and concatenated messages, but a title is authored
  *    copy, so a pictograph in one is a breach at the source. ZERO, no ceiling.
- *    It reads every `title:` literal in the runtime source, which is a
- *    superset of the notification titles, because a title is never art.
+ *    It reads every string in the value of every `title:` property in the
+ *    runtime source (a plain literal, both arms of a ternary, template text
+ *    and literals inside a template's `${...}`), which is a superset of the
+ *    notification titles, because a title is never art.
  *
  * The lexer is shared with the em-dash guard (`__tests__/helpers/stringLiterals.ts`).
  */
@@ -204,19 +206,54 @@ describe('no emoji in Alert.alert / gameAlert arguments', () => {
 });
 
 /**
- * A `title:` property whose value starts with this piece: the 40 characters
- * before the piece end in `title:` and an opening quote or backtick. Template
- * pieces after a `${...}` belong to the same title, so they are checked when
- * their head piece is.
+ * Every string piece inside the VALUE of a `title:` property: from the colon
+ * to the end of the expression (a `,` or `;` at bracket depth 0, or the
+ * bracket that closes the enclosing object or call). So a plain literal, a
+ * ternary (`title: cond ? 'a' : 'b'`), template text and a literal inside a
+ * template's `${...}` are all title copy. Comments and string contents never
+ * count as code for the bracket walk, and a `title:` inside a string or a
+ * comment is not a property.
  */
 function titleLiteralPieces(src: string): { text: string; start: number }[] {
   const pieces = stringLiterals(src);
+  // What is code: not string text and not a comment. Pieces cover string
+  // text; comments are found by the same walk, skipping the pieces.
+  const isCode = new Uint8Array(src.length).fill(1);
+  for (const p of pieces) isCode.fill(0, p.start, p.start + p.text.length);
+  for (let i = 0; i < src.length; i++) {
+    if (!isCode[i]) continue;
+    if (src[i] === '/' && src[i + 1] === '/') {
+      const nl = src.indexOf('\n', i);
+      const stop = nl < 0 ? src.length : nl;
+      isCode.fill(0, i, stop);
+      i = stop;
+    } else if (src[i] === '/' && src[i + 1] === '*') {
+      const close = src.indexOf('*/', i + 2);
+      const stop = close < 0 ? src.length : close + 2;
+      isCode.fill(0, i, stop);
+      i = stop - 1;
+    }
+  }
   const out: { text: string; start: number }[] = [];
-  let inTitle = false;
-  for (const p of pieces) {
-    const before = src.slice(Math.max(0, p.start - 40), p.start);
-    if (!p.afterExpr) inTitle = /\btitle\s*:\s*[`'"]$/.test(before);
-    if (inTitle) out.push({ text: p.text, start: p.start });
+  const re = /\btitle\s*:/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    if (!isCode[m.index]) continue;
+    const from = m.index + m[0].length;
+    let depth = 0;
+    let to = src.length;
+    for (let i = from; i < src.length; i++) {
+      if (!isCode[i]) continue;
+      const c = src[i];
+      if (c === '(' || c === '[' || c === '{') depth++;
+      else if (c === ')' || c === ']' || c === '}') {
+        if (depth === 0) { to = i; break; }
+        depth--;
+      } else if ((c === ',' || c === ';') && depth === 0) { to = i; break; }
+    }
+    for (const p of pieces) {
+      if (p.start >= from && p.start < to) out.push({ text: p.text, start: p.start });
+    }
   }
   return out;
 }
@@ -239,6 +276,19 @@ describe('no emoji in notification titles (Immersive 2 W6)', () => {
     const tpl = 'x = { title: `Exam in ${edu.name} \u{1F4DD}`, message: \'ok\' }';
     expect(titleLiteralPieces(tpl).map((p) => p.text)).toEqual(['Exam in ', ' \u{1F4DD}']);
     expect(titleLiteralPieces("x = { message: '\u{1F4B5} paid' }")).toEqual([]);
+    // A ternary title: both branches are title copy.
+    const ternary = "push({ title: won ? '\u{1F389} You won' : 'You lost', message: '\u{1F4B5}' })";
+    expect(titleLiteralPieces(ternary).map((p) => p.text)).toEqual(['\u{1F389} You won', 'You lost']);
+    // A multi-line ternary that ends the object.
+    const multi = 'x = {\n  title: ok\n    ? `Paid ${n}`\n    : "Missed \u{1F622}"\n}';
+    expect(titleLiteralPieces(multi).map((p) => p.text)).toEqual(['Paid ', '', 'Missed \u{1F622}']);
+    // A literal inside a template's interpolation is title copy too.
+    const nested = "x = { title: `Week ${big ? '\u{1F525} big' : 'small'} done`, body: '\u{1F4B5}' }";
+    expect(titleLiteralPieces(nested).map((p) => p.text)).toEqual(['Week ', '\u{1F525} big', 'small', ' done']);
+    // Not a property: inside a string or a comment.
+    expect(titleLiteralPieces("x = { body: 'title: \u{1F4B5}' } // title: '\u{1F4B5}'")).toEqual([]);
+    // A call argument ends the value: the next argument is not title copy.
+    expect(titleLiteralPieces("f({ title: fmt('a', 'b') }, '\u{1F4B5}')").map((p) => p.text)).toEqual(['a', 'b']);
     expect(PICTOGRAPH.test('\u{1F4B5} Dividends paid')).toBe(true);
   });
 });
