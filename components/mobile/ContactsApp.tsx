@@ -135,6 +135,8 @@ import Chip from '@/components/ui/Chip';
 import SectionTitle from '@/components/ui/SectionTitle';
 import EmptyState from '@/components/ui/EmptyState';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
+import DatePlaceStage from '@/components/social/DatePlaceStage';
+import { meetVenuePlace } from '@/lib/social/datePlaces';
 import { IconBubble } from '@/components/ui/Card';
 import { useToast } from '@/contexts/ToastContext';
 import { useTheme } from '@/hooks/useTheme';
@@ -811,6 +813,18 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
             {/* Who they are: nine readouts the NPC-depth tick keeps current.
                 All real, none of it a decision - so it folds away by default. */}
             <CollapsibleSection id={`contact-about-${c.id}`} title="About them" defaultCollapsed compact>
+            {/* Where you met, as a place (IM2 W9): read from `metAt.venue`, no
+                place drawn when the save has no origin for this person. */}
+            {(() => {
+              const place = meetVenuePlace(r.metAt?.venue);
+              return place && r.metAt ? (
+                <DatePlaceStage
+                  place={place}
+                  accessibilityLabel={`Where you met: ${r.metAt.label}.`}
+                  testID={`contact-met-place-${c.id}`}
+                />
+              ) : null;
+            })()}
             <View style={styles.factRow}>
               {/* Where the story started. `metAt` (v51) is stamped once, when
                   the relationship is created, and never touched again - unlike
@@ -1240,8 +1254,17 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   const renderMeetCard = () => {
     if (!introduction) return null;
     const disabled = !!meetBlocked;
+    const place = meetVenuePlace(introduction.venue.id);
     return (
       <View style={cardSurface}>
+        {/* The place they are, as a scene (IM2 W9). */}
+        {place ? (
+          <DatePlaceStage
+            place={place}
+            accessibilityLabel={`Somebody ${introduction.venue.label}.`}
+            testID="contacts-meet-place"
+          />
+        ) : null}
         <View style={styles.cardHeader}>
           <IconBubble color={accent.brand} style={styles.bubble44}>
             <UserPlus size={scale(20)} color={accent.brand} />

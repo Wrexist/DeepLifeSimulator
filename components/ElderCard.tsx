@@ -28,6 +28,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Armchair, Landmark, Trophy, Users, Clock, Sparkles } from 'lucide-react-native';
 import { useGameSelector, useSetGameState, useGameStateGetter, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
+import { RowGlyph, rowGlyph, ELDER_ACTIVITY_GLYPH, ROW_GLYPH_FALLBACK } from '@/components/ui/rowGlyphs';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { useToast } from '@/contexts/ToastContext';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -302,8 +303,13 @@ function ElderCard() {
                   onPress={() => doActivity(a.id)}
 
                 >
-                  <View style={styles.activityEmojiBubble}>
-                    <Text style={styles.activityEmoji}>{a.emoji}</Text>
+                  <View style={styles.activityGlyphBubble}>
+                    <RowGlyph
+                      icon={rowGlyph(ELDER_ACTIVITY_GLYPH, a.id, ROW_GLYPH_FALLBACK.elderActivity)}
+                      color={uiPalette.muted}
+                      size={17}
+                      testID={`elder-activity-glyph-${a.id}`}
+                    />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.activityLabel} numberOfLines={1}>
@@ -419,7 +425,7 @@ const styles = StyleSheet.create({
   activityList: { gap: scale(8) },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
   activityRowDisabled: { opacity: 0.5 },
-  activityEmojiBubble: {
+  activityGlyphBubble: {
     width: scale(34),
     height: scale(34),
     borderRadius: scale(10),
@@ -427,7 +433,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: withAlpha(uiPalette.muted, 0.12),
   },
-  activityEmoji: { fontSize: fontScale(17) },
   activityLabel: { fontSize: fontScale(13), fontWeight: typography.weight.bold, color: uiPalette.line },
   activityDesc: { fontSize: fontScale(11), color: uiPalette.muted, marginTop: scale(1) },
   activityMeta: { flexDirection: 'row', alignItems: 'center', gap: scale(6) },

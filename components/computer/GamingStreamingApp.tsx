@@ -124,6 +124,7 @@ import {
 } from '@/utils/scaling';
 import { GamingStreamingState, StreamHistoryItem, StreamSession } from '@/contexts/game/types';
 import StreamSummaryModal, { type StreamSummary } from './StreamSummaryModal';
+import { CREATOR_DESK_SOURCE, creatorDeskStage } from '@/components/creator/creatorDeskMasks';
 
 
 // The brand: the stage pool, the active tab and the selected outline. The
@@ -943,11 +944,22 @@ export default function GamingStreamingApp({ onBack }: Props) {
 
   // ── Shop (studio gear) ────────────────────────────────────────────────────
 
+  // The creator desk (IM2 W5, IM4-03): the shop's hero is the setup itself,
+  // each piece of gear lit once it is owned; the rows below stay the list.
+  const desk = creatorDeskStage(channel);
   const renderShop = () => (
     <ScrollView
       style={styles.flex1}
       contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
     >
+      <AppStage
+        testID="streaming-shop-stage"
+        source={CREATOR_DESK_SOURCE}
+        masks={desk.masks}
+        accessibilityLabel={desk.label}
+        hue={IDENTITY}
+        style={styles.stage}
+      />
       {/* Setup summary - links gear spend to the quality score. */}
       <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <View style={styles.bestRow}>

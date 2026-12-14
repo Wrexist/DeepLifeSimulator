@@ -112,6 +112,7 @@ import { cue } from '@/utils/cue';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { useToast } from '@/contexts/ToastContext';
 import { acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
+import { possessionMasks } from '@/components/market/PossessionArt';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { getThemeColors, accent, withAlpha, uiPalette, typography } from '@/lib/config/theme';
@@ -1302,7 +1303,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         theme={theme}
       />
 
-      {/* The passport (IM3-04): the closest shipped travel object, the cash counting down. */}
+      {/* The passport (IM3-04): its own bake, the seal lit because it is now yours, the cash counting down. */}
       {passportMoment ? (() => {
         const copy = acquireCopy('passport', 'Passport');
         return (
@@ -1310,6 +1311,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             visible={passportOpen}
             onDone={() => setPassportOpen(false)}
             asset={studioNightArt[acquireArtFor('passport')].base}
+            masks={possessionMasks('passport', true)}
             assetLabel="Passport"
             hue={HUE}
             kicker={copy.kicker}

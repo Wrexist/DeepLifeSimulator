@@ -203,7 +203,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
   if (regimeChangeCount > 0 && playerEngagedWithCrypto) {
     notifications.push({
       id: 'crypto-regime-flip',
-      title: '📊 Crypto Regimes Shifted',
+      title: 'Crypto regimes shifted',
       message: `${regimeChangeCount} ${regimeChangeCount === 1 ? 'coin' : 'coins'} entered a new market regime.`,
     });
   }
@@ -254,7 +254,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
     // but BTC's regime was not changed, so don't claim it was.
     notifications.push({
       id: 'crypto-halving',
-      title: '⛏️ Bitcoin Halving',
+      title: 'Bitcoin halving',
       message: `Mining rewards halved (now ${(Math.pow(0.5, newHalvingCount) * 100).toFixed(2)}% of original).${btcBullApplied ? ' BTC enters a bull regime.' : ''}`,
     });
   }
@@ -287,7 +287,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
     if (fill.order.type === 'stop') {
       notifications.push({
         id: `crypto-stop-${fill.order.id}`,
-        title: '🛑 Stop Order Triggered',
+        title: 'Stop order triggered',
         message: `${fill.order.side === 'sell' ? 'Sold' : 'Bought'} ${fill.order.cryptoId.toUpperCase()} at $${fill.order.filledPrice?.toFixed(2)}.`,
       });
     }
@@ -353,7 +353,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
       // notification id), so a fixed id would record the FIRST occurrence and
       // silently drop every one after it.
       id: `crypto-dca-${input.currentWeek}`,
-      title: '🔁 DCA Buys Executed',
+      title: 'DCA buys executed',
       message: `${dcaFillCount} scheduled crypto purchase${dcaFillCount === 1 ? '' : 's'} completed.`,
     });
   }
@@ -401,7 +401,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
         // recorded once and then deduped forever, so every year after the first
         // would vanish from the journal.
         id: `crypto-tax-${input.currentWeek}`,
-        title: '🧾 Capital Gains Tax',
+        title: 'Capital gains tax',
         message:
           `Debited $${Math.round(collected).toLocaleString('en-US')} (${Math.round(effectiveRate * 100)}% of $${Math.round(gains).toLocaleString('en-US')} realized gains).` +
           (capitalGainsTaxUnpaid > 0
@@ -411,7 +411,7 @@ export function runCryptoWeeklyTick(input: CryptoWeeklyTickInput): CryptoWeeklyT
     } else if (capitalGainsTaxUnpaid > 0) {
       notifications.push({
         id: `crypto-tax-${input.currentWeek}`,
-        title: '🧾 Capital Gains Tax',
+        title: 'Capital gains tax',
         message: `$${Math.round(capitalGainsTaxUnpaid).toLocaleString('en-US')} tax on $${Math.round(gains).toLocaleString('en-US')} realized gains is owed and added to your unpaid bills.`,
       });
     }

@@ -187,7 +187,7 @@ describe('applyEducationProgression - semesterNumber', () => {
     expect(out.completed).toBe(true);
     expect(out.gpa).toBe(3.1);          // untouched — no exam ran
     expect(out.lastExamWeek).toBe(0);   // no exam recorded this tick
-    expect(ctx.notifications.some((n) => n.title?.startsWith('📝'))).toBe(false);
+    expect(ctx.notifications.some((n) => n.title?.startsWith('Exam in '))).toBe(false);
   });
 
   it('finalize-only recovery for a corrupt NEGATIVE-week program - no exam, no campus event', () => {
@@ -213,7 +213,7 @@ describe('applyEducationProgression - semesterNumber', () => {
     expect(out.weeksRemaining).toBe(0); // clamped up to 0, not left negative
     expect(out.gpa).toBe(3.1); // untouched — no exam ran
     expect(out.lastExamWeek).toBe(0); // no exam recorded during recovery
-    expect(ctx.notifications.some((n) => n.title?.startsWith('📝'))).toBe(false);
+    expect(ctx.notifications.some((n) => n.title?.startsWith('Exam in '))).toBe(false);
     expect(res.pendingCampusEvent).toBeUndefined();
   });
 
@@ -258,7 +258,7 @@ describe('applyEducationProgression - semesterNumber', () => {
     );
     // An exam actually ran this week.
     expect(a.updatedEducations[0].lastExamWeek).toBe(200);
-    expect(ctxA.notifications.some((n) => n.title?.startsWith('📝'))).toBe(true);
+    expect(ctxA.notifications.some((n) => n.title?.startsWith('Exam in '))).toBe(true);
     // Byte-identical outcomes across the two independent runs.
     expect(a.updatedEducations[0].gpa).toBe(b.updatedEducations[0].gpa);
     expect(a.updatedEducations[0].examsPassed).toBe(b.updatedEducations[0].examsPassed);

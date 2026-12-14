@@ -108,7 +108,7 @@ export function runPoliticsWeeklyTick(input: PoliticsWeeklyTickInput): PoliticsW
       politics = { ...newScandal.politics, lastScandalCheckWeek: input.currentWeek };
       notifications.push({
         id: `scandal-new-${newScandal.scandal.id}`,
-        title: '🚨 Scandal Erupts',
+        title: 'Scandal erupts',
         message: `${newScandal.scandal.headline}. (${newScandal.scandal.severity})`,
       });
     } else {
@@ -171,7 +171,7 @@ export function runPoliticsWeeklyTick(input: PoliticsWeeklyTickInput): PoliticsW
       };
       notifications.push({
         id: `politics-reelect-win-${input.currentWeek}`,
-        title: '🗳️ Re-elected',
+        title: 'Re-elected',
         message: `Voters returned you to office as ${officeTitle}. Approval +5.`,
       });
     } else {
@@ -190,7 +190,7 @@ export function runPoliticsWeeklyTick(input: PoliticsWeeklyTickInput): PoliticsW
       lostOffice = true;
       notifications.push({
         id: `politics-reelect-loss-${input.currentWeek}`,
-        title: '🗳️ Voted Out of Office',
+        title: 'Voted out of office',
         message: `You lost the ${officeTitle} election. Your term is over - win back the seat by running again.`,
       });
     }

@@ -10,6 +10,7 @@ import {
   OUTCOME_UNCERTAIN,
   eventChoiceChips,
   eventStageArt,
+  eventStageArtMatch,
   lifeMomentStage,
   vitalsTouched,
 } from '@/lib/events/eventStage';
@@ -18,6 +19,63 @@ import { studioNightArt } from '@/components/stage/studioNightArt';
 import type { EventChoice } from '@/lib/events/engine';
 import type { LifeMomentChoice } from '@/lib/lifeMoments/types';
 import { createTestGameState } from '../helpers/createTestGameState';
+import { eventTemplates, starterEventTemplates } from '@/lib/events/engine';
+
+/**
+ * Every authored template, generated against a fresh life (falling back to
+ * the template id when a generator needs state the fixture lacks). The sheet
+ * reads the GENERATED event, so that is what is resolved.
+ */
+function everyTemplateArt() {
+  const state = createTestGameState();
+  return [...eventTemplates, ...starterEventTemplates].map((t) => {
+    let generated: ReturnType<typeof t.generate> | null = null;
+    try {
+      generated = t.generate(state);
+    } catch {
+      generated = null;
+    }
+    const match = eventStageArtMatch(generated && generated.id ? generated : { id: t.id, choices: [] });
+    return { id: t.id, category: t.category, ...match };
+  });
+}
+
+describe('eventStageArt - every template (Immersive 2 W1)', () => {
+  const rows = everyTemplateArt();
+
+  it('resolves every event template to registered studio-night art', () => {
+    expect(rows.length).toBeGreaterThan(300);
+    const art = studioNightArt as Record<string, { base?: unknown } | undefined>;
+    const unregistered = rows.filter((r) => !art[r.art]?.base).map((r) => `${r.id}:${r.art}`);
+    expect(unregistered).toEqual([]);
+  });
+
+  it('uses the shipped object vocabulary, not ten objects', () => {
+    const used = new Set(rows.map((r) => r.art));
+    expect(used.size).toBeGreaterThanOrEqual(25);
+  });
+
+  it('keeps the phone under ten percent of templates', () => {
+    const phone = rows.filter((r) => r.art === 'phone').length;
+    expect(phone / rows.length).toBeLessThan(0.1);
+  });
+
+  it('no relationship event falls through to the default phone', () => {
+    const fellBack = rows.filter((r) => r.category === 'relationship' && r.source === 'default').map((r) => r.id);
+    expect(fellBack).toEqual([]);
+  });
+
+  it('almost nothing reaches the default at all', () => {
+    const fellBack = rows.filter((r) => r.source === 'default');
+    expect(fellBack.length / rows.length).toBeLessThan(0.02);
+  });
+
+  it('an inheritance shows a gift box, not a gem', () => {
+    const inheritance = rows.filter((r) => r.id.includes('inheritance'));
+    expect(inheritance.length).toBeGreaterThan(0);
+    for (const r of inheritance) expect(r.art).toBe('giftBox');
+  });
+});
 
 const ev = (id: string, choices: EventChoice[] = [{ id: 'ok', text: 'OK', effects: {} }], rarity?: string) => ({
   id,
@@ -35,7 +93,7 @@ describe('eventStageArt - the category object on the stage', () => {
 
   it.each([
     ['surprise_windfall', 'coinStack'],
-    ['unexpected_gift', 'coinStack'],
+    ['unexpected_gift', 'giftBox'],
     ['tax_refund', 'coinStack'],
     ['found_wallet', 'coinStack'],
     ['unexpected_bill', 'wallet'],
@@ -51,15 +109,51 @@ describe('eventStageArt - the category object on the stage', () => {
     ['job_offer', 'briefcase'],
     ['performance_review', 'briefcase'],
     ['company_layoffs', 'briefcase'],
-    ['child_school_trouble', 'gradCap'],
+    ['child_school_trouble', 'backpack'],
     ['online_course', 'gradCap'],
     ['child_graduation', 'diploma'],
     ['scholarship_opportunity', 'diploma'],
     ['home_maintenance', 'keys'],
     ['neighbor_conflict', 'keys'],
-    ['burglary', 'keys'],
-    ['lottery_win', 'gem'],
+    ['burglary', 'safe'],
+    ['lottery_win', 'dice'],
     ['secret_lucky_777', 'gem'],
+    // Immersive 2 W1: the shipped object vocabulary.
+    ['distant_relative_inheritance', 'giftBox'],
+    ['milestone_birthday_30', 'giftBox'],
+    ['pregnancy_scare', 'stroller'],
+    ['grandchild_visit', 'stroller'],
+    ['family_plan_talk', 'stroller'],
+    ['romantic_getaway', 'suitcase'],
+    ['travel_missed_flight', 'suitcase'],
+    ['gym_invite', 'kettlebell'],
+    ['park_run', 'kettlebell'],
+    ['music_festival', 'headphones'],
+    ['scratch_ticket', 'dice'],
+    ['game_night', 'dice'],
+    ['retirement_thoughts', 'hourglass'],
+    ['near_miss_lightning', 'hourglass'],
+    ['family_reunion', 'frame'],
+    ['anniversary', 'frame'],
+    ['wedding', 'frame'],
+    ['meet_in_laws', 'frame'],
+    ['landlord_dispute', 'rentSign'],
+    ['dental_checkup', 'stethoscope'],
+    ['random_job_interview', 'idBadge'],
+    ['election_campaign', 'crown'],
+    ['fame_award_nomination', 'crown'],
+    ['party_meeting', 'crown'],
+    ['surprise_party', 'giftBox'],
+    ['report_card', 'backpack'],
+    ['side_gig', 'deliveryBag'],
+    ['fame_talk_show', 'ringLight'],
+    ['book_club_invite', 'bookStack'],
+    ['lost_pet', 'workPetCare'],
+    ['car_breakdown', 'carSedan'],
+    ['banking_app_tip', 'cashPhone'],
+    ['child_first_allowance', 'coin'],
+    ['parent_teen_curfew', 'keyTag'],
+    ['friend_distant', 'phone'],
   ])('%s -> %s', (id, art) => {
     expect(eventStageArt(ev(id))).toBe(art);
   });
@@ -76,6 +170,13 @@ describe('eventStageArt - the category object on the stage', () => {
     expect(
       eventStageArt(ev('mystery_x', [{ id: 'a', text: 'a', outcomeHidden: true, effects: { money: 5000 } }])),
     ).toBe(DEFAULT_EVENT_STAGE_ART);
+  });
+
+  it('a phrase token matches across words, never inside one', () => {
+    expect(eventStageArt(ev('near_miss_partner_suspicion'))).toBe('hourglass');
+    // "carpool" is not "car", and "parent" is not "rent".
+    expect(eventStageArt(ev('carpool_zzz'))).toBe('phone');
+    expect(eventStageArt(ev('parent_zzz'))).toBe('phone');
   });
 
   it('defaults to the phone, and survives a missing event', () => {

@@ -89,6 +89,12 @@
     { "id": "headphones", "model": "headphones", "view": "hero", "class": "hero", "parts": ["led"] },
     { "id": "frame", "model": "frame", "view": "hero", "class": "hero", "parts": [] },
     { "id": "car-sedan", "model": "car-sedan", "view": "hero", "class": "hero", "parts": ["lamp"] },
-    { "id": "motorbike", "model": "motorbike", "view": "hero", "class": "hero", "parts": ["lamp"] }
+    { "id": "motorbike", "model": "motorbike", "view": "hero", "class": "hero", "parts": ["lamp"] },
+    { "id": "bicycle", "model": "bicycle", "view": "hero", "class": "hero", "parts": ["lamp"], "camera": { "fill": 0.72 } },
+    { "id": "guitar", "model": "guitar", "view": "hero", "class": "hero", "parts": ["inlay"] },
+    { "id": "suit-hanger", "model": "suit-hanger", "view": "hero", "class": "hero", "parts": ["clasp"] },
+    { "id": "passport", "model": "passport", "view": "hero", "class": "hero", "parts": ["seal"] },
+    { "id": "gym-bag", "model": "gym-bag", "view": "hero", "class": "hero", "parts": ["chip"] },
+    { "id": "creator-desk", "model": "creator-desk", "view": "scene", "class": "scene", "parts": ["screen", "lamp", "mic", "camera", "backdrop"] }
   ]
 }

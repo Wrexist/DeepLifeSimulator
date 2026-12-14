@@ -1,0 +1,44 @@
+/**
+ * IM2 W9: the date and meeting places are shipped scenes with a window mask,
+ * and every venue the dating screens hold resolves to a place or, by design,
+ * to none. Read-only: nothing here touches the save.
+ */
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import {
+  ASK_ON_A_DATE_PLACE,
+  MEET_VENUE_PLACE,
+  SPARK_DATE_PLACE,
+  meetVenuePlace,
+  sparkDatePlace,
+} from '@/lib/social/datePlaces';
+import { MEET_VENUES } from '@/lib/social/meetPeople';
+import { SPARK_DATE_VENUES } from '@/lib/spark/conversation';
+
+describe('date places', () => {
+  it('every place is a registered scene with a window mask', () => {
+    const places = [ASK_ON_A_DATE_PLACE, ...Object.values(MEET_VENUE_PLACE), ...Object.values(SPARK_DATE_PLACE)].filter(
+      (p): p is NonNullable<typeof p> => !!p,
+    );
+    for (const p of places) {
+      expect(studioNightArt[p].base).toBeDefined();
+      expect(studioNightArt[p].masks.window).toBeDefined();
+    }
+  });
+
+  it('every Spark date venue is mapped (coffee = cafe, dinner = lounge, reckless = none)', () => {
+    for (const v of SPARK_DATE_VENUES) expect(v.id in SPARK_DATE_PLACE).toBe(true);
+    expect(sparkDatePlace('coffee')).toBe('destinationCafe');
+    expect(sparkDatePlace('dinner')).toBe('destinationLounge');
+    expect(sparkDatePlace('adventure')).toBeNull();
+    expect(sparkDatePlace(undefined)).toBeNull();
+    expect(sparkDatePlace('unknown')).toBeNull();
+  });
+
+  it('every meeting venue has a place; an absent or unknown origin has none (no fabricated memory)', () => {
+    for (const v of MEET_VENUES) expect(meetVenuePlace(v.id)).not.toBeNull();
+    expect(meetVenuePlace('gym')).toBe('destinationGym');
+    expect(meetVenuePlace('class')).toBe('destinationUniversity');
+    expect(meetVenuePlace(undefined)).toBeNull();
+    expect(meetVenuePlace('spark')).toBeNull();
+  });
+});

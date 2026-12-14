@@ -21,6 +21,14 @@
  *    toast and banner channels (`utils/notificationText.ts`). So the guard
  *    here is ZERO, no ceiling.
  *
+ * 3. Emoji in notification titles (Immersive 2 W6). Every `title:` string a
+ *    notification, toast or tick result carries is plain words in sentence
+ *    case. The channel strip in `utils/notificationText.ts` still covers old
+ *    saved notifications and concatenated messages, but a title is authored
+ *    copy, so a pictograph in one is a breach at the source. ZERO, no ceiling.
+ *    It reads every `title:` literal in the runtime source, which is a
+ *    superset of the notification titles, because a title is never art.
+ *
  * The lexer is shared with the em-dash guard (`__tests__/helpers/stringLiterals.ts`).
  */
 import fs from 'fs';
@@ -192,5 +200,45 @@ describe('no emoji in Alert.alert / gameAlert arguments', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * A `title:` property whose value starts with this piece: the 40 characters
+ * before the piece end in `title:` and an opening quote or backtick. Template
+ * pieces after a `${...}` belong to the same title, so they are checked when
+ * their head piece is.
+ */
+function titleLiteralPieces(src: string): { text: string; start: number }[] {
+  const pieces = stringLiterals(src);
+  const out: { text: string; start: number }[] = [];
+  let inTitle = false;
+  for (const p of pieces) {
+    const before = src.slice(Math.max(0, p.start - 40), p.start);
+    if (!p.afterExpr) inTitle = /\btitle\s*:\s*[`'"]$/.test(before);
+    if (inTitle) out.push({ text: p.text, start: p.start });
+  }
+  return out;
+}
+
+describe('no emoji in notification titles (Immersive 2 W6)', () => {
+  it('every title: literal in the runtime source is emoji-free', () => {
+    const offenders: string[] = [];
+    for (const rel of runtimeFiles()) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf-8');
+      if (!/\btitle\s*:/.test(src)) continue;
+      for (const p of titleLiteralPieces(src)) {
+        if (PICTOGRAPH.test(p.text)) offenders.push(`${rel}: ${p.text.slice(0, 60)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the title scan sees what it should', () => {
+    expect(titleLiteralPieces("push({ id: 'a', title: '\u{1F4B5} Dividends paid' })").map((p) => p.text)).toEqual(['\u{1F4B5} Dividends paid']);
+    const tpl = 'x = { title: `Exam in ${edu.name} \u{1F4DD}`, message: \'ok\' }';
+    expect(titleLiteralPieces(tpl).map((p) => p.text)).toEqual(['Exam in ', ' \u{1F4DD}']);
+    expect(titleLiteralPieces("x = { message: '\u{1F4B5} paid' }")).toEqual([]);
+    expect(PICTOGRAPH.test('\u{1F4B5} Dividends paid')).toBe(true);
   });
 });

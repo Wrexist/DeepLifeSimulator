@@ -121,14 +121,14 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
     if (completed > 0) {
       notifications.push({
         id: 'darkweb-mixer-completed',
-        title: '🧼 Laundering Settled',
+        title: 'Laundering settled',
         message: `${completed} mixer transaction${completed === 1 ? '' : 's'} cleared.`,
       });
     }
     if (failed > 0) {
       notifications.push({
         id: 'darkweb-mixer-failed',
-        title: '⚠️ Mixer Failure',
+        title: 'Mixer failure',
         message: `${failed} mixer transaction${failed === 1 ? '' : 's'} failed - funds lost.`,
       });
     }
@@ -141,7 +141,7 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
   if (expired > 0) {
     notifications.push({
       id: 'darkweb-jobs-expired',
-      title: '⏱️ Jobs Expired',
+      title: 'Jobs expired',
       message: `${expired} dark-web job${expired === 1 ? '' : 's'} timed out.`,
     });
   }
@@ -160,7 +160,7 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
       dw = { ...dw, dirtyBtc: Math.max(0, dw.dirtyBtc - dirtyBtcSeized), heat: Math.min(100, dw.heat + 5) };
       notifications.push({
         id: 'darkweb-sting',
-        title: '🚓 Sting Operation',
+        title: 'Sting operation',
         message: `Lost ${dirtyBtcSeized.toFixed(4)} BTC in a controlled buy. Heat +5.`,
       });
     } else if (subRoll < RAID_SUBROLL_MAX) {
@@ -171,14 +171,14 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
       if (input.inJail) {
         notifications.push({
           id: 'darkweb-raid',
-          title: '🚨 Raid',
+          title: 'Raid',
           message: `Your operation was raided while you were already locked up. Heat -25.`,
         });
       } else {
         jailWeeksAdded = Math.max(1, Math.round(severity));
         notifications.push({
           id: 'darkweb-raid',
-          title: '🚨 Raid',
+          title: 'Raid',
           message: `Caught with too much heat. ${jailWeeksAdded} week${jailWeeksAdded === 1 ? '' : 's'} jail; heat -25.`,
         });
       }
@@ -188,7 +188,7 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
       dw = { ...dw, cleanBtc: Math.max(0, dw.cleanBtc - payoff), heat: Math.min(100, dw.heat + 3) };
       notifications.push({
         id: 'darkweb-informant',
-        title: '🕵️ Informant',
+        title: 'Informant',
         message: `An informant surfaced. Paid ${payoff.toFixed(4)} BTC to keep them quiet. Heat +3.`,
       });
     } else {
@@ -197,7 +197,7 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
       dw = { ...dw, heat: Math.min(100, dw.heat + heatBump) };
       notifications.push({
         id: 'darkweb-surveillance',
-        title: '📡 Under Surveillance',
+        title: 'Under surveillance',
         // R3-C9: the old copy promised "expect decay to stall while the tap is
         // active". There is no surveillance flag on `DarkWebState` and
         // `tickHeatDecay` applies the same unconditional decay every week, so
@@ -237,7 +237,7 @@ export function runDarkWebWeeklyTick(input: DarkWebWeeklyTickInput): DarkWebWeek
         });
         notifications.push({
           id: 'darkweb-relationship-discovery',
-          title: '💔 They Found Out',
+          title: 'They found out',
           message: `${target.name} discovered the dark-web activity. Relationship −${dropAmount}.`,
         });
         dw = {

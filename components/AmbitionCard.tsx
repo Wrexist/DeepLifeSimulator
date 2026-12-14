@@ -24,6 +24,8 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Check, Gem, Star, Target, Trophy } from 'lucide-react-native';
 import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
+import ObjectCrest from '@/components/stage/ObjectCrest';
+import { ambitionObject } from '@/components/stage/objectCrests';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { getAmbitionCompletion } from '@/lib/ambitions';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
@@ -50,9 +52,8 @@ function AmbitionCard() {
   return (
     <Card style={alreadyClaimed && styles.cardDone}>
       <View style={styles.header}>
-        <View style={[styles.crest, { backgroundColor: withAlpha(ambition.color, 0.13), borderColor: withAlpha(ambition.color, 0.4) }]}>
-          <Text style={styles.crestEmoji}>{ambition.emoji}</Text>
-        </View>
+        {/* The ambition's own object, lit: this is the life's chosen goal (W6). */}
+        <ObjectCrest art={ambitionObject(ambition.id)} size={48} lit testID={`ambition-crest-${ambition.id}`} />
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Target size={scale(13)} color={accent.brand} />
@@ -155,15 +156,6 @@ const styles = StyleSheet.create({
     borderColor: withAlpha(colors.palette.warningLight, 0.45),
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
-  crest: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: scale(12),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  crestEmoji: { fontSize: fontScale(24) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(4) },
   kicker: { fontSize: fontScale(12), fontWeight: typography.weight.bold, color: colors.dark.textMuted },
   title: { fontSize: fontScale(16), fontWeight: typography.weight.bold, color: uiPalette.paper, marginTop: scale(1) },

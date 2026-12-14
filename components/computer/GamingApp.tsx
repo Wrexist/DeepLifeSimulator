@@ -128,6 +128,7 @@ import { GamingStreamingState, Video } from '@/contexts/game/types';
 import VideoSummaryModal, { type VideoSummary } from './VideoSummaryModal';
 import { suggestVideoTitle } from '@/lib/content/videoTitles';
 import { characterName } from '@/utils/characterName';
+import { CREATOR_DESK_SOURCE, creatorDeskStage } from '@/components/creator/creatorDeskMasks';
 
 type TabType = 'channel' | 'record' | 'videos' | 'studio';
 type SortType = 'recent' | 'views' | 'earnings';
@@ -741,10 +742,15 @@ export default function GamingApp({ onBack }: Props) {
   };
 
   // ── Studio tab (gear grid) ─────────────────────────────────────────────────
+  // The creator desk (IM2 W5): one scene whose gear lights as it is bought.
+  const desk = creatorDeskStage(channel);
   const renderStudio = () => (
     <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
       <AppStage
         testID="youvideo-stage"
+        source={CREATOR_DESK_SOURCE}
+        masks={desk.masks}
+        accessibilityLabel={desk.label}
         hue={STAGE_HUE}
         number={{ value: quality.total, label: 'Gear score', format: (n) => `${n}/100` }}
         style={styles.stage}

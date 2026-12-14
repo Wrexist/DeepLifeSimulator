@@ -75,13 +75,25 @@ const path = require('path');
  *   family on disk                                   1,751 KB  (167 files)
  * The owner approved raising this ceiling to about 2,000 KB for the
  * Immersive 2 art (PLAN owner answers, 13 Dec 2026). Stage B fits under
- * 1,800, so it is not raised here; Stage D (about 85-190 KB) is the stage
- * that may need it, and raises it by what it spends.
+ * 1,800, so it is not raised there; Stage D raises it by what it spends.
+ *
+ * Immersive 2 Stage D (SHIPPED, measured 2026-12-14, 20 files, +196 KB):
+ *   W4: Market possessions, five original heroes + one mask each
+ *       bicycle 28.1 + 0.7 (lamp), guitar 17.5 + 1.7 (inlay),
+ *       suit-hanger 14.9 + 0.7 (clasp), passport 19.5 + 1.5 (seal),
+ *       gym-bag 26.2 + 0.7 (chip)                       111 KB  (10 files)
+ *   W5: creator-desk scene 27.3 + five gear masks
+ *       (screen, lamp, mic, camera, backdrop) 5.4         33 KB   (6 files)
+ *   W9: destination-cafe 23.4 + 1.2 and destination-lounge
+ *       25.5 + 1.2 (window), baked in Stage 5, shipped now 51 KB  (4 files)
+ *                                                   -------
+ *   family on disk                                   1,946 KB  (187 files)
+ * Ceiling raised 1,800 -> 1,950: what Stage D spent, rounded up to 10 KB.
  *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
  */
-const STUDIO_NIGHT_BUDGET_KB = 1800;
+const STUDIO_NIGHT_BUDGET_KB = 1950;
 
 const MASK_RE = /^([a-z0-9-]+)\.mask\.([a-z]+)\.webp$/;
 

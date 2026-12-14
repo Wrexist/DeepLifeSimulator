@@ -74,7 +74,7 @@ export function applyNPCDepthTick(input: NPCDepthTickInput, ctx: WeekContext): N
         ctx.notifications.push({
           id: `npc-life-event-${input.weeksLived}-${i}`,
           message: msg,
-          title: '💬 Life Update',
+          title: 'Life update',
         });
       });
     }

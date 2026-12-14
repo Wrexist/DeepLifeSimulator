@@ -75,7 +75,7 @@ export function settleSpouseFiledDivorce(
     : `The settlement and legal fees come to ${formatMoney(owed)}, paid from your cash.`;
   ctx.notifications.push({
     id: `spouse-filed-divorce-${spouse.id}`,
-    title: '💔 Divorce',
+    title: 'Divorce',
     message: `${spouse.name} has filed for divorce after weeks of neglect. ${settlementLine}`,
   });
 

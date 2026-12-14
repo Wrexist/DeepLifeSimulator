@@ -26,11 +26,28 @@ describe('POSSESSION_ART is the shipped art', () => {
     }
   });
 
-  it('maps the brief: phone, laptop, bed, gym card', () => {
+  it('maps the brief: phone, laptop, bed, and the Stage D objects', () => {
     expect(possessionVisual('smartphone')).toMatchObject({ kind: 'art', art: 'phone' });
     expect(possessionVisual('computer')).toMatchObject({ kind: 'art', art: 'laptop' });
     expect(possessionVisual('basic_bed')).toMatchObject({ kind: 'art', art: 'bed' });
-    expect(possessionVisual('gym_membership')).toMatchObject({ kind: 'art', art: 'card' });
+    expect(possessionVisual('gym_membership')).toMatchObject({ kind: 'art', art: 'gymBag' });
+    expect(possessionVisual('bike')).toMatchObject({ kind: 'art', art: 'bicycle' });
+    expect(possessionVisual('guitar')).toMatchObject({ kind: 'art', art: 'guitar' });
+    expect(possessionVisual('suit')).toMatchObject({ kind: 'art', art: 'suitHanger' });
+    expect(possessionVisual('passport')).toMatchObject({ kind: 'art', art: 'passport' });
+  });
+
+  it('every catalogue item has a real object, so no shelf tile is a line icon (IM2 W4)', () => {
+    for (const item of initialGameState.items) {
+      expect(possessionVisual(item.id).kind).toBe('art');
+    }
+    expect(Object.keys(POSSESSION_ICON)).toHaveLength(0);
+  });
+
+  it('every Stage D object has a lit part, so owning it changes the picture', () => {
+    for (const id of ['bike', 'guitar', 'suit', 'passport', 'gym_membership']) {
+      expect(Object.keys(POSSESSION_ART[id].parts).length).toBeGreaterThan(0);
+    }
   });
 
   it('every catalogue item resolves to art or a glyph, never nothing', () => {
@@ -40,16 +57,13 @@ describe('POSSESSION_ART is the shipped art', () => {
     }
   });
 
-  it('items without a bake fall back to their glyph; an unknown id to the bag', () => {
-    expect(possessionVisual('suit')).toEqual({ kind: 'icon', icon: 'shirt' });
-    expect(possessionVisual('bike')).toEqual({ kind: 'icon', icon: 'bike' });
-    expect(possessionVisual('passport')).toEqual({ kind: 'icon', icon: POSSESSION_ICON.passport });
+  it('an unknown id falls back to the bag glyph', () => {
     expect(possessionVisual('mystery')).toEqual({ kind: 'icon', icon: 'bag' });
   });
 
-  it('each lit part has its own hue', () => {
-    const card = POSSESSION_ART.gym_membership.parts;
-    expect(card.chip).not.toBe(card.edge);
+  it('each lit part of one object has its own hue', () => {
+    const desk = POSSESSION_ART.desk.parts;
+    expect(desk.screen).not.toBe(desk.lamp);
   });
 });
 

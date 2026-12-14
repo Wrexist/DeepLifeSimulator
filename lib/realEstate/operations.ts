@@ -294,7 +294,7 @@ export function tickProperty(input: PropertyTickInput): PropertyTickOutput {
     if (cycleChanged) {
       notifications.push({
         id: `re-cycle-${p.id}-${input.currentWeek}`,
-        title: '🏘️ Neighborhood Shift',
+        title: 'Neighborhood shift',
         message: `${p.name}: market cycle is now "${cycle}".`,
       });
     }
@@ -337,7 +337,7 @@ export function tickProperty(input: PropertyTickInput): PropertyTickOutput {
       if (movesOut) {
         notifications.push({
           id: `re-tenant-leave-${p.id}-${input.currentWeek}`,
-          title: '📦 Tenant Moved Out',
+          title: 'Tenant moved out',
           message: `${updated.tenant.name} left ${updated.name}. Property is vacant.`,
         });
         updated = { ...updated, tenant: undefined, weeksVacant: 0 };
@@ -367,7 +367,7 @@ export function tickProperty(input: PropertyTickInput): PropertyTickOutput {
         const newTenant: TenantSnapshot = generateTenant(askRent, input.currentWeek, input.rollFor(`re.name.${p.id}`));
         notifications.push({
           id: `re-tenant-arrive-${p.id}-${input.currentWeek}`,
-          title: '🔑 New Tenant',
+          title: 'New tenant',
           message: `${newTenant.name} moved into ${updated.name} at $${Math.round(newTenant.weeklyRent)}/wk.`,
         });
         updated = { ...updated, tenant: newTenant, weeksVacant: 0 };

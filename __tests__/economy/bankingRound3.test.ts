@@ -154,7 +154,7 @@ describe('R3-M8 - credit-card balances accrue their advertised APR', () => {
     );
 
     expect(tick).toMatch(/const cardAccrual = accrueCreditCardInterest\(banking\)/);
-    expect(tick).toMatch(/Card Interest Charged/);
+    expect(tick).toMatch(/Card interest charged/);
     // Counted as interest PAID, not earned.
     expect(tick).toMatch(/safe\(input\.loanInterestPaid\) \+ safe\(cardAccrual\.totalInterest\)/);
   });
