@@ -58,8 +58,8 @@ describe('scene choice', () => {
   });
 
   const RENTAL_EXPECTED: Record<string, HomeSceneId> = {
-    'shared-room': 'room',
-    bedsit: 'room',
+    'shared-room': 'roomShared',
+    bedsit: 'roomBedsit',
     'rented-studio': 'room',
     'rented-apartment': 'home',
     'rented-house': 'houseSuburban',
@@ -122,7 +122,7 @@ describe('scene choice', () => {
   it('an investment property is not a home: the tenancy still decides, until move-in', () => {
     const state = renting('shared-room');
     state.realEstate = [{ ...COMMERCIAL_CATALOG[0], owned: true, currentResidence: false }, { ...RESIDENTIAL_CATALOG[7], owned: true, currentResidence: false }];
-    expect(resolveHomeScene(state)).toMatchObject({ sceneId: 'room', title: 'Shared Room' });
+    expect(resolveHomeScene(state)).toMatchObject({ sceneId: 'roomShared', title: 'Shared Room' });
     state.realEstate[1].currentResidence = true;
     expect(resolveHomeScene(state)).toMatchObject({ sceneId: 'housePenthouse', tenure: 'Owned home' });
   });
@@ -141,12 +141,14 @@ describe('scene choice', () => {
     }
   });
 
-  it('room shows window/screen/lamp, the living room swaps the lamp for its candle, exteriors only a window', () => {
-    expect(HOME_SCENE_PARTS.room).toEqual({ window: 'window', screen: 'screen', lamp: 'lamp' });
-    expect(HOME_SCENE_PARTS.home).toEqual({ window: 'window', lamp: 'candle' });
-    for (const id of ['city', 'houseStudio', 'houseCondo', 'houseTownhouse', 'houseSuburban', 'housePenthouse', 'houseMansion'] as const) {
-      expect(HOME_SCENE_PARTS[id]).toEqual({ window: 'window' });
+  it('rooms and houses show window/screen/lamp, the living room swaps the lamp for its candle, the city only a window', () => {
+    // Houses carry all three since Immersive 2 Stage B (IM2 W2): owning a
+    // home no longer turns off the job and bond lights.
+    for (const id of ['room', 'roomShared', 'roomBedsit', 'houseStudio', 'houseCondo', 'houseTownhouse', 'houseSuburban', 'housePenthouse', 'houseMansion'] as const) {
+      expect(HOME_SCENE_PARTS[id]).toEqual({ window: 'window', screen: 'screen', lamp: 'lamp' });
     }
+    expect(HOME_SCENE_PARTS.home).toEqual({ window: 'window', lamp: 'candle' });
+    expect(HOME_SCENE_PARTS.city).toEqual({ window: 'window' });
   });
 });
 
@@ -200,9 +202,10 @@ describe('lights', () => {
   });
 
   it('a scene that cannot show a light still describes it', () => {
-    const state = employed(owning(RESIDENTIAL_CATALOG[6]));
+    // The rented apartment draws the living room, which has no screen.
+    const state = employed(renting('rented-apartment'));
     const scene = resolveHomeScene(state);
-    expect(scene.parts).toEqual({ window: 'window' });
+    expect(scene.parts).toEqual({ window: 'window', lamp: 'candle' });
     expect(scene.accessibilityLabel).toContain('desk on');
   });
 

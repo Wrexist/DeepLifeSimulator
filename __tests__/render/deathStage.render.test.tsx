@@ -203,7 +203,7 @@ describe('DeathPopup - the stage', () => {
   it('a death in a rented room shows that room, with its lights', () => {
     const { renderer, unmount } = mount((prev) => ({ rental: { tierId: 'shared-room', startedWeek: prev.weeksLived ?? 0 } }));
     const hero = stageOf(renderer.root);
-    expect(hero.props.scene).toBe('room');
+    expect(hero.props.scene).toBe('roomShared') // Stage B: the shared room has its own scene;
     expect(hero.props.lit).toEqual(expect.objectContaining({ window: expect.any(Boolean) }));
     unmount();
   });

@@ -28,7 +28,7 @@
  * to "$9,999" does not push its neighbours.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { accent, colors } from '@/lib/config/theme';
 import { duration, easing } from '@/lib/config/motion';
 import { kicker, numberStyles, textCaps } from '@/lib/config/hierarchy';
@@ -66,6 +66,11 @@ export interface NumberHeroProps {
   tint?: string;
   /** Overrides the generated label (still the final value, never a count). */
   accessibilityLabel?: string;
+  /**
+   * Merged over the size's number style, for a count laid over an existing
+   * figure that must keep that figure's type (the HUD gem chip). Default none.
+   */
+  numberStyle?: StyleProp<TextStyle>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -99,6 +104,7 @@ export default function NumberHero({
   countDuration = duration.reveal,
   tint,
   accessibilityLabel,
+  numberStyle: numberStyleOverride,
   style,
   testID,
 }: NumberHeroProps) {
@@ -180,7 +186,7 @@ export default function NumberHero({
         <View>
           {/* Width reservation: the final string, invisible. */}
           <Text
-            style={[numberStyle, styles.reserve]}
+            style={[numberStyle, numberStyleOverride, styles.reserve]}
             maxFontSizeMultiplier={textCaps.number}
             numberOfLines={1}
             importantForAccessibility="no-hide-descendants"
@@ -188,7 +194,7 @@ export default function NumberHero({
             {finalText}
           </Text>
           <Text
-            style={[numberStyle, styles.overlay, { color: tint ?? colors.dark.text }]}
+            style={[numberStyle, numberStyleOverride, styles.overlay, { color: tint ?? colors.dark.text }]}
             maxFontSizeMultiplier={textCaps.number}
             numberOfLines={1}
           >

@@ -30,9 +30,12 @@ export function announceWeekLanded(
   committed: GameState,
   reducedMotion: boolean,
   landRef: { current: ReturnType<typeof setTimeout> | null },
+  since: GameState | null = null,
 ): void {
   try {
-    emitWeekPulse(weekReaction(before, committed));
+    // `since`: the last LANDED state, so changes made between weeks (a raise,
+    // a move) still count as this week's change (Stage B, IM3-02).
+    emitWeekPulse(weekReaction(before, committed, since));
   } catch (error) {
     // Decoration: a reaction must never break the week flow.
     logger.debug('week reaction unavailable', { error });
@@ -98,6 +101,6 @@ export async function advanceWeekAndLand(
   await nextWeek();
   const committed = getState();
   if (committed.weeksLived !== before.weeksLived + 1) return false;
-  announceWeekLanded(before, committed, reducedMotion, landRef);
+  announceWeekLanded(before, committed, reducedMotion, landRef, before);
   return true;
 }

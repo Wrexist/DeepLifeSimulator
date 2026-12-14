@@ -463,13 +463,19 @@ function lot(g, w, d) {
   box(g, [w, .16, d], [0, -.08, 0], 'cream', 'foundation', .12);
   box(g, [w - .12, .05, d - .12], [0, .025, 0], 'sage', 'lawn', .04);
 }
-function windows(g, { x, z, w, d, rows, cols, y0, dy, ww = .26, wh = .36, front = true, side = true, name = 'window', frame = 'cream', litRows = null }) {
+// `pick` renames single panes of the home's own lit windows: keys are
+// `f<row>,<col>` (front) or `s<row>,<col>` (side). Immersive 2 (IM2 W2) uses it
+// to give every house a study window (`emit-screen-study`, the job light) and a
+// living-room window (`emit-lamp-living`, the close-bond light), so owning a
+// home keeps all three of Home's lights. Names only: the render is unchanged.
+function windows(g, { x, z, w, d, rows, cols, y0, dy, ww = .26, wh = .36, front = true, side = true, name = 'window', frame = 'cream', litRows = null, pick = {} }) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const y = y0 + r * dy, name_ = litRows && !litRows.includes(r) ? 'pane' : name;
-    if (front) { const px = x - w / 2 + (c + .5) * w / cols; box(g, [ww + .05, wh + .05, .02], [px, y, z + d / 2 + .005], frame, 'window-frame', .01); box(g, [ww, wh, .03], [px, y, z + d / 2 + .012], 'glass', name_, .008); }
-    if (side) { const pz = z - d / 2 + (c + .5) * d / cols; box(g, [.02, wh + .05, ww + .05], [x + w / 2 + .005, y, pz], frame, 'window-frame', .01); box(g, [.03, wh, ww], [x + w / 2 + .012, y, pz], 'glass', name_, .008); }
+    if (front) { const px = x - w / 2 + (c + .5) * w / cols; box(g, [ww + .05, wh + .05, .02], [px, y, z + d / 2 + .005], frame, 'window-frame', .01); box(g, [ww, wh, .03], [px, y, z + d / 2 + .012], 'glass', pick[`f${r},${c}`] || name_, .008); }
+    if (side) { const pz = z - d / 2 + (c + .5) * d / cols; box(g, [.02, wh + .05, ww + .05], [x + w / 2 + .005, y, pz], frame, 'window-frame', .01); box(g, [.03, wh, ww], [x + w / 2 + .012, y, pz], 'glass', pick[`s${r},${c}`] || name_, .008); }
   }
 }
+const STUDY = 'emit-screen-study', LIVING = 'emit-lamp-living';
 function gable(g, w, d, h, pos, color, name = 'roof') {
   const geo = geometry(`gable${w},${d},${h}`, () => {
     const s = new T.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, h); s.closePath();
@@ -493,7 +499,7 @@ export function house(type) {
     lot(g, 3.0, 2.5);
     box(g, [1.5, 2.5, 1.3], [-.15, 1.3, -.2], 'clay', 'walls', .03);
     box(g, [1.6, .1, 1.4], [-.15, 2.6, -.2], 'cream', 'cornice', .02);
-    windows(g, { x: -.15, z: -.2, w: 1.5, d: 1.3, rows: 3, cols: 2, y0: .95, dy: .65, litRows: [1] });
+    windows(g, { x: -.15, z: -.2, w: 1.5, d: 1.3, rows: 3, cols: 2, y0: .95, dy: .65, litRows: [1], pick: { 'f1,0': STUDY, 'f1,1': LIVING } });
     door(g, -.15, .45, .34, .58);
     box(g, [.6, .05, .3], [-.15, .7, .56], 'dark', 'canopy', .01);
     box(g, [.6, .08, .22], [-.15, .09, .62], 'cream', 'step', .01);
@@ -506,7 +512,8 @@ export function house(type) {
     box(g, [2.2, .12, 1.6], [-.1, 3.2, -.25], 'sage', 'roof-cap', .03);
     // Ribbon windows, one per floor. Only the player's own unit (third floor)
     // is named `window`, so "lights on" means this home, not the block.
-    for (let r = 0; r < 4; r++) { const y = .95 + r * .62; const n = r === 2 ? 'window' : 'pane'; box(g, [1.8, .34, .03], [-.1, y, .512], 'glass', n, .008); box(g, [.03, .34, 1.2], [.962, y, -.25], 'glass', n, .008); }
+    // The own unit's front ribbon is two panes: study (left) and living room (right).
+    for (let r = 0; r < 4; r++) { const y = .95 + r * .62; const n = r === 2 ? 'window' : 'pane'; if (r === 2) { box(g, [.9, .34, .03], [-.55, y, .512], 'glass', STUDY, .008); box(g, [.9, .34, .03], [.35, y, .512], 'glass', LIVING, .008); } else box(g, [1.8, .34, .03], [-.1, y, .512], 'glass', n, .008); box(g, [.03, .34, 1.2], [.962, y, -.25], 'glass', n, .008); }
     for (let r = 0; r < 4; r++) box(g, [2.14, .05, .3], [-.1, .74 + r * .62, .64], 'chalk', 'balcony', .012);
     door(g, -.1, .5, .5, .55, 'dark');
     box(g, [.9, .05, .5], [-.1, .7, .75], 'dark', 'canopy', .01);
@@ -516,7 +523,7 @@ export function house(type) {
     box(g, [2.0, 1.25, 1.5], [-.4, .675, -.35], 'chalk', 'walls', .03);
     gable(g, 2.2, 1.75, .78, [-.4, 1.3, -.35], '#5E4A44');
     box(g, [.24, .6, .24], [-1.0, 1.75, -.5], 'clay', 'chimney', .02);
-    windows(g, { x: -.4, z: -.35, w: 2.0, d: 1.5, rows: 1, cols: 3, y0: .78, dy: 0, ww: .3, wh: .36, front: true, side: false });
+    windows(g, { x: -.4, z: -.35, w: 2.0, d: 1.5, rows: 1, cols: 3, y0: .78, dy: 0, ww: .3, wh: .36, front: true, side: false, pick: { 'f0,0': STUDY, 'f0,2': LIVING } });
     windows(g, { x: -.4, z: -.35, w: 2.0, d: 1.5, rows: 1, cols: 2, y0: .78, dy: 0, ww: .3, wh: .36, front: false, side: true });
     door(g, -.4, .41, .3, .55, 'teal');
     box(g, [.8, .05, .45], [-.4, .65, .62], 'cream', 'porch-roof', .01); for (const s of [-1, 1]) cyl(g, .025, .025, .6, [-.4 + s * .35, .35, .8], 'cream', 'porch-post');
@@ -530,7 +537,7 @@ export function house(type) {
     lot(g, 3.6, 2.6);
     box(g, [1.3, 2.7, 1.5], [0, 1.4, -.3], 'clay', 'walls', .03);
     box(g, [1.4, .16, 1.6], [0, 2.8, -.3], 'oak', 'cornice', .03);
-    windows(g, { x: 0, z: -.3, w: 1.3, d: 1.5, rows: 3, cols: 2, y0: 1.15, dy: .62, ww: .28, wh: .42 });
+    windows(g, { x: 0, z: -.3, w: 1.3, d: 1.5, rows: 3, cols: 2, y0: 1.15, dy: .62, ww: .28, wh: .42, pick: { 'f0,0': STUDY, 'f1,1': LIVING } });
     door(g, .25, .45, .3, .6, 'dark', .4);
     for (let i = 0; i < 4; i++) box(g, [.46, .1, .14], [.25, .1 + i * .1, .95 - i * .12], 'cream', 'stoop', .01);
     box(g, [.4, .35, .03], [-.3, .45, .465], 'glass', 'window', .008);
@@ -547,7 +554,7 @@ export function house(type) {
     box(g, [1.9, .08, 1.9], [-.1, 3.48, -.2], 'cream', 'terrace', .02);
     box(g, [1.2, .7, 1.2], [-.35, 3.87, -.45], 'chalk', 'penthouse-roof-frame', .02);
     box(g, [1.26, .06, 1.26], [-.35, 4.25, -.45], 'cream', 'penthouse-roof', .02);
-    box(g, [1.1, .56, .02], [-.35, 3.84, .165], 'glass', 'window', .006);
+    box(g, [.55, .56, .02], [-.625, 3.84, .165], 'glass', STUDY, .006); box(g, [.55, .56, .02], [-.075, 3.84, .165], 'glass', LIVING, .006);
     box(g, [.02, .56, 1.1], [.265, 3.84, -.45], 'glass', 'window', .006);
     box(g, [1.9, .1, .015], [-.1, 3.58, .745], 'glass', 'terrace-rail', .004); box(g, [.015, .1, 1.9], [.845, 3.58, -.2], 'glass', 'terrace-rail', .004);
     put(g, plant(), .55, .45, 0, .32, 3.52);
@@ -561,8 +568,8 @@ export function house(type) {
       box(g, [1.15, 1.1, 1.2], [s * 1.42, .6, -.5], 'cream', 'wing', .03);
       hip(g, 1.3, 1.35, .4, [s * 1.42, 1.35, -.5], '#5E4A44');
     }
-    windows(g, { x: 0, z: -.45, w: 1.7, d: 1.4, rows: 2, cols: 3, y0: .6, dy: .65, ww: .26, wh: .38, side: false });
-    windows(g, { x: -1.42, z: -.5, w: 1.15, d: 1.2, rows: 1, cols: 2, y0: .6, dy: 0, ww: .26, wh: .38, side: false });
+    windows(g, { x: 0, z: -.45, w: 1.7, d: 1.4, rows: 2, cols: 3, y0: .6, dy: .65, ww: .26, wh: .38, side: false, pick: { 'f0,2': LIVING } });
+    windows(g, { x: -1.42, z: -.5, w: 1.15, d: 1.2, rows: 1, cols: 2, y0: .6, dy: 0, ww: .26, wh: .38, side: false, pick: { 'f0,1': STUDY } });
     windows(g, { x: 1.42, z: -.5, w: 1.15, d: 1.2, rows: 1, cols: 2, y0: .6, dy: 0, ww: .26, wh: .38 });
     for (let i = 0; i < 4; i++) cyl(g, .05, .055, 1.25, [-.45 + i * .3, .68, .45], 'chalk', 'column');
     box(g, [1.2, .1, .5], [0, 1.36, .35], 'cream', 'portico-beam', .02);
@@ -575,6 +582,92 @@ export function house(type) {
   return g;
 }
 export function serverRackHero() { return serverRack(); }
+
+// ---------------------------------------------------------------------------
+// Immersive 2 Stage B (IM2 W7, W15): state-true stages. Same shell, rig and
+// glow-part names as the starter room, so Home lights them the same way.
+//
+// The three cheapest rentals used to share one bake (`room`). A shared room
+// is two beds and one desk; a bedsit is a bed beside a kitchenette. The
+// rented studio keeps `room`. Every variant keeps window / screen / lamp /
+// candle (shell, desk, sill) so Home's three lights and the death moment's
+// candle mean the same thing in all three.
+function lockers(g, x, z) {
+  for (let i = 0; i < 2; i++) { box(g, [.36, 1.3, .42], [x + i * .38, .75, z], i ? 'sage' : 'teal', 'locker', .02); box(g, [.04, .12, .02], [x + i * .38 + .12, .95, z + .22], 'gold', 'locker-handle', .006); }
+}
+export function roomShared() {
+  const g = shell('shared-room');
+  put(g, bed(), -1.42, -.42, 0, .74, .1); put(g, bed(), -.4, -.42, 0, .74, .1);
+  box(g, [.04, 1.05, 1.1], [-.91, .66, -.55], 'cream', 'divider-curtain', .01);
+  put(g, desk(), 1.1, -1.18, 0, .78, .1); put(g, chair(), 1.08, -.48, Math.PI, .78, .1);
+  lockers(g, 1.18, .72);
+  box(g, [1.6, .018, .9], [-.9, .102, .9], 'sage', 'shared-rug', .14);
+  cyl(g, .17, .15, .3, [.35, .25, .95], 'oak', 'laundry-basket');
+  sillCandle(g, .1); return g;
+}
+function kitchenette(g, x, z) {
+  box(g, [1.25, .82, .56], [x, .51, z], 'teal', 'kitchen-counter', .02);
+  box(g, [1.32, .06, .62], [x, .95, z], 'cream', 'kitchen-top', .012);
+  for (const dx of [-.3, 0]) cyl(g, .1, .1, .02, [x + dx, .99, z], 'dark', 'hob-ring');
+  cyl(g, .07, .08, .2, [x + .38, 1.08, z - .05], 'cream', 'kettle');
+  box(g, [1.2, .42, .3], [x, 1.62, z - .1], 'chalk', 'wall-cabinet', .02);
+  box(g, [.42, 1.36, .54], [x - .88, .78, z], 'chalk', 'fridge', .03);
+  box(g, [.03, .32, .03], [x - .72, 1.02, z + .28], 'dark', 'fridge-handle', .006);
+}
+export function roomBedsit() {
+  const g = shell('bedsit');
+  kitchenette(g, -.75, -1.42);
+  put(g, desk(), 1.15, -1.18, 0, .74, .1); put(g, chair(), 1.12, -.5, Math.PI, .76, .1);
+  put(g, bed(), -.95, .82, Math.PI / 2, .82, .1);
+  box(g, [1.2, .018, 1.05], [.85, .102, .55], 'clay', 'bedsit-rug', .16);
+  put(g, plant(), 1.68, 1.25, 0, .62, .1);
+  sillCandle(g, .1); return g;
+}
+// The top of an office ladder: a corner office. A second window on the side
+// wall (also `window`), a wider desk with a monitor beside the laptop
+// (`screen`), the desk lamp (`lamp`), a bookcase and a low sofa. It is the
+// upgraded tier of the default workplace (business-realestate).
+export function officeExec() {
+  const g = shell('office-exec');
+  box(g, [.065, 1.05, 1.35], [-1.88, 1.19, -.35], 'cream', 'window-frame', .02);
+  box(g, [.025, .91, 1.21], [-1.835, 1.19, -.35], 'glass', 'window-glass', .008);
+  box(g, [.19, .06, 1.38], [-1.8, .66, -.35], 'cream', 'window-sill', .015);
+  put(g, desk(), .45, -.82, 0, 1.12, .1);
+  const mon = group('monitor'); box(mon, [.05, .26, .05], [0, .13, 0], 'dark', 'monitor-stand', .01); box(mon, [.2, .02, .14], [0, .01, 0], 'dark', 'monitor-foot', .01);
+  box(mon, [.62, .38, .035], [0, .42, 0], 'dark', 'monitor-shell', .02); box(mon, [.56, .32, .01], [0, .42, .02], 'glass', 'screen', .006);
+  put(g, mon, .9, -1.02, -.25, 1, .99);
+  put(g, chair(), .42, -.05, Math.PI, 1.08, .1);
+  // An open bookcase against the back wall: back panel, sides, three shelves.
+  box(g, [1.0, 1.5, .05], [-1.1, .86, -1.67], 'oak', 'bookcase-back', .01);
+  for (const dx of [-.48, .48]) box(g, [.05, 1.5, .34], [-1.1 + dx, .86, -1.52], 'oak', 'bookcase-side', .01);
+  for (let r = 0; r < 3; r++) { box(g, [.92, .04, .32], [-1.1, .42 + r * .44, -1.52], 'oak', 'shelf', .005); for (let i = 0; i < 3; i++) box(g, [.1, .28, .22], [-1.36 + i * .13 + (r % 2) * .3, .58 + r * .44, -1.52], ['sage', 'clay', 'cream', 'teal'][(i + r) % 4], 'shelf-book', .006); }
+  put(g, sofa(), -.95, .85, Math.PI / 2, .62, .1);
+  return g;
+}
+// Seasonal ground strip (IM2 W15): a thin bed along the front of Home's lot,
+// picked by the season the calendar shows. Static, no glow parts. Built along
+// x and framed frontally (manifest camera override) so it bakes as a band.
+function lcg(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+export function seasonStrip(season) {
+  const g = group('season-' + season), rnd = lcg({ winter: 11, spring: 23, summer: 37, autumn: 53 }[season] || 1);
+  const ground = { winter: 'chalk', spring: 'sage', summer: 'leaf', autumn: '#8C7A5C' }[season];
+  box(g, [3.7, .12, .5], [0, .06, 0], ground, 'strip-bed', .06);
+  if (season === 'winter') {
+    box(g, [3.6, .08, .44], [0, .14, 0], '#F1EDE6', 'snow-cover', .04);
+    for (let i = 0; i < 9; i++) { const b = ball(g, [.28 + rnd() * .2, .1 + rnd() * .06, .2], [-1.6 + i * .4 + rnd() * .1, .17, (rnd() - .5) * .16], '#F4F1EA', 'snow-drift'); b.rotation.y = rnd(); }
+    for (const x of [-1.1, .9]) { cyl(g, .018, .026, .42, [x, .38, -.05], 'dark', 'twig'); const t = cyl(g, .012, .016, .2, [x + .07, .5, -.05], 'dark', 'twig'); t.rotation.z = -.7; }
+  } else if (season === 'spring') {
+    for (let i = 0; i < 6; i++) { const x = -1.5 + i * .6 + (rnd() - .5) * .12; ball(g, [.2, .16, .18], [x, .2, (rnd() - .5) * .12], 'sage', 'shrub'); for (let k = 0; k < 3; k++) ball(g, [.05, .05, .05], [x + (rnd() - .5) * .28, .27 + rnd() * .06, (rnd() - .5) * .2], k % 2 ? '#E9CFCB' : 'cream', 'blossom'); }
+    for (let i = 0; i < 7; i++) { const x = -1.7 + i * .55 + .27; cyl(g, .008, .008, .2, [x, .2, .15], 'leaf', 'stem'); ball(g, [.035, .05, .035], [x, .31, .15], i % 2 ? 'clay' : '#E2C27A', 'tulip'); }
+  } else if (season === 'summer') {
+    for (let i = 0; i < 15; i++) { const t = cyl(g, .0, .06, .18 + rnd() * .08, [-1.68 + i * .24, .2, (rnd() - .5) * .24], i % 3 ? 'leaf' : 'sage', 'grass-tuft'); t.rotation.z = (rnd() - .5) * .3; }
+    for (let i = 0; i < 8; i++) { const x = -1.6 + i * .45 + rnd() * .1; cyl(g, .008, .008, .24, [x, .22, .12], 'leaf', 'stem'); ball(g, [.05, .025, .05], [x, .35, .12], i % 2 ? 'gold' : 'cream', 'flower'); }
+  } else {
+    for (let i = 0; i < 34; i++) { const l = box(g, [.09, .012, .06], [-1.75 + rnd() * 3.5, .13 + rnd() * .02, (rnd() - .5) * .38], ['clay', 'gold', 'oak', '#A65F43'][i % 4], 'fallen-leaf', .01); l.rotation.set((rnd() - .5) * .3, rnd() * 3, (rnd() - .5) * .3); }
+    for (const x of [-.9, 1.0]) for (let i = 0; i < 6; i++) { const l = box(g, [.1, .014, .07], [x + (rnd() - .5) * .3, .15 + i * .025, (rnd() - .5) * .14], ['clay', 'gold', 'oak'][i % 3], 'leaf-pile', .01); l.rotation.y = rnd() * 3; }
+  }
+  return g;
+}
 
 // ---------------------------------------------------------------------------
 // Immersive Stage 9 hero objects: onboarding and store. Same rules as Stage 3:
@@ -934,6 +1027,95 @@ export function easelFrame() {
   return g;
 }
 
+// Immersive 2 Stage B: the household's vehicle on Home's plinth. ORIGINAL and
+// generic on purpose: no badge, no grille logo, no brand-shaped lamps or
+// grille, nothing that reads as a real make. Long axis on X, front = +X, so
+// the hero camera (32 degrees) gives a three-quarter front view. Lamps are
+// `emit-lamp-*`: headlights, plus the cabin glass as the interior light, so
+// "this car is yours" can light it.
+const CAR_BODY = '#71899A', CAR_TRIM = '#2B3642';
+function carWheel(p, x, z, r = .34, w = .26) {
+  const t = cyl(p, r, r, w, [x, r, z], CAR_TRIM, 'tyre'); t.rotation.x = Math.PI / 2;
+  const h = metalCyl(p, r * .58, w + .02, [x, r, z], STEEL, 'wheel-hub', 24, .6); h.rotation.x = Math.PI / 2;
+  const c = cyl(p, r * .2, r * .2, w + .05, [x, r, z], IRON, 'wheel-cap'); c.rotation.x = Math.PI / 2;
+}
+export function carSedan() {
+  const g = group('car-sedan');
+  // Lower body: side profile with two wheel arches, extruded across the car.
+  part(g, geometry('car-body', () => {
+    const s = new T.Shape(), arch = .44, y0 = .3;
+    s.moveTo(-2.08, y0);
+    for (const cx of [-1.32, 1.32]) { s.lineTo(cx - arch, y0); s.absarc(cx, y0, arch, Math.PI, 0, true); }
+    s.lineTo(2.08, y0); s.lineTo(2.14, .6); s.quadraticCurveTo(2.12, .84, 1.9, .87);
+    s.lineTo(.78, .95); s.lineTo(-1.4, .95); s.lineTo(-2.0, .9); s.quadraticCurveTo(-2.14, .84, -2.12, .6); s.lineTo(-2.08, y0);
+    const e = new T.ExtrudeGeometry(s, { depth: 1.62, bevelEnabled: true, bevelThickness: .07, bevelSize: .07, bevelSegments: 3, curveSegments: 20 });
+    e.translate(0, 0, -.81); return e;
+  }), CAR_BODY, [0, 0, 0], 'car-body', .25);
+  // Cabin glass (the interior light) and the roof over it.
+  part(g, geometry('car-cabin', () => {
+    const s = new T.Shape();
+    s.moveTo(.82, .9); s.lineTo(.12, 1.4); s.lineTo(-1.0, 1.4); s.lineTo(-1.5, .9); s.lineTo(.82, .9);
+    const e = new T.ExtrudeGeometry(s, { depth: 1.36, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2 });
+    e.translate(0, 0, -.68); return e;
+  }), '#33475A', [0, 0, 0], 'emit-lamp-cabin', .1);
+  box(g, [1.24, .07, 1.52], [-.44, 1.46, 0], CAR_BODY, 'car-roof', .03).material = material(CAR_BODY, .25);
+  for (const z of [-.75, .75]) {
+    // Pillars: A (raked), B (upright), C (raked), body colour.
+    rod(g, [.86, .92, z], [.14, 1.44, z], .045, CAR_BODY, 'pillar', .25);
+    box(g, [.1, .5, .05], [-.42, 1.17, z], CAR_BODY, 'pillar', .02);
+    rod(g, [-1.54, .92, z], [-1.02, 1.44, z], .05, CAR_BODY, 'pillar', .25);
+    // Door seams, handles and a plain sill.
+    const sz = Math.sign(z) * .89;
+    for (const x of [.62, -.42, -1.38]) box(g, [.012, .5, .008], [x, .66, sz], CAR_TRIM, 'door-seam', .003);
+    for (const x of [.3, -.74]) box(g, [.14, .03, .02], [x, .82, sz], STEEL, 'door-handle', .01);
+    box(g, [2.0, .07, .03], [-.38, .36, sz], CAR_TRIM, 'sill', .015);
+    // Mirror.
+    box(g, [.12, .09, .16], [.68, 1.0, z + Math.sign(z) * .16], CAR_BODY, 'mirror', .03);
+  }
+  // Front: plain dark intake (no badge), two lamps, a bumper strip.
+  box(g, [.06, .14, .9], [2.21, .52, 0], CAR_TRIM, 'intake', .03);
+  box(g, [.1, .08, 1.6], [2.19, .36, 0], CAR_TRIM, 'bumper-front', .03);
+  for (const z of [-.58, .58]) box(g, [.08, .1, .34], [2.18, .72, z], 'cream', 'emit-lamp-headlight', .03);
+  // Rear: two tail lamps (not lit: the glow means the car is yours, not braking).
+  box(g, [.1, .08, 1.6], [-2.17, .36, 0], CAR_TRIM, 'bumper-rear', .03);
+  for (const z of [-.6, .6]) box(g, [.08, .09, .32], [-2.18, .74, z], '#8C4A42', 'tail-lamp', .02);
+  for (const x of [-1.32, 1.32]) for (const z of [-.8, .8]) carWheel(g, x, z);
+  g.rotation.y = -.18;
+  return g;
+}
+export function motorbike() {
+  const g = group('motorbike');
+  // A plain standard bike, side-on along X: two disc wheels, a tank, a seat,
+  // a block engine, a fork and a round lamp. No tank badge, no livery.
+  for (const x of [-.78, .78]) {
+    arc(g, .33, .07, Math.PI * 2, [x, .4, 0], CAR_TRIM, 'tyre', 0, 40);
+    const d = cyl(g, .27, .27, .05, [x, .4, 0], '#4A545E', 'wheel-disc'); d.rotation.x = Math.PI / 2;
+    const h = metalCyl(g, .07, .14, [x, .4, 0], STEEL, 'wheel-hub', 20, .6); h.rotation.x = Math.PI / 2;
+  }
+  // Frame and swingarm.
+  rod(g, [-.78, .4, .06], [-.1, .52, .06], .03, IRON, 'swingarm', .4);
+  rod(g, [-.78, .4, -.06], [-.1, .52, -.06], .03, IRON, 'swingarm', .4);
+  rod(g, [-.1, .52, 0], [.5, 1.02, 0], .04, IRON, 'frame', .4);
+  rod(g, [-.45, .9, 0], [.15, .92, 0], .035, IRON, 'frame', .4);
+  // Engine block, exhaust.
+  box(g, [.46, .34, .3], [.0, .5, 0], '#59636C', 'engine', .05).material = material('#59636C', .5);
+  rod(g, [.16, .4, .14], [-.62, .46, .18], .04, STEEL, 'exhaust', .7);
+  // Tank and seat.
+  ball(g, [.34, .15, .17], [.22, 1.02, 0], CAR_BODY, 'tank');
+  box(g, [.62, .09, .26], [-.38, .96, 0], CAR_TRIM, 'seat', .04);
+  box(g, [.3, .08, .2], [-.72, .92, 0], CAR_BODY, 'tail', .04);
+  // Fork, bars, lamp.
+  for (const z of [-.09, .09]) rod(g, [.78, .4, z], [.56, 1.12, z], .025, STEEL, 'fork', .6);
+  rod(g, [.52, 1.2, -.34], [.52, 1.2, .34], .02, IRON, 'handlebar', .4);
+  for (const z of [-.34, .34]) { const gr = cyl(g, .028, .028, .12, [.52, 1.2, z], CAR_TRIM, 'grip'); gr.rotation.x = Math.PI / 2; }
+  const shell = cyl(g, .1, .08, .1, [.66, 1.08, 0], CAR_TRIM, 'lamp-shell'); shell.rotation.z = Math.PI / 2;
+  const lens = cyl(g, .085, .085, .02, [.72, 1.08, 0], 'cream', 'emit-lamp-headlight'); lens.rotation.z = Math.PI / 2;
+  // Stand, so it parks upright.
+  rod(g, [-.12, .5, -.12], [-.22, .02, -.3], .015, IRON, 'kickstand', .4);
+  g.rotation.y = -.18;
+  return g;
+}
+
 export const catalog = {
   ...Object.fromEntries(['lost-items','delivery','cleaning','garden','pet-care','study','network','retail','recycling','vehicle'].map(kind=>['work-'+kind,{title:kind,build:()=>workProp(kind),category:'Work'}])),
   ...Object.fromEntries(['gym','clinic','university','cafe','studio','lounge'].map(type=>['destination-'+type,{title:type[0].toUpperCase()+type.slice(1),build:()=>destination(type),category:'Destination'}])),
@@ -974,6 +1156,11 @@ export const heroCatalog = {
   'plinth-wide': { title: 'Family plinth', build: () => plinth(true), category: 'Stage' },
   'memorial': { title: 'Memorial', build: memorial, category: 'Stage' },
   'server-rack': { title: 'Server rack', build: serverRackHero, category: 'Hero' },
+  // Immersive 2 Stage B: rental room variants, the corner office, season strips.
+  'room-shared': { title: 'Shared room', build: roomShared, category: 'Home' },
+  'room-bedsit': { title: 'Bedsit', build: roomBedsit, category: 'Home' },
+  'office-exec': { title: 'Corner office', build: officeExec, category: 'Business' },
+  ...Object.fromEntries(['winter', 'spring', 'summer', 'autumn'].map(t => ['season-' + t, { title: t[0].toUpperCase() + t.slice(1) + ' strip', build: () => seasonStrip(t), category: 'Stage' }])),
   ...Object.fromEntries(['studio','condo','suburban','townhouse','penthouse','mansion'].map(t=>['house-'+t,{title:t[0].toUpperCase()+t.slice(1),build:()=>house(t),category:'House'}])),
   // Stage 9: onboarding and store objects.
   'delivery-bag': { title: 'Delivery bag', build: deliveryBag, category: 'Hero' },
@@ -996,4 +1183,7 @@ export const heroCatalog = {
   'gift-box': { title: 'Gift box', build: giftBox, category: 'Hero' },
   'headphones': { title: 'Headphones', build: headphones, category: 'Hero' },
   'frame': { title: 'Picture frame', build: easelFrame, category: 'Hero' },
+  // Immersive 2 Stage B: the household's vehicle on Home's plinth.
+  'car-sedan': { title: 'Compact sedan', build: carSedan, category: 'Hero' },
+  'motorbike': { title: 'Motorcycle', build: motorbike, category: 'Hero' },
 };
