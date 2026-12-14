@@ -205,10 +205,17 @@ interface LifeRecord {
   /** Weeks that already produced their one moment. */
   weeksWithMoment: Set<number>;
   pending: LifeMilestoneCandidate | null;
+  /** The week `pending` landed in (the week its banners belong to). */
+  pendingWeek: number;
   /**
-   * Week -> the banner ids its sheet stands in for. Kept past the dismissal,
-   * because the banners flush after the week lands (the tick's 100 ms flush,
-   * the smart ticker's 1.6 s) and may read it after the sheet has closed.
+   * Week -> the banner ids its sheet stands in for. Written only once the
+   * sheet actually holds the interruption slot (`recordLifeMilestonePresented`),
+   * never when the moment merely becomes pending: a sheet deferred by the
+   * budget, or dropped before it ever showed (a rewind, a death, a new life),
+   * must leave its banner in place, or the player never hears about the
+   * milestone at all. Kept past the dismissal, because the banners flush after
+   * the week lands (the tick's 100 ms flush, the smart ticker's 1.6 s) and may
+   * read it after the sheet has closed.
    */
   folded: Map<number, Set<string>>;
 }
@@ -222,7 +229,7 @@ const records = new Map<string, LifeRecord>();
 export function observeLifeMilestones(snap: LifeMilestoneSnapshot): void {
   const record = records.get(snap.lifeKey);
   if (!record) {
-    records.set(snap.lifeKey, { last: snap, seen: new Set(), weeksWithMoment: new Set(), pending: null, folded: new Map() });
+    records.set(snap.lifeKey, { last: snap, seen: new Set(), weeksWithMoment: new Set(), pending: null, pendingWeek: -1, folded: new Map() });
     return;
   }
   const prev = record.last;
@@ -241,8 +248,23 @@ export function observeLifeMilestones(snap: LifeMilestoneSnapshot): void {
   const top = pickWeeklyLifeMilestone(diffLifeMilestones(prev, snap).filter((c) => !record.seen.has(c.id)));
   if (!top) return;
   record.pending = top;
+  record.pendingWeek = snap.weeksLived;
   record.weeksWithMoment.add(snap.weeksLived);
-  record.folded.set(snap.weeksLived, new Set(milestoneBannerIds(top)));
+}
+
+/**
+ * The UI side: the sheet for `id` now holds the interruption slot and is on
+ * screen. From here it stands in for its banners, so they fold. Only for the
+ * moment still pending in this life, and only for the week it landed in: a
+ * sheet granted on a later week (it waited out the budget) folds the old
+ * week's ids, which have long since flushed, so the banners it waited behind
+ * were shown. Idempotent: call it every render while granted.
+ */
+export function recordLifeMilestonePresented(lifeKey: string, id: string): void {
+  const record = records.get(lifeKey);
+  if (!record || !record.pending || record.pending.id !== id) return;
+  if (record.folded.has(record.pendingWeek)) return;
+  record.folded.set(record.pendingWeek, new Set(milestoneBannerIds(record.pending)));
 }
 
 /**
@@ -271,8 +293,9 @@ export function milestoneBannerIds(c: LifeMilestoneCandidate): string[] {
 /**
  * True when the milestone sheet for `week` in this life stands in for the
  * banner `bannerId`, so the banner is dropped. Read-only: a life the watcher
- * has never observed (the host not mounted) folds nothing, so no announcement
- * is ever lost, only a duplicate.
+ * has never observed (the host not mounted), or a sheet that has not been
+ * granted the slot (deferred, held, dropped), folds nothing, so no
+ * announcement is ever lost, at worst duplicated.
  */
 export function lifeMilestoneFoldsBanner(lifeKey: string, week: number, bannerId: string): boolean {
   return records.get(lifeKey)?.folded.get(week)?.has(bannerId) ?? false;

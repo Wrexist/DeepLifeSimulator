@@ -56,8 +56,11 @@ let runs: Run[] = [];
 let value: { setValue: jest.Mock; interpolate: jest.Mock; stopAnimation: jest.Mock };
 
 function Harness() {
-  zoom = useAppZoom();
-  return <View ref={zoom.containerRef} onLayout={zoom.onContainerLayout} testID="container" />;
+  const z = useAppZoom();
+  zoom = z;
+  // The same memo AppLauncher builds its surface style with.
+  React.useMemo(() => zoomSurfaceStyle(z.progress, z.from), [z.progress, z.from]);
+  return <View ref={z.containerRef} onLayout={z.onContainerLayout} testID="container" />;
 }
 
 const SIZE = { width: 400, height: 800 };
@@ -147,6 +150,44 @@ describe('open and close', () => {
     runs[1].finish();
     expect(zoom.phase).toBe('closed');
     expect(zoom.activeApp).toBeNull();
+  });
+
+  it('P2-3: a resize mid-open (the chrome hiding) does not rebuild from or the interpolations', () => {
+    const r = mountHarness();
+    act(() => zoom.open('bank', measurable()));
+    const fromAtStart = zoom.from;
+    const styleCalls = value.interpolate.mock.calls.length;
+    const tall = { width: 400, height: 900 };
+    act(() => {
+      r.root.findByProps({ testID: 'container' }).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, ...tall } } });
+    });
+    expect(zoom.phase).toBe('opening');
+    expect(zoom.from).toBe(fromAtStart);
+    expect(zoom.from).toEqual(zoomFrom(ICON, SIZE));
+    // The surface style memo (keyed on from, as in AppLauncher) is not rebuilt.
+    expect(value.interpolate.mock.calls.length).toBe(styleCalls);
+    // The next boundary reads the new size.
+    runs[0].finish();
+    expect(zoom.phase).toBe('open');
+    act(() => zoom.close());
+    expect(zoom.from).toEqual(zoomFrom(ICON, tall));
+  });
+
+  it('P2-3: a resize mid-close (the chrome returning) keeps the close on one config', () => {
+    const r = mountHarness();
+    act(() => zoom.open('bank', measurable()));
+    runs[0].finish();
+    act(() => zoom.close());
+    const fromAtClose = zoom.from;
+    const styleCalls = value.interpolate.mock.calls.length;
+    act(() => {
+      r.root.findByProps({ testID: 'container' }).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 700 } } });
+    });
+    expect(zoom.phase).toBe('closing');
+    expect(zoom.from).toBe(fromAtClose);
+    expect(value.interpolate.mock.calls.length).toBe(styleCalls);
+    runs[1].finish();
+    expect(zoom.phase).toBe('closed');
   });
 
   it('Reduce Motion: a cut both ways, no timing', () => {

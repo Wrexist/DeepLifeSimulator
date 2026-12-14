@@ -16,7 +16,7 @@ import {
   useInterruptionState,
 } from '@/contexts/InterruptionContext';
 import LifeMilestones, { LIFE_MILESTONE_ID, buildLifeMilestoneMoment } from '@/components/moments/LifeMilestones';
-import { resetLifeMilestones } from '@/lib/moments/lifeMilestones';
+import { lifeMilestoneFoldsBanner, resetLifeMilestones } from '@/lib/moments/lifeMilestones';
 import { resetCueHistory } from '@/utils/cue';
 import { LIFE_AMBITIONS } from '@/lib/ambitions/catalog';
 import { createTestGameState } from '../helpers/createTestGameState';
@@ -177,6 +177,32 @@ describe('LifeMilestones', () => {
     });
     expect(probe(r)).toBe('none');
     expect(sheetOpen(r)).toBe(false);
+  });
+
+  it('P2-1: a presented sheet folds its banner; a held one keeps it', () => {
+    const { r, set, unblock } = mount(life(300, { educations: [{ ...DEGREE, completed: false, weeksRemaining: 1 }] }), {
+      blocked: true,
+    });
+    set(life(301, { educations: [DEGREE] }));
+    settle();
+    expect(sheetOpen(r)).toBe(false);
+    // Deferred behind another claim: the banner must still show.
+    expect(lifeMilestoneFoldsBanner('lin-life:1', 301, 'education-complete-bsc_test')).toBe(false);
+    unblock();
+    settle();
+    expect(sheetOpen(r)).toBe(true);
+    expect(lifeMilestoneFoldsBanner('lin-life:1', 301, 'education-complete-bsc_test')).toBe(true);
+  });
+
+  it('P2-1: a held sheet unmounted before it showed (death next week) leaves the banner', () => {
+    const { r, set } = mount(life(300, { educations: [{ ...DEGREE, completed: false, weeksRemaining: 1 }] }), {
+      blocked: true,
+    });
+    set(life(301, { educations: [DEGREE] }));
+    settle();
+    act(() => r.unmount());
+    mounted.splice(mounted.indexOf(r), 1);
+    expect(lifeMilestoneFoldsBanner('lin-life:1', 301, 'education-complete-bsc_test')).toBe(false);
   });
 
   it('waits behind a higher claim and shows once it clears', () => {

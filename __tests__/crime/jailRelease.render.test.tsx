@@ -14,9 +14,12 @@ import JailWatcher from '@/components/jail/JailWatcher';
 import { ArrestMoment, ReleaseMoment } from '@/components/jail/JailMoments';
 import { renderWithProviders } from '@/__tests__/render/helpers/renderWithProviders';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
+import MomentSheet from '@/components/stage/MomentSheet';
+import { HANDOFF_SETTLE_MS, INTERRUPTION_PRIORITY, useInterruptionSlot } from '@/contexts/InterruptionContext';
 import type { GameState } from '@/contexts/game/types';
 import {
   jailLifeKey,
+  isArrestSheetOpen,
   jailTransition,
   noteArrestCause,
   noteBailPosted,
@@ -152,6 +155,72 @@ describe('Work tab', () => {
     act(() => { setState((s: GameState) => ({ ...s, jailWeeks: 0, weeksLived: (s.weeksLived ?? 0) + 1 })); });
     expect(releaseSheets(view)).toHaveLength(1);
     expect(view.renderer.root.findAllByType(JailScreen)).toHaveLength(0);
+    view.unmount();
+  });
+});
+
+/** Stands in for the week's event Modal, already holding the slot. */
+let setEventUp: (up: boolean) => void = () => {};
+function EventModal() {
+  const [up, setUp] = React.useState(true);
+  setEventUp = setUp;
+  useInterruptionSlot('event:inbox', INTERRUPTION_PRIORITY.LIFE_MOMENT, up, { countsTowardBudget: false });
+  return null;
+}
+const arrestShown = (v: View) =>
+  v.renderer.root.findAllByType(ArrestMoment).flatMap((a) => a.findAllByType(MomentSheet)).some((m) => m.props.shown === true);
+const tick = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+
+describe('P2-2: a tick arrest waits its turn, and the jail view never hides behind nothing', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('a tick arrest waits for the event Modal; Work shows the jail view meanwhile', () => {
+    const view = renderWithProviders(<Seed><EventModal /><Work /><JailWatcher /></Seed>);
+    tick(HANDOFF_SETTLE_MS + 50);
+    // The week lands into a cell (step +1, the police encounter in the tick).
+    act(() => { setState((s: GameState) => ({ ...s, jailWeeks: 3, weeksLived: (s.weeksLived ?? 0) + 1 })); });
+    tick(HANDOFF_SETTLE_MS + 50);
+    expect(arrestSheets(view)[0].props.fromTick).toBe(true);
+    expect(arrestSheets(view)[0].props.visible).toBe(true);
+    // Not granted: no sheet on screen, no flag, and JailScreen (with bail) is reachable.
+    expect(arrestShown(view)).toBe(false);
+    expect(isArrestSheetOpen()).toBe(false);
+    expect(view.renderer.root.findAllByType(JailScreen)).toHaveLength(1);
+    // The event closes: the arrest takes the slot after the handoff gap.
+    act(() => setEventUp(false));
+    tick(HANDOFF_SETTLE_MS + 50);
+    expect(arrestShown(view)).toBe(true);
+    expect(isArrestSheetOpen()).toBe(true);
+    expect(view.renderer.root.findAllByType(JailScreen)).toHaveLength(0);
+    act(() => { arrestSheets(view)[0].props.onContinue(); });
+    expect(isArrestSheetOpen()).toBe(false);
+    expect(view.renderer.root.findAllByType(JailScreen)).toHaveLength(1);
+    view.unmount();
+  });
+
+  it('a player arrest (same week, a street job) shows at once, even with a claim up', () => {
+    const view = renderWithProviders(<Seed><EventModal /><JailWatcher /></Seed>);
+    tick(HANDOFF_SETTLE_MS + 50);
+    act(() => { setState((s: GameState) => ({ ...s, jailWeeks: 2 })); });
+    expect(arrestSheets(view)[0].props.fromTick).toBe(false);
+    expect(arrestShown(view)).toBe(true);
+    expect(isArrestSheetOpen()).toBe(true);
+    view.unmount();
+    expect(isArrestSheetOpen()).toBe(false);
+  });
+
+  it('a tick arrest dropped before it was granted (released first) leaves no flag behind', () => {
+    const view = renderWithProviders(<Seed><EventModal /><Work /><JailWatcher /></Seed>);
+    tick(HANDOFF_SETTLE_MS + 50);
+    act(() => { setState((s: GameState) => ({ ...s, jailWeeks: 1, weeksLived: (s.weeksLived ?? 0) + 1 })); });
+    tick(HANDOFF_SETTLE_MS + 50);
+    expect(isArrestSheetOpen()).toBe(false);
+    act(() => { setState((s: GameState) => ({ ...s, jailWeeks: 0, weeksLived: (s.weeksLived ?? 0) + 1 })); });
+    act(() => setEventUp(false));
+    tick(HANDOFF_SETTLE_MS * 3);
+    expect(arrestShown(view)).toBe(false);
+    expect(isArrestSheetOpen()).toBe(false);
     view.unmount();
   });
 });

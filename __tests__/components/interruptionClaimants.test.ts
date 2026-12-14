@@ -33,6 +33,7 @@ const ROOT = join(__dirname, '..', '..');
  * because someone put a claim somewhere unexpected.
  */
 const CLAIMANT_FILES = [
+  'components/jail/JailMoments.tsx',
   'app/(tabs)/home.tsx',
   'app/(tabs)/_layout.tsx',
   'components/AdRewardOrb.tsx',

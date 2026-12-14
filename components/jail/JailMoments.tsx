@@ -22,7 +22,7 @@
  * lit, no fade), the cue still fires. Presentation only: both open after the
  * state committed and change nothing about the sentence, the bail or the jail.
  */
-import React, { useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { accent } from '@/lib/config/theme';
 import { formatMoney } from '@/utils/moneyFormatting';
@@ -72,9 +72,55 @@ export interface ArrestMomentProps {
   weeks: number;
   /** What bail costs now (`computeBailCost`, the figure JailScreen shows). */
   bailCost?: number;
+  /**
+   * The arrest came on the tick (the week advanced into it: a police
+   * encounter, an event), so it waits its turn in the interruption queue
+   * instead of presenting over the week's event Modal. A player-initiated
+   * arrest (a street job, a dark web buy, the same week) is the answer to a
+   * tap and shows at once.
+   */
+  fromTick?: boolean;
+  /**
+   * Told whenever the sheet starts or stops being on screen (granted, not
+   * merely wanted). The Work tab's "jail view waits behind the arrest sheet"
+   * flag is driven from this, so it can never stay up without a visible sheet.
+   */
+  onShownChange?: (shown: boolean) => void;
 }
 
-export function ArrestMoment({ visible, onContinue, jobId, jobName, weeks, bailCost }: ArrestMomentProps) {
+/**
+ * Why `LIFE_MILESTONE` (85) for a tick arrest: like a milestone it reports a
+ * change to the life that has already happened this week, and the week's life
+ * moment (80) or event inbox (70) may be about a life that is now in a cell,
+ * so the news goes first. Below the wedding and death, which outrank
+ * everything. Not budgeted: an arrest changes what the player can do (Work
+ * becomes the jail view), and deferring the sheet a week would bring back the
+ * unexplained jail screen it exists to explain. Not preemptible: it is a
+ * Modal. A higher Modal already on screen (an event) is never covered: the
+ * queue makes the arrest wait for it.
+ */
+export const ARREST_SLOT_ID = 'jail:arrested';
+const ARREST_SLOT = { countsTowardBudget: false, preemptible: false } as const;
+
+export function ArrestMoment({
+  visible,
+  onContinue,
+  jobId,
+  jobName,
+  weeks,
+  bailCost,
+  fromTick = false,
+  onShownChange,
+}: ArrestMomentProps) {
+  const granted = useInterruptionSlot(ARREST_SLOT_ID, INTERRUPTION_PRIORITY.LIFE_MILESTONE, fromTick && visible, ARREST_SLOT);
+  const shown = fromTick ? granted : visible;
+  const report = useRef(onShownChange);
+  report.current = onShownChange;
+  useEffect(() => {
+    report.current?.(shown);
+  }, [shown]);
+  // Unmounting takes the sheet off screen.
+  useEffect(() => () => report.current?.(false), []);
   const artKey = arrestArtKey(jobId);
   const stats = [{ label: 'Sentence', value: sentenceLabel(weeks) }];
   if (typeof bailCost === 'number' && Number.isFinite(bailCost) && bailCost > 0) {
@@ -82,7 +128,7 @@ export function ArrestMoment({ visible, onContinue, jobId, jobName, weeks, bailC
   }
   return (
     <MomentSheet
-      shown={visible}
+      shown={shown}
       mode="solemn"
       cue="failure"
       onPrimary={onContinue}

@@ -18,6 +18,10 @@ import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSele
 import type { GameState } from '@/contexts/game/types';
 import { renderWithProviders } from '../render/helpers/renderWithProviders';
 import { cue } from '@/utils/cue';
+import fs from 'fs';
+import path from 'path';
+import { itemMomentPrice, itemPurchaseGetsMoment } from '@/lib/market/acquireMoment';
+import { createTestGameState } from '../helpers/createTestGameState';
 
 jest.mock('@/utils/gameAlert', () => ({
   ...jest.requireActual('@/utils/gameAlert'),
@@ -96,6 +100,26 @@ describe('Market: the purchase moment', () => {
     expect(sheet(view, 'market-acquire')).toBeUndefined();
     expect(JSON.stringify(view.renderer.toJSON())).toContain('Purchased Bike.');
     view.unmount();
+  });
+});
+
+describe('Market: one source for "gets a moment"', () => {
+  it('market.tsx sizes the moment through itemPurchaseGetsMoment, as buyItem does', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'app', '(tabs)', 'market.tsx'), 'utf8');
+    expect(src).toMatch(/itemPurchaseGetsMoment\(stateBefore, itemId\)/);
+    expect(src).not.toMatch(/purchaseGetsMoment\(itemPrice/);
+    expect(src).not.toMatch(/import \{[^}]*\bpurchaseGetsMoment\b[^}]*\} from '@\/lib\/config\/motion'/);
+  });
+
+  it('itemMomentPrice reads an invalid priceIndex as 1, so the gate and the sheet agree', () => {
+    const base = withMoney(6_000)(createTestGameState());
+    const sane = itemMomentPrice(base, 'computer');
+    for (const bad of [0, -1, Number.NaN]) {
+      const s: GameState = { ...base, economy: { ...base.economy, priceIndex: bad } };
+      expect(itemMomentPrice(s, 'computer')).toBe(sane);
+      expect(itemPurchaseGetsMoment(s, 'computer')).toBe(true);
+    }
+    expect(itemMomentPrice(base, 'no-such-item')).toBeNull();
   });
 });
 

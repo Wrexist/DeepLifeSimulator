@@ -27,13 +27,25 @@ import { possessionVisual, type PossessionArtId } from './possessions';
  * Read-only: it prices nothing the charge does not already price.
  */
 export function itemPurchaseGetsMoment(state: GameState, itemId: string): boolean {
+  const price = itemMomentPrice(state, itemId);
+  if (price === null) return false;
+  return purchaseGetsMoment(price, state.stats?.money ?? 0);
+}
+
+/**
+ * The price the moment rule sizes a buy on (and the sheet shows): what
+ * `getItemPurchasePrice` charges for `itemId` in `state`, with a missing or
+ * invalid `priceIndex` read as 1. Null for an unknown item. The one place this
+ * is computed, so the Market screen and `buyItem` cannot disagree on whether a
+ * buy gets the sheet.
+ */
+export function itemMomentPrice(state: GameState, itemId: string): number | null {
   const item = (state.items || []).find(i => i.id === itemId);
-  if (!item) return false;
+  if (!item) return null;
   const base = typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? item.price : 0;
   const idx = state.economy?.priceIndex;
   const priceIndex = typeof idx === 'number' && Number.isFinite(idx) && idx > 0 ? idx : 1;
-  const price = getItemPurchasePrice(base, priceIndex, state.prestige?.unlockedBonuses, mindsetEffects(state).marketPrice);
-  return purchaseGetsMoment(price, state.stats?.money ?? 0);
+  return getItemPurchasePrice(base, priceIndex, state.prestige?.unlockedBonuses, mindsetEffects(state).marketPrice);
 }
 
 /**

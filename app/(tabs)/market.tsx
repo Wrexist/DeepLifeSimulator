@@ -27,9 +27,9 @@ import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { cue } from '@/utils/cue';
 import { netWorth } from '@/lib/progress/achievements';
-import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import { useTimerManager } from '@/hooks/useTimerManager';
-import { acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
+import { acquireArtFor, acquireCopy, itemMomentPrice, itemPurchaseGetsMoment } from '@/lib/market/acquireMoment';
 import { possessionMasks } from '@/components/market/PossessionArt';
 
 import { styles } from '@/components/market/marketScreenStyles';
@@ -174,23 +174,27 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       // shown its own "Purchase Failed" toast; a success toast on top of it
       // told the player both things at once.
       //
-      // IM3-04: the announcement is sized by the one shared rule,
-      // `purchaseGetsMoment`, on the cash charged against the cash before the
-      // buy. A small buy keeps the toast (buyItem already fired its `commit`
+      // IM3-04: the announcement is sized by `itemPurchaseGetsMoment`, the
+      // same call `buyItem` makes to decide whether the tap stays silent, read
+      // on the state before the buy, so the two can never disagree (one price,
+      // one priceIndex guard). A small buy keeps the toast (buyItem already fired its `commit`
       // cue); a big one (the computer that opens the Computer apps) closes the
       // item sheet and opens the AcquireSheet after MODAL_HANDOFF_MS. Neither
       // branch changes what the buy does or costs: both run only after
       // `buyItem` reported success.
-      const cashBefore = getGameState().stats.money;
+      const stateBefore = getGameState();
+      const cashBefore = stateBefore.stats.money;
+      const getsMoment = itemPurchaseGetsMoment(stateBefore, itemId);
+      const momentPrice = itemMomentPrice(stateBefore, itemId) ?? itemPrice;
       if (buyItem(itemId) !== false) {
-        if (purchaseGetsMoment(itemPrice, cashBefore)) {
+        if (getsMoment) {
           setSheetOpen(false);
           setAcquired({
             itemId,
             name: itemName,
-            price: itemPrice,
+            price: momentPrice,
             before: cashBefore,
-            after: Math.max(0, cashBefore - itemPrice),
+            after: Math.max(0, cashBefore - momentPrice),
             appsLine: itemId === 'computer' || itemId === 'smartphone' ? deviceAppsLine(getGameState(), itemId) : undefined,
             description: getUnlockDescription(itemId) ?? item.description ?? null,
           });

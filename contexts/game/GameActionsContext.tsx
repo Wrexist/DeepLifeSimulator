@@ -4232,8 +4232,9 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  if (deathTriggered) return;
  // IM3-01: a milestone the watcher shows as a sheet this week (graduation,
  // hired, ambition, chapter) is announced by the sheet; its banner would say
- // the same thing twice. Read-only, and folds nothing when the watcher has
- // not observed the week (then the banner shows as before).
+ // the same thing twice. Read-only: a banner folds only once its sheet has
+ // actually held the slot (recordLifeMilestonePresented); a deferred or
+ // dropped sheet leaves the banner in place.
  const landed = postTickState as GameState | null;
  const landedKey = landed ? lifeKeyOf(landed) : '';
  const landedWeek = landed?.weeksLived ?? -1;

@@ -17,6 +17,7 @@ import {
   lifeMilestoneSnapshot,
   observeLifeMilestones,
   pendingLifeMilestone,
+  recordLifeMilestonePresented,
   resetLifeMilestones,
 } from '@/lib/moments/lifeMilestones';
 import { lifeKeyOf } from '@/lib/moments/sessionMoments';
@@ -72,7 +73,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function run(observeSheet: boolean) {
+function run(observeSheet: boolean, presented = true) {
   const show = jest.spyOn(smartNotificationSystem, 'showNotification').mockImplementation(() => {});
   const { before, after } = lives();
   const { s, commit, get } = store(before);
@@ -88,6 +89,8 @@ function run(observeSheet: boolean) {
   if (observeSheet) {
     observeLifeMilestones(lifeMilestoneSnapshot(after));
     expect(pendingLifeMilestone(lifeKeyOf(after))?.kind).toBe('first-million');
+    // The sheet holds the slot (LifeMilestones records the grant).
+    if (presented) recordLifeMilestonePresented(lifeKeyOf(after), 'first-million');
   }
   commit(after);
   act(() => { jest.advanceTimersByTime(1700); });
@@ -100,6 +103,11 @@ describe('smart ticker: Millionaire banner folds into the first-million sheet', 
     const { show, state } = run(true);
     expect(show.mock.calls.filter(([n]) => n.id === 'first_million')).toHaveLength(0);
     expect(state.shownNotificationIds).toContain('first_million');
+  });
+
+  it('P2-1: a sheet still pending (deferred by the budget, never granted) keeps the banner', () => {
+    const { show } = run(true, false);
+    expect(show.mock.calls.filter(([n]) => n.id === 'first_million')).toHaveLength(1);
   });
 
   it('with no sheet for that week (the watcher never saw it), the banner shows as before', () => {

@@ -13,6 +13,7 @@ import {
   observeLifeMilestones,
   pendingLifeMilestone,
   pickWeeklyLifeMilestone,
+  recordLifeMilestonePresented,
   resetLifeMilestones,
   sameLifeMilestoneSnapshot,
   type LifeMilestoneCandidate,
@@ -215,6 +216,7 @@ describe('banner fold: the sheet stands in for its own banner, nothing else', ()
     observeLifeMilestones(snap(10));
     observeLifeMilestones(everything(11));
     expect(pendingLifeMilestone(KEY)?.kind).toBe('first-million');
+    recordLifeMilestonePresented(KEY, 'first-million');
     expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(true);
     // The week's other milestones keep their banners.
     expect(lifeMilestoneFoldsBanner(KEY, 11, 'education-complete-bachelor')).toBe(false);
@@ -224,6 +226,42 @@ describe('banner fold: the sheet stands in for its own banner, nothing else', ()
     expect(lifeMilestoneFoldsBanner('other:1', 11, 'first_million')).toBe(false);
     markLifeMilestoneSeen(KEY, 'first-million');
     expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(true);
+  });
+
+  it('P2-1: a pending sheet that has not been granted the slot folds nothing', () => {
+    observeLifeMilestones(snap(10));
+    observeLifeMilestones(everything(11));
+    expect(pendingLifeMilestone(KEY)?.kind).toBe('first-million');
+    // Deferred by the budget (or held): the banner stays.
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(false);
+  });
+
+  it('P2-1: a pending sheet dropped by a rewind/jump before it showed loses nothing', () => {
+    observeLifeMilestones(snap(10));
+    observeLifeMilestones(everything(11));
+    observeLifeMilestones(snap(5)); // rewind drops the pending moment
+    expect(pendingLifeMilestone(KEY)).toBeNull();
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(false);
+    // A late grant for the dropped id is ignored.
+    recordLifeMilestonePresented(KEY, 'first-million');
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(false);
+  });
+
+  it('P2-1: a grant for another id, or another life, folds nothing', () => {
+    observeLifeMilestones(snap(10));
+    observeLifeMilestones(everything(11));
+    recordLifeMilestonePresented(KEY, 'graduation:bachelor');
+    recordLifeMilestonePresented('other:1', 'first-million');
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(false);
+  });
+
+  it('P2-1: a sheet granted on a later week folds only its own landing week', () => {
+    observeLifeMilestones(snap(10));
+    observeLifeMilestones(everything(11));
+    observeLifeMilestones(everything(12)); // still pending, deferred
+    recordLifeMilestonePresented(KEY, 'first-million');
+    expect(lifeMilestoneFoldsBanner(KEY, 11, 'first_million')).toBe(true);
+    expect(lifeMilestoneFoldsBanner(KEY, 12, 'first_million')).toBe(false);
   });
 
   it('a load (baseline) or an unobserved life folds nothing', () => {

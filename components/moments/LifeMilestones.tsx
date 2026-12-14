@@ -26,7 +26,8 @@ import type { ImageSourcePropType } from 'react-native';
 import type { GameState } from '@/contexts/game/types';
 import { useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useLifeMilestones } from '@/hooks/useLifeMilestones';
-import type { LifeMilestoneCandidate } from '@/lib/moments/lifeMilestones';
+import { recordLifeMilestonePresented, type LifeMilestoneCandidate } from '@/lib/moments/lifeMilestones';
+import { useInterruptionState } from '@/contexts/InterruptionContext';
 import { paidWeeklySalaryForLevel } from '@/lib/careers/weeklySalary';
 import { getAmbitionById } from '@/lib/ambitions/progress';
 import { LIFE_CHAPTERS, earnedEducationCount, getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
@@ -200,7 +201,7 @@ export interface LifeMilestonesProps {
 }
 
 export default function LifeMilestones({ held = false }: LifeMilestonesProps = {}) {
-  const { pending, dismiss } = useLifeMilestones();
+  const { lifeKey, pending, dismiss } = useLifeMilestones();
   const getState = useGameStateGetter();
   // After a dismissal the Modal is still animating out: the next moment waits
   // `MODAL_HANDOFF_MS` before it presents (the BirthMilestone rule).
@@ -230,6 +231,18 @@ export default function LifeMilestones({ held = false }: LifeMilestonesProps = {
   const last = useRef<LifeMilestoneMoment | null>(null);
   if (built) last.current = built;
   const moment = built ?? last.current;
+
+  // The banner fold follows the GRANT, not the pending record: only once the
+  // sheet holds the slot does it stand in for the week's banner. A sheet
+  // deferred by the budget, held behind a wedding, or dropped before it ever
+  // showed leaves the banner in place (P2-1).
+  const { activeId } = useInterruptionState();
+  const sheetId = built ? `${LIFE_MILESTONE_ID}:${built.id}` : null;
+  const granted = wants && sheetId !== null && activeId === sheetId;
+  const grantedMomentId = granted && built ? built.id : null;
+  useEffect(() => {
+    if (grantedMomentId) recordLifeMilestonePresented(lifeKey, grantedMomentId);
+  }, [lifeKey, grantedMomentId]);
 
   const onClose = useCallback(() => {
     if (!moment) return;

@@ -14,9 +14,15 @@
  *    (`measureLayout`), not the window. The container grows when the game
  *    chrome hides for a full-screen app and shrinks when it returns, but the
  *    grid inside it is top-anchored and stays mounted (scroll position kept),
- *    so a container-relative rect stays true for the whole open-and-close. The
- *    start transform is recomputed from that rect and the container's current
- *    size, so a chrome change mid-animation never strands the surface.
+ *    so a container-relative rect stays true for the whole open-and-close.
+ *  - The start transform (`from`) is FROZEN for the length of a phase: it is
+ *    computed from that rect and the container size as they stand when the
+ *    phase begins, and only re-read at the next phase boundary. Opening hides
+ *    the chrome, which resizes the container mid-open (closing brings it back
+ *    mid-close); a `from` that followed the live size would rebuild every
+ *    interpolation node under a running native animation, which can flash a
+ *    frame at the start transform. A size change while a phase runs is kept
+ *    and used from the next boundary on.
  *  - Open: `base` (260 ms) on `emphasized`. Close: `fast` (180 ms) on `exit`,
  *    back toward the same tile.
  *  - Reduce Motion: a cut, both ways.
@@ -102,7 +108,9 @@ export function useAppZoom() {
   const [activeApp, setActiveApp] = useState<string | null>(null);
   const [phase, setPhaseState] = useState<ZoomPhase>('closed');
   const [origin, setOrigin] = useState<ZoomRect | null>(null);
-  const [size, setSize] = useState<ZoomSize>({ width: 0, height: 0 });
+  // The container's latest size. A ref, not state: it is only READ at a phase
+  // boundary (see `from` below), so a resize mid-move must not re-render.
+  const sizeRef = useRef<ZoomSize>({ width: 0, height: 0 });
   const [progress] = useState(() => new Animated.Value(0));
   const containerRef = useRef<View>(null);
 
@@ -239,10 +247,15 @@ export function useAppZoom() {
 
   const onContainerLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+    sizeRef.current = { width, height };
   }, []);
 
-  const from = useMemo(() => zoomFrom(origin, size), [origin, size]);
+  // Frozen per phase (P2-3): recomputed only when the phase or the origin
+  // changes, never on a resize, so the interpolation config handed to the
+  // surface is the same object for the whole of an open or a close. Both
+  // change together at `begin`, so an open reads the size of that moment.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const from = useMemo(() => zoomFrom(origin, sizeRef.current), [origin, phase]);
 
   return {
     activeApp,

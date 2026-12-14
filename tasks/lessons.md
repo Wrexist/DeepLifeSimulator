@@ -6243,3 +6243,11 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 ## 2026-12-13 - A 44 pt floor that covers a neighbour's centre is worse than a small target
 - What went wrong: my first fix for the juror's "hotspots under 44 pt" grew every cut target back to 44 pt. In the small rooms the lamp's box then covered the screen's centre, so a tap on the screen opened Family. The test that caught it checks that every part's own mask centre resolves to that part in paint order.
 - The rule: a touch-target floor applies only where it takes no other target's own area. Test hit areas by resolving real points (mask centres) through the paint order, not only by box sizes.
+
+## 2026-12-14 - A second suspended Suspense sibling at the root can hang React 19's test act()
+- What went wrong: Stage C mounted a new `<ErrorBoundary><Suspense><lazy/></Suspense></ErrorBoundary>` beside BirthMilestone's in `app/_layout.tsx`. `__tests__/startup/errorHandling.test.ts` ran out of memory at 3 GB. With an empty lazy component the leak stayed, so the import graph was not the cause. A CPU profile showed React's suspend and retry path spinning inside the `act()` flush.
+- The rule: lazy moments in the root layout share ONE Suspense boundary, each with its own ErrorBoundary. Run `__tests__/startup` after any change to `app/_layout.tsx`, one file at a time if memory is tight.
+
+## 2026-12-14 - Fold a duplicate announcement only after the replacement has shown
+- What went wrong: the milestone watcher dropped a tick banner as soon as its sheet became PENDING. A sheet deferred by the interruption budget and then dropped (death, rewind, a new life) meant the player never heard about the milestone at all. The Stage C juror caught it.
+- The rule: suppress the old channel only once the new one has actually presented, never on intent. A duplicate is a nuisance; a lost message is a bug.

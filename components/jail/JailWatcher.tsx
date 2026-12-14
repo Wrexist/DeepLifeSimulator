@@ -8,7 +8,10 @@
  * the quiet ReleaseMoment. Exactly once each: the transition is read from
  * committed state through `lib/moments/jailMoments`, and a load, a rewind, a
  * jump of weeks or a new life only re-baselines. The Work tab keeps the jail
- * view behind the arrest sheet through `useArrestSheetOpen`.
+ * view behind the arrest sheet through `useArrestSheetOpen`, which is true
+ * only while the sheet is actually on screen. A tick arrest (the week advanced
+ * into it) claims the interruption queue and waits for the week's event Modal;
+ * a player-initiated one (street job, dark web, same week) shows at once.
  *
  * Presentation only: reads state, writes nothing to game state. The cues are
  * the sheets' own (`failure` for the arrest, `confirm` for the release).
@@ -35,6 +38,8 @@ interface ArrestView {
   jobName?: string;
   weeks: number;
   bailCost?: number;
+  /** The week advanced into the arrest (it waits in the queue), not a tap. */
+  fromTick: boolean;
 }
 
 interface ReleaseView {
@@ -70,9 +75,18 @@ export default function JailWatcher() {
           bailCost = undefined;
         }
         setReleaseOpen(false);
-        setArrest({ jobId: cause?.jobId, jobName: cause?.jobName, weeks: snap.jailWeeks, bailCost });
+        setArrest({
+          jobId: cause?.jobId,
+          jobName: cause?.jobName,
+          weeks: snap.jailWeeks,
+          bailCost,
+          fromTick: snap.weeksLived !== prev.weeksLived,
+        });
+        // The Work tab's flag follows the sheet actually being on screen
+        // (`onShownChange` below), not this request: a tick arrest may wait in
+        // the queue, and a flag set here with no sheet up would hide the jail
+        // view (and bail) for the whole sentence.
         setArrestOpen(true);
-        setArrestSheetOpen(true);
       } else {
         const bail = takeBailPosted(snap.lifeKey, snap.weeksLived);
         let sceneId: HomeSceneId | undefined;
@@ -82,7 +96,6 @@ export default function JailWatcher() {
           sceneId = undefined;
         }
         setArrestOpen(false);
-        setArrestSheetOpen(false);
         setRelease(bail !== null && snap.weeksLived === prev.weeksLived ? { via: 'bail', bailPaid: bail, sceneId } : { via: 'served', sceneId });
         setReleaseOpen(true);
       }
@@ -99,10 +112,9 @@ export default function JailWatcher() {
       {arrest ? (
         <ArrestMoment
           visible={arrestOpen}
-          onContinue={() => {
-            setArrestOpen(false);
-            setArrestSheetOpen(false);
-          }}
+          onContinue={() => setArrestOpen(false)}
+          onShownChange={setArrestSheetOpen}
+          fromTick={arrest.fromTick}
           jobId={arrest.jobId}
           jobName={arrest.jobName}
           weeks={arrest.weeks}
