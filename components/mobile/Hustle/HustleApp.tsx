@@ -36,6 +36,7 @@ import LaunchCampaignModal from './modals/LaunchCampaignModal';
 import ResolveScandalModal from './modals/ResolveScandalModal';
 import IPOModal from './modals/IPOModal';
 import AcquireModal from './modals/AcquireModal';
+import CompanyExitMoment, { type CompanyExit } from './CompanyExitMoment';
 
 type HustleRoute =
   | { kind: 'dashboard' }
@@ -75,6 +76,22 @@ export default function HustleApp({ onBack }: HustleAppProps) {
     }
   }, [scheduleHandoff]);
 
+  // IM3 "#6": a company changing hands (IPO, acquisition, sale) is a moment.
+  // The sheet that started it closes first; the moment opens after
+  // MODAL_HANDOFF_MS (two RN Modals swapped in one commit strand the closing
+  // layer on iOS). Kept after Continue so the sheet paints it through its exit.
+  const [exit, setExit] = useState<CompanyExit | null>(null);
+  const [exitOpen, setExitOpen] = useState(false);
+  const openExit = useCallback((moment: CompanyExit) => {
+    setModal(null);
+    setExit(moment);
+    scheduleHandoff(() => setExitOpen(true), MODAL_HANDOFF_MS);
+  }, [scheduleHandoff]);
+  const handleSold = useCallback((moment: CompanyExit) => {
+    setRoute({ kind: 'dashboard' });
+    openExit(moment);
+  }, [openExit]);
+
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       {route.kind === 'dashboard' && (
@@ -105,6 +122,7 @@ export default function HustleApp({ onBack }: HustleAppProps) {
           onOpenScandal={() => setModal({ kind: 'scandal', companyId: route.companyId })}
           onOpenIPO={() => setModal({ kind: 'ipo', companyId: route.companyId })}
           onOpenAcquisitions={() => setModal({ kind: 'acquire', companyId: route.companyId })}
+          onSold={handleSold}
         />
       )}
 
@@ -119,11 +137,14 @@ export default function HustleApp({ onBack }: HustleAppProps) {
         <ResolveScandalModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} />
       )}
       {modal?.kind === 'ipo' && (
-        <IPOModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} />
+        <IPOModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} onListed={openExit} />
       )}
       {modal?.kind === 'acquire' && (
-        <AcquireModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} />
+        <AcquireModal visible companyId={modal.companyId} onDismiss={() => setModal(null)} onAcquired={openExit} />
       )}
+
+      {/* Listed, Acquired, Sold: the company's own HQ lights up or goes dark. */}
+      <CompanyExitMoment exit={exit} visible={exitOpen} onClose={() => setExitOpen(false)} />
 
       {/* A big founding: the HQ rises, its windows light, the cash counts down. */}
       {founded ? (

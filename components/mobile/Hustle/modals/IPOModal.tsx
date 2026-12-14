@@ -20,6 +20,8 @@ import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { netWorth } from '@/lib/progress/achievements';
+import type { CompanyExit } from '../CompanyExitMoment';
 
 const FLOAT_OPTIONS = [10, 25, 40] as const;
 
@@ -27,9 +29,15 @@ interface IPOModalProps {
   visible: boolean;
   companyId: string;
   onDismiss: () => void;
+  /**
+   * IM3 "#6": called once the IPO has COMMITTED (the company reads public),
+   * with what it recorded. The host closes this sheet and opens the "Listed"
+   * moment, which replaces the result line. Omitted: the line shows as before.
+   */
+  onListed?: (exit: Extract<CompanyExit, { kind: 'listed' }>) => void;
 }
 
-export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProps) {
+export default function IPOModal({ visible, companyId, onDismiss, onListed }: IPOModalProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const { theme } = useTheme();
   const [floatPct, setFloatPct] = useState<number>(25);
@@ -43,26 +51,43 @@ export default function IPOModal({ visible, companyId, onDismiss }: IPOModalProp
   const previewSharePrice = quote.sharePrice;
   const previewCash = quote.cashRaised;
   const busy = useRef(false);
+  // Net worth before the float, read at launch: the `moneyIn` cue's base.
+  const netWorthBeforeRef = useRef(0);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     if (!pending) return;
     const ipo = gameState.hustleApp?.companies?.[companyId]?.ipo;
     if (ipo?.status === 'public') {
-      hustleHaptics.success();
       void saveGame?.();
       const raised = Math.floor(Math.floor(ipo.sharesOutstandingK * 1000 * ((100 - ipo.ownershipPercent) / 100)) * ipo.sharePrice);
-      setResultMsg(`Raised $${raised.toLocaleString('en-US')} at $${ipo.sharePrice}/share - you kept ${ipo.ownershipPercent}%`);
+      if (onListed) {
+        // The moment carries the feedback (its `moneyIn` cue at the land), so
+        // no haptic here: one event, one cue.
+        onListed({
+          kind: 'listed',
+          name: company?.name ?? 'Your company',
+          industry: company?.type,
+          raised,
+          sharePrice: ipo.sharePrice,
+          keptPercent: ipo.ownershipPercent,
+          netWorthBefore: netWorthBeforeRef.current,
+        });
+      } else {
+        hustleHaptics.success();
+        setResultMsg(`Raised $${raised.toLocaleString('en-US')} at $${ipo.sharePrice}/share - you kept ${ipo.ownershipPercent}%`);
+      }
     } else {
       hustleHaptics.error();
       setResultMsg('IPO was not completed. Check revenue and resolve any active scandal before trying again.');
     }
     busy.current = false;
     setPending(false);
-  }, [pending, gameState, companyId, saveGame]);
+  }, [pending, gameState, companyId, saveGame, onListed, company?.name, company?.type]);
 
   const handleLaunch = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
+    netWorthBeforeRef.current = netWorth(gameState);
     const r = launchIPO(setGameState, gameState, companyId, floatPct);
     if (r.success) setPending(true);
     else { busy.current = false; hustleHaptics.error(); setResultMsg(r.message); }

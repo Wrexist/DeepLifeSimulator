@@ -69,7 +69,8 @@ import { sparkHaptics } from '../utils/sparkHaptics';
 import EmptyState from '../components/EmptyState';
 import type { SparkMessage } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
-import { PRESSED_OPACITY } from '@/lib/config/motion';
+import FamilyStepMoment, { type FamilyStep } from '@/components/moments/FamilyStepMoment';
+import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -106,6 +107,12 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
   /** The date sub-choice is open. Replaces the option row while pending. */
   const [venuePending, setVenuePending] = useState(false);
   const listRef = useRef<FlatList<SparkMessage>>(null);
+  /**
+   * Immersive 2 Stage C (IM3-03): going steady is a moment. It used to be one
+   * haptic and a jump to the partner's profile; now the sheet shows first and
+   * its Done opens the profile. The sheet's land carries the one beat.
+   */
+  const [steadyStep, setSteadyStep] = useState<FamilyStep | null>(null);
 
   const sp = gameState.sparkApp;
   const match = sp?.matches?.find((m) => m.id === matchId);
@@ -148,21 +155,36 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
     (optionId: SparkConversationOptionId, venueId?: SparkDateVenueId) => {
       const result = playConversationOption(setGameState, gameState, matchId, optionId, venueId);
       if (result.success) {
-        if (result.outcome === 'success') sparkHaptics.match();
-        else sparkHaptics.tap();
         setError(null);
         setVenuePending(false);
         saveGame?.();
         if (result.relationshipId) {
-          onOpenPartnerProfile(result.relationshipId);
+          setSteadyStep({ kind: 'goingSteady', partnerId: result.relationshipId, partnerName: profile?.name });
+        } else if (result.outcome === 'success') {
+          sparkHaptics.match();
+        } else {
+          sparkHaptics.tap();
         }
       } else {
         sparkHaptics.error();
         setError(result.message);
       }
     },
-    [setGameState, gameState, matchId, saveGame, onOpenPartnerProfile],
+    [setGameState, gameState, matchId, saveGame, profile?.name],
   );
+
+  // Done closes the sheet; the profile opens once its exit has finished, so
+  // the navigation never tears a Modal down mid-animation.
+  const [openProfileId, setOpenProfileId] = useState<string | null>(null);
+  const closeSteady = useCallback(() => {
+    setOpenProfileId(steadyStep?.partnerId ?? null);
+    setSteadyStep(null);
+  }, [steadyStep]);
+  useEffect(() => {
+    if (!openProfileId) return undefined;
+    const t = setTimeout(() => onOpenPartnerProfile(openProfileId), MODAL_HANDOFF_MS);
+    return () => clearTimeout(t);
+  }, [openProfileId, onOpenPartnerProfile]);
 
   const handleOptionPress = useCallback(
     (optionId: SparkConversationOptionId, requiresVenue: boolean) => {
@@ -350,6 +372,13 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
           </ScrollView>
         )}
       </View>
+      <FamilyStepMoment
+        step={steadyStep}
+        onDone={closeSteady}
+        relationships={gameState.relationships}
+        userProfile={gameState.userProfile}
+        playerAge={gameState.date?.age ?? 0}
+      />
     </View>
   );
 }

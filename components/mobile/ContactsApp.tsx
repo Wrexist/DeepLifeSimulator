@@ -82,6 +82,7 @@ import {
 } from '@/lib/social/meetPeople';
 import { pregnancyBlocksSplitMessage } from '@/lib/dating/familyPlanning';
 import RingSelectionModal from '@/components/mobile/RingSelectionModal';
+import FamilyStepMoment, { type FamilyStep } from '@/components/moments/FamilyStepMoment';
 import WeddingPlanningModal from '@/components/mobile/WeddingPlanningModal';
 import DivorceConfirmModal from '@/components/mobile/DivorceConfirmModal';
 import {
@@ -228,6 +229,9 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
   // list → detail routing: the network/ally ContactView shown on its own page.
   const [networkDetailId, setNetworkDetailId] = useState<string | null>(null);
   const [showSettled, setShowSettled] = useState(false);
+  // Immersive 2 Stage C (IM3-03): an accepted proposal is a moment, not an alert.
+  const [familyStep, setFamilyStep] = useState<FamilyStep | null>(null);
+  const clearFamilyStep = useCallback(() => setFamilyStep(null), []);
 
   // Whose faces the children inherit. Memoized because it is passed to every
   // child avatar, and a fresh object each render would defeat their memoization.
@@ -645,7 +649,8 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
       });
       if (r.success) saveGame();
       if (r.accepted) {
-        gameAlert('Engaged', `${r.message}\n\nNext step: plan the wedding.`);
+        const who = gameState.relationships?.find((x) => x.id === contactId);
+        setFamilyStep({ kind: 'engaged', partnerId: contactId, partnerName: who?.name });
       } else {
         flash(r.message, contactId);
       }
@@ -1581,6 +1586,13 @@ export default function ContactsApp({ onBack }: ContactsAppProps) {
           />
         ) : null;
       })()}
+      <FamilyStepMoment
+        step={familyStep}
+        onDone={clearFamilyStep}
+        relationships={gameState.relationships}
+        userProfile={gameState.userProfile}
+        playerAge={gameState.date?.age ?? 0}
+      />
       {(() => {
         const weddingTarget = weddingTargetId
           ? gameState.relationships?.find((rel) => rel.id === weddingTargetId)

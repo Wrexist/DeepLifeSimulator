@@ -27,6 +27,10 @@ import { CRITICAL_VITAL } from '@/lib/config/hierarchy';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { cue } from '@/utils/cue';
 import { netWorth } from '@/lib/progress/achievements';
+import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
+import { useTimerManager } from '@/hooks/useTimerManager';
+import { acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
+import { possessionMasks } from '@/components/market/PossessionArt';
 
 import { styles } from '@/components/market/marketScreenStyles';
 import EffectLine from '@/components/market/EffectLine';
@@ -132,6 +136,19 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
     : null;
   const purchaseAppsLine = useGameSelector((s) => (confirmDevice ? deviceAppsLine(s, confirmDevice) : ''));
 
+  // IM3-04: the last big buy, kept after Done so the sheet paints it through its exit.
+  const [acquired, setAcquired] = useState<{
+    itemId: string;
+    name: string;
+    price: number;
+    before: number;
+    after: number;
+    appsLine?: string;
+    description: string | null;
+  } | null>(null);
+  const [acquiredOpen, setAcquiredOpen] = useState(false);
+  const { setTimeout: scheduleHandoff } = useTimerManager();
+
   const setLoading = (key: string, loading: boolean) => {
     setLoadingStates(prev => ({ ...prev, [key]: loading }));
   };
@@ -156,7 +173,32 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
       // A refusal (already owned, dead, lost the affordability re-check) has
       // shown its own "Purchase Failed" toast; a success toast on top of it
       // told the player both things at once.
-      if (buyItem(itemId) !== false) showSuccess(`Purchased ${itemName}.`);
+      //
+      // IM3-04: the announcement is sized by the one shared rule,
+      // `purchaseGetsMoment`, on the cash charged against the cash before the
+      // buy. A small buy keeps the toast (buyItem already fired its `commit`
+      // cue); a big one (the computer that opens the Computer apps) closes the
+      // item sheet and opens the AcquireSheet after MODAL_HANDOFF_MS. Neither
+      // branch changes what the buy does or costs: both run only after
+      // `buyItem` reported success.
+      const cashBefore = getGameState().stats.money;
+      if (buyItem(itemId) !== false) {
+        if (purchaseGetsMoment(itemPrice, cashBefore)) {
+          setSheetOpen(false);
+          setAcquired({
+            itemId,
+            name: itemName,
+            price: itemPrice,
+            before: cashBefore,
+            after: Math.max(0, cashBefore - itemPrice),
+            appsLine: itemId === 'computer' || itemId === 'smartphone' ? deviceAppsLine(getGameState(), itemId) : undefined,
+            description: getUnlockDescription(itemId) ?? item.description ?? null,
+          });
+          scheduleHandoff(() => setAcquiredOpen(true), MODAL_HANDOFF_MS);
+        } else {
+          showSuccess(`Purchased ${itemName}.`);
+        }
+      }
     } catch {
       showError("Purchase failed");
     } finally {
@@ -682,6 +724,28 @@ export function MarketScreenContent({ embedded = false }: { embedded?: boolean }
         />
       )}
       </PossessionSheet>
+
+      {/* A big possession (IM3-04): the object on its stage, lit as yours,
+          the cash counting down from the real before / after. */}
+      {acquired ? (() => {
+        const art = acquireArtFor(acquired.itemId);
+        const copy = acquireCopy(acquired.itemId, acquired.name, { appsLine: acquired.appsLine, description: acquired.description });
+        return (
+          <AcquireSheet
+            visible={acquiredOpen}
+            onDone={() => setAcquiredOpen(false)}
+            asset={studioNightArt[art].base}
+            masks={possessionMasks(acquired.itemId, true)}
+            assetLabel={acquired.name}
+            kicker={copy.kicker}
+            title={copy.title}
+            accentLine={copy.accentLine}
+            cash={{ before: acquired.before, after: acquired.after }}
+            stats={[{ label: 'Price', value: formatMoney(acquired.price) }]}
+            testID="market-acquire"
+          />
+        );
+      })() : null}
 
       {/* New home: the Home stage's own scene, its window lighting up. */}
       {newHome && newHomeScene ? (

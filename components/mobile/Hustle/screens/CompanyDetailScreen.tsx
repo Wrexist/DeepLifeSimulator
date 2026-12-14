@@ -62,6 +62,8 @@ import { appStageHue } from '@/lib/config/appIdentity';
 import { gameAlert } from '@/utils/gameAlert';
 import { countOf } from '@/utils/grammar';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { netWorth } from '@/lib/progress/achievements';
+import type { CompanyExit } from '../CompanyExitMoment';
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const CAMPAIGN_LABEL: Record<string, string> = {
@@ -90,10 +92,16 @@ interface CompanyDetailScreenProps {
   onOpenScandal: () => void;
   onOpenIPO: () => void;
   onOpenAcquisitions: () => void;
+  /**
+   * IM3 "#6": called after a sale succeeded, with what it paid. The host goes
+   * back to the list and opens the "Sold" moment there. Omitted: back to the
+   * list with a haptic, as before.
+   */
+  onSold?: (exit: Extract<CompanyExit, { kind: 'sold' }>) => void;
 }
 
 export default function CompanyDetailScreen({
-  companyId, onBack, onOpenHire, onOpenCampaign, onOpenScandal, onOpenIPO, onOpenAcquisitions,
+  companyId, onBack, onOpenHire, onOpenCampaign, onOpenScandal, onOpenIPO, onOpenAcquisitions, onSold,
 }: CompanyDetailScreenProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const { createFamilyBusiness, manageFamilyBusiness } = useCompanyActions();
@@ -137,11 +145,24 @@ export default function CompanyDetailScreen({
           text: 'Sell',
           style: 'destructive',
           onPress: () => {
+            const netWorthBefore = netWorth(gameState);
+            const sold = (gameState.companies ?? []).find((c) => c.id === companyId);
             const r = sellCompany(gameState, setGameState, companyId);
             if (r.success) {
-              hustleHaptics.success();
               saveGame?.();
-              onBack();
+              if (onSold) {
+                // The moment's `moneyIn` cue is the feedback: no haptic here too.
+                onSold({
+                  kind: 'sold',
+                  name: sold?.name ?? 'Your company',
+                  industry: sold?.type,
+                  proceeds: r.sellValue ?? quote,
+                  netWorthBefore,
+                });
+              } else {
+                hustleHaptics.success();
+                onBack();
+              }
             } else {
               hustleHaptics.error();
               if (r.message) gameAlert('Sale failed', r.message);
@@ -150,7 +171,7 @@ export default function CompanyDetailScreen({
         },
       ],
     );
-  }, [gameState, setGameState, companyId, saveGame, onBack]);
+  }, [gameState, setGameState, companyId, saveGame, onBack, onSold]);
 
   const handleBuyUpgrade = useCallback((upgradeId: string) => {
     const r = buyCompanyUpgrade(gameState, setGameState, upgradeId, { updateMoney }, companyId);

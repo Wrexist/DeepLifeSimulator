@@ -658,6 +658,9 @@ const WeddingPopup = lazy(() => import('@/components/WeddingPopup'));
 const BirthMilestone = lazy(() => import('@/components/moments/BirthMilestone'));
 // Stage 8 (S2 M2 / M3): the generation handover after an heir or a prestige.
 const GenerationHandover = lazy(() => import('@/components/moments/GenerationHandover'));
+// Immersive 2 Stage C (IM3-01): graduation, hired, first $1M, ambition and
+// chapter as moments, at most one a week. Presentation only.
+const LifeMilestones = lazy(() => import('@/components/moments/LifeMilestones'));
 // ZeroStatPopup removed from the week-advance flow - low health/happiness is now
 // surfaced passively in the player card "Health Issues" section instead of as a
 // popup, so it is no longer rendered here.
@@ -1702,12 +1705,24 @@ function StatusBarWrapper({ showStatsBar, insets }: StatusBarWrapperProps) {
           is up AND while its Modal is still dismissing (`weddingUp`). The
           birth sheet also waits in the interruption queue. (M10, the new
           home, is the Market's own AcquireSheet.) */}
+      {/* Immersive 2 Stage C life milestones (IM3-01) share the birth's
+          mount rule (the whole session, so each life gets its baseline on
+          load; never under the death popup; held while the wedding is) AND
+          its one Suspense boundary. A second root-level Suspense sibling,
+          even around an empty lazy component, sent React 19's act() flush
+          into an endless suspend/retry loop in the startup suite
+          (`__tests__/startup/errorHandling.test.ts` ran out of memory), so
+          the two lazy moments suspend together. Each keeps its own error
+          boundary, so one failing cannot take the other down. */}
       {hasStats && !showDeathPopup && (
-        <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] BirthMilestone failed:', { error: error?.message })}>
-          <Suspense fallback={null}>
+        <Suspense fallback={null}>
+          <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] BirthMilestone failed:', { error: error?.message })}>
             <BirthMilestone held={weddingUp} />
-          </Suspense>
-        </ErrorBoundary>
+          </ErrorBoundary>
+          <ErrorBoundary fallback={null} onError={(error) => logger.error('[StatusBarWrapper] LifeMilestones failed:', { error: error?.message })}>
+            <LifeMilestones held={weddingUp} />
+          </ErrorBoundary>
+        </Suspense>
       )}
       {/* Stage 8 generation handover (S2 M2 "On commit", M3 "Land"). Mounted
           for the whole game session, death popup included, because it must

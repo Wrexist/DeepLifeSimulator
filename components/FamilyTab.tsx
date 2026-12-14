@@ -97,6 +97,7 @@ import {
 import type { ChildInfo, Relationship } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
+import FamilyStepMoment, { type FamilyStep } from '@/components/moments/FamilyStepMoment';
 import { geneticTraitViews } from '@/lib/legacy/genetics';
 import { childEducationLabel } from '@/lib/family/childEducation';
 import { childBondScore } from '@/lib/social/childBond';
@@ -249,6 +250,10 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const [showChildModal, setShowChildModal] = useState(false);
  const [showRingModal, setShowRingModal] = useState(false);
  const [showWeddingModal, setShowWeddingModal] = useState(false);
+ // Immersive 2 Stage C (IM3-03): the announcement after a family step that
+ // succeeded is a moment, not an alert. Refusals and confirms stay alerts.
+ const [familyStep, setFamilyStep] = useState<FamilyStep | null>(null);
+ const clearFamilyStep = useCallback(() => setFamilyStep(null), []);
 
  const partner = gameState.relationships?.find(r => r.type === 'partner');
  const spouse = gameState.family?.spouse;
@@ -404,7 +409,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  });
  saveGame();
  if (result.accepted) {
- gameAlert('Engaged', `${result.message}\n\nNext step: plan the wedding.`);
+ setFamilyStep({ kind: 'engaged', partnerId: partner.id, partnerName: partner.name });
  } else if (result.success) {
  gameAlert('Rejected', result.message);
  } else {
@@ -476,7 +481,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  const result = moveInTogether(partner.id);
  if (result?.success) {
  saveGame();
- gameAlert('New home', result.message);
+ setFamilyStep({ kind: 'movedIn', partnerId: partner.id, partnerName: partner.name });
  } else {
  gameAlert('Cannot Move In', result?.message || 'Something went wrong.');
  }
@@ -517,8 +522,12 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  // game's own alert (AlertHost defers this handler until the confirm
  // has closed, so the second dialog presents cleanly).
  const result = haveChild(babyTarget.id);
- if (result.success) saveGame();
+ if (result.success) {
+ saveGame();
+ setFamilyStep({ kind: 'expecting', partnerId: babyTarget.id, partnerName: babyTarget.name });
+ } else {
  gameAlert(result.title, result.message);
+ }
  },
  },
  ]
@@ -1239,6 +1248,13 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  partnerName={partner.name}
  />
  )}
+ <FamilyStepMoment
+ step={familyStep}
+ onDone={clearFamilyStep}
+ relationships={gameState.relationships}
+ userProfile={gameState.userProfile}
+ playerAge={gameState.date?.age ?? 0}
+ />
  </View>
  );
 }

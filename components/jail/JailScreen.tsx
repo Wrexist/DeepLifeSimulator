@@ -43,6 +43,13 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface JailScreenProps {
   onClose?: () => void;
+  /**
+   * IM3-06: the host announces the release. Called with the bail charged,
+   * right after `payBail()`; the host shows the "Released" moment once
+   * `jailWeeks` actually reads zero, so a refused bail shows nothing. Omitted:
+   * the old "Bail posted" alert.
+   */
+  onBailPosted?: (bailCost: number) => void;
 }
 
 /**
@@ -72,7 +79,7 @@ export function jailIllnessNote(state: Pick<GameState, 'diseases'>): string | nu
     : null;
 }
 
-export default function JailScreen({ onClose }: JailScreenProps) {
+export default function JailScreen({ onClose, onBailPosted }: JailScreenProps) {
   const { gameState, performJailActivity, payBail, setGameState, nextWeek } = useGame();
   const { showError } = useError();
   // The week's land beat (IM1-04): Serve a Week lands like Next Week does.
@@ -114,8 +121,15 @@ export default function JailScreen({ onClose }: JailScreenProps) {
 
   const handlePayBail = () => {
     if (stats.money >= bailCost) {
-      payBail();
-      gameAlert('Bail posted', 'You have been released from jail.');
+      if (onBailPosted) {
+        // Recorded BEFORE the commit lands, so the host reads it when the
+        // release arrives. The moment replaces the alert.
+        onBailPosted(bailCost);
+        payBail();
+      } else {
+        payBail();
+        gameAlert('Bail posted', 'You have been released from jail.');
+      }
       if (onClose) onClose();
     } else {
       gameAlert('Not enough money', `You need ${formatMoney(bailCost)} to post bail - you have ${formatMoney(stats.money)}.`);
