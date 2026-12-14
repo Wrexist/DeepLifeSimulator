@@ -49,6 +49,27 @@ import {
   type ElderActivityRejectReason,
 } from '@/lib/retirement';
 import { cue } from '@/utils/cue';
+import MilestoneSheet from '@/components/stage/MilestoneSheet';
+import { studioNightArt } from '@/components/stage/studioNightArt';
+import { WEEKS_PER_YEAR } from '@/lib/config/gameConstants';
+
+/**
+ * What the retirement moment shows (Immersive 2 Stage C, IM3-14), read from
+ * the life's own records at the moment it retired: the pension `retirePlayer`
+ * granted, the age, the years in paid work (career history weeks) and the
+ * last title the tick stamped (v42 `title`). Pure.
+ */
+export function retirementMomentView(state: GameState, pensionWeekly: number) {
+  const history = state.lifetimeStatistics?.careerHistory ?? [];
+  const weeks = history.reduce((sum, h) => sum + (Number.isFinite(h?.weeks) ? Math.max(0, h.weeks) : 0), 0);
+  const titled = [...history].reverse().find((h) => typeof h?.title === 'string' && h.title.trim().length > 0);
+  return {
+    pensionWeekly: Number.isFinite(pensionWeekly) ? Math.max(0, pensionWeekly) : 0,
+    age: getAge(state),
+    yearsWorked: Math.floor(weeks / WEEKS_PER_YEAR),
+    lastTitle: titled?.title?.trim() ?? null,
+  };
+}
 
 const rejectMessage = (reason: ElderActivityRejectReason | undefined, weeksLeft: number): string => {
   switch (reason) {
@@ -111,6 +132,10 @@ function ElderCard() {
   const setGameState = useSetGameState();
   const { saveGame } = useGameActions();
   const { showSuccess, showWarning } = useToast();
+  // IM3-14: retiring is a moment, not a toast. Kept after Done so the sheet
+  // paints it through its exit.
+  const [retiredMoment, setRetiredMoment] = React.useState<ReturnType<typeof retirementMomentView> | null>(null);
+  const [retiredOpen, setRetiredOpen] = React.useState(false);
 
   const { view, upcoming } = useGameSelector((state) => {
     const shown = elderView(state);
@@ -157,11 +182,34 @@ function ElderCard() {
       return res.ok ? res.state : prev;
     });
     if (preview.ok) {
-      cue('success');
-      showSuccess('You have retired. Time for the chapter you earned.');
+      // The sheet's `levelUp` cue at its land replaces the old `success` cue
+      // and toast: one event, one cue.
+      setRetiredMoment(retirementMomentView(preview.state, preview.pensionWeekly));
+      setRetiredOpen(true);
       void saveGame?.(false);
     }
   };
+
+  const retirementSheet = retiredMoment ? (
+    <MilestoneSheet
+      id="retired"
+      visible={retiredOpen}
+      interrupt={false}
+      onClose={() => setRetiredOpen(false)}
+      tone="celebrate"
+      cue="levelUp"
+      asset={studioNightArt.hourglass.base}
+      kicker="Retired"
+      number={{ value: retiredMoment.pensionWeekly, from: 0, format: (n) => `${formatMoney(n)}/wk`, label: 'Pension' }}
+      title="Time for the chapter you earned"
+      accentLine={retiredMoment.lastTitle ? `Last role: ${retiredMoment.lastTitle}.` : undefined}
+      stats={[
+        { label: 'Retired at', value: String(retiredMoment.age) },
+        { label: 'Years worked', value: String(retiredMoment.yearsWorked) },
+      ]}
+      testID="retired-moment"
+    />
+  ) : null;
 
   const doActivity = (id: string) => {
     const status = view.activities.find((s) => s.activity.id === id);
@@ -190,6 +238,7 @@ function ElderCard() {
   const { legacy } = view;
 
   return (
+    <>
     <Card>
       {/* Header */}
       <View style={styles.header}>
@@ -314,6 +363,8 @@ function ElderCard() {
         </View>
       </View>
     </Card>
+    {retirementSheet}
+    </>
   );
 }
 

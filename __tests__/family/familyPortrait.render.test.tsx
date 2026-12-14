@@ -284,11 +284,10 @@ describe('the one family action', () => {
     act(() => buttons[1].onPress());
     expect(mockHaveChild).toHaveBeenCalledWith('spouse_alex');
     expect(mockSaveGame).toHaveBeenCalled();
-    // WLP-7: the outcome is shown by the screen, through the game's alert
-    // (which falls back to Alert.alert with no host mounted, as here).
-    const [doneTitle, doneMessage] = (Alert.alert as jest.Mock).mock.calls[1];
-    expect(doneTitle).toBe('Baby on the way');
-    expect(doneMessage).toContain('due in about 10 weeks');
+    // Immersive 2 Stage C (IM3-03): a successful attempt is announced by the
+    // expecting moment (FamilyStepMoment), not a second alert. A refusal is
+    // still the game alert (WLP-7, the next test).
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
   });
 
   it('a refused attempt is explained in the game alert and saves nothing (WLP-7)', () => {

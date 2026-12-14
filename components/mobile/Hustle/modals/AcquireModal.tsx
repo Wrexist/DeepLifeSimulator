@@ -23,14 +23,21 @@ import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { hqArtFor, hqSource } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { formatMoney } from '@/utils/moneyFormatting';
+import type { CompanyExit } from '../CompanyExitMoment';
 
 interface AcquireModalProps {
   visible: boolean;
   companyId: string;
   onDismiss: () => void;
+  /**
+   * IM3 "#6": called once the acquisition has COMMITTED, with the offer's own
+   * figures. The host closes this sheet and opens the "Acquired" moment.
+   * Omitted: the result line shows as before.
+   */
+  onAcquired?: (exit: Extract<CompanyExit, { kind: 'acquired' }>) => void;
 }
 
-export default function AcquireModal({ visible, companyId, onDismiss }: AcquireModalProps) {
+export default function AcquireModal({ visible, companyId, onDismiss, onAcquired }: AcquireModalProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const { theme } = useTheme();
   const overlay = gameState.hustleApp?.companies?.[companyId];
@@ -38,17 +45,43 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
   const playerMoney = gameState.stats?.money ?? 0;
 
   const busy = useRef(false);
-  const [pending, setPending] = useState<{ id: string; name: string; completedBefore: number } | null>(null);
+  const [pending, setPending] = useState<{
+    id: string;
+    name: string;
+    completedBefore: number;
+    industry: string | undefined;
+    askingPrice: number;
+    weeklyGain: number;
+    sharePoints: number;
+  } | null>(null);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   useEffect(() => {
     if (!pending) return;
     const committed = !gameState.hustleApp?.companies?.[companyId]?.pendingAcquisitions.some(o => o.id === pending.id)
       && (gameState.hustleApp?.lifetimeStats.totalAcquisitionsCompleted ?? 0) > pending.completedBefore;
-    if (committed) { hustleHaptics.success(); void saveGame?.(); setResultMsg(`Acquired ${pending.name}. Weekly company revenue has increased.`); }
+    if (committed) {
+      void saveGame?.();
+      if (onAcquired) {
+        // The moment's `purchase` cue is the feedback: no haptic here too.
+        const buyer = (gameState.companies ?? []).find((c) => c.id === companyId);
+        onAcquired({
+          kind: 'acquired',
+          name: buyer?.name ?? 'your company',
+          targetName: pending.name,
+          targetIndustry: pending.industry,
+          askingPrice: pending.askingPrice,
+          weeklyGain: pending.weeklyGain,
+          sharePoints: pending.sharePoints,
+        });
+      } else {
+        hustleHaptics.success();
+        setResultMsg(`Acquired ${pending.name}. Weekly company revenue has increased.`);
+      }
+    }
     else { hustleHaptics.error(); setResultMsg('Acquisition was not completed. Check available cash and try again.'); }
     busy.current = false;
     setPending(null);
-  }, [pending, gameState, companyId, saveGame]);
+  }, [pending, gameState, companyId, saveGame, onAcquired]);
 
   const handleAccept = useCallback((offerId: string) => {
     if (busy.current) return;
@@ -56,7 +89,16 @@ export default function AcquireModal({ visible, companyId, onDismiss }: AcquireM
     if (!offer) return;
     busy.current = true;
     const r = acceptAcquisition(setGameState, gameState, companyId, offerId);
-    if (r.success) setPending({ id: offerId, name: offer.targetName, completedBefore: gameState.hustleApp?.lifetimeStats.totalAcquisitionsCompleted ?? 0 });
+    if (r.success) setPending({
+      id: offerId,
+      name: offer.targetName,
+      completedBefore: gameState.hustleApp?.lifetimeStats.totalAcquisitionsCompleted ?? 0,
+      industry: offer.targetIndustry,
+      askingPrice: offer.askingPrice,
+      // The same helpers the card shows and the accept path pays with.
+      weeklyGain: acquisitionWeeklyGain(offer.estimatedAnnualRevenue),
+      sharePoints: acquisitionSharePoints(offer.synergyBonusPercent),
+    });
     else { busy.current = false; hustleHaptics.error(); setResultMsg(r.message); }
   }, [setGameState, gameState, companyId]);
 

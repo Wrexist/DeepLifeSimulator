@@ -234,6 +234,15 @@ function LifeMomentGuard({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The tab change transition (IM3-09): bottom-tabs 7's built-in `fade`, which
+ * animates scene opacity on the native driver and keeps every screen mounted
+ * (screens are keyed by route; only the opacity changes). Reduce Motion: none.
+ */
+function tabAnimation(reducedMotion: boolean): 'fade' | 'none' {
+  return reducedMotion ? 'none' : 'fade';
+}
+
 export default function TabLayout() {
   // The exact slices this layout reads. Each is a primitive or a stable
   // reference, so the navigator re-renders only when one of them actually
@@ -255,6 +264,10 @@ export default function TabLayout() {
   const segments = useSegments();
   
   const { isDark } = useTheme();
+  // IM3-09: tabs fade on change. Bottom-tabs 7's own 150 ms fade on the
+  // native driver (no `shift`: movement belongs to the world, not the
+  // chrome). Reduce Motion is a cut.
+  const reducedMotion = useReducedMotion();
 
   // R3-S1: being inside the tab tree means a life is in play, so the ambient
   // autosave must be live. Entering the pre-game stack suspends it; this is the
@@ -384,6 +397,7 @@ export default function TabLayout() {
         // re-rendered on every state change - 5 hidden screens' worth of work
         // on each "Next Week" press. Frozen screens catch up on focus.
         freezeOnBlur: true,
+        animation: tabAnimation(reducedMotion),
         tabBarShowLabel: true,
         // The bar is a fixed scale(56) tall; unbounded Dynamic Type (up to
         // ~3.1x on iOS accessibility sizes) clips the labels out of it. Icons

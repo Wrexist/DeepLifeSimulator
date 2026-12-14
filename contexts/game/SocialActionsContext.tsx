@@ -259,7 +259,9 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
       };
     });
 
-    cue('commit');
+    // No cue here: the one caller (FamilyTab) opens the 'expecting'
+    // FamilyStepMoment on success, and that fires its own cue at the land.
+    // One beat for the step, not a tap cue and a land cue.
     logger.info(`Pregnancy started: ${childName} (${childGender}) with ${partner.name}`);
 
     return pregnancyAnnouncement(partner.name, childGender);

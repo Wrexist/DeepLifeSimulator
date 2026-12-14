@@ -110,6 +110,8 @@ import { TRAVEL_ART } from '@/lib/content/lifeArtAssets';
 import { MODAL_HANDOFF_MS, purchaseGetsMoment } from '@/lib/config/motion';
 import { cue } from '@/utils/cue';
 import { useTimerManager } from '@/hooks/useTimerManager';
+import { useToast } from '@/contexts/ToastContext';
+import { acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { getThemeColors, accent, withAlpha, uiPalette, typography } from '@/lib/config/theme';
@@ -284,6 +286,10 @@ export default function TravelApp({ onBack }: TravelAppProps) {
   const [bookedLine, setBookedLine] = useState<string | null>(null);
   // The sheet opens after the confirm alert has closed (MODAL_HANDOFF_MS).
   const { setTimeout: scheduleHandoff } = useTimerManager(); // stable (useCallback inside)
+  // IM3-04: the passport moment. Kept after Done so the sheet paints it out.
+  const [passportMoment, setPassportMoment] = useState<{ before: number; after: number; price: number } | null>(null);
+  const [passportOpen, setPassportOpen] = useState(false);
+  const { showSuccess } = useToast();
 
   const travel = gameState.travel || {
     visitedDestinations: [],
@@ -384,13 +390,28 @@ export default function TravelApp({ onBack }: TravelAppProps) {
       {
         text: 'Buy',
         onPress: () => {
+          // Read-only preview for the moment (cash before / after). It decides
+          // nothing: purchasePassport gates and charges exactly as before.
+          const cashBefore = gameState.stats?.money ?? 0;
           const r = purchasePassport(gameState, setGameState, { updateMoney });
-          if (r.success) saveGame();
-          else gameAlert('Error', r.message);
+          if (r.success) {
+            saveGame();
+            // IM3-04: the passport used to end in silence. The one shared
+            // size rule decides: a big share of cash gets the AcquireSheet
+            // after the confirm has closed; a small one the money-out cue
+            // and a toast.
+            if (purchaseGetsMoment(passportPrice, cashBefore)) {
+              setPassportMoment({ before: cashBefore, after: Math.max(0, cashBefore - passportPrice), price: passportPrice });
+              scheduleHandoff(() => setPassportOpen(true), MODAL_HANDOFF_MS);
+            } else {
+              cue('moneyOut', { amount: passportPrice, cash: cashBefore, initiated: 'player', key: 'buy:passport' });
+              showSuccess('Passport issued. International destinations are open.');
+            }
+          } else gameAlert('Error', r.message);
         },
       },
     ]);
-  }, [gameState, setGameState, saveGame, passportPrice]);
+  }, [gameState, setGameState, saveGame, passportPrice, scheduleHandoff, showSuccess]);
 
   const handleInvest = useCallback(
     (opportunityId: string) => {
@@ -1280,6 +1301,26 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         onClose={() => setReturnEvents(null)}
         theme={theme}
       />
+
+      {/* The passport (IM3-04): the closest shipped travel object, the cash counting down. */}
+      {passportMoment ? (() => {
+        const copy = acquireCopy('passport', 'Passport');
+        return (
+          <AcquireSheet
+            visible={passportOpen}
+            onDone={() => setPassportOpen(false)}
+            asset={studioNightArt[acquireArtFor('passport')].base}
+            assetLabel="Passport"
+            hue={HUE}
+            kicker={copy.kicker}
+            title={copy.title}
+            accentLine={copy.accentLine}
+            cash={{ before: passportMoment.before, after: passportMoment.after }}
+            stats={[{ label: 'Price', value: formatMoney(passportMoment.price) }]}
+            testID="travel-passport-acquire"
+          />
+        );
+      })() : null}
 
       {/* A big booking: the destination on its stage, the cash counting down. */}
       {voyage ? (

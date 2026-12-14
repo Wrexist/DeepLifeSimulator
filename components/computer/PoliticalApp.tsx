@@ -325,6 +325,14 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
   const [electionNight, setElectionNight] = useState<
     { outcome: 'won' | 'lost'; officeTitle: string; message: string; approvalBefore: number } | null
   >(null);
+  // IM3-14: standing down on a pension is the retirement moment (the ElderCard
+  // pattern), not an alert. Read at the tap, before the retire clears the
+  // seat, so the sheet names the office that was held. Kept after Done so the
+  // sheet paints it through its exit.
+  const [retiredMoment, setRetiredMoment] = useState<
+    { pension: number; officeTitle: string; terms: number; art: ReturnType<typeof officeStageArt> } | null
+  >(null);
+  const [retiredOpen, setRetiredOpen] = useState(false);
 
   const cash = gameState.stats?.money ?? 0;
   const btcOwned = useMemo(
@@ -500,9 +508,22 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
           text: 'Retire',
           style: 'destructive',
           onPress: () => {
+            const level = gameState.politics?.careerLevel ?? 0;
             const result = retireFromPolitics(gameState, setGameState);
-            gameAlert(result.success ? 'Retired' : 'Could not retire', result.message);
-            if (result.success) queueSave();
+            if (!result.success) {
+              gameAlert('Could not retire', result.message);
+              return;
+            }
+            // The sheet's `levelUp` cue at its land is the one beat.
+            setRetiredMoment({
+              pension,
+              // The title the retirement record keeps (`buildRetirement`).
+              officeTitle: POLITICAL_CAREER.levels[level - 1]?.name ?? OFFICE_NAME[level] ?? 'Public Servant',
+              terms: gameState.politics?.electionsWon ?? 0,
+              art: officeStageArt(level),
+            });
+            setRetiredOpen(true);
+            queueSave();
           },
         },
       ],
@@ -1598,6 +1619,28 @@ function PoliticalAppInner({ onBack }: PoliticalAppProps) {
         ]}
         testID="politics-election-won"
       />
+      {retiredMoment ? (
+        <MilestoneSheet
+          id="politics-retired"
+          visible={retiredOpen}
+          interrupt={false}
+          onClose={() => setRetiredOpen(false)}
+          tone="celebrate"
+          cue="levelUp"
+          asset={retiredMoment.art.source}
+          assetLabel={retiredMoment.art.accessibilityLabel}
+          hue={appStageHue('political')}
+          kicker="Retired from office"
+          number={{ value: retiredMoment.pension, from: 0, format: (n) => `${formatMoney(n)}/wk`, label: 'Pension' }}
+          title="You stood down"
+          accentLine={`You keep the title of former ${retiredMoment.officeTitle}.`}
+          stats={[
+            { label: 'Last office', value: retiredMoment.officeTitle },
+            { label: 'Elections won', value: String(retiredMoment.terms) },
+          ]}
+          testID="politics-retired"
+        />
+      ) : null}
       <MomentSheet
         shown={electionNight?.outcome === 'lost'}
         mode="solemn"

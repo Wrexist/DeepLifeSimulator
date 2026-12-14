@@ -21,6 +21,11 @@
  * Unlock moment: an app seen locked earlier this session that is open now
  * "installs" (`LauncherIcon`), once. The record is session memory
  * (`launcherSession.ts`), never the save.
+ *
+ * OPEN AND CLOSE (IM3-09): an app grows out of the icon that was pressed and
+ * shrinks back into it (`useAppZoom`). The grid stays mounted under the app
+ * surface, hidden from touch and accessibility, so the return lands on the
+ * same tile at the same scroll position.
  */
 import MotionPressable from '@/components/ui/MotionPressable';
 import { responsiveSpacing as layoutSpace,
@@ -32,13 +37,14 @@ import { responsiveSpacing as layoutSpace,
   getTabBarSafePadding,
 } from '@/utils/scaling';
 import { uiPalette, accent } from '@/lib/config/theme';
-import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
+  Animated,
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
@@ -78,6 +84,7 @@ import LauncherStage from './LauncherStage';
 import { noteLockedApps, takeNewlyUnlocked } from './launcherSession';
 import { textCaps } from '@/lib/config/hierarchy';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useAppZoom, zoomSurfaceStyle } from './useAppZoom';
 
 /** Space between icon rows (S3 §L1: about 20 pt). */
 export const ROW_GAP = scale(20);
@@ -137,7 +144,11 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const lifeKey = useGameSelector((s) => `${s.lineageId ?? ''}:${s.generationNumber ?? 1}`);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<{ addListener: (e: string, cb: () => void) => () => void }>();
-  const [activeApp, setActiveApp] = useState<string | null>(null);
+  // The open app and its zoom from the icon (IM3-09).
+  const zoom = useAppZoom();
+  const { activeApp, open: openApp, close: closeApp, closeNow: closeAppNow, finish: finishZoom } = zoom;
+  // The icon slot of every tile, measured on press so the app can grow from it.
+  const iconRefs = useRef(new Map<string, View>());
   // The locked app whose how-to-unlock sheet is open.
   const [lockedApp, setLockedApp] = useState<LockedAppInfo | null>(null);
   const router = useRouter();
@@ -152,7 +163,8 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
     const requested = appsForHost(host).find(app => app.id === initialApp);
     const state = getState();
     if (requested && isFeatureUnlocked(state, `app:${initialApp}`)) {
-      setActiveApp(initialApp);
+      // No tile was pressed, so it grows from the centre.
+      openApp(initialApp);
     } else if (requested) {
       gameAlert(requested.name, unlockRequirement(state, `app:${initialApp}`));
     } else {
@@ -172,18 +184,23 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
       }
     }
     onInitialAppConsumed?.();
-  }, [initialApp, onInitialAppConsumed, getState, host]);
+  }, [initialApp, onInitialAppConsumed, getState, host, openApp]);
 
   // Run sub-apps full-screen (hide the game TopStatsBar + floating tab bar) so
   // they don't feel sandwiched between the game chrome. Reset on unmount so the
   // chrome always returns even if the app is left abruptly. Scoped to tab
   // focus: with freezeOnBlur both tab screens stay mounted, so a blurred tab
   // must not clobber the focused tab's full-screen claim.
+  //
+  // The chrome comes back as the app starts to close, not after: the grid it
+  // shrinks into is then already where it will rest, so the landing tile does
+  // not jump when the close ends.
   const isFocused = useIsFocused();
+  const chromeHidden = isFocused && !!activeApp && zoom.phase !== 'closing';
   useEffect(() => {
-    setFullscreenApp(isFocused && !!activeApp);
+    setFullscreenApp(chromeHidden);
     return () => setFullscreenApp(false);
-  }, [isFocused, activeApp]);
+  }, [chromeHidden]);
 
   // Feature adoption. The launcher grid is the one place every in-game app is
   // opened from, so mapping the id here measures all of them identically -
@@ -200,10 +217,9 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   }, [activeApp, getState]);
 
   // Stable close handler, passed into every hosted app. Silent: opening and
-  // closing an app is a routine tap (owner decision, IM1-03).
-  const handleCloseApp = useCallback(() => {
-    setActiveApp(null);
-  }, []);
+  // closing an app is a routine tap (owner decision, IM1-03). It shrinks the
+  // app back into its icon; a press while that runs finishes it at once.
+  const handleCloseApp = closeApp;
 
   // Android hardware back must exit the SUB-APP, not the tab stack. While an
   // app is open the chrome is hidden, so the app's own back chevron was the
@@ -218,19 +234,24 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   useHardwareBack(
     useCallback(() => {
       if (!activeApp) return false;
+      // Mid-move, back never waits: it closes (or finishes closing) at once.
+      if (zoom.phase === 'opening' || zoom.phase === 'closing') {
+        closeAppNow();
+        return true;
+      }
       if (appBack.handle()) return true;
       handleCloseApp();
       return true;
-    }, [activeApp, handleCloseApp, appBack])
+    }, [activeApp, zoom.phase, closeAppNow, handleCloseApp, appBack])
   );
 
   // Reset to the grid when this launcher's tab is pressed again.
   useEffect(() => {
     const unsubscribe = navigation.addListener('tabPress', () => {
-      setActiveApp(null);
+      closeAppNow();
     });
     return unsubscribe;
-  }, [navigation]);
+  }, [navigation, closeAppNow]);
 
   /**
    * Sections with per-save lock state. On the computer host both halves render
@@ -310,30 +331,19 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
     });
   }, []);
 
-  if (activeApp) {
-    const AppComponent = resolveAppComponent(activeApp, host);
-    // P2-15: a stale/unknown activeApp id would render `undefined` - an
-    // "Element type is invalid" hard crash. Reset to the grid instead.
-    if (!AppComponent) {
-      setActiveApp(null);
-      return null;
-    }
-    // Full-screen host: the game chrome is hidden while an app is open, so the
-    // host supplies the top safe-area inset (notch) the TopStatsBar used to.
-    return (
-      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper }}>
-        {/* One boundary for all 19 apps. Seven of them shipped without their
-            own, so a throw in any of those took the whole Apps tab down with
-            it; the ones that still wrap themselves simply nest, and the
-            innermost boundary wins. */}
-        <ErrorBoundary>
-          <AppBackContext.Provider value={appBack}>
-            <AppComponent onBack={handleCloseApp} />
-          </AppBackContext.Provider>
-        </ErrorBoundary>
-      </View>
-    );
-  }
+  const AppComponent = activeApp ? resolveAppComponent(activeApp, host) : null;
+  // P2-15: a stale/unknown activeApp id would render `undefined` - an
+  // "Element type is invalid" hard crash. Render no surface and reset to the
+  // grid instead.
+  useEffect(() => {
+    if (activeApp && !AppComponent) closeAppNow();
+  }, [activeApp, AppComponent, closeAppNow]);
+
+  const surfaceMotion = useMemo(
+    () => zoomSurfaceStyle(zoom.progress, zoom.from),
+    [zoom.progress, zoom.from],
+  );
+  const moving = zoom.phase === 'opening' || zoom.phase === 'closing';
 
   // A home screen (S3 §L1): four columns of icons straight on the canvas.
   // Very large text drops to three so a label still has room; a tablet gets
@@ -363,14 +373,20 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
             });
             return;
           }
-          setActiveApp(app.id);
+          openApp(app.id, iconRefs.current.get(app.id));
         }}
         accessibilityRole="button"
         // The FULL name: the tile shows the home-screen label ("Politics").
         accessibilityLabel={app.locked ? `${name}, locked` : `Open ${name}`}
         accessibilityHint={app.locked ? app.lockReason || 'Not available yet' : `Launch the ${name} app`}
       >
-        <View style={styles.iconSlot}>
+        <View
+          style={styles.iconSlot}
+          ref={(node) => {
+            if (node) iconRefs.current.set(app.id, node);
+            else iconRefs.current.delete(app.id);
+          }}
+        >
           {/* An app with no icon art draws its glyph on its catalog tint
               (app.tint, a brand colour, e.g. DeepMail's blue). */}
           <LauncherIcon
@@ -404,71 +420,112 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
     host === 'computer' ? <LayoutGrid size={scale(18)} color={accent.muted} /> : <Smartphone size={scale(18)} color={accent.muted} />;
 
   return (
-    <View style={[styles.container, darkMode && styles.containerDark]}>
-      {/* VIS-8: neutral header icon, like Life - no per-tab colour. No
-          subtitle: the device on the stage below says where you are. */}
-      <ScreenHeader title={title} icon={icon} />
-      {host === 'computer' && <SegmentedControl style={{ marginHorizontal: responsivePadding.horizontal, marginBottom: layoutSpace.compact }} segments={[{ key: 'all', label: 'All apps' }, { key: 'phone', label: 'Phone' }, { key: 'computer', label: 'Computer' }]} value={category} onChange={setCategory} />}
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: getTabBarSafePadding(insets.bottom) }]}
-        showsVerticalScrollIndicator={true}
+    <View
+      ref={zoom.containerRef}
+      onLayout={zoom.onContainerLayout}
+      style={[styles.container, darkMode && styles.containerDark]}
+    >
+      {/* The grid stays mounted under an open app (scroll and tile kept for
+          the return), out of reach of touch and the screen reader. Fully
+          open, it is transparent so the device does not draw it twice. */}
+      <View
+        testID="launcher-grid"
+        style={[styles.grid, zoom.phase === 'open' && styles.gridCovered]}
+        pointerEvents={activeApp ? 'none' : 'auto'}
+        accessibilityElementsHidden={!!activeApp}
+        importantForAccessibility={activeApp ? 'no-hide-descendants' : 'auto'}
       >
-        <LauncherStage host={host} visible={gridVisible} />
-        {/* Macro economy strip - visible where the money apps live; null in normal times. */}
-        <EconomyEventBanner context="generic" />
-        {appSections.filter(section => category === 'all' || section.key === category).map((section) => {
-          const unlocked = section.apps.filter((app) => !app.locked);
-          const locked = section.apps.filter((app) => app.locked);
-          // Folded by default: a first visit to Apps used to be mostly locks.
-          // The row says how many and the tap shows them, each still opening
-          // the sheet that explains its routes.
-          const expanded = expandedLocked[section.key] ?? false;
-          const ExpandChevron = expanded ? ChevronUp : ChevronDown;
-          const foldText = lockedFoldText(locked.length, !!section.apps[0]?.needsComputer);
-          return (
-            <View key={section.key} style={styles.appSection}>
-              {!!section.title && (
-                <Text style={[styles.appSectionTitle, darkMode && styles.appSectionTitleDark]}>
-                  {section.title}
-                </Text>
-              )}
-              {unlocked.length > 0 ? <View style={styles.appsGrid}>{unlocked.map(renderTile)}</View> : null}
-              {locked.length > 0 && (
-                <>
-                  <Pressable
-                    testID={`launcher-fold-${section.key}`}
-                    style={({ pressed }) => [styles.lockedRow, pressed && { opacity: PRESSED_OPACITY }]}
-                    onPress={() => {
-                      setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? false) }));
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={foldText}
-                    accessibilityHint={expanded ? 'Hide the locked apps' : 'Show the locked apps and how to unlock them'}
-                    accessibilityState={{ expanded }}
-                  >
-                    <Text style={[styles.lockedRowText, darkMode && styles.lockedRowTextDark]}>{foldText}</Text>
-                    <ExpandChevron size={scale(16)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
-                  </Pressable>
-                  {expanded && <View style={styles.appsGrid}>{locked.map(renderTile)}</View>}
-                </>
-              )}
-            </View>
-          );
-        })}
-      </ScrollView>
-      <LockedAppSheet
-        app={lockedApp}
-        onClose={() => setLockedApp(null)}
-        onGoToMarket={() => {
-          setLockedApp(null);
-          router.navigate({ pathname: '/(tabs)/life', params: { segment: 'shop', ts: String(Date.now()) } });
-        }}
-        onShowRoute={(pathname) => {
-          setLockedApp(null);
-          router.push(pathname);
-        }}
-      />
+        {/* VIS-8: neutral header icon, like Life - no per-tab colour. No
+            subtitle: the device on the stage below says where you are. */}
+        <ScreenHeader title={title} icon={icon} />
+        {host === 'computer' && <SegmentedControl style={{ marginHorizontal: responsivePadding.horizontal, marginBottom: layoutSpace.compact }} segments={[{ key: 'all', label: 'All apps' }, { key: 'phone', label: 'Phone' }, { key: 'computer', label: 'Computer' }]} value={category} onChange={setCategory} />}
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: getTabBarSafePadding(insets.bottom) }]}
+          showsVerticalScrollIndicator={true}
+        >
+          <LauncherStage host={host} visible={gridVisible} />
+          {/* Macro economy strip - visible where the money apps live; null in normal times. */}
+          <EconomyEventBanner context="generic" />
+          {appSections.filter(section => category === 'all' || section.key === category).map((section) => {
+            const unlocked = section.apps.filter((app) => !app.locked);
+            const locked = section.apps.filter((app) => app.locked);
+            // Folded by default: a first visit to Apps used to be mostly locks.
+            // The row says how many and the tap shows them, each still opening
+            // the sheet that explains its routes.
+            const expanded = expandedLocked[section.key] ?? false;
+            const ExpandChevron = expanded ? ChevronUp : ChevronDown;
+            const foldText = lockedFoldText(locked.length, !!section.apps[0]?.needsComputer);
+            return (
+              <View key={section.key} style={styles.appSection}>
+                {!!section.title && (
+                  <Text style={[styles.appSectionTitle, darkMode && styles.appSectionTitleDark]}>
+                    {section.title}
+                  </Text>
+                )}
+                {unlocked.length > 0 ? <View style={styles.appsGrid}>{unlocked.map(renderTile)}</View> : null}
+                {locked.length > 0 && (
+                  <>
+                    <Pressable
+                      testID={`launcher-fold-${section.key}`}
+                      style={({ pressed }) => [styles.lockedRow, pressed && { opacity: PRESSED_OPACITY }]}
+                      onPress={() => {
+                        setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? false) }));
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={foldText}
+                      accessibilityHint={expanded ? 'Hide the locked apps' : 'Show the locked apps and how to unlock them'}
+                      accessibilityState={{ expanded }}
+                    >
+                      <Text style={[styles.lockedRowText, darkMode && styles.lockedRowTextDark]}>{foldText}</Text>
+                      <ExpandChevron size={scale(16)} color={darkMode ? uiPalette.muted : uiPalette.lightMuted} />
+                    </Pressable>
+                    {expanded && <View style={styles.appsGrid}>{locked.map(renderTile)}</View>}
+                  </>
+                )}
+              </View>
+            );
+          })}
+        </ScrollView>
+        <LockedAppSheet
+          app={lockedApp}
+          onClose={() => setLockedApp(null)}
+          onGoToMarket={() => {
+            setLockedApp(null);
+            router.navigate({ pathname: '/(tabs)/life', params: { segment: 'shop', ts: String(Date.now()) } });
+          }}
+          onShowRoute={(pathname) => {
+            setLockedApp(null);
+            router.push(pathname);
+          }}
+        />
+      </View>
+      {activeApp && AppComponent ? (
+        // Full-screen host: the game chrome is hidden while an app is open, so
+        // the host supplies the top safe-area inset (notch) the TopStatsBar
+        // used to. While it closes it takes the touch itself (box-only), so a
+        // tap finishes the close instead of pressing a button in the app.
+        <Animated.View
+          testID="launcher-app-surface"
+          style={[
+            StyleSheet.absoluteFill,
+            { paddingTop: insets.top, backgroundColor: darkMode ? uiPalette.navy : uiPalette.paper },
+            surfaceMotion,
+          ]}
+          pointerEvents={zoom.phase === 'closing' ? 'box-only' : 'auto'}
+          onTouchStart={moving ? finishZoom : undefined}
+        >
+          {/* One boundary for all 19 apps. Seven of them shipped without their
+              own, so a throw in any of those took the whole Apps tab down with
+              it; the ones that still wrap themselves simply nest, and the
+              innermost boundary wins. */}
+          <ErrorBoundary>
+            <AppBackContext.Provider value={appBack}>
+              <AppComponent onBack={handleCloseApp} />
+            </AppBackContext.Provider>
+          </ErrorBoundary>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -488,6 +545,12 @@ const styles = StyleSheet.create({
   },
   containerDark: {
     backgroundColor: uiPalette.navy,
+  },
+  grid: {
+    flex: 1,
+  },
+  gridCovered: {
+    opacity: 0,
   },
   scrollView: {
     flex: 1,

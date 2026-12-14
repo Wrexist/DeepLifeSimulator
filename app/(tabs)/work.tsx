@@ -76,6 +76,8 @@ import {
     Crown,
 } from 'lucide-react-native';
 import JailScreen from '@/components/jail/JailScreen';
+import { useArrestSheetOpen } from '@/components/jail/JailMoments';
+import { jailLifeKey, noteArrestCause } from '@/lib/moments/jailMoments';
 import SkillTalentTree from '@/components/SkillTalentTree';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -166,6 +168,11 @@ function WorkScreenContent() {
     const { saveGame } = useGameActions();
 
     const { promoteCareer, requestRaise, performStreetJob, applyForJob, quitJob } = useJobActions();
+
+    // IM3-06: arrest and release are announced by the app-level JailWatcher
+    // (components/jail/JailWatcher.tsx), so an arrest from anywhere gets the
+    // same solemn moment. The jail view waits behind the arrest sheet.
+    const arrestSheetOpen = useArrestSheetOpen();
 
     // Employed-job actions: raise negotiation or quitting. A raise adds a
     // permanent salary premium, gated on performance + an 8-week cooldown;
@@ -310,7 +317,11 @@ function WorkScreenContent() {
             // effect is now inside performStreetJob's single updater (via
             // getStreetJobTerms), and the result message already names it.
             if ('inJail' in result && result.inJail) {
-                showError(result.message || 'You were caught.');
+                // The arrest moment replaces the red toast (IM3-06). The
+                // app-level watcher shows it when the commit lands; this note
+                // names the job so its workplace stands on the stage.
+                const job = (gameState.streetJobs || []).find(j => j.id === jobId);
+                noteArrestCause(jailLifeKey(gameState), gameState.weeksLived ?? 0, { jobId, jobName: job ? streetJobDisplayName(job) : undefined });
             } else if (result.success) {
                 showSuccess(result.message ?? '');
             } else {
@@ -1125,7 +1136,7 @@ function WorkScreenContent() {
 
     return (
         <View style={[styles.background, { backgroundColor: workScreenBackground }]}>
-            {gameState.jailWeeks > 0 ? (
+            {gameState.jailWeeks > 0 && !arrestSheetOpen ? (
                 <JailScreen />
             ) : (
                 <>

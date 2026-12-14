@@ -17,6 +17,7 @@ import { getCommitmentModifiers, recordCommitmentActivity } from '@/lib/commitme
 import { makeLifeRoll } from '@/utils/seededRoll';
 import { fitnessGainAfterSkills } from '@/lib/skillTrees/lifeSkillEffects';
 import { cue } from '@/utils/cue';
+import { itemPurchaseGetsMoment } from '@/lib/market/acquireMoment';
 
 /**
  * What a food purchase actually did - the market toast reads THIS rather than
@@ -85,9 +86,13 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
     const state = getGameState();
     if (!state) return false;
 
+    // Sized on the state BEFORE the buy: a buy that gets the AcquireSheet is
+    // announced by the sheet's own `purchase` cue at the land, so the tap stays
+    // silent (one beat, not two). A small buy keeps its one `commit` cue here.
+    const getsMoment = itemPurchaseGetsMoment(state, itemId);
     const result = ItemActions.buyItem(state, setGameState, itemId, { updateMoney: updateMoneyModule });
     if (result?.success) {
-      cue('commit'); // Item purchased
+      if (!getsMoment) cue('commit'); // Item purchased
       return true;
     }
     showError('Purchase failed', result?.message || 'Could not purchase item');
