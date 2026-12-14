@@ -46,11 +46,67 @@ import { SPARK_ACTION, SPARK_COLORS, SPARK_DECK, SPARK_MOTION } from '../styles/
 import { sparkHaptics } from '../utils/sparkHaptics';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
 const SUPER_THRESHOLD = -SCREEN_HEIGHT * 0.15;
+
+/** Where a drag would land if released now (the like / pass / super lines). */
+export type SwipeZone = 'none' | 'like' | 'pass' | 'super';
+
+/** The zone for a drag of (dx, dy). Super only while a super-like is left. Exported for tests. */
+export function swipeZone(dx: number, dy: number, superAvailable: boolean): SwipeZone {
+  if (superAvailable && dy < SUPER_THRESHOLD) return 'super';
+  if (dx > SWIPE_THRESHOLD) return 'like';
+  if (dx < -SWIPE_THRESHOLD) return 'pass';
+  return 'none';
+}
+
+/**
+ * react-native-gesture-handler, loaded lazily (a native module: CLAUDE.md
+ * §4.6, never at module top level). Its legacy `PanGestureHandler` feeds an
+ * `Animated.event` on the native driver, so the card follows the finger off
+ * the JS thread (IM1-09b). When the module cannot load (jest, a broken
+ * build), the deck falls back to the old PanResponder drag, which works the
+ * same, only on the JS thread.
+ */
+interface PanHandlerEvent {
+  nativeEvent: {
+    state: number;
+    translationX: number;
+    translationY: number;
+    velocityX: number;
+    velocityY: number;
+  };
+}
+interface GestureHandlerModule {
+  PanGestureHandler: React.ComponentType<{
+    onGestureEvent: unknown;
+    onHandlerStateChange: (event: PanHandlerEvent) => void;
+    activeOffsetX?: number[];
+    activeOffsetY?: number[];
+    children: React.ReactNode;
+  }>;
+  State: { ACTIVE: number; END: number; CANCELLED: number; FAILED: number };
+}
+let gestureHandlerCache: GestureHandlerModule | null | undefined;
+function gestureHandler(): GestureHandlerModule | null {
+  if (gestureHandlerCache !== undefined) return gestureHandlerCache;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('react-native-gesture-handler') as Partial<GestureHandlerModule> | undefined;
+    gestureHandlerCache = mod?.PanGestureHandler && mod?.State ? (mod as GestureHandlerModule) : null;
+  } catch {
+    gestureHandlerCache = null;
+  }
+  return gestureHandlerCache;
+}
+/** Test seam: forget the cached module. */
+export function __resetSwipeGestureHandlerForTests(): void {
+  gestureHandlerCache = undefined;
+}
 
 interface SwipeScreenProps {
   onMatch: (matchId: string, profile: DatingProfile) => void;
@@ -202,7 +258,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
         overshootClamping: true,
         restDisplacementThreshold: 10,
         restSpeedThreshold: 10,
-        useNativeDriver: false,
+        useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) finishSwipe(direction, profile);
       });
@@ -210,36 +266,107 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
     [pan, promote, finishSwipe, reduced],
   );
 
+  // IM1-09a: a tick when the drag crosses the like / pass / super line, once
+  // per crossing (and again on crossing back), so the finger knows "release
+  // now and it counts". Read from the gesture, never from the card.
+  const zoneRef = useRef<SwipeZone>('none');
+  const trackZone = useCallback(
+    (dx: number, dy: number) => {
+      const zone = swipeZone(dx, dy, remainingSuper > 0);
+      if (zone === zoneRef.current) return;
+      zoneRef.current = zone;
+      cue('select', { key: `spark-line:${zone}` });
+    },
+    [remainingSuper],
+  );
+
+  const release = useCallback(
+    (gesture: { dx: number; dy: number; vx: number; vy: number }) => {
+      zoneRef.current = 'none';
+      if (!top) return;
+      const throwVelocity = { vx: gesture.vx, vy: gesture.vy };
+      if (gesture.dy < SUPER_THRESHOLD && remainingSuper > 0) {
+        animateOff('super', top, throwVelocity);
+      } else if (gesture.dx > SWIPE_THRESHOLD) {
+        animateOff('right', top, throwVelocity);
+      } else if (gesture.dx < -SWIPE_THRESHOLD) {
+        animateOff('left', top, throwVelocity);
+      } else {
+        Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, friction: 6 }).start();
+        // If this gesture interrupted an in-flight fling, the behind card may
+        // be mid-promotion - retarget it back to its rest pose alongside the
+        // snap-back (starting a new timing supersedes any running one).
+        Animated.timing(promote, {
+          toValue: 0,
+          duration: reduced ? 0 : duration.fast,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
+      }
+    },
+    [pan, promote, top, animateOff, remainingSuper, reduced],
+  );
+
+  const gh = gestureHandler();
+
+  // Native path (IM1-09b): translation drives the card on the native driver;
+  // the listener only reads the numbers for the line tick.
+  const onGestureEvent = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { translationX: pan.x, translationY: pan.y } }], {
+        useNativeDriver: true,
+        listener: (event: { nativeEvent?: { translationX?: number; translationY?: number } }) => {
+          trackZone(event.nativeEvent?.translationX ?? 0, event.nativeEvent?.translationY ?? 0);
+        },
+      }),
+    [pan, trackZone],
+  );
+  // Only a gesture that went ACTIVE (moved past the offsets) may release. A
+  // plain touch goes BEGAN -> FAILED; treating that as a release sprang the
+  // card back to 0 and cancelled an in-flight fling, so a like or pass that
+  // was already thrown was silently never committed. END is only ever reached
+  // from ACTIVE; CANCELLED can come from BEGAN, so it snaps back only after
+  // an ACTIVE was seen.
+  const panActiveRef = useRef(false);
+  const onHandlerStateChange = useCallback(
+    (event: PanHandlerEvent) => {
+      if (!gh) return;
+      const { state, translationX, translationY, velocityX, velocityY } = event.nativeEvent;
+      if (state === gh.State.ACTIVE) {
+        panActiveRef.current = true;
+        return;
+      }
+      if (state === gh.State.END) {
+        panActiveRef.current = false;
+        // RNGH velocity is px/s; `release` takes PanResponder's px/ms.
+        release({ dx: translationX, dy: translationY, vx: velocityX / 1000, vy: velocityY / 1000 });
+      } else if (state === gh.State.CANCELLED) {
+        const wasActive = panActiveRef.current;
+        panActiveRef.current = false;
+        if (wasActive) release({ dx: 0, dy: 0, vx: 0, vy: 0 });
+      } else if (state === gh.State.FAILED) {
+        panActiveRef.current = false; // a touch that never moved: nothing to undo.
+      }
+    },
+    [gh, release],
+  );
+
+  // Fallback path: the same drag on the JS thread.
   const responder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_evt, gesture) =>
           Math.abs(gesture.dx) > 6 || Math.abs(gesture.dy) > 6,
-        onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
-        onPanResponderRelease: (_evt, gesture) => {
-          if (!top) return;
-          const throwVelocity = { vx: gesture.vx, vy: gesture.vy };
-          if (gesture.dy < SUPER_THRESHOLD && remainingSuper > 0) {
-            animateOff('super', top, throwVelocity);
-          } else if (gesture.dx > SWIPE_THRESHOLD) {
-            animateOff('right', top, throwVelocity);
-          } else if (gesture.dx < -SWIPE_THRESHOLD) {
-            animateOff('left', top, throwVelocity);
-          } else {
-            Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
-            // If this gesture interrupted an in-flight fling, the behind card may
-            // be mid-promotion - retarget it back to its rest pose alongside the
-            // snap-back (starting a new timing supersedes any running one).
-            Animated.timing(promote, {
-              toValue: 0,
-              duration: duration.fast,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
-            }).start();
-          }
+        // PanResponder events never reach the native driver; this is the
+        // fallback when gesture-handler is unavailable.
+        onPanResponderMove: (_evt, gesture) => {
+          pan.setValue({ x: gesture.dx, y: gesture.dy });
+          trackZone(gesture.dx, gesture.dy);
         },
+        onPanResponderRelease: (_evt, gesture) => release(gesture),
+        onPanResponderTerminate: () => release({ dx: 0, dy: 0, vx: 0, vy: 0 }),
       }),
-    [pan, promote, top, animateOff, remainingSuper],
+    [pan, trackZone, release],
   );
 
   const handleButton = useCallback(
@@ -295,7 +422,7 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
           nudge={remaining <= 0 ? 'Upgrade to Plus for unlimited swipes.' : 'Check back after the week advances.'}
         >
           {remaining <= 0 ? (
-            <Pressable onPress={onOpenPremium} accessibilityRole="button" accessibilityLabel="Open Premium">
+            <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]} onPress={onOpenPremium} accessibilityRole="button" accessibilityLabel="Open Premium">
               <Text style={[styles.cta, { color: SPARK_COLORS.accent }]}>Get Spark Plus →</Text>
             </Pressable>
           ) : null}
@@ -321,27 +448,57 @@ export default function SwipeScreen({ onMatch, onOpenBoost, onOpenPremium }: Swi
           </Animated.View>
         ) : null}
 
-        <Animated.View
-          testID="spark-deck-top"
-          style={[
-            styles.cardSlot,
-            {
-              transform: reduced
-                ? [{ translateX: pan.x }, { translateY: pan.y }]
-                : [{ translateX: pan.x }, { translateY: pan.y }, { rotate: cardRotate }],
-            },
-          ]}
-          {...responder.panHandlers}
-        >
-          <ProfileCard
-            key={top.id}
-            profile={top}
-            catfishSuspected={showCatfishWarning(top)}
-            likeOpacity={likeOpacity}
-            nopeOpacity={nopeOpacity}
-            superOpacity={superOpacity}
-          />
-        </Animated.View>
+        {gh ? (
+          <gh.PanGestureHandler
+            onGestureEvent={onGestureEvent}
+            onHandlerStateChange={onHandlerStateChange}
+            activeOffsetX={[-6, 6]}
+            activeOffsetY={[-6, 6]}
+          >
+            <Animated.View
+              testID="spark-deck-top"
+              style={[
+                styles.cardSlot,
+                {
+                  transform: reduced
+                    ? [{ translateX: pan.x }, { translateY: pan.y }]
+                    : [{ translateX: pan.x }, { translateY: pan.y }, { rotate: cardRotate }],
+                },
+              ]}
+            >
+              <ProfileCard
+                key={top.id}
+                profile={top}
+                catfishSuspected={showCatfishWarning(top)}
+                likeOpacity={likeOpacity}
+                nopeOpacity={nopeOpacity}
+                superOpacity={superOpacity}
+              />
+            </Animated.View>
+          </gh.PanGestureHandler>
+        ) : (
+          <Animated.View
+            testID="spark-deck-top"
+            style={[
+              styles.cardSlot,
+              {
+                transform: reduced
+                  ? [{ translateX: pan.x }, { translateY: pan.y }]
+                  : [{ translateX: pan.x }, { translateY: pan.y }, { rotate: cardRotate }],
+              },
+            ]}
+            {...responder.panHandlers}
+          >
+            <ProfileCard
+              key={top.id}
+              profile={top}
+              catfishSuspected={showCatfishWarning(top)}
+              likeOpacity={likeOpacity}
+              nopeOpacity={nopeOpacity}
+              superOpacity={superOpacity}
+            />
+          </Animated.View>
+        )}
       </View>
 
       {/* Status row: the week's allowance, nothing to press. */}

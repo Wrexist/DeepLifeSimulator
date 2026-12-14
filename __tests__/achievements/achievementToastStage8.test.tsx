@@ -20,6 +20,7 @@ import { duration } from '@/lib/config/motion';
 import { RARITY_GLOW } from '@/lib/profile/profileHall';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { haptic } from '@/utils/haptics';
+import { resetCueHistory } from '@/utils/cue';
 
 jest.mock('@/contexts/game/useGameSelector', () => ({
   useGameSelector: (sel: (s: unknown) => unknown) => sel({ settings: {} }),
@@ -87,6 +88,8 @@ beforeEach(() => {
   timingMock.mockClear();
   mockFire.mockClear();
   (haptic.success as jest.Mock).mockClear();
+  // The success haptic goes through cue() (IM1-03), whose de-dupe spans tests.
+  resetCueHistory();
 });
 afterEach(() => {
   while (mounted.length) {
@@ -135,9 +138,9 @@ describe('the thumb: silhouette to lit', () => {
 });
 
 describe('feedback', () => {
-  it('common: no second haptic (the claim already fired one), no cue', () => {
+  it('common: one success haptic from the toast (the claim handler no longer fires one), no levelUp cue', () => {
     render(<AchievementToastCard data={commonData} />);
-    expect(haptic.success).not.toHaveBeenCalled();
+    expect(haptic.success).toHaveBeenCalledTimes(1);
     expect(mockFire).not.toHaveBeenCalled();
   });
 

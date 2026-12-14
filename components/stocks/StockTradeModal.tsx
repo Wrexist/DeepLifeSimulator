@@ -149,7 +149,7 @@ export default function StockTradeModal({ visible, symbol, midPrice, cash, reser
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, { backgroundColor: theme.overlay }]}>
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={styles.backdropTouch}
           onPress={onClose}
           importantForAccessibility="no"

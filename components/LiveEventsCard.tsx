@@ -35,6 +35,7 @@ import {
   trackEventShown,
 } from '@/lib/liveops/analytics';
 import type { ResolvedLiveEvent } from '@/lib/liveops/types';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -178,7 +179,7 @@ function LiveEventsCard(): React.ReactElement | null {
           <Pressable
             key={definition.id}
             onPress={() => onOpen(event)}
-            style={[styles.event, state === 'claimed' && styles.eventDone]}
+            style={({ pressed }) => [styles.event, state === 'claimed' && styles.eventDone, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityLabel={`${definition.title}. ${met} of ${objectives.length} done.${
               state === 'claimable' ? ` ${rewardLabel(event)} ready to collect.` : state === 'claimed' ? ' Collected.' : ''
@@ -264,7 +265,7 @@ function LiveEventsCard(): React.ReactElement | null {
             {state === 'claimable' ? (
               <Pressable
                 onPress={() => onClaim(event)}
-                style={styles.claimButton}
+                style={({ pressed }) => [styles.claimButton, pressed && { opacity: PRESSED_OPACITY }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Collect ${rewardLabel(event)}`}
               >

@@ -26,6 +26,7 @@ import { colors, radius } from '@/lib/config/theme';
 import { tier1Title, tier4 } from '@/lib/config/hierarchy';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import { responsiveSpacing, scale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const THEME = colors.dark;
 
@@ -71,9 +72,10 @@ export function AgeScrubber({ value, startAge, onChange }: AgeScrubberProps) {
               accessibilityLabel={`Preview at age ${age}`}
               accessibilityState={{ selected: active }}
               onPress={() => onChange(active ? null : age)}
-              style={[
+              style={({ pressed }) => [
                 styles.tick,
                 active && { backgroundColor: THEME.surfaceElevated, borderColor: THEME.border },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               <Text style={[styles.tickText, { color: active ? THEME.text : THEME.textSecondary }]}>{age}</Text>
@@ -113,7 +115,7 @@ export default function PortraitStage({
         accessibilityRole="button"
         accessibilityLabel="Randomize appearance"
         onPress={onRandomize}
-        style={[styles.iconButton, styles.dice, { backgroundColor: THEME.surfaceElevated, borderColor: THEME.border }]}
+        style={({ pressed }) => [styles.iconButton, styles.dice, { backgroundColor: THEME.surfaceElevated, borderColor: THEME.border }, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <Dices size={scale(20)} color={THEME.text} />
       </Pressable>
@@ -139,7 +141,7 @@ export default function PortraitStage({
           accessibilityRole="button"
           accessibilityLabel="Shuffle name"
           onPress={onShuffleName}
-          style={styles.iconButton}
+          style={({ pressed }) => [styles.iconButton, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Shuffle size={scale(18)} color={THEME.textSecondary} />
         </Pressable>

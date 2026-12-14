@@ -25,7 +25,6 @@ import {
 import { useGame } from '@/contexts/GameContext';
 import { SmartNotification, NotificationContext, useSmartNotifications, smartNotificationSystem, resolveNotificationPrefs, type NotificationPrefKey } from '@/utils/smartNotifications';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
-import { useFeedback } from '@/utils/feedbackSystem';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget } from '@/utils/touchTargets';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale } from '@/utils/scaling';
@@ -43,7 +42,6 @@ export default function SmartNotificationCenter({
   onClose,
 }: SmartNotificationCenterProps) {
   const { gameState } = useGame();
-  const { buttonPress, haptic } = useFeedback();
   // Surfaces and chips resolve from the theme tokens. The filter chips and the
   // cards used to hard-code light-theme fills (lightSurface / white), so the
   // shipped dark sheet showed white pills with dark text (VIS2-12).
@@ -136,26 +134,18 @@ export default function SmartNotificationCenter({
   };
 
   const handleNotificationPress = (notification: SmartNotification) => {
-    buttonPress();
-    haptic('light');
     showNotification(notification);
   };
 
   const handleClearAll = () => {
-    buttonPress();
-    haptic('medium');
     clearHistory();
   };
 
   const handleFilterChange = (filter: typeof selectedFilter) => {
-    buttonPress();
-    haptic('light');
     setSelectedFilter(filter);
   };
 
   const handlePreferenceToggle = (key: NotificationPrefKey) => {
-    buttonPress();
-    haptic('light');
     // Toggle against `prev`, inside the updater, so a double tap in one batch
     // flips twice rather than reading a stale value twice.
     setGameState(prev => {
@@ -202,11 +192,7 @@ export default function SmartNotificationCenter({
         </View>
         <View style={styles.headerActions}>
           <Pressable
-            onPress={() => {
-              buttonPress();
-              haptic('light');
-              setShowSettings(!showSettings);
-            }}
+            onPress={() => setShowSettings(!showSettings)}
             style={({ pressed }) => [styles.headerButton, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(36)}
             accessibilityRole="button"
@@ -216,11 +202,7 @@ export default function SmartNotificationCenter({
             <Settings size={20} color={gameState.settings.darkMode ? uiPalette.white : uiPalette.slate} />
           </Pressable>
           <Pressable
-            onPress={() => {
-              buttonPress();
-              haptic('light');
-              onClose();
-            }}
+            onPress={onClose}
             style={({ pressed }) => [styles.headerButton, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(36)}
             {...CLOSE_BUTTON_A11Y}

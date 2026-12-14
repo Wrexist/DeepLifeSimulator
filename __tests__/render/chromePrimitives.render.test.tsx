@@ -33,6 +33,7 @@ import { PRESS_SCALE, duration } from '@/lib/config/motion';
 import { formatHudMoney, formatMoney } from '@/utils/moneyFormatting';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { haptic } from '@/utils/haptics';
+import { resetCueHistory } from '@/utils/cue';
 
 jest.mock('@/hooks/useReducedMotion', () => {
   const fn = jest.fn(() => false);
@@ -125,6 +126,8 @@ beforeEach(() => {
   reducedMock.mockReturnValue(false);
   timingMock.mockClear();
   Object.values(haptic).forEach((fn) => (fn as jest.Mock).mockClear());
+  // Presses route through cue() (IM1-03), whose de-dupe window spans tests.
+  resetCueHistory();
 });
 
 // ---------------------------------------------------------------------------

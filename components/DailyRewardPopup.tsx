@@ -215,7 +215,7 @@ export default function DailyRewardPopup({ visible, rewardAmount, onClose }: Dai
  {/* Tapping outside closes it, like Android back. The gems are already
  credited, so nothing rides on the button; a modal that silently ate the
  player's 'Next week' taps behind it read as a frozen game (VIS-26). */}
- <Pressable
+ <Pressable /* press-exempt: backdrop dismiss */
  style={StyleSheet.absoluteFill}
 
  onPress={handleClaim}

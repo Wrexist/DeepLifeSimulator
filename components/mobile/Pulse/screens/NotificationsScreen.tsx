@@ -14,6 +14,7 @@ import { formatRelativeRealTime } from '../utils/formatRelativeTime';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseNotification, PulseNotificationType } from '@/contexts/game/types';
 import { withAlpha } from '@/lib/config/theme';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 // Priority-ordered groups for display
 const GROUP_ORDER: { key: string; label: string; types: PulseNotificationType[] }[] = [
@@ -163,7 +164,7 @@ export default function NotificationsScreen({
               onPress={onWatchAd}
               accessibilityRole="button"
               accessibilityLabel="Watch ad for follower boost"
-              style={[styles.adCta, { borderColor: PULSE_COLORS.accent }]}
+              style={({ pressed }) => [styles.adCta, { borderColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Play size={fontScale(12)} color={PULSE_COLORS.accent} fill={PULSE_COLORS.accent} />
               <Text style={[styles.adCtaText, { color: PULSE_COLORS.accent }]}>
@@ -183,7 +184,7 @@ export default function NotificationsScreen({
         title={unread > 0 ? `${unread} unread` : 'Notifications'}
         right={
           unread > 0 ? (
-            <Pressable onPress={handleMarkAll} accessibilityRole="button" accessibilityLabel="Mark all read" hitSlop={8}>
+            <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]} onPress={handleMarkAll} accessibilityRole="button" accessibilityLabel="Mark all read" hitSlop={8}>
               <Text style={[styles.markAll, { color: theme.textSecondary }]}>Mark all read</Text>
             </Pressable>
           ) : undefined
@@ -197,7 +198,7 @@ export default function NotificationsScreen({
           onPress={onWatchAd}
           accessibilityRole="button"
           accessibilityLabel="Watch ad for follower boost"
-          style={[styles.adCtaHeader, { borderColor: PULSE_COLORS.accent }]}
+          style={({ pressed }) => [styles.adCtaHeader, { borderColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Play size={fontScale(12)} color={PULSE_COLORS.accent} fill={PULSE_COLORS.accent} />
           <Text style={[styles.adCtaText, { color: PULSE_COLORS.accent }]}>

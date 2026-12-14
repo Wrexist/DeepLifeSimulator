@@ -16,6 +16,7 @@ import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scali
 import { activeBoostExpiresWeek, boostProfile } from '@/contexts/game/actions/SparkActions';
 import { SPARK_COLORS } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const BOOST_COST = 50;
 
@@ -88,10 +89,11 @@ export default function BoostModal({ visible, onDismiss }: BoostModalProps) {
           accessibilityRole="button"
           accessibilityLabel={boostRunning ? `Boost active for ${weeksLeft} more ${weeksLeft === 1 ? 'week' : 'weeks'}` : `Spend ${BOOST_COST} gems to boost`}
           accessibilityState={{ disabled: !canBuy }}
-          style={[
+          style={({ pressed }) => [
             styles.cta,
             { backgroundColor: canBuy ? SPARK_COLORS.accent : theme.border },
             !canBuy && styles.ctaDisabled,
+            pressed && { opacity: PRESSED_OPACITY },
           ]}
         >
           {boostRunning ? (

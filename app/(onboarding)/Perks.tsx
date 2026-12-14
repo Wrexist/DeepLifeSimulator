@@ -45,10 +45,11 @@ import {
 } from '@/src/features/onboarding/perksFlow';
 import { logOnboardingStepView } from '@/src/features/onboarding/onboardingAnalytics';
 
-import { haptic } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { IAPService } from '@/services/IAPService';
 import { gameAlert } from '@/utils/gameAlert';
+import { cue } from '@/utils/cue';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 type TabType = 'perks' | 'mindset';
 
@@ -148,7 +149,7 @@ export default function Perks() {
   // OnboardingScreenShellV2 now - no need to hand-roll them here.
 
   const toggle = useCallback((id: string) => {
-    haptic.selection();
+    cue('select');
     setState((prev) => ({
       ...prev,
       perks: prev.perks.includes(id) ? prev.perks.filter((p) => p !== id) : [...prev.perks, id],
@@ -262,8 +263,8 @@ export default function Perks() {
                   <>
                     <Pressable
                       testID="locked-perks-shelf"
-                      onPress={() => { haptic.light(); setShowLockedPerks((v) => !v); }}
-                      style={styles.lockedShelf}
+                      onPress={() => { setShowLockedPerks((v) => !v); }}
+                      style={({ pressed }) => [styles.lockedShelf, pressed && { opacity: PRESSED_OPACITY }]}
                       accessibilityRole="button"
                       accessibilityLabel={`Locked perks, ${lockedPerks.length}`}
                       accessibilityHint="Shows perks you have not unlocked yet, and how to unlock them"
@@ -317,7 +318,7 @@ export default function Perks() {
 
                 {selectedMindset && (
                   <Pressable
-                    style={styles.clearButton}
+                    style={({ pressed }) => [styles.clearButton, pressed && { opacity: PRESSED_OPACITY }]}
                     accessibilityRole="button"
                     onPress={() => setState(prev => ({ ...prev, mindset: null }))}
                   >

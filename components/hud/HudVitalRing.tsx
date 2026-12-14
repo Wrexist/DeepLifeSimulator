@@ -14,15 +14,23 @@
  * The glow is the colour signal; the choice's own effect line says it in
  * words (SYSTEM 5.5 rule 2).
  *
+ * `flashSeq` is the one-shot flash (Immersive 2, IM1-02): a refusal for want
+ * of this vital, or a week that left it newly critical, lights a
+ * `glow.critical` halo that rises and falls once over `RING_FLASH_MS` (native
+ * driver, opacity only). Each new sequence number plays it once more; no loop.
+ * Reduce Motion: the halo shows at full strength for the flash and goes.
+ *
  * Why not `components/ui/ProgressRing`: that primitive runs its OWN 700 ms
  * timing with a literal curve on every value change, so the HUD's token
  * timing could never reach the arc it draws. It also scales `size` a second
  * time (the HUD passed `scale(40)` into a prop it `scale()`s again).
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Glow from '@/components/stage/Glow';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { RING_FLASH_MS } from '@/utils/ringPreview';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -43,6 +51,8 @@ export interface HudVitalRingProps {
   children?: React.ReactNode;
   /** Press-to-preview: show the `glow.active` halo while true. No loop. */
   previewed?: boolean;
+  /** One-shot critical flash: a new number plays it once; null = no flash. */
+  flashSeq?: number | null;
   testID?: string;
 }
 
@@ -55,7 +65,28 @@ export default function HudVitalRing({
   children,
   testID,
   previewed = false,
+  flashSeq = null,
 }: HudVitalRingProps) {
+  const reduced = useReducedMotion();
+  const flashOpacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    flashOpacity.stopAnimation();
+    if (flashSeq === null) {
+      flashOpacity.setValue(0);
+      return undefined;
+    }
+    if (reduced) {
+      flashOpacity.setValue(1);
+      return undefined;
+    }
+    flashOpacity.setValue(0);
+    const once = Animated.sequence([
+      Animated.timing(flashOpacity, { toValue: 1, duration: RING_FLASH_MS / 2, useNativeDriver: true }),
+      Animated.timing(flashOpacity, { toValue: 0, duration: RING_FLASH_MS / 2, useNativeDriver: true }),
+    ]);
+    once.start();
+    return () => once.stop();
+  }, [flashSeq, reduced, flashOpacity]);
   const c = size / 2;
   const r = c - strokeWidth / 2;
   const circumference = 2 * Math.PI * r;
@@ -81,6 +112,15 @@ export default function HudVitalRing({
           intensity="active"
           style={{ position: 'absolute', top: (size - size * PREVIEW_GLOW_SCALE) / 2, left: (size - size * PREVIEW_GLOW_SCALE) / 2 }}
         />
+      ) : null}
+      {flashSeq !== null ? (
+        <Animated.View
+          testID={testID ? `${testID}-flash` : undefined}
+          pointerEvents="none"
+          style={{ position: 'absolute', top: (size - size * PREVIEW_GLOW_SCALE) / 2, left: (size - size * PREVIEW_GLOW_SCALE) / 2, opacity: flashOpacity }}
+        >
+          <Glow size={size * PREVIEW_GLOW_SCALE} hue={color} shape="ring" intensity="critical" />
+        </Animated.View>
       ) : null}
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={c} cy={c} r={r} stroke={trackColor} strokeWidth={strokeWidth} fill="none" />

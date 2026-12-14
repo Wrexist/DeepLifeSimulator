@@ -53,7 +53,6 @@ import { fileDivorce } from './actions/DatingActions';
 import { queueSave, forceSave } from '@/utils/saveQueue';
 import { isWritableSlot } from '@/utils/slotNumber';
 import { isSaveFromFutureError, isSaveUnreadableError, SaveUnreadableError } from '@/utils/saveMigrations';
-import { haptic } from '@/utils/haptics';
 import { lifeSalt, makeLifeRoll, makeWeeklyRoll, marketSalt } from '@/utils/seededRoll';
 // Diminishing returns on happiness GAINS (Program 14). Every positive happiness
 // delta in this file goes through it; decay below is untouched.
@@ -698,7 +697,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  setIsAdvancingWeek(true);
 
  {
- haptic.medium(); // Tactile tick for week advance
+ // No haptic on press: the week is one beat, at the land (IM1-04).
  setIsLoading(true);
  setLoadingMessage('Progressing to next week...');
  setLoadingProgress(0);
@@ -4345,7 +4344,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Fire the death buzz exactly once here - NOT inside the setGameState updater,
  // which React 19 runs twice in StrictMode and may run speculatively under
  // concurrent rendering (same double-fire class as the pendingNotifications dedup).
- haptic.error();
+ // No buzz here: DeathHero fires `cue('death')` once when the screen arrives (IM1-03).
  setIsLoading(false);
  setLoadingMessage('');
  logger.warn('[DEATH] Death triggered - stopped loading immediately to show death popup');
@@ -4396,7 +4395,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  const resolveEvent = useCallback((eventId: string, choiceId: string) => {
  if (!gameStateRef.current) return;
 
- haptic.light(); // Soft tap for event choice
+ // No haptic here: the choice sheet ticks on press and cues the outcome (IM1-08).
  logger.info('Resolving event:', { eventId, choiceId });
 
  const resolutionKey = `${eventId}_${choiceId}`;
@@ -5127,7 +5126,8 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
 : 'unknown');
  const isGlobalClaim = group === 'gold';
 
- haptic.success(); // Achievement unlocked!
+ // No haptic here: the achievement toast fires the success cue when it
+ // lands (UI side; this file must stay cue-free, IM1-03).
  // Update game state with achievement unlock context for narrative display
  const achievementTimestamp = Date.now();
  // The outer `claimed.includes(achievementId)` check above is the reported
@@ -6091,7 +6091,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  lastSaved: new Date().toISOString(),
  version: Math.max(committed.version ?? STATE_VERSION, STATE_VERSION),
  }, false);
- haptic.heavy();
+ // No haptic here: the generation handover fires the `prestige` cue (UI side).
  // Surface any prestige achievements this prestige awarded. The award itself
  // already happened inside executePrestige (points + claimed store); here we
  // just diff the claimed store to announce them via the same friendly,

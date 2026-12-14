@@ -26,6 +26,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scaling';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
 const URL_RE = /^https?:\/\/[^\s]+$/i;
@@ -112,7 +113,7 @@ export default function ProfileEditModal({ visible, onDismiss }: ProfileEditModa
           onPress={handleSave}
           accessibilityRole="button"
           accessibilityLabel="Save profile"
-          style={[styles.saveBtn, { backgroundColor: PULSE_COLORS.accent }]}
+          style={({ pressed }) => [styles.saveBtn, { backgroundColor: PULSE_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.saveBtnText}>Save</Text>
         </Pressable>

@@ -22,7 +22,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { responsiveSpacing as sp, scale } from '@/utils/scaling';
 import MotionPressable from '@/components/ui/MotionPressable';
 import type { Pet } from '@/contexts/game/types';
-import PetStage from './PetStage';
+import PetStage, { type PetMood, type PetReaction } from './PetStage';
 
 export interface PetPagerProps {
   pets: readonly Pet[];
@@ -31,11 +31,16 @@ export interface PetPagerProps {
   hue: string;
   /** The caption above each stage's art. */
   renderCaption: (pet: Pet) => React.ReactNode;
+  /** IM2 W7: which pets are in trouble (dimmed on their stage). */
+  moodOf?: (pet: Pet) => PetMood;
+  /** IM1-10: a care reaction for one pet; only that pet's stage plays it. */
+  reaction?: (PetReaction & { petId: string }) | null;
+  onReactionPlayed?: (nonce: number) => void;
 }
 
 const DOT = scale(7);
 
-export default function PetPager({ pets, selectedId, onSelect, hue, renderCaption }: PetPagerProps) {
+export default function PetPager({ pets, selectedId, onSelect, hue, renderCaption, moodOf, reaction, onReactionPlayed }: PetPagerProps) {
   const { theme } = useTheme();
   const screen = useWindowDimensions();
   const [width, setWidth] = useState(screen.width - sp.md * 2);
@@ -79,6 +84,10 @@ export default function PetPager({ pets, selectedId, onSelect, hue, renderCaptio
               header={renderCaption(p)}
               accessibilityLabel={`${p.name} on the stage`}
               testID="pet-stage"
+              interactive
+              mood={moodOf?.(p) ?? 'ok'}
+              reaction={reaction && reaction.petId === p.id ? reaction : null}
+              onReactionPlayed={onReactionPlayed}
             />
           </View>
         ))}

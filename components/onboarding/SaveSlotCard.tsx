@@ -34,6 +34,7 @@ import { saveSlotStatusText } from '@/utils/saveSlotMeta';
 import { weeksSinceLifeStart } from '@/utils/weekCounters';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import type { SaveSlotData } from '@/src/features/onboarding/saveSlotHelpers';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const THEME = colors.dark;
 
@@ -200,7 +201,7 @@ export default function SaveSlotCard({
               accessibilityLabel={`Restore slot ${slot.id} from its cloud backup`}
               onPress={onRestoreCloud}
               disabled={busy}
-              style={[styles.action, styles.actionFirst]}
+              style={({ pressed }) => [styles.action, styles.actionFirst, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={styles.actionText}>Restore cloud</Text>
             </Pressable>
@@ -211,7 +212,7 @@ export default function SaveSlotCard({
                 accessibilityRole="button"
                 accessibilityLabel={`Restore slot ${slot.id} from an earlier point`}
                 onPress={onRestore}
-                style={styles.action}
+                style={({ pressed }) => [styles.action, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Text style={styles.actionText}>Restore</Text>
               </Pressable>
@@ -219,7 +220,7 @@ export default function SaveSlotCard({
                 accessibilityRole="button"
                 accessibilityLabel={`Delete slot ${slot.id}`}
                 onPress={onDelete}
-                style={styles.action}
+                style={({ pressed }) => [styles.action, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <Text style={[styles.actionText, { color: accent.dangerText }]}>Delete slot</Text>
               </Pressable>

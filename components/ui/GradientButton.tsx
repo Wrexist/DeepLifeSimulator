@@ -15,7 +15,6 @@ import { actionColors, colors as themeColors, uiPalette, withAlpha } from '@/lib
 import React, { useRef } from 'react';
 import { Animated, StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 
-import { haptic } from '@/utils/haptics';
 
 /** The one primary fill and its tonal (secondary) twin. Exported for tests. */
 export const GRADIENT_BUTTON_FILLS = {
@@ -77,7 +76,6 @@ export default function GradientButton({
         onPress={onPress}
         disabled={disabled || !onPress}
         onPressIn={() => {
-          haptic.light();
           animateTo(1);
         }}
         onPressOut={() => animateTo(0)}

@@ -149,7 +149,7 @@ export default function PlaceOrderModal({ visible, coin, cash, reservedCash = 0,
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={styles.backdropTouch}
           onPress={onClose}
           importantForAccessibility="no"

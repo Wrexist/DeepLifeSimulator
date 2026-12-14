@@ -69,6 +69,7 @@ import { sparkHaptics } from '../utils/sparkHaptics';
 import EmptyState from '../components/EmptyState';
 import type { SparkMessage } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -252,7 +253,7 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
                 accessibilityRole="button"
                 accessibilityLabel={`View ${profile.name}'s profile`}
                 hitSlop={8}
-                style={styles.headerBtn}
+                style={({ pressed }) => [styles.headerBtn, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <User size={fontScale(20)} color={theme.text} />
               </Pressable>
@@ -265,7 +266,7 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
                 accessibilityRole="button"
                 accessibilityLabel={`Add ${profile.name} as a friend`}
                 hitSlop={8}
-                style={styles.headerBtn}
+                style={({ pressed }) => [styles.headerBtn, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <UserPlus size={fontScale(20)} color={theme.textSecondary} />
               </Pressable>
@@ -306,7 +307,7 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
                 accessibilityRole="button"
                 accessibilityLabel="Cancel date plan"
                 hitSlop={8}
-                style={styles.cancelBtn}
+                style={({ pressed }) => [styles.cancelBtn, pressed && { opacity: PRESSED_OPACITY }]}
               >
                 <X size={fontScale(16)} color={theme.textSecondary} />
               </Pressable>
@@ -378,13 +379,14 @@ function Chip({
       accessibilityLabel={reason ? `${label}. Locked: ${reason}` : `${label}. Costs ${cost}`}
       accessibilityState={{ disabled }}
       // Full border on all four sides - never a one-sided accent (Hard Rule #7).
-      style={[
+      style={({ pressed }) => [
         styles.chip,
         {
           backgroundColor: disabled ? 'transparent' : theme.background,
           borderColor: disabled ? theme.border : SPARK_COLORS.accent,
         },
         disabled && styles.chipDisabled,
+        pressed && { opacity: PRESSED_OPACITY },
       ]}
     >
       <Icon size={fontScale(14)} color={disabled ? theme.textSecondary : SPARK_COLORS.accent} strokeWidth={2.2} />

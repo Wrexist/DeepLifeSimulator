@@ -61,7 +61,6 @@ import { validateGameEntry } from '@/utils/gameEntryValidation';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { lastPlayedLabel } from '@/utils/lastPlayed';
 
-import { haptic } from '@/utils/haptics';
 
 // What's New popup is a leaf component (changelog data + RN primitives only, no
 // context graph), so a static import is safe and cheap here - it doesn't drag
@@ -261,7 +260,7 @@ function PrimaryActionCard({
         fullWidth
         loading={loading}
         accessibilityHint={subtitle}
-        // Handlers fire their own haptic.
+        // Routine taps are silent (IM1-03).
         cue={null}
       />
     </View>
@@ -492,7 +491,6 @@ export default function MainMenu() {
   );
 
   const openWhatsNew = useCallback(() => {
-    haptic.light();
     setWhatsNewUnseen(false);
     setShowWhatsNew(true);
   }, []);
@@ -500,7 +498,6 @@ export default function MainMenu() {
   const closeWhatsNew = useCallback(() => setShowWhatsNew(false), []);
 
   const continueGame = () => {
-    haptic.light();
     if (continueInFlightRef.current) return;
     continueInFlightRef.current = true;
     setContinuing(true);
@@ -686,7 +683,6 @@ export default function MainMenu() {
   }, [pendingQuickStart, onboardingState.scenario, onboardingState.firstName, startLife]);
 
   const startQuick = async () => {
-    haptic.light();
     try {
       const targetSlot = await findFirstEmptySlot();
       if (targetSlot === null) {
@@ -748,7 +744,6 @@ export default function MainMenu() {
   const startNew = async () => {
     if (startNewInFlightRef.current) return;
     startNewInFlightRef.current = true;
-    haptic.light();
     try {
       // Always target the first EMPTY slot. Previously a new life inherited the
       // default slot (1) and could silently overwrite an existing save - tapping
@@ -802,11 +797,9 @@ export default function MainMenu() {
   const continueCaption = played ? `${continueSubtitle} · Played ${played.toLowerCase()}` : continueSubtitle;
 
   const openSaveSlots = () => {
-    haptic.light();
     router.push('/(onboarding)/SaveSlots');
   };
   const openSettings = () => {
-    haptic.light();
     setShowSettings(true);
   };
 

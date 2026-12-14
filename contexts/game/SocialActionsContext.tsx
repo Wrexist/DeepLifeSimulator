@@ -9,12 +9,12 @@ import {
 } from './actions/DatingActions';
 import { updateMoney as rawUpdateMoney } from './actions/MoneyActions';
 import { updateStats as rawUpdateStats } from './actions/StatsActions';
-import { haptic } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { useSetGameState, useGameStateGetter } from './useGameSelector';
 import { useUIUX } from '@/contexts/UIUXContext';
 import { makeLifeRoll } from '@/utils/seededRoll';
 import { PREGNANCY_DURATION_WEEKS } from '@/lib/config/gameConstants';
+import { cue } from '@/utils/cue';
 
 /**
  * Social actions - dating, gifts, weddings, children, divorce.
@@ -152,7 +152,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
 
     const result = executeWedding(state, setGameState, partnerId, DATING_DEPS);
     if (result?.success) {
-      haptic.heavy(); // Wedding - major life event!
+      cue('landmark'); // Wedding - major life event!
       showInfoBanner('Wedding Success', result.message || 'You got married.');
     } else {
       showError('Wedding Failed', result?.message || 'Could not get married');
@@ -259,7 +259,7 @@ export function SocialActionsProvider({ children }: SocialActionsProviderProps) 
       };
     });
 
-    haptic.medium();
+    cue('commit');
     logger.info(`Pregnancy started: ${childName} (${childGender}) with ${partner.name}`);
 
     return pregnancyAnnouncement(partner.name, childGender);

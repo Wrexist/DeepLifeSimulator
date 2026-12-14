@@ -125,7 +125,7 @@ export default function MatchBanner({
         accessibilityRole="button"
         accessibilityLabel="Close match banner"
         hitSlop={8}
-        style={styles.close}
+        style={({ pressed }) => [styles.close, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <X size={fontScale(22)} color={uiPalette.white} />
       </Pressable>

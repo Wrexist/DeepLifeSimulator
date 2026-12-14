@@ -26,11 +26,11 @@ import { Check, Compass, Gem, Star } from 'lucide-react-native';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
-import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { LIFE_AMBITIONS } from '@/lib/ambitions';
 import { ambitionPickerReady } from '@/lib/ambitions/pickerTiming';
 import { fontScale, scale } from '@/utils/scaling';
+import { cue } from '@/utils/cue';
 
 /** One line describing what an ambition pays, for the picker rows. */
 export function payoffLine(payoff: {
@@ -61,7 +61,7 @@ function AmbitionPickerCard() {
   if (!readyToChoose) return null;
 
   const choose = (id: string) => {
-    haptic.success();
+    cue('success');
     setGameState((prev) => {
       // Re-check inside the updater: two taps in the same batch must not both
       // write, and a life that somehow gained an ambition meanwhile keeps it.
@@ -95,7 +95,6 @@ function AmbitionPickerCard() {
           accessibilityLabel="Choose a life ambition"
           style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
           onPress={() => {
-            haptic.light();
             setExpanded(true);
           }}
 

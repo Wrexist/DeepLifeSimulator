@@ -99,6 +99,11 @@ describe('feedback cue map (SYSTEM §3.7)', () => {
     failure: ['error', 'error'],
     death: ['heavy', null],
     prestige: ['heavy', 'level_up'],
+    tick: ['light', null],
+    commit: ['medium', null],
+    success: ['success', null],
+    caution: ['warning', null],
+    landmark: ['heavy', null],
   };
 
   it('pins haptic + sound for every event, and has no others', () => {

@@ -6,16 +6,21 @@
  * the `press` cue from `lib/config/motion.ts` (`PRESS_SCALE` 0.97 over
  * `duration.press` on `easing.standard`), so the token is the one source.
  *
- * Why only the haptic half of a cue: the `cue()` runner over haptics + sound
- * is Stage 4 (see the note on `cues` in motion.ts). Until it lands, the
- * primitives fire the cue's HAPTIC from the table and leave sound alone, so a
- * cue's sound is not played twice once the runner exists.
+ * Why only the haptic half of a cue: a primary press is felt, not heard
+ * (routine taps are silent, owner rule). The haptic goes through `cue()` with
+ * its sound off, so the de-dupe and the settings switches apply (IM1-03).
+ *
+ * `armedPress` runs the press handler with the control ARMED as the refuse
+ * target (IM1-02, `utils/refuse.ts`): if the action it starts is refused, the
+ * control shakes. Press-in never arms, so a press that becomes a scroll
+ * cannot be shaken by a refusal raised elsewhere.
  */
 import { useCallback, useRef } from 'react';
 import { Animated } from 'react-native';
 import { PRESS_SCALE, cues, duration, easing, type CueEvent } from '@/lib/config/motion';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useRefuseShake } from '@/hooks/useRefuseShake';
 import { touchTargets } from '@/utils/scaling';
 
 /**
@@ -28,10 +33,11 @@ export const MIN_TARGET = Math.max(44, touchTargets.minimum);
 /** Fire the haptic the cue map assigns to `event`, if any. Never throws. */
 export function fireCueHaptic(event: CueEvent | undefined): void {
   if (!event) return;
-  const kind = cues[event]?.haptic;
-  if (!kind) return;
+  if (!cues[event]?.haptic) return;
   try {
-    haptic[kind]();
+    // Its own de-dupe key: the press half must never swallow the full cue
+    // the action fires next (a sheet's commit cue with its sound).
+    cue(event, { soundEnabled: false, key: 'primitive-press' });
   } catch {
     // Feedback must never break a press.
   }
@@ -62,8 +68,9 @@ export function usePressMotion(disabled = false) {
     [scale, reduced, disabled],
   );
 
+  const { offset: shake, armedPress } = useRefuseShake();
   const onPressIn = useCallback(() => animateTo(PRESS_SCALE), [animateTo]);
   const onPressOut = useCallback(() => animateTo(1), [animateTo]);
 
-  return { scale, onPressIn, onPressOut, reduced } as const;
+  return { scale, shake, onPressIn, onPressOut, armedPress, reduced } as const;
 }

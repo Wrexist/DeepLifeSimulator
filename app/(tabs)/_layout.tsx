@@ -30,7 +30,6 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useTheme } from '@/hooks/useTheme';
 import React, { useCallback, useEffect, useState, useRef, lazy, Suspense } from 'react';
 import { getGlassTabBar } from '@/utils/glassmorphismStyles';
-import { haptic } from '@/utils/haptics';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { StatChangeOverlay } from '@/contexts/StatChangeContext';
 import SmartNotificationTicker from '@/components/SmartNotificationTicker';
@@ -374,8 +373,10 @@ export default function TabLayout() {
 
   return (
     <View style={{ flex: 1 }}>
+    {/* Tab changes are silent (owner decision, IM1-03): a tab is navigation,
+        nothing in the life changes, and the selected tab already shows it.
+        SegmentedControl follows the same rule. */}
     <Tabs
-      screenListeners={{ tabPress: () => haptic.light() }}
       screenOptions={{
         headerShown: false,
         // PERF: freeze blurred tab screens (react-native-screens). Every tab

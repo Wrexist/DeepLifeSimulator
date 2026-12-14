@@ -28,7 +28,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
 
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { cue } from '@/utils/cue';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import {
@@ -105,7 +105,7 @@ import AppStage from '@/components/stage/AppStage';
 import EmptyStage from '@/components/stage/EmptyStage';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import Button from '@/components/ui/Button';
-import PetStage, { PetPortrait, petArtSource } from '@/components/pets/PetStage';
+import PetStage, { PetPortrait, petArtSource, type PetMood, type PetReaction, type PetReactionKind } from '@/components/pets/PetStage';
 import PetMeter from '@/components/pets/PetMeter';
 import PetPager from '@/components/pets/PetPager';
 import { MODAL_HANDOFF_MS, purchaseGetsMoment, PRESSED_OPACITY } from '@/lib/config/motion';
@@ -138,6 +138,14 @@ const clampPct = (n: number): number => Math.max(0, Math.min(100, Number.isFinit
  */
 const isCriticalPet = (p: Pet): boolean =>
   !p.isDead && ((p.health ?? 0) <= CRITICAL_VITAL || (p.hunger ?? 100) <= 10);
+
+/**
+ * IM2 W7: the stage's look follows the pet's state. Critical (the banner's
+ * rule), sick, or fullness under 20 is `low`: the lights go down on the pet,
+ * so the one happy painting never grins under a red banner.
+ */
+export const petMood = (p: Pet): PetMood =>
+  isCriticalPet(p) || !!p.isSick || (p.hunger ?? 100) < 20 ? 'low' : 'ok';
 
 // Vital → semantic color (kept as data encoding across the whole app).
 const HEALTH_C = STAT_IDENTITY.health.color;
@@ -229,6 +237,19 @@ export default function PetApp({ onBack }: PetAppProps) {
     setActiveTab(id);
   }, []);
 
+  // IM1-10: a care action that succeeded makes the pet react on its stage
+  // (presentation only; the action already ran). One request at a time, keyed
+  // by a nonce so the same reaction twice still plays twice.
+  const [reaction, setReaction] = useState<(PetReaction & { petId: string }) | null>(null);
+  const nonceRef = useRef(0);
+  const react = useCallback((petId: string, kind: PetReactionKind) => {
+    nonceRef.current += 1;
+    setReaction({ petId, kind, nonce: nonceRef.current });
+  }, []);
+  const onReactionPlayed = useCallback((nonce: number) => {
+    setReaction((r) => (r && r.nonce === nonce ? null : r));
+  }, []);
+
   const handleBuy = useCallback(
     (breedId: string, name: string) => {
       // Presentation only: read before the buy, to pick the moment shown
@@ -270,10 +291,13 @@ export default function PetApp({ onBack }: PetAppProps) {
   const handleFeed = useCallback(
     (petId: string, foodId: string) => {
       const r = feedPet(gameState, setGameState, petId, foodId);
-      if (r.success) saveGame();
+      if (r.success) {
+        saveGame();
+        react(petId, 'settle');
+      }
       flash(r.message);
     },
-    [gameState, setGameState, saveGame, flash]
+    [gameState, setGameState, saveGame, flash, react]
   );
 
   // BUG FIX: the care-pad "Feed" button only switched to the Shop tab - it never
@@ -319,10 +343,13 @@ export default function PetApp({ onBack }: PetAppProps) {
   const handlePlay = useCallback(
     (petId: string) => {
       const r = playWithPet(gameState, setGameState, petId);
-      if (r.success) saveGame();
+      if (r.success) {
+        saveGame();
+        react(petId, 'hop');
+      }
       flash(r.message);
     },
-    [gameState, setGameState, saveGame, flash]
+    [gameState, setGameState, saveGame, flash, react]
   );
 
   const handleSleep = useCallback(
@@ -337,10 +364,13 @@ export default function PetApp({ onBack }: PetAppProps) {
   const handleVet = useCallback(
     (petId: string, serviceId: string) => {
       const r = payForVet(gameState, setGameState, petId, serviceId, { updateMoney }, week);
-      if (r.success) saveGame();
+      if (r.success) {
+        saveGame();
+        react(petId, 'settle');
+      }
       flash(r.message);
     },
-    [gameState, setGameState, saveGame, flash, week]
+    [gameState, setGameState, saveGame, flash, week, react]
   );
 
   // The outcome is a seeded draw made inside the action (same life + same week =
@@ -442,6 +472,9 @@ export default function PetApp({ onBack }: PetAppProps) {
         }}
         hue={HUE}
         renderCaption={(x) => renderCaption(x)}
+        moodOf={petMood}
+        reaction={reaction}
+        onReactionPlayed={onReactionPlayed}
       />
     ) : (
       <PetStage
@@ -451,6 +484,10 @@ export default function PetApp({ onBack }: PetAppProps) {
         header={renderCaption(p)}
         accessibilityLabel={`${p.name} on the stage`}
         testID="pet-stage"
+        interactive
+        mood={petMood(p)}
+        reaction={reaction && reaction.petId === p.id ? reaction : null}
+        onReactionPlayed={onReactionPlayed}
       />
     );
 
@@ -578,6 +615,10 @@ export default function PetApp({ onBack }: PetAppProps) {
               header={renderCaption(p, true)}
               accessibilityLabel={`${p.name} on the stage`}
               testID="pet-stage"
+              interactive
+              mood={petMood(p)}
+              reaction={reaction && reaction.petId === p.id ? reaction : null}
+              onReactionPlayed={onReactionPlayed}
             />
             {/* Bond level (0-5 stars) derived from happiness + health -
                 presentation of existing state, not a new stat. It lives here

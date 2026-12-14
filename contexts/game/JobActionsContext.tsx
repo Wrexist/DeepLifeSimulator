@@ -13,7 +13,7 @@ import { calculateNetWorth } from '@/lib/statistics/statisticsTracker';
 import { useSetGameState, useGameStateGetter } from './useGameSelector';
 import { useMoneyActions } from './MoneyActionsContext';
 import { CrimeSkillId, GameState, GameStats, PromotionDetails } from './types';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 
 interface JobActionsContextType {
   // Jobs & Careers
@@ -167,7 +167,7 @@ function applyCriminalXp(
     // the floor. Returning the result lets the screen say what happened
     // (2026-07-28 audit UX-2); mirrors promoteCareer below.
     if (result?.success) {
-      haptic.medium(); // Job application
+      cue('commit'); // Job application
     }
     if (result) {
       logger.info('Applied for job:', { jobId, result });
@@ -184,7 +184,7 @@ function applyCriminalXp(
 
     const result = JobActions.promoteCareer(state, setGameState, careerId);
     if (result?.success) {
-      haptic.success(); // Promotion!
+      cue('success'); // Promotion!
     }
     if (result) {
       logger.info('Promoted career:', { careerId, result });
@@ -201,9 +201,9 @@ function applyCriminalXp(
 
     const result = JobActions.requestRaise(state, setGameState, careerId);
     if (result?.approved) {
-      haptic.success();
+      cue('success');
     } else if (result?.success) {
-      haptic.warning();
+      cue('caution');
     }
     return result;
   }, [setGameState]);

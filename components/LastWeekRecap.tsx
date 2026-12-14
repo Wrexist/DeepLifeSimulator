@@ -10,13 +10,14 @@ import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { driftDrainLabels, projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import { modalEventCount } from '@/lib/events/routing';
 import { useTheme } from '@/hooks/useTheme';
-import { useFeedback } from '@/utils/feedbackSystem';
+import { cue } from '@/utils/cue';
 import { scale, fontScale } from '@/utils/scaling';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { currentCareerOf, recapPromotionBadge, type RecapPromotionBadge } from '@/lib/careers/promotionState';
 import { netWorth as canonicalNetWorth } from '@/lib/progress/achievements';
 import { RECAP_CASH_LABEL, RECAP_NET_WORTH_NOTE } from '@/components/homeMoneyLabels';
 import { formatMoney } from '@/utils/moneyFormatting';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /**
  * Compact, NON-BLOCKING weekly recap shown on the home dashboard.
@@ -119,7 +120,6 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
   // bonus lands. Hooks must run unconditionally, so this sits above the early
   // returns and keys off weeksLived so it only fires once per advanced week.
   const scaleAnim = useRef(new Animated.Value(1)).current;
-  const fb = useFeedback();
   const lastWeekRef = useRef<number | null>(null);
   useEffect(() => {
     if (reduced) { scaleAnim.stopAnimation(); scaleAnim.setValue(1); }
@@ -133,7 +133,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
       tension: 120,
       useNativeDriver: true,
     }).start();
-    if (lucky > 0) fb.haptic('success');
+    if (lucky > 0) cue('success', { key: `lucky:${weeksLived}` });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weeksLived, reduced]);
 
@@ -329,7 +329,7 @@ function LastWeekRecap({ variant = 'full' }: LastWeekRecapProps) {
         <DepthCard padding="none" testID="last-week-recap-compact">
           <Pressable
             onPress={() => setExpanded((v) => !v)}
-            style={styles.compactRow}
+            style={({ pressed }) => [styles.compactRow, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityLabel={`Your week: ${line}`}
             accessibilityHint={expanded ? 'Hides the full week' : 'Shows the full week'}

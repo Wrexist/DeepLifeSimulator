@@ -33,6 +33,7 @@ import { isStoreGrantedVerifiedPro } from '@/contexts/game/actions/SubscriptionA
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
 import { gameAlert } from '@/utils/gameAlert';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Where a store-granted plan is really cancelled. */
 const STORE_SETTINGS_NAME = Platform.OS === 'android' ? 'Google Play' : 'App Store';
@@ -177,7 +178,7 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
             onPress={handleCancel}
             accessibilityRole="button"
             accessibilityLabel="Cancel Verified Pro subscription"
-            style={[styles.cancelBtn, { borderColor: theme.border }]}
+            style={({ pressed }) => [styles.cancelBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <Text style={[styles.cancelLabel, { color: theme.textSecondary }]}>Cancel subscription</Text>
           </Pressable>
@@ -188,7 +189,7 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
           <Pressable
             onPress={() => handleSubscribe('weekly')}
             disabled={!canAffordWeekly}
-            style={[styles.planBtn, { borderColor: theme.border, opacity: canAffordWeekly ? 1 : 0.5 }]}
+            style={({ pressed }) => [styles.planBtn, { borderColor: theme.border, opacity: canAffordWeekly ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityState={{ disabled: !canAffordWeekly }}
             accessibilityLabel={`Subscribe weekly, $${VERIFIED_PRO_WEEKLY_PRICE} per week`}
@@ -202,9 +203,10 @@ export default function VerifiedProUpsellModal({ visible, onDismiss }: VerifiedP
             accessibilityRole="button"
             accessibilityState={{ disabled: !canAffordAnnual }}
             accessibilityLabel={`Subscribe annually, $${VERIFIED_PRO_ANNUAL_PRICE} for 52 weeks - save 17%`}
-            style={[
+            style={({ pressed }) => [
               styles.planBtnPrimary,
               { backgroundColor: PULSE_COLORS.accent, opacity: canAffordAnnual ? 1 : 0.5 },
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Text style={styles.planLabelPrimary}>Annual · save 17%</Text>

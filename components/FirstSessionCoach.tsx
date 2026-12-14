@@ -50,12 +50,12 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 import { scale, fontScale, responsiveSpacing } from '@/utils/scaling';
 import { lazyAsyncStorage as AsyncStorage } from '@/utils/storageWrapper';
-import { haptic } from '@/utils/haptics';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { logger } from '@/utils/logger';
 import { resolveCoachStep, type CoachStep } from '@/src/features/onboarding/coachStep';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { cheapestRoomLine } from '@/lib/goals/vitalAlerts';
+import { cue } from '@/utils/cue';
 
 /**
  * Where the coach sends a homeless player (D6, 2026-12-09). Same route the
@@ -221,7 +221,6 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
   const [advanceAcked, setAdvanceAcked] = useState(false);
 
   const onAction = useCallback(() => {
-    haptic.light();
     if (step === 'find-work' || step === 'pending') {
       router.push('/(tabs)/work');
       return;
@@ -233,7 +232,7 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
       return;
     }
     if (step === 'paid') {
-      haptic.success();
+      cue('success');
       retire();
       if (homeless) router.push(COACH_HOUSING_ROUTE);
     }

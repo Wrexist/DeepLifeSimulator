@@ -43,13 +43,12 @@ import { safeSettings } from "@/utils/safeGameState";
 import { scale, fontScale } from '@/utils/scaling';
 import { CLOSE_BUTTON_A11Y, hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
-import { haptic } from '@/utils/haptics';
 import { purchaseLifeSkill, lifeSkillPointCost, lifeSkillPointsAvailable, lifeSkillEffectText } from '@/lib/skillTrees/lifeSkillEffects';
 import { gameAlert } from '@/utils/gameAlert';
 import AlertHost from '@/components/ui/AlertHost';
 import ConfettiBurst from '@/components/ui/ConfettiBurst';
-import { playSound } from '@/utils/soundManager';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { cue } from '@/utils/cue';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -535,8 +534,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
     const preview = purchaseLifeSkill(gameState, args);
     setGameState(prev => purchaseLifeSkill(prev, args).state);
     if (preview.purchased) {
-      haptic.success();
-      void playSound('level_up');
+      cue('levelUp');
       setCelebrated(node);
     }
   }, [gameState, setGameState]);
@@ -887,7 +885,7 @@ export default function SkillTreeModal({ visible, onClose }: SkillTreeModalProps
           button. It is hidden from screen readers; the labelled X is the
           named exit. */}
       <View style={styles.overlay}>
-        <Pressable
+        <Pressable /* press-exempt: backdrop dismiss */
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           importantForAccessibility="no"

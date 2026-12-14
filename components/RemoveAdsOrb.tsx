@@ -27,10 +27,10 @@ import { areAdsRemoved } from '@/lib/ads/rewardedAd';
 import { removeAdsOrbUnlocked } from '@/lib/ads/orbGates';
 import { FEATURE_FLAGS } from '@/lib/config/featureFlags';
 import { scale, fontScale } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
 import type { GameState } from '@/contexts/game/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const FIRST_DELAY: [number, number] = [120000, 180000];
 const REPEAT_DELAY: [number, number] = [600000, 900000];
@@ -147,7 +147,6 @@ export default function RemoveAdsOrb() {
   const openOffer = useCallback(() => {
     if (blocked) return;
     clearTimers();
-    haptic.medium();
     hide();
     // Open the store on the tab whose Featured row leads with Remove Ads - NOT
     // straight into the purchase sheet. The orb drifts over gameplay, so a tap
@@ -179,7 +178,7 @@ export default function RemoveAdsOrb() {
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === 'dismiss') dismiss();
         }}
-        style={styles.orb}
+        style={({ pressed }) => [styles.orb, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <View style={styles.orbCircle}>
           <Ban size={scale(20)} color={uiPalette.white} strokeWidth={2.3} />
@@ -193,7 +192,7 @@ export default function RemoveAdsOrb() {
           hitSlop={hitSlopToMinTarget(scale(12) + scale(4))}
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
-          style={styles.orbClose}
+          style={({ pressed }) => [styles.orbClose, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <X size={scale(12)} color={withAlpha(uiPalette.white, 0.85)} />
         </Pressable>

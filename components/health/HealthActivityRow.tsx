@@ -25,6 +25,7 @@ import { signedEffect } from '@/lib/health/healthPresentation';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import Button from '@/components/ui/Button';
 import type { HealthDelta } from './HealthCard';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** The row's height (S2 L1: 64 pt rows). */
 export const ACTIVITY_ROW_HEIGHT = scale(64);
@@ -153,7 +154,7 @@ export default function HealthActivityRow({
         hitSlop={responsiveSpacing.sm}
         accessibilityRole="button"
         accessibilityLabel={`About ${name}`}
-        style={styles.info}
+        style={({ pressed }) => [styles.info, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <Info size={scale(16)} color={colors.dark.textSecondary} />
       </Pressable>

@@ -16,6 +16,7 @@ import { scale, fontScale, responsiveSpacing, touchTargets } from '@/utils/scali
 import { boostPostWithGems, postBoostedThisWeek } from '@/contexts/game/actions/PulseActions';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import { pulseHaptics } from '../utils/pulseHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const GEM_COST = 200;
 
@@ -71,10 +72,11 @@ export default function BoostPostModal({ visible, postId, onDismiss }: BoostPost
             accessibilityRole="button"
             accessibilityState={{ disabled: !canBuy }}
             accessibilityLabel={alreadyBoosted ? 'Already boosted this week' : `Spend ${GEM_COST} gems to boost`}
-            style={[
+            style={({ pressed }) => [
               styles.cta,
               { backgroundColor: canBuy ? PULSE_COLORS.accent : theme.border },
               !canBuy && styles.ctaDisabled,
+              pressed && { opacity: PRESSED_OPACITY },
             ]}
           >
             <Gem size={fontScale(16)} color={uiPalette.white} />

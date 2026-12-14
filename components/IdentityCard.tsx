@@ -93,7 +93,7 @@ function InfoModal({ visible, title, onClose, darkMode, children, t }: InfoModal
         <View style={styles.modalHeaderNew}>
           <Pressable
             onPress={onClose}
-            style={styles.modalCloseButton}
+            style={({ pressed }) => [styles.modalCloseButton, pressed && { opacity: PRESSED_OPACITY }]}
             hitSlop={hitSlopToMinTarget(scale(40))}
             accessibilityRole="button"
             accessibilityLabel="Back to details"
@@ -1720,7 +1720,7 @@ function IdentityCard({
                 )}
                 {prestigeLevel > 0 && onOpenPrestigeShop && (
                   <Pressable
-                    style={styles.listItem}
+                    style={({ pressed }) => [styles.listItem, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => openAfterDetails(onOpenPrestigeShop)}
                     accessibilityRole="button"
                     accessibilityLabel={`Prestige level ${prestigeLevel}`}

@@ -61,6 +61,7 @@ import { hqArtFor, hqIsLit, hqSource, hqStageParts } from '../utils/hqStage';
 import { appStageHue } from '@/lib/config/appIdentity';
 import { gameAlert } from '@/utils/gameAlert';
 import { countOf } from '@/utils/grammar';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const CAMPAIGN_LABEL: Record<string, string> = {
@@ -375,7 +376,7 @@ export default function CompanyDetailScreen({
               }}
               accessibilityRole="alert"
               accessibilityLabel={`Active scandal: ${scandal.headline}, severity ${scandal.severity}, tap to respond`}
-              style={[styles.scandalBanner, { backgroundColor: withAlpha(HUSTLE_COLORS.danger, 0.15), borderColor: HUSTLE_COLORS.danger }]}
+              style={({ pressed }) => [styles.scandalBanner, { backgroundColor: withAlpha(HUSTLE_COLORS.danger, 0.15), borderColor: HUSTLE_COLORS.danger }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <AlertTriangle size={fontScale(16)} color={HUSTLE_COLORS.danger} />
               <View style={styles.scandalText}>
@@ -775,7 +776,7 @@ export default function CompanyDetailScreen({
                     accessibilityRole="button"
                     accessibilityLabel={`${opt.label} for $${opt.cost.toLocaleString('en-US')}`}
                     accessibilityState={{ disabled: !enabled }}
-                    style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(HUSTLE_COLORS.warning, 0.14), opacity: enabled ? 1 : 0.5 }]}
+                    style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(HUSTLE_COLORS.warning, 0.14), opacity: enabled ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
                   >
                     <Text style={[styles.upgradeBuyText, { color: HUSTLE_COLORS.warning }]}>${opt.cost.toLocaleString('en-US')}</Text>
                   </Pressable>
@@ -864,12 +865,13 @@ export default function CompanyDetailScreen({
                     accessibilityRole="button"
                     accessibilityLabel={maxed ? `${def.name} is at max level` : `Buy ${def.name} for $${cost.toLocaleString('en-US')}`}
                     accessibilityState={{ disabled: maxed || !affordable }}
-                    style={[
+                    style={({ pressed }) => [
                       styles.upgradeBuyBtn,
                       {
                         backgroundColor: maxed ? theme.surfaceElevated : accentTokens.tint,
                         opacity: maxed || !affordable ? 0.55 : 1,
                       },
+                      pressed && { opacity: PRESSED_OPACITY },
                     ]}
                   >
                     <Text style={[styles.upgradeBuyText, { color: maxed ? theme.textMuted : accentTokens.brandText }]}>{maxed ? 'Max' : `$${cost.toLocaleString('en-US')}`}</Text>
@@ -917,7 +919,7 @@ export default function CompanyDetailScreen({
                         accessibilityRole="button"
                         accessibilityLabel={`Build ${info.name} for $${cost.toLocaleString('en-US')}`}
                         accessibilityState={{ disabled: !affordable }}
-                        style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: affordable ? 1 : 0.5 }]}
+                        style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: affordable ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
                       >
                         <Text style={[styles.upgradeBuyText, { color: rdAccent }]}>${cost.toLocaleString('en-US')}</Text>
                       </Pressable>
@@ -946,7 +948,7 @@ export default function CompanyDetailScreen({
                         accessibilityRole="button"
                         accessibilityLabel={`Upgrade lab for $${labUpgradeCost.toLocaleString('en-US')}`}
                         accessibilityState={{ disabled: money < labUpgradeCost }}
-                        style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: money < labUpgradeCost ? 0.5 : 1 }]}
+                        style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: money < labUpgradeCost ? 0.5 : 1 }, pressed && { opacity: PRESSED_OPACITY }]}
                       >
                         <Text style={[styles.upgradeBuyText, { color: rdAccent }]}>Upgrade ${labUpgradeCost.toLocaleString('en-US')}</Text>
                       </Pressable>
@@ -1005,7 +1007,7 @@ export default function CompanyDetailScreen({
                             accessibilityRole="button"
                             accessibilityLabel={`Research ${tech.name} for $${tech.researchCost.toLocaleString('en-US')}`}
                             accessibilityState={{ disabled }}
-                            style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: disabled ? 0.5 : 1 }]}
+                            style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: disabled ? 0.5 : 1 }, pressed && { opacity: PRESSED_OPACITY }]}
                           >
                             <Text style={[styles.upgradeBuyText, { color: rdAccent }]}>${tech.researchCost.toLocaleString('en-US')}</Text>
                           </Pressable>
@@ -1052,7 +1054,7 @@ export default function CompanyDetailScreen({
                               accessibilityRole="button"
                               accessibilityLabel={`File patent for ${tech?.name ?? techId} for $${patentCost.toLocaleString('en-US')}`}
                               accessibilityState={{ disabled: !affordable }}
-                              style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: affordable ? 1 : 0.5 }]}
+                              style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: affordable ? 1 : 0.5 }, pressed && { opacity: PRESSED_OPACITY }]}
                             >
                               <Text style={[styles.upgradeBuyText, { color: rdAccent }]}>Patent ${patentCost.toLocaleString('en-US')}</Text>
                             </Pressable>
@@ -1111,7 +1113,7 @@ export default function CompanyDetailScreen({
                               accessibilityRole="button"
                               accessibilityLabel={`Enter ${comp.name} for $${comp.entryCost.toLocaleString('en-US')}`}
                               accessibilityState={{ disabled }}
-                              style={[styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: disabled ? 0.5 : 1 }]}
+                              style={({ pressed }) => [styles.upgradeBuyBtn, { backgroundColor: withAlpha(rdAccent, 0.14), opacity: disabled ? 0.5 : 1 }, pressed && { opacity: PRESSED_OPACITY }]}
                             >
                               <Text style={[styles.upgradeBuyText, { color: rdAccent }]}>{eligible ? 'Enter' : 'Locked'}</Text>
                             </Pressable>

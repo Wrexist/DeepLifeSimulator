@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Platform, PanResponder, StyleSheet, TextInputProps, Pressable } from 'react-native';
+import { View, Text, TextInput, Platform, PanResponder, StyleSheet, TextInputProps, Pressable, Animated } from 'react-native';
 import { getThemeColors, accent } from '@/lib/config/theme';
 import { responsiveSpacing, responsiveFontSize, responsiveBorderRadius, scale, touchTargets } from '@/utils/scaling';
 import { tier1Value } from '@/lib/config/hierarchy';
 import { parseAmount } from '@/utils/parseAmount';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { useSliderFeel } from '@/hooks/useSliderFeel';
+import { useHoldRepeat } from '@/hooks/useHoldRepeat';
 
 interface Props extends Pick<TextInputProps, 'value' | 'onChangeText' | 'accessibilityLabel'> {
   maxAmount?: number;
@@ -56,14 +58,18 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
   const current = useRef({ max, width, amount, onChangeText, precision });
   useEffect(() => { current.current = { max, width, amount, onChangeText, precision }; }, [max, width, amount, onChangeText, precision]);
   const start = useRef(0);
-  const choose = useCallback((ratio: number) => {
+  // IM1-06: the thumb grows while held, and a drag or a held stepper ticks
+  // once per detent (0 / 25 / 50 / 75 / Max) it crosses.
+  const feel = useSliderFeel('amount-slider');
+  const choose = useCallback((ratio: number, tick = false) => {
     const c = current.current;
     const fraction = Math.max(0, Math.min(1, ratio));
+    if (tick) feel.track(fraction); else feel.sync(fraction);
     // Preserve the exact endpoint, including fractional holdings and small balances.
     const n = fraction === 1 ? c.max : Math.min(c.max, Math.round(fraction * c.max * 10 ** c.precision) / 10 ** c.precision);
     c.onChangeText?.(plainAmountText(n));
-  }, []);
-  const chooseX = useCallback((x: number) => choose((x - THUMB / 2) / Math.max(1, current.current.width - THUMB)), [choose]);
+  }, [feel]);
+  const chooseX = useCallback((x: number, tick = false) => choose((x - THUMB / 2) / Math.max(1, current.current.width - THUMB), tick), [choose]);
   const dragging = useRef(false);
   // A touch that starts on the track only moves the value once it is clearly
   // HORIZONTAL (or on release, as a tap). Claiming on start and moving at once
@@ -72,23 +78,36 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > Math.abs(g.dy ?? 0),
-    onPanResponderGrant: e => { start.current = e.nativeEvent.locationX; dragging.current = false; },
+    onPanResponderGrant: e => {
+      start.current = e.nativeEvent.locationX;
+      dragging.current = false;
+      const c = current.current;
+      feel.sync(c.max > 0 ? c.amount / c.max : 0);
+    },
     onPanResponderMove: (_e, g) => {
       const dx = g.dx ?? 0;
       const dy = g.dy ?? 0;
-      if (!dragging.current && Math.abs(dx) > DRAG_SLOP && Math.abs(dx) >= Math.abs(dy)) dragging.current = true;
-      if (dragging.current) chooseX(start.current + dx);
+      if (!dragging.current && Math.abs(dx) > DRAG_SLOP && Math.abs(dx) >= Math.abs(dy)) { dragging.current = true; feel.grab(); }
+      if (dragging.current) chooseX(start.current + dx, true);
     },
     onPanResponderRelease: (_e, g) => {
       if (!dragging.current && Math.abs(g?.dx ?? 0) <= DRAG_SLOP && Math.abs(g?.dy ?? 0) <= DRAG_SLOP) chooseX(start.current);
+      if (dragging.current) feel.release();
       dragging.current = false;
     },
     onPanResponderTerminationRequest: () => !dragging.current,
-    onPanResponderTerminate: () => { dragging.current = false; },
-  }), [chooseX]);
+    onPanResponderTerminate: () => { if (dragging.current) feel.release(); dragging.current = false; },
+  }), [chooseX, feel]);
   const format = (n: number) => `${unit}${n.toLocaleString('en-US', { maximumFractionDigits: precision })}`;
   const ratio = max > 0 ? Math.max(0, Math.min(1, amount / max)) : 0;
-  const adjust = (direction: number) => choose(max > 0 ? (amount + direction * Math.max(max / 100, 10 ** -precision)) / max : 0);
+  // Reads the CURRENT amount from the ref, so a held stepper's repeats (fired
+  // from timers, between renders) keep stepping from the latest value.
+  const adjust = useCallback((direction: number, tick = false) => {
+    const c = current.current;
+    choose(c.max > 0 ? (c.amount + direction * Math.max(c.max / 100, 10 ** -c.precision)) / c.max : 0, tick);
+  }, [choose]);
+  const minus = useHoldRepeat(useCallback(() => adjust(-1, true), [adjust]), max <= 0);
+  const plus = useHoldRepeat(useCallback(() => adjust(1, true), [adjust]), max <= 0);
   return <View style={styles.container}>
     <View style={styles.valueRow}>
       <Text style={[styles.value, { color: theme.textSecondary }]}>{unit}</Text>
@@ -120,7 +139,7 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
       onAccessibilityAction={e => adjust(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
       <View pointerEvents="none" style={[styles.track, { backgroundColor: theme.border }]} />
       <View pointerEvents="none" style={[styles.track, { backgroundColor: accent.info, width: `${ratio * 100}%` }]} />
-      <View pointerEvents="none" style={[styles.thumb, { backgroundColor: theme.text, left: ratio * Math.max(0, width - THUMB) }]} />
+      <Animated.View pointerEvents="none" style={[styles.thumb, { backgroundColor: theme.text, left: ratio * Math.max(0, width - THUMB), transform: [{ scale: feel.thumbScale }] }]} />
     </View>
     <View style={styles.row}>
       {[.1, .25, .5, 1].map(p => <Pressable key={p} disabled={max <= 0} onPress={() => choose(p)} accessibilityRole="button"
@@ -130,9 +149,9 @@ export default function AmountSlider({ value = '', onChangeText, accessibilityLa
       </Pressable>)}
     </View>
     <View style={styles.row}>
-      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Decrease ${accessibilityLabel}`} onPress={() => adjust(-1)}><Text style={{ color: theme.textSecondary }}>-</Text></Pressable>
+      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Decrease ${accessibilityLabel}`} accessibilityHint="Hold to keep decreasing" {...minus}><Text style={{ color: theme.textSecondary }}>-</Text></Pressable>
       <Text style={[styles.range, { color: theme.textSecondary }]}>0 to {format(max)}</Text>
-      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Increase ${accessibilityLabel}`} onPress={() => adjust(1)}><Text style={{ color: theme.textSecondary }}>+</Text></Pressable>
+      <Pressable style={({ pressed }) => [styles.fine, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Increase ${accessibilityLabel}`} accessibilityHint="Hold to keep increasing" {...plus}><Text style={{ color: theme.textSecondary }}>+</Text></Pressable>
     </View>
     {!bounded && <View style={styles.row}>
       <Pressable style={({ pressed }) => [styles.choice, pressed && { opacity: PRESSED_OPACITY }]} accessibilityRole="button" accessibilityLabel={`Smaller range for ${accessibilityLabel}`} onPress={() => setRange(Math.max(1, range / 10))}><Text style={{ color: accent.brandText }}>Smaller range</Text></Pressable>

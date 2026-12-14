@@ -50,16 +50,16 @@ import {
 // SicknessModal is rendered once at the root in app/_layout.tsx - no second mount here.
 import SeasonalIndicator from './SeasonalIndicator';
 import usePressableScale from '@/hooks/usePressableScale';
-import { useFeedback } from '@/utils/feedbackSystem';
+import { showGlobalToast } from '@/utils/toastBridge';
+import { signalRefusal } from '@/utils/refuse';
 import { usePerformanceMonitor } from '@/utils/performanceOptimization';
 import { getProgressAccessibilityProps, ACCESSIBILITY_HINTS } from '@/utils/accessibility';
 import { formatHudMoney, formatMoney } from '@/utils/moneyFormatting';
 import { hitSlopToMinTarget } from '@/utils/touchTargets';
 import { accentSplit, actionColors, colors, duration, easing, nextWeek as nextWeekMotion, radius, withAlpha } from '@/lib/config/theme';
 import NumberHero from '@/components/ui/NumberHero';
-import { useRingPreview } from '@/utils/ringPreview';
-import { emitWeekPulse } from '@/utils/weekPulse';
-import { weekReaction } from '@/lib/home/weekReaction';
+import { useRingFlash, useRingPreview, type PreviewVital } from '@/utils/ringPreview';
+import { announceWeekLanded } from '@/utils/weekLand';
 import { cue } from '@/utils/cue';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 // Rarely-opened modals - lazy-loaded and only mounted when open, so they no
@@ -125,13 +125,15 @@ function TopStatsBarComponent() {
  // Press-to-preview (S1 N5): while the player presses in on an event choice,
  // the rings that choice touches light up (`glow.active`, no loop).
  const previewVitals = useRingPreview();
+ // The one-shot flash (IM1-02): a refusal for want of a vital, or a week that
+ // left one newly critical, flashes that ring once.
+ const ringFlash = useRingFlash();
  const diseases = useGameSelector((s) => s?.diseases) || [];
  const hasDiseases = diseases.length > 0;
  const hasCriticalDisease = diseases.some(d => d.severity === 'critical');
  const hasSeriousDisease = diseases.some(d => d.severity === 'serious');
 
 
- const { success, info, buttonPress, haptic } = useFeedback();
  const { logRender } = usePerformanceMonitor();
  // App-level IAP store launcher (single mount lives in GemStoreProvider).
  const { openStore } = useGemStore();
@@ -160,7 +162,7 @@ function TopStatsBarComponent() {
  const readStateForQuickAction = useGameStateGetter();
 
  const handleQuickAction = useCallback((action: string) => {
- buttonPress();
+ // Silent on press (routine taps are silent); the result answers below.
  setShowQuickActions(null);
 
  // The weekly gate, the jail refusal and the cost re-check all live in
@@ -168,10 +170,14 @@ function TopStatsBarComponent() {
  // against `prev`. Its comments carry the history of each rule.
  // One refusal path, so the two callers below cannot drift in wording or
  // haptic. (Review of this change flagged the duplication.)
- const refuseWeeklyGate = () => {
- haptic('warning');
- info('Already done that this week - come back next week.');
+ // A refusal answers in the world (IM1-02): the `refuse` cue, and the ring of
+ // the vital the action wanted flashes once. The toast is the reason; it
+ // reads as a refusal too, and `signalRefusal` coalesces it into this one.
+ const refuse = (message: string, lacking: PreviewVital | null = null) => {
+ signalRefusal({ lacking, message, key: `quick:${message}` });
+ showGlobalToast(message, 'info');
  };
+ const refuseWeeklyGate = () => refuse('Already done that this week - come back next week.');
 
  const apply = (
  deltas: HudQuickActionDeltas,
@@ -180,8 +186,8 @@ function TopStatsBarComponent() {
  // Re-checked against `prev`, never the captured selector value, so two
  // taps in the same React batch cannot both pass (§4.4).
  setGameState(prev => applyHudQuickAction(prev, action, deltas));
- haptic('success');
- success(msg);
+ cue('success', { key: `quick:${action}` });
+ showGlobalToast(msg, 'success');
  // Persist the grant AND the weekly marker. Without this the whole tick lives
  // only in memory until the 2-minute autosave, so a force-kill loses the
  // marker and re-arms the action for the same game week - the exact bypass
@@ -202,8 +208,7 @@ function TopStatsBarComponent() {
  // Jail first: the tabs hide while jailed but the HUD stays up, so these
  // were the one way to socialise or eat out from a cell (HOME-14).
  if (jailWeeks > 0) {
- haptic('warning');
- info("Not while you're inside.");
+ refuse("Not while you're inside.");
  return;
  }
  if (quickActionUsedThisWeek(settings?.quickActionWeeks?.[action], weeksLived)) {
@@ -216,27 +221,27 @@ function TopStatsBarComponent() {
  const joy = (n: number) => room(stats?.happiness, Math.round(scaledHappinessGain(stats?.happiness ?? 0, n)));
  switch (action) {
  case 'eat':
- if ((s.money ?? 0) < 12) { haptic('warning'); info('Need $12 to grab a healthy meal.'); return; }
+ if ((s.money ?? 0) < 12) { refuse('Need $12 to grab a healthy meal.'); return; }
  apply({ money: -12, health: 7, happiness: 4 }, `Healthy meal - +${room(stats?.health, 7)} health, +${joy(4)} happiness.`);
  break;
  case 'rest':
  // Resting at full energy used to spend the weekly slot and cost 5
  // happiness for a "+14 energy" toast that added nothing.
- if ((s.energy ?? 0) >= 100) { haptic('warning'); info('Already fully rested.'); return; }
+ if ((s.energy ?? 0) >= 100) { refuse('Already fully rested.'); return; }
  apply({ happiness: -5, energy: 14 }, `You rest up - +${Math.min(14, 100 - (s.energy ?? 0))} energy (−5 happiness).`);
  break;
  case 'social':
- if ((s.energy ?? 0) < 8) { haptic('warning'); info('Too tired to socialize right now.'); return; }
+ if ((s.energy ?? 0) < 8) { refuse('Too tired to socialize right now.', 'energy'); return; }
  apply({ energy: -8, happiness: 10 }, `Good company - +${joy(10)} happiness.`);
  break;
  case 'exercise': {
- if ((s.energy ?? 0) < 12) { haptic('warning'); info('Too tired to work out right now.'); return; }
+ if ((s.energy ?? 0) < 12) { refuse('Too tired to work out right now.', 'energy'); return; }
  const workout = Math.round(fitnessGainAfterSkills(readStateForQuickAction(), 6));
  apply({ energy: -12, fitness: 6, health: 5 }, `Workout - +${room(stats?.fitness, workout)} fitness, +${room(stats?.health, 5)} health.`);
  break;
  }
  }
- }, [buttonPress, haptic, success, info, setGameState, stats, settings, weeksLived, jailWeeks, saveGame, readStateForQuickAction]);
+ }, [setGameState, stats, settings, weeksLived, jailWeeks, saveGame, readStateForQuickAction]);
 
 
 
@@ -363,10 +368,7 @@ function TopStatsBarComponent() {
  <View style={styles.row} testID="hud-row-1">
  {/* Cash: white, 20 pt tabular, never shrunk (Stage 0). */}
  <Pressable
- onPress={() => {
- buttonPress();
- setOpenModal('moneyBreakdown');
- }}
+ onPress={() => setOpenModal('moneyBreakdown')}
  accessibilityLabel={`Cash: ${formatMoney(stats?.money ?? 0)}`}
  accessibilityRole="button"
  accessibilityHint="Tap to see your cash, savings and investments"
@@ -379,10 +381,7 @@ function TopStatsBarComponent() {
  <View style={styles.gemChipGroup}>
  <View pointerEvents="none" style={styles.gemChipBackground} />
  <Pressable
- onPress={() => {
- buttonPress();
- openStore('gems', { wallet: true });
- }}
+ onPress={() => openStore('gems', { wallet: true })}
  accessibilityLabel={`Gems: ${formatGems(stats?.gems ?? 0)}`}
  accessibilityRole="button"
  accessibilityHint="Opens your gem wallet, top-ups and upgrades"
@@ -402,10 +401,7 @@ function TopStatsBarComponent() {
  </Pressable>
  {/* Separate 44-point targets; both open the wallet without starting a purchase. */}
  <Pressable
- onPress={() => {
- buttonPress();
- openStore('gems', { wallet: true });
- }}
+ onPress={() => openStore('gems', { wallet: true })}
  accessibilityLabel="Buy gems"
  accessibilityRole="button"
  accessibilityHint="Opens the gem store"
@@ -456,8 +452,6 @@ function TopStatsBarComponent() {
  setOpenModal('happinessBreakdown');
  } else if (key === 'health') {
  setOpenModal('healthBreakdown');
- } else {
- buttonPress();
  }
  }}
  // The number is IN the label: an explicit label overrides the child
@@ -486,6 +480,7 @@ function TopStatsBarComponent() {
  color={ringColor}
  trackColor={RING_TRACK}
  previewed={previewVitals.includes(key)}
+ flashSeq={ringFlash?.vital === key ? ringFlash.seq : null}
  >
  <Icon size={HUD_RING_GLYPH} color={ringColor} />
  </HudVitalRing>
@@ -498,7 +493,6 @@ function TopStatsBarComponent() {
  hasSeriousDisease &&!hasCriticalDisease && styles.diseaseIndicatorSerious,
  ], pressed && { opacity: PRESSED_OPACITY }]}
  onPress={() => {
- buttonPress();
  // Manually trigger sickness modal by setting showSicknessModal to true
  setGameState(prev => ({
 ...prev,
@@ -593,7 +587,7 @@ function TopStatsBarComponent() {
 
  <View style={styles.discRow}>
  <Pressable
- onPress={() => { buttonPress(); setOpenModal('settings'); }}
+ onPress={() => setOpenModal('settings')}
  style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.85 }]}
  accessibilityLabel="Open Settings"
  accessibilityRole="button"
@@ -606,7 +600,7 @@ function TopStatsBarComponent() {
  {/* Gold (owner decision): the store keeps its finish; only its size
      follows the other disc. Same 44 pt target. */}
  <GoldStoreButton
- onPress={() => { buttonPress(); openStore('store'); }}
+ onPress={() => openStore('store')}
  buttonStyle={styles.iconButton}
  />
  </View>
@@ -860,7 +854,6 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // Read committed state at the breakpoint, including events raised by this tick.
  const getGameState = useGameStateGetter();
  const { showError } = useError();
- const { buttonPress, haptic } = useFeedback();
  const reduced = useReducedMotion();
  const reducedRef = useRef(reduced);
  reducedRef.current = reduced;
@@ -924,10 +917,9 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  // The committed state before the tick, for the week's reaction.
  const before = getGameState();
  const weeksBefore = before.weeksLived;
- // `cue('press')` carries no haptic and no sound, so it cannot stand in
- // for these two; they stay as they were.
- buttonPress();
- haptic('medium');
+ // Silent on press (owner decision, IM1-04): the week is ONE beat, felt
+ // and heard when the numbers land (`announceWeekLanded`), never on the
+ // tap. The press answers with the scale and the border sweep only.
  setIsAdvancingWeek(true);
  // Paint immediate feedback before the canonical simulation runs. Completion,
  // never a timeout, releases the control while a slow tick is still in flight.
@@ -998,39 +990,10 @@ const NextWeekButton = React.memo(function NextWeekButton() {
  );
 });
 
-/**
- * After a committed week: emit the ONE reaction for the Home stage now, and
- * fire the land cue (`light` haptic) once the numbers have landed. The `week`
- * SOUND is not played here: `GameAudioBridge` already plays it for every
- * committed week, so the cue is asked for its haptic only (`soundEnabled:
- * false`) rather than playing the sound twice. Keyed on the week, so the cue's
- * de-dupe can never fire it twice for one week. Reduce Motion: the numbers
- * jump, so the land is immediate (haptic unchanged). Exported for tests.
- */
-export function announceWeekLanded(
- before: GameState,
- committed: GameState,
- reducedMotion: boolean,
- landRef: { current: ReturnType<typeof setTimeout> | null },
-): void {
- try {
- emitWeekPulse(weekReaction(before, committed));
- } catch (error) {
- // Decoration: a reaction must never break the week flow.
- logger.debug('week reaction unavailable', { error });
- }
- const land = () => {
- landRef.current = null;
- // Sound off here on purpose: GameAudioBridge plays `week` at this same
- // land moment and is its one player (no double play).
- cue('weekAdvance', { soundEnabled: false, key: `week:${committed.lineageId}:${committed.weeksLived}` });
- };
- if (reducedMotion) {
- land();
- return;
- }
- landRef.current = setTimeout(land, duration.reveal);
-}
+// `announceWeekLanded` / `criticalCrossing` live in `utils/weekLand.ts` so the
+// jail's "Serve a Week" path lands the week the same way (re-exported here for
+// the existing importers).
+export { announceWeekLanded, criticalCrossing } from '@/utils/weekLand';
 
 /**
  * The 2 pt progress sweep along the Next week button's own border (SYSTEM 3.8

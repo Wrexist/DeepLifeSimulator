@@ -102,7 +102,12 @@ export type CueEvent =
   | 'warning'
   | 'failure'
   | 'death'
-  | 'prestige';
+  | 'prestige'
+  | 'tick'
+  | 'commit'
+  | 'success'
+  | 'caution'
+  | 'landmark';
 
 export interface CueSpec {
   /** What moves, in words; the primitive that plays the cue owns the numbers. */
@@ -218,6 +223,45 @@ export const cues: Record<CueEvent, CueSpec> = {
     duration: null,
     haptic: 'heavy',
     sound: 'level_up',
+  },
+  // Immersive 2 (IM1-03): the rows that used to be direct `haptic.*` calls.
+  // Each keeps the haptic it had and adds no sound, so routing a call site
+  // through the map changes nothing the player feels except the de-dupe and
+  // the settings switches. None of them is for a routine tap: that is `press`.
+  tick: {
+    motion: 'none (the control already moved)',
+    duration: 'fast',
+    haptic: 'light',
+    sound: null,
+    note: 'a small thing the player did took effect: a like, a follow, a swipe committed, a drag crossing a line',
+  },
+  commit: {
+    motion: 'none (the control already moved)',
+    duration: 'fast',
+    haptic: 'medium',
+    sound: null,
+    note: 'a weighty action sent: hire, launch, repost, go live',
+  },
+  success: {
+    motion: 'none (the sheet or toast says what)',
+    duration: 'fast',
+    haptic: 'success',
+    sound: null,
+    note: 'an action worked; quieter than purchase or levelUp, no sound',
+  },
+  caution: {
+    motion: 'none (the banner says what)',
+    duration: 'fast',
+    haptic: 'warning',
+    sound: null,
+    note: 'something needs attention that is not a vital: a scandal banner, a jealousy flag',
+  },
+  landmark: {
+    motion: 'the moment sheet that carries it',
+    duration: 'reveal',
+    haptic: 'heavy',
+    sound: null,
+    note: 'a once-a-life step: a life begins, a wedding',
   },
 };
 

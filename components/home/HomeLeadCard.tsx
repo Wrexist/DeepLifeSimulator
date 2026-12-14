@@ -53,6 +53,7 @@ import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import { responsiveSpacing, scale } from '@/utils/scaling';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 export type HomeLeadKind = 'prestige' | 'tip' | 'goals';
 
@@ -266,7 +267,7 @@ function TipLeadCard({ tip, tipDetail, onDismissTip, style }: {
         {!lethal && onDismissTip ? (
           <Pressable
             onPress={onDismissTip}
-            style={styles.dismiss}
+            style={({ pressed }) => [styles.dismiss, pressed && { opacity: PRESSED_OPACITY }]}
             accessibilityRole="button"
             accessibilityLabel="Dismiss tip"
           >
@@ -301,7 +302,7 @@ export function GoalLine({ row, onPress }: { row: GoalsCardRow; onPress?: () => 
     return <View style={styles.nextRow} accessibilityRole="text" accessibilityLabel={label}>{body}</View>;
   }
   return (
-    <Pressable style={styles.nextRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable style={({ pressed }) => [styles.nextRow, pressed && { opacity: PRESSED_OPACITY }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       {body}
     </Pressable>
   );

@@ -31,7 +31,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import ImageScrim from '@/components/ui/ImageScrim';
 import NumberHero from '@/components/ui/NumberHero';
 import { studioNightArt } from '@/components/stage/studioNightArt';
-import { duration } from '@/lib/config/motion';
+import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
 import type { PulseRecentPost, PulseComment } from '@/contexts/game/types';
@@ -229,7 +229,7 @@ export default function ProfileScreen({
               onPress={onEditProfile}
               accessibilityRole="button"
               accessibilityLabel="Edit profile"
-              style={[styles.editBtn, { borderColor: theme.border }]}
+              style={({ pressed }) => [styles.editBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Text style={[styles.editBtnText, { color: theme.text }]}>Edit profile</Text>
             </Pressable>
@@ -239,7 +239,7 @@ export default function ProfileScreen({
               onPress={onOpenInsights}
               accessibilityRole="button"
               accessibilityLabel="Open Creator Studio insights"
-              style={[styles.editBtn, styles.studioBtn, { borderColor: theme.border }]}
+              style={({ pressed }) => [styles.editBtn, styles.studioBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <BarChart3 size={fontScale(14)} color={PULSE_COLORS.accent} />
               <Text style={[styles.editBtnText, { color: theme.text }]}>Creator Studio</Text>
@@ -298,7 +298,7 @@ export default function ProfileScreen({
             />
           ) : (
             playerReplies.map((c) => (
-              <Pressable
+              <Pressable style={({ pressed }) => [pressed && { opacity: PRESSED_OPACITY }]}
                 key={c.id}
                 onPress={() => onOpenPostDetail?.(c.postId)}
                 accessibilityRole="button"

@@ -22,11 +22,12 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
  * release builds are deliberately thin (CLAUDE.md §4.6).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, PanResponder, LayoutChangeEvent, Pressable } from 'react-native';
+import { View, Text, StyleSheet, PanResponder, LayoutChangeEvent, Pressable, Animated } from 'react-native';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react-native';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 
 import { getGlassCard, getPlatformShadows } from '@/utils/glassmorphismStyles';
+import { useSliderFeel } from '@/hooks/useSliderFeel';
 // Transaction controls show cents instead of rounded catalogue amounts.
 const formatMoney = (value: number) => `$${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 
@@ -49,6 +50,8 @@ interface Props {
 
 /** Thumb diameter - needed by the geometry as well as the style. */
 const THUMB = scale(22);
+/** Movement (px) before a touch on the track counts as a drag rather than a tap (AmountSlider's APP-7 rule). */
+const DRAG_SLOP = 4;
 
 const PERCENTS = [0.1, 0.25, 0.5, 1] as const;
 const percentLabel = (p: number) => (p === 1 ? 'Max' : `${Math.round(p * 100)}%`);
@@ -94,29 +97,65 @@ export default function AccountTransferPanel({
     widthRef.current = trackWidth;
   }, [max, trackWidth]);
 
+  const feel = useSliderFeel('bank-transfer');
+  const amountRef = useRef(amount);
+  useEffect(() => {
+    amountRef.current = amount;
+  }, [amount]);
+
   /**
    * Map a touch x to an amount over the THUMB'S travel, not the raw track
    * width. The thumb is a fixed-size circle: if it travelled the full width it
    * would hang half off each end, and the value under the finger would drift
    * from the value under the thumb by half a thumb at both extremes.
    */
-  const setFromX = useCallback((x: number) => {
+  const setFromX = useCallback((x: number, tick = false) => {
     const w = widthRef.current;
     const travel = w - THUMB;
     if (travel <= 0) return;
     const ratio = Math.max(0, Math.min(1, (x - THUMB / 2) / travel));
+    if (tick) feel.track(ratio); else feel.sync(ratio);
     setAmount(niceStep(ratio * maxRef.current, maxRef.current));
-  }, []);
+  }, [feel]);
 
+  // IM1-05: the same claim rules as AmountSlider (APP-7). A touch that starts
+  // on the track moves the amount only once it is clearly HORIZONTAL past a
+  // 4 px slop, or on release as a tap. It used to claim every touch and move
+  // at once, so a vertical scroll that began on the track changed the amount;
+  // now a scroll can take the responder away untouched until a drag starts.
+  const startX = useRef(0);
+  const dragging = useRef(false);
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (e) => setFromX(e.nativeEvent.locationX),
-        onPanResponderMove: (e) => setFromX(e.nativeEvent.locationX),
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > Math.abs(g.dy ?? 0),
+        onPanResponderGrant: (e) => {
+          startX.current = e.nativeEvent.locationX;
+          dragging.current = false;
+          feel.sync(maxRef.current > 0 ? amountRef.current / maxRef.current : 0);
+        },
+        onPanResponderMove: (_e, g) => {
+          const dx = g.dx ?? 0;
+          const dy = g.dy ?? 0;
+          if (!dragging.current && Math.abs(dx) > DRAG_SLOP && Math.abs(dx) >= Math.abs(dy)) {
+            dragging.current = true;
+            feel.grab();
+          }
+          if (dragging.current) setFromX(startX.current + dx, true);
+        },
+        onPanResponderRelease: (_e, g) => {
+          if (!dragging.current && Math.abs(g?.dx ?? 0) <= DRAG_SLOP && Math.abs(g?.dy ?? 0) <= DRAG_SLOP) setFromX(startX.current);
+          if (dragging.current) feel.release();
+          dragging.current = false;
+        },
+        onPanResponderTerminationRequest: () => !dragging.current,
+        onPanResponderTerminate: () => {
+          if (dragging.current) feel.release();
+          dragging.current = false;
+        },
       }),
-    [setFromX],
+    [setFromX, feel],
   );
 
   // Both handlers go to child components (the track `View`, the segment
@@ -246,12 +285,12 @@ export default function AccountTransferPanel({
             ]}
           />
         </View>
-        <View
+        <Animated.View
           pointerEvents="none"
           style={[
             styles.thumb,
             getPlatformShadows(4, 0.28, 2, 6),
-            { left: thumbLeft, borderColor: tint, backgroundColor: theme.surface },
+            { left: thumbLeft, borderColor: tint, backgroundColor: theme.surface, transform: [{ scale: feel.thumbScale }] },
           ]}
         />
       </View>

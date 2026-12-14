@@ -19,7 +19,6 @@ import {
   responsiveIconSize,
   scale,
 } from '@/utils/scaling';
-import { useFeedback } from '@/utils/feedbackSystem';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { announceTransient } from '@/utils/accessibility';
@@ -54,7 +53,6 @@ export default function ToastNotification({
   stackIndex = 0,
   inStack = false,
 }: ToastNotificationProps) {
-  const { buttonPress } = useFeedback();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const slideAnim = useRef(new Animated.Value(-100)).current;
@@ -155,8 +153,8 @@ export default function ToastNotification({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Silent: dismissing a toast is a routine tap (owner decision, IM1-03).
   const handleDismiss = () => {
-    buttonPress();
     dismiss();
   };
 

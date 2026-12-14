@@ -26,6 +26,7 @@ import { scorePlayerProfile } from '@/lib/dating/sparkLogic';
 import type { GameState } from '@/contexts/game/types';
 import { SPARK_COLORS } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const BIO_MAX = 150;
 const MAX_INTERESTS = 8;
@@ -101,7 +102,7 @@ export default function SparkProfileEditModal({ visible, onDismiss }: SparkProfi
           onPress={handleSave}
           accessibilityRole="button"
           accessibilityLabel="Save profile"
-          style={[styles.saveBtn, { backgroundColor: SPARK_COLORS.accent }]}
+          style={({ pressed }) => [styles.saveBtn, { backgroundColor: SPARK_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Text style={styles.saveBtnText}>Save profile</Text>
         </Pressable>
@@ -154,11 +155,12 @@ export default function SparkProfileEditModal({ visible, onDismiss }: SparkProfi
               accessibilityRole="button"
               accessibilityState={{ selected, disabled: atCap }}
               accessibilityLabel={`${interest}${selected ? ', selected' : ''}`}
-              style={[
+              style={({ pressed }) => [
                 styles.chip,
                 selected
                   ? { backgroundColor: SPARK_COLORS.accent, borderColor: SPARK_COLORS.accent }
                   : { borderColor: theme.border, opacity: atCap ? 0.4 : 1 },
+                pressed && { opacity: PRESSED_OPACITY },
               ]}
             >
               {selected ? <Check size={fontScale(12)} color={uiPalette.white} strokeWidth={3} /> : null}

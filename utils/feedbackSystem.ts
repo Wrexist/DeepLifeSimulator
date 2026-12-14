@@ -2,8 +2,7 @@ import { Animated, Easing } from 'react-native';
 
 import { useState, useCallback, useMemo } from 'react';
 import { showGlobalToast } from './toastBridge';
-import { playSound } from './soundManager';
-import { haptic } from './haptics';
+import { cue } from './cue';
 
 // Enhanced Feedback System
 export class FeedbackSystem {
@@ -48,50 +47,17 @@ export class FeedbackSystem {
 
   // Configure feedback settings.
   //
-  // Haptics are deliberately NOT configurable here. This singleton used to keep
-  // its own `hapticEnabled` flag, reconfigured by `useFeedback()` during render
-  // — so whichever component rendered last decided haptics for the whole app,
-  // and its implementation was raw `Vibration.vibrate` (a flat buzz) rather
-  // than the Taptic Engine. The one haptic authority is `utils/haptics.ts`:
-  // its `_enabled` flag is set exactly twice — on save load and by the
-  // settings toggle — and every intent routes through expo-haptics.
+  // Haptics and sound are not configurable here: every haptic and sound now
+  // goes through the cue map (`utils/cue.ts`, Immersive 2 IM1-03), which
+  // defers to the two device modules' own enabled flags (set on save load and
+  // by the settings toggles). This singleton used to keep its own flags,
+  // reconfigured during render, so the last component to render won.
   configure(options: {
     sound?: boolean;
     animation?: boolean;
   }) {
     this.soundEnabled = options.sound ?? true;
     this.animationEnabled = options.animation ?? true;
-  }
-
-  // Haptic Feedback — delegates to the single global haptics utility, which
-  // owns the enabled flag and no-ops when the player has haptics off.
-  triggerHaptic(type: keyof typeof FeedbackSystem.HapticTypes) {
-    haptic[type]();
-  }
-
-  // Sound Feedback
-  triggerSound(type: keyof typeof FeedbackSystem.SoundTypes) {
-    if (!this.soundEnabled) return;
-    
-    // Map sound types to soundManager sound IDs
-    const soundMap: Record<string, string> = {
-      success: 'success',
-      error: 'error',
-      warning: 'notification',
-      info: 'notification',
-      click: 'button_click',
-      notification: 'notification',
-    };
-    
-    const soundId = soundMap[type] || 'button_click';
-    // No haptic fallback on failure: the combined methods below already pair a
-    // haptic with each sound, so a fallback here double-fired on every press
-    // for as long as no audio backend was installed.
-    playSound(soundId).catch((error) => {
-      if (__DEV__) {
-        console.warn('Failed to play sound:', error);
-      }
-    });
   }
 
   // Animation Feedback
@@ -226,46 +192,45 @@ export class FeedbackSystem {
   // haptic and saw nothing, which made a REFUSED action ("Already done that
   // this week", "Need $12 to grab a healthy meal") indistinguishable from a
   // successful one. The gate is correct; the channel was wrong.
+  //
+  // Immersive 2 (IM1-03): each is one cue now, so the haptic and sound pair
+  // lives in the cue map, not here. `buttonPress` is the `press` cue - silent,
+  // because routine taps are silent (owner decision). `info` is a light tick
+  // with no sound: an informational toast is read, not heard.
   success(message?: string) {
-    this.triggerHaptic('success');
-    this.triggerSound('success');
+    cue('success', { soundEnabled: this.soundEnabled ? undefined : false });
     if (message) {
       showGlobalToast(message, 'success');
     }
   }
 
   error(message?: string) {
-    this.triggerHaptic('error');
-    this.triggerSound('error');
+    cue('failure', { soundEnabled: this.soundEnabled ? undefined : false });
     if (message) {
       showGlobalToast(message, 'error');
     }
   }
 
   warning(message?: string) {
-    this.triggerHaptic('warning');
-    this.triggerSound('warning');
+    cue('warning', { soundEnabled: this.soundEnabled ? undefined : false });
     if (message) {
       showGlobalToast(message, 'warning');
     }
   }
 
   info(message?: string) {
-    this.triggerHaptic('light');
-    this.triggerSound('info');
+    cue('tick');
     if (message) {
       showGlobalToast(message, 'info');
     }
   }
 
   buttonPress() {
-    this.triggerHaptic('light');
-    this.triggerSound('click');
+    cue('press');
   }
 
   selection() {
-    this.triggerHaptic('selection');
-    this.triggerSound('click');
+    cue('select');
   }
 }
 
@@ -283,10 +248,7 @@ export const useFeedback = () => {
     error: (message?: string) => feedbackSystem.error(message),
     warning: (message?: string) => feedbackSystem.warning(message),
     info: (message?: string) => feedbackSystem.info(message),
-    buttonPress: () => feedbackSystem.buttonPress(),
     selection: () => feedbackSystem.selection(),
-    haptic: (type: keyof typeof FeedbackSystem.HapticTypes) => feedbackSystem.triggerHaptic(type),
-    sound: (type: keyof typeof FeedbackSystem.SoundTypes) => feedbackSystem.triggerSound(type),
     animation: (
       animatedValue: Animated.Value,
       type: keyof typeof FeedbackSystem.AnimationTypes,

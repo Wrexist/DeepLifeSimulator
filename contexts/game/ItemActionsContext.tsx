@@ -9,7 +9,6 @@ import type { GameState } from './types';
 import { clampStatByKey } from '@/utils/statUtils';
 import { trackMoneySpent, getDefaultStatistics } from '@/lib/statistics/statisticsTracker';
 import { applyChronicCare, DOCTOR_MANAGEMENT_WEEKS, HOSPITAL_MANAGEMENT_WEEKS } from '@/lib/diseases/chronicCare';
-import { haptic } from '@/utils/haptics';
 import { policyAdjustedActivityPrice } from '@/lib/politics/healthcarePerks';
 import { satietyHint } from '@/lib/economy/foodSatiety';
 import { scaledHappinessGain } from '@/lib/economy/happinessGain';
@@ -17,6 +16,7 @@ import { resolveFoodPurchase } from '@/lib/economy/foodPurchase';
 import { getCommitmentModifiers, recordCommitmentActivity } from '@/lib/commitments/commitmentSystem';
 import { makeLifeRoll } from '@/utils/seededRoll';
 import { fitnessGainAfterSkills } from '@/lib/skillTrees/lifeSkillEffects';
+import { cue } from '@/utils/cue';
 
 /**
  * What a food purchase actually did - the market toast reads THIS rather than
@@ -87,7 +87,7 @@ export function ItemActionsProvider({ children }: ItemActionsProviderProps) {
 
     const result = ItemActions.buyItem(state, setGameState, itemId, { updateMoney: updateMoneyModule });
     if (result?.success) {
-      haptic.medium(); // Item purchased
+      cue('commit'); // Item purchased
       return true;
     }
     showError('Purchase failed', result?.message || 'Could not purchase item');

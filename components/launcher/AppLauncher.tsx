@@ -46,7 +46,6 @@ import { ChevronDown, ChevronUp, LayoutGrid, Smartphone } from 'lucide-react-nat
 
 import { shallowEqual, useGameSelector, useGameStateGetter } from '@/contexts/game/useGameSelector';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useFeedback } from '@/utils/feedbackSystem';
 import {
   isFeatureUnlocked,
   isFeatureUnlockedAtTier,
@@ -78,6 +77,7 @@ import LauncherIcon, { ICON_SIZE } from './LauncherIcon';
 import LauncherStage from './LauncherStage';
 import { noteLockedApps, takeNewlyUnlocked } from './launcherSession';
 import { textCaps } from '@/lib/config/hierarchy';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Space between icon rows (S3 §L1: about 20 pt). */
 export const ROW_GAP = scale(20);
@@ -137,7 +137,6 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
   const lifeKey = useGameSelector((s) => `${s.lineageId ?? ''}:${s.generationNumber ?? 1}`);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<{ addListener: (e: string, cb: () => void) => () => void }>();
-  const { buttonPress } = useFeedback();
   const [activeApp, setActiveApp] = useState<string | null>(null);
   // The locked app whose how-to-unlock sheet is open.
   const [lockedApp, setLockedApp] = useState<LockedAppInfo | null>(null);
@@ -200,12 +199,11 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
     if (feature) trackFeatureUse(feature, getState()?.weeksLived ?? 0);
   }, [activeApp, getState]);
 
-  // Stable close handler, passed into every hosted app. `buttonPress` already
-  // pairs the light haptic with the click sound, so it is the whole feedback.
+  // Stable close handler, passed into every hosted app. Silent: opening and
+  // closing an app is a routine tap (owner decision, IM1-03).
   const handleCloseApp = useCallback(() => {
-    buttonPress();
     setActiveApp(null);
-  }, [buttonPress]);
+  }, []);
 
   // Android hardware back must exit the SUB-APP, not the tab stack. While an
   // app is open the chrome is hidden, so the app's own back chevron was the
@@ -352,7 +350,6 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
         testID={`launcher-tile-${app.id}`}
         style={[styles.appTile, { width: columnWidth }]}
         onPress={() => {
-          buttonPress();
           if (app.locked) {
             // Tapping a locked app explains itself rather than doing nothing -
             // a dead tap reads as a bug, not a gate.
@@ -441,9 +438,8 @@ export default function AppLauncher({ host, initialApp, onInitialAppConsumed }: 
                 <>
                   <Pressable
                     testID={`launcher-fold-${section.key}`}
-                    style={styles.lockedRow}
+                    style={({ pressed }) => [styles.lockedRow, pressed && { opacity: PRESSED_OPACITY }]}
                     onPress={() => {
-                      buttonPress();
                       setExpandedLocked((prev) => ({ ...prev, [section.key]: !(prev[section.key] ?? false) }));
                     }}
                     accessibilityRole="button"

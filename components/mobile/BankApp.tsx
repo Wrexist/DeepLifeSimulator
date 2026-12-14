@@ -93,6 +93,7 @@ import AppStage from '@/components/stage/AppStage';
 import WalletDeck, { walletCardsFor, resolveFrontKey, type WalletCardModel } from '@/components/bank/WalletDeck';
 import NetWorthBreakdownModal from '@/components/NetWorthBreakdownModal';
 import StatStrip from '@/components/ui/StatStrip';
+import KeyValueRow from '@/components/ui/KeyValueRow';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Chip from '@/components/ui/Chip';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -411,9 +412,14 @@ function BankAppInner({ onBack }: BankAppProps) {
             </View>
           )}
 
-          {/* Facts grid (surfaces openedWeek / age / minBalance, grouped in one card) */}
+          {/* Facts (surfaces openedWeek / age / minBalance, grouped in one card).
+              IM4-07: the balance is NOT repeated here; it is the stage number
+              above, at full width. A money value in a third-width tile shrank
+              and then cut off ("$9,282,..."), so money goes in a full-width
+              row where it can wrap and never truncates. The strip keeps the
+              short tokens. */}
           <SectionTitle title="Account details" />
-          <View style={[getGlassCard(darkMode, 6), styles.groupCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View testID="bank-account-details" style={[getGlassCard(darkMode, 6), styles.groupCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <StatStrip
               items={[
                 { label: 'Type', value: accountTypeShortLabel(account.type) },
@@ -422,15 +428,15 @@ function BankAppInner({ onBack }: BankAppProps) {
                   value: `${(displayedDepositAPR(account.baseAPR, banking.rateEnvironment) * 100).toFixed(2)}%`,
                   sub: depositAPRNote(banking.rateEnvironment) || undefined,
                 },
-                { label: 'Min balance', value: account.minBalance ? formatMoneyExact(account.minBalance) : 'None' },
+                { label: 'Opened', value: formatLifeWeek(openedAt, gameState.lifeStartWeek) },
               ]}
             />
-            <StatStrip
-              items={[
-                { label: 'Balance', value: formatMoneyExact(account.balance) },
-                { label: 'Opened', value: formatLifeWeek(openedAt, gameState.lifeStartWeek) },
-                { label: 'Age', value: ageLabel, sub: ageWeeks >= 52 ? `${ageWeeks} weeks` : undefined },
-              ]}
+            <KeyValueRow label="Minimum balance" value={account.minBalance ? formatMoneyExact(account.minBalance) : 'None'} />
+            <KeyValueRow
+              label="Account age"
+              value={ageLabel}
+              sub={ageWeeks >= 52 ? `${ageWeeks} weeks` : undefined}
+              divider={false}
             />
           </View>
 

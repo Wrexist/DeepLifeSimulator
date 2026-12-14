@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { X, CheckCircle, Check } from 'lucide-react-native';
 import { useGame } from '@/contexts/game';
 import { safeSettings } from '@/utils/safeGameState';
-import { useFeedback } from '@/utils/feedbackSystem';
+import { cue } from '@/utils/cue';
 import Sheet from '@/components/ui/Sheet';
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import { fontScale, responsiveBorderRadius, responsiveSpacing, scale, verticalScale } from '@/utils/scaling';
@@ -21,7 +21,6 @@ export default function CureSuccessModal() {
   // it here so an old/partial save with curedDiseases === undefined can't crash.
   const { showCureSuccessModal, week } = gameState;
   const curedDiseases = gameState.curedDiseases || [];
-  const { buttonPress, haptic } = useFeedback();
 
   // Only show modal when in an active game (week > 0 indicates active game)
   const isInActiveGame = week > 0;
@@ -29,6 +28,9 @@ export default function CureSuccessModal() {
   // Auto-dismiss the modal after 8 seconds
   useEffect(() => {
     if (isInActiveGame && showCureSuccessModal && curedDiseases.length > 0) {
+      // The cure is the thing that happened: felt when the sheet arrives, not
+      // when it is dismissed (routine taps are silent, IM1-03).
+      cue('success', { key: 'cure' });
       const timer = setTimeout(() => {
         dismissCureSuccessModal();
       }, 8000); // 8 seconds
@@ -45,8 +47,6 @@ export default function CureSuccessModal() {
 
   const count = curedDiseases.length;
   const dismiss = () => {
-    buttonPress();
-    haptic('success');
     dismissCureSuccessModal();
   };
 

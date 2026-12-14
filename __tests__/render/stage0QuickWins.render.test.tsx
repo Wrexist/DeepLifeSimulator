@@ -44,6 +44,8 @@ const textNodes = (r: TestRenderer.ReactTestRenderer) =>
 /** jest.setup mocks StyleSheet.flatten as identity, so merge style arrays here. */
 type Style = Record<string, unknown>;
 const flat = (style: unknown): Style => {
+  // A Pressable's pressed-state style function (IM1) resolves at rest.
+  if (typeof style === 'function') return flat((style as (s: { pressed: boolean }) => unknown)({ pressed: false }));
   if (Array.isArray(style)) return style.reduce<Style>((acc, s) => ({ ...acc, ...flat(s) }), {});
   return style && typeof style === 'object' ? (style as Style) : {};
 };

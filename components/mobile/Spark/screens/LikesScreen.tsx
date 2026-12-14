@@ -23,6 +23,7 @@ import { likeBackFromLikedYou, dismissLikedYou } from '@/contexts/game/actions/S
 import EmptyState from '../components/EmptyState';
 import { SPARK_COLORS } from '../styles/sparkTheme';
 import { sparkHaptics } from '../utils/sparkHaptics';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 interface LikesScreenProps {
@@ -123,7 +124,7 @@ export default function LikesScreen({ onOpenChat, onOpenPremium }: LikesScreenPr
               onPress={onOpenPremium}
               accessibilityRole="button"
               accessibilityLabel="Upgrade to Spark Ultra"
-              style={styles.upsellCta}
+              style={({ pressed }) => [styles.upsellCta, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <View style={[styles.upsellFill, { backgroundColor: SPARK_COLORS.accent }]}>
                 <Crown size={fontScale(16)} color={uiPalette.white} fill={uiPalette.white} />
@@ -185,7 +186,7 @@ export default function LikesScreen({ onOpenChat, onOpenPremium }: LikesScreenPr
               accessibilityRole="button"
               accessibilityLabel={`Dismiss ${profile.name}`}
               hitSlop={8}
-              style={[styles.iconBtn, { borderColor: theme.border }]}
+              style={({ pressed }) => [styles.iconBtn, { borderColor: theme.border }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <X size={fontScale(18)} color={theme.textMuted} />
             </Pressable>
@@ -194,7 +195,7 @@ export default function LikesScreen({ onOpenChat, onOpenPremium }: LikesScreenPr
               accessibilityRole="button"
               accessibilityLabel={`Like ${profile.name} back and match`}
               hitSlop={8}
-              style={[styles.likeBackBtn, { backgroundColor: SPARK_COLORS.accent }]}
+              style={({ pressed }) => [styles.likeBackBtn, { backgroundColor: SPARK_COLORS.accent }, pressed && { opacity: PRESSED_OPACITY }]}
             >
               <Heart size={fontScale(18)} color={uiPalette.white} fill={uiPalette.white} strokeWidth={2} />
             </Pressable>

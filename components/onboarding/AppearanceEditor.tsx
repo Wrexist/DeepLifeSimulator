@@ -53,7 +53,6 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions, Pressable } from 'react-native';
 import { Check } from 'lucide-react-native';
 import VectorAvatar from '@/components/avatar/VectorAvatar';
-import { haptic } from '@/utils/haptics';
 import type { PickerCategory } from '@/lib/avatar/pickers';
 import type { AvatarConfig, AvatarSex } from '@/lib/avatar/types';
 import {
@@ -162,7 +161,8 @@ function AppearanceEditorImpl({
 
   const handleCategory = useCallback(
     (index: number) => {
-      haptic.selection();
+      // Silent: a category chip is a segment, a view change (IM1-03 rule:
+      // tabs and segments are silent; the selected chip already shows it).
       onChangeCategory(index);
     },
     [onChangeCategory]

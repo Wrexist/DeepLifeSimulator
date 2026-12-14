@@ -11,7 +11,7 @@ import MotionPressable from '@/components/ui/MotionPressable';
 import { isPortraitId, type PortraitId } from '@/lib/avatar/portraits';
 import { accent, colors } from '@/lib/config/theme';
 import { scale, fontScale } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
 
 /** Where browsing starts for a player who has no portrait yet. */
 const DEFAULT_BROWSE_PORTRAIT: PortraitId = 'portrait-v1:ember';
@@ -35,7 +35,7 @@ export default function PortraitSheet({ onClose }: { onClose: () => void }) {
     if (saving) return;
     setSaving(true);
     setGameState(prev => ({ ...prev, userProfile: { ...prev.userProfile, avatarId } }));
-    try { await saveGame(); haptic.success(); onClose(); } catch { gameAlert('Could not save your look', 'Your selection is visible in this session. Please try saving again.'); } finally { setSaving(false); }
+    try { await saveGame(); cue('success'); onClose(); } catch { gameAlert('Could not save your look', 'Your selection is visible in this session. Please try saving again.'); } finally { setSaving(false); }
   };
   return <BaseModal visible onClose={onClose} title="Your look" subtitle="A portrait for your story. Your identity and progress stay with you.">
     <View style={styles.preview}>

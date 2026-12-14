@@ -22,7 +22,8 @@ import { useGame } from '@/contexts/GameContext';
 import { areAdsRemoved, runRewardedAd, isGranted } from '@/lib/ads/rewardedAd';
 import { adFreePerkCtaLabel } from '@/lib/ads/orbGates';
 import { scale, fontScale, responsiveSpacing, responsiveBorderRadius, touchTargets } from '@/utils/scaling';
-import { haptic } from '@/utils/haptics';
+import { cue } from '@/utils/cue';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 
 // Matches the lucide-react-native icon call signature we rely on here.
@@ -89,14 +90,13 @@ export default function WatchAdRewardButton({
   const handlePress = useCallback(async () => {
     if (busy || disabled) return;
     setBusy(true);
-    haptic.medium();
     try {
       const outcome = await runRewardedAd(onReward, { adsRemoved, placement });
       if (isGranted(outcome)) {
-        haptic.success();
+        cue('success');
         onGranted?.();
       } else {
-        haptic.error(); // no-fill / error - reward NOT granted
+        cue('failure', { soundEnabled: false }); // no-fill / error - reward NOT granted
       }
     } finally {
       setBusy(false);
@@ -124,7 +124,7 @@ export default function WatchAdRewardButton({
         accessibilityRole="button"
         accessibilityLabel={ctaLabel}
         accessibilityState={{ disabled: inactive, busy }}
-        style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }, style]}
+        style={({ pressed }) => [styles.row, { backgroundColor: theme.surface, borderColor: theme.border }, style, pressed && { opacity: PRESSED_OPACITY }]}
       >
         <Icon size={fontScale(16)} color={theme.textMuted} strokeWidth={2} />
         <View style={styles.textWrap}>
@@ -145,7 +145,7 @@ export default function WatchAdRewardButton({
       accessibilityRole="button"
       accessibilityLabel={ctaLabel}
       accessibilityState={{ disabled: inactive, busy }}
-      style={[styles.wrap, style]}
+      style={({ pressed }) => [styles.wrap, style, pressed && { opacity: PRESSED_OPACITY }]}
     >
       <View style={[styles.fill, { backgroundColor: fill }]}>
         <Icon size={fontScale(18)} color={uiPalette.white} strokeWidth={2.3} fill={Icon === Play ? uiPalette.white : 'none'} />

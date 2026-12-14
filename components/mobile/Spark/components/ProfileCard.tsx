@@ -32,6 +32,7 @@ import ImageScrim from '@/components/ui/ImageScrim';
 import { SPARK_COLORS, SPARK_CARD } from '../styles/sparkTheme';
 import type { DatingProfile } from '@/lib/dating/datingProfiles';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface ProfileCardProps {
   profile: DatingProfile;
@@ -142,7 +143,7 @@ export default function ProfileCard({
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           accessibilityLabel={expanded ? `Hide ${profile.name}'s profile` : `Read ${profile.name}'s profile`}
-          style={[styles.prompt, { flex: 100 - plateFlex }]}
+          style={({ pressed }) => [styles.prompt, { flex: 100 - plateFlex }, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <View style={styles.promptHead}>
             <Text style={styles.promptLabel}>About me</Text>

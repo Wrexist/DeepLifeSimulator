@@ -79,8 +79,9 @@ describe('the gate exists and is on the game week', () => {
     );
     expect(refusal).toMatch(/setGranted\(false\)/);
     expect(refusal).toMatch(/setClaimBlocked\(true\)/);
-    expect(refusal).toMatch(/haptic\.error\(\)/);
-    expect(refusal).not.toMatch(/haptic\.success\(\)/);
+    // The failure haptic, through the cue map (Immersive 2, IM1-03).
+    expect(refusal).toMatch(/cue\('failure'/);
+    expect(refusal).not.toMatch(/cue\('success'|haptic\.success\(\)/);
     // And the sheet copy for that state does not announce money.
     expect(ORB_SOURCE).toMatch(/claimBlocked[\s\S]{0,80}Already collected this week/);
   });

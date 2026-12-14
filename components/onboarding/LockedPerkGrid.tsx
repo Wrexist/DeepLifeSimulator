@@ -16,6 +16,7 @@ import type { PerkDefinition } from '@/src/features/onboarding/perksFlow';
 import { scale } from '@/utils/scaling';
 import EntryObject from './EntryObject';
 import { perkArt } from './entryArt';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const THEME = colors.dark;
 
@@ -57,7 +58,7 @@ export default function LockedPerkGrid({ perks, requirementFor }: LockedPerkGrid
                       accessibilityLabel={`${perk.title}, locked.${requirement ? ` ${requirement}` : ''}`}
                       accessibilityState={{ selected: isFocused }}
                       onPress={() => setFocusedId(perk.id)}
-                      style={[styles.target, isFocused && styles.targetFocused]}
+                      style={({ pressed }) => [styles.target, isFocused && styles.targetFocused, pressed && { opacity: PRESSED_OPACITY }]}
                     >
                       <EntryObject art={perkArt(perk.id)} size={LOCKED_PERK_SIZE} silhouette testID={`locked-perk-object-${perk.id}`} />
                     </Pressable>

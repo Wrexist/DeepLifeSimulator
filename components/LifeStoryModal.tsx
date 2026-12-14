@@ -13,7 +13,6 @@ import { X, BookOpen, Share2, ChevronRight } from 'lucide-react-native';
 import { useGameState } from '@/contexts/game/GameStateContext';
 import { generateLifeStory, generateShareableStory, type LifeStory, type StoryChapter } from '@/lib/lifeMoments/storyGenerator';
 import FadeInUp from '@/components/anim/FadeInUp';
-import { haptic } from '@/utils/haptics';
 import { Z_INDEX } from '@/utils/zIndexConstants';
 import { tier1Title, tier2 } from '@/lib/config/hierarchy';
 import { fontScale, scale, responsiveBorderRadius } from '@/utils/scaling';
@@ -44,7 +43,6 @@ export default function LifeStoryModal({ visible, onClose }: Props) {
 
   const handleShare = async () => {
     if (!gameState) return;
-    haptic.success();
     try {
       const text = generateShareableStory(gameState);
       await Share.share({

@@ -50,6 +50,7 @@ import {
 import { toggleCosmetic } from '@/contexts/game/actions/CosmeticActions';
 import { resolveOwnedCosmetics, getCosmetic } from '@/lib/cosmetics/cosmetics';
 import { subscriptionService } from '@/services/SubscriptionService';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 interface Props {
   visible: boolean;
@@ -194,7 +195,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
             </Text>
             <Pressable
               onPress={onClose}
-              style={[styles.closeCircle, { backgroundColor: theme.surfaceElevated }]}
+              style={({ pressed }) => [styles.closeCircle, { backgroundColor: theme.surfaceElevated }, pressed && { opacity: PRESSED_OPACITY }]}
               accessibilityRole="button"
               accessibilityLabel="Close Legacy Pass"
               hitSlop={scale(6)}
@@ -244,7 +245,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                   </View>
                   <Pressable
                     onPress={dismissSeasonSummary}
-                    style={styles.iconButton}
+                    style={({ pressed }) => [styles.iconButton, pressed && { opacity: PRESSED_OPACITY }]}
                     accessibilityRole="button"
                     accessibilityLabel="Dismiss season summary"
                   >
@@ -320,7 +321,7 @@ export default function LegacyPassModal({ visible, onClose, onSubscribe }: Props
                   {ownedCosmetics.map((c) => {
                     const isEquipped = equipped?.[c.type] === c.id;
                     return (
-                      <Pressable key={c.id} style={styles.swatchItem} onPress={() => handleToggleCosmetic(c.id)} accessibilityRole="button" accessibilityLabel={`${c.name}${isEquipped ? ', equipped' : ''}`}>
+                      <Pressable key={c.id} style={({ pressed }) => [styles.swatchItem, pressed && { opacity: PRESSED_OPACITY }]} onPress={() => handleToggleCosmetic(c.id)} accessibilityRole="button" accessibilityLabel={`${c.name}${isEquipped ? ', equipped' : ''}`}>
                         <View style={[c.type === 'frame' ? styles.swatchFrame : styles.swatchTheme, c.type === 'frame' ? { borderColor: c.color } : { backgroundColor: c.color }, isEquipped && { borderColor: accent.success, borderWidth: 2 }]}>
                           {isEquipped && <Check size={scale(12)} color={accent.success} />}
                         </View>

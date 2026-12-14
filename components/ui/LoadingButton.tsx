@@ -4,7 +4,6 @@ import { Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle, View, Pressa
 import { useTheme } from '@/hooks/useTheme';
 import { responsiveSpacing, responsiveFontSize, responsiveBorderRadius } from '@/utils/scaling';
 import { getButtonAccessibilityProps } from '@/utils/accessibility';
-import { haptic } from '@/utils/haptics';
 
 interface LoadingButtonProps {
   onPress: () => void | Promise<void>;
@@ -81,7 +80,6 @@ export default function LoadingButton({
   return (
     <Pressable
       onPress={() => {
-        haptic.light();
         return onPress();
       }}
       disabled={isDisabled}

@@ -12,6 +12,10 @@ import {
 import { lifeMomentStage, vitalsTouched } from '@/lib/events/eventStage';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { setRingPreview } from '@/utils/ringPreview';
+import { cue } from '@/utils/cue';
+import { signalRefusal } from '@/utils/refuse';
+import { useChoiceOutcomeCue } from '@/hooks/useChoiceOutcomeCue';
+import { netWorth } from '@/lib/progress/achievements';
 import { ArrowUp, ArrowDown } from 'lucide-react-native';
 import { statIdentity, DIRECTION_COLOR } from '@/lib/config/statIdentity';
 import { scale, fontScale, responsiveBorderRadius, responsiveSpacing, verticalScale } from '@/utils/scaling';
@@ -34,9 +38,20 @@ const PLINTH_AVATAR_SIZE = Math.round(STAGE_HEIGHT.card * 0.68);
  * choices as full-width rows carrying their own effect chips, with the same
  * press-to-preview of the HUD rings.
  */
+/** Net worth for the outcome cue's threshold; a throw must not break a choice. */
+function safeNetWorth(state: Parameters<typeof netWorth>[0]): number {
+  try {
+    return netWorth(state);
+  } catch {
+    return 0;
+  }
+}
+
 export default function LifeMomentModal() {
   const { gameState, setGameState } = useGameState();
   const { saveGame } = useGameActions();
+  // The choice's second beat (IM1-08): the committed result picks the cue.
+  const armOutcome = useChoiceOutcomeCue(gameState, safeNetWorth);
 
   const moment = gameState.lifeMoments?.pendingMoment;
 
@@ -179,12 +194,21 @@ export default function LifeMomentModal() {
             <MotionPressable
               key={choice.id}
               style={styles.choiceButton}
-              onPress={() => handleChoice(choice.id)}
+              onPress={() => {
+                armOutcome(`${moment.id}:${choice.id}`, (s) => s.lifeMoments?.pendingMoment?.id !== moment.id);
+                handleChoice(choice.id);
+              }}
               // Reigns-style preview: the HUD rings this choice touches
-              // light while it is held, and go dark on release.
-              onPressIn={() => setRingPreview(vitalsTouched(choice))}
+              // light while it is held, and go dark on release. The press
+              // itself ticks (`select`); the outcome cues on resolve.
+              onPressIn={() => {
+                cue('select');
+                setRingPreview(vitalsTouched(choice));
+              }}
               onPressOut={() => setRingPreview(null)}
               disabled={!affordable}
+              // A choice you cannot afford says no in its body (IM1-02).
+              onDisabledPress={() => signalRefusal({ key: `moment-choice:${choice.id}` })}
               accessibilityRole="button"
               accessibilityState={{ disabled: !affordable }}
               testID={`life-moment-choice-${choice.id}`}

@@ -11,7 +11,6 @@ import { Bike, BookOpen, CakeSlice, Camera, ChefHat, Code, Fish, Footprints, Gem
 import { useGame } from '@/contexts/GameContext';
 import { useToast } from '@/contexts/ToastContext';
 import Sheet from '@/components/ui/Sheet';
-import { haptic } from '@/utils/haptics';
 import { practicePursuit } from '@/contexts/game/actions/PursuitActions';
 import {
   PURSUITS,
@@ -25,6 +24,7 @@ import {
 import { fontScale, scale, responsiveBorderRadius, responsiveSpacing } from '@/utils/scaling';
 import { hitSlopToMinTarget, minTouchTargetStyle } from '@/utils/touchTargets';
 import { getCommitmentModifiers } from '@/lib/commitments/commitmentSystem';
+import { cue } from '@/utils/cue';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -77,10 +77,10 @@ export default function HobbiesModal({ visible, onClose }: HobbiesModalProps) {
   const handlePractice = (pursuitId: string) => {
     const result = practicePursuit(gameState, setGameState, pursuitId);
     if (result.leveledUp) {
-      haptic.success();
+      cue('success');
       showSuccess(result.message);
     } else if (result.success) {
-      haptic.light();
+      cue('tick');
       showInfo(result.message);
     } else {
       showInfo(result.message);

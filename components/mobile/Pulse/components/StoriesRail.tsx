@@ -23,6 +23,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import type { AvatarSource } from '@/lib/avatar/resolve';
 import type { NpcStoryTarget } from '../modals/NpcProfileSheet';
 import { pulseAuthorPhoto } from '../utils/pulsePresentation';
+import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 /** Social media starts at 13; a child under that has no stories to post. */
 export const STORY_MIN_AGE = 13;
@@ -93,7 +94,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
           onPress={handleSelfPress}
           accessibilityRole="button"
           accessibilityLabel={isLive ? 'You are live, tap to manage' : 'Go live'}
-          style={styles.item}
+          style={({ pressed }) => [styles.item, pressed && { opacity: PRESSED_OPACITY }]}
         >
           <Animated.View style={[styles.ringOuter, { transform: [{ scale: isLive ? ringScale : 1 }] }]}>
             {isLive ? (
@@ -143,7 +144,7 @@ export default function StoriesRail({ onGoLive, onTapNpc }: StoriesRailProps) {
             onPress={() => onTapNpc?.({ id: npc.id, name: npc.name, profilePicture: npc.profilePicture })}
             accessibilityRole="button"
             accessibilityLabel={`${npc.name}'s story`}
-            style={styles.item}
+            style={({ pressed }) => [styles.item, pressed && { opacity: PRESSED_OPACITY }]}
           >
             <View style={[styles.ringInnerStatic, { borderColor: PULSE_COLORS.accent }]}>
               <Avatar
