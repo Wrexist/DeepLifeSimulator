@@ -42,7 +42,7 @@ import { getGlassCard } from '@/utils/glassmorphismStyles';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
 import StockRow, { ChangeChip, SECTOR_COLOR, SECTOR_LABEL } from '@/components/stocks/StockRow';
 import TrendChart from '@/components/ui/TrendChart';
-import { readSeries, readStockSeries } from '@/lib/history/ring';
+import { HISTORY_MAX_STOCK_SERIES, readSeries, readStockSeries, stockHistoryStatus } from '@/lib/history/ring';
 import StockTradeModal from '@/components/stocks/StockTradeModal';
 import { sectorForSymbol, ALL_SECTORS, Sector } from '@/lib/stocks/sectors';
 import { dividendYieldModifiers, playerDividendYield, quarterlyDividend } from '@/lib/stocks/dividends';
@@ -198,6 +198,19 @@ export function marketStripItems(marketStats: { up: number; down: number; owned:
     { label: 'Declining', value: marketStats.down, tint: tintIf(marketStats.down, accent.dangerText) },
     { label: 'You own', value: marketStats.owned },
   ];
+}
+
+/**
+ * The empty line under a stock's chart. Only the first HISTORY_MAX_STOCK_SERIES
+ * held-then-watched symbols are recorded, so a held or watched symbol past
+ * that cap gets no history at all and must not be promised a chart.
+ */
+export function stockChartEmptyText(status: ReturnType<typeof stockHistoryStatus>): string {
+  if (status === 'tracked') return 'Chart after 2 weeks of data';
+  if (status === 'overCap') {
+    return `This stock's price is not being recorded. Price history is kept for ${HISTORY_MAX_STOCK_SERIES} stocks at a time, the ones you hold first.`;
+  }
+  return 'Price history is recorded weekly for stocks you hold or watch.';
 }
 
 function StocksAppInner({ onBack }: StocksAppProps) {
@@ -811,11 +824,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                   formatValue={formatPrice}
                   lifeStartWeek={gameState.lifeStartWeek}
                   scrub
-                  emptyText={
-                    owned || watched
-                      ? 'Chart after 2 weeks of data'
-                      : 'Price history is recorded weekly for stocks you hold or watch.'
-                  }
+                  emptyText={stockChartEmptyText(stockHistoryStatus(gameState, symbol))}
                 />
               </View>
             </View>

@@ -3,11 +3,12 @@
  *
  * Shared by the phone Bank and the desktop Bank Pro account pages, so the two
  * cannot disagree. Rows come from `mailLedger` (lib/banking/mailLedger.ts):
- * payslips in, invoices and receipts out, and a statement's closing balance as
- * a plain marker. Grouped by the week the document arrived, newest first.
+ * payslips in, receipts for money that left out, bills collected weekly as
+ * "Billed", and a statement's closing balance as a plain marker. Grouped by the week the document arrived, newest first.
  *
  * The sign is the only colour: money in is `accent.success`, money out is
- * `accent.dangerText`, a balance is plain text. Amounts are the full figure
+ * `accent.dangerText`, a balance is plain text, and a bill collected weekly
+ * (tuition, an insurance term) is unsigned, muted and labelled "Billed". Amounts are the full figure
  * and wrap rather than shrink or cut off (numbers never truncate). The list
  * is read-only; nothing here is pressable.
  *
@@ -33,8 +34,8 @@ export interface MailLedgerListProps {
   testID?: string;
 }
 
-const amountColor = (e: LedgerEntry, text: string) =>
-  e.kind === 'income' ? accent.success : e.kind === 'charge' ? accent.dangerText : text;
+const amountColor = (e: LedgerEntry, text: string, muted: string) =>
+  e.kind === 'income' ? accent.success : e.kind === 'charge' ? accent.dangerText : e.kind === 'billed' ? muted : text;
 
 export default function MailLedgerList({ state, darkMode, testID = 'bank-mail-ledger' }: MailLedgerListProps) {
   const theme = getThemeColors(darkMode);
@@ -62,7 +63,7 @@ export default function MailLedgerList({ state, darkMode, testID = 'bank-mail-le
                     key={e.id}
                     testID={`${testID}-row-${e.id}`}
                     accessible
-                    accessibilityLabel={`${e.memo}, ${e.issuer}, ${e.kind === 'balance' ? 'balance ' : ''}${amount}`}
+                    accessibilityLabel={`${e.memo}, ${e.issuer}, ${e.kind === 'balance' ? 'balance ' : e.kind === 'billed' ? 'billed ' : ''}${amount}`}
                     // A row divider is structural (Hard Rule #7's allowed case).
                     style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
                   >
@@ -73,9 +74,16 @@ export default function MailLedgerList({ state, darkMode, testID = 'bank-mail-le
                       <Text style={[styles.memo, { color: theme.text }]}>{e.memo}</Text>
                       <Text style={[styles.issuer, { color: theme.textMuted }]}>{e.issuer}</Text>
                     </View>
-                    <Text testID={`${testID}-amount-${e.id}`} style={[styles.amount, { color: amountColor(e, theme.text) }]}>
-                      {amount}
-                    </Text>
+                    <View style={styles.amountCol}>
+                      <Text testID={`${testID}-amount-${e.id}`} style={[styles.amount, { color: amountColor(e, theme.text, theme.textMuted) }]}>
+                        {amount}
+                      </Text>
+                      {/* A bill collected week by week: what was billed, not
+                          what left the account this week. */}
+                      {e.kind === 'billed' ? (
+                        <Text testID={`${testID}-billed-${e.id}`} style={[styles.issuer, styles.billed, { color: theme.textMuted }]}>Billed</Text>
+                      ) : null}
+                    </View>
                   </View>
                 );
               })}
@@ -114,5 +122,7 @@ const styles = StyleSheet.create({
   memo: { fontSize: responsiveFontSize.sm, fontWeight: '600' },
   issuer: { fontSize: responsiveFontSize.xs, marginTop: 1 },
   // Never shrinks: the memo column gives way and wraps instead.
+  amountCol: { flexShrink: 0, alignItems: 'flex-end' },
+  billed: { textAlign: 'right' },
   amount: { flexShrink: 0, fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

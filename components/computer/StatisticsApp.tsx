@@ -888,7 +888,10 @@ export default function StatisticsApp({ onBack }: Props) {
 
   const renderMetricDetail = (id: 'networth' | 'earnings') => {
     const isNW = id === 'networth';
-    const snaps = isNW ? s.netWorthHistory : s.weeklyEarningsHistory;
+    // One series per screen: the chart, the range strip, "Samples", the trend
+    // chip and this list all read `netWorthPoints` (weekly once it has two
+    // points, the 10-week snapshots until then), never a mix (juror P2-7).
+    const snaps: readonly { week: number; value: number }[] = isNW ? netWorthPoints : s.weeklyEarningsHistory;
     const series = isNW ? netWorthSeries : earningsSeries;
     const earningsPoints = s.weeklyEarningsHistory.map((x) => ({ week: x.week, value: x.value }));
     const trend = isNW ? netWorthTrend : earningsTrend;
@@ -946,7 +949,7 @@ export default function StatisticsApp({ onBack }: Props) {
           <View style={[getGlassCard(darkMode, 6), styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <SectionTitle title="Snapshots" />
             {rows.map((r, i) => (
-              <View key={`${r.week}-${i}`} style={[styles.snapRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+              <View key={`${r.week}-${i}`} testID={`statistics-snapshot-${r.week}`} style={[styles.snapRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
                 <Text style={[styles.snapWeek, { color: theme.textSecondary }]}>{formatLifeWeek(r.week, gameState.lifeStartWeek)}</Text>
                 <Text style={[styles.snapValue, { color: theme.text }]}>${Math.round(r.value).toLocaleString('en-US')}</Text>
                 <DeltaChip delta={r.delta} isFirst={r.isFirst} />

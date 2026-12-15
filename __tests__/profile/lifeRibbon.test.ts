@@ -1,5 +1,6 @@
 /** IM4-08: the life ribbon reads saved fields only, newest first, nothing invented. */
 import { buildLifeRibbon } from '@/lib/profile/lifeRibbon';
+import { TRAVEL_HISTORY_CAP, TRAVEL_HISTORY_COMPLETE_BELOW } from '@/lib/travel/historyCap';
 import { createTestGameState } from '../helpers/createTestGameState';
 import type { ChildInfo, GameState, RealEstate, Relationship } from '@/contexts/game/types';
 
@@ -58,6 +59,26 @@ describe('buildLifeRibbon', () => {
     // No origin, no row; a home not owned, no row.
     expect(ids).not.toContain('met:r2');
     expect(ids).not.toContain('home:h2');
+  });
+
+  it('calls a trip the first only while the capped history provably reaches it (juror P2-4)', () => {
+    const base = createTestGameState();
+    const withTrips = (n: number) =>
+      life({
+        travel: {
+          visitedDestinations: [],
+          passportOwned: false,
+          businessOpportunities: {},
+          ...base.travel,
+          travelHistory: Array.from({ length: n }, (_, i) => ({ destinationId: i % 2 ? 'paris' : 'tokyo', week: 150 + i, year: 2025 })),
+        },
+      });
+    const title = (n: number) => buildLifeRibbon(withTrips(n)).items.find((i) => i.id === 'trip:paris')?.title;
+    expect(title(10)).toBe('First trip to Paris');
+    expect(title(TRAVEL_HISTORY_COMPLETE_BELOW - 1)).toBe('First trip to Paris');
+    // A history this long may have been cut; its oldest kept trip is just a trip.
+    expect(title(TRAVEL_HISTORY_COMPLETE_BELOW)).toBe('Trip to Paris');
+    expect(title(TRAVEL_HISTORY_CAP)).toBe('Trip to Paris');
   });
 
   it('lists completed degrees apart, because the save has no week for them', () => {

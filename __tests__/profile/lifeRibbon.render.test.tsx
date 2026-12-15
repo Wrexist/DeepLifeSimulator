@@ -1,12 +1,13 @@
 /**
  * IM4-08: the life ribbon is on the Profile tab itself, under the hall and
- * above the menu rows, and "See all" opens the This Life timeline.
+ * above the menu rows, and "See all N" opens the full ribbon of those N.
  */
 import React, { useEffect } from 'react';
 import { Image, Text } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 import Progression from '@/app/(tabs)/progression';
 import LifeRibbon, { RIBBON_ROWS_SHOWN } from '@/components/profile/LifeRibbon';
+import LifeRibbonSheet from '@/components/profile/LifeRibbonSheet';
 import Chip from '@/components/ui/Chip';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
@@ -84,9 +85,15 @@ describe('Profile tab', () => {
       .map((n) => n.props.testID);
     expect(order[0]).toBe('profile-life-ribbon');
     expect(order).toContain('profile-tools-group');
-    // See all opens the This Life timeline sheet.
-    act(() => root.findByType(LifeRibbon).findByType(Chip).props.onPress());
-    expect(host(root, 'life-timeline-sheet').length + root.findAll((n) => n.props.testID === 'life-timeline-sheet').length).toBeGreaterThan(0);
+    // "See all 10" opens the full ribbon: the same ten items, not the This
+    // Life timeline (a different list, juror P2-3).
+    const chip = root.findByType(LifeRibbon).findByType(Chip);
+    expect(chip.props.label).toBe('See all 10');
+    act(() => chip.props.onPress());
+    const sheet = root.findByType(LifeRibbonSheet);
+    const sheetRows = sheet.findAll((n) => typeof n.type === 'string' && /^life-ribbon-sheet-row-/.test(String(n.props.testID)));
+    expect(sheetRows).toHaveLength(10);
+    expect(root.findAll((n) => n.props.testID === 'life-timeline-sheet')).toHaveLength(0);
     view.unmount();
   });
 });

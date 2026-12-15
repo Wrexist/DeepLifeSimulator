@@ -124,6 +124,25 @@ export function trackedStockSymbols(state: Pick<GameState, 'stocks'>): string[] 
   return out;
 }
 
+/**
+ * Whether a symbol's price is being recorded this week (juror P2-6):
+ * `tracked` (in `trackedStockSymbols`), `overCap` (held or watched, but past
+ * the `HISTORY_MAX_STOCK_SERIES` cap, so nothing is written for it), or
+ * `untracked` (neither held nor watched). Lets the chart's empty line say
+ * which, instead of promising a chart that will never come.
+ */
+export type StockHistoryStatus = 'tracked' | 'overCap' | 'untracked';
+export function stockHistoryStatus(state: Pick<GameState, 'stocks'>, symbol: string): StockHistoryStatus {
+  if (typeof symbol !== 'string' || symbol.length === 0) return 'untracked';
+  const sym = symbol.toUpperCase();
+  if (trackedStockSymbols(state).includes(sym)) return 'tracked';
+  const held = (state.stocks?.holdings ?? []).some(
+    (h) => h && (h.shares ?? 0) > 0 && typeof h.symbol === 'string' && h.symbol.toUpperCase() === sym,
+  );
+  const watched = (state.stocks?.watchlist ?? []).some((w) => typeof w === 'string' && w.toUpperCase() === sym);
+  return held || watched ? 'overCap' : 'untracked';
+}
+
 /** Record one week. Returns a new object; `prev` is never mutated. */
 export function recordWeek(prev: LifeHistory | undefined, sample: HistorySample): LifeHistory {
   const next: LifeHistory = {};

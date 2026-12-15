@@ -30,6 +30,8 @@ import KeyValueRow from '@/components/ui/KeyValueRow';
 import ProgressBar from '@/components/ui/ProgressBar';
 import ProgressRing from '@/components/ui/ProgressRing';
 import StatStrip from '@/components/ui/StatStrip';
+import TrendChart, { cleanTrendPoints } from '@/components/ui/TrendChart';
+import { readSeries } from '@/lib/history/ring';
 import { useGame } from '@/contexts/GameContext';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -312,6 +314,7 @@ export default function CompanyDetailScreen({
   // is only one step of the payout chain (family brand, legacy generations, the
   // political business perk and government contracts land there too).
   const weekly = companyWeeklyIncomeFor(gameState, company, 1);
+  const revenueHistory = cleanTrendPoints(readSeries(gameState.history, 'companyRevenue'));
   const ipoQuote = quoteIPO(gameState, companyId);
   // Everything the company's people cost per week - general staff AND named
   // hires, the SAME figure the weekly tick charges. This used to sum only the
@@ -443,6 +446,28 @@ export default function CompanyDetailScreen({
             { label: 'Payroll', value: payroll > 0 ? `${formatMoneyCompact(-payroll)}/wk` : '-' },
           ]}
         />
+
+        {/* Juror P2-8: the recorded weekly company revenue (v61 history). It
+            is the tick's paid total across every company the life owns, so the
+            caption says so. Only drawn with two real weeks. */}
+        {revenueHistory.length >= 2 ? (
+          <View
+            testID="company-revenue-history"
+            style={[getGlassCard(isDark, 6), styles.deptCard, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}
+          >
+            <Text style={[styles.deptSubhead, { color: theme.textSecondary }]}>Revenue from all your companies, by week</Text>
+            <TrendChart
+              testID="company-revenue-chart"
+              points={revenueHistory}
+              label="Company revenue"
+              height={scale(56)}
+              darkMode={isDark}
+              lifeStartWeek={gameState.lifeStartWeek}
+              scrub
+              emptyText={null}
+            />
+          </View>
+        ) : null}
 
         {/* ───────── Staff department ─────────
             Ten sections used to stack in one scroll. Each is a fold now, keyed

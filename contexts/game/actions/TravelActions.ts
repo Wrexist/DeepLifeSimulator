@@ -18,13 +18,14 @@ import { evaluateTravelMilestones, TravelMilestoneTier } from '@/lib/travel/mile
 import { formatMoney } from '@/utils/moneyFormatting';
 import { getItemPurchasePrice } from '@/lib/economy/itemPricing';
 import { mindsetEffects } from '@/lib/mindset/effects';
+import { TRAVEL_HISTORY_CAP } from '@/lib/travel/historyCap';
 import { fnv1a32, lifeSalt } from '@/utils/seededRoll';
 import type { Dispatch, SetStateAction } from 'react';
 
 const log = logger.scope('TravelActions');
 
-/** Cap travel history at write time (matches the save-prune cap) to bound growth. */
-const TRAVEL_HISTORY_CAP = 100;
+// Travel history is capped at write time (matches the save-prune cap) to bound
+// growth. The number lives in lib/travel so the life ribbon can read it too.
 
 /**
  * Deterministic per-trip RNG — same trip + week always rolls the same events.

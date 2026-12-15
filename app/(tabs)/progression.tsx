@@ -66,6 +66,7 @@ import ProfileHall from '@/components/profile/ProfileHall';
 import ProfileChapterCard from '@/components/profile/ProfileChapterCard';
 import TrophyShelf from '@/components/profile/TrophyShelf';
 import LifeRibbon from '@/components/profile/LifeRibbon';
+import LifeRibbonSheet from '@/components/profile/LifeRibbonSheet';
 import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 import { readyToClaimCount } from '@/lib/profile/achievementClaims';
@@ -117,6 +118,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
     | 'story'
     | 'lifeStory'
     | 'lifeTimeline'
+    | 'lifeRibbon'
     | 'journal'
     | 'shareCard'
     | 'skillTree'
@@ -294,7 +296,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
         {/* IM4-08: the life ribbon is the body of the tab. The milestones
             of this life, newest first, read from saved fields; the full
             record is one tap away (it was two menus deep behind Your Story). */}
-        <LifeRibbon state={gameState} darkMode={isDark} onSeeAll={() => setOpenModal('lifeTimeline')} />
+        <LifeRibbon state={gameState} darkMode={isDark} onSeeAll={() => setOpenModal('lifeRibbon')} />
 
         {/* The ONE tier-1 card: the prestige decision when it is waiting
             (the card that lived on Home, opening PrestigeModal as it always
@@ -406,6 +408,7 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
       )}
       {openModal === 'lifeStory' && <LifeStoryModal visible onClose={closeModal} />}
       {openModal === 'lifeTimeline' && <LifeTimelineModal visible onClose={closeModal} />}
+      {openModal === 'lifeRibbon' && <LifeRibbonSheet visible onClose={closeModal} state={gameState} darkMode={isDark} />}
       {/* Journal renders inline (it is a View, not a Modal), so it gets a
           wrapper here - the same treatment ShareLifeCard below already needed. */}
       <Modal

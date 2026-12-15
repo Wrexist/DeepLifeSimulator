@@ -4,6 +4,7 @@ import { PiggyBank, TrendingUp } from 'lucide-react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { formatMoney } from '@/utils/moneyFormatting';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
+import { useHistorySeries } from '@/hooks/useHistorySeries';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { cashFlowWaterfall } from '@/lib/economy/vitalWaterfall';
 import { nonMirrorDeposits, MIRRORED_ACCOUNT_IDS } from '@/lib/banking/operations';
@@ -41,6 +42,8 @@ export function exactMoneyLine(value: number): string | undefined {
  * absorbed BankBreakdownModal content, derivation unchanged).
  */
 export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdownModalProps) {
+  // Juror P2-8: the recorded weekly cash balance, under the waterfall.
+  const cashHistory = useHistorySeries('cash');
   const stats = useGameSelector((s) => s.stats, shallowEqual);
   const bankSavings = useGameSelector((s) => s.bankSavings);
   // The accounts the player opened themselves. `nonMirrorDeposits` drops
@@ -191,6 +194,12 @@ export default function MoneyBreakdownModal({ visible, onClose }: MoneyBreakdown
           ? { title: "Last week's cash flow", model: cashFlow, format: (n: number) => formatMoney(n) }
           : undefined
       }
+      history={{
+        title: 'Cash, past weeks',
+        points: cashHistory.points,
+        label: 'Cash',
+        lifeStartWeek: cashHistory.lifeStartWeek,
+      }}
       sections={sections}
       summaryId="breakdown-about-money"
       summary={{

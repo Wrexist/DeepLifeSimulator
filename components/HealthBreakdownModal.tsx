@@ -6,6 +6,7 @@ import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
+import { formatVitalPoint, useHistorySeries } from '@/hooks/useHistorySeries';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
 
@@ -15,6 +16,8 @@ interface HealthBreakdownModalProps {
 }
 
 export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdownModalProps) {
+  // Juror P2-8: the recorded weekly health, under the waterfall.
+  const healthHistory = useHistorySeries('health');
   const stats = useGameSelector((s) => s.stats, shallowEqual);
   const careers = useGameSelector((s) => s.careers);
   const currentJob = useGameSelector((s) => s.currentJob);
@@ -274,6 +277,13 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
       }}
       reason={picture.reason}
       waterfall={{ title: 'Next week, step by step', model: picture.model }}
+      history={{
+        title: 'Past weeks',
+        points: healthHistory.points,
+        label: 'Health',
+        lifeStartWeek: healthHistory.lifeStartWeek,
+        format: formatVitalPoint,
+      }}
       sections={sections}
       summaryId="breakdown-how-health"
       summary={{

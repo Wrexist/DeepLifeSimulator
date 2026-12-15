@@ -11,6 +11,8 @@
  */
 import React, { useEffect } from 'react';
 import { act, type ReactTestInstance } from 'react-test-renderer';
+import StatStrip from '@/components/ui/StatStrip';
+import TrendChart from '@/components/ui/TrendChart';
 import { renderWithProviders } from '@/__tests__/render/helpers/renderWithProviders';
 import { createTestGameState } from '@/__tests__/helpers/createTestGameState';
 import { useSetGameState } from '@/contexts/game/useGameSelector';
@@ -155,6 +157,34 @@ describe('Statistics: the net-worth stage has a real chart', () => {
     // No line from one point: the shared TrendChart shows its empty line instead.
     expect(root.findAll((n) => (n.type as unknown) === 'Polyline' && n.props.stroke !== undefined && String(n.parent?.parent?.parent?.props.testID ?? '').startsWith('statistics-networth'))).toHaveLength(0);
     expect(root.findAll((n) => n.props.testID === 'statistics-networth-chart-empty' && (n.type as unknown) === 'Text')).toHaveLength(1);
+    unmount();
+  });
+});
+
+describe('Statistics: the net-worth detail reads one series (juror P2-7)', () => {
+  it('with weekly history, the chart, Samples and the snapshot list all read it', () => {
+    const weekly: [number, number][] = [[41, 100_000], [42, 101_000], [43, 99_000], [44, 105_000], [45, 110_000]];
+    const state: GameState = { ...statsState(), history: { netWorth: weekly } };
+    const { root, unmount } = mount(state);
+    press(pressable(root, 'Net worth detail'));
+    // The chart measures its width from layout, so read the points it was given.
+    const chart = root.findAll((n) => n.type === TrendChart && n.props.testID === 'statistics-metric-chart')[0];
+    expect(chart.props.points).toEqual(weekly.map(([week, value]) => ({ week, value })));
+    const snaps = root
+      .findAll((n) => typeof n.type === 'string' && /^statistics-snapshot-\d+$/.test(String(n.props.testID)))
+      .map((n) => n.props.testID);
+    // Newest first, one row per weekly point, none from the 10-week samples.
+    expect(snaps).toEqual(weekly.map(([w]) => `statistics-snapshot-${w}`).reverse());
+    const items = root.findAllByType(StatStrip).flatMap((x) => x.props.items as { label: string; value: unknown }[]);
+    expect(items.find((i) => i.label === 'Samples')?.value).toBe(weekly.length);
+    unmount();
+  });
+
+  it('without weekly history, the 10-week snapshots feed both', () => {
+    const { root, unmount } = mount(statsState());
+    press(pressable(root, 'Net worth detail'));
+    const snaps = root.findAll((n) => typeof n.type === 'string' && /^statistics-snapshot-\d+$/.test(String(n.props.testID)));
+    expect(snaps).toHaveLength(NW_HISTORY.length);
     unmount();
   });
 });

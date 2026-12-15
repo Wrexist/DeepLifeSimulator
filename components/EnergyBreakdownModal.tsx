@@ -6,6 +6,7 @@ import { useGameSelector } from '@/contexts/game/useGameSelector';
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import type { DriftCause, DriftCauseId } from '@/lib/economy/vitalDrift';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
+import { formatVitalPoint, useHistorySeries } from '@/hooks/useHistorySeries';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
 
@@ -53,6 +54,8 @@ function describeEnergyCause(cause: DriftCause): string {
 }
 
 export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdownModalProps) {
+  // Juror P2-8: the recorded weekly energy, under the waterfall.
+  const energyHistory = useHistorySeries('energy');
   const energy = useGameSelector((s) => s.stats?.energy ?? 0);
   const careers = useGameSelector((s) => s.careers);
   const currentJob = useGameSelector((s) => s.currentJob);
@@ -190,6 +193,13 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
       }}
       reason={picture.reason}
       waterfall={{ title: 'Next week, step by step', model: picture.model }}
+      history={{
+        title: 'Past weeks',
+        points: energyHistory.points,
+        label: 'Energy',
+        lifeStartWeek: energyHistory.lifeStartWeek,
+        format: formatVitalPoint,
+      }}
       sections={sections}
       summaryId="breakdown-how-energy"
       summary={{

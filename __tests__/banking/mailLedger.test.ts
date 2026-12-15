@@ -42,32 +42,51 @@ describe('parseDocMoney', () => {
 });
 
 describe('mailLedger', () => {
-  it('signs payslips in, invoices and receipts out, and keeps a statement as a balance', () => {
+  it('signs payslips in and receipts out, keeps the cash statement as a balance', () => {
     const weeks = mailLedger(withMail([
-      doc('pay', 10, 'payslip', '$3,750.00'),
-      doc('rent', 10, 'invoice', '$950.00'),
-      doc('subs', 12, 'receipt', '$40.00'),
-      doc('stm', 12, 'statement', '$9,282,387,123.28'),
+      doc('mail-payslip-10', 10, 'payslip', '$3,750.00'),
+      doc('mail-charges-12', 12, 'receipt', '$40.00'),
+      doc('mail-statement-12', 12, 'statement', '$9,282,387,123.28'),
     ]));
     expect(weeks.map((w) => w.week)).toEqual([12, 10]);
     const all = weeks.flatMap((w) => w.entries);
     const by = (id: string) => all.find((e) => e.id === id)!;
-    expect(by('pay')).toMatchObject({ kind: 'income', amount: 3750 });
-    expect(by('rent')).toMatchObject({ kind: 'charge', amount: -950 });
-    expect(by('subs')).toMatchObject({ kind: 'charge', amount: -40 });
-    expect(by('stm')).toMatchObject({ kind: 'balance', amount: 9_282_387_123.28 });
-    expect(formatLedgerAmount(by('pay'))).toBe('+$3,750.00');
-    expect(formatLedgerAmount(by('rent'))).toBe('-$950.00');
+    expect(by('mail-payslip-10')).toMatchObject({ kind: 'income', amount: 3750 });
+    expect(by('mail-charges-12')).toMatchObject({ kind: 'charge', amount: -40 });
+    expect(by('mail-statement-12')).toMatchObject({ kind: 'balance', amount: 9_282_387_123.28 });
+    expect(formatLedgerAmount(by('mail-payslip-10'))).toBe('+$3,750.00');
+    expect(formatLedgerAmount(by('mail-charges-12'))).toBe('-$40.00');
     // A balance is the full figure with no sign and nothing shortened.
-    expect(formatLedgerAmount(by('stm'))).toBe('$9,282,387,123.28');
+    expect(formatLedgerAmount(by('mail-statement-12'))).toBe('$9,282,387,123.28');
+  });
+
+  it('lists only documents that moved money: an estimate, rent, loan and portfolio statements are not rows', () => {
+    const weeks = mailLedger(withMail([
+      doc('mail-service-9', 9, 'invoice', '$612.00'),
+      doc('mail-rent-14', 14, 'invoice', '$2,400.00'),
+      doc('mail-loans-13', 13, 'statement', '$18,000.00'),
+      doc('mail-brokerage-4', 4, 'statement', '$5,000.00'),
+      // An id no template minted says nothing about money.
+      doc('rent', 10, 'invoice', '$950.00'),
+    ]));
+    expect(weeks).toEqual([]);
+  });
+
+  it('a bill collected weekly is Billed, unsigned, never a charge', () => {
+    const entries = mailLedger(withMail([
+      doc('mail-tuition-18', 18, 'invoice', '$3,000.00'),
+      doc('mail-insurance-15', 15, 'invoice', '$720.00'),
+    ])).flatMap((w) => w.entries);
+    expect(entries.map((e) => e.kind)).toEqual(['billed', 'billed']);
+    expect(entries.map(formatLedgerAmount)).toEqual(['$3,000.00', '$720.00']);
   });
 
   it('never lists a scam, an unverified sender, a notice or a contract', () => {
     const weeks = mailLedger(withMail([
-      doc('scam', 5, 'invoice', '$500.00', { verified: false, scam: { lossFraction: 0.1, tells: ['No verified badge.'] } }),
-      doc('unverified', 5, 'invoice', '$500.00', { verified: false }),
-      doc('notice', 5, 'notice', '$100.00'),
-      doc('offer', 5, 'contract', '$1,000.00'),
+      doc('mail-charges-5', 5, 'receipt', '$500.00', { verified: false, scam: { lossFraction: 0.1, tells: ['No verified badge.'] } }),
+      doc('mail-payslip-5', 5, 'payslip', '$500.00', { verified: false }),
+      doc('mail-overdue-5', 5, 'notice', '$100.00'),
+      doc('mail-offer-tech-1', 5, 'contract', '$1,000.00'),
     ]));
     expect(weeks).toEqual([]);
   });
@@ -75,8 +94,8 @@ describe('mailLedger', () => {
   it('is empty and does not throw on a save with no mail or a malformed one', () => {
     expect(mailLedger(createTestGameState())).toEqual([]);
     expect(mailLedger(null)).toEqual([]);
-    const broken = withMail([doc('ok', 3, 'payslip', '$10.00'), { ...doc('bad', 3, 'payslip', 'n/a') }]);
-    expect(mailLedger(broken).flatMap((w) => w.entries).map((e) => e.id)).toEqual(['ok']);
+    const broken = withMail([doc('mail-payslip-3', 3, 'payslip', '$10.00'), { ...doc('mail-payslip-4', 3, 'payslip', 'n/a') }]);
+    expect(mailLedger(broken).flatMap((w) => w.entries).map((e) => e.id)).toEqual(['mail-payslip-3']);
   });
 
   it('reads the real generator: every payslip in the ledger equals its net pay', () => {
@@ -100,7 +119,9 @@ describe('mailLedger', () => {
       expect(e.amount).toBe(parseDocMoney(p.attachment!.total!.value));
       expect(e.amount).toBeGreaterThan(0);
     }
-    const invoices = messages.filter((m) => m.attachment?.kind === 'invoice' && m.verified);
-    for (const inv of invoices) expect(entries.find((x) => x.id === inv.id)!.amount).toBeLessThan(0);
+    // Rent is billed for eight weeks plus arrears and collected weekly: no row.
+    const rent = messages.filter((m) => m.id.startsWith('mail-rent-'));
+    expect(rent.length).toBeGreaterThan(0);
+    for (const r of rent) expect(entries.find((x) => x.id === r.id)).toBeUndefined();
   });
 });

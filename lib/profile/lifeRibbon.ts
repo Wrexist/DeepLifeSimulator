@@ -4,8 +4,9 @@
  * The milestones of this life, newest first, each from a field the save
  * already stamps: jobs started and left (`careerHistory`), people met
  * (`Relationship.metAt`, v51), marriages, children's births, homes bought
- * (`RealEstate.purchasedWeek`), first trips to each place
- * (`travel.travelHistory`), and the big moments `buildLifeTimeline` already
+ * (`RealEstate.purchasedWeek`), the earliest kept trip to each place
+ * (`travel.travelHistory`, called the first only while the capped history
+ * provably still reaches it), and the big moments `buildLifeTimeline` already
  * picks out of the event log (notable events, the peak fortune).
  *
  * Read-only and nothing invented: a record without a week gets no place on
@@ -19,6 +20,7 @@
 import type { GameState } from '@/contexts/game/types';
 import { buildLifeTimeline } from '@/lib/progress/lifeTimeline';
 import { DESTINATIONS } from '@/lib/travel/destinations';
+import { travelHistoryIsComplete } from '@/lib/travel/historyCap';
 import { ageFromWeeksLived } from '@/utils/weekCounters';
 
 /** What the milestone was; the screen picks its object from this. */
@@ -113,11 +115,16 @@ function trips(state: GameState): RibbonItem[] {
     const prev = first.get(h.destinationId);
     if (prev === undefined || h.week < prev) first.set(h.destinationId, h.week);
   }
+  // The history keeps the most recent trips only (lib/travel/historyCap.ts).
+  // Once it may have been cut, the earliest kept trip to a place is not
+  // provably the first, so it is just a trip.
+  const complete = travelHistoryIsComplete(history.length);
   const out: RibbonItem[] = [];
   for (const [id, week] of first) {
     const dest = DESTINATIONS.find((d) => d.id === id);
     if (!dest) continue;
-    out.push(item(`trip:${id}`, 'trip', week, `First trip to ${dest.name}`, dest.country !== 'Local' ? dest.country : undefined));
+    const title = complete ? `First trip to ${dest.name}` : `Trip to ${dest.name}`;
+    out.push(item(`trip:${id}`, 'trip', week, title, dest.country !== 'Local' ? dest.country : undefined));
   }
   return out;
 }

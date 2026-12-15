@@ -9,8 +9,9 @@
  * glyph, then the age and week of this life, the title and one muted line.
  *
  * Read-only. Nothing moves, nothing glows (chrome stays quiet). The newest
- * rows show here; "See all" opens the existing This Life timeline, so the
- * full record is one tap away instead of two menus deep. Degrees have no
+ * rows show here; "See all N" opens `LifeRibbonSheet`, which lists the same
+ * N items with the same rows (it used to open the This Life timeline, a
+ * different list, so the count did not match what opened). Degrees have no
  * recorded week, so they are listed under the ribbon rather than placed on it.
  */
 import React, { useMemo } from 'react';
@@ -20,7 +21,7 @@ import type { GameState } from '@/contexts/game/types';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import Chip from '@/components/ui/Chip';
 import DepthCard from '@/components/ui/DepthCard';
-import { buildLifeRibbon, type RibbonKind, type RibbonItem } from '@/lib/profile/lifeRibbon';
+import { buildLifeRibbon, type LifeRibbon as LifeRibbonData, type RibbonKind, type RibbonItem } from '@/lib/profile/lifeRibbon';
 import { elevation, getThemeColors, radius } from '@/lib/config/theme';
 import { rhythm, tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
@@ -44,7 +45,7 @@ const GLYPH: Partial<Record<RibbonKind, React.ComponentType<{ size?: number; col
 export interface LifeRibbonProps {
   state: GameState;
   darkMode: boolean;
-  /** Opens the full timeline. */
+  /** Opens the full ribbon (`LifeRibbonSheet`): every item counted in "See all N". */
   onSeeAll: () => void;
 }
 
@@ -70,6 +71,72 @@ function Thumb({ kind, muted }: { kind: RibbonKind; muted: string }) {
   );
 }
 
+/**
+ * The ribbon rows themselves, shared by the tab (newest few) and the full
+ * sheet (all of them), so "See all N" opens exactly those N.
+ */
+export function RibbonRows({
+  rows,
+  undated,
+  lifeStartWeek,
+  theme,
+  idPrefix = 'profile-ribbon',
+}: {
+  rows: readonly RibbonItem[];
+  /** testID prefix per row, so the tab and the sheet never share ids. */
+  idPrefix?: string;
+  undated: LifeRibbonData['undated'];
+  lifeStartWeek: number | undefined;
+  theme: ReturnType<typeof getThemeColors>;
+}) {
+  return (
+    <>
+    {rows.length === 0 ? (
+      <Text testID="profile-life-ribbon-empty" style={[styles.empty, { color: theme.textMuted }]}>
+        Your first job, the people you meet and the places you go will appear here.
+      </Text>
+    ) : (
+      rows.map((r, i) => (
+        <View
+          key={r.id}
+          testID={`${idPrefix}-${r.id}`}
+          style={styles.row}
+          accessible
+          accessibilityLabel={`Age ${r.age}, ${formatLifeWeek(r.week, lifeStartWeek)}. ${r.title}${r.detail ? `. ${r.detail}` : ''}`}
+        >
+          <View style={styles.railCol}>
+            <Thumb kind={r.kind} muted={theme.textMuted} />
+            {/* The thread between milestones: a hairline guide, the
+                structural case Hard Rule #7 allows. */}
+            {i < rows.length - 1 ? <View style={[styles.rail, { backgroundColor: theme.border }]} /> : null}
+          </View>
+          <View style={styles.body}>
+            <Text style={[styles.when, { color: theme.textMuted }]}>
+              Age {r.age} · {formatLifeWeek(r.week, lifeStartWeek)}
+            </Text>
+            <Text style={[styles.rowTitle, { color: theme.text }]}>{r.title}</Text>
+            {r.detail ? <Text style={[styles.detail, { color: theme.textSecondary }]}>{r.detail}</Text> : null}
+          </View>
+        </View>
+      ))
+    )}
+    {undated.length > 0 ? (
+      <>
+      {/* A row divider (structural, Hard Rule #7's allowed case). */}
+      <View style={[styles.divider, { backgroundColor: theme.border }]} />
+      <View testID="profile-life-ribbon-undated" style={styles.undated}>
+        <Thumb kind="degree" muted={theme.textMuted} />
+        <View style={styles.body}>
+          <Text style={[styles.when, { color: theme.textMuted }]}>Earned, week not recorded</Text>
+          <Text style={[styles.rowTitle, { color: theme.text }]}>{undated.map((u) => u.title).join(', ')}</Text>
+        </View>
+      </View>
+      </>
+    ) : null}
+    </>
+  );
+}
+
 export default function LifeRibbon({ state, darkMode, onSeeAll }: LifeRibbonProps) {
   const theme = getThemeColors(darkMode);
   const ribbon = useMemo(() => buildLifeRibbon(state), [state]);
@@ -86,54 +153,13 @@ export default function LifeRibbon({ state, darkMode, onSeeAll }: LifeRibbonProp
           <Chip
             label={more > 0 ? `See all ${ribbon.items.length}` : 'See all'}
             onPress={onSeeAll}
-            accessibilityLabel="See the whole timeline of this life"
+            accessibilityLabel={`See all ${ribbon.items.length} milestones of this life`}
           />
         ) : null}
       </View>
 
       <DepthCard level="e1" padding="none" style={styles.card}>
-        {rows.length === 0 ? (
-          <Text testID="profile-life-ribbon-empty" style={[styles.empty, { color: theme.textMuted }]}>
-            Your first job, the people you meet and the places you go will appear here.
-          </Text>
-        ) : (
-          rows.map((r, i) => (
-            <View
-              key={r.id}
-              testID={`profile-ribbon-${r.id}`}
-              style={styles.row}
-              accessible
-              accessibilityLabel={`Age ${r.age}, ${formatLifeWeek(r.week, state.lifeStartWeek)}. ${r.title}${r.detail ? `. ${r.detail}` : ''}`}
-            >
-              <View style={styles.railCol}>
-                <Thumb kind={r.kind} muted={theme.textMuted} />
-                {/* The thread between milestones: a hairline guide, the
-                    structural case Hard Rule #7 allows. */}
-                {i < rows.length - 1 ? <View style={[styles.rail, { backgroundColor: theme.border }]} /> : null}
-              </View>
-              <View style={styles.body}>
-                <Text style={[styles.when, { color: theme.textMuted }]}>
-                  Age {r.age} · {formatLifeWeek(r.week, state.lifeStartWeek)}
-                </Text>
-                <Text style={[styles.rowTitle, { color: theme.text }]}>{r.title}</Text>
-                {r.detail ? <Text style={[styles.detail, { color: theme.textSecondary }]}>{r.detail}</Text> : null}
-              </View>
-            </View>
-          ))
-        )}
-        {ribbon.undated.length > 0 ? (
-          <>
-          {/* A row divider (structural, Hard Rule #7's allowed case). */}
-          <View style={[styles.divider, { backgroundColor: theme.border }]} />
-          <View testID="profile-life-ribbon-undated" style={styles.undated}>
-            <Thumb kind="degree" muted={theme.textMuted} />
-            <View style={styles.body}>
-              <Text style={[styles.when, { color: theme.textMuted }]}>Earned, week not recorded</Text>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>{ribbon.undated.map((u) => u.title).join(', ')}</Text>
-            </View>
-          </View>
-          </>
-        ) : null}
+        <RibbonRows rows={rows} undated={ribbon.undated} lifeStartWeek={state.lifeStartWeek} theme={theme} />
       </DepthCard>
     </View>
   );

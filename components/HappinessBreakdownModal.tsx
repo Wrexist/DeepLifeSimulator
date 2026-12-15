@@ -9,6 +9,7 @@ import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import { projectWeeklyHappiness } from '@/lib/economy/happinessProjection';
 import { HAPPINESS_FULL_VALUE_BELOW } from '@/lib/economy/happinessGain';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
+import { formatVitalPoint, useHistorySeries } from '@/hooks/useHistorySeries';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { signedCount } from '@/utils/signedAmount';
 import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
@@ -19,6 +20,8 @@ interface HappinessBreakdownModalProps {
 }
 
 export default function HappinessBreakdownModal({ visible, onClose }: HappinessBreakdownModalProps) {
+  // Juror P2-8: the recorded weekly happiness, under the waterfall.
+  const happinessHistory = useHistorySeries('happiness');
   const { gameState } = useGame();
   const { stats, careers, currentJob } = gameState;
 
@@ -293,6 +296,13 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
       }}
       reason={picture.reason}
       waterfall={{ title: 'Next week, step by step', model: picture.model }}
+      history={{
+        title: 'Past weeks',
+        points: happinessHistory.points,
+        label: 'Happiness',
+        lifeStartWeek: happinessHistory.lifeStartWeek,
+        format: formatVitalPoint,
+      }}
       sections={sections}
       summaryId="breakdown-how-happiness"
       summary={{

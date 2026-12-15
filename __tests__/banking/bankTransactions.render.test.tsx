@@ -21,7 +21,7 @@ function Seed({ children, mutate }: { children: React.ReactNode; mutate: (s: Gam
   return <>{children}</>;
 }
 
-const doc = (id: string, atWeek: number, kind: 'payslip' | 'invoice' | 'statement', total: string, title: string): MailMessage => ({
+const doc = (id: string, atWeek: number, kind: 'payslip' | 'invoice' | 'receipt' | 'statement', total: string, title: string): MailMessage => ({
   id, senderName: 'DeepLife Bank', senderEmail: 'bank@deeplife.example', subject: title, preview: '', body: '',
   atWeek, read: true, starred: false, folder: 'inbox', category: 'finance', verified: true,
   attachment: { kind, title, issuer: `${title} issuer`, reference: 'R-1', rows: [], total: { label: kind === 'payslip' ? 'Net pay' : 'Total', value: total } },
@@ -29,7 +29,11 @@ const doc = (id: string, atWeek: number, kind: 'payslip' | 'invoice' | 'statemen
 
 const MAIL: MailMessage[] = [
   doc('mail-payslip-200', 200, 'payslip', '$3,750.00', 'Payslip'),
-  doc('mail-rent-200', 200, 'invoice', '$950.00', 'Rent invoice'),
+  doc('mail-charges-200', 200, 'receipt', '$950.00', 'Recurring charges'),
+  // A term's tuition, collected weekly: billed, not a charge this week.
+  doc('mail-tuition-200', 200, 'invoice', '$3,000.00', 'Tuition'),
+  // An estimate moved no money and is not on the list at all.
+  doc('mail-service-200', 200, 'invoice', '$612.00', 'Service estimate'),
   doc('mail-statement-204', 204, 'statement', '$9,282,387,123.28', 'Account statement'),
 ];
 const mutate = (s: GameState): GameState => ({ ...s, weeksLived: 210, lifeStartWeek: 100, mail: { messages: MAIL } });
@@ -57,7 +61,11 @@ function expectLedger(root: ReactTestInstance) {
   expect(weeks.map((w) => w.props.testID)).toEqual(['bank-mail-ledger-week-204', 'bank-mail-ledger-week-200']);
   expect(weeks[0].findAllByType(Text).map(textOf)).toContain('Week 105');
   const pay = byId(root, 'bank-mail-ledger-amount-mail-payslip-200')[0];
-  const rent = byId(root, 'bank-mail-ledger-amount-mail-rent-200')[0];
+  const rent = byId(root, 'bank-mail-ledger-amount-mail-charges-200')[0];
+  const tuition = byId(root, 'bank-mail-ledger-amount-mail-tuition-200')[0];
+  expect(textOf(tuition)).toBe('$3,000.00');
+  expect(byId(root, 'bank-mail-ledger-billed-mail-tuition-200')).toHaveLength(1);
+  expect(byId(root, 'bank-mail-ledger-row-mail-service-200')).toHaveLength(0);
   const stm = byId(root, 'bank-mail-ledger-amount-mail-statement-204')[0];
   expect(textOf(pay)).toBe('+$3,750.00');
   expect(textOf(rent)).toBe('-$950.00');

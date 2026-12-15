@@ -24,6 +24,7 @@ import BaseModal from '@/components/ui/BaseModal';
 import NumberHero from '@/components/ui/NumberHero';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import Waterfall from '@/components/ui/Waterfall';
+import TrendChart, { cleanTrendPoints, type TrendPoint } from '@/components/ui/TrendChart';
 import type { WaterfallModel } from '@/lib/economy/vitalWaterfall';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -102,6 +103,17 @@ interface StatBreakdownModalProps {
   /** IM4-01: the waterfall drawn between the hero and the rows. */
   waterfall?: { title: string; model: WaterfallModel; format?: (n: number) => string };
   /**
+   * Juror P2-8: the stat's recorded weekly values (v61 `history`), drawn small
+   * and scrubbable under the waterfall. Nothing is drawn under two points.
+   */
+  history?: {
+    title: string;
+    points: readonly TrendPoint[];
+    label: string;
+    lifeStartWeek?: number;
+    format?: (n: number) => string;
+  };
+  /**
    * Stable id for the summary's disclosure. With it, the "How X works" card is
    * collapsed by default (IM4-01: the explainer is behind a disclosure).
    */
@@ -119,10 +131,11 @@ export default function StatBreakdownModal({
   summary,
   reason,
   waterfall,
+  history,
   summaryId,
   children,
 }: StatBreakdownModalProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
 
   // The app's one neutral family (VIS2-32). These were slate grey (#334155)
   // in dark mode, a second neutral family beside every navy card in the app.
@@ -205,6 +218,23 @@ export default function StatBreakdownModal({
         <View style={[styles.waterfallCard, { backgroundColor: cardBg }]}>
           <Text style={[styles.sectionTitle, styles.waterfallTitle, { color: theme.text }]}>{waterfall.title}</Text>
           <Waterfall model={waterfall.model} format={waterfall.format} testID="stat-breakdown-waterfall" />
+        </View>
+      ) : null}
+
+      {history && cleanTrendPoints(history.points).length >= 2 ? (
+        <View style={[styles.waterfallCard, { backgroundColor: cardBg }]} testID="stat-breakdown-history">
+          <Text style={[styles.sectionTitle, styles.waterfallTitle, { color: theme.text }]}>{history.title}</Text>
+          <TrendChart
+            testID="stat-breakdown-history-chart"
+            points={history.points}
+            label={history.label}
+            height={scale(56)}
+            darkMode={isDark}
+            formatValue={history.format}
+            lifeStartWeek={history.lifeStartWeek}
+            scrub
+            emptyText={null}
+          />
         </View>
       ) : null}
 

@@ -16,6 +16,7 @@ import { useSetGameState } from '@/contexts/game/useGameSelector';
 import type { CareerHistoryEntry, GameState } from '@/contexts/game/types';
 import { paidWeeklySalaryForLevel } from '@/lib/careers/weeklySalary';
 import { careerLadder, careerRibbon } from '@/lib/work/careerLadder';
+import { getPromotionEligibility, PROMOTION_MIN_PERFORMANCE } from '@/lib/careers/promotionGating';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { accent } from '@/lib/config/theme';
 import { __resetSectionCollapseForTests } from '@/utils/sectionCollapse';
@@ -45,14 +46,32 @@ describe('careerLadder (pure)', () => {
     expect(view.rungs[0].reached).toBe(true);
     expect(view.rungs[2].reached).toBe(false);
     expect(view.nextLine).toContain(`Next: ${job.levels[2].name}, ${formatMoney(view.rungs[2].weeklyPay)}/wk.`);
-    expect(view.nextLine).toContain('Needs full promotion progress');
+    // One source: the line is getPromotionEligibility's own reason.
+    expect(view.nextLine).toContain(getPromotionEligibility(job, state.weeksLived).reason!);
   });
 
-  it('names the tenure gate when the next level has one', () => {
-    const state = employed(0);
+  it('names every gate still missing, including the review (juror P2-5)', () => {
+    const state: GameState = { ...employed(0), weeksLived: 200 };
     const job = state.careers.find((c) => c.id === 'software')!;
-    const gated = { ...job, levels: job.levels.map((l, i) => (i === 1 ? { ...l, experienceRequired: 20 } : l)) };
-    expect(careerLadder(state, gated)!.nextLine).toMatch(/and 20 weeks in this career\.$/);
+    const gated = {
+      ...job,
+      progress: 42,
+      performance: PROMOTION_MIN_PERFORMANCE - 10,
+      startedWeeksLived: 195,
+      levels: job.levels.map((l, i) => (i === 1 ? { ...l, experienceRequired: 20 } : l)),
+    };
+    const line = careerLadder(state, gated)!.nextLine;
+    expect(line).toContain('Promotion progress must reach 100% (now 42%).');
+    expect(line).toContain(`reach ${PROMOTION_MIN_PERFORMANCE} performance (now ${PROMOTION_MIN_PERFORMANCE - 10})`);
+    expect(line).toContain('Need 20 weeks in this career');
+    // Full progress, a weak review: the review is what holds it, and the line says so.
+    const review = careerLadder(state, { ...gated, progress: 100, startedWeeksLived: 0 })!.nextLine;
+    expect(review).toContain('Your review is too weak to promote');
+    expect(review).not.toContain('Promotion progress must reach');
+    // Every gate met: ready, matching the promote action.
+    const ready = { ...gated, progress: 100, performance: 80, startedWeeksLived: 0 };
+    expect(getPromotionEligibility(ready, state.weeksLived).eligible).toBe(true);
+    expect(careerLadder(state, ready)!.nextLine).toMatch(/Ready to promote\.$/);
   });
 
   it('the top rung says so, with its pay', () => {

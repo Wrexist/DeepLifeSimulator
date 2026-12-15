@@ -4,12 +4,14 @@
  * Read-only views over data the save already holds: the held career's
  * `levels` (pay through `paidWeeklySalaryForLevel`, the function payroll and
  * the stage's headline already use), the gates `getPromotionEligibility`
- * checks, and `lifetimeStatistics.careerHistory` (with the v42 `title`).
+ * checks (the next-step line is built from its answers, so the ladder and the
+ * promote action cannot disagree about what is missing), and `lifetimeStatistics.careerHistory` (with the v42 `title`).
  * Nothing here is stored and nothing is invented: a history entry with no
  * title falls back to the career's name, as the obituary and the timeline do.
  */
 import type { Career, CareerHistoryEntry, GameState } from '@/contexts/game/types';
 import { paidWeeklySalaryForLevel } from '@/lib/careers/weeklySalary';
+import { getPromotionEligibility } from '@/lib/careers/promotionGating';
 import { formatMoney } from '@/utils/moneyFormatting';
 
 export interface LadderRung {
@@ -54,11 +56,32 @@ export function careerLadder(state: GameState, career: Career | null | undefined
     nextLine = `Top of the ladder · ${formatMoney(held.weeklyPay)}/wk`;
   } else {
     const next = rungs[heldIndex + 1];
-    const weeks = finite(levels[heldIndex + 1]?.experienceRequired);
-    const tenure = weeks > 0 ? ` and ${Math.round(weeks)} weeks in this career` : '';
-    nextLine = `Next: ${next.name}, ${formatMoney(next.weeklyPay)}/wk. Needs full promotion progress${tenure}.`;
+    const gates = promotionGateReasons(career, state.weeksLived);
+    nextLine = `Next: ${next.name}, ${formatMoney(next.weeklyPay)}/wk. ${gates.length > 0 ? gates.join(' ') : 'Ready to promote.'}`;
   }
   return { rungs, heldIndex, atTop, nextLine };
+}
+
+/**
+ * Every promotion gate the career still fails, in the order the promote action
+ * checks them, each in `getPromotionEligibility`'s own words. That function
+ * stops at the first failing gate; to name the ones behind it as well, it is
+ * asked again with each reported gate treated as met. Progress and the review
+ * are the two gates that can be stepped past; tenure is last, and a
+ * not-employed or top-rung answer ends the list. Empty when promotable.
+ */
+export function promotionGateReasons(career: Career, weeksLived: number | undefined): string[] {
+  const reasons: string[] = [];
+  let probe: Career = career;
+  for (let i = 0; i < 4; i++) {
+    const e = getPromotionEligibility(probe, weeksLived);
+    if (e.eligible || !e.reason) break;
+    reasons.push(e.reason);
+    if (e.blockedBy === 'progress') probe = { ...probe, progress: 100 };
+    else if (e.blockedBy === 'performance') probe = { ...probe, performance: 100 };
+    else break;
+  }
+  return reasons;
 }
 
 export interface CareerRibbonSegment {
