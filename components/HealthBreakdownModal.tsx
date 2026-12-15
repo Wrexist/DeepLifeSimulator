@@ -7,6 +7,7 @@ import { computeHousingWellbeing } from '@/lib/realEstate/rentals';
 import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
+import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
 
 interface HealthBreakdownModalProps {
   visible: boolean;
@@ -46,11 +47,13 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
   );
 
   const breakdown = useMemo(() => {
-    const drains: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
-    const incomes: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    // `id` is the row's place in the tick (VITAL_TICK_ORDER), for the waterfall.
+    const drains: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    const incomes: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
 
     if (drift.decayHealth < 0) {
       drains.push({
+        id: 'decay',
         label: 'Natural Decay',
         value: drift.decayHealth,
         icon: TrendingDown,
@@ -67,6 +70,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
         const label = `Career: ${career.levels?.[career.level]?.name || career.id}`;
         if (drift.jobHealth < 0) {
           drains.push({
+            id: 'job',
             label,
             value: drift.jobHealth,
             icon: Briefcase,
@@ -75,6 +79,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
           });
         } else {
           incomes.push({
+            id: 'job',
             label,
             value: drift.jobHealth,
             icon: Briefcase,
@@ -90,6 +95,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
     // restate it without the caps and overstate 3+ courses (TAB-4).
     if (drift.educationHealth < 0) {
       drains.push({
+        id: 'education',
         label: drift.educationLabel,
         value: drift.educationHealth,
         icon: GraduationCap,
@@ -102,6 +108,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
     const pendingApplication = careers?.find(c => c && c.applied && !c.accepted);
     if (pendingApplication && !currentJob) {
       drains.push({
+        id: 'pending',
         label: `Pending Application: ${pendingApplication.levels?.[0]?.name || pendingApplication.id}`,
         value: 0,
         icon: Briefcase,
@@ -114,6 +121,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
     // afford this week is skipped (no gain), so it is not listed (TAB-7).
     if (drift.dietHealth > 0) {
       incomes.push({
+        id: 'diet',
         label: drift.dietLabel,
         value: drift.dietHealth,
         icon: Utensils,
@@ -140,6 +148,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
       // Add each disease's health effect to drains
       Object.entries(diseaseHealthEffects).forEach(([diseaseName, healthEffect]) => {
         drains.push({
+          id: `disease:${diseaseName}`,
           label: `Disease: ${diseaseName}`,
           value: healthEffect,
           icon: AlertTriangle,
@@ -160,6 +169,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
     const housing = computeHousingWellbeing({ realEstate, rental });
     if (housing.health > 0) {
       incomes.push({
+        id: 'home',
         label: 'Your housing',
         value: housing.health,
         icon: Home,
@@ -168,6 +178,7 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
       });
     } else if (housing.health < 0) {
       drains.push({
+        id: 'home',
         label: housing.homeless ? 'No place to live' : 'Your housing',
         value: housing.health,
         icon: Home,
@@ -237,6 +248,12 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
   // points at a Career line, and the formula needs both sections.
   const hasCareerLine = [...breakdown.incomes, ...breakdown.drains].some((e) => e.label.startsWith('Career:'));
   const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+  // IM4-01: the same rows and the same projection, as a picture and a sentence.
+  const picture = vitalBreakdownPicture(
+    [...breakdown.incomes, ...breakdown.drains],
+    breakdown.currentHealth,
+    breakdown.projectedHealth,
+  );
 
   return (
     <StatBreakdownModal
@@ -255,9 +272,12 @@ export default function HealthBreakdownModal({ visible, onClose }: HealthBreakdo
           positive: changeUp,
         },
       }}
+      reason={picture.reason}
+      waterfall={{ title: 'Next week, step by step', model: picture.model }}
       sections={sections}
+      summaryId="breakdown-how-health"
       summary={{
-        title: 'How Health Works',
+        title: 'How health works',
         text: (
           <>
             {'\u2022'} Health naturally decreases over time; wealth slows it down{'\n'}

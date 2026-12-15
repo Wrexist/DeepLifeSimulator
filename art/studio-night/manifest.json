@@ -95,6 +95,7 @@
     { "id": "suit-hanger", "model": "suit-hanger", "view": "hero", "class": "hero", "parts": ["clasp"] },
     { "id": "passport", "model": "passport", "view": "hero", "class": "hero", "parts": ["seal"] },
     { "id": "gym-bag", "model": "gym-bag", "view": "hero", "class": "hero", "parts": ["chip"] },
-    { "id": "creator-desk", "model": "creator-desk", "view": "scene", "class": "scene", "parts": ["screen", "lamp", "mic", "camera", "backdrop"] }
+    { "id": "creator-desk", "model": "creator-desk", "view": "scene", "class": "scene", "parts": ["screen", "lamp", "mic", "camera", "backdrop"] },
+    { "id": "travel-map", "model": "travel-map", "view": "hero", "class": "scene", "parts": [], "camera": { "azimuthDeg": 0, "elevationDeg": 58, "fill": 0.96 } }
   ]
 }

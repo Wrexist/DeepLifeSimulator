@@ -14,10 +14,12 @@ import { uiPalette, getThemeColors, accent, withAlpha, typography } from '@/lib/
  *     course cards. The card IS the button: cover (the subject prop on the
  *     slate plinth, no pool per row), title, provider line, muted meta. It
  *     opens the detail sheet (`EnrollModal`), whose ONE primary enrols.
- *   - Enrolled = the course card plus a ProgressRing with weeks left as its
- *     number, the GPA / semester chips, and one Study button.
- *   - Earned   = a diploma wall: each degree is the diploma on its plinth with
- *     the seal lit, two per row, the name under it; tap for the transcript.
+ *   - Enrolled = the course card plus a ProgressRing of weeks done of weeks
+ *     total (IM4-10), the weeks left beside it, the GPA / semester chips, and
+ *     one Study button.
+ *   - Earned   = a credential shelf (IM4-10): each programme is its own
+ *     object (backpack, badge, laptop, stethoscope ...) on its plinth with its
+ *     part lit, two per row, the name under it; tap for the transcript.
  *   - An enrolment that charges >= 5% of cash opens the `AcquireSheet` with
  *     the real cash before / after; a smaller one cues `moneyOut`.
  *   - Tapping an enrolled course or a diploma opens a full detail page
@@ -185,6 +187,16 @@ function gradeInfo(ed: Education): GradeInfo {
   const gpa = ed.gpa ?? 0;
   const band = noRecord ? 'solid' : gpaBand(gpa);
   return { gpa, band, color: BAND_COLOR[band], letter: gpaLetter(gpa), label: gpaBandLabel(band), noRecord };
+}
+
+/**
+ * Weeks done of weeks total for an enrolled programme (IM4-10), from the two
+ * fields the tick keeps (`duration`, `weeksRemaining`). Pure.
+ */
+export function courseWeeks(ed: Pick<Education, 'duration' | 'weeksRemaining'>): { done: number; total: number } {
+  const total = Math.max(0, Math.round(Number.isFinite(ed.duration) ? ed.duration : 0));
+  const remaining = Math.max(0, Math.min(total, Math.round(ed.weeksRemaining ?? total)));
+  return { done: total - remaining, total };
 }
 
 function progressOf(ed: Education): number {
@@ -598,7 +610,7 @@ function EducationAppInner({ onBack }: EducationAppProps) {
           <EmptyText theme={theme} darkMode={darkMode}>No completed programs yet.</EmptyText>
         ) : (
           <>
-            <SectionTitle title="Diploma wall" />
+            <SectionTitle title="Your credentials" />
             {/* S3 §A7: each degree is the diploma on its plinth with the seal
                 lit, two per row, the name UNDER the art (never over it). */}
             <View style={styles.wall} testID="education-diploma-wall">
@@ -848,6 +860,7 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
   const grade = gradeInfo(ed);
   const pct = progressOf(ed);
   const weeksLeft = Math.max(0, Math.round(ed.weeksRemaining ?? ed.duration));
+  const weeks = courseWeeks(ed);
   const provider = courseProviderLine(ed.id);
 
   return (
@@ -862,8 +875,8 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
       >
         <CourseCover programId={ed.id} hue={HUE} testID={`education-enrolled-${ed.id}-cover`} />
         <View style={styles.courseHead}>
-          {/* S3 §A7: the ring carries WEEKS LEFT as its number; the fill is
-              the share of the programme done. */}
+          {/* IM4-10: the ring is weeks DONE of weeks TOTAL - the fill and
+              the number say the same thing. Weeks left is the line beside it. */}
           <ProgressRing
             value={pct * 100}
             size={68}
@@ -876,11 +889,11 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
             inkColor={theme.text}
             showPill={false}
             ambient={false}
-            label={`${ed.name}, ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left, ${Math.round(pct * 100)} percent complete`}
+            label={`${ed.name}, ${weeks.done} of ${weeks.total} weeks done, ${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left`}
           >
             <View style={styles.ringCenter} testID={`education-enrolled-${ed.id}-weeks`}>
-              <Text style={[numberStyles.medium, { color: theme.text }]} maxFontSizeMultiplier={1.2}>{weeksLeft}</Text>
-              <Text style={[styles.ringUnit, { color: theme.textMuted }]}>{weeksLeft === 1 ? 'wk left' : 'wks left'}</Text>
+              <Text style={[numberStyles.medium, { color: theme.text }]} maxFontSizeMultiplier={1.2}>{weeks.done}</Text>
+              <Text style={[styles.ringUnit, { color: theme.textMuted }]}>of {weeks.total} wks</Text>
             </View>
           </ProgressRing>
 
@@ -889,6 +902,9 @@ function CourseCard({ ed, theme, darkMode, study, onOpen, onStudy }: {
             {provider ? (
               <Text style={[styles.providerLine, { color: theme.textSecondary }]} numberOfLines={1}>{provider}</Text>
             ) : null}
+            <Text style={[styles.metaLine, { color: theme.textMuted }]} testID={`education-enrolled-${ed.id}-left`}>
+              {weeksLeft === 0 ? 'Graduates next week' : `${weeksLeft} ${weeksLeft === 1 ? 'week' : 'weeks'} left`}
+            </Text>
             {/* How it is going, and whether it is running at all. A paused
                 programme says so here because that changes what Study does. */}
             <View style={styles.chipRow}>
@@ -979,9 +995,9 @@ function CatalogCard({ entry, theme, requirement, requirementMet, onOpen }: {
 }
 
 /**
- * Completed credential - one diploma on the wall: the diploma on its plinth
- * with the wax seal lit, the name under it, the grade muted below. Tap for
- * the transcript page.
+ * Completed credential - its object on the plinth with its part lit (light
+ * means earned), the name under it, the grade muted below. Tap for the
+ * transcript page.
  */
 function DiplomaTile({ ed, theme, onOpen }: {
   ed: Education;
@@ -998,7 +1014,7 @@ function DiplomaTile({ ed, theme, onOpen }: {
       accessibilityLabel={`View transcript for ${ed.name}, ${gradeLine}`}
       testID={`education-diploma-${ed.id}`}
     >
-      <CourseCover programId={ed.id} sealLit hue={HUE} testID={`education-diploma-${ed.id}-cover`} />
+      <CourseCover programId={ed.id} lit hue={HUE} testID={`education-diploma-${ed.id}-cover`} />
       <Text style={[styles.wallName, { color: theme.text }]} numberOfLines={2}>{ed.name}</Text>
       <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>{gradeLine}</Text>
     </Pressable>

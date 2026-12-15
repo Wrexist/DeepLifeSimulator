@@ -102,6 +102,10 @@ import EmptyState from '@/components/ui/EmptyState';
 import AppStage from '@/components/stage/AppStage';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import EmptyStage from '@/components/stage/EmptyStage';
+import TravelMap from '@/components/travel/TravelMap';
+import { passportStamps, boardingPassFor, type BoardingPassData } from '@/lib/travel/passportBook';
+import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import DepthCard from '@/components/ui/DepthCard';
 import NumberHero from '@/components/ui/NumberHero';
 import Button, { BUTTON_SKINS } from '@/components/ui/Button';
@@ -112,7 +116,7 @@ import { cue } from '@/utils/cue';
 import { useTimerManager } from '@/hooks/useTimerManager';
 import { useToast } from '@/contexts/ToastContext';
 import { acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
-import { possessionMasks } from '@/components/market/PossessionArt';
+import PossessionArt, { possessionMasks } from '@/components/market/PossessionArt';
 import { appStageHue } from '@/lib/config/appIdentity';
 import BaseModal from '@/components/ui/BaseModal';
 import { getThemeColors, accent, withAlpha, uiPalette, typography } from '@/lib/config/theme';
@@ -671,6 +675,14 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         </View>
       </View>
 
+      {/* IM4-02: the map. Lit pins are the places this life has been. */}
+      <TravelMap
+        testID="travel-map"
+        visited={travel.visitedDestinations || []}
+        currentId={currentTrip?.destinationId}
+        mutedColor={theme.textMuted}
+      />
+
       {renderTravelEdge()}
 
       {!ownsPassport && (
@@ -974,18 +986,79 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     );
   };
 
+  // ---- The last trip's boarding pass (IM4-02) --------------------------------
+  // Read-only: the destination code, home -> there, the departure week and
+  // the fare class. A finished trip records no return week, so none is shown.
+  const renderPass = (pass: BoardingPassData) => {
+    const dest = DESTINATIONS.find((d) => d.id === pass.destinationId);
+    if (!dest) return null;
+    const meta = metaFor(dest.id);
+    return (
+      <AppStage testID="travel-stage" hue={HUE}>
+        <DepthCard level="e2" padding="none" testID="travel-last-pass" style={styles.passCard}>
+          <View style={styles.passTop}>
+            <Text style={[styles.passKicker, { color: theme.textMuted }]}>Last trip · {classForCost(dest.cost)}</Text>
+            <View style={styles.passRouteRow}>
+              <View style={styles.routeEnd}>
+                <Text style={[styles.passFromCode, { color: theme.textSecondary }]}>{HOME_CODE}</Text>
+                <Text style={[styles.routeCity, { color: theme.textMuted }]}>Home</Text>
+              </View>
+              <View style={styles.passRouteMid}>
+                <View style={[styles.passRouteLine, { borderColor: theme.border }]} />
+                <Plane size={scale(15)} color={theme.textSecondary} />
+                <View style={[styles.passRouteLine, { borderColor: theme.border }]} />
+              </View>
+              <View style={styles.passToEnd}>
+                <NumberHero
+                  testID="travel-last-pass-code"
+                  value={0}
+                  format={() => meta.code}
+                  accessibilityLabel={`Last trip ${meta.code}, ${dest.name}`}
+                />
+                <Text style={[styles.routeCity, { color: theme.textMuted }]} numberOfLines={1}>{dest.name} · {dest.country}</Text>
+              </View>
+            </View>
+          </View>
+          <View style={[styles.passPerforation, { borderColor: theme.border }]} />
+          <View style={styles.passBottom}>
+            <StatStrip
+              items={[
+                { label: 'Departed', value: formatLifeWeek(pass.departedWeek, gameState.lifeStartWeek) },
+                { label: 'Trips there', value: String((travel.travelHistory || []).filter((h) => h.destinationId === dest.id).length) },
+              ]}
+            />
+          </View>
+        </DepthCard>
+      </AppStage>
+    );
+  };
+
   // ---- My Trip: the BOARDING PASS ------------------------------------------
   const renderTripTab = () => {
     if (!currentTrip) {
+      // IM4-02: not travelling. The last trip's pass, from the history the
+      // booking wrote; the stage stands empty for a life that never left.
+      const last = boardingPassFor(travel);
       return (
-        <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-          <EmptyState
-            icon={<Ticket size={scale(28)} color={theme.textSecondary} />}
-            observation="You are not on a trip."
-            nudge="Book a destination and this becomes your trip card."
-            ctaLabel="Browse destinations"
-            onCtaPress={() => setActiveTab('destinations')}
-          />
+        <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, !last && styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
+          {last ? (
+            <>
+              {renderPass(last)}
+              <Button
+                testID="travel-last-pass-browse"
+                label="Browse destinations"
+                onPress={() => setActiveTab('destinations')}
+                emphasis="primary"
+                fullWidth
+              />
+            </>
+          ) : (
+            <EmptyStage
+              testID="travel-trip-empty"
+              line="Book a destination and your boarding pass appears here."
+              action={{ label: 'Browse destinations', onPress: () => setActiveTab('destinations') }}
+            />
+          )}
         </ScrollView>
       );
     }
@@ -1043,8 +1116,8 @@ export default function TravelApp({ onBack }: TravelAppProps) {
             <View style={styles.passBottom}>
               <StatStrip
                 items={[
-                  { label: 'Departed', value: `Wk ${startWeek}` },
-                  { label: 'Returns', value: `Wk ${effectiveReturn}` },
+                  { label: 'Departed', value: formatLifeWeek(startWeek, gameState.lifeStartWeek) },
+                  { label: 'Returns', value: formatLifeWeek(effectiveReturn, gameState.lifeStartWeek) },
                   { label: 'Fare', value: formatMoney(fare) },
                 ]}
               />
@@ -1171,38 +1244,31 @@ export default function TravelApp({ onBack }: TravelAppProps) {
     );
   };
 
-  // ---- History: passport of rubber stamps ----------------------------------
+  // ---- Passport: the stamp book (IM4-02) -------------------------------------
+  // Every destination has a stamp. A place the life has come back from is
+  // inked with the week of its first trip; the rest are faint outlines, so the
+  // book reads as a collection with its gaps showing. Always shown, so the tab
+  // is never an empty state.
   const renderHistory = () => {
-    const history = travel.travelHistory || [];
-    if (history.length === 0) {
-      return (
-        <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, styles.emptyPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-          <EmptyState
-            icon={<Stamp size={scale(28)} color={theme.textSecondary} />}
-            observation="Your passport has no stamps."
-            nudge="Every trip you come back from is recorded here."
-            ctaLabel="Browse destinations"
-            onCtaPress={() => setActiveTab('destinations')}
-          />
-        </ScrollView>
-      );
-    }
-    const stamps = [...history].reverse();
+    const stamps = passportStamps(travel);
+    const stampedCount = stamps.filter((st) => st.stamped).length;
     return (
       <ScrollView style={styles.flex1} contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}>
-        {/* Passport cover */}
+        {/* Passport cover: the passport bake, its seal lit once it is yours. */}
         <View style={[getGlassCard(darkMode, 6), styles.coverCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.coverHead}>
-            <Stamp size={scale(15)} color={theme.textSecondary} />
-            <Text style={[styles.boardEyebrow, { color: theme.textMuted }]}>Passport</Text>
+          <View style={styles.coverRow}>
+            <View style={styles.coverArt}>
+              <PossessionArt itemId="passport" owned={ownsPassport} testID="travel-passport-art" />
+            </View>
+            <View style={styles.coverText}>
+              <Text testID="travel-stamp-count" style={[styles.coverTitle, { color: theme.text }]}>
+                {stampedCount} of {stamps.length} stamped
+              </Text>
+              <Text style={[styles.cardHint, { color: theme.textSecondary }]}>
+                {historyCount} trip{historyCount === 1 ? '' : 's'} on record · {ownsPassport ? 'Passport active' : 'No passport yet'}
+              </Text>
+            </View>
           </View>
-          <StatStrip
-            items={[
-              { label: 'Stamps', value: history.length },
-              { label: 'Countries', value: visitedCount },
-              { label: 'Passport', value: ownsPassport ? 'Yes' : 'No' },
-            ]}
-          />
         </View>
 
         {/* Frequent-flyer milestones - a bounded one-off progression to aim for.
@@ -1236,25 +1302,35 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           })()}
         </View>
 
-        <View style={styles.stampsWrap}>
-          {stamps.map((entry, idx) => {
-            const dest = DESTINATIONS.find((d) => d.id === entry.destinationId);
-            if (!dest) return null;
-            const meta = metaFor(dest.id);
+        <View style={styles.stampsWrap} testID="travel-stamp-book">
+          {stamps.map((st) => {
+            const meta = metaFor(st.id);
+            const when = st.stamped && st.firstWeek !== undefined
+              ? formatLifeWeek(st.firstWeek, gameState.lifeStartWeek)
+              : null;
             return (
               <Pressable
-                key={`${entry.destinationId}-${entry.week}-${idx}`}
-                onPress={() => setDetailId(dest.id)}
+                key={st.id}
+                testID={`travel-stamp-${st.id}`}
+                onPress={() => setDetailId(st.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${dest.name} stamp, Week ${entry.week} Year ${entry.year}. View details`}
+                accessibilityLabel={`${st.name} stamp, ${st.stamped ? (when ? `first visited ${when}` : 'visited') : 'not visited yet'}. View details`}
                 style={({ pressed }) => [styles.stamp, pressed && { opacity: 0.85 }]}
               >
-                <View style={[styles.stampInner, { borderColor: theme.border, backgroundColor: theme.surfaceElevated }]}>
-                  <Text style={[styles.stampCode, { color: theme.text }]}>{meta.code}</Text>
-                  <Text style={[styles.stampName, { color: theme.text }]} numberOfLines={1}>{dest.name}</Text>
-                  <View style={[styles.stampDivider, { backgroundColor: theme.border }]} />
-                  <Text style={[styles.stampMeta, { color: theme.textSecondary }]}>WK {entry.week} · YR {entry.year}</Text>
+                <View
+                  style={[
+                    styles.stampInner,
+                    st.stamped
+                      ? { borderColor: accent.brand, backgroundColor: withAlpha(accent.brand, 0.12) }
+                      : { borderColor: theme.border, opacity: 0.35 },
+                  ]}
+                >
+                  <Text style={[styles.stampCode, { color: st.stamped ? theme.text : theme.textMuted }]}>{meta.code}</Text>
+                  <Text style={[styles.stampName, { color: st.stamped ? theme.text : theme.textMuted }]} numberOfLines={1}>{st.name}</Text>
                 </View>
+                <Text testID={`travel-stamp-week-${st.id}`} style={[styles.stampMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+                  {when ?? (st.stamped ? 'Visited' : ' ')}
+                </Text>
               </Pressable>
             );
           })}
@@ -1531,7 +1607,6 @@ const styles = StyleSheet.create({
   // Departures board / passport cover
   stageBlock: { gap: sp.xs },
   stageLine: { fontSize: fs.xs, fontVariant: ['tabular-nums'], paddingHorizontal: sp.md },
-  boardEyebrow: { fontSize: fs.xs, fontWeight: '600' },
 
   // Travel edge
   edgeCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
@@ -1648,17 +1723,29 @@ const styles = StyleSheet.create({
 
   // Passport stamps
   coverCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },
-  coverHead: { flexDirection: 'row', alignItems: 'center', gap: sp.xs },
 
   // Frequent-flyer milestone strip
   milestoneRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.xs },
-  stampsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: sp.md, paddingVertical: sp.xs },
-  stamp: { flexGrow: 1, flexBasis: '44%', minWidth: scale(140) },
-  stampInner: { borderRadius: br.lg, borderWidth: 2, borderStyle: 'dashed', padding: sp.sm, alignItems: 'center', gap: 2, overflow: 'hidden' },
-  stampCode: { fontSize: fs.lg, fontWeight: '600', letterSpacing: 2 },
-  stampName: { fontSize: fs.xs, fontWeight: '600' },
-  stampDivider: { width: '60%', height: 1, marginVertical: 2 },
+  // Three round stamps a row, each at least a 44 pt target.
+  stampsWrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: sp.md, paddingVertical: sp.xs },
+  stamp: { width: '33.333%', alignItems: 'center', gap: sp.xs, minHeight: touchTargets.minimum },
+  stampInner: {
+    width: scale(84),
+    height: scale(84),
+    borderRadius: scale(42),
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: sp.xs,
+  },
+  stampCode: { fontSize: fs.lg, fontWeight: '600' },
+  stampName: { fontSize: fs.xs, fontWeight: '600', maxWidth: scale(72) },
   stampMeta: { fontSize: fs.xs, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  coverRow: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
+  coverArt: { width: scale(96) },
+  coverText: { flex: 1, gap: sp.xs },
+  coverTitle: { fontSize: fs.lg, fontWeight: '600' },
 
   // Return modal
   modalSub: { fontSize: fs.sm, marginBottom: sp.sm },

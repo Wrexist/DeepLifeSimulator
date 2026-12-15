@@ -89,10 +89,13 @@ describe('E14 L3: no bare "-" change pill without price history', () => {
     });
     expect(renderer.root.findAll((n: Node) => n.props.testID === 'stock-detail-change')).toHaveLength(0);
     const shown = texts(renderer.root);
-    expect(shown).toContain('Illustrative trend · not price history');
+    // Immersive 2 (v61): the seeded "illustrative" curve is gone; an unrecorded
+    // symbol says how its history starts instead of drawing a fake line.
+    const EMPTY = 'Price history is recorded weekly for stocks you hold or watch.';
+    expect(shown).toContain(EMPTY);
     // The hero pill and the "Week change" row both used to read "-".
     expect(shown).not.toContain('Week change');
-    const heroStart = shown.indexOf('Illustrative trend · not price history');
+    const heroStart = shown.indexOf(EMPTY);
     expect(shown.slice(0, heroStart)).not.toContain('-');
     expect(shown.slice(0, shown.indexOf('Watch'))).not.toContain('-');
     unmount();

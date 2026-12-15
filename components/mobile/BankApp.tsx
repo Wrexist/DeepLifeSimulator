@@ -54,6 +54,7 @@ import SavingsGoalCard from '@/components/banking/SavingsGoalCard';
 import AmountInputModal from '@/components/banking/AmountInputModal';
 import AccountTransferPanel, { TransferDirection } from '@/components/banking/AccountTransferPanel';
 import OpenAccountModal from '@/components/banking/OpenAccountModal';
+import MailLedgerList from '@/components/banking/MailLedgerList';
 import LoanQuoteModal from '@/components/banking/LoanQuoteModal';
 import ApplyCardModal from '@/components/banking/ApplyCardModal';
 import AddBillModal from '@/components/banking/AddBillModal';
@@ -439,6 +440,12 @@ function BankAppInner({ onBack }: BankAppProps) {
               divider={false}
             />
           </View>
+
+          {/* IM4-07: the primary account's transactions, from the payslips,
+              bills and statements in mail. Only the cash account: every
+              document in mail moves cash, so on any other account the rows
+              would not be its own. */}
+          {isMirrored ? <MailLedgerList state={gameState} darkMode={darkMode} /> : null}
 
           {/* Autopay drawing from this account - activity-style rows */}
           <SectionTitle title="Auto-pay from this account" />

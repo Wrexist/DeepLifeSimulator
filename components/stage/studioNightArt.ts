@@ -572,6 +572,16 @@ export const studioNightArt = {
       window: require('@/assets/images/studio-night/destination-lounge.mask.window.webp'),
     },
   } as StudioNightAsset<'window'>,
+  /**
+   * Immersive 2 Stage E (IM4-02): the Travel map, 720x540. A stylised pixel
+   * world raised on a plate of water. No masks: the app draws the pins over it
+   * (lit = visited), placed by `lib/travel/mapCoordinates.ts`, which carries
+   * the bake's grid and camera numbers.
+   */
+  travelMap: {
+    base: require('@/assets/images/studio-night/travel-map.webp'),
+    masks: {},
+  } as StudioNightAsset<never>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

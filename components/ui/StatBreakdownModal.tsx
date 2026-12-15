@@ -21,14 +21,23 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { getPlatformShadows } from '@/utils/glassmorphismStyles';
 import BaseModal from '@/components/ui/BaseModal';
+import NumberHero from '@/components/ui/NumberHero';
+import CollapsibleSection from '@/components/ui/CollapsibleSection';
+import Waterfall from '@/components/ui/Waterfall';
+import type { WaterfallModel } from '@/lib/economy/vitalWaterfall';
 import { useTheme } from '@/hooks/useTheme';
 
 export interface StatBreakdownHero {
   label: string;
   /** Already-formatted headline value ("72 / 100", "$1.2M", "1,250"). */
   valueText: string;
-  /** Overrides the default theme text colour (e.g. amber for Bank, green for Cash). */
+  /** Overrides the default theme text colour. */
   valueColor?: string;
+  /**
+   * Draw the headline as a neutral `NumberHero` (full number, never
+   * truncated) instead of plain text. `valueText` stays the accessible label.
+   */
+  number?: { value: number; format?: (n: number) => string };
   /** Font scale for the headline value. Default 28 (Gems uses 36). */
   valueFontSize?: number;
   /**
@@ -85,6 +94,18 @@ interface StatBreakdownModalProps {
   sections?: StatBreakdownSection[];
   /** The "How X Works" / "About X" card at the bottom. */
   summary?: { title: string; text: React.ReactNode };
+  /**
+   * IM4-01: one plain sentence under the hero naming the biggest driver of
+   * the move ("Down 5 next week. Biggest drain: No place to live (-4).").
+   */
+  reason?: string;
+  /** IM4-01: the waterfall drawn between the hero and the rows. */
+  waterfall?: { title: string; model: WaterfallModel; format?: (n: number) => string };
+  /**
+   * Stable id for the summary's disclosure. With it, the "How X works" card is
+   * collapsed by default (IM4-01: the explainer is behind a disclosure).
+   */
+  summaryId?: string;
   /** Anything a specific modal needs beyond the template; rendered between sections and summary. */
   children?: React.ReactNode;
 }
@@ -96,6 +117,9 @@ export default function StatBreakdownModal({
   hero,
   sections,
   summary,
+  reason,
+  waterfall,
+  summaryId,
   children,
 }: StatBreakdownModalProps) {
   const { theme } = useTheme();
@@ -125,15 +149,26 @@ export default function StatBreakdownModal({
       {/* Hero "total" card */}
       <View style={[styles.totalCard, { backgroundColor: cardBg }]}>
         <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>{hero.label}</Text>
-        <Text
-          style={[
-            styles.totalValue,
-            hero.valueFontSize != null && { fontSize: fontScale(hero.valueFontSize) },
-            { color: hero.valueColor ?? theme.text },
-          ]}
-        >
-          {hero.valueText}
-        </Text>
+        {hero.number ? (
+          <NumberHero
+            value={hero.number.value}
+            format={hero.number.format}
+            size="large"
+            accessibilityLabel={`${hero.label}: ${hero.valueText}`}
+            style={styles.numberHero}
+            testID="stat-breakdown-number"
+          />
+        ) : (
+          <Text
+            style={[
+              styles.totalValue,
+              hero.valueFontSize != null && { fontSize: fontScale(hero.valueFontSize) },
+              { color: hero.valueColor ?? theme.text },
+            ]}
+          >
+            {hero.valueText}
+          </Text>
+        )}
         {((hero.subLines && hero.subLines.length > 0) || hero.netChange) && (
           <View style={styles.totalBreakdown}>
             {(hero.subLines ?? []).map((line, index) => (
@@ -159,7 +194,19 @@ export default function StatBreakdownModal({
             )}
           </View>
         )}
+        {reason ? (
+          <Text style={[styles.reasonText, { color: theme.text }]} testID="stat-breakdown-reason">
+            {reason}
+          </Text>
+        ) : null}
       </View>
+
+      {waterfall && waterfall.model.bars.length > 1 ? (
+        <View style={[styles.waterfallCard, { backgroundColor: cardBg }]}>
+          <Text style={[styles.sectionTitle, styles.waterfallTitle, { color: theme.text }]}>{waterfall.title}</Text>
+          <Waterfall model={waterfall.model} format={waterfall.format} testID="stat-breakdown-waterfall" />
+        </View>
+      ) : null}
 
       {/* Sections */}
       {(sections ?? []).map((section, sectionIndex) => (
@@ -236,12 +283,18 @@ export default function StatBreakdownModal({
       {children}
 
       {/* Summary */}
-      {summary && (
+      {summary && summaryId ? (
+        <CollapsibleSection id={summaryId} title={summary.title} defaultCollapsed compact>
+          <View style={[styles.summaryCard, { backgroundColor: cardBg }]}>
+            <Text style={[styles.summaryText, { color: theme.textSecondary }]}>{summary.text}</Text>
+          </View>
+        </CollapsibleSection>
+      ) : summary ? (
         <View style={[styles.summaryCard, { backgroundColor: cardBg }]}>
           <Text style={[styles.summaryTitle, { color: theme.text }]}>{summary.title}</Text>
           <Text style={[styles.summaryText, { color: theme.textSecondary }]}>{summary.text}</Text>
         </View>
-      )}
+      ) : null}
     </BaseModal>
   );
 }
@@ -261,6 +314,22 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: fontScale(28),
     fontWeight: typography.weight.bold,
+    marginBottom: layoutSpace.sm,
+  },
+  numberHero: {
+    marginBottom: layoutSpace.sm,
+  },
+  reasonText: {
+    fontSize: fontScale(14),
+    lineHeight: fontScale(20),
+    marginTop: layoutSpace.sm,
+  },
+  waterfallCard: {
+    padding: layoutSpace.compact,
+    borderRadius: responsiveBorderRadius.md,
+    marginBottom: layoutSpace.compact,
+  },
+  waterfallTitle: {
     marginBottom: layoutSpace.sm,
   },
   totalBreakdown: {

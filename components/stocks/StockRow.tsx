@@ -1,8 +1,7 @@
 import { uiPalette , getThemeColors, accent, colors } from '@/lib/config/theme';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
-import { illustrativeStockTrend } from '@/lib/stocks/illustrativeTrend';
+import TrendChart, { type TrendPoint } from '@/components/ui/TrendChart';
 import { ChevronRight, Star } from 'lucide-react-native';
 import { Sector, sectorForSymbol } from '@/lib/stocks/sectors';
 import { fontScale, responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
@@ -31,6 +30,8 @@ interface Props {
   watched?: boolean;
   /** When provided, renders a tappable star toggle (add/remove from watchlist). */
   onToggleWatch?: () => void;
+  /** Recorded weekly prices (v61 history); the trend draws only with 2+. */
+  history?: readonly TrendPoint[];
 }
 
 /** Sector identity colors - reused by the app's sector board + allocation bar. */
@@ -70,61 +71,26 @@ function formatPrice(n: number): string {
 }
 
 /**
- * Symbol curves are explicitly illustrative, with real weekly direction when
- * available. Aggregate portfolio callers retain their two-point data segment.
+ * The row's trend: the shared `TrendChart` over the symbol's RECORDED weekly
+ * prices (save v61 `history.stocks`). There used to be a seeded "illustrative"
+ * curve here, a picture of prices that never happened; a symbol with fewer
+ * than two recorded weeks now draws nothing, and the slot keeps its width so
+ * the columns stay aligned.
  */
-export function Sparkline({
-  changePct,
-  color,
-  width = scale(44),
-  height = scale(26),
-  strokeWidth = 2,
-  symbol,
-}: {
-  symbol?: string;
-  changePct?: number;
-  color: string;
-  width?: number;
-  height?: number;
-  strokeWidth?: number;
-}) {
-  const mid = height / 2;
-  const maxOff = Math.max(2, height / 2 - scale(3));
-  const has = changePct != null && isFinite(changePct);
-  const raw = has ? (changePct as number) * 10 * (height / 2) : 0;
-  const off = Math.max(-maxOff, Math.min(maxOff, raw));
-  const y1 = mid + off; // previous close
-  const y2 = mid - off; // current price
-  const values = symbol ? illustrativeStockTrend(symbol, changePct) : undefined;
-  const pad = strokeWidth + 1;
-  const low = values ? Math.min(...values) : 0;
-  const span = values ? Math.max(...values) - low || 1 : 1;
-  const points = values?.map((value, i) => ({
-    x: pad + (i / (values.length - 1)) * (width - pad * 2),
-    y: pad + (1 - (value - low) / span) * (height - pad * 2),
-  }));
-  const last = points?.[points.length - 1];
+export function RowTrend({ history, color, darkMode }: { history?: readonly TrendPoint[]; color: string; darkMode: boolean }) {
   return (
-    <Svg width={width} height={height} pointerEvents="none">
-      <Line x1={0} y1={mid} x2={width} y2={mid} stroke={color} strokeOpacity={0.16} strokeWidth={1} strokeDasharray="2 3" />
-      {points ? (
-        <>
-          <Polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
-          {last && <Circle cx={last.x} cy={last.y} r={strokeWidth * 0.85} fill={color} />}
-        </>
-      ) : has ? (
-        <Polyline
-          points={`0,${y1} ${width},${y2}`}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <Line x1={0} y1={mid} x2={width} y2={mid} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      )}
-    </Svg>
+    <View style={{ width: scale(44), height: scale(26) }} testID="stock-row-trend" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <TrendChart
+        points={history ?? []}
+        label="Price"
+        width={scale(44)}
+        height={scale(26)}
+        color={color}
+        darkMode={darkMode}
+        showReadout={false}
+        emptyText={null}
+      />
+    </View>
   );
 }
 
@@ -190,6 +156,7 @@ export default function StockRow({
   isLast,
   watched,
   onToggleWatch,
+  history,
 }: Props) {
   const theme = getThemeColors(darkMode);
   const [pillMode, setPillMode] = useState<PillMode>('pct');
@@ -269,7 +236,7 @@ export default function StockRow({
         )}
       </View>
 
-      <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={scale(44)} height={scale(26)} />
+      <RowTrend history={history} color={sparkColor} darkMode={darkMode} />
 
       <View style={styles.rightCol}>
         <Text style={[styles.price, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>

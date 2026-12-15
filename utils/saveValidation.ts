@@ -2067,13 +2067,26 @@ export function validateGameState(
   }
 
   // Optional array fields - only validate if they exist
-  const optionalArrayFields = ['log', 'history', 'properties', 'pets', 'companies', 'realEstate', 'cryptos'];
+  // `history` left this list at v61: no GameState field of that name ever
+  // existed until the weekly chart buffers, which are an OBJECT of series. The
+  // old entry made every post-v61 tick fail validation (and so skip the
+  // post-tick autosave). It is checked as an object below instead.
+  const optionalArrayFields = ['log', 'properties', 'pets', 'companies', 'realEstate', 'cryptos'];
   for (const field of optionalArrayFields) {
     if (
       stateRecord[field] !== undefined &&
       !Array.isArray(stateRecord[field])
     ) {
       errors.push(`${field} must be an array if present`);
+    }
+  }
+  // v61 `history`: optional; when present a plain object. Its series are read
+  // through `lib/history/ring.ts`, which drops any malformed point, so a bad
+  // series degrades to "no chart" and is a warning, never a load failure.
+  if (stateRecord.history !== undefined) {
+    const h = stateRecord.history;
+    if (h === null || typeof h !== 'object' || Array.isArray(h)) {
+      warnings.push('history should be an object of weekly series if present');
     }
   }
 

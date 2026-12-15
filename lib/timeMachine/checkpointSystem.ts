@@ -15,6 +15,7 @@ import { repairGameState } from '@/utils/saveValidation';
 import { carryAccountLevelEntitlements } from '@/lib/prestige/accountEntitlements';
 import { LIFE_AMBITIONS } from '@/lib/ambitions/catalog';
 import { YOUTH_PILL_AGE } from '@/lib/progress/youthPill';
+import { truncateHistory } from '@/lib/history/ring';
 
 /**
  * How many rewind targets a life keeps.
@@ -122,12 +123,21 @@ export interface Checkpoint {
  * either would have quietly reset the player's crime progress or repossessed
  * their purchases on every rewind, and reported it as a successful repair.
  * `achievements` and `dietPlans` (`active`) have the same shape.
+ *
+ * ## `history` (v61)
+ *
+ * The weekly chart buffers, up to ~15 KB, would be copied into each of the
+ * three checkpoints. They are dropped instead, and `rewindToCheckpoint`
+ * truncates the LIVE buffer to the restored week: everything the restored life
+ * had lived up to that point that the live buffer still holds, and nothing
+ * after it. Never a week that did not happen in the restored timeline.
  */
 const CHECKPOINT_STRIPPED_TOP_LEVEL_KEYS = [
   'eventLog',
   'cryptoMarket',
   'mail',
   'jailActivities',
+  'history',
 ] as const;
 const CHECKPOINT_STRIPPED_SOCIAL_KEYS = ['recentPosts', 'notifications', 'commentThreads'] as const;
 
@@ -659,6 +669,12 @@ export function rewindToCheckpoint(
     // live slice instead.
     if (currentState.cryptoMarket) restored.cryptoMarket = currentState.cryptoMarket;
     carryLiveMarketPrices(currentState, restored);
+    // v61: snapshots carry no `history` (stripped above), so the restored life
+    // takes the live buffer cut back to the restored week. A legacy snapshot
+    // that still carries one is replaced the same way.
+    const restoredHistory = truncateHistory(currentState.history, restoredWeeks);
+    if (restoredHistory) restored.history = restoredHistory;
+    else delete restored.history;
     // Claim ledgers are one-way: a rewind must never re-open a Live Ops reward
     // (docs/LIVEOPS.md) or an already-fulfilled store transaction while the
     // gems they paid carry forward below.

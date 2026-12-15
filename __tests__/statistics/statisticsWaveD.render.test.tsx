@@ -128,7 +128,8 @@ describe('Statistics: numbers are white', () => {
 describe('Statistics: the net-worth stage has a real chart', () => {
   it('draws the line from netWorthHistory, with its low and high named', () => {
     const { root, unmount } = mount(statsState());
-    const [chart, ...rest] = root.findAll((n) => n.props.testID === 'statistics-networth-chart' && (n.type as unknown) === 'Svg');
+    // The shared TrendChart (Immersive 2) carries the testID on its host View.
+    const [chart, ...rest] = root.findAll((n) => n.props.testID === 'statistics-networth-chart' && (n.type as unknown) === 'View');
     expect(chart).toBeDefined();
     expect(rest).toHaveLength(0);
     // One vertex per snapshot on the line.
@@ -151,7 +152,9 @@ describe('Statistics: the net-worth stage has a real chart', () => {
         lifetimeStatistics: { ...(base.lifetimeStatistics ?? {}), netWorthHistory: [{ week: 10, value: 5_000 }] } as GameState['lifetimeStatistics'],
       }),
     );
-    expect(root.findAll((n) => n.props.testID === 'statistics-networth-chart')).toHaveLength(0);
+    // No line from one point: the shared TrendChart shows its empty line instead.
+    expect(root.findAll((n) => (n.type as unknown) === 'Polyline' && n.props.stroke !== undefined && String(n.parent?.parent?.parent?.props.testID ?? '').startsWith('statistics-networth'))).toHaveLength(0);
+    expect(root.findAll((n) => n.props.testID === 'statistics-networth-chart-empty' && (n.type as unknown) === 'Text')).toHaveLength(1);
     unmount();
   });
 });

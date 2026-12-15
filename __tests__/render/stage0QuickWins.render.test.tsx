@@ -100,8 +100,16 @@ describe('S3 A5 - Stocks rows in Apple Stocks colours', () => {
     act(() => r.unmount());
   });
 
+  // Immersive 2 (v61): the row line is drawn from RECORDED weekly prices only
+  // (the seeded illustrative curve is gone), so these give it two real weeks.
+  // The colour rule they pin is unchanged.
+  const H = [
+    { week: 1, value: 118 },
+    { week: 2, value: 120 },
+  ];
+
   it('a flat line is grey, never the brand/info blue', () => {
-    const r = renderRow({ changePct: 0 });
+    const r = renderRow({ changePct: 0, history: H });
     const s = strokes(r);
     expect(s.length).toBeGreaterThan(0);
     expect(s).not.toContain(accent.info);
@@ -110,7 +118,7 @@ describe('S3 A5 - Stocks rows in Apple Stocks colours', () => {
   });
 
   it('a moved line is green or red', () => {
-    const r = renderRow({ changePct: 0.03 });
+    const r = renderRow({ changePct: 0.03, history: H });
     expect(strokes(r)).toContain(accent.success);
     act(() => r.unmount());
   });

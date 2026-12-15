@@ -65,6 +65,7 @@ import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
 import ProfileHall from '@/components/profile/ProfileHall';
 import ProfileChapterCard from '@/components/profile/ProfileChapterCard';
 import TrophyShelf from '@/components/profile/TrophyShelf';
+import LifeRibbon from '@/components/profile/LifeRibbon';
 import { GroupedRow, GroupedSection } from '@/components/profile/GroupedList';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
 import { readyToClaimCount } from '@/lib/profile/achievementClaims';
@@ -289,6 +290,11 @@ export function ProgressionScreenContent({ embedded = false }: { embedded?: bool
 
         {/* The hall: the character on the plinth in their own home. */}
         {!embedded && <ProfileHall onOpenPortrait={() => setOpenModal('portrait')} />}
+
+        {/* IM4-08: the life ribbon is the body of the tab. The milestones
+            of this life, newest first, read from saved fields; the full
+            record is one tap away (it was two menus deep behind Your Story). */}
+        <LifeRibbon state={gameState} darkMode={isDark} onSeeAll={() => setOpenModal('lifeTimeline')} />
 
         {/* The ONE tier-1 card: the prestige decision when it is waiting
             (the card that lived on Home, opening PrestigeModal as it always

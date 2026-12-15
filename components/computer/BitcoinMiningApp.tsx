@@ -32,8 +32,8 @@ import { getThemeColors, accent, withAlpha, actionColors } from '@/lib/config/th
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { useAppBack } from '@/hooks/useAppBack';
-import { View, Text, StyleSheet, ScrollView, LayoutChangeEvent, Pressable } from 'react-native';
-import Svg, { Polyline, Path } from 'react-native-svg';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import TrendChart from '@/components/ui/TrendChart';
 import {
   TrendingUp,
   Hammer,
@@ -95,7 +95,7 @@ import { getInflatedPrice } from '@/lib/economy/inflation';
 import { sellMiner, sellAllMiners, resolveBuyMiner } from '@/contexts/game/company';
 
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
-import CoinRow, { historyDirection } from '@/components/crypto/CoinRow';
+import CoinRow from '@/components/crypto/CoinRow';
 import RegimeBanner from '@/components/crypto/RegimeBanner';
 import OrderRow from '@/components/crypto/OrderRow';
 import DCARuleRow from '@/components/crypto/DCARuleRow';
@@ -1588,8 +1588,7 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
     const avgCost = cb && cb.totalShares > 0 ? cb.totalCost / cb.totalShares : 0;
     const unrealized = cb ? ownedUsd - cb.totalCost : 0;
     const history = cm?.priceHistory ?? [];
-    const chartDir = historyDirection(history);
-    const chartColor = chartDir === 'up' ? accent.success : chartDir === 'down' ? accent.danger : theme.textMuted;
+    const chartPoints = history.map((p) => ({ week: p.weeksLived, value: p.price }));
 
     return (
       <View style={{ gap: responsiveSpacing.lg }}>
@@ -1607,9 +1606,19 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
           <RegimeBanner regime={cm.regime} symbol={coin.symbol} darkMode={darkMode} />
         )}
 
-        {/* Price history: green up, red down, muted when flat. */}
+        {/* Price history, one accent line over the recorded weeks. Drag along
+            it to read any week (IM1-07); tap for the low and high. */}
         <DepthCard level="e1" padding="compact" testID="crypto-coin-chart">
-          <Sparkline history={history} height={scale(116)} color={chartColor} fillColor={withAlpha(chartColor, 0.12)} />
+          <TrendChart
+            testID="crypto-coin-trend"
+            points={chartPoints}
+            label={`${coin.symbol} price`}
+            height={scale(116)}
+            darkMode={darkMode}
+            formatValue={formatPrice}
+            lifeStartWeek={lifeStartWeek}
+            scrub
+          />
         </DepthCard>
 
         {/* The three numbers a position is judged on. The other three (spread,
@@ -1752,68 +1761,6 @@ function BitcoinMiningAppInner({ onBack }: BitcoinMiningAppProps) {
 // ---------------------------------------------------------------------------
 // Presentational building blocks (composed locally; Slate Glass recipes).
 // ---------------------------------------------------------------------------
-
-/** SVG price sparkline. Uses REAL history only; a single point renders a flat
- *  baseline (never fabricates a history array). Width is measured on layout. */
-function Sparkline({
-  history,
-  height,
-  color,
-  fillColor,
-}: {
-  history: { price: number }[];
-  height: number;
-  color: string;
-  fillColor: string;
-}) {
-  const [w, setW] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => {
-    const next = e.nativeEvent.layout.width;
-    if (next > 0 && Math.abs(next - w) > 1) setW(next);
-  };
-  const prices = (history ?? []).map((p) => p.price).filter((n) => isFinite(n));
-  const pad = 3;
-  const h = Math.max(1, height);
-
-  const min = prices.length ? Math.min(...prices) : 0;
-  const max = prices.length ? Math.max(...prices) : 0;
-
-  let body: React.ReactNode = null;
-  if (w > 0) {
-    if (prices.length < 2 || max === min) {
-      // Real history has <2 points or no variation yet - a flat baseline
-      // (never a fabricated history array).
-      const y = (h / 2).toFixed(1);
-      body = (
-        <Svg width={w} height={h}>
-          <Polyline points={`${pad},${y} ${(w - pad).toFixed(1)},${y}`} stroke={color} strokeWidth={2} fill="none" strokeOpacity={0.5} />
-        </Svg>
-      );
-    } else {
-      const range = max - min || 1;
-      const n = prices.length;
-      const xAt = (i: number) => pad + (i / (n - 1)) * (w - pad * 2);
-      const yAt = (p: number) => pad + (1 - (p - min) / range) * (h - pad * 2);
-      const pts = prices.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p).toFixed(1)}`).join(' ');
-      const areaD =
-        `M ${xAt(0).toFixed(1)},${(h - pad).toFixed(1)} ` +
-        prices.map((p, i) => `L ${xAt(i).toFixed(1)},${yAt(p).toFixed(1)} `).join('') +
-        `L ${xAt(n - 1).toFixed(1)},${(h - pad).toFixed(1)} Z`;
-      body = (
-        <Svg width={w} height={h}>
-          <Path d={areaD} fill={fillColor} />
-          <Polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        </Svg>
-      );
-    }
-  }
-
-  return (
-    <View onLayout={onLayout} style={{ width: '100%', height: h }}>
-      {body}
-    </View>
-  );
-}
 
 export default function BitcoinMiningApp(props: BitcoinMiningAppProps) {
   return (

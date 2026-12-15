@@ -31,6 +31,9 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import JobCard, { JobCardMetadata } from '@/components/work/JobCard';
 import PromotionCelebrationModal from '@/components/work/PromotionCelebrationModal';
 import TransportCard from '@/components/work/TransportCard';
+import CareerLadderStrip from '@/components/work/CareerLadderStrip';
+import CareerHistoryRibbon from '@/components/work/CareerHistoryRibbon';
+import { careerLadder, careerRibbon } from '@/lib/work/careerLadder';
 import WorkStage from '@/components/work/WorkStage';
 import HeroStage from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
@@ -1127,6 +1130,10 @@ function WorkScreenContent() {
             ? workArtwork(recommendedCareer.id, recommendedTitle, true) ?? DEFAULT_CAREER_ART
             : DEFAULT_CAREER_ART;
     const currentJobProgressPct = currentJob ? Math.max(0, Math.min(100, Math.round(currentJob.progress))) : 0;
+    // IM4-06: the ladder being climbed and the jobs held so far, read-only
+    // views over `careers[].levels` and `lifetimeStatistics.careerHistory`.
+    const ladderView = currentJob && currentJob.accepted ? careerLadder(gameState, currentJob) : null;
+    const ribbonSegments = careerRibbon(gameState.lifetimeStatistics?.careerHistory, gameState.careers);
 
     // Plain background - the "gradient" this screen shipped with blended
     // #020617 into #020617 (two identical colors), pure decoration cost.
@@ -1243,6 +1250,14 @@ function WorkScreenContent() {
                                         testID="work-manage"
                                     />
                                 )}
+                            </DepthCard>
+                        )}
+                        {(ladderView || ribbonSegments.length > 0) && (
+                            <DepthCard level="e1" style={local.ladderCard} testID="work-career-progress">
+                                {ladderView ? <CareerLadderStrip ladder={ladderView} testID="work-ladder" /> : null}
+                                {ribbonSegments.length > 0 ? (
+                                    <CareerHistoryRibbon segments={ribbonSegments} testID="work-career-ribbon" />
+                                ) : null}
                             </DepthCard>
                         )}
                         <SegmentedControl
@@ -1664,6 +1679,12 @@ const local = StyleSheet.create({
         gap: layoutSpace.compact,
         marginHorizontal: layoutSpace.md,
         marginBottom: layoutSpace.sm,
+    },
+    // IM4-06: the ladder strip and the career ribbon, under the lead card.
+    ladderCard: {
+        marginHorizontal: layoutSpace.md,
+        marginBottom: layoutSpace.md,
+        gap: layoutSpace.md,
     },
     leadRow: {
         flexDirection: 'row',

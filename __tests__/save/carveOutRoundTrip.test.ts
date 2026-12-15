@@ -586,6 +586,17 @@ const CARVE_OUTS: CarveOut[] = [
       return { ...b, prestige: { ...b.prestige!, paidRewardIds: ['chapter:chapter_1', 'first-prestige'] } };
     },
   },
+  {
+    version: 61,
+    path: 'history',
+    // The weekly chart buffers. Erased on load, every chart would restart from
+    // nothing after each relaunch (IM4-04).
+    value: { netWorth: [[3_000, 12_345], [3_001, 12_500]], stocks: { TSLA: [[3_001, 101.25]] } },
+    build: () => ({
+      ...base(),
+      history: { netWorth: [[3_000, 12_345], [3_001, 12_500]], stocks: { TSLA: [[3_001, 101.25]] } },
+    }),
+  },
 ];
 
 /** A factory founded at `week` - the v56 rows' company. */
@@ -703,8 +714,8 @@ describe('the §7 carve-out fields survive the load merge', () => {
     // `settings.lastAdVitalityGrantWeek`. (v57 ALSO reprices the stored career
     // ladders, the v54 shape, but it is not a NON_FIELD bump: it adds fields.)
     // 40 with v58's `metRelationshipIds` and `politics.peakOfficeLevel`.
-    // 41 with v60's `prestige.paidRewardIds`.
-    expect(CARVE_OUTS).toHaveLength(41);
+    // 41 with v60's `prestige.paidRewardIds`. 42 with v61's `history`.
+    expect(CARVE_OUTS).toHaveLength(42);
     // Bumps that add NO field, so they have no row here: v53 reprices the
     // stored diet catalogue; v54 reprices careers/street jobs/items and mints
     // `lineageId`; v59 reprices the stored musician ladder (BAL-5). Declared,
@@ -832,6 +843,20 @@ describe('a full save → envelope → load → migrate → repair round trip', 
     const out = await roundTrip(s);
     expect(out.version).toBe(STATE_VERSION);
     expect(out.prestige?.paidRewardIds).toBeUndefined();
+  });
+
+  it('keeps history (v61) through the real storage layer', async () => {
+    const s = createTestGameState({ version: STATE_VERSION });
+    const history = { netWorth: [[3_000, 12_345], [3_001, 12_500]] as [number, number][], health: [[3_001, 77]] as [number, number][] };
+    const out = await roundTrip({ ...s, history });
+    expect(out.history).toEqual(history);
+  });
+
+  it('a v60 save migrates to v61 without a history being invented', async () => {
+    const s = createTestGameState({ version: 60 });
+    const out = await roundTrip(s);
+    expect(out.version).toBe(STATE_VERSION);
+    expect(out.history).toBeUndefined();
   });
 
   it('keeps lifeStartWeek (v43) - the baseline `weeksInThisLife` reads', async () => {

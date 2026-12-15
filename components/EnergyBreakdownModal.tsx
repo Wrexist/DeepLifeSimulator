@@ -7,6 +7,7 @@ import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import type { DriftCause, DriftCauseId } from '@/lib/economy/vitalDrift';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
+import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
 
 interface EnergyBreakdownModalProps {
   visible: boolean;
@@ -68,11 +69,13 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
   );
 
   const breakdown = useMemo(() => {
-    const drains: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
-    const incomes: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    // `id` is the row's place in the tick (VITAL_TICK_ORDER), for the waterfall.
+    const drains: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    const incomes: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
 
     for (const cause of energyCauses) {
       const entry = {
+        id: cause.id,
         // 'No place to live', the same words Health and Happiness use for this
         // cause (VIS-11); the shared projection labels it 'No home'.
         label: cause.id === 'rest' ? 'Week Progression'
@@ -93,6 +96,7 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
     if (pendingApplication && !currentJob) {
       const pendingLevel = pendingApplication.levels?.[0];
       drains.push({
+        id: 'pending',
         label: `Pending Application: ${pendingLevel?.name || pendingApplication.id}`,
         value: 0,
         icon: Briefcase,
@@ -160,6 +164,12 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
   // Help text names only what is on screen (VIS-11): the formula needs both
   // sections.
   const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+  // IM4-01: the same rows and the same projection, as a picture and a sentence.
+  const picture = vitalBreakdownPicture(
+    [...breakdown.incomes, ...breakdown.drains],
+    breakdown.currentEnergy,
+    breakdown.projectedEnergy,
+  );
 
   return (
     <StatBreakdownModal
@@ -178,9 +188,12 @@ export default function EnergyBreakdownModal({ visible, onClose }: EnergyBreakdo
           positive: changeUp,
         },
       }}
+      reason={picture.reason}
+      waterfall={{ title: 'Next week, step by step', model: picture.model }}
       sections={sections}
+      summaryId="breakdown-how-energy"
       summary={{
-        title: 'How Energy Works',
+        title: 'How energy works',
         text: (
           <>
             {'\u2022'} Energy is restored each week when you advance to the next week{'\n'}

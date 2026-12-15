@@ -25,7 +25,8 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAppBack } from '@/hooks/useAppBack';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
-import Svg, { Polyline, Polygon, Line, Circle } from 'react-native-svg';
+import TrendChart from '@/components/ui/TrendChart';
+import { readSeries } from '@/lib/history/ring';
 import {
   Activity,
   Trophy,
@@ -215,11 +216,19 @@ export default function StatisticsApp({ onBack }: Props) {
   );
 
   // netWorthHistory / weeklyEarningsHistory are NetWorthSnapshot[] ({week,value}).
-  const netWorthSeries = useMemo(() => s.netWorthHistory.map((x) => x.value), [s]);
+  // Net worth reads the WEEKLY history (v61) once it has two points, and the
+  // every-10-weeks samples until then (or for a save from before v61).
+  const weeklyNetWorth = useMemo(() => readSeries(gameState.history, 'netWorth'), [gameState.history]);
+  const netWorthIsWeekly = weeklyNetWorth.length >= 2;
+  const netWorthPoints = useMemo(
+    () => (netWorthIsWeekly ? weeklyNetWorth : s.netWorthHistory.map((x) => ({ week: x.week, value: x.value }))),
+    [netWorthIsWeekly, weeklyNetWorth, s],
+  );
+  const netWorthSeries = useMemo(() => netWorthPoints.map((x) => x.value), [netWorthPoints]);
   const netWorthSpanWeeks = useMemo(() => {
-    const h = s.netWorthHistory;
+    const h = netWorthPoints;
     return h.length >= 2 ? Math.max(0, Math.round((h[h.length - 1].week ?? 0) - (h[0].week ?? 0))) : 0;
-  }, [s]);
+  }, [netWorthPoints]);
   const earningsSeries = useMemo(() => s.weeklyEarningsHistory.map((x) => x.value), [s]);
   const netWorthTrend = useMemo(() => trendOf(netWorthSeries), [netWorthSeries]);
   const earningsTrend = useMemo(() => trendOf(earningsSeries), [earningsSeries]);
@@ -331,32 +340,34 @@ export default function StatisticsApp({ onBack }: Props) {
             <View style={styles.trendRow}>
               <TrendChip trend={netWorthTrend} label="vs prior weeks" />
             </View>
-            {/* The real chart: every sampled net-worth snapshot, one accent
-                line, with its low and high named under it so the shape has a
-                scale. Absent until two samples exist (a line needs two). */}
-            {netWorthSeries.length >= 2 ? (
-              <View style={styles.heroSpark} pointerEvents="none">
-                <Sparkline
-                  testID="statistics-networth-chart"
-                  data={netWorthSeries}
-                  color={accent.brand}
-                  width={scale(300)}
-                  height={scale(72)}
-                />
+            {/* The real chart: one accent line over real samples, with its low
+                and high named under it so the shape has a scale. Under two
+                samples there is no line, only the honest empty line. */}
+            <View style={styles.heroSpark} pointerEvents="none">
+              <TrendChart
+                testID="statistics-networth-chart"
+                points={netWorthPoints}
+                label="Net worth"
+                color={accent.brand}
+                width={scale(300)}
+                height={scale(72)}
+                darkMode={darkMode}
+                showReadout={false}
+              />
+              {netWorthSeries.length >= 2 ? (
                 <View style={styles.chartScale}>
                   <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
                     Low {formatMoney(Math.round(Math.min(...netWorthSeries)))}
                   </Text>
                   <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
-                    {/* Snapshots are taken every 10 weeks, so say the span they cover. */}
                     {`Over ${netWorthSpanWeeks} weeks`}
                   </Text>
                   <Text style={[styles.peakLabel, { color: theme.textMuted }]}>
                     High {formatMoney(Math.round(Math.max(...netWorthSeries)))}
                   </Text>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
             <View style={styles.peakRow}>
               <Text style={[styles.peakLabel, { color: theme.textMuted }]}>Peak</Text>
               <Text style={[styles.peakValue, { color: theme.text }]}>${Math.round(peak.value).toLocaleString('en-US')}</Text>
@@ -879,6 +890,7 @@ export default function StatisticsApp({ onBack }: Props) {
     const isNW = id === 'networth';
     const snaps = isNW ? s.netWorthHistory : s.weeklyEarningsHistory;
     const series = isNW ? netWorthSeries : earningsSeries;
+    const earningsPoints = s.weeklyEarningsHistory.map((x) => ({ week: x.week, value: x.value }));
     const trend = isNW ? netWorthTrend : earningsTrend;
     // One accent line for both charts; amounts stay white (S3 §1.5).
     const color = accent.brand;
@@ -902,13 +914,20 @@ export default function StatisticsApp({ onBack }: Props) {
             <View style={styles.trendRow}>
               <TrendChip trend={trend} label={isNW ? 'vs prior weeks' : 'weekly earnings'} />
             </View>
-            {series.length >= 2 ? (
-              <View style={styles.detailSpark} pointerEvents="none">
-                <Sparkline data={series} color={color} width={scale(300)} height={scale(90)} strokeWidth={2.5} />
-              </View>
-            ) : (
-              <Text style={[styles.cardSub, { color: theme.textSecondary, marginTop: sp.sm }]}>Not enough history sampled yet.</Text>
-            )}
+            {/* Drag along the line to read any week; tap for low and high. */}
+            <View style={styles.detailSpark}>
+              <TrendChart
+                testID="statistics-metric-chart"
+                points={isNW ? netWorthPoints : earningsPoints}
+                label={isNW ? 'Net worth' : 'Weekly earnings'}
+                color={color}
+                height={scale(90)}
+                strokeWidth={2.5}
+                darkMode={darkMode}
+                lifeStartWeek={gameState.lifeStartWeek}
+                scrub
+              />
+            </View>
           </View>
         </AppStage>
 
@@ -1063,57 +1082,6 @@ interface RecordItem {
 }
 
 /**
- * Honest multi-point sparkline built from a real numeric series (never a
- * fabricated history array). Area fill + line + trailing dot. Falls back to a
- * flat baseline when <2 points exist.
- */
-function Sparkline({
-  data,
-  color,
-  width,
-  height,
-  strokeWidth = 2,
-  fillOpacity = 0.14,
-  testID,
-}: {
-  testID?: string;
-  data: number[];
-  color: string;
-  width: number;
-  height: number;
-  strokeWidth?: number;
-  fillOpacity?: number;
-}) {
-  const clean = (data ?? []).filter((v) => typeof v === 'number' && isFinite(v));
-  const pad = strokeWidth + scale(3);
-  if (clean.length < 2) {
-    const midY = height / 2;
-    return (
-      <Svg width={width} height={height} pointerEvents="none" testID={testID}>
-        <Line x1={pad} y1={midY} x2={width - pad} y2={midY} stroke={color} strokeOpacity={0.45} strokeWidth={strokeWidth} strokeLinecap="round" />
-      </Svg>
-    );
-  }
-  const min = Math.min(...clean);
-  const max = Math.max(...clean);
-  const range = max - min || 1;
-  const n = clean.length;
-  const xAt = (i: number) => pad + (i / (n - 1)) * (width - pad * 2);
-  const yAt = (v: number) => height - pad - ((v - min) / range) * (height - pad * 2);
-  const linePts = clean.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
-  const areaPts = `${pad.toFixed(1)},${(height - pad).toFixed(1)} ${linePts} ${(width - pad).toFixed(1)},${(height - pad).toFixed(1)}`;
-  const lastX = xAt(n - 1);
-  const lastY = yAt(clean[n - 1]);
-  return (
-    <Svg width={width} height={height} pointerEvents="none" testID={testID}>
-      <Polygon points={areaPts} fill={color} fillOpacity={fillOpacity} />
-      <Polyline points={linePts} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
-      <Circle cx={lastX} cy={lastY} r={strokeWidth + scale(1)} fill={color} />
-    </Svg>
-  );
-}
-
-/**
  * What the Weekly earnings card prints. The card averages the sampled
  * earnings history; with no sample that average is 0, and it printed as
  * "$0/wk" on a life drawing $3,750 a week (acceptance §4). An empty history
@@ -1191,7 +1159,16 @@ function MetricTrendCard({
         <ChevronRight size={scale(16)} color={theme.textMuted} />
       </View>
       <View style={styles.metricSpark} pointerEvents="none">
-        <Sparkline data={series} color={accent.brand} width={scale(300)} height={scale(48)} />
+        <TrendChart
+          points={series.map((value, i) => ({ week: i, value }))}
+          label={title}
+          color={accent.brand}
+          width={scale(300)}
+          height={scale(48)}
+          darkMode={darkMode}
+          showReadout={false}
+          emptyText={null}
+        />
       </View>
       <StatStrip items={footer.map((f) => ({ label: f.label, value: f.value }))} />
     </Pressable>
