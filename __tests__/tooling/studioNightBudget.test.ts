@@ -129,6 +129,6 @@ describe('evaluateStudioNight', () => {
     const roomy = { scene: { ...CLASSES.scene, maxBytes: 4096 * 1024 } };
     put('huge.webp', vp8x(720, 540, (STUDIO_NIGHT_BUDGET_KB + 1) * 1024));
     const r = evaluateStudioNight(dir, ['huge.webp'], roomy);
-    expect(r.violations).toEqual([expect.stringMatching(/family total .* > 1800 KB ceiling/)]);
+    expect(r.violations).toEqual([expect.stringMatching(new RegExp(`family total .* > ${STUDIO_NIGHT_BUDGET_KB} KB ceiling`))]);
   });
 });

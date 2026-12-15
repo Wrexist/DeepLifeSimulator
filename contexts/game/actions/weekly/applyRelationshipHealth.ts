@@ -161,7 +161,7 @@ export function applyRelationshipHealth(
         ctx.notifications.push({
           id: `relationship-breakup-${rel.id}`,
           message: `${rel.name} has ended the relationship. Your relationship score was too low (${rel.relationshipScore}%).`,
-          title: '💔 Relationship Ended',
+          title: 'Relationship ended',
         });
         return { rel: null, happinessPenalty: -25, happinessSupport: 0 };
       }
@@ -171,7 +171,7 @@ export function applyRelationshipHealth(
         ctx.notifications.push({
           id: `relationship-disappointed-${rel.id}`,
           message: `${rel.name} is disappointed with you. Your relationship is at ${rel.relationshipScore}%. Consider going on dates or giving gifts to improve it.`,
-          title: '😔 Partner Disappointed',
+          title: 'Partner disappointed',
         });
         return {
           rel: {
@@ -267,7 +267,7 @@ export function applyRelationshipHealth(
           ctx.notifications.push({
             id: `relationship-drifted-${rel.id}`,
             message: `You and ${rel.name} have drifted apart. Neither of you reached out for a long time.`,
-            title: '🍂 Friendship Faded',
+            title: 'Friendship faded',
           });
           return { rel: null, happinessPenalty: FRIEND_DRIFT_HAPPINESS_PENALTY, happinessSupport: 0 };
         }
@@ -283,7 +283,7 @@ export function applyRelationshipHealth(
             rel.type === 'friend'
               ? `${rel.name} has noticed you never call. The friendship is fading.`
               : `Things are strained with ${rel.name}. Reach out before it hardens.`,
-          title: '💤 Growing Distant',
+          title: 'Growing distant',
         });
       }
 

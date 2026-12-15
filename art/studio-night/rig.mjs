@@ -90,6 +90,12 @@ export const GLOW_PARTS = {
   gem: [], // the whole gem (premium currency)
   seal: [], // diploma wax seal
   candle: [], // candle flame (room/home sill, memorial)
+  // Immersive 2 Stage D: the guitar's rosette and strings, and the creator
+  // desk's gear (each piece its own kind so each lights when it is owned).
+  inlay: [], // guitar rosette + strings
+  mic: [], // creator desk microphone
+  camera: [], // creator desk webcam
+  backdrop: [], // creator desk green screen
 };
 
 export function glowKindOf(name) {

@@ -25,6 +25,8 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Check, Compass, Gem, Star } from 'lucide-react-native';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import { Card, IconBubble } from '@/components/ui/Card';
+import ObjectCrest from '@/components/stage/ObjectCrest';
+import { ambitionObject } from '@/components/stage/objectCrests';
 import { useGameActions } from '@/contexts/game/GameActionsContext';
 import { formatMoney } from '@/utils/moneyFormatting';
 import { LIFE_AMBITIONS } from '@/lib/ambitions';
@@ -116,9 +118,8 @@ function AmbitionPickerCard() {
               onPress={() => choose(a.id)}
 
             >
-              <View style={[styles.optionCrest, { backgroundColor: withAlpha(a.color, 0.13) }]}>
-                <Text style={styles.optionEmoji}>{a.emoji}</Text>
-              </View>
+              {/* Unlit until chosen: the object waits for the life (W6). */}
+              <ObjectCrest art={ambitionObject(a.id)} size={40} lit={false} testID={`ambition-option-crest-${a.id}`} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.optionTitle} numberOfLines={1}>
                   {a.name}
@@ -169,14 +170,6 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(uiPalette.ink, 0.5),
     borderWidth: 1,
   },
-  optionCrest: {
-    width: scale(34),
-    height: scale(34),
-    borderRadius: scale(10),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionEmoji: { fontSize: fontScale(17) },
   optionTitle: { color: uiPalette.line, fontSize: fontScale(13), fontWeight: typography.weight.bold },
   optionSub: { color: uiPalette.muted, fontSize: fontScale(11), marginTop: scale(2) },
   gemChip: {

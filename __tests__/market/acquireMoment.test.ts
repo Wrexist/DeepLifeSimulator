@@ -1,6 +1,7 @@
 /**
  * IM3-04: what the purchase moment says for a Market possession. Every art key
- * is pinned against the shipped studio-night table (no new art this stage),
+ * is pinned against the shipped studio-night table (Stage D baked the last
+ * stand-ins),
  * and the copy names what the phone and computer open from the unlock line.
  */
 import { ACQUIRE_DEFAULT_ART, ACQUIRE_FALLBACK_ART, acquireArtFor, acquireCopy } from '@/lib/market/acquireMoment';
@@ -16,13 +17,21 @@ describe('acquireArtFor', () => {
     for (const key of Object.values(ACQUIRE_FALLBACK_ART)) expect(studioNightArt[key]).toBeDefined();
   });
 
-  it('baked possessions keep their own object; the passport is the suitcase; the rest a box', () => {
+  it('every possession is its own object (IM2 W4); only an unknown item is a box', () => {
     expect(acquireArtFor('computer')).toBe('laptop');
     expect(acquireArtFor('smartphone')).toBe('phone');
-    expect(acquireArtFor('gym_membership')).toBe('card');
-    expect(acquireArtFor('passport')).toBe('suitcase');
-    expect(acquireArtFor('bike')).toBe('giftBox');
+    expect(acquireArtFor('gym_membership')).toBe('gymBag');
+    expect(acquireArtFor('passport')).toBe('passport');
+    expect(acquireArtFor('bike')).toBe('bicycle');
+    expect(acquireArtFor('guitar')).toBe('guitar');
+    expect(acquireArtFor('suit')).toBe('suitHanger');
     expect(acquireArtFor('mystery')).toBe('giftBox');
+  });
+
+  it('no catalogue item falls back to the stand-in box any more', () => {
+    for (const item of initialGameState.items) {
+      expect(acquireArtFor(item.id)).not.toBe(ACQUIRE_DEFAULT_ART);
+    }
   });
 });
 

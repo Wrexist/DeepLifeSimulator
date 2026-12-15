@@ -132,7 +132,7 @@ describe('applyEducationProgression - paused 0-week program finalizes', () => {
     expect(out.gpa).toBe(3.1);          // untouched — no exam ran
     expect(out.lastExamWeek).toBe(0);   // no exam recorded this tick
     expect(res.pendingCampusEvent).toBeUndefined();
-    expect(ctx.notifications.some((n) => n.title?.startsWith('📝'))).toBe(false);
+    expect(ctx.notifications.some((n) => n.title?.startsWith('Exam in '))).toBe(false);
   });
 
   it('leaves a paused program WITH weeks remaining frozen (unchanged)', () => {

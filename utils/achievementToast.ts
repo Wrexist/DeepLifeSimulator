@@ -39,7 +39,7 @@ export const showAchievementToast = (
 export const showSecretAchievementToast = (title: string, reward: number) => {
   if (achievementToastRef) {
     const achievementData: AchievementData = {
-      title: `🎉 Secret: ${title}`,
+      title: `Secret: ${title}`,
       category: 'secret',
       reward,
     };

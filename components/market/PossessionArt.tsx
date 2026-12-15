@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { Bike, BookUser, Guitar, Shirt, ShoppingBag, type LucideIcon } from 'lucide-react-native';
+import { ShoppingBag, type LucideIcon } from 'lucide-react-native';
 import { colors, elevation, radius } from '@/lib/config/theme';
 import { possessionVisual, type PossessionIcon } from '@/lib/market/possessions';
 import { scale } from '@/utils/scaling';
@@ -20,10 +20,6 @@ import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 
 const ICONS: Record<PossessionIcon, LucideIcon> = {
-  guitar: Guitar,
-  bike: Bike,
-  shirt: Shirt,
-  passport: BookUser,
   bag: ShoppingBag,
 };
 

@@ -47,6 +47,14 @@ import {
   ChevronRight,
 } from 'lucide-react-native';
 import { useGame } from '@/contexts/GameContext';
+import {
+  RowGlyph,
+  rowGlyph,
+  PET_FOOD_GLYPH,
+  PET_TOY_GLYPH,
+  VET_SERVICE_GLYPH,
+  ROW_GLYPH_FALLBACK,
+} from '@/components/ui/rowGlyphs';
 import { formatLifeWeek } from '@/utils/formatLifeWeek';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -769,7 +777,9 @@ export default function PetApp({ onBack }: PetAppProps) {
                 testID={`pet-food-row-${f.id}`}
                 style={[styles.row, i > 0 && [styles.rowDivider, { borderTopColor: theme.border }]]}
               >
-                <Text style={styles.rowGlyph} accessibilityElementsHidden importantForAccessibility="no">{f.emoji}</Text>
+                <View style={styles.rowGlyph}>
+                  <RowGlyph icon={rowGlyph(PET_FOOD_GLYPH, f.id, ROW_GLYPH_FALLBACK.petFood)} color={theme.textSecondary} testID={`pet-food-glyph-${f.id}`} />
+                </View>
                 <View style={styles.headerText}>
                   <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{f.name}</Text>
                   <Text style={[styles.cardSub, { color: theme.textMuted }]} numberOfLines={1}>
@@ -810,7 +820,9 @@ export default function PetApp({ onBack }: PetAppProps) {
                   key={toy.id}
                   style={[styles.row, i > 0 && [styles.rowDivider, { borderTopColor: theme.border }]]}
                 >
-                  <Text style={styles.rowGlyph} accessibilityElementsHidden importantForAccessibility="no">{toy.emoji}</Text>
+                  <View style={styles.rowGlyph}>
+                    <RowGlyph icon={rowGlyph(PET_TOY_GLYPH, toy.id, ROW_GLYPH_FALLBACK.petToy)} color={theme.textSecondary} testID={`pet-toy-glyph-${toy.id}`} />
+                  </View>
                   <View style={styles.headerText}>
                     <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{toy.name}</Text>
                     <Text style={[styles.cardSub, { color: theme.textMuted }]}>+{toy.fun} fun on play</Text>
@@ -946,7 +958,7 @@ export default function PetApp({ onBack }: PetAppProps) {
               >
                 <View style={styles.svcHead}>
                   <View style={getGlassIconContainer(darkMode, 44)}>
-                    <Text style={styles.shopEmoji}>{s.emoji}</Text>
+                    <RowGlyph icon={rowGlyph(VET_SERVICE_GLYPH, s.id, ROW_GLYPH_FALLBACK.vetService)} color={theme.textSecondary} size={22} testID={`pet-vet-glyph-${s.id}`} />
                   </View>
                   <View style={styles.headerText}>
                     <Text style={[styles.cardName, { color: theme.text }]}>{s.name}</Text>
@@ -1245,7 +1257,7 @@ const styles = StyleSheet.create({
   list: { borderRadius: br.xl, borderWidth: 1, paddingHorizontal: sp.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: sp.sm, minHeight: touchTargets.minimum, paddingVertical: sp.sm },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth },
-  rowGlyph: { fontSize: fs.xl, width: scale(28), textAlign: 'center' },
+  rowGlyph: { width: scale(28), alignItems: 'center', justifyContent: 'center' },
   rowPrice: { fontSize: fs.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
   rowActions: { flexDirection: 'row', alignItems: 'center' },
   tileAction: { marginTop: sp.xs },
@@ -1288,7 +1300,6 @@ const styles = StyleSheet.create({
     borderRadius: br.md,
     minHeight: touchTargets.minimum,
   },
-  shopEmoji: { fontSize: scale(22) },
 
   // Vet clinic.
   svcCard: { padding: sp.md, borderRadius: br.xl, borderWidth: 1, gap: sp.sm },

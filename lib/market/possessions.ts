@@ -15,7 +15,17 @@ import { accent } from '@/lib/config/theme';
 import { FULL_STRENGTH_MEALS_PER_WEEK, foodEffectMultiplier, satietyHint } from '@/lib/economy/foodSatiety';
 
 /** The `studioNightArt` keys a possession tile can show. */
-export type PossessionArtId = 'phone' | 'laptop' | 'bed' | 'card' | 'desk';
+export type PossessionArtId =
+  | 'phone'
+  | 'laptop'
+  | 'bed'
+  | 'card'
+  | 'desk'
+  | 'bicycle'
+  | 'guitar'
+  | 'suitHanger'
+  | 'passport'
+  | 'gymBag';
 
 export interface PossessionArt {
   art: PossessionArtId;
@@ -26,32 +36,37 @@ export interface PossessionArt {
 /**
  * Item id -> its studio-night object. A lit part means "yours" (S1's "lit when
  * earned" rule, applied to possessions): the phone and laptop screens in the
- * screen blue Home's desk uses, the gym card's chip in gold and its edge in
- * the brand blue. The bed has no light to switch; owning it says so in words.
- * There is no desk item in the catalogue today; `desk` is mapped for the day
- * one ships.
+ * screen blue Home's desk uses, the bike's headlamp in the lamp amber, and
+ * the small brass parts (the guitar's rosette and strings, the suit's buttons
+ * and tie clip, the passport's seal, the gym bag's membership fob) in gold.
+ * The bed has no light to switch; owning it says so in words. There is no
+ * desk item in the catalogue today; `desk` is mapped for the day one ships.
+ *
+ * Immersive 2 Stage D (IM2 W4) baked the last four line-icon items (bike,
+ * guitar, suit, passport) and gave the gym membership its own object, a gym
+ * bag with a membership fob, in place of the blank bank-card slab.
  */
 export const POSSESSION_ART: Readonly<Record<string, PossessionArt>> = {
   smartphone: { art: 'phone', parts: { screen: accent.brand } },
   computer: { art: 'laptop', parts: { screen: accent.brand } },
   basic_bed: { art: 'bed', parts: {} },
-  gym_membership: { art: 'card', parts: { chip: accent.gold, edge: accent.brand } },
+  gym_membership: { art: 'gymBag', parts: { chip: accent.gold } },
   desk: { art: 'desk', parts: { screen: accent.brand, lamp: accent.warning } },
+  bike: { art: 'bicycle', parts: { lamp: accent.warning } },
+  guitar: { art: 'guitar', parts: { inlay: accent.gold } },
+  suit: { art: 'suitHanger', parts: { clasp: accent.gold } },
+  passport: { art: 'passport', parts: { seal: accent.gold } },
 };
 
 /** The glyph an item without art shows in its well (names of lucide icons). */
-export type PossessionIcon = 'guitar' | 'bike' | 'shirt' | 'passport' | 'bag';
+export type PossessionIcon = 'bag';
 
 /**
- * Items with no studio-night object yet (Owner: suit, bike, passport and
- * guitar need art). Anything unknown falls back to a shopping bag.
+ * Items with no studio-night object. Every catalogue item has one since
+ * Immersive 2 Stage D, so this is empty; anything unknown (a future item
+ * shipped before its bake) falls back to a shopping bag.
  */
-export const POSSESSION_ICON: Readonly<Record<string, PossessionIcon>> = {
-  guitar: 'guitar',
-  bike: 'bike',
-  suit: 'shirt',
-  passport: 'passport',
-};
+export const POSSESSION_ICON: Readonly<Record<string, PossessionIcon>> = {};
 
 export type PossessionVisual =
   | { kind: 'art'; art: PossessionArtId; parts: Readonly<Record<string, string>> }

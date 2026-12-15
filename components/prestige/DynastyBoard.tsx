@@ -183,7 +183,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
         {inside.map((item) => (
           <Row
             key={`vault-in-${item.id}`}
-            title={`${item.emoji} ${item.name}`}
+            title={item.name}
             subtitle="Preserved. It crosses with you."
             action="Remove"
             enabled={vaultOpen}
@@ -210,7 +210,7 @@ export default function DynastyBoard({ gameState }: { gameState: GameState | und
             return (
               <Row
                 key={`vault-out-${item.id}`}
-                title={`${item.emoji} ${item.name}`}
+                title={item.name}
                 subtitle={
                   room
                     ? `Preservation fee ${money(fee)}${affordable ? '' : ' - not enough cash'}`

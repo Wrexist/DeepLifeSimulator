@@ -71,6 +71,8 @@ import type { SparkMessage } from '@/contexts/game/types';
 import { gameAlert } from '@/utils/gameAlert';
 import FamilyStepMoment, { type FamilyStep } from '@/components/moments/FamilyStepMoment';
 import { MODAL_HANDOFF_MS, PRESSED_OPACITY } from '@/lib/config/motion';
+import DatePlaceStage from '@/components/social/DatePlaceStage';
+import { sparkDatePlace, type DatePlaceArt } from '@/lib/social/datePlaces';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -113,6 +115,13 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
    * its Done opens the profile. The sheet's land carries the one beat.
    */
   const [steadyStep, setSteadyStep] = useState<FamilyStep | null>(null);
+  /**
+   * Immersive 2 Stage D (IM2 W9): the date just played on this screen, so its
+   * place can stand above the panel with the window lit when it went well.
+   * Screen-local on purpose: the save does not record date venues, and this
+   * adds nothing to it.
+   */
+  const [lastDate, setLastDate] = useState<{ place: DatePlaceArt; success: boolean } | null>(null);
 
   const sp = gameState.sparkApp;
   const match = sp?.matches?.find((m) => m.id === matchId);
@@ -158,6 +167,8 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
         setError(null);
         setVenuePending(false);
         saveGame?.();
+        const place = optionId === 'ask_date' ? sparkDatePlace(venueId) : null;
+        setLastDate(place ? { place, success: result.outcome === 'success' } : null);
         if (result.relationshipId) {
           setSteadyStep({ kind: 'goingSteady', partnerId: result.relationshipId, partnerName: profile?.name });
         } else if (result.outcome === 'success') {
@@ -314,6 +325,21 @@ export default function ChatScreen({ matchId, onBack, onOpenPartnerProfile }: Ch
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         />
       )}
+
+      {/* Where the date happens (IM2 W9): the place of the date just played,
+          its window lit when it went well. Nothing while the venue picker is
+          open - no venue has been chosen yet, so any room would be a guess. */}
+      {!venuePending && lastDate ? (
+        <View style={styles.place}>
+          <DatePlaceStage
+            place={lastDate.place}
+            lit={lastDate.success}
+            accessibilityLabel={`${lastDate.place === 'destinationLounge' ? 'The lounge' : 'The cafe'}. ${lastDate.success ? 'The date went well.' : 'The date did not land.'}`}
+            hue={SPARK_COLORS.accent}
+            testID="spark-date-place"
+          />
+        </View>
+      ) : null}
 
       {error ? <Text style={[styles.errorText, { color: SPARK_COLORS.danger }]}>{error}</Text> : null}
 
@@ -483,6 +509,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: responsiveSpacing.xs,
   },
+  place: { paddingHorizontal: responsiveSpacing.md },
   emptyMsgs: {
     flex: 1,
     justifyContent: 'center',

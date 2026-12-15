@@ -47,7 +47,8 @@ when the meaning is per part (window = home, screen = job or study, lamp = a clo
 bank) and the union for "the whole object is active". Assets with no glow parts ship no mask.
 
 Glow kinds and the node names they cover are in `rig.mjs` `GLOW_PARTS` (window, screen, lamp,
-vault, led, clasp, and for the Stage 3 heroes chip, edge, gem, seal, candle). A new model can also name a part `emit-<kind>-...`. The bake fails if the
+vault, led, clasp, for the Stage 3 heroes chip, edge, gem, seal, candle, and since Immersive 2 Stage D inlay, mic,
+camera, backdrop). A new model can also name a part `emit-<kind>-...`. The bake fails if the
 manifest asks for a kind the model does not have.
 
 ## Size classes and budgets
@@ -101,6 +102,17 @@ sedan) and `motorbike`, both ORIGINAL generic models with no badge, grille logo 
 class, one `lamp` part each (headlights, and on the car the cabin glass as the interior light), named
 `emit-lamp-*`. They replace nothing: the photographic `lib/vehicles` `_final` cutouts are still
 required by the vehicle catalogue and the store-frame scripts.
+
+Immersive 2 Stage D added 6 (93 in all). Five Market possessions as ORIGINAL, badge-free heroes, one
+lit part each where light means "this is yours": `bicycle` (headlamp, `lamp`; wheels are dark discs,
+not wire spokes, and the camera fill is 0.72, both to stay inside the 30 KB hero budget), `guitar`
+(rosette and strings, the new `inlay` kind), `suit-hanger` (a jacket on a valet stand; buttons and tie
+clip, `clasp`), `passport` (embossed seal, `seal`) and `gym-bag` (a holdall with a membership fob,
+`chip`). And `creator-desk`, a scene for YouVideo and Streaming whose gear each has its own kind so
+each lights when owned: the PC (monitor and tower glass, `screen`), the softbox (`lamp`), the boom
+mic (`mic`), the webcam (`camera`) and the green screen (`backdrop`). Its desk is built in place,
+not with `desk()`, which carries a laptop screen and a lamp shade that would leak into those masks.
+The same stage shipped the Stage 5 `destination-cafe` and `destination-lounge` bakes unchanged.
 
 After any bake that changes a shipped mask, run `node scripts/gen-mask-bounds.cjs`: it rewrites
 `lib/home/sceneHotspots.generated.ts` (normalised alpha bounds of every shipped mask, with a sha256

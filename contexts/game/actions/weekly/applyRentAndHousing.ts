@@ -113,7 +113,7 @@ export function applyRentAndHousing(
     // Show property condition alerts.
     if (housingResult.notifications.length > 0) {
       housingResult.notifications.forEach((msg: string, i: number) => {
-        ctx.notifications.push({ id: 'housing-alert', message: msg, title: '🏠 Property Alert' });
+        ctx.notifications.push({ id: 'housing-alert', message: msg, title: 'Property alert' });
         newActivity.push({ id: `housing-alert-${nextWeeksLived}-${i}`, week: nextWeeksLived, kind: 'maintenance', label: msg });
       });
     }

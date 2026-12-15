@@ -2632,7 +2632,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // the gem counter simply jumped and nobody knew why. 2026-07-30 audit GP-1.
  pendingNotifications.push({
  id: `weekly-challenge-${outgoingChallenge.challengeId}`,
- title: '🎯 Weekly Challenge Complete',
+ title: 'Weekly challenge complete',
  message: `${outDef?.name ?? 'Challenge'} - +${outGemReward} gems`,
  });
  }
@@ -2676,7 +2676,7 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Same silent-grant fix as the rotation path above. GP-1.
  pendingNotifications.push({
  id: `weekly-challenge-${updatedWeeklyChallenge.challengeId}`,
- title: '🎯 Weekly Challenge Complete',
+ title: 'Weekly challenge complete',
  message: `${def?.name ?? 'Challenge'} - +${gemReward} gems`,
  });
  }

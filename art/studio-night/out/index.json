@@ -27,6 +27,29 @@
         }
       }
     },
+    "bicycle": {
+      "model": "bicycle",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "lamp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "bicycle.webp": {
+          "bytes": 28756,
+          "sha256": "90d3cd42396e044f5697d1607605704cdbf7244397b781e50f5f8f2e955132c6"
+        },
+        "bicycle.mask.lamp.webp": {
+          "bytes": 726,
+          "sha256": "e871d1af5f71fb4de78a6faf7a2ff881797b373e395df96ade2f8e2845235a40"
+        },
+        "bicycle.mask.webp": {
+          "bytes": 726,
+          "sha256": "e871d1af5f71fb4de78a6faf7a2ff881797b373e395df96ade2f8e2845235a40"
+        }
+      }
+    },
     "book-stack": {
       "model": "book-stack",
       "view": "hero",
@@ -387,6 +410,49 @@
         "cold-wallet.mask.webp": {
           "bytes": 708,
           "sha256": "de03e8cdca009eeea3b8c37e61be238c37be69b18956178a0328b794767aaedc"
+        }
+      }
+    },
+    "creator-desk": {
+      "model": "creator-desk",
+      "view": "scene",
+      "class": "scene",
+      "parts": [
+        "screen",
+        "lamp",
+        "mic",
+        "camera",
+        "backdrop"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "creator-desk.webp": {
+          "bytes": 27976,
+          "sha256": "7f1792b45bfad30dbc54856dcb40101b874fdda72fcd6f06da286e7a5d510471"
+        },
+        "creator-desk.mask.screen.webp": {
+          "bytes": 1212,
+          "sha256": "15faffa277ca502dda0a3526d1cc0e816c88529263eb5e0ceac5efd3cfd05103"
+        },
+        "creator-desk.mask.lamp.webp": {
+          "bytes": 1006,
+          "sha256": "78f948b746f17cf3beda76230f912b55245646b7939866c6f05684b1848a78c1"
+        },
+        "creator-desk.mask.mic.webp": {
+          "bytes": 994,
+          "sha256": "d78736f988b8e497049bedf94d2b6cf575b75398fc532ddc63fed7293681dfe4"
+        },
+        "creator-desk.mask.camera.webp": {
+          "bytes": 936,
+          "sha256": "21836e5fde4cbbffed9df1f07d2626d46ac30ca54f44a267792639e6556321d3"
+        },
+        "creator-desk.mask.backdrop.webp": {
+          "bytes": 1360,
+          "sha256": "87fbf2f54c9da301865138b55f739803a1930bb135c6be8585bc34684971da74"
+        },
+        "creator-desk.mask.webp": {
+          "bytes": 1866,
+          "sha256": "04fb0a7738274d7d74b6f4145c78d6bd83e1351a3016b106d4b1d3b726d3d39e"
         }
       }
     },
@@ -786,6 +852,52 @@
         "grad-cap.webp": {
           "bytes": 15672,
           "sha256": "e6d5cbe60401968981c76f1012b3257b9c82fff56c0abd59a2f5f4708b804b59"
+        }
+      }
+    },
+    "guitar": {
+      "model": "guitar",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "inlay"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "guitar.webp": {
+          "bytes": 17910,
+          "sha256": "210471bab3ffa31d1521da8084cc7df3e4522b8dc09cb4fbdbc9ed9518107e2a"
+        },
+        "guitar.mask.inlay.webp": {
+          "bytes": 1768,
+          "sha256": "d52a9dd0586c42e0629b80dadcabcd74f47957297ec526ef196f9bd57f1a1038"
+        },
+        "guitar.mask.webp": {
+          "bytes": 1768,
+          "sha256": "d52a9dd0586c42e0629b80dadcabcd74f47957297ec526ef196f9bd57f1a1038"
+        }
+      }
+    },
+    "gym-bag": {
+      "model": "gym-bag",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "chip"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "gym-bag.webp": {
+          "bytes": 26832,
+          "sha256": "10bcea9a7ea227c5e13e2236101d1f008802922181f50f5e24a9bb43306d6ac9"
+        },
+        "gym-bag.mask.chip.webp": {
+          "bytes": 726,
+          "sha256": "01fcdcf4a6e5798d27a3827965156b5a270f2b7186802d2774f7b0d283d07847"
+        },
+        "gym-bag.mask.webp": {
+          "bytes": 726,
+          "sha256": "01fcdcf4a6e5798d27a3827965156b5a270f2b7186802d2774f7b0d283d07847"
         }
       }
     },
@@ -1238,6 +1350,29 @@
         }
       }
     },
+    "passport": {
+      "model": "passport",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "seal"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "passport.webp": {
+          "bytes": 19950,
+          "sha256": "acde54d036e62b51eb09be8d8a29b28d0ffdaafdf5c8182b72ad7f19af5d130a"
+        },
+        "passport.mask.seal.webp": {
+          "bytes": 1594,
+          "sha256": "d57bff1b2753b938c9cadff76aca3fdbf665a7983b79a4793c7c91fe62030747"
+        },
+        "passport.mask.webp": {
+          "bytes": 1594,
+          "sha256": "d57bff1b2753b938c9cadff76aca3fdbf665a7983b79a4793c7c91fe62030747"
+        }
+      }
+    },
     "phone": {
       "model": "phone",
       "view": "hero",
@@ -1633,6 +1768,29 @@
         "stroller.webp": {
           "bytes": 29348,
           "sha256": "1a8732d05352780b535db366f0b66b6328bd37a56817fb29daab60ce747e7c31"
+        }
+      }
+    },
+    "suit-hanger": {
+      "model": "suit-hanger",
+      "view": "hero",
+      "class": "hero",
+      "parts": [
+        "clasp"
+      ],
+      "rig": "studio-night@1",
+      "files": {
+        "suit-hanger.webp": {
+          "bytes": 15304,
+          "sha256": "8e0369fbb7c481f430b7d2d9c5bc61e6b0d5a199d26b95d4f726e87b97cd86f9"
+        },
+        "suit-hanger.mask.clasp.webp": {
+          "bytes": 754,
+          "sha256": "aa3d5b363d48af52267c413a42a7ac45f7ae9bd3168ddd70f91c6c2292e83f1e"
+        },
+        "suit-hanger.mask.webp": {
+          "bytes": 754,
+          "sha256": "aa3d5b363d48af52267c413a42a7ac45f7ae9bd3168ddd70f91c6c2292e83f1e"
         }
       }
     },

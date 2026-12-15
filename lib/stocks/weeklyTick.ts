@@ -182,7 +182,7 @@ export function runStocksWeeklyTick(input: StocksTickInput): StocksTickResult {
   if (ticked.changed.length > 0 && playerEngagedWithStocks) {
     notifications.push({
       id: `stk-sector-${input.currentWeek}`,
-      title: '📊 Sector Rotation',
+      title: 'Sector rotation',
       message: `${ticked.changed.length} sector${ticked.changed.length === 1 ? '' : 's'} rotated to a new momentum state.`,
     });
   }
@@ -225,7 +225,7 @@ export function runStocksWeeklyTick(input: StocksTickInput): StocksTickResult {
       cashDelta += dividendsUSD;
       notifications.push({
         id: `stk-div-${input.currentWeek}`,
-        title: '💵 Dividends Paid',
+        title: 'Dividends paid',
         message: `Received $${Math.round(dividendsUSD).toLocaleString('en-US')} across ${payouts.length} ${payouts.length === 1 ? 'stock' : 'stocks'}.`,
       });
     }
@@ -293,7 +293,7 @@ export function runStocksWeeklyTick(input: StocksTickInput): StocksTickResult {
     }
     notifications.push({
       id: `stk-fill-${fill.order.id}`,
-      title: '✅ Order Filled',
+      title: 'Order filled',
       message: `${fill.order.side === 'buy' ? 'Bought' : 'Sold'} ${fill.shares.toFixed(2)} ${sym} @ $${fill.order.filledPrice?.toFixed(2)}`,
     });
   }
@@ -333,7 +333,7 @@ export function runStocksWeeklyTick(input: StocksTickInput): StocksTickResult {
       cashDelta -= capitalGainsTaxUSD;
       notifications.push({
         id: `stk-tax-${input.currentWeek}`,
-        title: '🧾 Investment Tax',
+        title: 'Investment tax',
         message:
           `Withheld $${Math.round(capitalGainsTaxUSD).toLocaleString('en-US')} (${Math.round(effectiveRate * 100)}% of ` +
           `$${Math.round(taxableThisTick).toLocaleString('en-US')} realized stock gains + dividends).` +

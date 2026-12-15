@@ -36,6 +36,8 @@ import {
 } from '@/lib/liveops/analytics';
 import type { ResolvedLiveEvent } from '@/lib/liveops/types';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import ObjectCrest from '@/components/stage/ObjectCrest';
+import { liveEventObject } from '@/components/stage/objectCrests';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -195,7 +197,9 @@ function LiveEventsCard(): React.ReactElement | null {
             }}
           >
             <View style={styles.eventHeader}>
-              <Text style={styles.emoji}>{definition.emoji || '✨'}</Text>
+              {/* A compiled-in object picked from the objectives; the remote `emoji`
+                  field is ignored, so remote content stays data (W6). */}
+              <ObjectCrest art={liveEventObject(definition)} lit={state !== 'claimed'} testID={`live-event-crest-${definition.id}`} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.title} numberOfLines={1}>
                   {definition.title}
@@ -308,7 +312,6 @@ const styles = StyleSheet.create({
   },
   eventDone: { opacity: 0.72 },
   eventHeader: { flexDirection: 'row', alignItems: 'center', gap: scale(9) },
-  emoji: { fontSize: fontScale(20) },
   title: { fontSize: fontScale(14), fontWeight: typography.weight.bold, color: uiPalette.lightSurface },
   sub: { fontSize: fontScale(12), color: uiPalette.muted, marginTop: scale(1) },
   rewardChip: {

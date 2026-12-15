@@ -122,19 +122,19 @@ export function tickScandals(politics: PoliticsState, currentWeek: number): {
         forcedResignation = true;
         notifications.push({
           id: `scandal-resign-${out.id}`,
-          title: '⚖️ Forced Resignation',
+          title: 'Forced resignation',
           message: `Scandal "${out.headline}" cost you your office.`,
         });
       } else if (out.resolution === 'image-restored') {
         notifications.push({
           id: `scandal-cleared-${out.id}`,
-          title: '✨ Scandal Cleared',
+          title: 'Scandal cleared',
           message: `Suppression worked. "${out.headline}" is yesterday's news.`,
         });
       } else {
         notifications.push({
           id: `scandal-faded-${out.id}`,
-          title: '📰 Scandal Faded',
+          title: 'Scandal faded',
           message: `"${out.headline}" has left the news cycle.`,
         });
       }

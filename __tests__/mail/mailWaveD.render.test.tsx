@@ -141,6 +141,16 @@ describe('DeepMail empty state: a small object above the copy', () => {
     expect(kids[1].type).toBe(EmptyState);
     unmount();
   });
+
+  it('draws one object per empty folder: the empty state draws no second, unlit stage', () => {
+    const { root, unmount } = mount(withMail([]));
+    const empty = root.findAllByType(EmptyState);
+    expect(empty[0].props.stage).toBe('none');
+    expect(byTestID(root, 'empty-state-stage')).toHaveLength(0);
+    // Exactly one picture of an object in the empty mailbox: the lit phone.
+    expect(root.findAllByType(HeroStage)).toHaveLength(1);
+    unmount();
+  });
 });
 
 describe('DeepMail rows: the payslip amount is a figure, not a verdict', () => {

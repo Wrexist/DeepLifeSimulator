@@ -194,7 +194,7 @@ export function runWeeklyBankingTick(input: WeeklyBankingTickInput): WeeklyBanki
   if (cardAccrual.totalInterest > 0) {
     notifications.push({
       id: `card-interest-${input.currentWeek}`,
-      title: '💳 Card Interest Charged',
+      title: 'Card interest charged',
       message: `Your credit card balance grew by $${Math.round(cardAccrual.totalInterest).toLocaleString('en-US')} in interest.`,
     });
   }
@@ -225,7 +225,7 @@ export function runWeeklyBankingTick(input: WeeklyBankingTickInput): WeeklyBanki
     lateFeesDeducted = billResult.missed.reduce((sum) => sum + 35, 0);
     notifications.push({
       id: 'billpay-missed',
-      title: '💳 Missed Bill Payments',
+      title: 'Missed bill payments',
       message: `${billResult.missed.length} bill${billResult.missed.length > 1 ? 's' : ''} could not be paid. Late fees applied.`,
     });
   }
@@ -245,7 +245,7 @@ export function runWeeklyBankingTick(input: WeeklyBankingTickInput): WeeklyBanki
     const names = overspends.map((o) => o.category).join(', ');
     notifications.push({
       id: `budget-overspend-${input.currentWeek}`,
-      title: '📊 Over Budget',
+      title: 'Over budget',
       message: `You went over your weekly budget in: ${names}.`,
     });
   }
@@ -263,10 +263,10 @@ export function runWeeklyBankingTick(input: WeeklyBankingTickInput): WeeklyBanki
   // 5. Detect economy-state changes → surface a notification.
   if (input.economyState && input.economyState !== banking.lastEconomyState) {
     const messages: Record<string, { title: string; message: string }> = {
-      recession: { title: '📉 Economic Recession', message: 'Loan rates rising; savings yields falling.' },
-      crash:     { title: '💥 Market Crash',       message: 'Credit tightens; banks pull premium offers.' },
-      boom:      { title: '📈 Economic Boom',      message: 'Cheaper borrowing; better deposit yields.' },
-      normal:    { title: '🏦 Markets Normalize',  message: 'Rates returning to baseline.' },
+      recession: { title: 'Economic recession', message: 'Loan rates rising; savings yields falling.' },
+      crash:     { title: 'Market crash',        message: 'Credit tightens; banks pull premium offers.' },
+      boom:      { title: 'Economic boom',       message: 'Cheaper borrowing; better deposit yields.' },
+      normal:    { title: 'Markets normalize',   message: 'Rates returning to baseline.' },
     };
     const msg = messages[input.economyState];
     if (msg) notifications.push({ id: `economy-${input.economyState}`, ...msg });

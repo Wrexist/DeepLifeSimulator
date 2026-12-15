@@ -283,7 +283,7 @@ export function applyEducationProgression(
         ctx.notifications.push({
           id: `education-exam-${edu.id}`,
           message: `${examResult.grade} - ${examResult.message}`,
-          title: `📝 Exam in ${edu.name}`,
+          title: `Exam in ${edu.name}`,
         });
       }
 

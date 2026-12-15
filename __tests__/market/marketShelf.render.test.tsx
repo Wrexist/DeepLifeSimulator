@@ -68,22 +68,30 @@ describe('possessions shelf', () => {
     view.unmount();
   });
 
-  it('the gym card lights each part in its own hue', () => {
+  it('the gym membership is a gym bag whose fob lights when it is yours (IM2 W4)', () => {
     const view = render(own(['gym_membership'], 0));
     const parts = maskOf(view, 'market-item-gym_membership-art-mask').props.parts as { part: string; active: boolean; hue: string }[];
-    expect(parts.map((p) => p.part).sort()).toEqual(['chip', 'edge']);
-    expect(parts.every((p) => p.active)).toBe(true);
-    expect(parts[0].hue).not.toBe(parts[1].hue);
+    expect(parts.map((p) => [p.part, p.active])).toEqual([['chip', true]]);
     view.unmount();
   });
 
-  it('an item with no bake draws its glyph in a quiet well, not a HeroStage', () => {
-    const view = render(own([], 0));
-    const wells = view.renderer.root.findAll((n) => n.props.testID === 'market-item-suit-art-well');
-    expect(wells.length).toBeGreaterThan(0);
-    const stages = view.renderer.root.findAll((n) => n.type === HeroStage && n.props.testID === 'market-item-suit-art');
-    expect(stages).toHaveLength(0);
-    view.unmount();
+  it('bike, guitar, suit and passport stand as real objects: dark when unowned, lit when owned (IM2 W4)', () => {
+    const expected: Record<string, string> = { bike: 'lamp', guitar: 'inlay', suit: 'clasp', passport: 'seal' };
+    const dark = render(own([], 0));
+    for (const [id, part] of Object.entries(expected)) {
+      const stage = dark.renderer.root.findAll((n) => n.type === HeroStage && n.props.testID === `market-item-${id}-art`);
+      expect(stage.length).toBeGreaterThan(0);
+      expect(dark.renderer.root.findAll((n) => n.props.testID === `market-item-${id}-art-well`)).toHaveLength(0);
+      const parts = maskOf(dark, `market-item-${id}-art-mask`).props.parts as { part: string; active: boolean }[];
+      expect(parts.map((p) => [p.part, p.active])).toEqual([[part, false]]);
+    }
+    dark.unmount();
+    const lit = render(own(Object.keys(expected), 0));
+    for (const [id, part] of Object.entries(expected)) {
+      const parts = maskOf(lit, `market-item-${id}-art-mask`).props.parts as { part: string; active: boolean }[];
+      expect(parts.map((p) => [p.part, p.active])).toEqual([[part, true]]);
+    }
+    lit.unmount();
   });
 
   it('the tile face has no Sell; Sell lives in the sheet and runs the same confirmation and sale', async () => {

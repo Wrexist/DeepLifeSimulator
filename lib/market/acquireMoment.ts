@@ -49,23 +49,24 @@ export function itemMomentPrice(state: GameState, itemId: string): number | null
 }
 
 /**
- * The studio-night object a possession stands as in its moment. Items with
- * their own bake use it (the phone, the laptop, the gym card). Items with no
- * bake yet use the closest object that has shipped: the passport is a travel
- * document, so the suitcase; everything else is a new thing in a box.
- * No new art in this stage (PLAN Stage C, 0 KB).
+ * The studio-night object a possession stands as in its moment. Every Market
+ * item has its own bake since Immersive 2 Stage D (IM2 W4: the bike, guitar,
+ * suit, passport and gym bag replaced the suitcase and gift-box stand-ins),
+ * so the moment shows the thing itself. An item with no bake yet (one added
+ * to the catalogue before its art) is a new thing in a box.
  */
-export type AcquireArtId = PossessionArtId | 'suitcase' | 'giftBox';
+export type AcquireArtId = PossessionArtId | 'giftBox';
 
-export const ACQUIRE_FALLBACK_ART: Readonly<Record<string, AcquireArtId>> = {
-  passport: 'suitcase',
-};
+/** Per-item overrides of the possession art. None today; kept for an item whose moment needs a different object than its shelf tile. */
+export const ACQUIRE_FALLBACK_ART: Readonly<Record<string, AcquireArtId>> = {};
 export const ACQUIRE_DEFAULT_ART: AcquireArtId = 'giftBox';
 
 export function acquireArtFor(itemId: string): AcquireArtId {
+  const override = ACQUIRE_FALLBACK_ART[itemId];
+  if (override) return override;
   const visual = possessionVisual(itemId);
   if (visual.kind === 'art') return visual.art;
-  return ACQUIRE_FALLBACK_ART[itemId] ?? ACQUIRE_DEFAULT_ART;
+  return ACQUIRE_DEFAULT_ART;
 }
 
 export interface AcquireCopy {

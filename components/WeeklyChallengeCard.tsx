@@ -23,7 +23,9 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Check, Gem, Swords, Timer, Trophy } from 'lucide-react-native';
 import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
-import { Card, IconBubble } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
+import ObjectCrest from '@/components/stage/ObjectCrest';
+import { challengeObject } from '@/components/stage/objectCrests';
 import {
   evaluateChallengeProgress,
   getWeeklyChallengeDefinition,
@@ -81,9 +83,8 @@ function WeeklyChallengeCard() {
   return (
     <Card style={claimed && styles.cardDone}>
       <View style={styles.header}>
-        <IconBubble color={accent.brand}>
-          <Text style={styles.crestEmoji}>{definition.emoji || '🎯'}</Text>
-        </IconBubble>
+        {/* The challenge's object, lit while it runs; dim once complete (W6). */}
+        <ObjectCrest art={challengeObject(definition.id)} lit={!claimed} testID={`challenge-crest-${definition.id}`} />
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Swords size={scale(13)} color={accent.brand} />
@@ -170,7 +171,6 @@ const styles = StyleSheet.create({
   // cardDone border is a STATE (challenge complete), not an identity hue.
   cardDone: { borderColor: withAlpha(colors.palette.warningLight, 0.35) },
   header: { flexDirection: 'row', alignItems: 'center', gap: scale(12) },
-  crestEmoji: { fontSize: fontScale(20) },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: scale(5) },
   kicker: { color: colors.dark.textMuted, fontSize: fontScale(12), fontWeight: typography.weight.bold },
   title: { color: uiPalette.paper, fontSize: fontScale(15), fontWeight: typography.weight.bold, marginTop: scale(1) },

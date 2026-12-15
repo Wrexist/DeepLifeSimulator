@@ -2415,7 +2415,7 @@ exports[`pre-tick equivalence - applyEducationProgression exam week FAIL (no stu
     {
       "id": "education-exam-exam-bio",
       "message": "D - Needs improvement.",
-      "title": "📝 Exam in CS 101",
+      "title": "Exam in CS 101",
     },
   ],
   "result": {
@@ -2457,7 +2457,7 @@ exports[`pre-tick equivalence - applyEducationProgression exam week PASS (study 
     {
       "id": "education-exam-exam-cs",
       "message": "B - Solid effort!",
-      "title": "📝 Exam in CS 101",
+      "title": "Exam in CS 101",
     },
   ],
   "result": {
@@ -3815,7 +3815,7 @@ exports[`pre-tick equivalence - applyNPCDepthTick 1 notification on an even week
     {
       "id": "npc-life-event-100-0",
       "message": "Bob got a promotion!",
-      "title": "💬 Life Update",
+      "title": "Life update",
     },
   ],
   "result": {
@@ -3846,7 +3846,7 @@ exports[`pre-tick equivalence - applyNPCDepthTick 2 notifications offered: only 
     {
       "id": "npc-life-event-100-0",
       "message": "Carol moved to NYC.",
-      "title": "💬 Life Update",
+      "title": "Life update",
     },
   ],
   "result": {
@@ -3877,7 +3877,7 @@ exports[`pre-tick equivalence - applyNPCDepthTick 5 notifications offered: only 
     {
       "id": "npc-life-event-100-0",
       "message": "msg1",
-      "title": "💬 Life Update",
+      "title": "Life update",
     },
   ],
   "result": {
@@ -4438,7 +4438,7 @@ exports[`pre-tick equivalence - applyRelationshipHealth low rel (score 20), week
     {
       "id": "relationship-breakup-r1",
       "message": "BreakMe has ended the relationship. Your relationship score was too low (20%).",
-      "title": "💔 Relationship Ended",
+      "title": "Relationship ended",
     },
   ],
   "result": {
@@ -4472,7 +4472,7 @@ exports[`pre-tick equivalence - applyRelationshipHealth low rel, breakup miss + 
     {
       "id": "relationship-disappointed-r1",
       "message": "Sad is disappointed with you. Your relationship is at 20%. Consider going on dates or giving gifts to improve it.",
-      "title": "😔 Partner Disappointed",
+      "title": "Partner disappointed",
     },
   ],
   "result": {

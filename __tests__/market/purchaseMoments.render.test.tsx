@@ -132,7 +132,7 @@ describe('Travel: the passport', () => {
     await settleHandoff();
     const s = sheet(view, 'travel-passport-acquire');
     expect(s.props.visible).toBe(true);
-    expect(s.props.asset).toBe(studioNightArt.suitcase.base);
+    expect(s.props.asset).toBe(studioNightArt.passport.base);
     expect(s.props.title).toBe('Passport issued');
     expect(s.props.cash.before).toBe(2_000);
     expect(s.props.cash.after).toBe(getState().stats.money);

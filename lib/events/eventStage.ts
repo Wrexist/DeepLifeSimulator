@@ -24,23 +24,24 @@ import { formatMoney } from '@/utils/moneyFormatting';
 // Stage art
 // ---------------------------------------------------------------------------
 
-/** The studio-night category objects an event or moment can put on its stage. */
-export type EventStageArt =
-  | 'coinStack'
-  | 'wallet'
-  | 'pillBottle'
-  | 'memorial'
-  | 'phone'
-  | 'briefcase'
-  | 'gradCap'
-  | 'diploma'
-  | 'keys'
-  | 'gem';
-
-export const EVENT_STAGE_ART_KEYS: readonly EventStageArt[] = [
+/**
+ * The studio-night objects an event or moment can put on its stage. Every one
+ * already ships in `studioNightArt`; Immersive 2 W1 widened the set from ten
+ * category objects to the whole shipped object vocabulary, so a social event
+ * shows a photo frame or a gift instead of a phone, and an inheritance shows
+ * a gift box instead of a gem.
+ */
+export const EVENT_STAGE_ART_KEYS = [
   'coinStack', 'wallet', 'pillBottle', 'memorial', 'phone',
   'briefcase', 'gradCap', 'diploma', 'keys', 'gem',
-];
+  // Immersive 2 W1: objects that shipped for other screens.
+  'giftBox', 'stroller', 'suitcase', 'kettlebell', 'headphones', 'dice',
+  'hourglass', 'frame', 'rentSign', 'safe', 'stethoscope', 'idBadge',
+  'crown', 'backpack', 'deliveryBag', 'ringLight', 'cashPhone', 'bookStack',
+  'coin', 'workPetCare', 'keyTag', 'carSedan',
+] as const;
+
+export type EventStageArt = (typeof EVENT_STAGE_ART_KEYS)[number];
 
 /** The object every unmatched event falls back to: news arriving. */
 export const DEFAULT_EVENT_STAGE_ART: EventStageArt = 'phone';
@@ -49,56 +50,135 @@ export const DEFAULT_EVENT_STAGE_ART: EventStageArt = 'phone';
  * Id-token rules, first match wins. Ordered so the more specific subject wins
  * over the general one: a death before a bill, an illness before money, a
  * windfall word ("refund", "bonus") before a cost word ("tax", "job").
+ *
+ * A token with an underscore is a PHRASE and matches anywhere in the id
+ * ("family_plan", "near_miss"); every other token must be a whole id word.
  */
 const ID_RULES: readonly { art: EventStageArt; tokens: readonly string[] }[] = [
   {
     art: 'memorial',
     tokens: ['death', 'died', 'dies', 'funeral', 'grave', 'graves', 'grief', 'memorial', 'mourning', 'widow', 'widowed', 'obituary', 'passing'],
   },
+  // A brush with death: the time it nearly took.
+  { art: 'hourglass', tokens: ['near_miss'] },
+  {
+    art: 'stroller',
+    tokens: [
+      'pregnancy', 'pregnant', 'baby', 'babies', 'birth', 'newborn', 'grandchild', 'grandchildren', 'grandkid', 'toddler',
+      'family_plan', 'first_steps', 'first_words', 'tooth_fairy', 'nursery', 'adoption',
+    ],
+  },
+  { art: 'stethoscope', tokens: ['doctor', 'checkup', 'checkin', 'hospital', 'clinic', 'dental', 'dentist', 'vet', 'diagnosis', 'physical', 'healthcare'] },
   {
     art: 'pillBottle',
     tokens: [
-      'medical', 'health', 'disease', 'illness', 'ill', 'sick', 'flu', 'doctor', 'hospital', 'symptom', 'symptoms',
-      'allergy', 'pharmacy', 'injury', 'injured', 'pain', 'dental', 'insomnia', 'sleep', 'panic', 'burnout',
-      'pregnancy', 'treatment', 'vet', 'poisoning', 'diagnosis', 'checkup', 'recovery',
+      'medical', 'health', 'disease', 'illness', 'ill', 'sick', 'flu', 'symptom', 'symptoms',
+      'allergy', 'pharmacy', 'injury', 'injured', 'pain', 'insomnia', 'sleep', 'panic', 'burnout',
+      'treatment', 'poisoning', 'recovery',
     ],
   },
   { art: 'diploma', tokens: ['graduation', 'scholarship', 'diploma', 'degree', 'exam'] },
-  { art: 'gradCap', tokens: ['school', 'education', 'course', 'study', 'tuition', 'university', 'college', 'homework', 'teacher'] },
-  { art: 'gem', tokens: ['lottery', 'lucky', 'luck', 'scratch', 'secret', 'superstitious', 'jackpot', 'rare', 'legendary'] },
-  // News and fame arrive on the phone, even when the id also names a job
-  // word ("media_interview").
-  { art: 'phone', tokens: ['media', 'news', 'fame', 'viral', 'podcast', 'paparazzi', 'tabloid', 'pulse'] },
+  { art: 'backpack', tokens: ['school', 'homework', 'teacher', 'report_card', 'show_and_tell', 'playground', 'recess', 'bully', 'bullied'] },
+  { art: 'gradCap', tokens: ['education', 'course', 'study', 'tuition', 'university', 'college'] },
+  { art: 'bookStack', tokens: ['book', 'books', 'library', 'teach', 'lesson', 'breakthrough'] },
+  { art: 'dice', tokens: ['lottery', 'scratch', 'jackpot', 'casino', 'gamble', 'gambling', 'bet', 'betting', 'poker', 'raffle', 'game_night', 'game_show'] },
+  { art: 'gem', tokens: ['lucky', 'luck', 'secret', 'superstitious', 'rare', 'legendary', 'antique'] },
+  // A pet event shows the pet's things, before the contest reads as a crown.
+  { art: 'workPetCare', tokens: ['pet', 'pets', 'petsitter', 'dog', 'puppy', 'cat', 'kitten'] },
+  // Trouble in public life is never a crown: a crown reads as a reward, and
+  // a scandal, an investigation or a bribe is the opposite. These rules run
+  // before the crown (and before the sport and festival objects) so a loss,
+  // a crime or a scandal never stands on stage as something celebratory.
+  // Money lost, demanded or offered dirty. An audit's scandal is the books.
+  {
+    art: 'wallet',
+    tokens: [
+      'bankrupt', 'bankruptcy', 'lobbyist', 'lobby', 'bribe', 'bribery', 'kidnap', 'ransomware', 'class_action', 'short_attack',
+      'market_dip', 'audit_scandal',
+    ],
+  },
+  // The story breaking: it reaches you as news.
+  { art: 'phone', tokens: ['scandal', 'backlash', 'protest', 'hit_piece', 'birthday_forgotten'] },
+  // Somebody looking into you: the badge of whoever is asking.
+  { art: 'idBadge', tokens: ['investigation', 'probe', 'whistleblower', 'corruption', 'police', 'raid', 'detective'] },
+  // A complaint about a local issue is the neighbourhood, as a neighbour's is.
+  { art: 'keys', tokens: ['constituent_complaint'] },
+  // Power and the spotlight: office, awards, a crowd that knows your name.
+  {
+    art: 'crown',
+    tokens: [
+      'election', 'elected', 'campaign', 'vote', 'voting', 'policy', 'coalition', 'constituent', 'political', 'politics',
+      'party_meeting', 'party_split', 'emergency_session', 'senate', 'mayor', 'governor',
+      'award', 'nomination', 'trophy', 'champion', 'championship', 'tournament', 'talent', 'spotlight', 'autograph',
+      'fan', 'fans', 'exclusive_party', 'contest', 'town_hall', 'summit',
+    ],
+  },
+  { art: 'ringLight', tokens: ['talk_show', 'local_show', 'influencer', 'stream', 'streaming', 'creator', 'vlog', 'endorsement', 'casting', 'brand_deal'] },
+  { art: 'headphones', tokens: ['music', 'musician', 'concert', 'band', 'podcast', 'song', 'festival', 'karaoke', 'dj'] },
+  // News arrives on the phone, even when the id also names a job word
+  // ("media_interview").
+  { art: 'phone', tokens: ['media', 'news', 'viral', 'paparazzi', 'tabloid', 'pulse', 'stalker', 'hate_comments', 'privacy', 'impostor', 'fake_news', 'detox', 'phone', 'loneliness', 'lonely', 'rumor', 'brand_crisis'] },
+  { art: 'kettlebell', tokens: ['gym', 'fitness', 'marathon', 'sport', 'sports', 'workout', 'training', 'coach', 'park_run', 'yoga', 'hiking', 'exercise'] },
+  { art: 'suitcase', tokens: ['travel', 'vacation', 'trip', 'abroad', 'getaway', 'honeymoon', 'flight', 'airport', 'cruise', 'holiday_trip'] },
+  {
+    art: 'giftBox',
+    tokens: [
+      'gift', 'inheritance', 'birthday', 'holiday', 'christmas', 'halloween', 'new_year', 'envelope', 'surprise_party',
+      'charity', 'charitable', 'donation', 'volunteer', 'gala', 'party', 'thanksgiving', 'valentines', 'parcel', 'package', 'kindness',
+    ],
+  },
+  { art: 'safe', tokens: ['burglary', 'savings', 'vault', 'robbery', 'heist', 'break_in', 'trust_fund'] },
+  { art: 'rentSign', tokens: ['landlord', 'eviction', 'rent', 'rental', 'lease', 'tenant', 'deposit_dispute'] },
+  // Time itself: getting older, looking back at a life.
+  {
+    art: 'hourglass',
+    tokens: ['retirement', 'retire', 'retired', 'aging', 'senior', 'elder', 'wisdom', 'legacy', 'midlife', 'quarter_life', 'empty_nest', 'pension'],
+  },
+  {
+    art: 'frame',
+    tokens: [
+      'family', 'reunion', 'ancestor', 'anniversary', 'memory', 'memories', 'wedding', 'in_laws', 'time_capsule',
+      'gratitude', 'bonding', 'proud', 'grown_child_visit', 'family_visit', 'reflection', 'letter', 'photo', 'album', 'nostalgia',
+    ],
+  },
+  { art: 'idBadge', tokens: ['interview', 'hired', 'hiring', 'new_job', 'first_day', 'recruiter', 'headhunter'] },
+  { art: 'deliveryBag', tokens: ['gig', 'delivery', 'courier', 'tipper', 'meal', 'takeout'] },
+  { art: 'cashPhone', tokens: ['banking', 'banking_app', 'payment', 'transfer'] },
+  { art: 'coin', tokens: ['allowance', 'pocket_money', 'tip', 'tips'] },
+  // The car itself, before the bill it brings reads as a wallet.
+  { art: 'carSedan', tokens: ['car', 'vehicle', 'speeding', 'car_wash'] },
   {
     art: 'coinStack',
-    tokens: ['windfall', 'inheritance', 'gift', 'refund', 'bonus', 'payout', 'prize', 'dividend', 'boom', 'cash', 'found', 'repays'],
+    tokens: ['windfall', 'refund', 'bonus', 'payout', 'prize', 'dividend', 'boom', 'cash', 'found', 'repays'],
   },
   {
     art: 'wallet',
     tokens: [
       'bill', 'bills', 'fine', 'ticket', 'fee', 'fees', 'expense', 'tax', 'fraud', 'theft', 'scam', 'debt', 'loan',
       'repair', 'breakdown', 'stolen', 'lost', 'crash', 'recession', 'inflation', 'lawsuit', 'legal', 'court', 'sue',
-      'audit', 'budget', 'extortion', 'accident', 'friday', 'sale',
+      'audit', 'budget', 'extortion', 'accident', 'friday', 'sale', 'asks_money',
     ],
   },
+  { art: 'keyTag', tokens: ['curfew', 'car_keys', 'locked_out', 'rebellion'] },
   {
     art: 'keys',
-    tokens: ['home', 'house', 'housing', 'rent', 'mortgage', 'neighbor', 'neighbour', 'burglary', 'moving', 'move', 'maintenance', 'outage', 'diy', 'decor', 'landlord', 'eviction', 'property', 'disaster'],
+    tokens: ['home', 'house', 'housing', 'mortgage', 'neighbor', 'neighbour', 'moving', 'move', 'maintenance', 'outage', 'diy', 'decor', 'property', 'disaster'],
   },
   {
     art: 'briefcase',
     tokens: [
-      'job', 'career', 'work', 'boss', 'office', 'promotion', 'raise', 'overtime', 'coworker', 'layoffs', 'layoff',
-      'termination', 'interview', 'performance', 'freelance', 'gig', 'project', 'business', 'biz', 'company',
-      'partnership', 'mentor', 'networking', 'paycheck', 'warning', 'shift', 'salary', 'investor', 'startup', 'retirement',
+      'job', 'career', 'work', 'workplace', 'boss', 'office', 'promotion', 'raise', 'overtime', 'coworker', 'layoffs', 'layoff',
+      'termination', 'performance', 'freelance', 'project', 'business', 'biz', 'company',
+      'partnership', 'mentor', 'mentors', 'networking', 'paycheck', 'warning', 'shift', 'salary', 'investor', 'startup',
     ],
   },
-  { art: 'coinStack', tokens: ['investment', 'invest', 'stock', 'stocks', 'crypto', 'wealth', 'market', 'earnings'] },
+  { art: 'coinStack', tokens: ['investment', 'invest', 'stock', 'stocks', 'crypto', 'wealth', 'market', 'earnings', 'economic'] },
+  // A friend or partner reaching out: the message on the phone.
   {
     art: 'phone',
     tokens: [
-      'friend', 'friends', 'partner', 'relationship', 'date', 'dating', 'wedding', 'family', 'child', 'parent', 'party',
-      'social', 'call', 'message', 'reunion', 'anniversary', 'valentines', 'couple',
+      'friend', 'friends', 'partner', 'relationship', 'date', 'dating', 'child', 'parent', 'crush',
+      'social', 'call', 'message', 'couple', 'stranger', 'argument',
     ],
   },
 ];
@@ -118,30 +198,51 @@ function idTokens(id: string): Set<string> {
   return new Set(id.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
 }
 
+/** Does a rule token match this id? Phrases (with `_`) match anywhere. */
+function tokenMatches(token: string, words: Set<string>, normalizedId: string): boolean {
+  if (token.includes('_')) {
+    return `_${normalizedId}_`.includes(`_${token}_`);
+  }
+  return words.has(token);
+}
+
+/** How `eventStageArt` decided, for the coverage tests. */
+export type EventStageArtSource = 'id' | 'special' | 'money' | 'health' | 'rarity' | 'default';
+
 /**
- * The category object for a weekly event: read from its id (templates are
- * named for their subject), then its `special` effects, then the sign of its
- * money, then its rarity; news arriving on a phone when nothing says more.
+ * The object for a weekly event and how it was chosen: read from its id
+ * (templates are named for their subject), then its `special` effects, then
+ * the sign of its money, then its rarity; news arriving on a phone when
+ * nothing says more.
  */
-export function eventStageArt(event: Pick<WeeklyEvent, 'id' | 'choices'> & { rarity?: string } | null | undefined): EventStageArt {
-  if (!event) return DEFAULT_EVENT_STAGE_ART;
-  const tokens = idTokens(typeof event.id === 'string' ? event.id : '');
+export function eventStageArtMatch(
+  event: Pick<WeeklyEvent, 'id' | 'choices'> & { rarity?: string } | null | undefined,
+): { art: EventStageArt; source: EventStageArtSource } {
+  if (!event) return { art: DEFAULT_EVENT_STAGE_ART, source: 'default' };
+  const id = typeof event.id === 'string' ? event.id : '';
+  const words = idTokens(id);
+  const normalizedId = Array.from(id.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)).join('_');
   for (const rule of ID_RULES) {
-    if (rule.tokens.some((t) => tokens.has(t))) return rule.art;
+    if (rule.tokens.some((t) => tokenMatches(t, words, normalizedId))) return { art: rule.art, source: 'id' };
   }
   const choices = Array.isArray(event.choices) ? event.choices : [];
   for (const choice of choices) {
     const art = choice?.special ? SPECIAL_ART[choice.special] : undefined;
-    if (art) return art;
+    if (art) return { art, source: 'special' };
   }
   const known = choices.filter((c) => c && !c.outcomeHidden);
   const money = known.map((c) => (typeof c.effects?.money === 'number' ? c.effects.money : 0));
-  if (money.length > 0 && money.some((m) => m > 0) && money.every((m) => m >= 0)) return 'coinStack';
-  if (money.length > 0 && money.some((m) => m < 0) && money.every((m) => m <= 0)) return 'wallet';
+  if (money.length > 0 && money.some((m) => m > 0) && money.every((m) => m >= 0)) return { art: 'coinStack', source: 'money' };
+  if (money.length > 0 && money.some((m) => m < 0) && money.every((m) => m <= 0)) return { art: 'wallet', source: 'money' };
   const healthHits = known.filter((c) => (c.effects?.stats?.health ?? 0) < 0).length;
-  if (known.length > 0 && healthHits === known.length) return 'pillBottle';
-  if (event.rarity === 'rare' || event.rarity === 'legendary') return 'gem';
-  return DEFAULT_EVENT_STAGE_ART;
+  if (known.length > 0 && healthHits === known.length) return { art: 'pillBottle', source: 'health' };
+  if (event.rarity === 'rare' || event.rarity === 'legendary') return { art: 'gem', source: 'rarity' };
+  return { art: DEFAULT_EVENT_STAGE_ART, source: 'default' };
+}
+
+/** The object on a weekly event's stage. See `eventStageArtMatch`. */
+export function eventStageArt(event: Pick<WeeklyEvent, 'id' | 'choices'> & { rarity?: string } | null | undefined): EventStageArt {
+  return eventStageArtMatch(event).art;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,32 +426,32 @@ interface MomentHeadline {
  */
 export const LIFE_MOMENT_HEADLINES: readonly MomentHeadline[] = [
   { match: 'A coworker invites you for a coffee break', title: 'A coffee break', art: 'briefcase' },
-  { match: 'A street musician is playing', title: 'A street musician', art: 'wallet' },
-  { match: 'You see someone struggling with heavy groceries', title: "A stranger's groceries" },
+  { match: 'A street musician is playing', title: 'A street musician', art: 'headphones' },
+  { match: 'You see someone struggling with heavy groceries', title: "A stranger's groceries", art: 'deliveryBag' },
   { match: 'Your phone battery is at 5%', title: 'Five percent battery', art: 'phone' },
   { match: 'An old investment quietly matured', title: 'A $5,000 windfall', art: 'coinStack' },
   { match: 'Your partner asks you to back up a small white lie', title: 'A favour for your partner', personTitle: '{name} asks a favour', person: 'partner' },
   { match: 'Your manager "suggests" you round up the numbers', title: 'The quarterly report', art: 'briefcase' },
-  { match: 'A charity gala is raising money', title: 'The charity gala', art: 'wallet' },
-  { match: 'Your kid is nervous about a school recital', title: 'The school recital', personTitle: "{name}'s recital", person: 'child' },
+  { match: 'A charity gala is raising money', title: 'The charity gala', art: 'giftBox' },
+  { match: 'Your kid is nervous about a school recital', title: 'The school recital', art: 'backpack', personTitle: "{name}'s recital", person: 'child' },
   { match: 'Someone you helped long ago tracks you down', title: 'A debt repaid', art: 'coinStack' },
   { match: 'A promising deal suddenly goes cold', title: 'A deal goes cold', art: 'briefcase' },
   { match: 'You wake up aching and exhausted', title: "Your body's warning", art: 'pillBottle' },
-  { match: 'A stranger does a double-take', title: 'Recognised in town', art: 'gem' },
+  { match: 'A stranger does a double-take', title: 'Recognised in town', art: 'crown' },
   { match: 'You spot a $20 bill on the pavement', title: 'A $20 bill', art: 'wallet' },
   { match: 'Your boss offers double pay', title: 'A weekend shift', art: 'briefcase' },
   { match: 'An old friend messages out of the blue', title: 'An old friend writes', art: 'phone' },
-  { match: 'A slick acquaintance swears he has a "guaranteed" stock tip', title: 'A "guaranteed" tip', art: 'wallet' },
-  { match: "Your neighbor's music is rattling your windows", title: "The neighbor's music", art: 'keys' },
+  { match: 'A slick acquaintance swears he has a "guaranteed" stock tip', title: 'A "guaranteed" tip', art: 'dice' },
+  { match: "Your neighbor's music is rattling your windows", title: "The neighbor's music", art: 'headphones' },
   { match: 'A limited-edition something', title: 'Today only', art: 'wallet' },
-  { match: 'A nervous newcomer asks you for advice', title: "A newcomer's question", art: 'phone' },
+  { match: 'A nervous newcomer asks you for advice', title: "A newcomer's question", art: 'bookStack' },
 ];
 
 /** The old generic title, kept for a moment with no headline. */
 export const LIFE_MOMENT_FALLBACK_TITLE = 'Life Moment';
 
 const CATEGORY_ART: Record<LifeMoment['category'], EventStageArt> = {
-  social: 'phone',
+  social: 'frame',
   work: 'briefcase',
   health: 'pillBottle',
   money: 'coinStack',

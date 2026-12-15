@@ -20,6 +20,9 @@ export interface MaskBoundsEntry {
 }
 
 export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBoundsEntry>>>> = {
+  bicycle: {
+    lamp: { x: 0.675, y: 0.375, w: 0.029, h: 0.04, file: 'bicycle.mask.lamp.webp', sha256: 'e871d1af5f71fb4d' },
+  },
   briefcase: {
     clasp: { x: 0.396, y: 0.416, w: 0.075, h: 0.102, file: 'briefcase.mask.clasp.webp', sha256: 'b38b39e0db7b087e' },
   },
@@ -59,6 +62,13 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   city: {
     window: { x: 0.35, y: 0.261, w: 0.28, h: 0.317, file: 'city.mask.window.webp', sha256: 'fef228506cd8c951' },
   },
+  creatorDesk: {
+    backdrop: { x: 0.247, y: 0.15, w: 0.144, h: 0.369, file: 'creator-desk.mask.backdrop.webp', sha256: '87fbf2f54c9da301' },
+    camera: { x: 0.633, y: 0.259, w: 0.012, h: 0.016, file: 'creator-desk.mask.camera.webp', sha256: '21836e5fde4cbbff' },
+    lamp: { x: 0.28, y: 0.274, w: 0.027, h: 0.119, file: 'creator-desk.mask.lamp.webp', sha256: '78f948b746f17cf3' },
+    mic: { x: 0.53, y: 0.305, w: 0.027, h: 0.038, file: 'creator-desk.mask.mic.webp', sha256: 'd78736f988b8e497' },
+    screen: { x: 0.594, y: 0.251, w: 0.188, h: 0.24, file: 'creator-desk.mask.screen.webp', sha256: '15faffa277ca502d' },
+  },
   crown: {
     gem: { x: 0.193, y: 0.585, w: 0.698, h: 0.228, file: 'crown.mask.gem.webp', sha256: 'a767d84bc4566ff3' },
   },
@@ -69,6 +79,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     lamp: { x: 0.25, y: 0.115, w: 0.135, h: 0.098, file: 'desk.mask.lamp.webp', sha256: '5ce5b2865667ddc5' },
     screen: { x: 0.482, y: 0.21, w: 0.204, h: 0.171, file: 'desk.mask.screen.webp', sha256: '7b4d551f0c2b5be6' },
   },
+  destinationCafe: {
+    window: { x: 0.652, y: 0.238, w: 0.142, h: 0.238, file: 'destination-cafe.mask.window.webp', sha256: '310e8ccaec61d2e5' },
+  },
   destinationClinic: {
     lamp: { x: 0.676, y: 0.429, w: 0.03, h: 0.031, file: 'destination-clinic.mask.lamp.webp', sha256: '370639b1ade3b799' },
     screen: { x: 0.72, y: 0.462, w: 0.042, h: 0.057, file: 'destination-clinic.mask.screen.webp', sha256: '4fcf62957d46e68d' },
@@ -76,6 +89,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   },
   destinationGym: {
     window: { x: 0.652, y: 0.238, w: 0.142, h: 0.238, file: 'destination-gym.mask.window.webp', sha256: '04619bee4b5a8c00' },
+  },
+  destinationLounge: {
+    window: { x: 0.652, y: 0.238, w: 0.142, h: 0.238, file: 'destination-lounge.mask.window.webp', sha256: '2b5936d92c61d430' },
   },
   destinationStudio: {
     lamp: { x: 0.518, y: 0.272, w: 0.051, h: 0.053, file: 'destination-studio.mask.lamp.webp', sha256: 'aed7a701f1135e01' },
@@ -98,6 +114,12 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   },
   gemPileSmall: {
     gem: { x: 0.248, y: 0.207, w: 0.454, h: 0.29, file: 'gem-pile-small.mask.gem.webp', sha256: '7199ef14176f10a2' },
+  },
+  guitar: {
+    inlay: { x: 0.462, y: 0.179, w: 0.093, h: 0.552, file: 'guitar.mask.inlay.webp', sha256: 'd52a9dd0586c42e0' },
+  },
+  gymBag: {
+    chip: { x: 0.46, y: 0.552, w: 0.046, h: 0.04, file: 'gym-bag.mask.chip.webp', sha256: '01fcdcf4a6e5798d' },
   },
   headphones: {
     led: { x: 0.794, y: 0.681, w: 0.025, h: 0.038, file: 'headphones.mask.led.webp', sha256: '7d32895bf654f37c' },
@@ -156,6 +178,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     screen: { x: 0.629, y: 0.333, w: 0.098, h: 0.112, file: 'office-exec.mask.screen.webp', sha256: '05c86ed547c8e399' },
     window: { x: 0.262, y: 0.177, w: 0.532, h: 0.299, file: 'office-exec.mask.window.webp', sha256: '3e0a81af114e2eef' },
   },
+  passport: {
+    seal: { x: 0.296, y: 0.304, w: 0.187, h: 0.224, file: 'passport.mask.seal.webp', sha256: 'd57bff1b2753b938' },
+  },
   phone: {
     screen: { x: 0.335, y: 0.142, w: 0.298, h: 0.724, file: 'phone.mask.screen.webp', sha256: '3cc041b2198364ff' },
   },
@@ -188,6 +213,9 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
   },
   shopShutter: {
     window: { x: 0.345, y: 0.552, w: 0.296, h: 0.116, file: 'shop-shutter.mask.window.webp', sha256: 'e7ff0c0f293b0ff2' },
+  },
+  suitHanger: {
+    clasp: { x: 0.445, y: 0.259, w: 0.03, h: 0.24, file: 'suit-hanger.mask.clasp.webp', sha256: 'aa3d5b363d48af52' },
   },
   wallet: {
     chip: { x: 0.363, y: 0.203, w: 0.075, h: 0.087, file: 'wallet.mask.chip.webp', sha256: '3bb0be4f79b5d152' },

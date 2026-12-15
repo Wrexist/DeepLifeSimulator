@@ -1116,6 +1116,228 @@ export function motorbike() {
   return g;
 }
 
+// ---------------------------------------------------------------------------
+// Immersive 2 Stage D (IM2 W4): the Market possessions as real objects. Same
+// rules as Stage 9: ORIGINAL generic shapes, no badge, maker mark, text or
+// logo, one silhouette that reads at 64 px, closed solids. Each carries ONE
+// glow kind where light means "this is yours": the bike's headlamp (lamp),
+// the guitar's rosette and strings (inlay), the suit's buttons and tie clip
+// (clasp), the passport's embossed seal (seal), the gym bag's access fob (chip).
+export function bicycle() {
+  const g = group('bicycle');
+  const rearX = -.56, frontX = .58, hubY = .36, R = .34;
+  for (const x of [rearX, frontX]) {
+    arc(g, R, .032, Math.PI * 2, [x, hubY, 0], CAR_TRIM, 'tyre', 0, 48);
+    arc(g, R - .035, .012, Math.PI * 2, [x, hubY, 0], STEEL, 'rim', .6, 48);
+    const hub = cyl(g, .035, .035, .09, [x, hubY, 0], STEEL, 'hub', .6); hub.rotation.x = Math.PI / 2;
+    // Spokes as one dark disc, not wires: a wire wheel cost ~17 KB of edge
+    // detail at 512 px (the hero budget is 30) and reads the same at list size.
+    const disc = cyl(g, R - .04, R - .04, .012, [x, hubY, 0], IRON, 'wheel-disc'); disc.rotation.x = Math.PI / 2;
+  }
+  const bb = [-.02, .32], seatTop = [-.16, .86], headTop = [.4, .86], headBot = [.44, .7];
+  const FRAME = '#3F6F69';
+  rod(g, [bb[0], bb[1], 0], [seatTop[0], seatTop[1], 0], .026, FRAME, 'frame-seat-tube');
+  rod(g, [seatTop[0], seatTop[1], 0], [headTop[0], headTop[1], 0], .024, FRAME, 'frame-top-tube');
+  rod(g, [bb[0], bb[1], 0], [headBot[0], headBot[1], 0], .03, FRAME, 'frame-down-tube');
+  rod(g, [headBot[0], headBot[1], 0], [headTop[0] - .01, headTop[1] + .06, 0], .032, FRAME, 'frame-head-tube');
+  for (const z of [-.045, .045]) {
+    rod(g, [rearX, hubY, z], [bb[0], bb[1], z * .5], .016, FRAME, 'frame-chainstay');
+    rod(g, [rearX, hubY, z], [seatTop[0] + .02, seatTop[1] - .04, z * .3], .015, FRAME, 'frame-seatstay');
+    rod(g, [headBot[0], headBot[1], z * .6], [frontX, hubY, z], .017, STEEL, 'fork', .6);
+  }
+  rod(g, [seatTop[0], seatTop[1], 0], [seatTop[0] - .03, seatTop[1] + .1, 0], .014, STEEL, 'seat-post', .6);
+  box(g, [.26, .05, .11], [seatTop[0] - .04, seatTop[1] + .13, 0], INK, 'saddle', .025);
+  rod(g, [headTop[0] - .01, headTop[1] + .06, 0], [headTop[0] + .06, headTop[1] + .1, 0], .016, STEEL, 'stem', .6);
+  rod(g, [headTop[0] + .06, headTop[1] + .1, -.24], [headTop[0] + .06, headTop[1] + .1, .24], .015, IRON, 'handlebar');
+  for (const z of [-.24, .24]) { const gr = cyl(g, .024, .024, .1, [headTop[0] + .06, headTop[1] + .1, z], INK, 'grip'); gr.rotation.x = Math.PI / 2; }
+  const ring = cyl(g, .09, .09, .014, [bb[0], bb[1], .05], STEEL, 'chainring', .6); ring.rotation.x = Math.PI / 2;
+  rod(g, [bb[0], bb[1], .06], [bb[0] + .1, bb[1] - .14, .07], .012, IRON, 'crank');
+  box(g, [.08, .02, .05], [bb[0] + .1, bb[1] - .15, .1], INK, 'pedal', .006);
+  rod(g, [bb[0], bb[1], -.06], [bb[0] - .1, bb[1] + .14, -.07], .012, IRON, 'crank');
+  // Headlamp on the head tube, facing forward (+X): the owned light.
+  const shell = cyl(g, .045, .038, .07, [headTop[0] + .07, headTop[1] - .04, 0], CAR_TRIM, 'lamp-shell'); shell.rotation.z = Math.PI / 2;
+  const lens = cyl(g, .038, .038, .012, [headTop[0] + .11, headTop[1] - .04, 0], 'cream', 'emit-lamp-headlamp'); lens.rotation.z = Math.PI / 2;
+  rod(g, [-.12, .3, -.04], [-.22, .02, -.18], .01, IRON, 'kickstand');
+  g.rotation.y = -.12;
+  return g;
+}
+
+export function guitar() {
+  const g = group('guitar');
+  const gt = group('guitar-body');
+  // Acoustic body: lower and upper bouts as two shallow drums, a waist between.
+  const drum = (r, h, y, color, name, z = 0) => { const m = part(gt, geometry(`gdrum${r},${h}`, () => new T.CylinderGeometry(r, r, h, 48)), color, [0, y, z], name); m.rotation.x = Math.PI / 2; return m; };
+  drum(.3, .12, .32, 'oak', 'guitar-bout'); drum(.23, .12, .72, 'oak', 'guitar-bout');
+  box(gt, [.38, .3, .12], [0, .52, 0], 'oak', 'guitar-waist', .04);
+  drum(.285, .006, .32, 'paper', 'guitar-top', .061); drum(.215, .006, .72, 'paper', 'guitar-top', .061);
+  box(gt, [.34, .3, .006], [0, .52, .061], 'paper', 'guitar-top', .002);
+  const hole = cyl(gt, .085, .085, .008, [0, .6, .064], INK, 'sound-hole'); hole.rotation.x = Math.PI / 2;
+  arc(gt, .1, .011, Math.PI * 2, [0, .6, .066], 'gold', 'emit-inlay-rosette', 0, 40);
+  box(gt, [.2, .04, .02], [0, .24, .07], '#6E4A30', 'bridge', .008);
+  box(gt, [.09, .7, .05], [0, 1.2, .02], '#7A5232', 'guitar-neck', .015);
+  box(gt, [.08, .7, .008], [0, 1.2, .048], INK, 'fretboard', .004);
+  for (let i = 0; i < 8; i++) box(gt, [.08, .006, .006], [0, .9 + i * .075, .054], STEEL, 'fret', .002);
+  box(gt, [.13, .22, .04], [0, 1.65, .01], '#6E4A30', 'headstock', .02);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const peg = cyl(gt, .012, .012, .05, [s * .085, 1.58 + i * .06, .01], STEEL, 'tuning-peg', .6); peg.rotation.z = Math.PI / 2; }
+  // Six strings from the bridge to the headstock: the lit part with the rosette.
+  for (let i = 0; i < 6; i++) { const x = -.025 + i * .01; box(gt, [.004, 1.34, .004], [x, .93, .07], '#E0D6C2', 'emit-inlay-string', .001); }
+  // A plain A-frame stand.
+  const st = group('guitar-stand');
+  for (const s of [-1, 1]) rod(st, [s * .22, 0, .2], [s * .05, .62, -.08], .016, IRON, 'stand-leg');
+  rod(st, [0, 0, -.32], [0, .6, -.1], .016, IRON, 'stand-leg');
+  rod(st, [-.22, .18, .14], [.22, .18, .14], .018, IRON, 'stand-cradle');
+  for (const s of [-1, 1]) box(st, [.05, .05, .06], [s * .2, .2, .16], INK, 'stand-pad', .015);
+  g.add(st);
+  gt.position.set(0, .06, .08); gt.rotation.x = -.16; g.add(gt);
+  g.rotation.y = -.25;
+  return g;
+}
+
+export function suitHanger() {
+  const g = group('suit-hanger');
+  // A valet stand: weighted base, pole, a hook at the top.
+  cyl(g, .26, .28, .04, [0, .02, 0], IRON, 'valet-base');
+  rod(g, [0, .04, -.1], [0, 1.62, -.1], .022, IRON, 'valet-pole');
+  arc(g, .05, .012, Math.PI * 1.4, [0, 1.62, -.06], STEEL, 'hanger-hook', .6, 20);
+  // Wooden hanger.
+  rod(g, [-.34, 1.46, -.04], [0, 1.56, -.04], .02, 'oak', 'hanger-arm');
+  rod(g, [.34, 1.46, -.04], [0, 1.56, -.04], .02, 'oak', 'hanger-arm');
+  // Jacket: one extruded silhouette (shoulders, tapered waist, hem).
+  const SUIT = '#33424F';
+  part(g, geometry('suit-jacket', () => {
+    const s = new T.Shape();
+    s.moveTo(-.1, 1.56); s.lineTo(-.36, 1.47); s.quadraticCurveTo(-.42, 1.4, -.4, 1.2);
+    s.lineTo(-.33, .82); s.lineTo(-.3, .66); s.lineTo(.3, .66); s.lineTo(.33, .82);
+    s.lineTo(.4, 1.2); s.quadraticCurveTo(.42, 1.4, .36, 1.47); s.lineTo(.1, 1.56); s.lineTo(-.1, 1.56);
+    const e = new T.ExtrudeGeometry(s, { depth: .14, bevelEnabled: true, bevelThickness: .025, bevelSize: .025, bevelSegments: 2, curveSegments: 12 });
+    e.translate(0, 0, -.07); return e;
+  }), SUIT, [0, 0, -.04], 'suit-jacket');
+  // Sleeves hanging down the sides.
+  for (const s of [-1, 1]) rod(g, [s * .37, 1.4, -.04], [s * .36, .74, -.02], .06, SUIT, 'suit-sleeve');
+  // Shirt V, lapels, tie.
+  part(g, geometry('suit-shirt', () => {
+    const s = new T.Shape(); s.moveTo(-.1, 1.55); s.lineTo(.1, 1.55); s.lineTo(0, 1.1); s.lineTo(-.1, 1.55);
+    const e = new T.ExtrudeGeometry(s, { depth: .01, bevelEnabled: false }); return e;
+  }), 'cream', [0, 0, .06], 'suit-shirt');
+  for (const sx of [-1, 1]) part(g, geometry('suit-lapel' + sx, () => {
+    const s = new T.Shape(); s.moveTo(sx * .1, 1.56); s.lineTo(sx * .2, 1.38); s.lineTo(sx * .02, 1.06); s.lineTo(0, 1.1); s.lineTo(sx * .1, 1.56);
+    const e = new T.ExtrudeGeometry(s, { depth: .012, bevelEnabled: false }); return e;
+  }), '#2A3742', [0, 0, .068], 'suit-lapel');
+  part(g, geometry('suit-tie', () => {
+    const s = new T.Shape(); s.moveTo(-.018, 1.53); s.lineTo(.018, 1.53); s.lineTo(.03, 1.2); s.lineTo(0, 1.15); s.lineTo(-.03, 1.2); s.lineTo(-.018, 1.53);
+    const e = new T.ExtrudeGeometry(s, { depth: .012, bevelEnabled: false }); return e;
+  }), '#6F4A44', [0, 0, .072], 'suit-tie');
+  // Buttons and the tie clip: the owned light.
+  metalBox(g, [.07, .012, .01], [0, 1.36, .088], 'gold', 'emit-clasp-tie-clip', .004, .8);
+  for (const y of [.98, .86]) { const b = cyl(g, .018, .018, .012, [.03, y, .1], 'gold', 'emit-clasp-button', .8); b.rotation.x = Math.PI / 2; }
+  box(g, [.1, .012, .02], [-.22, 1.3, .1], 'cream', 'pocket-square', .004);
+  g.rotation.y = -.2;
+  return g;
+}
+
+export function passport() {
+  const g = group('passport');
+  // A closed booklet propped on its lower edge, cover to the camera, with a
+  // folded boarding card tucked in behind it. Blank: no words, no crest.
+  const p = group('passport-book');
+  const COVER = '#2E4A57';
+  box(p, [.5, .7, .05], [0, .35, 0], COVER, 'passport-cover', .03);
+  box(p, [.47, .67, .036], [.008, .35, -.002], 'paper', 'passport-pages', .01);
+  box(p, [.02, .7, .052], [-.245, .35, 0], '#26404C', 'passport-spine', .008);
+  // Embossed seal: a ring and a boss, the owned light.
+  arc(p, .1, .012, Math.PI * 2, [.01, .44, .027], 'gold', 'emit-seal-ring', .8, 40);
+  const boss = cyl(p, .06, .06, .008, [.01, .44, .027], 'gold', 'emit-seal-boss', .8); boss.rotation.x = Math.PI / 2;
+  box(p, [.2, .02, .006], [.01, .2, .027], '#B8955A', 'cover-rule', .003);
+  p.position.set(0, 0, .06); p.rotation.x = -.28; g.add(p);
+  const t = group('boarding-card');
+  box(t, [.62, .3, .012], [0, .15, 0], 'cream', 'card-stock', .015);
+  box(t, [.012, .26, .014], [.17, .15, 0], '#C9BFA9', 'card-perforation', .002);
+  for (let i = 0; i < 3; i++) box(t, [.22, .02, .014], [-.12, .08 + i * .06, 0], '#B7AE9C', 'card-band', .004);
+  t.position.set(.12, .02, -.12); t.rotation.set(-.5, .2, 0); g.add(t);
+  g.rotation.y = -.1;
+  return g;
+}
+
+export function gymBag() {
+  const g = group('gym-bag');
+  // A sport holdall: rounded body, darker end panels, two carry handles, a
+  // shoulder strap draped behind, and a membership fob on a short loop.
+  const BAG = '#3D6B6F';
+  box(g, [.98, .5, .46], [0, .27, 0], BAG, 'bag-body', .2);
+  for (const x of [-.47, .47]) box(g, [.06, .46, .42], [x, .27, 0], INK, 'bag-end', .16);
+  box(g, [.86, .02, .03], [0, .52, 0], INK, 'bag-zip', .006);
+  box(g, [.02, .03, .05], [.2, .52, .02], STEEL, 'zip-pull', .005);
+  box(g, [.84, .05, .012], [0, .16, .232], 'chalk', 'reflective-band', .006);
+  for (const z of [-.13, .13]) { const h = arc(g, .17, .022, Math.PI, [0, .5, z], INK, 'bag-handle'); h.scale.y = .8; }
+  const strap = arc(g, .5, .02, Math.PI * .9, [0, .3, -.26], INK, 'shoulder-strap'); strap.rotation.z = Math.PI * .05; strap.rotation.x = -.5;
+  // Membership fob: a rounded tag on a loop off the near handle. The owned light.
+  rod(g, [.0, .62, .13], [.06, .5, .22], .008, STEEL, 'fob-loop', .6);
+  const fob = group('fob');
+  box(fob, [.12, .17, .02], [0, 0, 0], '#2B3642', 'fob-body', .04);
+  metalBox(fob, [.06, .05, .006], [0, .02, .012], 'gold', 'emit-chip-fob', .01, .8);
+  fob.position.set(.07, .4, .25); fob.rotation.set(-.15, -.1, .15); g.add(fob);
+  g.rotation.y = .3;
+  return g;
+}
+
+// Immersive 2 Stage D (IM2 W5, IM4-03): the creator desk, one scene shared by
+// YouVideo and Streaming. Each piece of gear the shop sells is its own glow
+// kind, so an owned item's part is lit and an unowned one stays as the rest
+// state: the PC (monitor and tower, `screen`), the studio light (`lamp`), the
+// microphone on its arm (`mic`), the webcam on the monitor (`camera`) and the
+// green screen on the side wall (`backdrop`). The desk is built here, not via
+// desk(), because desk() carries a laptop screen and a lamp shade that would
+// land in this scene's `screen` and `lamp` masks.
+export function creatorDesk() {
+  const g = shell('creator-desk');
+  // Desk.
+  const dk = group('creator-desk-frame');
+  legs(dk, 1.9, .62, .7, 'dark'); box(dk, [2.1, .08, .82], [0, .745, 0], 'oak', 'desktop');
+  put(g, dk, .25, -1.12, 0, 1, .1);
+  // Monitor (screen) and PC tower with a glass side panel (screen).
+  const mon = group('monitor');
+  box(mon, [.06, .3, .06], [0, .15, 0], 'dark', 'monitor-stand', .01); box(mon, [.26, .02, .18], [0, .01, 0], 'dark', 'monitor-foot', .01);
+  box(mon, [.9, .52, .04], [0, .52, 0], 'dark', 'monitor-shell', .02); box(mon, [.84, .46, .01], [0, .52, .022], 'glass', 'emit-screen-monitor', .006);
+  // Webcam clipped on the monitor's top edge (camera).
+  box(mon, [.22, .1, .1], [0, .83, .01], INK, 'webcam-body', .035);
+  const lensC = cyl(mon, .036, .036, .014, [0, .83, .065], 'glass', 'emit-camera-lens'); lensC.rotation.x = Math.PI / 2;
+  put(g, mon, .15, -1.3, 0, 1, .885);
+  box(g, [.3, .62, .6], [1.08, 1.195, -1.18], '#2B3642', 'pc-tower', .02);
+  box(g, [.012, .5, .48], [1.236, 1.195, -1.18], 'glass', 'emit-screen-tower', .006);
+  box(g, [.5, .02, .18], [.12, .895, -.86], '#2B3642', 'keyboard', .01);
+  box(g, [.08, .02, .12], [.5, .895, -.86], '#2B3642', 'mouse', .02);
+  // Microphone on a boom arm clamped to the desk's left edge (mic).
+  rod(g, [-.72, .885, -1.4], [-.72, 1.3, -1.4], .018, IRON, 'mic-arm');
+  rod(g, [-.72, 1.3, -1.4], [-.36, 1.5, -.92], .02, IRON, 'mic-arm');
+  rod(g, [-.36, 1.5, -.92], [-.3, 1.36, -.8], .018, IRON, 'mic-arm');
+  const micBody = cyl(g, .075, .065, .3, [-.3, 1.22, -.78], '#3A4650', 'mic-body'); micBody.rotation.x = .2;
+  const grille = ball(g, [.085, .1, .085], [-.3, 1.4, -.8], '#C9CDD2', 'emit-mic-grille');
+  grille.material = material('#C9CDD2', .5);
+  // Studio light: a softbox on a stand at the right (lamp).
+  const LX = -1.25, LZ = .85;
+  rod(g, [LX, .1, LZ], [LX, 1.6, LZ], .02, IRON, 'light-stand');
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; rod(g, [LX + Math.cos(a) * .22, .1, LZ + Math.sin(a) * .22], [LX, .5, LZ], .015, IRON, 'light-leg'); }
+  const soft = group('softbox');
+  box(soft, [.5, .5, .2], [0, 0, 0], '#2B3642', 'softbox-shell', .03);
+  box(soft, [.44, .44, .01], [0, 0, .102], 'cream', 'emit-lamp-softbox', .01);
+  soft.position.set(LX + .04, 1.72, LZ - .02); soft.rotation.y = 1.9; g.add(soft);
+  // Green screen on the side wall, pulled down from its roller (backdrop).
+  box(g, [.12, .1, 1.5], [-1.86, 1.84, -.35], IRON, 'screen-roller', .03);
+  box(g, [.02, 1.6, 1.42], [-1.88, 1.05, -.35], '#5E8C6A', 'emit-backdrop-cloth', .006);
+  // Gaming chair (gear, no light).
+  const ch = group('gaming-chair');
+  cyl(ch, .3, .3, .04, [0, .06, 0], 'dark', 'chair-star');
+  rod(ch, [0, .06, 0], [0, .45, 0], .03, STEEL, 'chair-post', .6);
+  box(ch, [.56, .1, .52], [0, .5, 0], '#3A4650', 'chair-seat', .05);
+  box(ch, [.52, .78, .1], [0, .92, .24], '#3A4650', 'chair-back', .05);
+  box(ch, [.3, .14, .06], [0, 1.18, .2], '#8C4A42', 'chair-headrest', .03);
+  for (const s of [-1, 1]) box(ch, [.06, .22, .4], [s * .3, .62, 0], '#2B3642', 'chair-arm', .02);
+  put(g, ch, .15, -.3, Math.PI + .2, .95, .1);
+  box(g, [1.6, .018, 1.4], [.25, .102, .1], 'clay', 'desk-rug', .16);
+  put(g, plant(), 1.6, 1.1, 0, .7, .1);
+  return g;
+}
+
 export const catalog = {
   ...Object.fromEntries(['lost-items','delivery','cleaning','garden','pet-care','study','network','retail','recycling','vehicle'].map(kind=>['work-'+kind,{title:kind,build:()=>workProp(kind),category:'Work'}])),
   ...Object.fromEntries(['gym','clinic','university','cafe','studio','lounge'].map(type=>['destination-'+type,{title:type[0].toUpperCase()+type.slice(1),build:()=>destination(type),category:'Destination'}])),
@@ -1186,4 +1408,11 @@ export const heroCatalog = {
   // Immersive 2 Stage B: the household's vehicle on Home's plinth.
   'car-sedan': { title: 'Compact sedan', build: carSedan, category: 'Hero' },
   'motorbike': { title: 'Motorcycle', build: motorbike, category: 'Hero' },
+  // Immersive 2 Stage D: Market possessions and the creator desk.
+  'bicycle': { title: 'Bicycle', build: bicycle, category: 'Hero' },
+  'guitar': { title: 'Acoustic guitar', build: guitar, category: 'Hero' },
+  'suit-hanger': { title: 'Suit on a valet stand', build: suitHanger, category: 'Hero' },
+  'passport': { title: 'Passport', build: passport, category: 'Hero' },
+  'gym-bag': { title: 'Gym bag', build: gymBag, category: 'Hero' },
+  'creator-desk': { title: 'Creator desk', build: creatorDesk, category: 'Business' },
 };

@@ -209,7 +209,7 @@ describe('friends fade, family does not', () => {
 
     expect(r.rel).toBeNull();
     expect(r.happinessPenalty).toBe(FRIEND_DRIFT_HAPPINESS_PENALTY);
-    expect(c.notifications[0].title).toMatch(/Faded/);
+    expect(c.notifications[0].title).toMatch(/faded/i);
   });
 
   it('but not before the minimum sustained neglect', () => {

@@ -504,6 +504,74 @@ export const studioNightArt = {
       lamp: require('@/assets/images/studio-night/motorbike.mask.lamp.webp'),
     },
   } as StudioNightAsset<'lamp'>,
+  // ---- Immersive 2 Stage D (IM2 W4): the Market possessions as real objects,
+  // 512x512 heroes, original and badge-free. One lit part each, and the light
+  // means "this is yours": the bike's headlamp, the guitar's rosette and
+  // strings, the suit's buttons and tie clip, the passport's seal, the gym
+  // bag's membership fob.
+  bicycle: {
+    base: require('@/assets/images/studio-night/bicycle.webp'),
+    masks: {
+      lamp: require('@/assets/images/studio-night/bicycle.mask.lamp.webp'),
+    },
+  } as StudioNightAsset<'lamp'>,
+  guitar: {
+    base: require('@/assets/images/studio-night/guitar.webp'),
+    masks: {
+      inlay: require('@/assets/images/studio-night/guitar.mask.inlay.webp'),
+    },
+  } as StudioNightAsset<'inlay'>,
+  suitHanger: {
+    base: require('@/assets/images/studio-night/suit-hanger.webp'),
+    masks: {
+      clasp: require('@/assets/images/studio-night/suit-hanger.mask.clasp.webp'),
+    },
+  } as StudioNightAsset<'clasp'>,
+  passport: {
+    base: require('@/assets/images/studio-night/passport.webp'),
+    masks: {
+      seal: require('@/assets/images/studio-night/passport.mask.seal.webp'),
+    },
+  } as StudioNightAsset<'seal'>,
+  gymBag: {
+    base: require('@/assets/images/studio-night/gym-bag.webp'),
+    masks: {
+      chip: require('@/assets/images/studio-night/gym-bag.mask.chip.webp'),
+    },
+  } as StudioNightAsset<'chip'>,
+  /**
+   * Immersive 2 Stage D (IM2 W5, IM4-03): the creator desk, 720x540, shared by
+   * YouVideo's Studio tab and Streaming's Shop. Each piece of gear the shop
+   * sells is its own part, lit when owned: screen = the PC (monitor and
+   * tower), lamp = the studio light, mic, camera = the webcam, backdrop = the
+   * green screen.
+   */
+  creatorDesk: {
+    base: require('@/assets/images/studio-night/creator-desk.webp'),
+    masks: {
+      screen: require('@/assets/images/studio-night/creator-desk.mask.screen.webp'),
+      lamp: require('@/assets/images/studio-night/creator-desk.mask.lamp.webp'),
+      mic: require('@/assets/images/studio-night/creator-desk.mask.mic.webp'),
+      camera: require('@/assets/images/studio-night/creator-desk.mask.camera.webp'),
+      backdrop: require('@/assets/images/studio-night/creator-desk.mask.backdrop.webp'),
+    },
+  } as StudioNightAsset<'screen' | 'lamp' | 'mic' | 'camera' | 'backdrop'>,
+  /**
+   * Immersive 2 Stage D (IM2 W9): the two date places, 720x540 scenes baked in
+   * Stage 5 and shipped now. The window lights when the date went well.
+   */
+  destinationCafe: {
+    base: require('@/assets/images/studio-night/destination-cafe.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/destination-cafe.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
+  destinationLounge: {
+    base: require('@/assets/images/studio-night/destination-lounge.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/destination-lounge.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
 } as const;
 
 export type StudioNightRoomPart = keyof typeof studioNightArt.room.masks;

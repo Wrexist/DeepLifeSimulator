@@ -34,6 +34,13 @@ import {
   Pressable,
 } from 'react-native';
 import { Crown, Gem, ShoppingBag } from 'lucide-react-native';
+import {
+  RowGlyph,
+  rowGlyph,
+  LUXURY_COLLECTION_GLYPH,
+  LUXURY_COLLECTION_TIER,
+  ROW_GLYPH_FALLBACK,
+} from '@/components/ui/rowGlyphs';
 import { useGame } from '@/contexts/GameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -627,10 +634,19 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
             {progress.map((p) => (
               <View key={p.collection.id} style={styles.setRow}>
                 <View style={styles.setHead}>
-                  <Text style={styles.setEmoji}>{p.collection.emoji}</Text>
+                  <View style={styles.setGlyph}>
+                    <RowGlyph
+                      icon={rowGlyph(LUXURY_COLLECTION_GLYPH, p.collection.id, ROW_GLYPH_FALLBACK.luxuryCollection)}
+                      color={theme.textSecondary}
+                      testID={`luxury-collection-glyph-${p.collection.id}`}
+                    />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.setName, { color: theme.text }]} numberOfLines={1}>
                       {p.collection.name}
+                      {LUXURY_COLLECTION_TIER[p.collection.id] ? (
+                        <Text style={{ color: theme.textMuted }}>{` · ${LUXURY_COLLECTION_TIER[p.collection.id]}`}</Text>
+                      ) : null}
                     </Text>
                     <Text style={[styles.setDesc, { color: theme.textMuted }]} numberOfLines={2}>
                       {p.complete ? `Complete - you are ${p.collection.title}.` : p.collection.description}
@@ -1024,7 +1040,7 @@ const styles = StyleSheet.create({
   heroSub: { fontSize: responsiveFontSize.xs, fontVariant: ['tabular-nums'], paddingHorizontal: responsiveSpacing.md },
   setRow: { gap: responsiveSpacing.xs },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
-  setEmoji: { fontSize: responsiveFontSize.xl },
+  setGlyph: { width: scale(28), alignItems: 'center', justifyContent: 'center' },
   setName: { fontSize: responsiveFontSize.md, fontWeight: '600' },
   setDesc: { fontSize: responsiveFontSize.sm, marginTop: scale(2) },
   setCount: { fontSize: responsiveFontSize.md, fontWeight: '600', fontVariant: ['tabular-nums'] },
