@@ -2671,6 +2671,31 @@ export interface LegacyPassSeasonSummary {
 }
 
 /**
+ * One weekly sample: `[weeksLived, value]`. A tuple rather than an object so a
+ * full 52-week series costs ~1 KB in the save instead of ~1.5 KB (v61).
+ */
+export type HistoryPoint = [number, number];
+
+/**
+ * The weekly history ring buffers (v61, `GameState.history`). Every series is
+ * at most 52 points, oldest first, stamped with `weeksLived`. A series that has
+ * never been written is absent. Helpers in `lib/history/ring.ts`.
+ */
+export interface LifeHistory {
+  netWorth?: HistoryPoint[];
+  cash?: HistoryPoint[];
+  health?: HistoryPoint[];
+  happiness?: HistoryPoint[];
+  energy?: HistoryPoint[];
+  /** Total weekly company income actually paid (`calcCompanyWeeklyIncome().paid`). */
+  companyRevenue?: HistoryPoint[];
+  /** Market value of the stock portfolio at the week's close prices. */
+  portfolio?: HistoryPoint[];
+  /** Price per stock the player holds or watches, keyed by symbol (bounded set). */
+  stocks?: Record<string, HistoryPoint[]>;
+}
+
+/**
  * Main GameState interface
  * Contains all game state data
  */
@@ -3481,6 +3506,23 @@ export interface GameState {
    * hand-edited save degrades to the empty answer instead of throwing.
    */
   dynasty?: DynastyState;
+  /**
+   * Weekly history (v61) - the last 52 played weeks of the series the charts
+   * draw: net worth, cash, the three vitals, total company revenue, and the
+   * price of each stock the player holds or watches (at most
+   * `HISTORY_MAX_STOCK_SERIES`). Written once per tick by `applyHistory`
+   * (contexts/game/actions/weekly/applyHistory.ts); read through
+   * `lib/history/ring.ts`, never directly.
+   *
+   * A CARVE-OUT: default `undefined`, version bumped, NO backfill and no
+   * `repairGameState` mirror. Absent means "no history yet", which is the
+   * truth for every save written before v61; the past weeks are gone and
+   * inventing them would draw a chart of numbers that never happened. Per
+   * life: prestige, heirs and Restart Game rebuild from `initialGameState`,
+   * which does not carry it. Stripped from checkpoint snapshots; a rewind
+   * truncates the live buffer to the restored week instead.
+   */
+  history?: LifeHistory;
   /**
    * Mail (v37) — the game's paper trail.
    *

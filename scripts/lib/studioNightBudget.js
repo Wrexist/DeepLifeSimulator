@@ -90,10 +90,17 @@ const path = require('path');
  *   family on disk                                   1,946 KB  (187 files)
  * Ceiling raised 1,800 -> 1,950: what Stage D spent, rounded up to 10 KB.
  *
+ * Immersive 2 Stage E (SHIPPED, measured 2026-12-14, 1 file, +12 KB):
+ *   IM4-02: travel-map scene 11.7 (no masks; the app
+ *           draws the pins)                          12 KB   (1 file)
+ *                                                   -------
+ *   family on disk                                   1,958 KB  (188 files)
+ * Ceiling raised 1,950 -> 1,960: what Stage E spent, rounded up to 10 KB.
+ *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
  */
-const STUDIO_NIGHT_BUDGET_KB = 1950;
+const STUDIO_NIGHT_BUDGET_KB = 1960;
 
 const MASK_RE = /^([a-z0-9-]+)\.mask\.([a-z]+)\.webp$/;
 

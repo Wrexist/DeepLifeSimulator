@@ -9,8 +9,10 @@ import { projectWeeklyVitalDrift } from '@/lib/economy/vitalDrift';
 import { projectWeeklyHappiness } from '@/lib/economy/happinessProjection';
 import { HAPPINESS_FULL_VALUE_BELOW } from '@/lib/economy/happinessGain';
 import StatBreakdownModal from '@/components/ui/StatBreakdownModal';
+import { formatVitalPoint, useHistorySeries } from '@/hooks/useHistorySeries';
 import type { StatBreakdownSection } from '@/components/ui/StatBreakdownModal';
 import { signedCount } from '@/utils/signedAmount';
+import { vitalBreakdownPicture } from '@/lib/economy/vitalWaterfall';
 
 interface HappinessBreakdownModalProps {
   visible: boolean;
@@ -18,12 +20,15 @@ interface HappinessBreakdownModalProps {
 }
 
 export default function HappinessBreakdownModal({ visible, onClose }: HappinessBreakdownModalProps) {
+  // Juror P2-8: the recorded weekly happiness, under the waterfall.
+  const happinessHistory = useHistorySeries('happiness');
   const { gameState } = useGame();
   const { stats, careers, currentJob } = gameState;
 
   const breakdown = useMemo(() => {
-    const drains: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
-    const incomes: { label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    // `id` is the row's place in the tick (VITAL_TICK_ORDER), for the waterfall.
+    const drains: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
+    const incomes: { id: string; label: string; value: number; icon: LucideIcon; color: string; description?: string }[] = [];
 
     // Natural decay and the job toll come from the ONE projection the tick's
     // formula is pinned to (`lib/economy/vitalDrift.ts`). This modal used to
@@ -38,6 +43,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
 
     if (decayCause && decayCause.happiness < 0) {
       drains.push({
+        id: 'decay',
         label: 'Natural Decay',
         value: decayCause.happiness,
         icon: TrendingDown,
@@ -54,6 +60,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
         const label = `Career: ${career.levels?.[career.level]?.name || career.id}`;
         if (jobCause.happiness < 0) {
           drains.push({
+            id: 'job',
             label,
             value: jobCause.happiness,
             icon: Briefcase,
@@ -62,6 +69,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
           });
         } else {
           incomes.push({
+            id: 'job',
             label,
             value: jobCause.happiness,
             icon: Briefcase,
@@ -77,6 +85,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     // restate it without the caps and overstate 3+ courses (TAB-4).
     if ((educationCause?.happiness ?? 0) < 0) {
       drains.push({
+        id: 'education',
         label: educationCause?.label ?? 'Studying',
         value: (educationCause?.happiness ?? 0),
         icon: GraduationCap,
@@ -89,6 +98,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     const pendingApplication = careers?.find(c => c && c.applied && !c.accepted);
     if (pendingApplication && !currentJob) {
       drains.push({
+        id: 'pending',
         label: `Pending Application: ${pendingApplication.levels?.[0]?.name || pendingApplication.id}`,
         value: 0,
         icon: Briefcase,
@@ -101,6 +111,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     // afford this week is skipped (no gain), so it is not listed (TAB-7).
     if ((dietCause?.happiness ?? 0) > 0) {
       incomes.push({
+        id: 'diet',
         label: dietCause?.label ?? 'Diet',
         value: (dietCause?.happiness ?? 0),
         icon: Utensils,
@@ -117,6 +128,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     const housing = computeHousingWellbeing({ realEstate: gameState.realEstate, rental: gameState.rental });
     if (housing.happiness > 0) {
       incomes.push({
+        id: 'home',
         label: 'Your housing',
         value: housing.happiness,
         icon: Home,
@@ -125,6 +137,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
       });
     } else if (housing.happiness < 0) {
       drains.push({
+        id: 'home',
         label: housing.homeless ? 'No place to live' : 'Your housing',
         value: housing.happiness,
         icon: Home,
@@ -154,6 +167,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
     const circleHappiness = closeCircleHappiness(gameState);
     if (circleHappiness > 0) {
       incomes.push({
+        id: 'bonds',
         label: circle.length === 1 ? `${circle[0].name}` : `${circle.length} close relationships`,
         value: circleHappiness,
         icon: Users,
@@ -165,6 +179,7 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
       });
     } else {
       incomes.push({
+        id: 'bonds',
         label: 'Nobody close yet',
         value: 0,
         icon: Users,
@@ -249,6 +264,14 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
   // points at a Career line, and the formula needs both sections.
   const hasCareerLine = [...breakdown.incomes, ...breakdown.drains].some((e) => e.label.startsWith('Career:'));
   const showsFormula = breakdown.incomes.length > 0 && breakdown.drains.length > 0;
+  // IM4-01: the same rows and the same projection (decay first, the taper on
+  // the net gain), as a picture and a sentence. The taper is its own step.
+  const picture = vitalBreakdownPicture(
+    [...breakdown.incomes, ...breakdown.drains],
+    breakdown.currentHappiness,
+    breakdown.projectedHappiness,
+    'Gains count for less when happy',
+  );
 
   return (
     <StatBreakdownModal
@@ -271,9 +294,19 @@ export default function HappinessBreakdownModal({ visible, onClose }: HappinessB
           positive: changeUp,
         },
       }}
+      reason={picture.reason}
+      waterfall={{ title: 'Next week, step by step', model: picture.model }}
+      history={{
+        title: 'Past weeks',
+        points: happinessHistory.points,
+        label: 'Happiness',
+        lifeStartWeek: happinessHistory.lifeStartWeek,
+        format: formatVitalPoint,
+      }}
       sections={sections}
+      summaryId="breakdown-how-happiness"
       summary={{
-        title: 'How Happiness Works',
+        title: 'How happiness works',
         text: (
           <>
             {'\u2022'} Happiness naturally decreases over time; wealth slows it down{'\n'}

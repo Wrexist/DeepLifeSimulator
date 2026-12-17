@@ -208,6 +208,7 @@ import { applyLifeMoment } from './actions/weekly/applyLifeMoment';
 import { applyConsequenceProgression } from './actions/weekly/applyConsequenceProgression';
 import { applyDeathRibbon } from './actions/weekly/applyDeathRibbon';
 import { applyAutoCheckpoint } from './actions/weekly/applyAutoCheckpoint';
+import { applyHistory } from './actions/weekly/applyHistory';
 import { applyLifetimeStatistics } from './actions/weekly/applyLifetimeStatistics';
 import { applyCliffhangerRoll } from './actions/weekly/applyCliffhangerRoll';
 import type { WeekContext } from './actions/weekly/weekContext';
@@ -4149,6 +4150,15 @@ export function GameActionsProvider({ children }: GameActionsProviderProps) {
  // Research belongs to this played week, not to a provider's observed week
  // change (which also occurs when loading a different save).
  nextState = guardTick('research', () => applyResearchWeek(nextState), nextState);
+
+ // v61: the week's sample into the history ring buffers, read off the fully
+ // assembled state so the chart shows what the HUD shows. Guarded (§4.3): a
+ // throw costs one chart point, never the week. Before the checkpoint, which
+ // strips `history` from its snapshot anyway.
+ {
+   const historyBase: GameState = nextState;
+   nextState = { ...historyBase, history: guardTick('history', () => applyHistory(historyBase), historyBase.history) };
+ }
 
  // R7 Phase 2 step 2.8-C: auto checkpoint extracted into
  // ./actions/weekly/applyAutoCheckpoint.ts. Year-boundary gate only now

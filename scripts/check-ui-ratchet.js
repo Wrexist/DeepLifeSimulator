@@ -174,7 +174,9 @@ const METRICS = {
     // 864 -> 344 on 2026-12-13 (immersive Stage 10: the literal sweep).
     // 344 -> 339 on 2026-12-13 (immersive Stage 10 acceptance fixes).
     // 339 -> 314 on 2026-12-13 (swarm 3 fixes, measured).
-    max: 314,
+    // 314 -> 312 on 2026-12-14 (Immersive 2 E2: Money's green hero became a
+    // neutral NumberHero, two literals gone).
+    max: 312,
     goal: 150, // the in-phone app DNA palettes may keep theirs
     pattern: /'#[0-9A-Fa-f]{3,8}'/g,
   },

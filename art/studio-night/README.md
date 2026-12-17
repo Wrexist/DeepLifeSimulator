@@ -114,6 +114,14 @@ mic (`mic`), the webcam (`camera`) and the green screen (`backdrop`). Its desk i
 not with `desk()`, which carries a laptop screen and a lamp shade that would leak into those masks.
 The same stage shipped the Stage 5 `destination-cafe` and `destination-lounge` bakes unchanged.
 
+Immersive 2 Stage E added 1 (94 in all): `travel-map`, the Travel app's world map (IM4-02). A
+plate of water with the land raised on it as a stylised 90 x 45 pixel grid (4 degrees of longitude
+by 3 of latitude per cell), rasterised once from public-domain Natural Earth land outlines and kept
+as plain rows in `models.mjs` (`MAP_GRID`, `travelMap`). Scene class, framed square to the plate
+(azimuth 0, elevation 58, fill 0.96) so a lon/lat maps to the image by one affine step; no glow
+parts, because the app draws the pins (lit = visited). `lib/travel/mapCoordinates.ts` carries the
+same grid and camera numbers: change them together.
+
 After any bake that changes a shipped mask, run `node scripts/gen-mask-bounds.cjs`: it rewrites
 `lib/home/sceneHotspots.generated.ts` (normalised alpha bounds of every shipped mask, with a sha256
 per file that `__tests__/tooling/maskBounds.test.ts` checks).

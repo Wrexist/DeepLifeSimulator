@@ -59,6 +59,7 @@ import SavingsGoalCard from '@/components/banking/SavingsGoalCard';
 import BudgetBreakdown from '@/components/banking/BudgetBreakdown';
 import AmountInputModal from '@/components/banking/AmountInputModal';
 import OpenAccountModal from '@/components/banking/OpenAccountModal';
+import MailLedgerList from '@/components/banking/MailLedgerList';
 import LoanQuoteModal from '@/components/banking/LoanQuoteModal';
 import ApplyCardModal from '@/components/banking/ApplyCardModal';
 import AddBillModal from '@/components/banking/AddBillModal';
@@ -918,14 +919,22 @@ function AdvancedBankAppInner({ onBack }: AdvancedBankAppProps) {
                 { label: 'Min balance', value: account.minBalance ? formatMoneyExact(account.minBalance) : 'None' },
               ]}
             />
+            {/* IM4-07: no Balance tile. The balance is the stage number above
+                at full width; a money value in a third-width tile shrank and
+                then cut off ("$9,282,..."). */}
             <StatStrip
               items={[
-                { label: 'Balance', value: formatMoneyExact(account.balance) },
                 { label: 'Opened', value: formatLifeWeek(openedAt, gameState.lifeStartWeek) },
                 { label: 'Age', value: ageLabel, sub: ageWeeks >= 52 ? `${ageWeeks} weeks` : undefined },
               ]}
             />
           </View>
+
+          {/* IM4-07: the primary account's transactions, from the payslips,
+              bills and statements in mail. Only the cash account: every
+              document in mail moves cash, so on any other account the rows
+              would not be its own. */}
+          {isMirrored ? <MailLedgerList state={gameState} darkMode={darkMode} /> : null}
 
           {/* Auto-pay drawing from this account - statement activity rows. */}
           <SectionTitle title="Auto-pay from this account" />

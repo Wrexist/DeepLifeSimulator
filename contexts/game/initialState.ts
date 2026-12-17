@@ -6,7 +6,8 @@ import { INITIAL_KARMA } from '@/lib/karma/karmaSystem';
 // header each carried their own identical copy of the thresholds.
 import { getLifeStage } from '@/lib/config/gameConstants';
 
-export const STATE_VERSION = 60;
+// v61: `history` (weekly chart buffers), a carve-out - deliberately absent below.
+export const STATE_VERSION = 61;
 
 export const initialGameState: GameState = {
   version: STATE_VERSION,

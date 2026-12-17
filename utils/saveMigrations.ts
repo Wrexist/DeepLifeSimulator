@@ -1644,6 +1644,26 @@ const migrations: Record<number, (state: any) => any> = {
     state.version = 60;
     return state;
   },
+  /**
+   * v61 - adds `history` (Immersive 2 IM4-04, owner decision 2026-12-14): the
+   * weekly ring buffers the charts draw - net worth, cash, the three vitals,
+   * company revenue, the stock portfolio and the price of each held or watched
+   * stock - 52 points per series, stamped with `weeksLived`, written once per
+   * tick by the guarded `applyHistory` (contexts/game/actions/weekly).
+   *
+   * A CARVE-OUT: default `undefined`, so no backfill and no `repairGameState`
+   * mirror. Absent means "no history yet", which is the truth for every save
+   * written before this: the weeks already lived are gone, and the only values
+   * a migration could write are invented ones - a chart of weeks that never
+   * happened, the exact thing the history exists to replace. The first played
+   * week after the update writes the first point; charts appear at two.
+   * Per life (prestige, heirs and Restart Game rebuild from `initialGameState`).
+   * Stripped from checkpoint snapshots; a rewind truncates the live buffer.
+   */
+  61: (state) => {
+    state.version = 61;
+    return state;
+  },
 };
 
 /**

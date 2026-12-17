@@ -31,9 +31,10 @@ import Button from '@/components/ui/Button';
 import ProgressRing from '@/components/ui/ProgressRing';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import EnrollModal from '@/components/education/EnrollModal';
-import CourseCover, { educationCoverArt } from '@/components/education/CourseCover';
+import CourseCover, { credentialLitPart, educationCoverArt } from '@/components/education/CourseCover';
 import EducationApp, {
   courseMetaLine,
+  courseWeeks,
   courseProviderLine,
   enrollGetsSheet,
   resolveEnrollCharge,
@@ -103,23 +104,41 @@ const earned = (id: string, gpa?: number): Education => {
 };
 
 describe('subject -> cover art (pure)', () => {
-  it('maps every catalogue programme to an existing registry object', () => {
-    const allowed = ['gradCap', 'diploma', 'bookStack', 'laptop', 'briefcase', 'desk'];
-    for (const p of EDUCATION_PROGRAMS) {
-      const art = educationCoverArt(p.id);
-      expect(allowed).toContain(art);
-      expect(studioNightArt[art].base).toBeTruthy();
-    }
+  it('maps every catalogue programme to a shipped registry object, each one different (IM4-10)', () => {
+    const arts = EDUCATION_PROGRAMS.map((p) => educationCoverArt(p.id));
+    for (const art of arts) expect(studioNightArt[art].base).toBeTruthy();
+    expect(new Set(arts).size).toBe(arts.length);
   });
 
-  it('CS is the laptop, business the briefcase, an unknown id the desk', () => {
+  it('each credential is its own object; an unknown id the desk', () => {
     expect(educationCoverArt('computer_science')).toBe('laptop');
     expect(educationCoverArt('business_degree')).toBe('briefcase');
-    expect(educationCoverArt('mba')).toBe('briefcase');
+    expect(educationCoverArt('mba')).toBe('card');
     expect(educationCoverArt('masters_degree')).toBe('diploma');
     expect(educationCoverArt('phd')).toBe('gradCap');
-    expect(educationCoverArt('high_school')).toBe('bookStack');
+    expect(educationCoverArt('high_school')).toBe('backpack');
+    expect(educationCoverArt('police_academy')).toBe('idBadge');
+    expect(educationCoverArt('medical_school')).toBe('stethoscope');
     expect(educationCoverArt('basket_weaving')).toBe('desk');
+  });
+
+  it("a lit part is a mask the object really ships", () => {
+    for (const p of EDUCATION_PROGRAMS) {
+      const art = educationCoverArt(p.id);
+      const lit = credentialLitPart(art);
+      if (!lit) continue;
+      const masks: Record<string, unknown> = studioNightArt[art].masks;
+      expect(masks[lit.part]).toBeTruthy();
+    }
+    expect(credentialLitPart('diploma')).toEqual({ part: 'seal', hue: accent.brand });
+    expect(credentialLitPart('gradCap')).toBeNull();
+  });
+
+  it('courseWeeks: weeks done of weeks total, from duration and weeksRemaining', () => {
+    expect(courseWeeks({ duration: 104, weeksRemaining: 26 })).toEqual({ done: 78, total: 104 });
+    expect(courseWeeks({ duration: 30, weeksRemaining: undefined })).toEqual({ done: 0, total: 30 });
+    expect(courseWeeks({ duration: 30, weeksRemaining: -4 })).toEqual({ done: 30, total: 30 });
+    expect(courseWeeks({ duration: 30, weeksRemaining: 99 })).toEqual({ done: 0, total: 30 });
   });
 
   it('provider and meta lines come from the catalogue row', () => {
@@ -228,8 +247,8 @@ describe('the purchase moment', () => {
   });
 });
 
-describe('Enrolled: the course card plus a ring with weeks left', () => {
-  it('shows the cover and a ProgressRing whose number is the weeks left', () => {
+describe('Enrolled: the course card plus a ring of weeks done of weeks total', () => {
+  it('shows the cover, a ProgressRing whose number is the weeks done of the total, and the weeks left', () => {
     const { root, unmount } = mount(withMoney(1_000, [enrolled('computer_science', { weeksRemaining: 26 })]));
     tab(root, /Enrolled/);
     const cardNode = byTestID(root, 'education-enrolled-computer_science')[0];
@@ -238,13 +257,36 @@ describe('Enrolled: the course card plus a ring with weeks left', () => {
     const ring = cardNode.findAllByType(ProgressRing)[0];
     expect(ring.props.showPill).toBe(false);
     expect(ring.props.value).toBeCloseTo((1 - 26 / 104) * 100);
-    expect(textOf(byTestID(cardNode, 'education-enrolled-computer_science-weeks')[0])).toContain('26');
+    const ringText = textOf(byTestID(cardNode, 'education-enrolled-computer_science-weeks')[0]);
+    expect(ringText).toContain('78');
+    expect(ringText).toContain('of 104 wks');
+    expect(ring.props.label).toContain('78 of 104 weeks done, 26 weeks left');
+    expect(textOf(byTestID(cardNode, 'education-enrolled-computer_science-left')[0])).toBe('26 weeks left');
     unmount();
   });
 });
 
-describe('Earned: the diploma wall', () => {
-  it('each degree is the diploma with its seal lit, the name under the art', () => {
+describe('Earned: the credential shelf (IM4-10)', () => {
+  it('each credential is its own object with its part lit; a maskless object stands plain', () => {
+    const { root, unmount } = mount(withMoney(1_000, [earned('high_school', 3.6), earned('masters_degree', 3.1), earned('computer_science')]));
+    tab(root, /Earned/);
+    const wall = byTestID(root, 'education-diploma-wall')[0];
+    const tile = (id: string) =>
+      wall.findAll((n) => n.props.testID === `education-diploma-${id}` && typeof n.props.onPress === 'function')[0];
+    const ms = tile('masters_degree').findAllByType(GlowMask)[0];
+    expect(ms.props.base).toBe(studioNightArt.diploma.base);
+    expect(ms.props.parts).toEqual([expect.objectContaining({ part: 'seal', active: true, hue: accent.brand })]);
+    const cs = tile('computer_science').findAllByType(GlowMask)[0];
+    expect(cs.props.base).toBe(studioNightArt.laptop.base);
+    expect(cs.props.parts).toEqual([expect.objectContaining({ part: 'screen', active: true })]);
+    // The backpack has no mask: earned, it stands at full strength with no glow part.
+    const hs = tile('high_school');
+    expect(hs.findAllByType(GlowMask)).toHaveLength(0);
+    expect(byTestID(hs, 'education-diploma-high_school-cover-prop')[0].props.source).toBe(studioNightArt.backpack.base);
+    unmount();
+  });
+
+  it('the cover sits on its plinth with no pool, the name under the art', () => {
     const { root, unmount } = mount(withMoney(1_000, [earned('high_school', 3.6), earned('business_degree', 3.1), earned('mba')]));
     tab(root, /Earned/);
     const wall = byTestID(root, 'education-diploma-wall')[0];
@@ -252,9 +294,6 @@ describe('Earned: the diploma wall', () => {
     for (const id of ['high_school', 'business_degree', 'mba']) {
       const tile = wall.findAll((n) => n.props.testID === `education-diploma-${id}` && typeof n.props.onPress === 'function')[0];
       expect(tile).toBeTruthy();
-      const mask = tile.findAllByType(GlowMask)[0];
-      expect(mask.props.base).toBe(studioNightArt.diploma.base);
-      expect(mask.props.parts).toEqual([expect.objectContaining({ part: 'seal', active: true, hue: accent.brand })]);
       // No pool per tile, and the name is a sibling AFTER the cover, not in its overlay.
       const cover = tile.findAllByType(CourseCover)[0];
       expect(cover.findAllByType(HeroStage)[0].props.glow).toBe('none');

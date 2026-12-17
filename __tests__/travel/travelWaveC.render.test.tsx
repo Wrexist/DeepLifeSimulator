@@ -159,6 +159,7 @@ describe('My Trip: the boarding pass', () => {
     const view = render((s) => ({
       ...withMoney(10_000)(s),
       weeksLived: 300,
+      lifeStartWeek: 0,
       travel: {
         ...s.travel,
         visitedDestinations: [],
@@ -180,10 +181,11 @@ describe('My Trip: the boarding pass', () => {
     expect(code.props.format(0)).toBe('CDG');
     expect(code.props.size ?? 'hero').toBe('hero');
     expect(pass.findAll((n) => isType(n, 'Text') && textOf(n) === 'CDG').length).toBeGreaterThan(0);
-    // Dates are game weeks.
+    // Dates are weeks of this life (formatLifeWeek, IM4-02): absolute 299
+    // on a life that began at 0 is its 300th week.
     const all = pass.findAll((n) => isType(n, 'Text')).map(textOf).join('|');
-    expect(all).toContain('Wk 299');
-    expect(all).toContain('Wk 301');
+    expect(all).toContain('Week 300');
+    expect(all).toContain('Week 302');
     // The perforation: dashed, drawn on all four sides, never one-sided.
     const perf = flatten(host(root, 'travel-pass-perforation')[0].props.style);
     expect(perf.borderStyle).toBe('dashed');

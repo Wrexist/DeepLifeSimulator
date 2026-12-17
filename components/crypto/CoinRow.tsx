@@ -17,9 +17,9 @@
  * up, red down (`dangerText` for the text, never `accent.danger` on a card)
  * and muted when the price did not move.
  */
-import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent, Pressable } from 'react-native';
-import Svg, { Polyline } from 'react-native-svg';
+import React from 'react';
+import { Image, StyleSheet, Text, View, Pressable } from 'react-native';
+import TrendChart from '@/components/ui/TrendChart';
 import { CoinMarket, Crypto } from '@/contexts/game/types';
 import { responsiveFontSize, responsiveSpacing, responsiveBorderRadius, scale } from '@/utils/scaling';
 import { getThemeColors, accent, withAlpha } from '@/lib/config/theme';
@@ -78,41 +78,16 @@ export function historyDirection(history: readonly { price: number }[]): 'up' | 
   return moveDirection(prices[prices.length - 1] - prices[0]);
 }
 
-/** A thin line sparkline over REAL history; a flat or short history draws a muted baseline. */
-function RowSparkline({ history, color }: { history: readonly { price: number }[]; color: string }) {
-  const [w, setW] = useState(0);
-  const h = scale(28);
-  const onLayout = (e: LayoutChangeEvent) => {
-    const next = e.nativeEvent.layout.width;
-    if (next > 0 && Math.abs(next - w) > 1) setW(next);
-  };
-  const prices = history.map((p) => p.price).filter((n) => isFinite(n));
-  const min = prices.length ? Math.min(...prices) : 0;
-  const max = prices.length ? Math.max(...prices) : 0;
-  const pad = 2;
-  let points = '';
-  if (w > 0) {
-    if (prices.length < 2 || max === min) {
-      const y = (h / 2).toFixed(1);
-      points = `${pad},${y} ${(w - pad).toFixed(1)},${y}`;
-    } else {
-      const n = prices.length;
-      points = prices
-        .map((p, i) => {
-          const x = pad + (i / (n - 1)) * (w - pad * 2);
-          const y = pad + (1 - (p - min) / (max - min)) * (h - pad * 2);
-          return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(' ');
-    }
-  }
+/**
+ * The row's trend: the shared `TrendChart` over REAL weekly prices. Under two
+ * points it draws nothing (the slot stays, so the columns line up); a flat
+ * baseline from one point is a picture of data that does not exist.
+ */
+function RowSparkline({ history, color, darkMode }: { history: readonly { weeksLived?: number; price: number }[]; color: string; darkMode: boolean }) {
+  const points = history.map((p, i) => ({ week: typeof p.weeksLived === 'number' ? p.weeksLived : i, value: p.price }));
   return (
-    <View onLayout={onLayout} style={[styles.spark, { height: h }]} testID="coin-row-sparkline" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {w > 0 ? (
-        <Svg width={w} height={h}>
-          <Polyline points={points} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-        </Svg>
-      ) : null}
+    <View style={[styles.spark, { height: scale(28) }]} testID="coin-row-sparkline" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <TrendChart points={points} label="Price" height={scale(28)} strokeWidth={1.5} color={color} darkMode={darkMode} showReadout={false} emptyText={null} testID="coin-row-trend" />
     </View>
   );
 }
@@ -167,7 +142,7 @@ export default function CoinRow({ coin, market, darkMode, onPress, showHoldings,
           {meta}
         </Text>
       </View>
-      <RowSparkline history={history} color={sparkColor} />
+      <RowSparkline history={history} color={sparkColor} darkMode={darkMode} />
       <View style={styles.priceCol}>
         <Text style={[styles.price, { color: theme.text }]} numberOfLines={1} testID={`coin-row-${coin.id}-right`}>
           {rightValue}

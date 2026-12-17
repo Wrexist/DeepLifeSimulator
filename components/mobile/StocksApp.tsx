@@ -40,7 +40,9 @@ import {
 
 import { getGlassCard } from '@/utils/glassmorphismStyles';
 import EconomyEventBanner from '@/components/shared/EconomyEventBanner';
-import StockRow, { Sparkline, ChangeChip, SECTOR_COLOR, SECTOR_LABEL } from '@/components/stocks/StockRow';
+import StockRow, { ChangeChip, SECTOR_COLOR, SECTOR_LABEL } from '@/components/stocks/StockRow';
+import TrendChart from '@/components/ui/TrendChart';
+import { HISTORY_MAX_STOCK_SERIES, readSeries, readStockSeries, stockHistoryStatus } from '@/lib/history/ring';
 import StockTradeModal from '@/components/stocks/StockTradeModal';
 import { sectorForSymbol, ALL_SECTORS, Sector } from '@/lib/stocks/sectors';
 import { dividendYieldModifiers, playerDividendYield, quarterlyDividend } from '@/lib/stocks/dividends';
@@ -198,6 +200,19 @@ export function marketStripItems(marketStats: { up: number; down: number; owned:
   ];
 }
 
+/**
+ * The empty line under a stock's chart. Only the first HISTORY_MAX_STOCK_SERIES
+ * held-then-watched symbols are recorded, so a held or watched symbol past
+ * that cap gets no history at all and must not be promised a chart.
+ */
+export function stockChartEmptyText(status: ReturnType<typeof stockHistoryStatus>): string {
+  if (status === 'tracked') return 'Chart after 2 weeks of data';
+  if (status === 'overCap') {
+    return `This stock's price is not being recorded. Price history is kept for ${HISTORY_MAX_STOCK_SERIES} stocks at a time, the ones you hold first.`;
+  }
+  return 'Price history is recorded weekly for stocks you hold or watch.';
+}
+
 function StocksAppInner({ onBack }: StocksAppProps) {
   const { gameState, setGameState, saveGame } = useGame();
   const dividendMods = useMemo(() => dividendYieldModifiers(gameState), [gameState]);
@@ -300,6 +315,10 @@ function StocksAppInner({ onBack }: StocksAppProps) {
 
   const watchedSet = useMemo(() => new Set(watchlist.map((s) => s.toUpperCase())), [watchlist]);
   const isWatched = useCallback((symbol: string) => watchedSet.has(symbol.toUpperCase()), [watchedSet]);
+  // v61: the recorded weekly prices and portfolio value. Real points only.
+  const history = gameState.history;
+  const priceHistoryFor = useCallback((symbol: string) => readStockSeries(history, symbol), [history]);
+  const portfolioHistory = useMemo(() => readSeries(history, 'portfolio'), [history]);
   const toggleWatch = useCallback(
     (symbol: string) => {
       toggleStockWatchlist(setGameState, symbol);
@@ -453,7 +472,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
             chip was purple. */}
         <SegmentedControl segments={SORT_SEGMENTS} value={sortMode} onChange={setSortMode} compact />
 
-        <Text style={[styles.caption, { color: theme.textMuted }]}>Illustrative trends · quotes update weekly</Text>
+        <Text style={[styles.caption, { color: theme.textMuted }]}>Quotes update weekly</Text>
 
         {visibleMarket.length === 0 ? (
           <EmptyText theme={theme} darkMode={darkMode}>
@@ -479,6 +498,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                   onPress={() => openDetail(s.symbol)}
                   watched={isWatched(s.symbol)}
                   onToggleWatch={() => toggleWatch(s.symbol)}
+                  history={priceHistoryFor(s.symbol)}
                 />
               );
             })}
@@ -507,11 +527,16 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                 {costBasis > 0 ? ` · ${formatSignedPct(unrealized / costBasis)}` : ''} unrealized
               </Text>
             </View>
-            <Sparkline
-              changePct={portfolioWeekPct}
-              color={portfolioWeekChange > 0 ? accent.success : portfolioWeekChange < 0 ? accent.danger : theme.textMuted}
+            {/* The portfolio's recorded weekly value. A line needs two real
+                weeks; before that, say so instead of drawing one. */}
+            <TrendChart
+              testID="stocks-portfolio-chart"
+              points={portfolioHistory}
+              label="Portfolio value"
               width={responsiveWidth(64)}
               height={scale(40)}
+              darkMode={darkMode}
+              showReadout={false}
             />
           </View>
         ) : null,
@@ -585,6 +610,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                   onPress={() => openDetail(h.symbol)}
                   watched={isWatched(h.symbol)}
                   onToggleWatch={() => toggleWatch(h.symbol)}
+                  history={priceHistoryFor(h.symbol)}
                 />
               );
             })}
@@ -610,6 +636,7 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                 onPress={() => openDetail(m.symbol)}
                 watched={isWatched(m.symbol)}
                 onToggleWatch={() => toggleWatch(m.symbol)}
+                history={priceHistoryFor(m.symbol)}
               />
             ))}
           </GroupCard>
@@ -715,10 +742,6 @@ function StocksAppInner({ onBack }: StocksAppProps) {
     // The yield the tick PAYS this player (policy, Investing skill, Mindset).
     const estQuarterly = quarterlyDividend(shares, price, playerDividendYield(dividendYield, dividendMods));
     const estAnnual = estQuarterly * 4;
-    const up = (changePct ?? 0) > 0;
-    const down = (changePct ?? 0) < 0;
-    // Flat is grey, not brand blue (S3 A5), same rule as the list rows.
-    const sparkColor = up ? accent.success : down ? accent.danger : theme.textMuted;
     const momentum = state === 'strong' ? 'Sector strong' : state === 'weak' ? 'Sector weak' : 'Sector neutral';
     const watched = isWatched(symbol);
 
@@ -787,8 +810,23 @@ function StocksAppInner({ onBack }: StocksAppProps) {
                   </Text>
                 </View>
               ) : null}
-              <Sparkline symbol={symbol} changePct={changePct} color={sparkColor} width={responsiveWidth(64)} height={scale(56)} strokeWidth={2.5} />
-              <Text style={[styles.heroChipLabel, { color: theme.textMuted }]}>Illustrative trend · not price history</Text>
+              {/* Recorded weekly closes (v61). Drag along the line to read
+                  any week. A symbol nobody holds or watches is not recorded,
+                  and the empty line says so rather than drawing a curve. */}
+              <View style={{ width: responsiveWidth(64) }}>
+                <TrendChart
+                  testID="stock-detail-chart"
+                  points={priceHistoryFor(symbol)}
+                  label={`${symbol} price`}
+                  height={scale(56)}
+                  strokeWidth={2.5}
+                  darkMode={darkMode}
+                  formatValue={formatPrice}
+                  lifeStartWeek={gameState.lifeStartWeek}
+                  scrub
+                  emptyText={stockChartEmptyText(stockHistoryStatus(gameState, symbol))}
+                />
+              </View>
             </View>
           </AppStage>
 

@@ -1807,6 +1807,19 @@
         }
       }
     },
+    "travel-map": {
+      "model": "travel-map",
+      "view": "hero",
+      "class": "scene",
+      "parts": [],
+      "rig": "studio-night@1",
+      "files": {
+        "travel-map.webp": {
+          "bytes": 12000,
+          "sha256": "92465f2be390539b1dbe3ed159e143446a96b024c7dc138d30b28fbb7aef492f"
+        }
+      }
+    },
     "wallet": {
       "model": "wallet",
       "view": "hero",

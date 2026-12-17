@@ -15,7 +15,7 @@ in sync across all three when they change.
 - **Routing:** `expo-router` v6 (file-based), entry point `./app/entry.ts`
 - **Platforms:** iOS (App Store) + Android (Google Play) + a web preview target
 - **Bundle / package id:** `com.deeplife.simulator` · EAS project `55bb8510-…` · owner `isacm`
-- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 60`
+- **Persistence:** AsyncStorage + CRC32-checksummed saves — `STATE_VERSION = 61`
 - **Binary version:** whatever `package.json` `version` says (2.9.0 at the time of
   writing — read the file, do not trust this line) — see §9
 
@@ -543,7 +543,7 @@ including the crash screen.
 
 ## 7. Save Format
 
-- **Canonical `STATE_VERSION = 60`** — single source of truth in
+- **Canonical `STATE_VERSION = 61`** — single source of truth in
   `contexts/game/initialState.ts` (re-exported as `CURRENT_STATE_VERSION` in
   `utils/saveMigrations.ts`). Keep `DEV.md` / `WORKFLOW.md` in sync when it bumps.
 - Any field added to `initialState.ts` must ship in the **same change** with
@@ -1113,6 +1113,27 @@ including the crash screen.
   old rule had paid it); without that, a goal completed in the 4 weeks before
   the update would pay twice. An element field with absent = unsettled, so no
   repair mirror.
+- **v61 adds `history`** (Immersive 2 IM4-04, owner decision 2026-12-14) -
+  the weekly ring buffers the charts draw: `netWorth` (the canonical
+  `netWorth()`), `cash`, `health`, `happiness`, `energy`, `companyRevenue`
+  (`calcCompanyWeeklyIncome().paid`, once the life owns a company),
+  `portfolio` (held shares at the week's close, once the life holds a
+  position) and `stocks[symbol]` for the symbols held, then watched (at most
+  12). Each series is at most 52 `[weeksLived, value]` tuples, rounded to
+  what a chart shows; a full history measures ~15 KB of JSON and
+  `__tests__/history/historySizeBudget.test.ts` holds it under 20 KB.
+  Written once per tick by `applyHistory` on the fully assembled state,
+  inside `guardTick`, with no clock and no draw. ONE optional object, the
+  v36 `dynasty` precedent. Default `undefined`, so a CARVE-OUT: version
+  bumped, NO backfill and no `repairGameState` mirror. Absent is "no history
+  yet", the truth for every earlier save: the past weeks are gone, and a
+  migration could only invent them. Per life: prestige, heirs and Restart
+  Game rebuild from `initialGameState`. NOT in checkpoint snapshots
+  (`slimCheckpointSnapshot` strips it, ~15 KB x 3 checkpoints saved);
+  `rewindToCheckpoint` truncates the live buffer to the restored week
+  (`truncateHistory`), so a rewind never shows a week the restored timeline
+  did not live. Read through `lib/history/ring.ts`; charts through
+  `components/ui/TrendChart.tsx`, which draws only with 2+ real points.
 - **v24 adds `luxuryHoldings`** — per-item luxury state, an additive SIDECAR keyed
   by the same ids as `luxuryItems`, which stays the ownership source of truth. Both
   the migration and `repairGameState` backfill a holding for every already-owned id.
@@ -1157,7 +1178,7 @@ including the crash screen.
     at one of them simply steps up to v10. Nothing new belongs in this set.
   - A **stub migration** (`N: (state) => { state.version = N; return state; }`)
     carrying a comment that says what the field is and why it needs no backfill.
-    This is what every carve-out since v26 uses (15 of them today), and it is
+    This is what every carve-out since v26 uses (16 of them today), and it is
     the form to copy: the registry entry proves the version was considered, and
     the comment is where the reasoning lives.
 - **The inverse rule is now machine-checked.** `scripts/audit/audit-save.cjs`

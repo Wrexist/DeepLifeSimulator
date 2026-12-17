@@ -52,9 +52,21 @@ function renderRow(props: Partial<React.ComponentProps<typeof StockRow>> = {}) {
   return r;
 }
 
+/** Two recorded weeks (v61 history): the row line draws only from real prices. */
+const H = [
+  { week: 1, value: 118 },
+  { week: 2, value: 120 },
+];
+
 describe('S3 A5 rows: colour only when the stock moved', () => {
+  it('no recorded prices: no line at all (the seeded illustrative curve is gone)', () => {
+    const r = renderRow({ changePct: 0.04 });
+    expect(strokes(r)).toHaveLength(0);
+    act(() => r.unmount());
+  });
+
   it('a flat stock: grey line, grey pill with muted text', () => {
-    const r = renderRow({ changePct: 0 });
+    const r = renderRow({ changePct: 0, history: H });
     expect(strokes(r).length).toBeGreaterThan(0);
     expect(strokes(r).every((c) => c === dark.textMuted)).toBe(true);
     const pill = pillOf(r, '0.00%');
@@ -64,7 +76,7 @@ describe('S3 A5 rows: colour only when the stock moved', () => {
   });
 
   it('a rising stock is success-coloured, line and pill', () => {
-    const r = renderRow({ changePct: 0.04 });
+    const r = renderRow({ changePct: 0.04, history: H });
     expect(strokes(r)).toContain(accent.success);
     expect(strokes(r)).not.toContain(accent.danger);
     expect(pillOf(r, '+4.00%').fill).toBe(accent.success);
@@ -72,7 +84,7 @@ describe('S3 A5 rows: colour only when the stock moved', () => {
   });
 
   it('a falling stock is danger-coloured, line and pill', () => {
-    const r = renderRow({ changePct: -0.025 });
+    const r = renderRow({ changePct: -0.025, history: H });
     expect(strokes(r)).toContain(accent.danger);
     expect(strokes(r)).not.toContain(accent.success);
     expect(pillOf(r, '-2.50%').fill).toBe(accent.danger);
