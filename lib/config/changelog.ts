@@ -54,6 +54,81 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.22.0',
+    date: 'December 2026',
+    headline: 'A life that remembers',
+    summary: 'Your family stands with you at home, life steps get their moment, and charts show the weeks you lived.',
+    pendingRelease: true,
+    changes: [
+      {
+        category: 'new',
+        title: 'Your home',
+        bullets: [
+          'Your partner, up to two children and your car stand with you on Home.',
+          'Tap the window, the screen or the lamp to open housing, work or family.',
+          'The week lights up what changed: a new job, a raise, a new home or a new bond.',
+        ],
+      },
+      {
+        category: 'new',
+        title: 'Moments',
+        bullets: [
+          'Graduating, getting hired, your first $1M and finishing an ambition each get a moment.',
+          'Getting engaged, moving in, an arrest, a release and retiring have their own scenes.',
+          'Apps open from their icon and close back to it.',
+        ],
+      },
+      {
+        category: 'new',
+        title: 'Your history',
+        bullets: [
+          'Charts show the weeks you really lived, and you can drag along them.',
+          'Health, happiness, energy and money show why they moved.',
+          'Work shows your career ladder, and Profile shows your life as a ribbon.',
+          'Travel has a world map and a stamp book, and the Bank lists real transactions.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Feel',
+        bullets: [
+          'Routine taps are quiet, and Next Week lands with one beat.',
+          'When you cannot do something, the button you pressed shakes.',
+          'Sliders have detents, and steppers repeat while held.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Objects instead of emoji',
+        bullets: [
+          'Events, ambitions, pets and luxury items show objects, not emoji.',
+          'YouVideo and Streaming have a creator desk that lights up as you buy gear.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Fair play',
+        bullets: [
+          'Chapter gems and the first-prestige gems pay once per account.',
+          'A Spark rewind takes back the swipe it undid.',
+          'A savings goal pays its reward after it stays full for 4 weeks.',
+          'Both banks show the same loan figures, and loan rates sit above savings rates.',
+          'A rewind no longer rolls market prices back.',
+          'A save that fails now tells you.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Easier to use',
+        bullets: [
+          'Android back goes back one level at a time in every app.',
+          'Reduce Motion is respected from the first frame.',
+          'Plainer text, with no emoji in alerts.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.21.0',
     date: 'December 2026',
     headline: 'A new look for every life',

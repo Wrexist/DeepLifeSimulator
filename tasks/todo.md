@@ -1,3 +1,15 @@
+# Release prep: 2.22.0, Swarm 3 and Immersive 2 - 18 December 2026
+
+Owner: "Merga och fortsätt". Branch `claude/release-2.22.0`. Follows `docs/RELEASE_RUNBOOK.md`.
+
+- [x] Version 2.22.0 (2.21.0 is still marked not yet released; if it was never uploaded, it ships inside this one).
+- [x] In-app What's New entry (`lib/config/changelog.ts`, pending), `WHATS_NEW.md`, App Store What's New and Play notes in five languages (`marketing/aso/metadata.mjs`, each under 500 characters, `check:aso` passes).
+- [x] Save format v61 (per-life weekly history, nothing backfilled); every save loads.
+- [ ] Owner: run `npm run preflight` and a real `expo export --platform ios` before the build.
+- [ ] Owner: trigger the TestFlight build (runbook Part 4), then check on devices: the Spark drag on iOS 26, the app zoom, the tab fade, Android back during an app open/close, and the launch with the new moment mounts in `app/_layout.tsx` (Immersive 2 reports).
+- [ ] Owner, submission day: set `APPLE.storeVersion` to the next record (1.10.0 if 2.21.0 never went to review on its own, otherwise 1.11.0) and update `support-site/whats-new.html` in the same commit; run `npm run aso` for the copy. The App Store record stays on the 1.x line (CLAUDE.md §9). If 2.21.0 never shipped, consider adding a redesign line to the store copy, since players on 1.9.0 get both.
+- [ ] Owner, release day: drop `pendingRelease` from the 2.22.0 entry (and from 2.21.0 and 2.20.0 if they ship with it) in `lib/config/changelog.ts`.
+
 # Swarm 3: ten-agent audit and fixes - 13 December 2026
 
 Owner: "Make a massive swarm with agents to audit ... fix all ... always bug test after". Branch `claude/swarm3-audit`. Plan and handoffs: `tasks/swarm3/00-master.md`; outcome: `tasks/swarm3/report.md`.
