@@ -58,11 +58,18 @@ const stateWith = (partner: Partial<Relationship> = {}): GameState => {
   };
 };
 
+// Every tree is unmounted after its test. FamilyTab renders the partner's
+// animated VectorAvatar, whose blink is a self-rescheduling setTimeout chain
+// cleared only by the effect's cleanup: a tree left mounted keeps a live timer
+// forever, and under `--runInBand` that holds the Jest process open after the
+// run ("Jest did not exit"), which hung the CI coverage job until its timeout.
+const mounted: TestRenderer.ReactTestRenderer[] = [];
 const render = () => {
   let renderer!: TestRenderer.ReactTestRenderer;
   act(() => {
     renderer = TestRenderer.create(<FamilyTab onClose={() => {}} />);
   });
+  mounted.push(renderer);
   return renderer;
 };
 const findAction = (renderer: TestRenderer.ReactTestRenderer, label: string) =>
@@ -83,6 +90,12 @@ function confirm(renderer: TestRenderer.ReactTestRenderer, label: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockStepProps.length = 0;
+});
+
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount());
+  });
 });
 
 describe('FamilyTab family steps as moments', () => {
