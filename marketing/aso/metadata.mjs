@@ -33,8 +33,9 @@ export const APPLE = {
    */
   // Stays at the LIVE record until submission day: the support site's LATEST
   // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
-  // whatsNew copy below is already written for 1.10.0 (binary 2.21.0, the
-  // redesign); on submission set this to '1.10.0' and update
+  // whatsNew copy below is written for the next record, binary 2.22.0: 1.10.0
+  // if 2.21.0 (the redesign) never went to review on its own, otherwise
+  // 1.11.0. On submission set this to that number and update
   // support-site/whats-new.html in the same commit (RELEASE_RUNBOOK Part 9).
   storeVersion: '1.9.0',
 
@@ -58,15 +59,14 @@ export const APPLE = {
    * described for three audiences, and a reader who finds them disagreeing
    * cannot tell which one is the lie.
    */
-  whatsNew: `A new look for every life, and families that last.
+  whatsNew: `A life that remembers.
 
-• Your home is a lit place that matches where you live, and Next Week shows what changed the moment you press it.
-• Big moments get their own scene: a promotion, a wedding, a new baby, a new home, and the heir who carries on.
-• Every app on your phone is rebuilt: the Bank's wallet of cards, Real Estate's houses, the Garage, Spark and more.
-• New lives start better: every life path has its own object, and your Mindset changes the light on your character.
-• Genetics. Children inherit traits from both parents, and heirs carry them into the next life.
-• Fairer money. Big stock and crypto orders fill at a fair price, and a divorce splits only what you really own.
-• Calmer and lighter. One accent colour, no flashing effects, a smaller download, and every animation respects Reduce Motion.
+• Home shows your partner, children and car, and the scene is tappable.
+• Graduating, getting hired, your first $1M, an arrest and retiring each get a moment.
+• Charts show the weeks you really lived, and why your stats moved.
+• A career ladder, a travel map and stamp book, and real bank transactions.
+• Quieter taps, a shake when you cannot act, objects not emoji.
+• Chapter gems pay once per account, and Android back goes one level at a time.
 • Every save carries over.`,
 
   /**
@@ -210,15 +210,14 @@ Privacy Policy: https://wrexist.github.io/DeepLifeSimulator/privacy.html`,
       // Mirrors APPLE.whatsNew. Kept in the register of the description above
       // — this locale is a real translation, not machine output, and a
       // machine-shaped release note next to hand-written copy reads as one.
-      whatsNew: `Un nuevo aspecto para cada vida, y familias que perduran.
+      whatsNew: `Una vida que recuerda.
 
-• Tu casa es un lugar iluminado que corresponde a donde vives, y Siguiente semana muestra lo que cambió en cuanto la pulsas.
-• Los grandes momentos tienen su propia escena: un ascenso, una boda, un bebé, una casa nueva y el heredero que continúa.
-• Todas las apps de tu teléfono son nuevas: la cartera de tarjetas del Banco, las casas de Inmobiliaria, el Garaje, Spark y más.
-• Las vidas nuevas empiezan mejor: cada camino tiene su propio objeto y tu mentalidad cambia la luz sobre tu personaje.
-• Genética. Los hijos heredan rasgos de ambos padres y los herederos los llevan a la siguiente vida.
-• Dinero más justo. Las órdenes grandes de acciones y cripto se ejecutan a un precio justo, y un divorcio solo reparte lo que de verdad posees.
-• Más tranquilo y ligero. Un solo color de acento, sin destellos, una descarga más pequeña y todas las animaciones respetan Reducir movimiento.
+• Inicio muestra a tu pareja, tus hijos y tu coche, y la escena se toca.
+• Graduarte, un empleo, tu primer millón, un arresto y jubilarte tienen su momento.
+• Los gráficos muestran las semanas vividas y por qué cambió cada estadística.
+• Escalera profesional, mapa de viajes con sellos y movimientos reales.
+• Toques más suaves y objetos en vez de emojis.
+• Las gemas de capítulo se pagan una vez; Atrás en Android retrocede un nivel.
 • Todas las partidas se conservan.`,
 
       description: `Toda vida empieza igual: sin dinero, sin trabajo, sin plan.
@@ -273,15 +272,14 @@ Política de privacidad: https://wrexist.github.io/DeepLifeSimulator/privacy.htm
       subtitle: 'Carreira, crime, cripto, luxo',
       promotionalText:
         'Novo: entre ao vivo e fique famoso. Faça lives, ganhe seguidores e evolua suas habilidades; depois faça fortuna, crie uma família e deixe tudo a um herdeiro.',
-      whatsNew: `Um novo visual para cada vida, e famílias que duram.
+      whatsNew: `Uma vida que se lembra.
 
-• Sua casa é um lugar iluminado que combina com onde você mora, e Próxima semana mostra o que mudou assim que você toca.
-• Os grandes momentos ganham cena própria: uma promoção, um casamento, um bebê, uma casa nova e o herdeiro que continua.
-• Todos os apps do seu celular foram refeitos: a carteira de cartões do Banco, as casas do Imobiliária, a Garagem, o Spark e mais.
-• Vidas novas começam melhor: cada caminho tem seu próprio objeto, e sua mentalidade muda a luz sobre o seu personagem.
-• Genética. Os filhos herdam traços dos dois pais, e os herdeiros os levam para a próxima vida.
-• Dinheiro mais justo. Ordens grandes de ações e cripto são executadas a um preço justo, e o divórcio divide só o que você realmente tem.
-• Mais calmo e mais leve. Uma só cor de destaque, sem efeitos piscando, um download menor, e toda animação respeita Reduzir movimento.
+• O Início mostra parceiro, filhos e carro, e a cena é tocável.
+• Formatura, emprego, primeiro milhão, prisão e aposentadoria ganham seu momento.
+• Os gráficos mostram as semanas que você viveu e por que cada status mudou.
+• Carreira degrau por degrau, mapa de viagens com carimbos e transações reais.
+• Toques mais suaves e objetos em vez de emojis.
+• Gemas de capítulo pagam uma vez; Voltar no Android recua um nível.
 • Todos os saves continuam valendo.`,
 
       description: `Toda vida começa do mesmo jeito: sem dinheiro, sem emprego, sem plano.
@@ -330,15 +328,14 @@ Política de Privacidade: https://wrexist.github.io/DeepLifeSimulator/privacy.ht
       subtitle: 'Carrière, crime, crypto, luxe',
       promotionalText:
         "Nouveau : passez en live et devenez célèbre. Streamez, gagnez des abonnés, améliorez vos compétences, puis bâtissez une fortune et léguez-la.",
-      whatsNew: `Un nouveau visage pour chaque vie, et des familles qui durent.
+      whatsNew: `Une vie qui se souvient.
 
-• Votre maison est un lieu éclairé qui correspond à l'endroit où vous vivez, et Semaine suivante montre ce qui a changé dès que vous appuyez.
-• Les grands moments ont leur propre scène : une promotion, un mariage, un bébé, une nouvelle maison et l'héritier qui prend la suite.
-• Toutes les apps de votre téléphone sont refaites : le portefeuille de cartes de la Banque, les maisons de l'Immobilier, le Garage, Spark et plus encore.
-• Les nouvelles vies commencent mieux : chaque parcours a son propre objet, et votre état d'esprit change la lumière sur votre personnage.
-• Génétique. Les enfants héritent des traits de leurs deux parents, et les héritiers les emportent dans la vie suivante.
-• Un argent plus juste. Les gros ordres d'actions et de crypto s'exécutent à un prix juste, et un divorce ne partage que ce que vous possédez vraiment.
-• Plus calme et plus léger. Une seule couleur d'accent, aucun effet clignotant, un téléchargement plus petit, et chaque animation respecte Réduire les animations.
+• L'accueil montre partenaire, enfants et voiture ; la scène se touche.
+• Diplôme, embauche, premier million, arrestation et retraite ont leur moment.
+• Les graphiques montrent les semaines vécues et pourquoi vos stats bougent.
+• Échelle de carrière, carte et tampons de voyage, vraies opérations bancaires.
+• Touches plus discrètes, objets au lieu d'emoji.
+• Gemmes de chapitre payées une fois ; Retour Android remonte d'un niveau.
 • Toutes les sauvegardes sont conservées.`,
 
       description: `Toute vie commence de la même façon : sans argent, sans emploi, sans plan.
@@ -388,15 +385,14 @@ Politique de confidentialité : https://wrexist.github.io/DeepLifeSimulator/priv
       subtitle: 'Karriere, Verbrechen, Krypto',
       promotionalText:
         'Neu: Geh live und werde berühmt. Streame, gewinne Follower und verbessere deine Fähigkeiten, dann bau ein Vermögen und eine Familie auf und vererbe alles.',
-      whatsNew: `Ein neuer Look für jedes Leben, und Familien, die bleiben.
+      whatsNew: `Ein Leben, das sich erinnert.
 
-• Dein Zuhause ist ein beleuchteter Ort, der zu deiner Wohnung passt, und Nächste Woche zeigt sofort, was sich geändert hat.
-• Große Momente bekommen eine eigene Szene: eine Beförderung, eine Hochzeit, ein Baby, ein neues Zuhause und der Erbe, der weitermacht.
-• Jede App auf deinem Handy ist neu: die Kartenbörse der Bank, die Häuser in Immobilien, die Garage, Spark und mehr.
-• Neue Leben starten besser: Jeder Lebensweg hat sein eigenes Objekt, und deine Denkweise ändert das Licht auf deiner Figur.
-• Genetik. Kinder erben Eigenschaften von beiden Eltern, und Erben nehmen sie ins nächste Leben mit.
-• Fairere Finanzen. Große Aktien- und Krypto-Orders werden zu einem fairen Preis ausgeführt, und eine Scheidung teilt nur, was dir wirklich gehört.
-• Ruhiger und leichter. Eine Akzentfarbe, keine blinkenden Effekte, ein kleinerer Download, und jede Animation respektiert Bewegung reduzieren.
+• Home zeigt Partner, Kinder und Auto, und die Szene ist antippbar.
+• Abschluss, Job, erste Million, Verhaftung und Rente bekommen ihren Moment.
+• Diagramme zeigen die gelebten Wochen und warum sich Werte bewegt haben.
+• Karriereleiter, Reisekarte mit Stempeln, echte Bankbuchungen.
+• Leisere Taps und Objekte statt Emoji.
+• Kapitel-Edelsteine zahlen einmal; Zurück auf Android geht eine Ebene zurück.
 • Jeder Spielstand bleibt erhalten.`,
 
       description: `Jedes Leben beginnt gleich: kein Geld, kein Job, kein Plan.
@@ -482,45 +478,45 @@ export const PLAY = {
    * release as APPLE.whatsNew, cut to Play's limit.
    */
   releaseNotes: {
-    'en-US': `A new look for every life, and families that last.
-• Your home is a lit place; Next Week shows what changed at once.
-• Promotions, weddings, babies and heirs get their own scene.
-• Every phone app is rebuilt, from the Bank to Real Estate.
-• Children inherit traits from both parents.
-• Big stock and crypto orders fill at a fair price.
-• Calmer: one accent colour, no flashing, a smaller download.
+    'en-US': `A life that remembers.
+• Home shows your partner, children and car, and the scene is tappable.
+• Graduating, getting hired, your first $1M and retiring each get a moment.
+• Charts show the weeks you really lived, and why your stats moved.
+• A career ladder, a travel map and stamp book, real bank transactions.
+• Quieter taps, and objects instead of emoji.
+• Chapter gems pay once per account; Android back goes one level at a time.
 • Every save carries over.`,
-    'es-419': `Un nuevo aspecto para cada vida, y familias que perduran.
-• Tu casa es un lugar iluminado; Siguiente semana muestra lo que cambió.
-• Ascensos, bodas, bebés y herederos tienen su propia escena.
-• Todas las apps del teléfono son nuevas, del Banco a Inmobiliaria.
-• Los hijos heredan rasgos de ambos padres.
-• Las órdenes grandes de acciones y cripto se ejecutan a precio justo.
-• Más tranquilo: un color de acento, sin destellos, descarga más pequeña.
+    'es-419': `Una vida que recuerda.
+• Inicio muestra a tu pareja, tus hijos y tu coche, y la escena se toca.
+• Graduarte, un empleo, tu primer millón y jubilarte tienen su momento.
+• Los gráficos muestran las semanas que viviste y por qué cambió cada estadística.
+• Escalera profesional, mapa de viajes con sellos y movimientos reales.
+• Toques más silenciosos y objetos en vez de emojis.
+• Las gemas de capítulo se pagan una vez; Atrás en Android retrocede un nivel.
 • Todas las partidas se conservan.`,
-    'pt-BR': `Um novo visual para cada vida, e famílias que duram.
-• Sua casa é um lugar iluminado; Próxima semana mostra o que mudou na hora.
-• Promoções, casamentos, bebês e herdeiros ganham cena própria.
-• Todos os apps do celular foram refeitos, do Banco ao Imobiliária.
-• Os filhos herdam traços dos dois pais.
-• Ordens grandes de ações e cripto saem a um preço justo.
-• Mais calmo: uma cor de destaque, sem piscar, download menor.
+    'pt-BR': `Uma vida que se lembra.
+• O Início mostra parceiro, filhos e carro, e a cena é tocável.
+• Formatura, contratação, primeiro milhão e aposentadoria ganham seu momento.
+• Os gráficos mostram as semanas que você viveu e por que cada status mudou.
+• Carreira degrau por degrau, mapa de viagens com carimbos e transações reais.
+• Toques mais silenciosos e objetos no lugar de emojis.
+• Gemas de capítulo pagam uma vez; Voltar no Android recua um nível.
 • Todos os saves continuam valendo.`,
-    'fr-FR': `Un nouveau visage pour chaque vie, et des familles qui durent.
-• Votre maison s'éclaire ; Semaine suivante montre ce qui change.
-• Promotions, mariages, bébés et héritiers ont leur propre scène.
-• Toutes les apps du téléphone sont refaites.
-• Les enfants héritent des traits de leurs deux parents.
-• Les gros ordres d'actions et de crypto passent à un prix juste.
-• Plus calme : une couleur d'accent, sans clignotement, plus léger.
+    'fr-FR': `Une vie qui se souvient.
+• L'accueil montre partenaire, enfants et voiture, et la scène se touche.
+• Diplôme, embauche, premier million et retraite ont leur moment.
+• Les graphiques montrent les semaines vécues et pourquoi vos stats bougent.
+• Échelle de carrière, carte de voyage avec tampons, vraies opérations bancaires.
+• Touches plus discrètes, objets au lieu d'emoji.
+• Les gemmes de chapitre paient une fois ; Retour sur Android remonte d'un niveau.
 • Toutes les sauvegardes sont conservées.`,
-    'de-DE': `Ein neuer Look für jedes Leben, und Familien, die bleiben.
-• Dein Zuhause ist ein beleuchteter Ort; Nächste Woche zeigt sofort, was sich ändert.
-• Beförderungen, Hochzeiten, Babys und Erben bekommen eine eigene Szene.
-• Jede Handy-App ist neu, von der Bank bis zu Immobilien.
-• Kinder erben Eigenschaften von beiden Eltern.
-• Große Aktien- und Krypto-Orders laufen zu einem fairen Preis.
-• Ruhiger: eine Akzentfarbe, kein Blinken, ein kleinerer Download.
+    'de-DE': `Ein Leben, das sich erinnert.
+• Home zeigt Partner, Kinder und Auto, und die Szene ist antippbar.
+• Abschluss, neuer Job, die erste Million und die Rente bekommen ihren Moment.
+• Diagramme zeigen die gelebten Wochen und warum sich Werte bewegt haben.
+• Karriereleiter, Reisekarte mit Stempeln, echte Bankbuchungen.
+• Leisere Taps und Objekte statt Emoji.
+• Kapitel-Edelsteine zahlen einmal; Zurück auf Android geht eine Ebene zurück.
 • Jeder Spielstand bleibt erhalten.`,
   },
 

@@ -1,5 +1,37 @@
 # What's New - DeepLife Simulator
 
+## v2.22.0 - A life that remembers (not yet released; store version and build set at submission)
+
+**Compatibility:** every save loads; save format v61 (adds a per-life weekly
+history, nothing backfilled). If 2.21.0 was not uploaded on its own, this
+release includes everything in 2.21.0 below.
+
+- **Feel:** routine taps are quiet and Next Week lands with one beat; when you
+  cannot do something, the control you pressed shakes and the ring of the vital
+  you lack flashes; sliders have detents and steppers repeat while held.
+- **Your home:** your partner, up to two children and your car stand with you
+  on Home; tap the window, the screen or the lamp to open housing, work or
+  family; the week lights up what changed (a new job, a raise, a new home, a
+  new bond).
+- **Moments:** graduating, getting hired, your first $1M, finishing an ambition
+  or a chapter, getting engaged, moving in, an arrest, a release and retiring
+  each get a moment; apps open from their icon and close back to it.
+- **Objects:** events, ambitions, pets and luxury items show objects instead of
+  emoji; YouVideo and Streaming have a creator desk that lights up as you buy
+  gear.
+- **Your history:** charts draw the last 52 weeks you really lived, and you can
+  drag along them; health, happiness, energy and money show why they moved;
+  Work shows your career ladder, Profile shows your life as a ribbon, Travel has
+  a world map and a stamp book, and the Bank lists real transactions.
+- **Fair play:** chapter gems and the first-prestige gems pay once per account;
+  a Spark rewind takes back the swipe it undid; a savings goal pays its reward
+  after it stays full for 4 weeks; both banks show the same loan figures and
+  loan rates sit above the best savings rate; a rewind no longer rolls market
+  prices back; a save that fails now tells you.
+- **Easier to use:** Android back goes back one level at a time in every app;
+  Reduce Motion is respected from the first frame; plainer text, with no emoji
+  in alerts.
+
 ## v2.21.0 - A new look for every life (not yet released; store version and build set at submission)
 
 **Compatibility:** every save loads; save format unchanged at v59. Ships with

@@ -74,9 +74,11 @@ describe('the What\'s New feed opens on the latest release', () => {
     const text = textOf(tree);
     // Still discoverable...
     expect(text).toContain(PREVIOUS.headline);
-    // ...but not unrolled.
+    // ...but not unrolled. Matched as a whole JSON string so a short title
+    // ("Home") cannot collide with an older entry's headline ("No more frozen
+    // Home screen"), which renders collapsed further down the same sheet.
     for (const change of PREVIOUS.changes) {
-      expect(text).not.toContain(change.title);
+      expect(text).not.toContain(JSON.stringify(change.title));
     }
     act(() => tree.unmount());
   });
