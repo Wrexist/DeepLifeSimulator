@@ -86,6 +86,18 @@ or keep the heaviest scenes as on-demand downloads.
 to an avatar drawn in the chosen style. A new avatar is a big job: faces, ageing, save
 format, and see v39 in CLAUDE.md before touching catalog order.
 
+## 3a. Owner answers (2026-12-19)
+
+- **D1:** the pilot tries **A, lit miniature diorama** and **C, bold flat editorial**. You
+  pick one on TestFlight.
+- **D2:** the art is made **with ChatGPT image generation, driven in your Chrome** (Claude
+  in Chrome with your ChatGPT sign-in), using one locked style prompt per direction. The
+  prompts live in `tasks/art-reset/prompts.md`, so every asset can be regenerated in the
+  same style.
+- **D3: keep the app small.** Only the most-seen scenes ship in the binary. Everything
+  else downloads on demand and falls back to today's asset until it has arrived.
+- **D4:** keep today's avatar faces and restyle the plinth and light to match.
+
 ## 4. Phases
 
 Every phase is one PR with the usual gates and a device check by you before merge.
