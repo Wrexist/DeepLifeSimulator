@@ -98,6 +98,23 @@ format, and see v39 in CLAUDE.md before touching catalog order.
   else downloads on demand and falls back to today's asset until it has arrived.
 - **D4:** keep today's avatar faces and restyle the plinth and light to match.
 
+## 3b. Direction chosen (2026-12-19)
+
+**Style A, lit miniature diorama.** The owner picked it from the pilot sheets
+(`pilot-A-diorama.jpg` vs `pilot-C-flat.jpg`), so the TestFlight switch in Phase 0 is no
+longer needed.
+
+What follows from it:
+- **No new glow masks.** AI images have no part ids, and the windows and lamps are
+  already lit in the art. The glow-mask animation is retired for the new assets.
+- **Hotspots are drawn by hand.** For each new scene they are rectangles over the image,
+  checked on the contact sheet, replacing `sceneHotspots.generated.ts` entries.
+- **Every object prompt says "generic design, no brand".** The pilot phone came out
+  looking like an iPhone.
+- **A background is cut out when it is not transparent.** ChatGPT sometimes returns a
+  white or checkered background; those are cut out with rembg before import, and the art
+  QA checks the alpha.
+
 ## 4. Phases
 
 Every phase is one PR with the usual gates and a device check by you before merge.
