@@ -33,6 +33,12 @@ describe('size', () => {
     expect(Q.checkSize(img(720, 540, CLEAR), 'scene').pass).toBe(true);
     expect(Q.checkSize(img(720, 541, CLEAR), 'scene').pass).toBe(false);
     expect(Q.checkSize(img(512, 512, CLEAR), 'hero').pass).toBe(true);
+    expect(Q.checkSize(img(1080, 810, CLEAR), 'scene-r').pass).toBe(true);
+    expect(Q.checkSize(img(1200, 900, CLEAR), 'scene-r').pass).toBe(false);
+  });
+  it('keeps the generated scene class at the bake scene\'s 4:3, so normalised hotspots carry over', () => {
+    const { scene, 'scene-r': r } = Q.SIZE_CLASSES;
+    expect(r.width / r.height).toBeCloseTo(scene.width / scene.height, 9);
   });
   it('fails an unknown class instead of skipping it', () => {
     expect(Q.checkSize(img(4, 4, CLEAR), 'poster').pass).toBe(false);
@@ -64,13 +70,17 @@ describe('saturation', () => {
     expect(Q.meanSaturation(i)).toBeCloseTo(0.125, 3);
     expect(Q.checkSaturation(i).pass).toBe(true);
   });
-  it('fails a saturated cartoon palette', () => {
+  it('fails a broken, fully saturated file (a flat colour fill)', () => {
     expect(Q.checkSaturation(img(10, 10, CLEAR, ORANGE, [2, 2, 8, 8])).pass).toBe(false);
   });
-  it('sits on the 0.55 line', () => {
-    // max 200, min 90 -> s = 0.55 exactly passes; min 89 -> 0.555 fails.
-    expect(Q.checkSaturation(img(4, 4, [200, 90, 90, 255])).pass).toBe(true);
-    expect(Q.checkSaturation(img(4, 4, [200, 89, 89, 255])).pass).toBe(false);
+  it('passes rich real colour: the old 0.55 style cap is gone', () => {
+    // s = 0.64, the most saturated style-R scene (destination-lounge).
+    expect(Q.checkSaturation(img(4, 4, [200, 72, 72, 255])).pass).toBe(true);
+  });
+  it('sits on the 0.80 sanity line', () => {
+    // max 200, min 41 -> s = 0.795 passes; min 39 -> 0.805 fails.
+    expect(Q.checkSaturation(img(4, 4, [200, 41, 41, 255])).pass).toBe(true);
+    expect(Q.checkSaturation(img(4, 4, [200, 39, 39, 255])).pass).toBe(false);
   });
 });
 
@@ -111,5 +121,8 @@ describe('bytes and the asset table', () => {
   it('expects a union mask and one mask per glow part, and nothing for a plain asset', () => {
     expect(Q.expectedFiles({ id: 'room', parts: ['window', 'lamp'] })).toEqual(['room.webp', 'room.mask.webp', 'room.mask.window.webp', 'room.mask.lamp.webp']);
     expect(Q.expectedFiles({ id: 'keys', parts: [] })).toEqual(['keys.webp']);
+  });
+  it('expects no union mask for generated art: nothing ships one', () => {
+    expect(Q.expectedFiles({ id: 'room', source: 'generated', parts: ['window', 'lamp'] })).toEqual(['room.webp', 'room.mask.window.webp', 'room.mask.lamp.webp']);
   });
 });

@@ -8,8 +8,8 @@
  * them from this file.
  *
  * Saturation is measured the way the asset audit measured the families it
- * graded (mean HSV saturation over pixels with alpha > 200), so "<= 0.55" here
- * means the same thing as the 0.72-0.87 the cartoon families scored there.
+ * graded (mean HSV saturation over pixels with alpha > 200); since the art
+ * reset it is a sanity ceiling only (see LIMITS.maxMeanSaturation).
  */
 
 /** Runtime sizes are @3x pixels (ASSETS.md §4.6). Budgets are per file. */
@@ -22,10 +22,27 @@ export const SIZE_CLASSES = {
   collectible: { width: 384, height: 384, quality: 80, alphaQuality: 95, maxBytes: 40 * 1024, maskMaxBytes: 2 * 1024 },
   // 240x60 pt foreground bands at 3x: Home's seasonal ground strip (Immersive 2 Stage B, IM2 W15).
   strip: { width: 720, height: 180, quality: 80, alphaQuality: 95, maxBytes: 14 * 1024, maskMaxBytes: 2 * 1024 },
+  // Art reset, style R (tasks/art-reset/PLAN.md §3c): the generated
+  // photoreal scenes, imported by scripts/art/import-generated.mjs (CLASSES.scene
+  // there must match). Home draws a scene `contain` in a scale(220) pt tall
+  // box, so at most ~336 pt wide on a Pro Max: ~1,010 px at 3x, and 1080 covers
+  // it. Same 4:3 as `scene`, so normalised hotspots are unchanged.
+  // Budget from the measured import (2026-12-19, q70, 34 scenes): the largest
+  // scene is work-garden at 195.4 KB, so 204 KB (+4%); the largest mask is
+  // house-penthouse's window at 4.8 KB, so 6 KB. Masks come from
+  // scripts/art/derive-masks.mjs (alpha quality 30, like the bake's).
+  'scene-r': { width: 1080, height: 810, quality: 70, alphaQuality: 90, maxBytes: 204 * 1024, maskMaxBytes: 6 * 1024 },
 };
 
 export const LIMITS = {
-  maxMeanSaturation: 0.55,
+  // A SANITY ceiling, not a style rule. It was 0.55 and existed to force the
+  // muted look the owner rejected on 2026-12-19 ("boring and bland and
+  // cheap", tasks/art-reset/PLAN.md §1.2). The style-R scenes measure
+  // 0.34-0.64 (destination-lounge is the top, its green velvet sofa), the
+  // baked set stays under 0.55. 0.80 still fails what this check is for: a
+  // broken file, such as swapped channels, a flat saturated fill or a
+  // posterised export, which measures 0.85-1.0 on the same measure.
+  maxMeanSaturation: 0.80,
   // Transparent-background policy: enough clear pixels that it is not a
   // rectangle, enough solid ones that it is not empty.
   minClearFraction: 0.10,
@@ -124,11 +141,16 @@ export function evaluateAsset(asset) {
   return rows;
 }
 
-/** Files an asset must have: the image, the union mask and one per part. */
+/**
+ * Files an asset must have: the image, the union mask and one per part.
+ * A generated asset (`"source": "generated"`, art reset) has no union mask:
+ * it is checked where it ships, and nothing ships a union.
+ */
 export function expectedFiles(entry) {
   const parts = entry.parts || [];
   const files = [`${entry.id}.webp`];
-  if (parts.length) files.push(`${entry.id}.mask.webp`, ...parts.map((p) => `${entry.id}.mask.${p}.webp`));
+  if (parts.length && entry.source !== 'generated') files.push(`${entry.id}.mask.webp`);
+  files.push(...parts.map((p) => `${entry.id}.mask.${p}.webp`));
   return files;
 }
 
