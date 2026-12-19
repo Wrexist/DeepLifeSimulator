@@ -12,8 +12,12 @@
  *   3. resizes to the class size and encodes WebP with alpha;
  *   4. writes `assets/images/studio-night/<id>.webp` (the path the app already uses).
  *
- * Sizes: scenes 1200x900 (Home draws them full width, about 1170 px on a 3x phone; 1200 at q75 measured 128 KB),
- * objects 512x512. Run `npm run art:qa` afterwards.
+ * Sizes: scenes 1080x810 q70 (the `scene-r` class in scripts/lib/artQa.mjs; Home draws a
+ * scene `contain` in a scale(220) pt box, at most ~336 pt wide on a Pro Max, ~1,010 px at 3x).
+ * The 34 style-R scenes measured 4,299 KB at 1080 q70 against 5,415 KB at 1200 q75, and a
+ * further step to q50 saved under 10% (the alpha costs as much as the colour). Objects 512x512.
+ * Then run `node scripts/art/derive-masks.mjs`, `node scripts/gen-mask-bounds.cjs` and
+ * `npm run art:qa`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +28,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const sharp = createRequire(path.join(root, 'art', 'studio-night', 'package.json'))('sharp');
 
 export const CLASSES = {
-  scene: { width: 1200, height: 900, margin: 0.04, quality: 75 },
+  scene: { width: 1080, height: 810, margin: 0.04, quality: 70 },
   object: { width: 512, height: 512, margin: 0.08, quality: 78 },
 };
 
