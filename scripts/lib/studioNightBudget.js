@@ -97,10 +97,23 @@ const path = require('path');
  *   family on disk                                   1,958 KB  (188 files)
  * Ceiling raised 1,950 -> 1,960: what Stage E spent, rounded up to 10 KB.
  *
+ * Art reset, style R (SHIPPED, measured 2026-12-19, +3,566 KB): the owner
+ * rejected the baked art as cheap (tasks/art-reset/PLAN.md); 33 scenes were
+ * replaced by generated photoreal scale models and the Work tab's Underworld
+ * got its own scene (work-underworld, it borrowed `city` before). They ship
+ * in the new `scene-r` class, 1080x810 WebP q70 (Home draws a scene ~1,010 px
+ * wide at 3x; 1200x900 q75 measured 5,415 KB for the same 34).
+ *   34 scenes, 98-195 KB each                    4,299 KB  (was 888 KB with
+ *   69 masks re-derived from the new art           155 KB   their old masks)
+ *                                                   -------
+ *   family on disk                                   5,524 KB  (190 files)
+ * Ceiling raised 1,960 -> 5,530 (+3,570 KB): what the reset spent, rounded up
+ * to 10 KB. The shipped payload stays inside ASSET_BUDGET_MB (assetBudget.js).
+ *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
  */
-const STUDIO_NIGHT_BUDGET_KB = 1960;
+const STUDIO_NIGHT_BUDGET_KB = 5530;
 
 const MASK_RE = /^([a-z0-9-]+)\.mask\.([a-z]+)\.webp$/;
 
