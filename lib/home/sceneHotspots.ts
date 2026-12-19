@@ -18,8 +18,13 @@ import { MASK_BOUNDS } from '@/lib/home/sceneHotspots.generated';
 /** [left, top, right, bottom], 0-1 of the mask canvas. */
 export type MaskBounds = readonly [number, number, number, number];
 
-/** Width / height of every Home scene bake (720 x 540). */
-export const SCENE_ASPECT = 720 / 540;
+/**
+ * Width / height of every Home scene: 4:3. The baked scenes were 720 x 540 and
+ * the generated style-R scenes are 1080 x 810 (art reset); both are 4:3, and
+ * every hotspot is normalised to the canvas, so the pixel size never matters
+ * here. `__tests__/tooling/artQa.test.ts` pins the two size classes to one ratio.
+ */
+export const SCENE_ASPECT = 4 / 3;
 
 
 /** The facts a hotspot's destination depends on. */

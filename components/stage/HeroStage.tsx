@@ -33,7 +33,7 @@
  * Decorative by default: the pool and the art are hidden from screen
  * readers; pass `accessibilityLabel` when the object is content.
  *
- * Android: the art `Image` uses `resizeMethod="resize"` so a 720 px bake is
+ * Android: the art `Image` uses `resizeMethod="resize"` so a 720-1080 px scene is
  * decoded at the stage's size, and `fadeDuration={0}`.
  *
  * Light mode: dark-designed like `components/ui`; a light-mode caller passes
