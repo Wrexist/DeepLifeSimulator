@@ -57,11 +57,29 @@ export function clearFlatBackground(data, width, height) {
   let transparent = 0;
   for (let p = 0; p < n; p++) if (data[p * 4 + 3] < 10) transparent++;
   if (transparent / n > 0.05) return { cleared: 0, alreadyTransparent: true };
-  const isBg = (p) => {
-    const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2];
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    return (mn > 185 && mx - mn < 18) || mx < 26;
-  };
+  // Learn the background from the border: a baked checkerboard is two exact
+  // greys, a flat backdrop is one colour. Only pixels within TOL of one of
+  // those colours are background, so a white fence, snow or a plinth that
+  // touches the backdrop is not eaten (a "light and grey" rule did eat them).
+  const TOL = 10;
+  const border = [];
+  for (let x = 0; x < width; x += 7) border.push(x, (height - 1) * width + x);
+  for (let y = 0; y < height; y += 7) border.push(y * width, y * width + width - 1);
+  const buckets = new Map();
+  for (const p of border) {
+    const key = [0, 1, 2].map((c) => Math.round(data[p * 4 + c] / 8)).join(',');
+    buckets.set(key, (buckets.get(key) || 0) + 1);
+  }
+  const bgColours = [...buckets.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .filter(([, n]) => n > border.length * 0.1)
+    .map(([k]) => k.split(',').map((v) => Number(v) * 8));
+  const isBg = (p) =>
+    bgColours.some((c) =>
+      Math.abs(data[p * 4] - c[0]) <= TOL &&
+      Math.abs(data[p * 4 + 1] - c[1]) <= TOL &&
+      Math.abs(data[p * 4 + 2] - c[2]) <= TOL);
   const seen = new Uint8Array(n);
   const stack = [];
   for (let x = 0; x < width; x++) stack.push(x, (height - 1) * width + x);
