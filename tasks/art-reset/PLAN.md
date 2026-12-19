@@ -193,3 +193,21 @@ in the skill cards with objects in the same style.
 - **App size.** Mitigation: D3, WebP at measured quality, and on-demand packs if needed.
 - **It takes weeks, not days.** Mitigation: Phase 2 alone changes how the app feels, and
   each phase ships on its own.
+
+## 7. Status and remaining batches (2026-12-19)
+
+- **PR #315:** the 34 style-R scenes, with masks derived from the art, the new QA class
+  and the studio-night budget at 5,530 KB. The owner says "looks really good".
+- **Batch O, running in ChatGPT:**
+  - 55 objects (sofa ... gym-bag), the recycling scene and the four season strips;
+  - a regenerated city master, because the first one has a checkerboard in the bus shelter.
+- **Batch X, queued after O:**
+  - 5 unique legacy scenes in `assets/images/scenes` (contacts-, health-, work-food-,
+    work-office- and work-study-modern). The other 16 files there duplicate the studio-night
+    ids, so the code should point to the studio-night files instead of keeping copies.
+  - 14 vehicles, replacing the real-brand `_final` cutouts.
+  - 12 luxury items (`luxury-v2`).
+- **Kept for now:** pets (life-family-v1), achievement-v2, AppIcons, rewards, media-v2 and
+  Main_Menu. These are detailed illustrations or UI, not the cheap procedural set.
+- **Unused folders to delete in a cleanup PR:** `luxury`, `Real Estate`, `death`
+  (nothing references them).
