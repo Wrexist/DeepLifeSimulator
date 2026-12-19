@@ -12,8 +12,8 @@
  *   3. resizes to the class size and encodes WebP with alpha;
  *   4. writes `assets/images/studio-night/<id>.webp` (the path the app already uses).
  *
- * Sizes: scenes 1440x1080 (Home draws them full width, about 1170 px on a 3x phone),
- * objects 768x768. Run `npm run art:qa` afterwards.
+ * Sizes: scenes 1200x900 (Home draws them full width, about 1170 px on a 3x phone; 1200 at q75 measured 128 KB),
+ * objects 512x512. Run `npm run art:qa` afterwards.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,8 +24,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const sharp = createRequire(path.join(root, 'art', 'studio-night', 'package.json'))('sharp');
 
 export const CLASSES = {
-  scene: { width: 1440, height: 1080, margin: 0.04, quality: 80 },
-  object: { width: 768, height: 768, margin: 0.08, quality: 82 },
+  scene: { width: 1200, height: 900, margin: 0.04, quality: 75 },
+  object: { width: 512, height: 512, margin: 0.08, quality: 78 },
 };
 
 /** Ids that are objects; everything else is a scene. */
@@ -79,7 +79,7 @@ export function clearFlatBackground(data, width, height) {
 }
 
 async function importOne(file, outDir, dry) {
-  const id = path.basename(file).replace(/^dls-art-/, '').replace(/(-fixed)?\.png$/, '');
+  const id = path.basename(file).replace(/^dls(r|-art)-/, '').replace(/(-fixed)?\.png$/, '');
   const cls = classFor(id);
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bg = clearFlatBackground(data, info.width, info.height);
@@ -117,11 +117,11 @@ async function main() {
   }
   const dry = rest.includes('--dry');
   const outDir = path.join(root, 'assets', 'images', 'studio-night');
-  const files = fs.readdirSync(src).filter((f) => /^dls-art-.+\.png$/.test(f));
+  const files = fs.readdirSync(src).filter((f) => /^dls(r|-art)-.+\.png$/.test(f));
   // A `-fixed` file replaces the plain one for the same id.
   const byId = new Map();
   for (const f of files) {
-    const id = f.replace(/^dls-art-/, '').replace(/(-fixed)?\.png$/, '');
+    const id = f.replace(/^dls(r|-art)-/, '').replace(/(-fixed)?\.png$/, '');
     if (!byId.has(id) || f.includes('-fixed')) byId.set(id, path.join(src, f));
   }
   let total = 0;
