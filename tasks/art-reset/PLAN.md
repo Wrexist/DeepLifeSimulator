@@ -115,6 +115,15 @@ What follows from it:
   white or checkered background; those are cut out with rembg before import, and the art
   QA checks the alpha.
 
+## 3c. Realism (2026-12-19)
+
+After the first two batches, the owner asked for a more realistic look that matches
+across all assets and with the app. He picked **style R, a realistic scale model**
+(`compare-realism.jpg`, option 2) over the miniature look. Batches 1 and 2 are redone
+in R; the style block is in `prompts.md`. Consistency comes from one chat for every
+asset, the same slab, camera, light and scale, and the app's navy as the review
+background.
+
 ## 4. Phases
 
 Every phase is one PR with the usual gates and a device check by you before merge.

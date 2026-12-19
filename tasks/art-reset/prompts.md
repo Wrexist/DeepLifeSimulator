@@ -4,7 +4,30 @@ Every asset is made in ChatGPT image generation from **one style block plus one 
 line**. To regenerate or add an asset, paste the style block unchanged, then the subject.
 Never edit a style block for a single asset: change it here, and re-run the batch.
 
-## Style A: lit miniature diorama
+## Style R: realistic scale model (CHOSEN 2026-12-19)
+
+The owner picked this over style A on `compare-realism.jpg`. Every scene and object uses
+it. All assets are made in ONE ChatGPT chat, so earlier images anchor the style, and every
+prompt starts with "exactly the same style, camera, lighting and slab as the first
+building".
+
+```
+STYLE (keep exactly): a photorealistic architectural scale model for a premium mobile
+life-sim game, shot like a real museum-quality miniature under studio lighting. Realistic
+real-world proportions (not chunky or toy-like), fine detail: real brick mortar, window
+frames with glass reflections, weathered paint, actual plants, thin snow with real texture.
+Isometric three-quarter camera from about 30 degrees above. The model sits on a thin dark
+slate slab with softly rounded corners, the same slab shape for every asset. Blue-hour
+lighting: deep cool navy ambient, warm 2700K interior light with physically correct
+falloff, soft realistic contact shadows, subtle cool rim light. Natural, believable
+colours, no oversaturation. No text, no logos, no people, no watermark. Real transparent
+background (alpha, no checkerboard, no white, no black).
+```
+
+Objects use the same block with "single object, no slab, soft contact shadow only" and
+"generic design, no brand".
+
+## Style A: lit miniature diorama (pilot, not chosen)
 
 ```
 STYLE (keep exactly): A handcrafted miniature diorama for a premium mobile life-sim game.
