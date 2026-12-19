@@ -124,6 +124,16 @@ in R; the style block is in `prompts.md`. Consistency comes from one chat for ev
 asset, the same slab, camera, light and scale, and the app's navy as the review
 background.
 
+## 3d. Masks and hotspots after all (2026-12-19)
+
+§3b said the new scenes would get no glow masks and hand-drawn hotspots. On wiring the
+34 style-R scenes in, the masks were kept instead, because Home's hotspots, the clinic's
+pulse and every stage's lit-part cue already read them: `scripts/art/derive-masks.mjs`
+derives each registered part from the new image (by colour inside a search box written
+down per scene) and `node scripts/gen-mask-bounds.cjs` turns them into the hotspot table.
+Check `masks-R-contact.jpg` after every re-import. Scenes ship at 1080x810 q70 (class
+`scene-r`), 4,299 KB for the 34.
+
 ## 4. Phases
 
 Every phase is one PR with the usual gates and a device check by you before merge.

@@ -1389,13 +1389,13 @@ function WorkScreenContent() {
 
                             {activeTab === 'skills' && (
                                 <View>
-                                    {/* The Underworld: crime reads as a PLACE (the city at
-                                        night, its windows dark, one warm street-lamp pool),
-                                        not as red text. */}
+                                    {/* The Underworld: crime reads as a PLACE (a back alley
+                                        at night, one lit window over a half-open shutter),
+                                        not as red text, and no longer as Home's own street. */}
                                     <HeroStage
                                         testID="work-underworld"
-                                        source={studioNightArt.city.base}
-                                        masks={[{ part: 'window', source: studioNightArt.city.masks.window, active: false }]}
+                                        source={studioNightArt.workUnderworld.base}
+                                        masks={[{ part: 'window', source: studioNightArt.workUnderworld.masks.window, active: false }]}
                                         hue={accent.warning}
                                         size="card"
                                         glow="quiet"
@@ -1410,7 +1410,7 @@ function WorkScreenContent() {
                                                 </Text>
                                             </View>
                                         }
-                                        accessibilityLabel="The city at night"
+                                        accessibilityLabel="A back alley at night"
                                     />
                                     {/* ONE crime-standing card: criminal level + progress
                                         and the record's real costs together. It was two
