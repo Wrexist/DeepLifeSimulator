@@ -1,14 +1,15 @@
 /**
  * ClosestStage - "Closest to you", the Contacts hero (audit/S3.md §A2).
  *
- * The three strongest bonds stand as avatars on the round slate plinth, the
- * closest one centred and larger. The caption (`AppStage`'s number slot, ABOVE
+ * The three strongest bonds stand as free-standing busts, each on its own
+ * soft shadow (no plinth: owner screenshot 2026-12-20), the closest one
+ * centred and larger. The caption (`AppStage`'s number slot, ABOVE
  * the art box) is how many bonds are at `close` or better, labelled with the
  * ladder word from `lib/social/closeness.ts`: "3 close". This is §4.7's bond
  * ladder made visible as the hero, which is the point of the app.
  *
  * Text never sits over art: the caption is in the header slot, the avatars are
- * the overlay. No people at all: the empty plinth (`EmptyStage`).
+ * the overlay. No people at all: the empty stage (`EmptyStage`).
  *
  * A bond crossing a rung (known -> close, close -> trusted) gives that
  * person's avatar ONE glow breath (`nextWeek.stageBreath`, native driver, a
@@ -27,14 +28,13 @@ import AppStage from '@/components/stage/AppStage';
 import EmptyStage from '@/components/stage/EmptyStage';
 import Glow from '@/components/stage/Glow';
 import { STAGE_HEIGHT } from '@/components/stage/HeroStage';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { stageLineup } from './bondPresentation';
 
 /** Avatar heights as a share of the art box; the closest stands taller. */
-const CENTRE_SHARE = 0.56;
-const SIDE_SHARE = 0.42;
-/** The plinth bake's top face is ~45-55% down its canvas (PetStage's measure). */
-const FEET_FROM_BOTTOM = 0.42;
+const CENTRE_SHARE = 0.86;
+const SIDE_SHARE = 0.66;
+/** The busts' bases sit this share of the art box above its floor. */
+const FEET_FROM_BOTTOM = 0.04;
 
 export interface ClosestStageProps {
   /** Every personal contact; the stage picks the top three by bond. */
@@ -88,7 +88,7 @@ export default function ClosestStage({ people, closeCount, hue, parentSources, b
   const box = STAGE_HEIGHT.card;
   return (
     <AppStage
-      source={studioNightArt.plinth.base}
+      source={null}
       hue={hue}
       number={{
         value: closeCount,
@@ -108,7 +108,7 @@ export default function ClosestStage({ people, closeCount, hue, parentSources, b
               {!reduced && breath && breath.id === c.id ? (
                 <Breath size={size * 2} hue={hue} armKey={breath.key} />
               ) : null}
-              {/* A painted figure standing on the slate, not a ringed chip. */}
+              {/* A sculpted bust on its own shadow, not a ringed chip. */}
               <View style={[styles.face, { width: size, height: size }]}>
                 <CharacterAvatar
                   seed={c.id}

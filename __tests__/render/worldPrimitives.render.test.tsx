@@ -22,6 +22,7 @@ import GlowMask, {
   HALO_BLUR_RADIUS,
   HALO_SHARE,
   LIT_SHARE,
+  PART_INTENSITY,
   type GlowMaskPart,
 } from '@/components/stage/GlowMask';
 import HeroStage, { PARALLAX_GLOW, PARALLAX_OBJECT, STAGE_HEIGHT } from '@/components/stage/HeroStage';
@@ -232,12 +233,16 @@ describe('GlowMask', () => {
 
     const lit = byId(r, 'm-window-lit');
     expect(lit.props.tintColor).toBe(accent.brand);
-    expect(flat(lit.props.style).opacity).toBeCloseTo(LIT_SHARE);
+    // A window is a surface: with no intensity it takes its kind's wash
+    // (PART_INTENSITY), not full strength (owner screenshot 2026-12-20).
+    expect(flat(lit.props.style).opacity).toBeCloseTo(PART_INTENSITY.window.default * LIT_SHARE);
     const halo = byId(r, 'm-window-halo');
     expect(halo.props.tintColor).toBe(accent.brand);
     expect(halo.props.blurRadius).toBe(HALO_BLUR_RADIUS);
     expect(halo.props.resizeMethod).toBe('resize');
-    expect(flat(halo.props.style).opacity).toBeCloseTo(HALO_SHARE);
+    expect(flat(halo.props.style).opacity).toBeCloseTo(PART_INTENSITY.window.default * HALO_SHARE);
+    // A point light keeps full strength.
+    expect(flat(byId(r, 'm-lamp-lit').props.style).opacity).toBeCloseTo(LIT_SHARE);
     expect(flat(halo.props.style).width).toBe('25%');
   });
 
@@ -245,7 +250,8 @@ describe('GlowMask', () => {
     const r = render(<GlowMask base={room.base} parts={roomParts()} hue="#5BA8D6" testID="m" />);
     const lit = byId(r, 'm-screen-lit');
     expect(lit.props.tintColor).toBe(HUE);
-    expect(flat(lit.props.style).opacity).toBeCloseTo(0.5 * LIT_SHARE);
+    // An explicit intensity is kept, within the screen kind's bound.
+    expect(flat(lit.props.style).opacity).toBeCloseTo(Math.min(0.5, PART_INTENSITY.screen.max) * LIT_SHARE);
     expect(byId(r, 'm-lamp-lit').props.tintColor).toBe('#5BA8D6');
   });
 

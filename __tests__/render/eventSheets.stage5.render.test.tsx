@@ -210,7 +210,7 @@ describe('LifeMomentModal - Stage 5 sheet', () => {
   const partner = (base: GameState) =>
     [{ ...(base.relationships?.[0] ?? {}), id: 'p1', name: 'Alex', type: 'partner', gender: 'female', age: 31 }] as GameState['relationships'];
 
-  it('titles the moment from its data and puts the partner on the plinth', () => {
+  it('titles the moment from its data and stands the partner as a bust, no plinth', () => {
     const base = createTestGameState();
     mockGameState = withMoment(partnerMoment, { relationships: partner(base) });
     const r = mount(<LifeMomentModal />);
@@ -219,8 +219,8 @@ describe('LifeMomentModal - Stage 5 sheet', () => {
     expect(JSON.stringify(r.toJSON())).not.toContain('"Life Moment"');
     expect(r.root.findAll((n) => n.props.testID === 'life-moment-avatar').length).toBeGreaterThan(0);
     expect(mockAvatar).toHaveBeenCalledWith(expect.objectContaining({ seed: 'p1', sex: 'female', age: 31 }));
-    const art = r.root.findAll((n) => n.type === Image && n.props.testID === 'life-moment-stage-art')[0];
-    expect(art.props.source).toBe(studioNightArt.plinth.base);
+    // No object art under the person: the stage holds only the bust.
+    expect(r.root.findAll((n) => n.type === Image && n.props.testID === 'life-moment-stage-art')).toHaveLength(0);
     const sheet = r.root.findAll((n) => n.props.testID === 'life-moment-sheet' && n.props.variant)[0];
     expect(sheet.props.variant).toBe('bottom');
     act(() => r.unmount());

@@ -2,8 +2,10 @@
  * ProfileHall - the Profile tab's stage (immersive Stage 6, S2 P1 "the hall").
  *
  *   The caption (name in `tier1Title`, "Generation 2 · Age 45 · Engineering
- *   Manager") sits ABOVE the portrait, then the character standing 120 pt
- *   tall on the slate plinth, no decorative pool behind it. No house behind it:
+ *   Manager") sits ABOVE the portrait, then the character as a free-standing
+ *   sculpted bust on its own soft contact shadow (no plinth: owner screenshot
+ *   2026-12-20, the bust read as sunk into the disc), no decorative pool
+ *   behind it. No house behind it:
  *   Home owns the home, and with its bake here the roof rose out of the
  *   head (Stage 6 screenshots). The portrait is the subject of this tab.
  *
@@ -14,7 +16,7 @@
  * Static: nothing here moves or loops.
  */
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useGameSelector, shallowEqual } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { colors } from '@/lib/config/theme';
@@ -23,18 +25,14 @@ import { profileIdentityLine } from '@/lib/profile/profileHall';
 import { getCosmetic } from '@/lib/cosmetics/cosmetics';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import Glow from '@/components/stage/Glow';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import MotionPressable from '@/components/ui/MotionPressable';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
-export const HALL_AVATAR_SIZE = scale(120);
-const PLINTH_SIZE = scale(168);
-/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
-const PLINTH_TOP = HALL_AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
-const THEME_POOL = HALL_AVATAR_SIZE * 1.6;
-const STAGE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE + scale(16);
+/** The bust is the subject of this tab: drawn larger now that no plinth shares its height. */
+export const HALL_AVATAR_SIZE = scale(152);
+const THEME_POOL = HALL_AVATAR_SIZE * 1.4;
+/** The bust box, plus room under it for the contact shadow's soft edge. */
+const STAGE_HEIGHT = HALL_AVATAR_SIZE + scale(8);
 
 interface HallView {
   name: string;
@@ -80,15 +78,7 @@ export default function ProfileHall({ onOpenPortrait }: ProfileHallProps) {
   );
 
   const portrait = (
-    <View style={styles.plinth}>
-      <Image
-        source={studioNightArt.plinth.base}
-        style={styles.plinthArt}
-        resizeMode="contain"
-        resizeMethod="resize"
-        fadeDuration={0}
-        accessible={false}
-      />
+    <View style={styles.bust}>
       {view.themeColor ? (
         <Glow
           size={THEME_POOL}
@@ -118,7 +108,7 @@ export default function ProfileHall({ onOpenPortrait }: ProfileHallProps) {
 
   return (
     <View testID="profile-hall">
-      {/* The portrait IS the subject here: the face on its plinth, no pool
+      {/* The portrait IS the subject here: the bust on its own shadow, no pool
           behind it, no house behind it. With Home's bake as the art, the
           120 pt figure stood in front of the building and the roof read as
           rising out of the head (Stage 6 screenshots). Home owns the home. */}
@@ -155,9 +145,8 @@ const styles = StyleSheet.create({
   line: { ...tier3, color: colors.dark.textSecondary },
   stage: { height: STAGE_HEIGHT, marginTop: responsiveSpacing.md, alignItems: 'center', justifyContent: 'flex-end' },
   slot: { alignItems: 'center' },
-  plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
-  plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },
+  bust: { width: HALL_AVATAR_SIZE, height: HALL_AVATAR_SIZE, alignItems: 'center' },
   avatar: { position: 'absolute', top: 0 },
   frame: { borderWidth: 2, borderRadius: HALL_AVATAR_SIZE },
-  theme: { position: 'absolute', top: -HALL_AVATAR_SIZE * 0.3, left: (PLINTH_SIZE - THEME_POOL) / 2 },
+  theme: { position: 'absolute', top: (HALL_AVATAR_SIZE - THEME_POOL) / 2, left: (HALL_AVATAR_SIZE - THEME_POOL) / 2 },
 });

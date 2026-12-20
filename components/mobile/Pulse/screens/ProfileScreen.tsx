@@ -2,7 +2,7 @@
  * ProfileScreen - player's own Pulse profile.
  *
  * Header (Stage 7 wave C, S3 §A4): name and handle ABOVE the art, the
- * player's face standing on the studio-night plinth (no halo),
+ * player's profile photo (no plinth, no halo),
  * and the follower count UNDER it as a `NumberHero` (it counts up when it
  * changes while the profile is open). Nothing is drawn over the art. Then the
  * bio, Following / Posts, the InfluenceMeter and a compact SegmentedControl
@@ -13,7 +13,7 @@
  * shared ImageScrim; the solid rose cover band it fell back to is gone.
  */
 import React, { useState, useCallback, useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
@@ -30,7 +30,6 @@ import EmptyState from '../components/EmptyState';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 import ImageScrim from '@/components/ui/ImageScrim';
 import NumberHero from '@/components/ui/NumberHero';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { duration, PRESSED_OPACITY } from '@/lib/config/motion';
 import { formatPulseNumber } from '../utils/formatPulseNumber';
 import { PULSE_COLORS } from '../styles/pulseTheme';
@@ -152,18 +151,9 @@ export default function ProfileScreen({
         </View>
         <Text style={[styles.handle, { color: theme.textSecondary }]}>@{String(handle ?? '').replace(/^@+/, '')}</Text>
 
-        {/* The player on the plinth. Static, no halo behind. */}
+        {/* The player's profile photo. Static, no plinth, no halo behind. */}
         <View style={styles.stage} testID="pulse-profile-stage">
-          <View style={styles.plinth}>
-            <Image
-              testID="pulse-profile-plinth"
-              source={studioNightArt.plinth.base}
-              style={styles.plinthArt}
-              resizeMode="contain"
-              resizeMethod="resize"
-              fadeDuration={0}
-              accessible={false}
-            />
+          <View style={styles.photo}>
             <View
               style={[styles.avatarRing, isVerified ? styles.avatarRingPro : null]}
               testID="pulse-profile-avatar"
@@ -345,12 +335,7 @@ export default function ProfileScreen({
 
 const COVER_HEIGHT = scale(160);
 const AVATAR_SIZE = scale(96);
-/** Plinth geometry, as ProfileHall: the bake's top face sits ~45% down its canvas, its base ends ~70%. */
-const PLINTH_SIZE = scale(140);
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
-const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
-const STAGE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE + scale(8);
+const STAGE_HEIGHT = AVATAR_SIZE + scale(8);
 
 const styles = StyleSheet.create({
   scroll: {
@@ -376,17 +361,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  plinth: {
-    width: PLINTH_SIZE,
-    height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE,
+  photo: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
     alignItems: 'center',
-  },
-  plinthArt: {
-    position: 'absolute',
-    left: 0,
-    top: PLINTH_TOP,
-    width: PLINTH_SIZE,
-    height: PLINTH_SIZE,
   },
   avatarRing: {
     position: 'absolute',

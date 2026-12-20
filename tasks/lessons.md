@@ -6263,3 +6263,11 @@ Rule: when a screenshot review produces a rule, add it to the shared agent rules
 ## 2026-12-20 - A matte fringe and a rim light are the same colour
 - What went wrong: the laptop's yellow bloom (rembg kept the light the generator painted on the black backdrop) has the lid rim's own colour. Every colour rule for "outline differs from the inside" also ranked twenty clean, rim-lit heroes above the laptop, and peeling by colour ate the dark bezel.
 - The rule: `scripts/art/audit-edges.py` gates only the narrow bloom signature and the masks; the contact sheets are the review. Fix a bloom with a geometric cut along the rim (`scripts/art/defringe.py --cut`), and look at the result at 3x on navy before importing.
+
+## 2026-12-21 - Jest maps every image to ONE object, so "the plinth is drawn" tests passed on any image
+- What went wrong: `homeStageLayout` and the Immersive 2 Home test asserted the plinth with `findAll((n) => n.props.source === studioNightArt.plinth.base).length > 0`. `jest.config.js` maps every `.webp` to `__mocks__/fileMock.ts`, so that matched the scene, the bust, anything with an image: the check could not fail. The same mock made the first draft of the no-plinth test fail on the pet painting.
+- The rule: never identify an image by `source ===` in a render test. Count `Image` nodes inside a testID'd subtree, assert a prop (`resizeMode`, `size`), or read the component's source text for which asset it names.
+
+## 2026-12-21 - A mask tinted at full strength is a slab of colour, not a light
+- What went wrong: TestFlight 2.24.0, the clinic monitor drew as a bright opaque green rectangle. `GlowMask` drew every part at intensity 1 x 0.85 unless the caller passed one, and a `screen` or `window` mask is the whole surface, so the tint painted over the bake's own detail. Only the Apps phone passed a low value (0.3); every other screen, window and the memorial's lilies drew as flat blobs.
+- The rule: a part's tint is a wash, bounded by its kind (`PART_INTENSITY` in `components/stage/GlowMask.tsx`: screen 0.3, window 0.45). Look at a lit scene on navy at device size before shipping a mask.

@@ -3,8 +3,8 @@
  * S2 M4), opened from Profile -> Your Story -> Share.
  *
  * The card is the same template the death screen exports
- * (`components/share/ShareCardFrame`): the player at their current age on the
- * plinth in front of their home with the lights on, then name, age, net worth
+ * (`components/share/ShareCardFrame`): the player at their current age
+ * as a bust in front of their home with the lights on, then name, age, net worth
  * and three facts. It is drawn at the export's fixed size and scaled down to
  * fit narrow screens, so what the player sees is the shape a share would be.
  * Sharing posts the text summary (`buildShareLifeSummary`).

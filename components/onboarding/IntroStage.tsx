@@ -7,7 +7,7 @@
  *                          change to read: ch1 and ch2 looked like the same
  *                          page (OSM-23).
  *   ch3 "Leave a legacy"   the family home, window lit, two generated people
- *                          on the wide plinth in front
+ *                          standing in front as busts (no plinth)
  *
  * The player meets the Home stage's language (a lit part = that part of the
  * life is going) before they meet Home. Both scenes stay mounted and
@@ -19,8 +19,8 @@
  * are `avatarFromSeed` faces (the game's own avatar style), replacing the
  * retired soft-3D portraits this screen used to ship on its own.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import VectorAvatar from '@/components/avatar/VectorAvatar';
@@ -36,7 +36,7 @@ export interface IntroStageState {
   windowLit: boolean;
   screenLit: boolean;
   lampLit: boolean;
-  /** The two people on the plinth. */
+  /** The two people in front of the home. */
   family: boolean;
 }
 
@@ -54,36 +54,17 @@ export const INTRO_FAMILY = [
 ];
 
 const ART_HEIGHT = STAGE_HEIGHT.hero;
-/** The plinth-wide bake (square): slab base ~64.5% down, top face front ~58% (HeirPicker). */
-const PLINTH_BASE = 0.645;
-const PLINTH_FRONT = 0.58;
-/** The plinth's size as a share of the art box height. */
-const PLINTH_SHARE = 1.1;
+/** Where the busts' bases sit, as a share of the art box height (in front of the lot). */
+const FEET_SHARE = 0.97;
 /** A figure, as a share of the art box height. */
-const FIGURE_SHARE = 0.34;
+const FIGURE_SHARE = 0.4;
 
 function Family() {
-  const [width, setWidth] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    if (w !== width) setWidth(w);
-  };
   const configs = useMemo(() => INTRO_FAMILY.map((p) => avatarFromSeed(p.seed, p.sex)), []);
-  const plinth = Math.min(width || ART_HEIGHT * PLINTH_SHARE, ART_HEIGHT * PLINTH_SHARE);
-  const plinthTop = ART_HEIGHT - plinth * PLINTH_BASE;
-  const plinthLeft = ((width || plinth) - plinth) / 2;
-  const feet = plinthTop + plinth * PLINTH_FRONT;
+  const feet = ART_HEIGHT * FEET_SHARE;
   const figure = Math.round(ART_HEIGHT * FIGURE_SHARE);
   return (
-    <View testID="intro-stage-family" pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onLayout}>
-      <Image
-        source={studioNightArt.plinthWide.base}
-        resizeMode="contain"
-        resizeMethod="resize"
-        fadeDuration={0}
-        accessible={false}
-        style={{ position: 'absolute', width: plinth, height: plinth, top: plinthTop, left: plinthLeft }}
-      />
+    <View testID="intro-stage-family" pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={[styles.row, { top: feet - figure, height: figure }]}>
         {INTRO_FAMILY.map((person, i) => (
           <View key={person.seed} testID={`intro-family-${person.seed}`}>

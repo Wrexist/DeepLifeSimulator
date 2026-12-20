@@ -297,7 +297,8 @@ describe('O5: the portrait stage and its age scrubber', () => {
     act(() => byTestID(tree.root, 'age-tick-45').props.onPress());
     act(() => byTestID(tree.root, 'age-tick-80').props.onPress());
     expect(onPreviewAge.mock.calls).toEqual([[null], [80]]);
-    expect(tree.root.findAll((n) => String(n.type) === 'Image').length).toBeGreaterThan(0);
+    // No plinth under the avatar: with no avatar passed, no image at all.
+    expect(tree.root.findAll((n) => String(n.type) === 'Image')).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -341,7 +342,7 @@ describe('O7: one Intro stage across three chapters', () => {
     expect(introStageState(2)).toEqual({ scene: 'home', windowLit: true, screenLit: false, lampLit: false, family: true });
   });
 
-  it('renders each beat on the masks, and the pair on the wide plinth in chapter 3', () => {
+  it('renders each beat on the masks, and the pair standing in front in chapter 3', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     const masks = () => tree.root.findAllByType(GlowMask);
     // Every image is one jest file mock, so the scenes are told apart by testID.
@@ -376,11 +377,12 @@ describe('O7: one Intro stage across three chapters', () => {
     const stage = read('components/onboarding/IntroStage.tsx');
     expect(stage).toMatch(/source=\{studioNightArt\.room\.base\}/);
     expect(stage).toMatch(/source=\{studioNightArt\.home\.base\}/);
-    expect(stage).toMatch(/source=\{studioNightArt\.plinthWide\.base\}/);
+    // People stand on their own shadow, never on a plinth (owner 2026-12-20).
+    expect(stage).not.toMatch(/studioNightArt\.plinth/);
     expect(read('components/onboarding/MenuStage.tsx')).toMatch(/source=\{studioNightArt\.room\.base\}/);
     const card = read('components/onboarding/SaveSlotCard.tsx');
     expect(card).toMatch(/source=\{studioNightArt\.plinth\.base\}/);
-    expect(read('components/onboarding/PortraitStage.tsx')).toMatch(/source=\{studioNightArt\.plinth\.base\}/);
+    expect(read('components/onboarding/PortraitStage.tsx')).not.toMatch(/studioNightArt\.plinth/);
   });
 
   it('ships no retired portraits and no 1.5 MB icon in the header', () => {

@@ -2,7 +2,7 @@
  * WeddingPopup - the wedding moment (immersive Stage 8, S2 M5).
  *
  * Built on `MilestoneSheet`, tone `celebrate`, once a life: the player and the
- * spouse stand side by side on the wide plinth, the stage warms in amber, the
+ * spouse stand side by side as free-standing busts, the stage warms in amber, the
  * bond lands, the `levelUp` cue fires once and the motes fall once.
  *
  * Not claimed in the interruption queue (`interrupt={false}`): WEDDING is
@@ -31,14 +31,13 @@ import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import type { Relationship, RelationshipOrigin } from '@/contexts/game/types';
 
 /**
- * The plinth-wide bake (512x512) drawn `contain` in the hero art box, so the
- * canvas is a square as tall as the box. Its top face runs from about 44%
- * (back) to 58% (front) down the canvas (`FamilyStage`'s measurements); the
- * couple stand mid-face.
+ * The couple stand on their own soft shadows, no plinth (owner screenshot
+ * 2026-12-20: busts sunk into a disc). Their bases sit near the art box's
+ * floor, and each is half the box tall.
  */
-const PLINTH_FEET = 0.52;
-/** One figure, as a share of the art box height: two fit on the top face. */
-const FIGURE_SHARE = 0.34;
+const FIGURE_BASE = 0.94;
+/** One figure, as a share of the art box height. */
+const FIGURE_SHARE = 0.5;
 
 /**
  * The person the player just married: the spouse with that name, else a
@@ -93,12 +92,12 @@ interface CoupleProps {
   spouse: Relationship;
 }
 
-/** The two of them on the plinth top, side by side. Decorative. */
+/** The two of them side by side. Decorative. */
 function Couple({ player, playerSeed, playerSex, playerAge, spouse }: CoupleProps) {
   const box = STAGE_HEIGHT.hero;
   const size = Math.round(box * FIGURE_SHARE);
   return (
-    <View style={[styles.couple, { top: box * PLINTH_FEET - size, height: size }]} testID="wedding-couple">
+    <View style={[styles.couple, { top: box * FIGURE_BASE - size, height: size }]} testID="wedding-couple">
       <View style={{ width: size, height: size }} testID="wedding-figure-player">
         <CharacterAvatar source={player} seed={playerSeed} sex={playerSex} age={playerAge} size={size} figure />
       </View>
@@ -206,7 +205,8 @@ export default function WeddingPopup() {
       onClose={closePopup}
       tone="celebrate"
       interrupt={false}
-      asset={studioNightArt.plinthWide.base}
+      // Nobody to draw (the spouse record is not found yet): the bare stage.
+      asset={spouse ? null : studioNightArt.plinthWide.base}
       figures={figures}
       hue={accent.amber}
       kicker="Married"

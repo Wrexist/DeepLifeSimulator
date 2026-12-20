@@ -1,29 +1,28 @@
 /**
- * Create Character's portrait stage (S1 O5): the character, large, standing
- * on the slate plinth, with the name on the stage and the age scrubber under
+ * Create Character's portrait stage (S1 O5): the character, large, as a
+ * free-standing bust on its own soft shadow (no plinth), with the name on the stage and the age scrubber under
  * it.
  *
  * The face used to be 88 pt in a ring at the top left, smaller than the
  * Continue button, with "Preview aging" folded away although aging is the
  * avatar system's best feature. Now:
  *
- *   - the avatar at `PORTRAIT_SIZE` on `studioNightArt.plinth`
+ *   - the avatar at `PORTRAIT_SIZE`, standing on its own contact shadow
  *   - Randomize as a dice icon button at the stage's top right
  *   - the name as the stage's title, with one plain Shuffle icon button
  *   - an always-visible age scrubber (18 / 30 / 45 / 65 / 80) that re-renders
  *     the avatar at that age. PREVIEW ONLY: the character still starts at the
  *     scenario's age; the line under the scrubber says so.
  *
- * The avatar stands on the plinth as a sculpted bust (`figure`, owner
+ * The avatar stands as a sculpted bust (`figure`, owner
  * decision 2026-12-20, `lib/avatar/bust.ts`): the closest bust of the fixed
  * set to the choices below, which updates as they change and as the scrubber
  * moves the age across a band. A bust is a finished picture, so there is no
  * blink.
  */
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dices, Shuffle } from 'lucide-react-native';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { colors, radius } from '@/lib/config/theme';
 import { tier1Title, tier4 } from '@/lib/config/hierarchy';
 import { MIN_TARGET } from '@/components/ui/primitiveFeedback';
@@ -34,13 +33,8 @@ const THEME = colors.dark;
 
 /** The hero avatar's size (S1 O5: "about scale(160)"). */
 export const PORTRAIT_SIZE = scale(160);
-/** The plinth under it, at the Home stage's plinth-to-avatar ratio (104 : 72). */
-const PLINTH_SIZE = Math.round(PORTRAIT_SIZE * (104 / 72));
-/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
-const PLINTH_TOP = PORTRAIT_SIZE - PLINTH_SIZE * PLINTH_FACE;
-const STAGE_FIGURE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE;
+/** The bust box plus room for its contact shadow's soft edge (no plinth under it). */
+const STAGE_FIGURE_HEIGHT = PORTRAIT_SIZE + scale(6);
 
 /** The scrubber's ticks (S1 O5). */
 export const AGE_TICKS = [18, 30, 45, 65, 80] as const;
@@ -123,14 +117,6 @@ export default function PortraitStage({
       </Pressable>
 
       <View style={styles.figure}>
-        <Image
-          source={studioNightArt.plinth.base}
-          resizeMode="contain"
-          resizeMethod="resize"
-          fadeDuration={0}
-          accessible={false}
-          style={styles.plinth}
-        />
         <View style={styles.avatar}>{avatar}</View>
       </View>
 
@@ -174,16 +160,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   figure: {
-    width: PLINTH_SIZE,
+    width: PORTRAIT_SIZE,
     height: STAGE_FIGURE_HEIGHT,
     alignItems: 'center',
-  },
-  plinth: {
-    position: 'absolute',
-    left: 0,
-    top: PLINTH_TOP,
-    width: PLINTH_SIZE,
-    height: PLINTH_SIZE,
   },
   avatar: {
     width: PORTRAIT_SIZE,

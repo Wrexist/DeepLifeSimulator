@@ -1,6 +1,6 @@
 /**
- * Choose Perks' Mindset stage (S1 O6): the player's own character on the
- * slate plinth, and the chosen Mindset as the colour of the light behind it.
+ * Choose Perks' Mindset stage (S1 O6): the player's own character as a
+ * free-standing bust (no plinth), and the chosen Mindset as the colour of the light behind it.
  *
  * A Mindset is a temperament, not an object, so it gets no prop. Picking one
  * relights the character the player just built: the light pool behind the
@@ -14,10 +14,9 @@
  * Customize's portrait stage renders), at the scenario's starting age.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import Glow from '@/components/stage/Glow';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { colors } from '@/lib/config/theme';
 import { duration, easing } from '@/lib/config/motion';
 import { tier4 } from '@/lib/config/hierarchy';
@@ -28,11 +27,8 @@ const THEME = colors.dark;
 
 /** The avatar on this stage (S1 O6: "96 pt"). */
 export const MINDSET_AVATAR_SIZE = scale(96);
-/** Plinth at the Home / Customize plinth-to-avatar ratio (104 : 72). */
-const PLINTH_SIZE = Math.round(MINDSET_AVATAR_SIZE * (104 / 72));
-/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
-const PLINTH_TOP = MINDSET_AVATAR_SIZE - PLINTH_SIZE * 0.45;
-const FIGURE_HEIGHT = PLINTH_TOP + PLINTH_SIZE * 0.7;
+/** The bust box plus room for its contact shadow and the light's lower rim. */
+const FIGURE_HEIGHT = MINDSET_AVATAR_SIZE + scale(12);
 /** The light pool's diameter. Its rim fades to nothing, and nothing clips it. */
 // Wide enough to reach past the avatar's plate; at 170 the light sat behind
 // the face and changed the frame by less than one colour step.
@@ -111,14 +107,6 @@ export default function MindsetStage({ hue, avatar, avatarId, sex, age = 25, cap
         <View style={styles.figure}>
           {layer(layers.prev, fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), 'prev')}
           {layer(layers.next, fade, 'next')}
-          <Image
-            source={studioNightArt.plinth.base}
-            resizeMode="contain"
-            resizeMethod="resize"
-            fadeDuration={0}
-            accessible={false}
-            style={styles.plinth}
-          />
           <View style={styles.avatar}>
             <CharacterAvatar
               source={{ avatar, avatarId }}
@@ -146,22 +134,15 @@ const styles = StyleSheet.create({
     paddingTop: POOL_HEADROOM,
   },
   figure: {
-    width: PLINTH_SIZE,
+    width: MINDSET_AVATAR_SIZE,
     height: FIGURE_HEIGHT,
     alignItems: 'center',
   },
   pool: {
     position: 'absolute',
-    left: (PLINTH_SIZE - MINDSET_POOL_SIZE) / 2,
+    left: (MINDSET_AVATAR_SIZE - MINDSET_POOL_SIZE) / 2,
     width: MINDSET_POOL_SIZE,
     height: MINDSET_POOL_SIZE,
-  },
-  plinth: {
-    position: 'absolute',
-    left: 0,
-    top: PLINTH_TOP,
-    width: PLINTH_SIZE,
-    height: PLINTH_SIZE,
   },
   avatar: {
     width: MINDSET_AVATAR_SIZE,

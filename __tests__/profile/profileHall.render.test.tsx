@@ -1,7 +1,7 @@
 /**
  * Stage 6 (S2 P1): the Profile hall.
  *
- * The stage (avatar on the plinth, name, "Generation · Age · Job"), the ONE
+ * The stage (the avatar as a free-standing bust, name, "Generation · Age · Job"), the ONE
  * tier-1 card (prestige when available, opening what it always opened;
  * otherwise the next chapter goal), no red prestige badge, the trophy shelf
  * in earned order, the stat strip, the grouped tools list with Life Goals
@@ -76,7 +76,7 @@ beforeEach(() => {
 });
 
 describe('Profile hall: the stage', () => {
-  it('shows the avatar at 120 pt on the plinth, the name and the identity line in the header slot', () => {
+  it('shows the avatar bust at HALL_AVATAR_SIZE, the name and the identity line in the header slot', () => {
     const { renderer, unmount } = renderProfile(named);
     const root = renderer.root;
     expect(byTestId(root, 'profile-hall').length).toBeGreaterThan(0);
@@ -90,7 +90,7 @@ describe('Profile hall: the stage', () => {
     unmount();
   });
 
-  it('the avatar stands on the plinth as a bust figure when the set has the closest bust', () => {
+  it('the avatar stands as a bust figure, no plinth, when the set has the closest bust', () => {
     const { encodeAvatar } = jest.requireActual('@/lib/avatar/encode') as typeof import('@/lib/avatar/encode');
     const { HAIR_STYLES } = jest.requireActual('@/lib/avatar/style') as typeof import('@/lib/avatar/style');
     const avatar = encodeAvatar({
