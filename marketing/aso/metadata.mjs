@@ -33,7 +33,7 @@ export const APPLE = {
    */
   // Stays at the LIVE record until submission day: the support site's LATEST
   // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
-  // whatsNew copy below is written for the next record, binary 2.23.0: 1.10.0
+  // whatsNew copy below is written for the next record, binary 2.24.0: 1.10.0
   // if neither 2.21.0 nor 2.22.0 went to review on its own, otherwise the
   // record after the last one submitted. On submission set this to that
   // number and update
@@ -65,7 +65,7 @@ export const APPLE = {
 • Every place in your life is now a detailed scale model at night: homes from the first flat to the mansion, every workplace, the back alley, date places and businesses.
 • Objects, vehicles, luxury items, seasons and the bank card are redrawn to match, with no real brands.
 • The tab bar is solid, and the Career, Street and Crime switch on Work stays at the top.
-• Home shows the whole scene, with your character at the front.
+• Your character is a sculpted figure that matches your look and ages with you.
 • Every save carries over.`,
 
   /**
@@ -214,7 +214,7 @@ Privacy Policy: https://wrexist.github.io/DeepLifeSimulator/privacy.html`,
 • Cada lugar de tu vida es ahora una maqueta detallada de noche: casas del primer piso a la mansión, cada trabajo, el callejón, las citas y los negocios.
 • Objetos, vehículos, lujos, estaciones y la tarjeta del banco, redibujados a juego y sin marcas reales.
 • La barra de pestañas es sólida, y el selector de Trabajo se queda arriba.
-• Inicio muestra la escena entera, con tu personaje al frente.
+• Tu personaje es una figura esculpida que se parece a ti y envejece contigo.
 • Todas las partidas se conservan.`,
 
       description: `Toda vida empieza igual: sin dinero, sin trabajo, sin plan.
@@ -274,7 +274,7 @@ Política de privacidad: https://wrexist.github.io/DeepLifeSimulator/privacy.htm
 • Cada lugar da sua vida agora é uma maquete detalhada à noite: casas do primeiro apê à mansão, cada trabalho, o beco, os encontros e os negócios.
 • Objetos, veículos, luxos, estações e o cartão do banco foram redesenhados, sem marcas reais.
 • A barra de abas é sólida, e o seletor do Trabalho fica no topo.
-• O Início mostra a cena inteira, com seu personagem na frente.
+• Seu personagem é uma figura esculpida que combina com o seu visual e envelhece com você.
 • Todos os saves continuam valendo.`,
 
       description: `Toda vida começa do mesmo jeito: sem dinheiro, sem emprego, sem plano.
@@ -328,7 +328,7 @@ Política de Privacidade: https://wrexist.github.io/DeepLifeSimulator/privacy.ht
 • Chaque lieu de votre vie est une maquette détaillée de nuit : du premier studio au manoir, chaque travail, la ruelle, les rendez-vous et les entreprises.
 • Objets, véhicules, luxe, saisons et carte bancaire redessinés, sans vraies marques.
 • La barre d'onglets est opaque, et le sélecteur du Travail reste en haut.
-• L'accueil montre toute la scène, votre personnage au premier plan.
+• Votre personnage est une figurine sculptée qui vous ressemble et vieillit avec vous.
 • Toutes les sauvegardes sont conservées.`,
 
       description: `Toute vie commence de la même façon : sans argent, sans emploi, sans plan.
@@ -383,7 +383,7 @@ Politique de confidentialité : https://wrexist.github.io/DeepLifeSimulator/priv
 • Jeder Ort deines Lebens ist jetzt ein detailliertes Modell bei Nacht: von der ersten Wohnung bis zur Villa, jeder Arbeitsplatz, die Gasse, Date-Orte und Firmen.
 • Objekte, Fahrzeuge, Luxusgüter, Jahreszeiten und die Bankkarte sind neu gezeichnet, ohne echte Marken.
 • Die Tab-Leiste ist deckend, und der Umschalter bei Arbeit bleibt oben.
-• Home zeigt die ganze Szene, deine Figur steht vorne.
+• Deine Figur ist jetzt eine Büste, die dir ähnelt und mit dir altert.
 • Jeder Spielstand bleibt erhalten.`,
 
       description: `Jedes Leben beginnt gleich: kein Geld, kein Job, kein Plan.
@@ -474,35 +474,35 @@ export const PLAY = {
 • Every workplace, the back alley, date places and businesses have their own scene.
 • Objects, vehicles, luxury items, seasons and the bank card are redrawn, with no real brands.
 • The tab bar is solid, and Work's Career, Street and Crime switch stays at the top.
-• Home shows the whole scene, with your character at the front.
+• Your character is a sculpted figure that matches your look and ages with you.
 • Every save carries over.`,
     'es-419': `Un aspecto nuevo y realista.
 • Cada lugar de tu vida es ahora una maqueta detallada de noche, del primer piso a la mansión.
 • Cada trabajo, el callejón, las citas y los negocios tienen su escena.
 • Objetos, vehículos, lujos, estaciones y la tarjeta, redibujados y sin marcas reales.
 • La barra de pestañas es sólida, y el selector de Trabajo se queda arriba.
-• Inicio muestra la escena entera, con tu personaje al frente.
+• Tu personaje es una figura esculpida que se parece a ti y envejece contigo.
 • Todas las partidas se conservan.`,
     'pt-BR': `Um visual novo e realista.
 • Cada lugar da sua vida agora é uma maquete detalhada à noite, do primeiro apê à mansão.
 • Cada trabalho, o beco, os encontros e os negócios têm sua cena.
 • Objetos, veículos, luxos, estações e o cartão foram redesenhados, sem marcas reais.
 • A barra de abas é sólida, e o seletor do Trabalho fica no topo.
-• O Início mostra a cena inteira, com seu personagem na frente.
+• Seu personagem é uma figura esculpida que combina com o seu visual e envelhece com você.
 • Todos os saves continuam valendo.`,
     'fr-FR': `Un nouveau look réaliste.
 • Chaque lieu de votre vie est une maquette détaillée de nuit, du premier studio au manoir.
 • Chaque travail, la ruelle, les rendez-vous et les entreprises ont leur scène.
 • Objets, véhicules, luxe, saisons et carte bancaire redessinés, sans vraies marques.
 • La barre d'onglets est opaque, et le sélecteur du Travail reste en haut.
-• L'accueil montre toute la scène, votre personnage au premier plan.
+• Votre personnage est une figurine sculptée qui vous ressemble et vieillit avec vous.
 • Toutes les sauvegardes sont conservées.`,
     'de-DE': `Ein neuer, realistischer Look.
 • Jeder Ort deines Lebens ist jetzt ein detailliertes Modell bei Nacht, von der ersten Wohnung bis zur Villa.
 • Jeder Arbeitsplatz, die Gasse, Date-Orte und Firmen haben ihre Szene.
 • Objekte, Fahrzeuge, Luxusgüter, Jahreszeiten und die Bankkarte sind neu gezeichnet, ohne echte Marken.
 • Die Tab-Leiste ist deckend, und der Umschalter bei Arbeit bleibt oben.
-• Home zeigt die ganze Szene, deine Figur steht vorne.
+• Deine Figur ist jetzt eine Büste, die dir ähnelt und mit dir altert.
 • Jeder Spielstand bleibt erhalten.`,
   },
 
