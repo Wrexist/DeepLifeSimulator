@@ -35,25 +35,38 @@
  *   rim     the object's outline: alpha >= 128 within `width` px (default
  *           4) of a transparent pixel. A card's bevel and rim highlight,
  *           which the bake modelled as its own part
+ *   quad    a screen seen at an angle: the convex polygon `points` ([x, y]
+ *           in percent, in order) with corners rounded by `radius` percent
+ *           of the canvas width, rasterised 4x4 supersampled so its edge is
+ *           real coverage. The phone's screen (TestFlight 2.23.0): `glass`
+ *           picked the saturated wallpaper, so its pale highlights came out
+ *           as holes and the orange-lit frame leaked in. `boxes` is the
+ *           search box as usual (only for the hotspot table's sake).
  *   fill    the whole box (a rounded rectangle). Used where the image shows
  *           the THING but not a light (an unlit window, a switched-off
  *           monitor): the mask is where it would glow. Every `fill` is a
  *           judgement, and is listed as such by the script's output.
  *
  * Then small specks are dropped, `largest` keeps one blob (a lamp is one
- * lamp), the shape is closed over thin gaps and softened by a pixel, and it
- * is clipped to the image's alpha so it registers with the art (art:qa checks
- * this). If a colour rule finds almost nothing in its box, the part falls
+ * lamp), the shape is closed over thin gaps, its holes are filled (a lit
+ * window is lit between its mullions; every part but the `rim` ring), and its
+ * edge becomes coverage: a Gaussian of 1.2 px over the binary shape, so the
+ * outline is smooth instead of a staircase of whole pixels (2.23.0's masks
+ * scored up to 69% extra outline on `scripts/art/audit-edges.py`). Last it
+ * is cleared where the image is clear so it registers with the art (art:qa
+ * checks this). If a colour rule finds almost nothing in its box, the part falls
  * back to `fill` and the run says so: a hotspot never points at nothing.
  *
  * Output is the bake's mask format: white RGB, alpha = coverage, the same
- * canvas as `<id>.webp`, lossy WebP with alpha quality 30. Re-run this after
+ * canvas as `<id>.webp`, lossy WebP with alpha quality 30 (stepping down to
+ * 20, then 10, for a mask that would not fit its class's byte budget). Re-run this after
  * re-importing a scene, then `node scripts/gen-mask-bounds.cjs`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { SIZE_CLASSES } from '../lib/artQa.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = path.join(root, 'assets', 'images', 'studio-night');
@@ -210,7 +223,17 @@ export const HINTS = {
   // then marks the closest thing that carries the same meaning, and says so.
   // The screen faces the camera, so its rectangle is the screen.
   laptop: { screen: { boxes: [[13, 23, 61, 56]], rule: 'fill' } },
-  phone: { screen: { boxes: [[16, 25, 84, 70]], rule: 'glass', close: 8 } },
+  // The screen as the polygon it is, read off a 5% grid over phone.webp
+  // (2026-12-20): `glass` left holes in its pale highlights and took the
+  // orange-lit frame (TestFlight 2.23.0).
+  phone: {
+    screen: {
+      boxes: [[15, 24, 86, 67]],
+      rule: 'quad',
+      points: [[15.0, 31.6], [41.0, 24.6], [85.3, 55.9], [59.6, 66.7]],
+      radius: 3,
+    },
+  },
   'cash-phone': { screen: { boxes: [[27, 22, 78, 62]], rule: 'glass', close: 24 } },
   desk: {
     lamp: { boxes: [[29, 17, 43, 28]], rule: 'lit', largest: true },
@@ -402,6 +425,116 @@ function components(bin, w, h) {
 }
 
 /**
+ * Coverage (0-1 per pixel) of a convex polygon with rounded corners, 4x4
+ * supersampled. `points` in pixels, in order (either winding); `r` in pixels.
+ * A point is inside when its distance to the polygon shrunk by `r` is <= r.
+ */
+export function quadCoverage(points, r, w, h) {
+  const n = points.length;
+  let area = 0;
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = points[i], [x1, y1] = points[(i + 1) % n];
+    area += x0 * y1 - x1 * y0;
+  }
+  const sign = area > 0 ? 1 : -1;
+  // Inward unit normals and the edge lines moved in by r.
+  const lines = points.map(([x0, y0], i) => {
+    const [x1, y1] = points[(i + 1) % n];
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const nx = (-(y1 - y0) / len) * sign, ny = ((x1 - x0) / len) * sign;
+    return { x0: x0 + nx * r, y0: y0 + ny * r, dx: x1 - x0, dy: y1 - y0, nx, ny };
+  });
+  // The shrunk polygon: each vertex is where two neighbouring moved lines meet.
+  const inner = lines.map((a, i) => {
+    const b = lines[(i + 1) % n];
+    const det = a.dx * b.dy - a.dy * b.dx;
+    const t = det === 0 ? 0 : ((b.x0 - a.x0) * b.dy - (b.y0 - a.y0) * b.dx) / det;
+    return [a.x0 + a.dx * t, a.y0 + a.dy * t];
+  });
+  const distOut = (px, py) => {
+    let inside = true;
+    let best = Infinity;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = inner[i], [bx, by] = inner[(i + 1) % n];
+      const ex = bx - ax, ey = by - ay;
+      const side = (ex * (py - ay) - ey * (px - ax)) * sign;
+      if (side < 0) inside = false;
+      const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1)));
+      best = Math.min(best, Math.hypot(px - (ax + ex * t), py - (ay + ey * t)));
+    }
+    return inside ? 0 : best;
+  };
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const out = new Float32Array(w * h);
+  const S = 4;
+  for (let y = Math.max(0, Math.floor(Math.min(...ys)) - 1); y < Math.min(h, Math.ceil(Math.max(...ys)) + 1); y++) {
+    for (let x = Math.max(0, Math.floor(Math.min(...xs)) - 1); x < Math.min(w, Math.ceil(Math.max(...xs)) + 1); x++) {
+      let hit = 0;
+      for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+        if (distOut(x + (sx + 0.5) / S, y + (sy + 0.5) / S) <= r) hit++;
+      }
+      out[y * w + x] = hit / (S * S);
+    }
+  }
+  return out;
+}
+
+/** Fill the holes of a binary shape: zeros the border cannot reach become ones. */
+export function fillHoles(bin, w, h) {
+  const reach = new Uint8Array(bin.length);
+  const stack = [];
+  for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+  while (stack.length) {
+    const p = stack.pop();
+    if (reach[p] || bin[p]) continue;
+    reach[p] = 1;
+    const x = p % w, y = (p / w) | 0;
+    if (x > 0) stack.push(p - 1);
+    if (x < w - 1) stack.push(p + 1);
+    if (y > 0) stack.push(p - w);
+    if (y < h - 1) stack.push(p + w);
+  }
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin[i] || !reach[i] ? 1 : 0;
+  return out;
+}
+
+/** Separable Gaussian blur of a float plane (sigma in px). */
+export function gaussian(src, w, h, sigma) {
+  const k = Math.max(1, Math.ceil(sigma * 3));
+  const kern = [];
+  let sum = 0;
+  for (let i = -k; i <= k; i++) { const v = Math.exp(-(i * i) / (2 * sigma * sigma)); kern.push(v); sum += v; }
+  for (let i = 0; i < kern.length; i++) kern[i] /= sum;
+  const tmp = new Float32Array(src.length);
+  const out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0;
+    for (let i = -k; i <= k; i++) { const xx = Math.min(w - 1, Math.max(0, x + i)); v += src[y * w + xx] * kern[i + k]; }
+    tmp[y * w + x] = v;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0;
+    for (let i = -k; i <= k; i++) { const yy = Math.min(h - 1, Math.max(0, y + i)); v += tmp[yy * w + x] * kern[i + k]; }
+    out[y * w + x] = v;
+  }
+  return out;
+}
+
+/** The edge softness of a derived mask, in px (the Gaussian's sigma). */
+/**
+ * Alpha qualities tried in turn: the first whose file fits the class's mask
+ * budget (`SIZE_CLASSES[cls].maskMaxBytes`, scripts/lib/artQa.mjs) is kept.
+ * 30 keeps ~8 alpha levels across the edge; 20 and 10 quantise harder (10
+ * keeps 4: 0, 81, 174, 255). A soft edge costs bytes on a mask made of many
+ * small blobs (the server rack's LEDs, the penthouse's windows), and the
+ * budget wins over the softness: the runtime blurs a halo over it anyway.
+ */
+export const MASK_ALPHA_QUALITIES = [30, 20, 10];
+export const EDGE_SIGMA = Number(process.env.EDGE_SIGMA || 1.2);
+
+/**
  * One part's binary mask from its hint. Pure over a decoded RGBA image.
  * Returns { bin, guessed } where guessed is true when the part is a `fill`
  * (by hint or by fallback).
@@ -411,6 +544,14 @@ export function derivePart(img, hint) {
   const rects = hint.boxes.map((b) => rectOf(b, w, h));
   let bin = new Uint8Array(w * h);
   let guessed = hint.rule === 'fill';
+  if (hint.rule === 'quad') {
+    const pts = hint.points.map(([x, y]) => [(x / 100) * w, (y / 100) * h]);
+    // The same edge softness as every other part.
+    const cov = gaussian(quadCoverage(pts, ((hint.radius ?? 3) / 100) * w, w, h), w, h, EDGE_SIGMA);
+    for (let i = 0; i < cov.length; i++) if (data[i * 4 + 3] < 128) cov[i] = 0;
+    for (let i = 0; i < cov.length; i++) bin[i] = cov[i] >= 0.5 ? 1 : 0;
+    return { bin, cov, guessed: false };
+  }
   if (!guessed && hint.rule === 'rim') {
     // The outline band: solid pixels that an erosion by `width` removes.
     const solid = new Uint8Array(w * h);
@@ -443,29 +584,24 @@ export function derivePart(img, hint) {
     bin = new Uint8Array(w * h);
     for (const r of rects) fillRect(bin, r, w);
   }
-  // Register with the art: nothing outside the image's own alpha.
-  for (let i = 0; i < bin.length; i++) if (data[i * 4 + 3] < 128) bin[i] = 0;
-  return { bin, guessed };
-}
-
-/** Soft coverage: the binary shape with a one-pixel feather, as alpha 0-255. */
-export function coverage(bin, w, h) {
-  const a = new Uint8Array(bin.length);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (!bin[i]) continue;
-      let n = 0, t = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-        t++;
-        if (bin[yy * w + xx]) n++;
-      }
-      a[i] = n === t ? 255 : Math.round(160 + (95 * n) / t);
-    }
+  // A lit part is lit between its mullions and over its highlights: no holes
+  // (a rim is a ring by design and keeps its hole).
+  if (hint.rule !== 'rim') bin = fillHoles(bin, w, h);
+  // Coverage: a smooth edge instead of a staircase, then registered with the
+  // art (cleared where the picture is, so nothing lights where it is clear).
+  // Clipped, not multiplied: a mask that copied the image's soft alpha edge
+  // (a gem's, whose mask is the gem) cost 10-30% more bytes for an edge the
+  // image draws anyway.
+  const soft = new Float32Array(bin.length);
+  for (let i = 0; i < bin.length; i++) soft[i] = bin[i];
+  const cov = gaussian(soft, w, h, EDGE_SIGMA);
+  for (let i = 0; i < cov.length; i++) {
+    // Keep the interior solid: the blur only shapes the outer edge.
+    const c = bin[i] ? Math.max(cov[i], Math.min(1, cov[i] * 2)) : cov[i];
+    cov[i] = data[i * 4 + 3] < 128 ? 0 : c;
+    bin[i] = cov[i] >= 0.5 ? 1 : 0;
   }
-  return a;
+  return { bin, cov, guessed };
 }
 
 /** Registry parts per scene id, read from components/stage/studioNightArt.ts. */
@@ -481,6 +617,8 @@ async function main() {
   const args = process.argv.slice(2);
   const wanted = args.filter((a) => !a.startsWith('--')).flatMap((a) => a.split(','));
   const reg = registryParts();
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'art', 'studio-night', 'manifest.json'), 'utf8'));
+  const classes = Object.fromEntries((manifest.assets ?? manifest).map((a) => [a.id, a.class]));
   const ids = Object.keys(HINTS).filter((id) => !wanted.length || wanted.includes(id));
   let failed = false;
   const sheet = [];
@@ -498,18 +636,24 @@ async function main() {
     }
     const masks = [];
     for (const part of parts) {
-      const { bin, guessed } = derivePart(img, HINTS[id][part]);
-      const alpha = coverage(bin, info.width, info.height);
+      const { cov, guessed } = derivePart(img, HINTS[id][part]);
+      const alpha = Uint8Array.from(cov, (c) => (c < 0.02 ? 0 : Math.round(Math.min(1, c) * 255)));
       const px = Buffer.alloc(info.width * info.height * 4, 255);
       let lit = 0;
       for (let i = 0; i < alpha.length; i++) { px[i * 4 + 3] = alpha[i]; if (alpha[i] >= 128) lit++; }
-      const buf = await sharp(px, { raw: { width: info.width, height: info.height, channels: 4 } })
-        .webp({ quality: 50, alphaQuality: 30, effort: 6 })
-        .toBuffer();
+      const budget = SIZE_CLASSES[classes[id]]?.maskMaxBytes ?? Infinity;
+      let buf;
+      let aq;
+      for (aq of MASK_ALPHA_QUALITIES) {
+        buf = await sharp(px, { raw: { width: info.width, height: info.height, channels: 4 } })
+          .webp({ quality: 50, alphaQuality: aq, effort: 6 })
+          .toBuffer();
+        if (buf.length <= budget) break;
+      }
       const file = `${id}.mask.${part}.webp`;
       fs.writeFileSync(path.join(DIR, file), buf);
       masks.push({ part, px });
-      console.log(`${file.padEnd(44)} ${(buf.length / 1024).toFixed(1).padStart(5)} KB  ${String(lit).padStart(7)} px  ${guessed ? 'GUESSED (fill)' : HINTS[id][part].rule}`);
+      console.log(`${file.padEnd(44)} ${(buf.length / 1024).toFixed(1).padStart(5)} KB  ${String(lit).padStart(7)} px  ${guessed ? 'GUESSED (fill)' : HINTS[id][part].rule}${aq !== MASK_ALPHA_QUALITIES[0] ? `  alpha q${aq} (budget)` : ''}`);
     }
     sheet.push({ id, base, masks, width: info.width, height: info.height });
   }
