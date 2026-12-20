@@ -167,3 +167,15 @@ masks come from the same `derive-masks.mjs` HINTS (review sheet
 `tasks/art-reset/masks-objects-R-contact.jpg`). Before importing a batch, run
 `python3 -I scripts/art/matte-fallback.py <masters dir>`: it mattes, with rembg, every master
 whose painted background the importer's colour cut would not remove cleanly (see the script).
+
+Edges (TestFlight 2.23.0, "edges are not clear"). After an import, run
+`python3 -I scripts/art/audit-edges.py --sheet` and look at the sheets it writes to
+`tasks/art-reset/edge-audit/`: every asset at 1x on `#14243F` and `#0B1424`, its worst outline
+at 3x, and its masks. It gates the generator's yellow bloom kept on an outline (`glow`) and
+holed, hard-stepped or misregistered masks; it reports, without gating, hard dark bottom edges
+(a kept shadow plate) and haze. A rim light and a matte fringe are not separable by colour
+(the script says why), so the sheet is the review. A master whose bloom or shadow plate
+survived rembg goes through `python3 -I scripts/art/defringe.py` (peel, hand cuts, soft
+shadow; the laptop's line is in `tasks/art-reset/edge-audit/README.md`) before the import.
+Derived masks are hole-filled and edged with a 1.2 px Gaussian, and a screen seen at an angle
+is a `quad` (the phone's).

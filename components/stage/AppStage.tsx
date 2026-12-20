@@ -13,8 +13,9 @@
  *     behind a number is decoration (plain pass, 2026-12).
  *
  * Collapse on scroll: given the scaffold's `scrollY`, the stage fades out over
- * its own height and slides at half the scroll speed, so it folds under the
- * title instead of being pushed off as a block. Native driver (opacity +
+ * the scroll that carries it off the top (`collapseWindow`: from its own top
+ * to its own bottom reaching the top edge) and slides at half the scroll
+ * speed, so it folds away instead of being pushed off as a block. Native driver (opacity +
  * translateY interpolations of a native `Animated.event` value). Reduce
  * Motion: no slide; the fade stays, since it is tied to the finger and is
  * not motion the player did not ask for.
@@ -48,6 +49,25 @@ import type { GlowMaskPart } from './GlowMask';
 /** The stage slides at this fraction of the scroll while it fades. */
 export const COLLAPSE_LAG = 0.5;
 
+/**
+ * The scroll window the collapse runs over: from the moment the stage's top
+ * reaches the top of the scroll view (`y`, its offset in the scroll content)
+ * to the moment its bottom does (`y + height`).
+ *
+ * It used to run over `[0, height]`, from the first pixel of scroll. The
+ * SceneHeader sits ABOVE the stage in the same scroll content, so the stage
+ * was fully faded `y` points before its slot left the screen: at a scroll of
+ * `height` the title had gone and the slot still showed a `y`-tall band, at
+ * opacity 0. On the Bank (TestFlight 2.23.0) that band is the "empty" area
+ * above Deposit / Withdraw: the deck was there, faded out early. Now the
+ * stage is fully visible until it starts to leave, and gone exactly when it
+ * has left.
+ */
+export function collapseWindow(y: number, height: number): [number, number] {
+  const top = Number.isFinite(y) && y > 0 ? y : 0;
+  return [top, top + Math.max(1, height)];
+}
+
 export interface AppStageProps {
   /** The app's baked hero object. Absent = a number-only stage. */
   source?: ImageSourcePropType;
@@ -66,6 +86,12 @@ export interface AppStageProps {
   scrollY?: Animated.Value;
   /** Content drawn in code (the Bank deck), below the number. */
   children?: React.ReactNode;
+  /**
+   * The object's art box. Default `card` (scale(120)). The Apps tab's device
+   * takes `hero` (scale(220)): it is the whole screen's stage, and a flat
+   * phone in a 120 pt square drew ~94 pt wide (TestFlight 2.23.0, "tiny").
+   */
+  size?: 'card' | 'hero';
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -78,21 +104,23 @@ export default function AppStage({
   accessibilityLabel,
   scrollY,
   children,
+  size = 'card',
   style,
   testID,
 }: AppStageProps) {
   const reducedMotion = useReducedMotion();
-  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const [box, setBox] = useState<{ y: number; width: number; height: number } | null>(null);
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (!box || box.width !== width || box.height !== height) setBox({ width, height });
+    const { y, width, height } = e.nativeEvent.layout;
+    if (!box || box.y !== y || box.width !== width || box.height !== height) setBox({ y, width, height });
   };
 
-  const height = box?.height ?? STAGE_HEIGHT.card;
+  const height = box?.height ?? STAGE_HEIGHT[size];
+  const scrollWindow = collapseWindow(box?.y ?? 0, height);
   const collapse: Animated.WithAnimatedObject<ViewStyle> | null = scrollY
     ? {
         opacity: scrollY.interpolate({
-          inputRange: [0, height],
+          inputRange: scrollWindow,
           outputRange: [1, 0],
           extrapolate: 'clamp',
         }),
@@ -101,7 +129,7 @@ export default function AppStage({
           : [
               {
                 translateY: scrollY.interpolate({
-                  inputRange: [0, height],
+                  inputRange: scrollWindow,
                   outputRange: [0, height * COLLAPSE_LAG],
                   extrapolate: 'clamp',
                 }),
@@ -120,7 +148,7 @@ export default function AppStage({
           source={source}
           masks={masks}
           hue={hue}
-          size="card"
+          size={size}
           accessibilityLabel={accessibilityLabel}
           header={caption}
           testID={testID ? `${testID}-hero` : undefined}
