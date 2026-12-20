@@ -20,35 +20,23 @@
     },
     {
       "id": "museum_diamond",
-      "source": "art/luxury-v2/originals/collectibles.png",
-      "crop": {
-        "left": 887,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-museum_diamond.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/museum_diamond.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 22380,
-      "sha256": "64022f9cadba38b06f68ac04c840ee85a131b8e9ecd1817133fd96d27c89bc66",
-      "sourceSha256": "4c69f1f06c169c951ad6ea07797780690488dec15ebc286a5486edbbe3d9d1f9"
+      "width": 1024,
+      "height": 512,
+      "bytes": 34230,
+      "sha256": "ec61d72c0db420541e51dd703e87c063929877000b9c0d4ba583f4167e188f04",
+      "generated": true
     },
     {
       "id": "fine_art_collection",
-      "source": "art/luxury-v2/originals/collectibles.png",
-      "crop": {
-        "left": 0,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-fine_art_collection.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/fine_art_collection.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 30472,
-      "sha256": "a0dc6ad72c5442ff24b9d72ff9060f34f0286e027e9ba39c11ec32c19f594bcc",
-      "sourceSha256": "4c69f1f06c169c951ad6ea07797780690488dec15ebc286a5486edbbe3d9d1f9"
+      "width": 1024,
+      "height": 512,
+      "bytes": 29300,
+      "sha256": "5d2247e03f00c51d88195b1ac4f50f31c56732557a40182a62e4e77e9660ddb3",
+      "generated": true
     },
     {
       "id": "supercar",
@@ -100,51 +88,33 @@
     },
     {
       "id": "luxury_yacht",
-      "source": "art/luxury-v2/originals/estates-transport.png",
-      "crop": {
-        "left": 0,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-luxury_yacht.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/luxury_yacht.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 42912,
-      "sha256": "ca6008b6426c1585acd24536b303bc4b550601acf7e9010eb8ef2ae53000e14d",
-      "sourceSha256": "6fd2908d6b7350b629d5478a1911f9754683b17f80012c41507064a28b877188"
+      "width": 1024,
+      "height": 512,
+      "bytes": 57566,
+      "sha256": "552291d2476ca04e7103b21624ec5bbbd6719e8e48a7516ea09012f9c41e7837",
+      "generated": true
     },
     {
       "id": "private_jet",
-      "source": "art/luxury-v2/originals/estates-transport.png",
-      "crop": {
-        "left": 887,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-private_jet-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/private_jet.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 28400,
-      "sha256": "a52c4f0fa05f9a3af2142a08defbc404ada7f904274d83df8e5e02c8b562454a",
-      "sourceSha256": "6fd2908d6b7350b629d5478a1911f9754683b17f80012c41507064a28b877188"
+      "width": 1024,
+      "height": 512,
+      "bytes": 38020,
+      "sha256": "cb2b48c711068f6b39c527eff46bc2fa0d41d1551b76aa7852a0efb16e611b31",
+      "generated": true
     },
     {
       "id": "private_island",
-      "source": "art/luxury-v2/originals/landmarks.png",
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-private_island.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/private_island.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 72032,
-      "sha256": "b9d68a08616ea09e2a62ad82de4bf4c0b4750444aa71276f78be7054d517855e",
-      "sourceSha256": "ff751a431afd35b8a26486293459f5c8cc4b37dca013060c0b300376d278e601"
+      "width": 1024,
+      "height": 512,
+      "bytes": 76042,
+      "sha256": "991edb9dcfc07bb0c656666ea4fb87914568bec39e11644e345c11ac780f1ff4",
+      "generated": true
     },
     {
       "id": "trophy_penthouse",
@@ -164,35 +134,23 @@
     },
     {
       "id": "mega_yacht",
-      "source": "art/luxury-v2/originals/landmarks.png",
-      "crop": {
-        "left": 0,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-mega_yacht.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/mega_yacht.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 63614,
-      "sha256": "fc425457430a86b9cd8ea4679a78d344747d7bc7d0165db9aae7f5af7a2881f7",
-      "sourceSha256": "ff751a431afd35b8a26486293459f5c8cc4b37dca013060c0b300376d278e601"
+      "width": 1024,
+      "height": 512,
+      "bytes": 47886,
+      "sha256": "78f50d65ce487bd60447c7b3498b20bf734376aa08f942550a28b8d45cfdf726",
+      "generated": true
     },
     {
       "id": "sports_team_stake",
-      "source": "art/luxury-v2/originals/landmarks.png",
-      "crop": {
-        "left": 887,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-sports_team_stake.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/sports_team_stake.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 70718,
-      "sha256": "dfcedd7879fd1b0a77e128d8cfbafd14b79d22f94e12727bad061e7e2cc12df6",
-      "sourceSha256": "ff751a431afd35b8a26486293459f5c8cc4b37dca013060c0b300376d278e601"
+      "width": 1024,
+      "height": 512,
+      "bytes": 52528,
+      "sha256": "59299379464a205cef5ad0fa6349b936cb915c8542806d1caf93c2f7c9fc17d3",
+      "generated": true
     }
   ]
 }
