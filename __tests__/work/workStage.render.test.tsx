@@ -317,7 +317,7 @@ describe('art reset phase 4: Work header, Crime copy', () => {
 
   it('"Criminal level N" is said once: the stage names it, the XP card is the climb', () => {
     const state = unemployedState({ criminalXp: 20, criminalLevel: 1 });
-    const { root, json, unmount } = mount(state);
+    const { root, unmount } = mount(state);
     tab(root, 2);
     const texts = root
       .findAll((n) => (n.type as unknown) === 'Text')
