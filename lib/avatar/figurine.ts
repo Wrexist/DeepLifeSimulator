@@ -306,7 +306,7 @@ function findGroup(svg: string, transform: string): { start: number; innerStart:
 function recolor(fragment: string, fill: string, opacity: number): string {
   return `<g fill="${fill}" fill-opacity="${opacity}">${fragment
     .replace(/\sfill-opacity="[^"]*"/g, '')
-    .replace(/\sfill="(?!none)[^"]*"/g, ` fill="${fill}"`)}</g>`;
+    .replace(/\sfill="([^"]*)"/g, (whole, value: string) => (value === 'none' ? whole : ` fill="${fill}"`))}</g>`;
 }
 
 /**
