@@ -7,15 +7,13 @@
  * top. Used by the Garage stage (the active car, under the stage caption),
  * the vehicle detail stage, and every dealership card.
  *
- * Art (art reset, 2026-12-20): the 14 cars and motorcycles are transparent
- * 512 px style-R renders, all standing on one ground line near 87% of the
- * canvas (scripts/art/import-generated.mjs, class `vehicle`). The two aircraft
- * are still the OPAQUE 256 px squares on baked navy (pending regeneration).
- * The frame is cropped at each vehicle's own ground line
- * (`VEHICLE_GROUND_LINE`) and its bottom edge sits on the plinth's far rim;
- * for the opaque aircraft that cut reads as the rim rather than as a hard line
- * across the plinth's lit top, and the bay behind is the art's own navy
- * (`uiPalette.artCanvas`), so their crop edges disappear on dark cards.
+ * Art (art reset, 2026-12-20): all 16 vehicles (14 cars and motorcycles,
+ * the light jet and the utility helicopter) are transparent 512 px style-R
+ * renders, all standing on one ground line near 87% of the canvas
+ * (scripts/art/import-generated.mjs, class `vehicle`). The frame is cropped at
+ * each vehicle's own ground line (`VEHICLE_GROUND_LINE`) and its bottom edge
+ * sits on the plinth's far rim; the bay behind is the art's own navy
+ * (`uiPalette.artCanvas`).
  *
  * No glow here: a catalogue row never carries its own pool (S3 §1.6); the
  * stage the component sits in owns the glow. Decorative: the owning row or
@@ -33,8 +31,9 @@ import { useTheme } from '@/hooks/useTheme';
 /**
  * Where each vehicle's ground line (its lowest wheel or skid) sits inside its
  * square, measured on its alpha (the lowest row more than 2% solid). The
- * generated vehicles stand on one line by construction (0.85-0.88); the two
- * aircraft keep their measurements from the old opaque art.
+ * generated vehicles stand on one line by construction (0.85-0.88); the
+ * aircraft were re-measured on their style-R renders (jet wheels 0.867,
+ * helicopter skids 0.871; the old opaque art was 0.80 and 0.72).
  */
 export const VEHICLE_GROUND_LINE: Record<string, number> = {
   compact_hatchback: 0.86,
@@ -42,7 +41,7 @@ export const VEHICLE_GROUND_LINE: Record<string, number> = {
   economy_sedan: 0.87,
   exotic_supercar: 0.87,
   family_suv: 0.87,
-  light_jet: 0.8,
+  light_jet: 0.87,
   luxury_sedan: 0.87,
   luxury_suv: 0.86,
   muscle_car: 0.87,
@@ -52,7 +51,7 @@ export const VEHICLE_GROUND_LINE: Record<string, number> = {
   standard_motorcycle: 0.88,
   supercar_entry: 0.87,
   used_suv: 0.87,
-  utility_helicopter: 0.72,
+  utility_helicopter: 0.87,
 };
 /** Top of the crop: above the tallest subject (the sport motorcycle's mirrors, 0.119). */
 const CAR_CROP_TOP = 0.11;

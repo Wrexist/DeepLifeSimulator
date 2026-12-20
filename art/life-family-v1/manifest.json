@@ -771,36 +771,24 @@
     {
       "family": "vehicles",
       "id": "utility_helicopter",
-      "source": "art/life-family-v1/originals/utility_helicopter.png",
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "width": 1254,
-        "height": 1254
-      },
+      "source": "art reset style R master dlsr-v-utility_helicopter.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/utility_helicopter.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 6336,
-      "sha256": "46ce87b3b38a54cbd5b3e27df87f9a6362b03a3fb226db4f7f526f3289ae8b70",
-      "sourceSha256": "f908ddd3756a1ab0c9221aecb4bf8913ab8f8fe7214ee44799d7a3fe33ea9cc0"
+      "width": 512,
+      "height": 512,
+      "bytes": 21376,
+      "sha256": "01c2222daa75889c0d00858c07308fc5f518ea6e8fe61c0f011c55ce46eb4e46",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "light_jet",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 943,
-        "top": 922,
-        "width": 309,
-        "height": 278
-      },
+      "source": "art reset style R master dlsr-v-light_jet.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/light_jet.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 4894,
-      "sha256": "35221efc80986996f2c23c0c7fab2978f9a6d920238e2fd71d77517b4b4b029b",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 15404,
+      "sha256": "61a177f08f49d67bbf58df0f16dfd22602a568adb60fdfc7b669195ea00ab53f",
+      "generated": true
     }
   ]
 }
