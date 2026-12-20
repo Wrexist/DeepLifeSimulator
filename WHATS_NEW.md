@@ -1,5 +1,26 @@
 # What's New - DeepLife Simulator
 
+## v2.23.0 - A realistic new look (not yet released; store version and build set at submission)
+
+**Compatibility:** every save loads; no save-format change (still v61). If
+2.22.0 was not submitted on its own, this release includes everything in 2.22.0
+below.
+
+- **A new look:** every place in your life is now a detailed, realistic scale
+  model at night: homes from the first flat to the mansion, every workplace,
+  the back alley, the date places and the businesses.
+- **Objects and vehicles:** everyday objects, cars, motorbikes, the jet and the
+  helicopter are redrawn to match, with no real brands; so is the bank card in
+  your wallet.
+- **Luxury and seasons:** every luxury item (the yachts, the jet, the island, the
+  racehorse, the watches and the rest) and the four seasons on Home are
+  redrawn.
+- **Screen fixes:** the tab bar is solid; on Work, the Career, Street and Crime
+  switch stays at the top as you scroll; Home shows the whole scene above the
+  card; your character stands at the front of the scene.
+- **Plainer titles:** sentence case ("Crime jobs, level 1", "Your life"), and
+  your criminal level is shown once on Work.
+
 ## v2.22.0 - A life that remembers (not yet released; store version and build set at submission)
 
 **Compatibility:** every save loads; save format v61 (adds a per-life weekly

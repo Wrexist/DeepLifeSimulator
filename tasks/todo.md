@@ -1,3 +1,15 @@
+# Release prep: 2.23.0, the art reset - 20 December 2026
+
+Owner: "ja höj versinen". Branch `claude/release-2.23.0`. Follows `docs/RELEASE_RUNBOOK.md`.
+
+- [x] Version 2.23.0 (2.22.0 went to TestFlight but not to the store; if it is never submitted on its own, it ships inside this one).
+- [x] In-app What's New entry (`lib/config/changelog.ts`, pending; 2.22.0, 2.21.0, 2.20.0 and 2.19.0 stay pending too), `WHATS_NEW.md`, App Store What's New and Play notes in five languages (`marketing/aso/metadata.mjs`, each under 500 characters, `check:aso` passes).
+- [x] No save-format change: `STATE_VERSION` stays 61; every save loads.
+- [ ] Owner: run `npm run preflight` and a real `expo export --platform ios` before the build.
+- [ ] Owner: trigger the TestFlight build (runbook Part 4), then check on devices: Home (the scene, the car, the plinth, the avatar at the front of the scene), the Work tab's Career/Street/Crime switch staying pinned while you scroll, the Garage, the Luxury cabinet, the Wallet card, the death screen, and on Android a tap on the avatar plinth (its bottom strip lies outside the art box and may not open Details, see #318).
+- [ ] Owner, submission day: set `APPLE.storeVersion` to the next record (1.10.0 if neither 2.21.0 nor 2.22.0 went to review on its own, otherwise the record after the last one submitted) and update `support-site/whats-new.html` in the same commit; run `npm run aso` for the copy. The App Store record stays on the 1.x line (CLAUDE.md §9). Players on 1.9.0 get 2.21.0 and 2.22.0 too, so consider a line for those in the store copy.
+- [ ] Owner, release day: drop `pendingRelease` from the 2.23.0 entry (and from 2.22.0, 2.21.0, 2.20.0 and 2.19.0 if they ship with it) in `lib/config/changelog.ts`.
+
 # Release prep: 2.22.0, Swarm 3 and Immersive 2 - 18 December 2026
 
 Owner: "Merga och fortsätt". Branch `claude/release-2.22.0`. Follows `docs/RELEASE_RUNBOOK.md`.
