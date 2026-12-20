@@ -208,11 +208,11 @@ in the skill cards with objects in the same style.
   - 14 vehicles, replacing the real-brand `_final` cutouts.
   - 12 luxury items (`luxury-v2`).
 - **Batch O and X, imported (2026-12-20, branch `claude/art-reset-objects`, stacked on #315):**
-  - 48 heroes in the new `hero-r` class (512x512, q70, alpha q70: 863 KB against the
-    bake's 931 KB), masks re-derived (`masks-objects-R-contact.jpg`). Not imported: `card`
+  - 49 heroes in the new `hero-r` class (512x512, q70, alpha q70: 875 KB against the
+    bake's 951 KB), masks re-derived (`masks-objects-R-contact.jpg`). Not imported: `card`
     (WalletDeck crops a FRONTAL slab and its chip by pixel rects; the new master is angled:
-    needs a straight-on regeneration), and `chair`, `plant`, `coffee-table`, `cold-wallet`
-    (no screen requires them; the masters are kept). `sofa` and `bed` are still to generate.
+    needs a straight-on regeneration), and `sofa`, `chair`, `plant`, `coffee-table`,
+    `cold-wallet` (no screen requires them; the masters are kept).
   - Season strips at 1080x270 (`strip-r`), `work-recycling`, and `city` from the city-v2 master.
   - Vehicles: the art the app DRAWS is `assets/images/life-family-v1/vehicles` (CarOnPlinth,
     CatalogArt), not `assets/images/Vehicles`. The 14 cars and motorcycles there are now
@@ -220,9 +220,8 @@ in the skill cards with objects in the same style.
     `assets/images/Vehicles/*_final.webp` cutouts are GONE: `lib/vehicles` required them as
     `image`, nothing read it, and every build shipped them (470 KB). `light_jet` and
     `utility_helicopter` keep their old opaque art (pending).
-  - Luxury: 7 of 12 `luxury-v2` lots at 1024x512, transparent, on the card's art canvas.
-    Pending (old art kept): `racehorse`, `rare_watch_collection` (no masters in the batch),
-    `supercar`, `trophy_penthouse`, `vineyard_estate`.
+  - Luxury: 10 of 12 `luxury-v2` lots at 1024x512, transparent, on the card's art canvas.
+    Pending (old art kept): `racehorse`, `rare_watch_collection` (no masters yet).
   - `assets/images/scenes` and `assets/images/home`: their only consumer, `SceneCard`, was
     not reachable from the app (only tests imported it, to assert it was absent), so it was
     deleted with both folders. The five new legacy masters (contacts-, health-, work-food-,

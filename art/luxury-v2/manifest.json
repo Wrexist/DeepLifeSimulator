@@ -40,19 +40,13 @@
     },
     {
       "id": "supercar",
-      "source": "art/luxury-v2/originals/collectibles.png",
-      "crop": {
-        "left": 887,
-        "top": 443,
-        "width": 887,
-        "height": 444
-      },
+      "source": "art reset style R master dlsr-l-supercar-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/supercar.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 35138,
-      "sha256": "7896dfec78dd8b162aeb7cc040de24e24d20f67e5248bebb8c5fb6cfff0ce741",
-      "sourceSha256": "4c69f1f06c169c951ad6ea07797780690488dec15ebc286a5486edbbe3d9d1f9"
+      "width": 1024,
+      "height": 512,
+      "bytes": 59584,
+      "sha256": "8cb013338e2fdc276881cee8f3b2499ca2b73695cec72429d8f65f987b4356bf",
+      "generated": true
     },
     {
       "id": "racehorse",
@@ -72,19 +66,13 @@
     },
     {
       "id": "vineyard_estate",
-      "source": "art/luxury-v2/originals/estates-transport.png",
-      "crop": {
-        "left": 887,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-vineyard_estate-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/vineyard_estate.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 71026,
-      "sha256": "ff2dfbe0b48f73cb3de35d17b48b493ef66ed3841ddeab172c97d1e3d138e02e",
-      "sourceSha256": "6fd2908d6b7350b629d5478a1911f9754683b17f80012c41507064a28b877188"
+      "width": 1024,
+      "height": 512,
+      "bytes": 67630,
+      "sha256": "c57900eb2404d040a63aca754777018de2aafd2d367438d0791259ff650a76ba",
+      "generated": true
     },
     {
       "id": "luxury_yacht",
@@ -118,19 +106,13 @@
     },
     {
       "id": "trophy_penthouse",
-      "source": "art/luxury-v2/originals/landmarks.png",
-      "crop": {
-        "left": 887,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-trophy_penthouse-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/trophy_penthouse.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 66084,
-      "sha256": "e9845c7e9ff1a8f98ec2e29d769f4773003466d42fadfafd19ac59a70dd68c0d",
-      "sourceSha256": "ff751a431afd35b8a26486293459f5c8cc4b37dca013060c0b300376d278e601"
+      "width": 1024,
+      "height": 512,
+      "bytes": 66064,
+      "sha256": "934b16101ba518c331bc8b52545a25a084f3cdaa5bd7efe56a3e481dc620048f",
+      "generated": true
     },
     {
       "id": "mega_yacht",
