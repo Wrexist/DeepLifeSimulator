@@ -116,9 +116,14 @@ export const styles = StyleSheet.create({
   },
   // Free space between the left and right groups of a row. Row 2 shows the
   // transient "Saved" chip in it when there is room.
+  // It sits between two column gaps, so when it collapses to zero (a tight
+  // row 2) it still cost two gaps; the negative margin hands one back. That
+  // gap is what row 2's age needed: on a 393 pt iPhone it rendered "A..."
+  // (owner TestFlight shots, 2026-12-20).
   spacer: {
     flex: 1,
     minWidth: 0,
+    marginRight: -HUD_ITEM_GAP,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -252,7 +257,9 @@ export const styles = StyleSheet.create({
   vitalsRingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: scale(8),
+    // 6, not 8: each vital is already ring + number, so the pairs read as
+    // separate at 6 and the four points go to the age (row 2 budget test).
+    columnGap: scale(6),
     flexShrink: 0,
   },
   vitalRingCell: {
@@ -262,7 +269,7 @@ export const styles = StyleSheet.create({
   vitalRingTouchable: {
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: scale(4),
+    columnGap: scale(3),
     minHeight: HUD_ROW_HEIGHT,
   },
   vitalRingWrap: {
