@@ -44,13 +44,31 @@ function livedState(): GameState {
   return s;
 }
 
+describe('buildLifeTimeline - a hire with no paid week yet', () => {
+  it('names the job, not the career id ("Started as chef" for a Line Cook)', () => {
+    const s = createTestGameState();
+    s.lifetimeStatistics = {
+      ...s.lifetimeStatistics,
+      careerHistory: [{ job: 'chef', weeks: 0, earnings: 0, startWeek: 104 }],
+    } as LifetimeStatistics;
+    const titles = buildLifeTimeline(s).map((e) => e.title);
+    const chef = s.careers.find((c) => c.id === 'chef');
+    expect(chef).toBeDefined();
+    expect(titles).toContain(`Started as ${chef?.levels[0].name}`);
+    expect(titles).not.toContain('Started as chef');
+  });
+});
+
 describe('buildLifeTimeline', () => {
   it('assembles every source into one chronology', () => {
     const timeline = buildLifeTimeline(livedState());
     const titles = timeline.map((e) => e.title);
     expect(titles).toContain('Started as Line Cook');
     expect(titles).toContain('Left Line Cook');
-    expect(titles).toContain('Started as ceo');
+    // The id is never the label: an entry with no stamped title reads as the
+    // career's entry-level name, or the id capitalised when unknown.
+    expect(titles).not.toContain('Started as ceo');
+    expect(titles.some((t) => /^Started as [A-Z]/.test(t) && t !== 'Started as Line Cook')).toBe(true);
     expect(titles).toContain('Ash was born');
     expect(titles).toContain('Married Sam');
     expect(titles).toContain('Won a huge contract.');
