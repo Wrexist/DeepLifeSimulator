@@ -28,7 +28,7 @@
     { "id": "work-study", "source": "generated", "master": "dlsr-work-study.png", "class": "scene-r", "parts": [] },
     { "id": "work-vehicle", "source": "generated", "master": "dlsr-work-vehicle.png", "class": "scene-r", "parts": [] },
     { "id": "sofa", "model": "sofa", "view": "hero", "class": "hero", "parts": [] },
-    { "id": "bed", "model": "bed", "view": "hero", "class": "hero", "parts": [] },
+    { "id": "bed", "source": "generated", "master": "dlsr-bed-fixed.png", "class": "hero-r" },
     { "id": "desk", "source": "generated", "master": "dlsr-desk-fixed.png", "class": "hero-r", "parts": ["screen", "lamp"] },
     { "id": "chair", "model": "chair", "view": "hero", "class": "hero", "parts": [] },
     { "id": "plant", "model": "plant", "view": "hero", "class": "hero", "parts": [] },

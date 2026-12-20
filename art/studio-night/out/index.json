@@ -1,19 +1,6 @@
 {
   "rig": "studio-night@1",
   "assets": {
-    "bed": {
-      "model": "bed",
-      "view": "hero",
-      "class": "hero",
-      "parts": [],
-      "rig": "studio-night@1",
-      "files": {
-        "bed.webp": {
-          "bytes": 20802,
-          "sha256": "ad773386e6823cf93a20aeb70d3ca1ba2686a85a85bed3240df32d5b61fb2e7e"
-        }
-      }
-    },
     "card": {
       "model": "card",
       "view": "collectible",

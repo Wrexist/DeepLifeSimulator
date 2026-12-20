@@ -110,20 +110,20 @@ const path = require('path');
  * Ceiling raised 1,960 -> 5,530 (+3,570 KB): what the reset spent, rounded up
  * to 10 KB. The shipped payload stays inside ASSET_BUDGET_MB (assetBudget.js).
  *
- * Art reset batch O (SHIPPED, measured 2026-12-20, +176 KB, same 190 files):
- * the owner asked for "items and everything else in the same style". The 48
- * heroes (all but card, sofa and bed) are generated in the new `hero-r` class
+ * Art reset batch O (SHIPPED, measured 2026-12-20, +168 KB, same 190 files):
+ * the owner asked for "items and everything else in the same style". The 49
+ * shipped heroes (all but card) are generated in the new `hero-r` class
  * (512x512 like the bake, q70 with alpha quality 70: alpha 90 measured 38%
  * more on a sample with no visible edge gain); the season strips moved to
  * `strip-r` (1080x270, the scene's drawn width); city has a new master (the
  * old one had a checker in its bus shelter); work-recycling is generated.
- *   48 heroes                     931 ->   863 KB
+ *   49 heroes                     951 ->   875 KB
  *   29 hero masks re-derived       32 ->    34 KB
  *   4 season strips                46 ->   175 KB
  *   city + its window mask        132 ->   152 KB
  *   work-recycling                 23 ->   115 KB
  *                                                   -------
- *   family on disk                                   5,700 KB  (190 files)
+ *   family on disk                                   5,692 KB  (190 files)
  * Ceiling raised 5,530 -> 5,700 (+170 KB): what the batch spent, rounded up
  * to 10 KB. The same change deleted 470 KB of unread vehicle cutouts that
  * every build shipped (assets/images/Vehicles), so the binary got smaller.

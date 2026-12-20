@@ -75,6 +75,7 @@ const VEHICLE_IDS = { premium_sedan: 'sedan_premium' };
 export const SKIP = {
   card: 'WalletDeck crops the card face and chip out of a FRONTAL slab (SLAB/CHIP rects); the new master is angled',
   chair: 'no screen requires it (not in components/stage/studioNightArt.ts)',
+  sofa: 'no screen requires it (registered nowhere; the bake never shipped it either)',
   plant: 'no screen requires it',
   'coffee-table': 'no screen requires it',
   'cold-wallet': 'no screen requires it',

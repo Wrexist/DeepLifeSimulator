@@ -20,7 +20,7 @@
  * `scripts/art/derive-masks.mjs`. The 720x540 sizes in the comments below are
  * the original bakes; the aspect, and so every normalised hotspot, is unchanged.
  * Batch O (2026-12-20) did the same for the objects: every 512x512 hero except
- * `card` (WalletDeck crops a frontal slab), `sofa` and `bed` is generated
+ * `card` (WalletDeck crops a frontal slab) is generated
  * (`hero-r`, same canvas and frame as the bake), and the season strips are
  * 1080x270 (`strip-r`, same 4:1).
  */

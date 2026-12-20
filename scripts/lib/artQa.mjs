@@ -36,7 +36,7 @@ export const SIZE_CLASSES = {
   // the same 0.1094-0.8906 frame as the bake's `hero`, so every layout tuned on
   // the baked heroes still lands. q70 with alpha quality 70: alpha quality 90
   // cost 38% more on a 12-hero sample with no edge difference visible at 3x
-  // zoom. 48 heroes measured 863 KB (the 48 baked ones were 931 KB); the
+  // zoom. 49 heroes measured 875 KB (the 49 baked ones were 951 KB); the
   // largest is the bicycle at 47.8 KB (spokes), so 50 KB (+4%). The largest
   // derived mask is gem's at 1.9 KB, so the bake's 2 KB holds. Same pixel size
   // as `hero`, so the studio-night budget reads the class from the manifest.
