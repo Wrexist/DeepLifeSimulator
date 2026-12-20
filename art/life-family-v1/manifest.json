@@ -617,240 +617,156 @@
     {
       "family": "vehicles",
       "id": "economy_sedan",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 2,
-        "top": 2,
-        "width": 309,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-economy_sedan.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/economy_sedan.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 6946,
-      "sha256": "3aef1d74dfc3cc3a034be06d0219d3ab2115b07edffaf89578ba55a7960a8669",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 15194,
+      "sha256": "b717d5df165808dcece27335a0acce7bff451c4c02a6151e80cd1539a52a62a0",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "compact_hatchback",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 315,
-        "top": 2,
-        "width": 310,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-compact_hatchback.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/compact_hatchback.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7520,
-      "sha256": "45028d79fa0c116fccf5977e804b87cf479d607732d310fe6647af8c18606941",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 17568,
+      "sha256": "d74c7b235243ab6725109a6d1f800179497ab97fa65ae177601879ad79880c51",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "used_suv",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 629,
-        "top": 2,
-        "width": 310,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-used_suv.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/used_suv.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7646,
-      "sha256": "ef7e6ce0f3c4b2c70f3b585d9603ec4811fc188ad04c3753fe9952ab10dcfa53",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 17970,
+      "sha256": "a19fdf5d4c7d535ab4f3fa723ed4dd3d9af553628101738c4e19b8ee7ff135a8",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "family_suv",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 943,
-        "top": 2,
-        "width": 309,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-family_suv-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/family_suv.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 8330,
-      "sha256": "d5a50ea11ef50317693f762a4c5b1472f0b3dfd496212c76f18495fe8d063c24",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 19462,
+      "sha256": "132197a79f1a8ddc1d87b19a8cb13fb9b1301c035b4c5091e033016db19d3391",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "sedan_premium",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 2,
-        "top": 307,
-        "width": 309,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-premium_sedan.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/sedan_premium.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7300,
-      "sha256": "423a2f7180671e16b885eb0b9138097bbf3603007a299963b9f2535153bbb947",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 17240,
+      "sha256": "e8d8be7d978dcd82cf5a3f52bb3718939e7a8da37e4edcffa1ad491845b4ffcd",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "luxury_sedan",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 315,
-        "top": 307,
-        "width": 310,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-luxury_sedan.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/luxury_sedan.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7250,
-      "sha256": "45eab9ce16db90da1c5c9c6aaab13231d532e7bf8882a61329395bff5f78b773",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 16990,
+      "sha256": "4a346dce2dae7c6a90b8fbb7a2bc3f710918b137f4f50a8f067085cf7ffafaf5",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "luxury_suv",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 629,
-        "top": 307,
-        "width": 310,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-luxury_suv.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/luxury_suv.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 8080,
-      "sha256": "5b5669cff06da5ddd083d56b0d1dd0886a90801a118ac189c058f746ab9dc416",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 19360,
+      "sha256": "ec18b7340704a6ff907105fd9c904340585a36caf7cc2265d6840f5051b4b507",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "supercar_entry",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 943,
-        "top": 307,
-        "width": 309,
-        "height": 301
-      },
+      "source": "art reset style R master dlsr-v-supercar_entry.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/supercar_entry.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7296,
-      "sha256": "7c51ba650a7f19905d6628a6af022173d6198011ba2b414f2c8c00f497e68839",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 16764,
+      "sha256": "84e848bc68d7af548c15dc26ed7b951192e8cebded6138dd8b822376d058d2ef",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "exotic_supercar",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 2,
-        "top": 612,
-        "width": 309,
-        "height": 306
-      },
+      "source": "art reset style R master dlsr-v-exotic_supercar.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/exotic_supercar.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7658,
-      "sha256": "77b997a692cb68824640c821be16e3bbe0b8ae1f1d6f12878766be2c874ed28b",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 17002,
+      "sha256": "5665a68fd5cdfd538261be26f97be93c80583f2a5bb412f19b069c7c19da1419",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "sports_coupe",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 315,
-        "top": 612,
-        "width": 310,
-        "height": 306
-      },
+      "source": "art reset style R master dlsr-v-sports_coupe.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/sports_coupe.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 7148,
-      "sha256": "544b1d70fbaae2f1b9ece679cb92b2579140b70a21e656050c9e1a433d3f684b",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 16634,
+      "sha256": "bc032b18c359d6b05ac4eacf171de396f06a3ecd894bca231da8b457efeeb84d",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "muscle_car",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 629,
-        "top": 612,
-        "width": 310,
-        "height": 306
-      },
+      "source": "art reset style R master dlsr-v-muscle_car.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/muscle_car.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 6506,
-      "sha256": "a90e4e8685b4ea8e62c309c38858987c4bd5b40f3bdcfdb3cc6f8ca9f474876f",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 15982,
+      "sha256": "a1bee7b15bc8994995eea2998687125279f2d3054b39b71c73518a6ff33b5cd1",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "standard_motorcycle",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 943,
-        "top": 612,
-        "width": 309,
-        "height": 306
-      },
+      "source": "art reset style R master dlsr-v-standard_motorcycle.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/standard_motorcycle.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 8126,
-      "sha256": "c284610a53f8a95d776758a7bfd72202b947284940f68da9429cd231c3e1be9c",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 35366,
+      "sha256": "2ebcb5bcbe050db1f1caed7032b0e5a5573d8071ad9a04f6357a3078b65938e5",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "sport_motorcycle",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 2,
-        "top": 922,
-        "width": 309,
-        "height": 278
-      },
+      "source": "art reset style R master dlsr-v-sport_motorcycle.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/sport_motorcycle.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 10352,
-      "sha256": "c043fd29e8d4efc6f5415c816e844a7e619e2e9402c58b1e38bbf2ce62c8ab39",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 39798,
+      "sha256": "2d80ac6bb4555b2c4d0118e222f59176eb281cadc33e55cbba6fb8ba297c031c",
+      "generated": true
     },
     {
       "family": "vehicles",
       "id": "cruiser_motorcycle",
-      "source": "art/life-family-v1/originals/vehicles.png",
-      "crop": {
-        "left": 315,
-        "top": 922,
-        "width": 310,
-        "height": 278
-      },
+      "source": "art reset style R master dlsr-v-cruiser_motorcycle-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/life-family-v1/vehicles/cruiser_motorcycle.webp",
-      "width": 256,
-      "height": 256,
-      "bytes": 10244,
-      "sha256": "324f72cfb1646bd982a9b2596c9e43fd8323543931beec78e805d3b058f6af1b",
-      "sourceSha256": "7733f9982a8983e6bc397ccfc42d80ffdd571160958973512aae82086ee4c441"
+      "width": 512,
+      "height": 512,
+      "bytes": 32014,
+      "sha256": "914c81398100077e873fb9995d6e3635a2cd33b4b9e034fa18ceae227b1230d0",
+      "generated": true
     },
     {
       "family": "vehicles",

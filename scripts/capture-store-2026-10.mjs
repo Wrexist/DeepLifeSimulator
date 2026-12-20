@@ -241,7 +241,7 @@ async function buyPropertyAndShowPortfolio(page) {
  *
  * The Exotic Supercar is the pick on purpose. It is $250,000 against the
  * ~$9.7M this save is holding, it requires reputation 50 and the save has 100,
- * and its render is the strongest object in `assets/images/Vehicles/` — which
+ * and its render is the strongest vehicle in `assets/images/life-family-v1/vehicles/` — which
  * matters because the frame composites it.
  *
  * Cash, not finance. The modal defaults to the `standard` down-payment tier and

@@ -309,12 +309,14 @@ export const PROPS = {
   // the scene. The blend flatters a lit object; it destroys a drawn one.
   diamond: { file: 'luxury/museum_diamond.webp', blend: 'lighten' },
   watches: { file: 'luxury/rare_watch_collection.webp', blend: 'lighten' },
-  // The vehicle renders are the easy case and the only one in the repo: they
-  // ship with a real alpha channel, so they need no blend at all. `normal`
+  // The vehicle renders are the easy case: they ship with a real alpha
+  // channel, so they need no blend at all. Since the art reset (2026-12-20)
+  // this is the generic style-R supercar the Garage draws; the real-brand
+  // `Vehicles/*_final` cutouts are gone. `normal`
   // keeps their own edges and their own shadow instead of borrowing the plate's
   // luminance, which is why this prop reads as solid where the collectibles
   // read as lit glass.
-  supercar: { file: 'Vehicles/exotic_supercar_final.webp', blend: 'normal' },
+  supercar: { file: 'life-family-v1/vehicles/exotic_supercar.webp', blend: 'normal' },
 };
 
 /** One prop plate as a data URI, from the same directory the app renders from. */
