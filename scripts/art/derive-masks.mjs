@@ -32,6 +32,9 @@
  *           darker velvet around it)
  *   glass   a glossy coloured display (a phone screen): saturation >= 0.3
  *           and value >= 0.25, so the unsaturated metal frame stays out
+ *   rim     the object's outline: alpha >= 128 within `width` px (default
+ *           4) of a transparent pixel. A card's bevel and rim highlight,
+ *           which the bake modelled as its own part
  *   fill    the whole box (a rounded rectangle). Used where the image shows
  *           the THING but not a light (an unlit window, a switched-off
  *           monitor): the mask is where it would glow. Every `fill` is a
@@ -261,6 +264,12 @@ export const HINTS = {
   bicycle: { lamp: { boxes: [[66, 34, 77, 45]], rule: 'bright', largest: true } },
   // The sound hole and rosette (the strings are thinner than a mask pixel).
   guitar: { inlay: { boxes: [[44, 53, 56, 65]], rule: 'fill' } },
+  // The straight-on bank card (WalletDeck crops its face and chip by pixel
+  // rects, SLAB / CHIP): the gold contacts, and the bevel all round.
+  card: {
+    chip: { boxes: [[18.5, 40.5, 30.5, 51.5]], rule: 'sat', close: 3 },
+    edge: { boxes: [[0, 0, 100, 100]], rule: 'rim', width: 5 },
+  },
 };
 
 /** Below this share of its box, a colour rule is taken to have found nothing. */
@@ -402,7 +411,17 @@ export function derivePart(img, hint) {
   const rects = hint.boxes.map((b) => rectOf(b, w, h));
   let bin = new Uint8Array(w * h);
   let guessed = hint.rule === 'fill';
-  if (!guessed) {
+  if (!guessed && hint.rule === 'rim') {
+    // The outline band: solid pixels that an erosion by `width` removes.
+    const solid = new Uint8Array(w * h);
+    for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4 + 3] >= 128 ? 1 : 0;
+    const inner = morph(solid, w, h, hint.width ?? 4, false);
+    for (const r of rects) for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) {
+      const i = y * w + x;
+      if (solid[i] && !inner[i]) bin[i] = 1;
+    }
+    if (bin.reduce((a, v) => a + v, 0) < 12) guessed = true;
+  } else if (!guessed) {
     for (const r of rects) classify(img, r, hint.rule, bin);
     // Close over mullions and thin gaps, then drop specks.
     const k = hint.close ?? (hint.rule === 'night' ? 4 : 2);

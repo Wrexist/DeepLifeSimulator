@@ -73,7 +73,6 @@ const VEHICLE_IDS = { premium_sedan: 'sedan_premium' };
  * printed, never silent.
  */
 export const SKIP = {
-  card: 'WalletDeck crops the card face and chip out of a FRONTAL slab (SLAB/CHIP rects); the new master is angled',
   chair: 'no screen requires it (not in components/stage/studioNightArt.ts)',
   sofa: 'no screen requires it (registered nowhere; the bake never shipped it either)',
   plant: 'no screen requires it',
@@ -202,6 +201,11 @@ async function importOne(file, masterId, dry) {
   const cls = route.cls;
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bg = clearFlatBackground(data, info.width, info.height);
+  // rembg leaves a haze of alpha 1-9 out to the canvas edges. Invisible, but
+  // `trim` keeps it, so the subject was fitted smaller (the card: 372 of 400
+  // px) and stood above its ground line. Below 10 is transparent, the same
+  // rule as `clearFlatBackground`'s "already transparent" count.
+  for (let p = 3; p < data.length; p += 4) if (data[p] < 10) data[p] = 0;
   const cut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
     .png()
     .toBuffer();
