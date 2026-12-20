@@ -30,7 +30,6 @@ import Sheet from '@/components/ui/Sheet';
 import StatStrip from '@/components/ui/StatStrip';
 import NumberHero from '@/components/ui/NumberHero';
 import ProgressBar from '@/components/ui/ProgressBar';
-import SceneCard from '@/components/ui/SceneCard';
 import * as HustleActions from '@/contexts/game/actions/HustleActions';
 import HustleApp from '@/components/mobile/Hustle/HustleApp';
 import DashboardScreen, { takeHomeDelta } from '@/components/mobile/Hustle/screens/DashboardScreen';
@@ -140,7 +139,6 @@ describe('Hustle dashboard: the HQ stage', () => {
   it('one profitable company: its HQ, lit, with the take-home caption; no SceneCard', () => {
     const c = company('a', 'restaurant', 5_000);
     const { root, unmount } = mount(createTestGameState({ companies: [c] }), dashboard());
-    expect(root.findAllByType(SceneCard)).toHaveLength(0);
     const [stage, ...rest] = root.findAllByType(AppStage);
     expect(rest).toHaveLength(0);
     expect(stage.props.hue).toBe(appStageHue('company'));

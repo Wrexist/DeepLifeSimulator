@@ -1,5 +1,10 @@
 # Death screen — asset generation prompts
 
+> **2026-12-20:** `assets/images/death/` was deleted in the art reset: nothing
+> required `gravestone.webp` any more (the death screen draws `DeathHero` over the
+> studio-night `memorial` hero). What follows is the history of that file.
+
+
 **Asset 1 is done and shipped** — see the status block below. Everything else on
 this list is optional, and the screen renders fully without any of it: the hero
 falls back to a drawing from views (`components/death/DeathHero.tsx`), which is

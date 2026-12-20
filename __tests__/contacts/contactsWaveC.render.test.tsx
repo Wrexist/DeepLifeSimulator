@@ -31,7 +31,6 @@ import { DEFAULT_ATTENTION_STALE_WEEKS } from '@/lib/contacts/aggregator';
 import AppStage from '@/components/stage/AppStage';
 import EmptyStage from '@/components/stage/EmptyStage';
 import Glow from '@/components/stage/Glow';
-import SceneCard from '@/components/ui/SceneCard';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
 import BondRing from '@/components/contacts/BondRing';
@@ -173,9 +172,8 @@ describe('the stage: "Closest to you"', () => {
   });
 
   it('has no mugs SceneCard any more', () => {
-    const { root, unmount } = mount(withPeople(people));
-    expect(root.findAllByType(SceneCard)).toHaveLength(0);
-    unmount();
+    // SceneCard itself is gone (it was unreachable from the app); the source
+    // check keeps it from coming back here.
     const src = readFileSync(resolve(__dirname, '../../components/mobile/ContactsApp.tsx'), 'utf8');
     expect(src).not.toMatch(/import SceneCard|<SceneCard/);
     expect(src).not.toContain('contacts-modern');

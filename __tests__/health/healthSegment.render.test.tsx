@@ -11,7 +11,6 @@ import HealthIssuesCard from '@/components/health/HealthIssuesCard';
 import ClinicStage from '@/components/health/ClinicStage';
 import HeroStage from '@/components/stage/HeroStage';
 import DepthCard from '@/components/ui/DepthCard';
-import SceneCard from '@/components/ui/SceneCard';
 import { useGameStateGetter, useSetGameState } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { accent, colors } from '@/lib/config/theme';
@@ -59,7 +58,6 @@ describe('Health segment - healthy', () => {
   it('opens on the clinic stage with the vitals open, and no gym SceneCard', () => {
     const view = renderWithProviders(<Seed mutate={healthy()} />);
     expect(view.renderer.root.findAllByType(ClinicStage)).toHaveLength(1);
-    expect(view.renderer.root.findAllByType(SceneCard)).toHaveLength(0);
     expect(view.renderer.root.findAllByType(HealthIssuesCard)[0].props.lead).toBeFalsy();
     const json = JSON.stringify(view.renderer.toJSON());
     expect(json).toContain('Your Vitals');
