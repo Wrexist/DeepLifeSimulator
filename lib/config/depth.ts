@@ -165,9 +165,10 @@ const topHighlight = (alpha: number): ShadowLayer => ({
  * popover stays readable (stage-2 shots: Open Account, Loan quote, Sickness,
  * the HUD quick actions). A surface that floats over CONTENT uses
  * `glassOpaque` until a real blur is drawn behind it; `Sheet` and the HUD
- * quick-action popover do. `glass.bar` is the exception that holds up: the
- * tab bar stacks it twice (0.986, `getGlassTabBar`), and the HUD bar sits
- * above the content, not over it.
+ * quick-action popover do, and so does the tab bar (`getGlassTabBar`): a
+ * stacked 0.986 still showed "Earn $500" through it on a device (art reset
+ * phase 4). The HUD bar keeps `glass.bar` because it sits above the content,
+ * not over it.
  */
 export const glass = {
   /** Bottom sheets, modals, popovers. Border/highlight come from `e3`. */

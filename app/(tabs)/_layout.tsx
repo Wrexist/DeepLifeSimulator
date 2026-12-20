@@ -11,7 +11,7 @@ import {
 import { uiPalette, withAlpha, colors, duration, typography } from '@/lib/config/theme';
 import { UserRound , Home, Briefcase, Smartphone, ShoppingCart, Heart, Monitor, Bell, LayoutGrid, Activity } from 'lucide-react-native';
 import { Tabs, useRouter, useSegments } from 'expo-router';
-import { Platform, View, Text, Animated, Easing, Pressable } from 'react-native';
+import { View, Text, Animated, Easing, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { modalEventCount, modalEvents } from '@/lib/events/routing';
@@ -429,17 +429,9 @@ export default function TabLayout() {
           // the labels lost their bottom half (VIS-5).
           height: tabBarHeightFor(insets.bottom),
         },
-        tabBarBackground: () => (
-          <View style={{
-            flex: 1,
-            ...getGlassTabBar(isDark),
-            ...Platform.select({
-              web: {
-                backdropFilter: 'blur(20px) saturate(180%)',
-              },
-            }),
-          }} />
-        ),
+        // No background element: getGlassTabBar is one opaque fill now (art
+        // reset phase 4). The second translucent layer it used to stack still
+        // let 1.4% of the scrolling content through on a device.
       }}
     >
       <Tabs.Screen
