@@ -54,6 +54,59 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.23.0',
+    date: 'December 2026',
+    headline: 'A realistic new look',
+    summary: 'Every place in your life is redrawn as a detailed scale model, and the main screens are easier to read.',
+    pendingRelease: true,
+    changes: [
+      {
+        category: 'new',
+        title: 'Every place, redrawn',
+        bullets: [
+          'Every place in your life is now a detailed, realistic scale model at night.',
+          'Homes from the first flat to the mansion, and every workplace.',
+          'The back alley, the date places and the businesses have their own scenes.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Objects and vehicles',
+        bullets: [
+          'Everyday objects are redrawn to match the new scenes.',
+          'Cars, motorbikes, the jet and the helicopter are redrawn, with no real brands.',
+          'The bank card in your wallet is redrawn.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Luxury and seasons',
+        bullets: [
+          'Every luxury item is redrawn: the yachts, the jet, the island, the racehorse and the watches.',
+          'The four seasons on Home are redrawn to match.',
+        ],
+      },
+      {
+        category: 'fixed',
+        title: 'Screen fixes',
+        bullets: [
+          'The tab bar is solid, so nothing shows through it.',
+          'On Work, the Career, Street and Crime switch stays at the top as you scroll.',
+          'Home shows the whole scene above the card.',
+          'Your character stands at the front of the scene.',
+        ],
+      },
+      {
+        category: 'improved',
+        title: 'Plainer titles',
+        bullets: [
+          'Titles use sentence case on Work, Life and Family.',
+          'Your criminal level is shown once on Work, not twice.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.22.0',
     date: 'December 2026',
     headline: 'A life that remembers',

@@ -33,9 +33,10 @@ export const APPLE = {
    */
   // Stays at the LIVE record until submission day: the support site's LATEST
   // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
-  // whatsNew copy below is written for the next record, binary 2.22.0: 1.10.0
-  // if 2.21.0 (the redesign) never went to review on its own, otherwise
-  // 1.11.0. On submission set this to that number and update
+  // whatsNew copy below is written for the next record, binary 2.23.0: 1.10.0
+  // if neither 2.21.0 nor 2.22.0 went to review on its own, otherwise the
+  // record after the last one submitted. On submission set this to that
+  // number and update
   // support-site/whats-new.html in the same commit (RELEASE_RUNBOOK Part 9).
   storeVersion: '1.9.0',
 
@@ -59,14 +60,12 @@ export const APPLE = {
    * described for three audiences, and a reader who finds them disagreeing
    * cannot tell which one is the lie.
    */
-  whatsNew: `A life that remembers.
+  whatsNew: `A realistic new look.
 
-• Home shows your partner, children and car, and the scene is tappable.
-• Graduating, getting hired, your first $1M, an arrest and retiring each get a moment.
-• Charts show the weeks you really lived, and why your stats moved.
-• A career ladder, a travel map and stamp book, and real bank transactions.
-• Quieter taps, a shake when you cannot act, objects not emoji.
-• Chapter gems pay once per account, and Android back goes one level at a time.
+• Every place in your life is now a detailed scale model at night: homes from the first flat to the mansion, every workplace, the back alley, date places and businesses.
+• Objects, vehicles, luxury items, seasons and the bank card are redrawn to match, with no real brands.
+• The tab bar is solid, and the Career, Street and Crime switch on Work stays at the top.
+• Home shows the whole scene, with your character at the front.
 • Every save carries over.`,
 
   /**
@@ -210,14 +209,12 @@ Privacy Policy: https://wrexist.github.io/DeepLifeSimulator/privacy.html`,
       // Mirrors APPLE.whatsNew. Kept in the register of the description above
       // — this locale is a real translation, not machine output, and a
       // machine-shaped release note next to hand-written copy reads as one.
-      whatsNew: `Una vida que recuerda.
+      whatsNew: `Un aspecto nuevo y realista.
 
-• Inicio muestra a tu pareja, tus hijos y tu coche, y la escena se toca.
-• Graduarte, un empleo, tu primer millón, un arresto y jubilarte tienen su momento.
-• Los gráficos muestran las semanas vividas y por qué cambió cada estadística.
-• Escalera profesional, mapa de viajes con sellos y movimientos reales.
-• Toques más suaves y objetos en vez de emojis.
-• Las gemas de capítulo se pagan una vez; Atrás en Android retrocede un nivel.
+• Cada lugar de tu vida es ahora una maqueta detallada de noche: casas del primer piso a la mansión, cada trabajo, el callejón, las citas y los negocios.
+• Objetos, vehículos, lujos, estaciones y la tarjeta del banco, redibujados a juego y sin marcas reales.
+• La barra de pestañas es sólida, y el selector de Trabajo se queda arriba.
+• Inicio muestra la escena entera, con tu personaje al frente.
 • Todas las partidas se conservan.`,
 
       description: `Toda vida empieza igual: sin dinero, sin trabajo, sin plan.
@@ -272,14 +269,12 @@ Política de privacidad: https://wrexist.github.io/DeepLifeSimulator/privacy.htm
       subtitle: 'Carreira, crime, cripto, luxo',
       promotionalText:
         'Novo: entre ao vivo e fique famoso. Faça lives, ganhe seguidores e evolua suas habilidades; depois faça fortuna, crie uma família e deixe tudo a um herdeiro.',
-      whatsNew: `Uma vida que se lembra.
+      whatsNew: `Um visual novo e realista.
 
-• O Início mostra parceiro, filhos e carro, e a cena é tocável.
-• Formatura, emprego, primeiro milhão, prisão e aposentadoria ganham seu momento.
-• Os gráficos mostram as semanas que você viveu e por que cada status mudou.
-• Carreira degrau por degrau, mapa de viagens com carimbos e transações reais.
-• Toques mais suaves e objetos em vez de emojis.
-• Gemas de capítulo pagam uma vez; Voltar no Android recua um nível.
+• Cada lugar da sua vida agora é uma maquete detalhada à noite: casas do primeiro apê à mansão, cada trabalho, o beco, os encontros e os negócios.
+• Objetos, veículos, luxos, estações e o cartão do banco foram redesenhados, sem marcas reais.
+• A barra de abas é sólida, e o seletor do Trabalho fica no topo.
+• O Início mostra a cena inteira, com seu personagem na frente.
 • Todos os saves continuam valendo.`,
 
       description: `Toda vida começa do mesmo jeito: sem dinheiro, sem emprego, sem plano.
@@ -328,14 +323,12 @@ Política de Privacidade: https://wrexist.github.io/DeepLifeSimulator/privacy.ht
       subtitle: 'Carrière, crime, crypto, luxe',
       promotionalText:
         "Nouveau : passez en live et devenez célèbre. Streamez, gagnez des abonnés, améliorez vos compétences, puis bâtissez une fortune et léguez-la.",
-      whatsNew: `Une vie qui se souvient.
+      whatsNew: `Un nouveau look réaliste.
 
-• L'accueil montre partenaire, enfants et voiture ; la scène se touche.
-• Diplôme, embauche, premier million, arrestation et retraite ont leur moment.
-• Les graphiques montrent les semaines vécues et pourquoi vos stats bougent.
-• Échelle de carrière, carte et tampons de voyage, vraies opérations bancaires.
-• Touches plus discrètes, objets au lieu d'emoji.
-• Gemmes de chapitre payées une fois ; Retour Android remonte d'un niveau.
+• Chaque lieu de votre vie est une maquette détaillée de nuit : du premier studio au manoir, chaque travail, la ruelle, les rendez-vous et les entreprises.
+• Objets, véhicules, luxe, saisons et carte bancaire redessinés, sans vraies marques.
+• La barre d'onglets est opaque, et le sélecteur du Travail reste en haut.
+• L'accueil montre toute la scène, votre personnage au premier plan.
 • Toutes les sauvegardes sont conservées.`,
 
       description: `Toute vie commence de la même façon : sans argent, sans emploi, sans plan.
@@ -385,14 +378,12 @@ Politique de confidentialité : https://wrexist.github.io/DeepLifeSimulator/priv
       subtitle: 'Karriere, Verbrechen, Krypto',
       promotionalText:
         'Neu: Geh live und werde berühmt. Streame, gewinne Follower und verbessere deine Fähigkeiten, dann bau ein Vermögen und eine Familie auf und vererbe alles.',
-      whatsNew: `Ein Leben, das sich erinnert.
+      whatsNew: `Ein neuer, realistischer Look.
 
-• Home zeigt Partner, Kinder und Auto, und die Szene ist antippbar.
-• Abschluss, Job, erste Million, Verhaftung und Rente bekommen ihren Moment.
-• Diagramme zeigen die gelebten Wochen und warum sich Werte bewegt haben.
-• Karriereleiter, Reisekarte mit Stempeln, echte Bankbuchungen.
-• Leisere Taps und Objekte statt Emoji.
-• Kapitel-Edelsteine zahlen einmal; Zurück auf Android geht eine Ebene zurück.
+• Jeder Ort deines Lebens ist jetzt ein detailliertes Modell bei Nacht: von der ersten Wohnung bis zur Villa, jeder Arbeitsplatz, die Gasse, Date-Orte und Firmen.
+• Objekte, Fahrzeuge, Luxusgüter, Jahreszeiten und die Bankkarte sind neu gezeichnet, ohne echte Marken.
+• Die Tab-Leiste ist deckend, und der Umschalter bei Arbeit bleibt oben.
+• Home zeigt die ganze Szene, deine Figur steht vorne.
 • Jeder Spielstand bleibt erhalten.`,
 
       description: `Jedes Leben beginnt gleich: kein Geld, kein Job, kein Plan.
@@ -478,45 +469,40 @@ export const PLAY = {
    * release as APPLE.whatsNew, cut to Play's limit.
    */
   releaseNotes: {
-    'en-US': `A life that remembers.
-• Home shows your partner, children and car, and the scene is tappable.
-• Graduating, getting hired, your first $1M and retiring each get a moment.
-• Charts show the weeks you really lived, and why your stats moved.
-• A career ladder, a travel map and stamp book, real bank transactions.
-• Quieter taps, and objects instead of emoji.
-• Chapter gems pay once per account; Android back goes one level at a time.
+    'en-US': `A realistic new look.
+• Every place in your life is now a detailed scale model at night, from the first flat to the mansion.
+• Every workplace, the back alley, date places and businesses have their own scene.
+• Objects, vehicles, luxury items, seasons and the bank card are redrawn, with no real brands.
+• The tab bar is solid, and Work's Career, Street and Crime switch stays at the top.
+• Home shows the whole scene, with your character at the front.
 • Every save carries over.`,
-    'es-419': `Una vida que recuerda.
-• Inicio muestra a tu pareja, tus hijos y tu coche, y la escena se toca.
-• Graduarte, un empleo, tu primer millón y jubilarte tienen su momento.
-• Los gráficos muestran las semanas que viviste y por qué cambió cada estadística.
-• Escalera profesional, mapa de viajes con sellos y movimientos reales.
-• Toques más silenciosos y objetos en vez de emojis.
-• Las gemas de capítulo se pagan una vez; Atrás en Android retrocede un nivel.
+    'es-419': `Un aspecto nuevo y realista.
+• Cada lugar de tu vida es ahora una maqueta detallada de noche, del primer piso a la mansión.
+• Cada trabajo, el callejón, las citas y los negocios tienen su escena.
+• Objetos, vehículos, lujos, estaciones y la tarjeta, redibujados y sin marcas reales.
+• La barra de pestañas es sólida, y el selector de Trabajo se queda arriba.
+• Inicio muestra la escena entera, con tu personaje al frente.
 • Todas las partidas se conservan.`,
-    'pt-BR': `Uma vida que se lembra.
-• O Início mostra parceiro, filhos e carro, e a cena é tocável.
-• Formatura, contratação, primeiro milhão e aposentadoria ganham seu momento.
-• Os gráficos mostram as semanas que você viveu e por que cada status mudou.
-• Carreira degrau por degrau, mapa de viagens com carimbos e transações reais.
-• Toques mais silenciosos e objetos no lugar de emojis.
-• Gemas de capítulo pagam uma vez; Voltar no Android recua um nível.
+    'pt-BR': `Um visual novo e realista.
+• Cada lugar da sua vida agora é uma maquete detalhada à noite, do primeiro apê à mansão.
+• Cada trabalho, o beco, os encontros e os negócios têm sua cena.
+• Objetos, veículos, luxos, estações e o cartão foram redesenhados, sem marcas reais.
+• A barra de abas é sólida, e o seletor do Trabalho fica no topo.
+• O Início mostra a cena inteira, com seu personagem na frente.
 • Todos os saves continuam valendo.`,
-    'fr-FR': `Une vie qui se souvient.
-• L'accueil montre partenaire, enfants et voiture, et la scène se touche.
-• Diplôme, embauche, premier million et retraite ont leur moment.
-• Les graphiques montrent les semaines vécues et pourquoi vos stats bougent.
-• Échelle de carrière, carte de voyage avec tampons, vraies opérations bancaires.
-• Touches plus discrètes, objets au lieu d'emoji.
-• Les gemmes de chapitre paient une fois ; Retour sur Android remonte d'un niveau.
+    'fr-FR': `Un nouveau look réaliste.
+• Chaque lieu de votre vie est une maquette détaillée de nuit, du premier studio au manoir.
+• Chaque travail, la ruelle, les rendez-vous et les entreprises ont leur scène.
+• Objets, véhicules, luxe, saisons et carte bancaire redessinés, sans vraies marques.
+• La barre d'onglets est opaque, et le sélecteur du Travail reste en haut.
+• L'accueil montre toute la scène, votre personnage au premier plan.
 • Toutes les sauvegardes sont conservées.`,
-    'de-DE': `Ein Leben, das sich erinnert.
-• Home zeigt Partner, Kinder und Auto, und die Szene ist antippbar.
-• Abschluss, neuer Job, die erste Million und die Rente bekommen ihren Moment.
-• Diagramme zeigen die gelebten Wochen und warum sich Werte bewegt haben.
-• Karriereleiter, Reisekarte mit Stempeln, echte Bankbuchungen.
-• Leisere Taps und Objekte statt Emoji.
-• Kapitel-Edelsteine zahlen einmal; Zurück auf Android geht eine Ebene zurück.
+    'de-DE': `Ein neuer, realistischer Look.
+• Jeder Ort deines Lebens ist jetzt ein detailliertes Modell bei Nacht, von der ersten Wohnung bis zur Villa.
+• Jeder Arbeitsplatz, die Gasse, Date-Orte und Firmen haben ihre Szene.
+• Objekte, Fahrzeuge, Luxusgüter, Jahreszeiten und die Bankkarte sind neu gezeichnet, ohne echte Marken.
+• Die Tab-Leiste ist deckend, und der Umschalter bei Arbeit bleibt oben.
+• Home zeigt die ganze Szene, deine Figur steht vorne.
 • Jeder Spielstand bleibt erhalten.`,
   },
 
