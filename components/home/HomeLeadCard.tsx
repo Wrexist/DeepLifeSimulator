@@ -333,21 +333,24 @@ function GoalsLead({ onShowGoalDetails, style }: { onShowGoalDetails: () => void
     row.route ? () => router.push(withTs(row.route!) as never) : onShowGoalDetails;
 
   return (
-    <FirstSessionCoach embedded>
-      {(coach, step) => {
+    <FirstSessionCoach
+      embedded
+      // The object art takes the coach badge's place beside the title, and
+      // the coach's button runs the card's full width (it sat in a third).
+      renderLeading={(step) => (
+        <LeadObject
+          art={homeless && (step === 'advance' || step === 'paid') ? 'keys' : step === 'paid' ? 'coinStack' : 'briefcase'}
+        />
+      )}
+    >
+      {(coach) => {
         if (coach) {
           // GoalsCard's coach rule: the coach owns the action; only personal
           // and chapter goals stay under it, never the first-job chapter step.
           const visibleRows = coachGoalRows(rows);
-          const art: LeadArt = homeless && (step === 'advance' || step === 'paid')
-            ? 'keys'
-            : step === 'paid' ? 'coinStack' : 'briefcase';
           return (
             <DepthCard level="e2" style={[styles.card, style]} testID="home-lead-card">
-              <View style={styles.head}>
-                <LeadObject art={art} />
-                <View style={styles.text}>{coach}</View>
-              </View>
+              {coach}
               <CoachGoalList rows={visibleRows} pressFor={pressFor} />
             </DepthCard>
           );
