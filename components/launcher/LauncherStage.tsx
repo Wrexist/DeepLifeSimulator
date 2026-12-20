@@ -1,6 +1,7 @@
 /**
  * LauncherStage - the device the Apps tab lives on (audit/S3.md §L1, "Header
- * stage"). A compact `AppStage` (card size, scale(120) of art):
+ * stage"). An `AppStage` at hero size (scale(220) of art; the card's 120 drew
+ * the flat phone ~94 pt wide, TestFlight 2.23.0):
  *
  *   phone host     the studio-night phone, its screen lit;
  *   computer host  the laptop on the desk (`studioNightArt.desk`, whose bake
@@ -26,6 +27,16 @@ import { studioNightArt } from '@/components/stage/studioNightArt';
 import type { LauncherHost } from './appCatalog';
 import { hasLitComputerScreen, markComputerScreenLit } from './launcherSession';
 
+/**
+ * How strongly the screen mask is tinted. The art reset's devices are
+ * generated renders whose screens ALREADY glow (a lit wallpaper), so the
+ * mask is a wash over that light, not the light itself: at the default
+ * intensity 1 the lit layer is drawn at 0.85 opacity and the phone read as a
+ * flat blue slab (TestFlight 2.23.0). 0.3 tints the screen toward the brand
+ * blue and keeps the wallpaper readable; the halo stays a soft bloom.
+ */
+export const SCREEN_TINT_INTENSITY = 0.3;
+
 export interface LauncherStageProps {
   host: LauncherHost;
   /** The grid is on screen (tab focused, no sub-app open): the moment may play. */
@@ -50,7 +61,9 @@ export default function LauncherStage({ host, visible }: LauncherStageProps) {
       testID={`launcher-stage-${host}`}
       source={art.base}
       hue={accent.brand}
-      masks={[{ part: 'screen', source: art.masks.screen, active: screenOn, hue: accent.brand }]}
+      // The device is the whole screen's stage: the hero box, not the 120 pt card.
+      size="hero"
+      masks={[{ part: 'screen', source: art.masks.screen, active: screenOn, hue: accent.brand, intensity: SCREEN_TINT_INTENSITY }]}
     />
   );
 }
