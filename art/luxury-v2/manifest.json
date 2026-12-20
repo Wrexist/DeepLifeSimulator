@@ -4,19 +4,13 @@
   "assets": [
     {
       "id": "rare_watch_collection",
-      "source": "art/luxury-v2/originals/collectibles.png",
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-rare_watch_collection-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/rare_watch_collection.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 33838,
-      "sha256": "c2308aab9bd0190ed4209c8b19d4f318f5e41ead93b73d875c4c2b6661c4b5c7",
-      "sourceSha256": "4c69f1f06c169c951ad6ea07797780690488dec15ebc286a5486edbbe3d9d1f9"
+      "width": 1024,
+      "height": 512,
+      "bytes": 36378,
+      "sha256": "481805dda4059b330f25dc92f35867c0e8566e9878510ebb74d8a4dea967ce67",
+      "generated": true
     },
     {
       "id": "museum_diamond",
@@ -50,19 +44,13 @@
     },
     {
       "id": "racehorse",
-      "source": "art/luxury-v2/originals/estates-transport.png",
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "width": 887,
-        "height": 443
-      },
+      "source": "art reset style R master dlsr-l-racehorse-fixed.png (tasks/art-reset/prompts.md, scripts/art/import-generated.mjs)",
       "file": "assets/images/luxury-v2/racehorse.webp",
-      "width": 768,
-      "height": 384,
-      "bytes": 46268,
-      "sha256": "1e665cb9417be53584f47172fa44b883750b3c156c1cf7553a2cd0c8afec093d",
-      "sourceSha256": "6fd2908d6b7350b629d5478a1911f9754683b17f80012c41507064a28b877188"
+      "width": 1024,
+      "height": 512,
+      "bytes": 44904,
+      "sha256": "68518aea85e9e2cd0a10cb6e2256f435a0a385687c9de68f6a08e8bd74a10bf1",
+      "generated": true
     },
     {
       "id": "vineyard_estate",

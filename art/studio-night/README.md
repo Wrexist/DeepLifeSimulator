@@ -157,8 +157,9 @@ the image shows the thing but not a light (an unlit monitor), the box itself is 
 script says so. Same mask format as the bake, minus the union `<id>.mask.webp`, which nothing ships.
 Look at the contact sheet after every run.
 
-Batch O (2026-12-20) did the same for the objects: 49 heroes in `hero-r` (all but `card`, whose
-frontal slab WalletDeck crops by pixel rects; `sofa` has a master but no screen requires it), the four
+Batch O (2026-12-20) did the same for the objects: 49 heroes in `hero-r` (`card` followed from a
+straight-on master, with WalletDeck's SLAB / CHIP rects re-measured and its `edge` mask from the
+`rim` rule; `sofa` has a master but no screen requires it), the four
 season strips in `strip-r`, `work-recycling`, and a new `city` master. Heroes keep the bake's
 frame (fit inside 0.1094-0.8906 of the canvas, centred), and the plinths and Home's car and
 motorbike stand on the baked bottom edge, so the layouts tuned on the bakes still land. Their

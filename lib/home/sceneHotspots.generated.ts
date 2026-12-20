@@ -53,8 +53,8 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     lamp: { x: 0.115, y: 0.468, w: 0.407, h: 0.103, file: 'car-sedan.mask.lamp.webp', sha256: '9b3f3102574a984d' },
   },
   card: {
-    chip: { x: 0.191, y: 0.421, w: 0.112, h: 0.089, file: 'card.mask.chip.webp', sha256: '63faf4d5b2c9aeba' },
-    edge: { x: 0.099, y: 0.248, w: 0.802, h: 0.504, file: 'card.mask.edge.webp', sha256: 'e93d6254c6cc6be0' },
+    chip: { x: 0.191, y: 0.414, w: 0.11, h: 0.094, file: 'card.mask.chip.webp', sha256: '7f5931b1e0df2360' },
+    edge: { x: 0.111, y: 0.269, w: 0.78, h: 0.462, file: 'card.mask.edge.webp', sha256: 'cc46de93982eb9a8' },
   },
   cashPhone: {
     screen: { x: 0.269, y: 0.218, w: 0.513, h: 0.404, file: 'cash-phone.mask.screen.webp', sha256: 'bdbe556f8d45d11f' },

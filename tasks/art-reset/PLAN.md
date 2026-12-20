@@ -227,6 +227,16 @@ in the skill cards with objects in the same style.
     deleted with both folders. The five new legacy masters (contacts-, health-, work-food-,
     work-office-, work-study-modern) are therefore not imported; they are ready if a screen
     wants them.
+- **The last five (2026-12-20, branch `claude/art-reset-last5`):** `racehorse` and
+  `rare_watch_collection` (luxury-v2, 1024x512; luxury-v2 is now 12 of 12 style R; rembg dropped
+  the horse's paddock ground), `light_jet` and `utility_helicopter` (vehicles, 512 px on the
+  shared ground line; `VEHICLE_GROUND_LINE` re-measured to 0.87 for both, the opaque art was
+  0.80 / 0.72), and `card` from a straight-on master (WalletDeck's `SLAB` 57/138/399x236 and
+  `CHIP` 97/211/58x50 re-measured; its `edge` mask comes from a new `rim` rule in
+  derive-masks). Every shipped studio-night hero, vehicle and lot is now style R. The importer
+  now zeroes alpha below 10 before trimming: rembg's faint haze reached the canvas edges and
+  shrank the fit (the card came out 372 instead of 400 px wide). Sheet:
+  `last5-R-shipped-contact.jpg`, masks `masks-card-R-contact.jpg`.
 - **Matte fallback:** `scripts/art/matte-fallback.py` runs before the importer. It applies the
   importer's own colour cut to every master without real alpha and mattes it with rembg
   (`isnet-general-use`) when the border stays opaque or more than 0.5% of the subject is

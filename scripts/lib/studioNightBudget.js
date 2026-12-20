@@ -128,6 +128,11 @@ const path = require('path');
  * to 10 KB. The same change deleted 470 KB of unread vehicle cutouts that
  * every build shipped (assets/images/Vehicles), so the binary got smaller.
  *
+ * The last hero, card (measured 2026-12-20, +3.3 KB, same 190 files): a
+ * straight-on style-R master in `hero-r`, 5.0 -> 7.9 KB, its chip and edge
+ * masks 1.4 -> 1.7 KB. Family on disk 5,695 KB, inside the 5,700 ceiling,
+ * which is unchanged.
+ *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
  */

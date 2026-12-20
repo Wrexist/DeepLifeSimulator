@@ -9,7 +9,8 @@
  * top and a peeking card only receives touches on its visible strip.
  *
  * Card face, bottom to top:
- *   1. the baked blank slab (`studioNightArt.card`, the studio-night rig),
+ *   1. the blank slab (`studioNightArt.card`, a generated style-R render
+ *      since the art reset),
  *      drawn through `GlowMask` with its `edge` part lit in white light: the
  *      bevel and the rim highlight. The slab is opaque, so it sits UNDER the
  *      colour rather than over it;
@@ -174,12 +175,15 @@ export const PEEK_HEIGHT = scale(44);
 export const PEEK_SCALE = 0.96;
 
 /**
- * Where the card sits on the 512 x 512 slab canvas (measured from the bake's
- * alpha and its `edge` mask), and where its chip is. The face is cropped to
- * the card rectangle, so the slab's rounded box fills the view edge to edge.
+ * Where the card sits on the 512 x 512 slab canvas, and where its chip is.
+ * Measured on the art reset's straight-on render (2026-12-20): the card is
+ * the alpha >= 128 box, the chip the gold contacts' box plus one pixel of its
+ * dark rim (the bake was 51/125/410x260, chip 98/216/57x45). The face is
+ * cropped to the card rectangle, so the slab's rounded box fills the view
+ * edge to edge.
  */
-const SLAB = { canvas: 512, left: 51, top: 125, width: 410, height: 260 } as const;
-const CHIP = { left: 98, top: 216, width: 57, height: 45 } as const;
+const SLAB = { canvas: 512, left: 57, top: 138, width: 399, height: 236 } as const;
+const CHIP = { left: 97, top: 211, width: 58, height: 50 } as const;
 export const CARD_ASPECT = SLAB.height / SLAB.width;
 
 /** Art-palette teal (ASSETS §3, the studio-night set), muted for a card face. */
