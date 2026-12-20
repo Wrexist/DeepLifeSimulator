@@ -54,12 +54,21 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '2.23.0',
+    version: '2.24.0',
     date: 'December 2026',
     headline: 'A realistic new look',
-    summary: 'Every place in your life is redrawn as a detailed scale model, and the main screens are easier to read.',
+    summary: 'Every place in your life is redrawn as a detailed scale model, your character becomes a sculpted figure, and the main screens are easier to read.',
     pendingRelease: true,
     changes: [
+      {
+        category: 'new',
+        title: 'Your character, sculpted',
+        bullets: [
+          'Your character is now a sculpted figure that matches your look and ages with you.',
+          'Family, partners and heirs get their own figures too.',
+          'The character creator picks the closest figure for the look you build.',
+        ],
+      },
       {
         category: 'new',
         title: 'Every place, redrawn',
@@ -94,6 +103,8 @@ export const CHANGELOG: ChangelogEntry[] = [
           'On Work, the Career, Street and Crime switch stays at the top as you scroll.',
           'Home shows the whole scene above the card.',
           'Your character stands at the front of the scene.',
+          'Cleaner edges on every object, with no stray outlines.',
+          'The bank card stays in view as you scroll the Bank app.',
         ],
       },
       {

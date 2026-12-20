@@ -1,11 +1,14 @@
 # What's New - DeepLife Simulator
 
-## v2.23.0 - A realistic new look (not yet released; store version and build set at submission)
+## v2.24.0 - A realistic new look (not yet released; store version and build set at submission)
 
-**Compatibility:** every save loads; no save-format change (still v61). If
+**Compatibility:** every save loads; no save-format change (still v61). 2.23.0 went to TestFlight only and ships inside this one. If
 2.22.0 was not submitted on its own, this release includes everything in 2.22.0
 below.
 
+- **Your character, sculpted:** your character is now a sculpted figure that
+  matches your look and ages with you, and so are your family, partners and
+  heirs. The character creator picks the closest figure for the look you build.
 - **A new look:** every place in your life is now a detailed, realistic scale
   model at night: homes from the first flat to the mansion, every workplace,
   the back alley, the date places and the businesses.
@@ -17,7 +20,8 @@ below.
   redrawn.
 - **Screen fixes:** the tab bar is solid; on Work, the Career, Street and Crime
   switch stays at the top as you scroll; Home shows the whole scene above the
-  card; your character stands at the front of the scene.
+  card; your character stands at the front of the scene; cleaner edges on every
+  object; the bank card stays in view as you scroll the Bank app.
 - **Plainer titles:** sentence case ("Crime jobs, level 1", "Your life"), and
   your criminal level is shown once on Work.
 
