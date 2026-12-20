@@ -1,0 +1,6 @@
+# Raw captures stay local (about 80 MB a set). The committed record is compare.jpg
+# and the two contact sheets; capture.mjs regenerates the rest.
+before/
+after/
+.capture-before.mjs
+.extra.mjs
