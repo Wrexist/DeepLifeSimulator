@@ -242,6 +242,7 @@ function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memori
                   age={figure.age}
                   size={AVATAR_SIZE}
                   backdrop={false}
+                  figure
                 />
               </View>
             </View>

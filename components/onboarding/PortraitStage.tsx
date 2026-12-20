@@ -14,9 +14,11 @@
  *     the avatar at that age. PREVIEW ONLY: the character still starts at the
  *     scenario's age; the line under the scrubber says so.
  *
- * VectorAvatar stays flat by decision (ASSETS 1); the plinth gives it depth.
- * There is no feature-change blink: VectorAvatar builds its closed-eye frame
- * only for its own idle blink and exposes no way to trigger one.
+ * The avatar stands on the plinth as a sculpted bust (`figure`, owner
+ * decision 2026-12-20, `lib/avatar/bust.ts`): the closest bust of the fixed
+ * set to the choices below, which updates as they change and as the scrubber
+ * moves the age across a band. A bust is a finished picture, so there is no
+ * blink.
  */
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';

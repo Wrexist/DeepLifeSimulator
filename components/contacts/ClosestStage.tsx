@@ -18,7 +18,6 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { easing, nextWeek } from '@/lib/config/motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useTheme } from '@/hooks/useTheme';
 import { scale } from '@/utils/scaling';
 import type { ContactView } from '@/lib/contacts/aggregator';
 import type { ParentSources } from '@/lib/avatar/family';
@@ -81,7 +80,6 @@ function Breath({ size, hue, armKey }: { size: number; hue: string; armKey: numb
 
 export default function ClosestStage({ people, closeCount, hue, parentSources, breath, testID = 'contacts-stage' }: ClosestStageProps) {
   const reduced = useReducedMotion();
-  const { theme } = useTheme();
   if (people.length === 0) {
     return <EmptyStage line="Your people will stand here" hue={hue} testID={`${testID}-empty`} />;
   }
@@ -110,18 +108,15 @@ export default function ClosestStage({ people, closeCount, hue, parentSources, b
               {!reduced && breath && breath.id === c.id ? (
                 <Breath size={size * 2} hue={hue} armKey={breath.key} />
               ) : null}
-              <View
-                style={[
-                  styles.face,
-                  { width: size, height: size, borderRadius: size / 2, borderColor: theme.glassBorder },
-                ]}
-              >
+              {/* A painted figure standing on the slate, not a ringed chip. */}
+              <View style={[styles.face, { width: size, height: size }]}>
                 <CharacterAvatar
                   seed={c.id}
                   sex={face.sex}
                   age={face.age ?? 30}
                   parents={face.isChild ? parentSources : undefined}
                   size={size}
+                  figure
                 />
               </View>
             </View>
@@ -144,6 +139,6 @@ const styles = StyleSheet.create({
     gap: scale(6),
   },
   person: { alignItems: 'center', justifyContent: 'center' },
-  face: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  face: { alignItems: 'center', justifyContent: 'center' },
   breath: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
 });

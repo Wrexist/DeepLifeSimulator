@@ -90,6 +90,25 @@ describe('Profile hall: the stage', () => {
     unmount();
   });
 
+  it('the avatar stands on the plinth as a bust figure when the set has the closest bust', () => {
+    const { encodeAvatar } = jest.requireActual('@/lib/avatar/encode') as typeof import('@/lib/avatar/encode');
+    const { HAIR_STYLES } = jest.requireActual('@/lib/avatar/style') as typeof import('@/lib/avatar/style');
+    const avatar = encodeAvatar({
+      skinTone: 0, hairStyle: HAIR_STYLES.findIndex((h) => h.value === 'straight01'), hairColor: 0, facialHair: 0,
+      eyeShape: 0, browShape: 0, mouthShape: 0, clothing: 0, clothingColor: 0, accessory: 0, headwear: 0,
+    });
+    const { renderer, unmount } = renderProfile((s) => ({
+      ...named(s),
+      date: { ...s.date, age: 25 },
+      userProfile: { ...named(s).userProfile, sex: 'female', avatar },
+    }));
+    const stage = byTestId(renderer.root, 'profile-hall-avatar')[0];
+    const figure = stage.findAll((n: Node) => n.props.testID === 'bust-avatar-figure' && typeof n.type === 'string');
+    expect(figure).toHaveLength(1);
+    expect(figure[0].props.style).toMatchObject({ width: HALL_AVATAR_SIZE, height: HALL_AVATAR_SIZE });
+    unmount();
+  });
+
   it('Settings and Help are header icons; the bottom chip pair is gone', () => {
     const { renderer, unmount } = renderProfile();
     const root = renderer.root;

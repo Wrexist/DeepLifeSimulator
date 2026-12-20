@@ -169,12 +169,14 @@ export default function FamilyStepMoment({ step, onDone, relationships, userProf
         sex={profile?.sex || profile?.gender}
         age={view.age}
         size={adult}
+        figure
       />
       <CharacterAvatar
         seed={partner?.id ?? shown.step.partnerId}
         sex={partner?.gender || 'female'}
         age={partner?.age || 25}
         size={adult}
+        figure
       />
       {shown.step.kind === 'expecting' ? (
         <Image

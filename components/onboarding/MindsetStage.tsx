@@ -125,7 +125,7 @@ export default function MindsetStage({ hue, avatar, avatarId, sex, age = 25, cap
               sex={sex}
               age={age}
               size={MINDSET_AVATAR_SIZE}
-              circular
+              figure
             />
           </View>
         </View>

@@ -193,6 +193,7 @@ function CandidateFigure({ candidate, size, selected, dimmed, reduced, onPress }
             age={Math.floor(candidate.age)}
             size={size}
             parents={parents}
+            figure
           />
         </Animated.View>
       </MotionPressable>
@@ -273,6 +274,7 @@ export default function HeirPicker({
             sex={player.sex}
             age={player.age}
             size={adult}
+            figure
           />
         </View>
 

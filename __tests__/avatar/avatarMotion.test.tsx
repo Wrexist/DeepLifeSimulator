@@ -10,14 +10,15 @@ jest.mock('@/hooks/useReducedMotion', () => ({ useReducedMotion: jest.fn(() => f
 beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); });
 afterEach(() => { jest.useRealTimers(); });
 
+// The motion belongs to the drawn face; a bust is a still image, so `drawn` forces it here.
 test('hero motion stops for reduced motion and backgrounding, and resumes cleanly', () => {
   let tree!: TestRenderer.ReactTestRenderer;
-  const render = () => <VectorAvatar config={PORTRAIT_PRESETS['portrait-v1:ember']} sex="male" alive />;
+  const render = () => <VectorAvatar config={PORTRAIT_PRESETS['portrait-v1:ember']} sex="male" alive drawn />;
   act(() => { tree = TestRenderer.create(render()); });
   expect(Animated.loop).toHaveBeenCalledTimes(1);
   const firstLoop = jest.mocked(Animated.loop).mock.results[0].value;
   jest.mocked(useReducedMotion).mockReturnValue(true);
-  act(() => { tree.update(<VectorAvatar config={PORTRAIT_PRESETS['portrait-v1:ember']} sex="male" alive size={121} />); });
+  act(() => { tree.update(<VectorAvatar config={PORTRAIT_PRESETS['portrait-v1:ember']} sex="male" alive size={121} drawn />); });
   expect(firstLoop.stop).toHaveBeenCalled();
   expect(jest.getTimerCount()).toBe(0);
   jest.mocked(useReducedMotion).mockReturnValue(false);

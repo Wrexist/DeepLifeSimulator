@@ -16,6 +16,11 @@
  * its own size class (`scene-r`). A missing generated file fails exactly like
  * a missing bake.
  *
+ * The avatar busts (assets/images/avatar-bust, scripts/art/import-busts.mjs)
+ * are checked the same way against the `bust` class: every shipped file is
+ * registered in components/avatar/bustArt.ts and every registered file
+ * exists, and the family fits AVATAR_BUST_BUDGET_KB (scripts/lib/bustBudget.js).
+ *
  * WebP decoding uses sharp from art/studio-night (`npm run bake:install`).
  * The checks themselves are pure and unit-tested: scripts/lib/artQa.mjs.
  */
@@ -91,9 +96,27 @@ for (const entry of manifest.assets) {
 }
 for (const f of files) if (!explained.has(f)) fail(f, 'manifest', 'not explained by any entry', 'listed in manifest.json');
 
+// Avatar busts.
+const bustDir = path.join(root, 'assets', 'images', 'avatar-bust');
+const bustRegistry = fs.readFileSync(path.join(root, 'components', 'avatar', 'bustArt.ts'), 'utf8');
+const bustRegistered = [...bustRegistry.matchAll(/require\('@\/assets\/images\/avatar-bust\/([^']+)'\)/g)].map((m) => m[1]);
+const bustOnDisk = fs.existsSync(bustDir) ? fs.readdirSync(bustDir).filter((f) => f.endsWith('.webp')) : [];
+for (const f of bustOnDisk) if (!bustRegistered.includes(f)) fail(`avatar-bust/${f}`, 'registered', 'not in bustArt.ts', 'scripts/art/import-busts.mjs');
+let busts = 0;
+let bustBytes = 0;
+for (const f of bustRegistered) {
+  if (!bustOnDisk.includes(f)) { fail(`avatar-bust/${f}`, 'exists', 'missing', 'imported'); continue; }
+  const image = await decode(f, bustDir);
+  bustBytes += image.bytes;
+  rows.push(...evaluateAsset({ id: f, cls: 'bust', image: { ...image, file: `avatar-bust/${f}` }, masks: [] }));
+  busts++;
+}
+const { AVATAR_BUST_BUDGET_KB } = createRequire(import.meta.url)('./lib/bustBudget.js');
+rows.push({ file: 'avatar-bust/*', check: 'family bytes', value: `${(bustBytes / 1024).toFixed(1)} KB`, limit: `<=${AVATAR_BUST_BUDGET_KB} KB`, pass: bustBytes <= AVATAR_BUST_BUDGET_KB * 1024 });
+
 const failures = rows.filter((r) => !r.pass);
 const show = process.argv.includes('--all') ? rows : failures;
 if (show.length) console.log(formatTable(show) + '\n');
-console.log(`art-qa: ${checked} asset(s) (${checked - generated} baked in ${path.relative(root, outDir) || outDir}, ${generated} generated in ${path.relative(root, shippedDir)}), ${rows.length} check(s), ${failures.length} failure(s)`);
+console.log(`art-qa: ${checked} asset(s) (${checked - generated} baked in ${path.relative(root, outDir) || outDir}, ${generated} generated in ${path.relative(root, shippedDir)}), ${busts} avatar bust(s), ${rows.length} check(s), ${failures.length} failure(s)`);
 if (pending.length) console.log(`art-qa: not baked yet (${pending.length}): ${pending.join(', ')}`);
 process.exit(failures.length ? 1 : 0);

@@ -441,6 +441,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
           age={view.age}
           size={AVATAR_SIZE}
           alive
+          figure
         />
       </View>
     </>
@@ -506,6 +507,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
               sex={household.partner.gender || 'female'}
               age={household.partner.age || 25}
               size={backAdult}
+              figure
             />,
           )
         : null}
@@ -521,6 +523,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
             age={Math.floor(child.age)}
             size={size}
             parents={parentSources}
+            figure
           />,
         );
       })}

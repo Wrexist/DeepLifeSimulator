@@ -5,6 +5,7 @@ import { responsiveSpacing as layoutSpace ,
 } from '@/utils/scaling';
 import OnboardingGlassHeader from '@/components/onboarding/OnboardingGlassHeader';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
+import { bustFor } from '@/components/avatar/BustAvatar';
 import PortraitPicker from '@/components/onboarding/PortraitPicker';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { isPortraitId, randomPortrait, type PortraitId } from '@/lib/avatar/portraits';
@@ -390,8 +391,8 @@ export default function Customize() {
                 sex={sex}
                 age={heroAge}
                 size={PORTRAIT_SIZE}
-                circular
                 alive
+                figure
               />
             </Animated.View>
           }
@@ -400,6 +401,14 @@ export default function Customize() {
         {/* ── Appearance: one control for Portraits / Custom ───────────── */}
         <SegmentedControl segments={[{ key: 'portrait', label: 'Portraits' }, { key: 'custom', label: 'Custom' }]} value={artMode} onChange={handleArtModeChange} />
         <View style={styles.sectionCard}>
+              {/* Honest about what the figure can show: it is the closest of a
+                  fixed set of sculpted busts (lib/avatar/bust.ts), so some
+                  choices change only the thumbnails. */}
+              {artMode === 'custom' && bustFor(avatar, heroAge, sex) ? (
+                <Text style={styles.helperText} testID="customize-bust-hint">
+                  Your figure is the closest sculpted match. Eyes, mouth, glasses and outfit show in the previews only.
+                </Text>
+              ) : null}
               {artMode === 'portrait' ? <PortraitPicker value={portraitId} onChange={id => { cue('select'); portraitChosen.current = true; setPortraitId(id); }} /> : <AppearanceEditor
                   avatar={avatar} sex={sex} age={scenarioAge} categories={categories}
                   activeIndex={activeCategory} onChangeCategory={setActiveCategory}
