@@ -1,61 +1,1321 @@
 {
   "busts": {
-    "female-adult-medium-h": {
-      "source": "dlsav-female-adult-medium-h.png",
-      "bytes": 23482,
-      "sha256": "0cc337238d2b2b0c07f435ec6a832c958c865a2b7c03c610fa5e8f703061cb1d",
+    "female-adult-brown-a": {
+      "source": "dlsav-female-adult-brown-a.png",
+      "bytes": 21960,
+      "sha256": "b95a89a0f47f34914766eae8bd56d4975fee247b63509713e143ef6fd8fa13fe",
       "head": {
-        "cx": 0.507,
+        "cx": 0.479,
+        "cy": 0.325,
+        "r": 0.246
+      }
+    },
+    "female-adult-brown-b": {
+      "source": "dlsav-female-adult-brown-b.png",
+      "bytes": 24380,
+      "sha256": "ae804436fb81a7178f6512ce0dc8110001f078104fa44c2dd6c1e3e2caa28ee1",
+      "head": {
+        "cx": 0.473,
+        "cy": 0.305,
+        "r": 0.253
+      }
+    },
+    "female-adult-brown-c": {
+      "source": "dlsav-female-adult-brown-c.png",
+      "bytes": 28314,
+      "sha256": "9fdf3aa1489a237bcfb3e9d9e797416afcd51de68c3c767d3613f7fc49ad22d4",
+      "head": {
+        "cx": 0.494,
         "cy": 0.276,
         "r": 0.264
       }
     },
-    "female-child-light-c": {
-      "source": "dlsav-female-child-light-c.png",
-      "bytes": 23800,
-      "sha256": "c1f1f7632348e7597ecb1996faa5671cb7f4711be4d8d65d8a05f596a370a1b7",
+    "female-adult-brown-h": {
+      "source": "dlsav-female-adult-brown-h.png",
+      "bytes": 22188,
+      "sha256": "6e2507c9905ba3869018d1351e398265ae4e8f06b70eb5718555450ef4b1515c",
       "head": {
-        "cx": 0.512,
+        "cx": 0.498,
+        "cy": 0.278,
+        "r": 0.263
+      }
+    },
+    "female-adult-deep-a": {
+      "source": "dlsav-female-adult-deep-a.png",
+      "bytes": 21098,
+      "sha256": "f26fe40f8863280cb605fea391367c6269c87d480ea8873eb981f119c1e94759",
+      "head": {
+        "cx": 0.499,
+        "cy": 0.328,
+        "r": 0.244
+      }
+    },
+    "female-adult-deep-b": {
+      "source": "dlsav-female-adult-deep-b.png",
+      "bytes": 24874,
+      "sha256": "001e023caecd802b4d629d6de816d1fce05a00e5fd5d8dcfca660b8a8178b80c",
+      "head": {
+        "cx": 0.488,
         "cy": 0.276,
         "r": 0.264
       }
     },
-    "female-young-brown-b": {
-      "source": "dlsav-female-young-brown-b.png",
-      "bytes": 27988,
-      "sha256": "75f0c2b1f802f754a1aa2f6a4336b5aa77e2e075e6969c4c50ce660133cf19d5",
+    "female-adult-deep-c": {
+      "source": "dlsav-female-adult-deep-c.png",
+      "bytes": 27984,
+      "sha256": "09b0305016cb165538b6e2d6ad2c348bb24ff864697a5f62575dbd4c8aad33c6",
       "head": {
-        "cx": 0.504,
+        "cx": 0.506,
         "cy": 0.276,
         "r": 0.264
       }
     },
-    "female-young-light-a": {
-      "source": "dlsav-female-young-light-a.png",
-      "bytes": 24140,
-      "sha256": "763eeda59b2497e747fa14ed7ccbda9e0518efe0111ea90a4612b1720019e78c",
+    "female-adult-deep-h": {
+      "source": "dlsav-female-adult-deep-h.png",
+      "bytes": 20598,
+      "sha256": "085e35834caec832ed9246ee1995b6bd5f34000198d1dde44dff233561ea2b9b",
       "head": {
-        "cx": 0.51,
+        "cx": 0.503,
         "cy": 0.276,
         "r": 0.264
       }
     },
-    "male-senior-brown-a": {
-      "source": "dlsav-male-senior-brown-a.png",
-      "bytes": 22600,
-      "sha256": "3b9ff96c265511ac2174fcf34f12bd09f0d55211786a4ed43c9705178ea2ca0e",
+    "female-adult-light-a": {
+      "source": "dlsav-female-adult-light-a.png",
+      "bytes": 24328,
+      "sha256": "93e1e8beea5a19764a32516d1de943b973ace4fe27ad12a2e0617814b24de369",
       "head": {
         "cx": 0.487,
         "cy": 0.276,
         "r": 0.264
       }
     },
-    "male-young-light-c": {
-      "source": "dlsav-male-young-light-c.png",
-      "bytes": 21794,
-      "sha256": "d9d2073f2588c1174953c44c853765da47ed8e30c6690a99dab7baa8f139fc53",
+    "female-adult-light-b": {
+      "source": "dlsav-female-adult-light-b.png",
+      "bytes": 22338,
+      "sha256": "746adc3a1124e12bf3bdd91ca77b4edf1ac0c62baddf30ad54234958e1358ff7",
+      "head": {
+        "cx": 0.466,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-adult-light-c": {
+      "source": "dlsav-female-adult-light-c.png",
+      "bytes": 24926,
+      "sha256": "3fb465d1ccf878e40b5d5a7160f483bcc74ae5893924b7d85bef5e67ce488f11",
+      "head": {
+        "cx": 0.497,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-adult-light-h": {
+      "source": "dlsav-female-adult-light-h.png",
+      "bytes": 25712,
+      "sha256": "24d4b3bbd8bf7987890871a309a6028bda009c315002cf2a80db9a897ee2cd54",
+      "head": {
+        "cx": 0.498,
+        "cy": 0.315,
+        "r": 0.249
+      }
+    },
+    "female-adult-medium-a": {
+      "source": "dlsav-female-adult-medium-a.png",
+      "bytes": 22432,
+      "sha256": "55caa69fda3a7057cb0067462c1ec894bb8be3d520ad2c1180f9f9a2e8fcc94e",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.311,
+        "r": 0.251
+      }
+    },
+    "female-adult-medium-b": {
+      "source": "dlsav-female-adult-medium-b.png",
+      "bytes": 29520,
+      "sha256": "3cc291457e3ca859c81f9ba3ad545fa80f087a12ac7237879b4881e7932f149b",
+      "head": {
+        "cx": 0.478,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-adult-medium-c": {
+      "source": "dlsav-female-adult-medium-c.png",
+      "bytes": 27778,
+      "sha256": "bff650d62708cc4294d37ca080ccc7b10cb2755363e4a2bee3a076e8c19bd6c2",
+      "head": {
+        "cx": 0.508,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-adult-medium-h": {
+      "source": "dlsav-female-adult-medium-h.png",
+      "bytes": 20566,
+      "sha256": "676885f3a4bb7b09e161208ae58d5cfd52e5c9b32086f9d57a80dce847bf4a58",
+      "head": {
+        "cx": 0.463,
+        "cy": 0.325,
+        "r": 0.246
+      }
+    },
+    "female-child-brown-a": {
+      "source": "dlsav-female-child-brown-a.png",
+      "bytes": 20918,
+      "sha256": "a430902289656e27250344b55a6f8472ac092354d468feedfcd6b15e06d9f3c0",
+      "head": {
+        "cx": 0.486,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-brown-b": {
+      "source": "dlsav-female-child-brown-b.png",
+      "bytes": 25342,
+      "sha256": "83a8ec6a8ce9109ac6d3170da7ddf123b2c5ccabf17d0efbb4b5552259dd22f5",
+      "head": {
+        "cx": 0.474,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-brown-c": {
+      "source": "dlsav-female-child-brown-c.png",
+      "bytes": 27648,
+      "sha256": "a03be1e3f6d51aee604b2594debb8336fc935e777f523cf5f55c4cc8528b0b3a",
+      "head": {
+        "cx": 0.504,
+        "cy": 0.288,
+        "r": 0.26
+      }
+    },
+    "female-child-deep-a": {
+      "source": "dlsav-female-child-deep-a.png",
+      "bytes": 23214,
+      "sha256": "60f5bccf43c330036df113ce00581b97564c9353fd2a73556203c941c0191f79",
+      "head": {
+        "cx": 0.514,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-deep-b": {
+      "source": "dlsav-female-child-deep-b.png",
+      "bytes": 25556,
+      "sha256": "f1e46e9b0b5ef9f8131d9635780951d081fbccea1e553541a5ebf534415ea363",
+      "head": {
+        "cx": 0.492,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-deep-c": {
+      "source": "dlsav-female-child-deep-c.png",
+      "bytes": 28108,
+      "sha256": "32737b4a2f4eaa6a660e6e48684ac2c7e449120a1ac66f84446f2688ff600a5b",
+      "head": {
+        "cx": 0.482,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-light-a": {
+      "source": "dlsav-female-child-light-a.png",
+      "bytes": 27426,
+      "sha256": "ec2415cb735e39f879520d1476f6668956ddf61cc3cf887190edae9f4bec9f76",
+      "head": {
+        "cx": 0.512,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-light-b": {
+      "source": "dlsav-female-child-light-b.png",
+      "bytes": 27172,
+      "sha256": "5fc864ea3e678d3b3babe6bf6036d9cf21c06d93b098d7c98cd865dd1f39f0b4",
+      "head": {
+        "cx": 0.503,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-light-c": {
+      "source": "dlsav-female-child-light-c.png",
+      "bytes": 26766,
+      "sha256": "2ea62f3ad61ef87010cae0626d8dbdedf52d8729659c586e2113ab4adae20bfb",
+      "head": {
+        "cx": 0.515,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-medium-a": {
+      "source": "dlsav-female-child-medium-a.png",
+      "bytes": 27110,
+      "sha256": "f7fb7fe0dac0b1244a7fd0b68549b65865430e87b749284477755352e7f2c3f7",
+      "head": {
+        "cx": 0.502,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-medium-b": {
+      "source": "dlsav-female-child-medium-b.png",
+      "bytes": 25276,
+      "sha256": "6211f3e51eb3c3fa32c14dfdea9c6280ebf071135c02a54623ccc860574afe5c",
+      "head": {
+        "cx": 0.485,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-medium-c": {
+      "source": "dlsav-female-child-medium-c.png",
+      "bytes": 25686,
+      "sha256": "0f308f153a76cebd797a2a69eb565977ed3d747ffd28c49337c131214277de98",
+      "head": {
+        "cx": 0.523,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-brown-a": {
+      "source": "dlsav-female-senior-brown-a.png",
+      "bytes": 24218,
+      "sha256": "f75860f3de37392e58ebd52b1b7a13037976b67dcfc9518d079da9ea5f85b921",
+      "head": {
+        "cx": 0.478,
+        "cy": 0.299,
+        "r": 0.255
+      }
+    },
+    "female-senior-brown-b": {
+      "source": "dlsav-female-senior-brown-b.png",
+      "bytes": 26804,
+      "sha256": "6257b2cb7099d2aa879e6b8096b8d7a646261faf7689f8ec665102ffe0e97cba",
+      "head": {
+        "cx": 0.502,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-brown-c": {
+      "source": "dlsav-female-senior-brown-c.png",
+      "bytes": 29138,
+      "sha256": "8c65146dd1b1d047ff0e17694b6422c0c5ed5a63610a88bc1b068ff4ab818db9",
+      "head": {
+        "cx": 0.513,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-brown-h": {
+      "source": "dlsav-female-senior-brown-h.png",
+      "bytes": 18080,
+      "sha256": "5084be42af8240af7c1daff11479464b49ff5a043cc83163d7653c6649992987",
+      "head": {
+        "cx": 0.468,
+        "cy": 0.342,
+        "r": 0.239
+      }
+    },
+    "female-senior-deep-a": {
+      "source": "dlsav-female-senior-deep-a.png",
+      "bytes": 29000,
+      "sha256": "1e7bca57af759df3acd97c707b33038bf24e71832febe3e9e94b93f1a36f56e1",
+      "head": {
+        "cx": 0.497,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-deep-b": {
+      "source": "dlsav-female-senior-deep-b.png",
+      "bytes": 25590,
+      "sha256": "517f693d0c99b61bd0ad626c644b992eae82a6a70d98cf2c41815c8dd40f2d80",
+      "head": {
+        "cx": 0.489,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-deep-c": {
+      "source": "dlsav-female-senior-deep-c.png",
+      "bytes": 24178,
+      "sha256": "0b7e81b52c1ebfc3c797ec2e314d8f674bc5e707636ad544e9f0e45f93c19648",
+      "head": {
+        "cx": 0.491,
+        "cy": 0.288,
+        "r": 0.26
+      }
+    },
+    "female-senior-deep-h": {
+      "source": "dlsav-female-senior-deep-h.png",
+      "bytes": 21894,
+      "sha256": "703d912189914a63fe8eb03c9aa5d6ed4eb1484aaefa32c928f330c8528168f1",
+      "head": {
+        "cx": 0.498,
+        "cy": 0.309,
+        "r": 0.252
+      }
+    },
+    "female-senior-light-a": {
+      "source": "dlsav-female-senior-light-a.png",
+      "bytes": 28792,
+      "sha256": "454de0f55b5ad2d626504d5752b6f2dc3ff964f5ece78857308ed450e7b49a54",
+      "head": {
+        "cx": 0.496,
+        "cy": 0.319,
+        "r": 0.248
+      }
+    },
+    "female-senior-light-b": {
+      "source": "dlsav-female-senior-light-b.png",
+      "bytes": 23708,
+      "sha256": "5b59a1dd9c54ce477249dafbd4b218f08e5b3d87bec9838235a9cfeb7ce81242",
+      "head": {
+        "cx": 0.476,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-light-c": {
+      "source": "dlsav-female-senior-light-c.png",
+      "bytes": 25886,
+      "sha256": "3955257c1288b4dcb404f2622ce8fbee56b293bf56a7e94031b8951bd6508668",
+      "head": {
+        "cx": 0.495,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-light-h": {
+      "source": "dlsav-female-senior-light-h.png",
+      "bytes": 21824,
+      "sha256": "b7670bde70a41acd43c2a7be9cb1fefce3444499bad2bd83b4cae12f95248523",
+      "head": {
+        "cx": 0.487,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-medium-a": {
+      "source": "dlsav-female-senior-medium-a.png",
+      "bytes": 24422,
+      "sha256": "bfeef736b2e7f20a377da3654bac4f71d933b5ab47097d0a24b378bca3559351",
+      "head": {
+        "cx": 0.504,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-medium-b": {
+      "source": "dlsav-female-senior-medium-b.png",
+      "bytes": 25644,
+      "sha256": "a6fdb72f81f6f89f7ad4b7199594dd501cdff2ec23b5100abf656579dbde8f64",
+      "head": {
+        "cx": 0.502,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-medium-c": {
+      "source": "dlsav-female-senior-medium-c.png",
+      "bytes": 25966,
+      "sha256": "a43d4b7d39ea10c3b7aec48b0a0cc01bc6fb76d92bb3dba0cace828ccd226b4b",
+      "head": {
+        "cx": 0.464,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-senior-medium-h": {
+      "source": "dlsav-female-senior-medium-h.png",
+      "bytes": 23730,
+      "sha256": "ddbae3c55b760b595a1ded84651057768322365bdd1be8319a9a0478ab27dc16",
+      "head": {
+        "cx": 0.475,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-brown-a": {
+      "source": "dlsav-female-teen-brown-a.png",
+      "bytes": 21904,
+      "sha256": "e9d01460477e8021ce804a2669d7c8a39b12a8fe19ae0e2977ba3b5316b4f1cd",
+      "head": {
+        "cx": 0.477,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-brown-b": {
+      "source": "dlsav-female-teen-brown-b.png",
+      "bytes": 24590,
+      "sha256": "a611c56b3b4ecbe7732a141129a79bae9ff0247f980a9809a32a3678867c44df",
+      "head": {
+        "cx": 0.473,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-brown-c": {
+      "source": "dlsav-female-teen-brown-c.png",
+      "bytes": 26800,
+      "sha256": "340a78da4c18a4f95dfc2c0e30b5b0484d1a3a313af7c825195fd472ba4f9148",
+      "head": {
+        "cx": 0.496,
+        "cy": 0.319,
+        "r": 0.248
+      }
+    },
+    "female-teen-deep-a": {
+      "source": "dlsav-female-teen-deep-a.png",
+      "bytes": 22500,
+      "sha256": "707cf2a634736f4fe69439f844b332e4be980a1de1a256339b1500db07883d71",
+      "head": {
+        "cx": 0.492,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-deep-b": {
+      "source": "dlsav-female-teen-deep-b.png",
+      "bytes": 26228,
+      "sha256": "b93ede3c42b5afe62d1f07aca29d65f7c037b5a426106fc7da2d0ca7311d8f86",
+      "head": {
+        "cx": 0.512,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-deep-c": {
+      "source": "dlsav-female-teen-deep-c.png",
+      "bytes": 26694,
+      "sha256": "6f0195437f05800fd571910d812e26d8c2806ad39ba58f6d70ce776e426becb6",
+      "head": {
+        "cx": 0.504,
+        "cy": 0.296,
+        "r": 0.257
+      }
+    },
+    "female-teen-light-a": {
+      "source": "dlsav-female-teen-light-a.png",
+      "bytes": 23912,
+      "sha256": "9a58fafe5584bc428262ebe6c3c39501bbc37f57fafce4c51f1c741009bd9222",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-light-b": {
+      "source": "dlsav-female-teen-light-b.png",
+      "bytes": 24088,
+      "sha256": "d2e2bd83ee66cc9f26926ff03c07e8cc7ad4291fe9b5764de355b33f4ff12eb5",
+      "head": {
+        "cx": 0.496,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-light-c": {
+      "source": "dlsav-female-teen-light-c.png",
+      "bytes": 24090,
+      "sha256": "99018f0bed6c9811513a79afa6a97945fe743ff4b3c2383a527a5e5e2440d100",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-medium-a": {
+      "source": "dlsav-female-teen-medium-a.png",
+      "bytes": 21762,
+      "sha256": "1e10fa9d8a0dbd3738e8fb1e4339dd7b6b9eb9282ce50332e109bbd179e26b56",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-medium-b": {
+      "source": "dlsav-female-teen-medium-b.png",
+      "bytes": 27288,
+      "sha256": "41b75e788ed49bdab45fb5178a08e3e7c15c63443f415aadf1d53ed2a93423c3",
+      "head": {
+        "cx": 0.483,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-teen-medium-c": {
+      "source": "dlsav-female-teen-medium-c.png",
+      "bytes": 25254,
+      "sha256": "b31159922165fd943a47babd24b0812ec16410efc4d4f5136c53c4e6b56d5142",
+      "head": {
+        "cx": 0.481,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-brown-a": {
+      "source": "dlsav-female-young-brown-a.png",
+      "bytes": 22264,
+      "sha256": "b264ebba7878651c760132b5ad258e08b1c2ca667772553ac6d2768f373c0ce3",
+      "head": {
+        "cx": 0.506,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-brown-b": {
+      "source": "dlsav-female-young-brown-b.png",
+      "bytes": 25006,
+      "sha256": "e86532747b8780ca1a964f189d5ffcb42bc4840b133014613a9795cffd11b840",
+      "head": {
+        "cx": 0.51,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-brown-c": {
+      "source": "dlsav-female-young-brown-c.png",
+      "bytes": 29688,
+      "sha256": "44d392c7a541b1a374214488b1cc153106309a0fe7ad49719a34fb57dec89553",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.311,
+        "r": 0.251
+      }
+    },
+    "female-young-brown-h": {
+      "source": "dlsav-female-young-brown-h.png",
+      "bytes": 18486,
+      "sha256": "e0f43b8a251769dd9769eb074dd2ee2d8d9be6d426ed701994fa072a5974988e",
+      "head": {
+        "cx": 0.504,
+        "cy": 0.35,
+        "r": 0.236
+      }
+    },
+    "female-young-deep-a": {
+      "source": "dlsav-female-young-deep-a.png",
+      "bytes": 23546,
+      "sha256": "4604a375dbccc171ee5490832b5fe5a8a5a66112659a1e6f8b545d4b699c897c",
+      "head": {
+        "cx": 0.517,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-deep-b": {
+      "source": "dlsav-female-young-deep-b.png",
+      "bytes": 28200,
+      "sha256": "670085c807316817b673f35a0f8c362d15958bc3d182985e42025031d6c1aba1",
+      "head": {
+        "cx": 0.501,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-deep-c": {
+      "source": "dlsav-female-young-deep-c.png",
+      "bytes": 26062,
+      "sha256": "611f13f5b0fb7c0bb7742f46f1e6391391ee83635024080ad0d753a4ff0a8993",
+      "head": {
+        "cx": 0.488,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-deep-h": {
+      "source": "dlsav-female-young-deep-h.png",
+      "bytes": 19312,
+      "sha256": "4055645b53909c4358957b5f498672d4681302d7338383b63f5eb616c6d3769a",
+      "head": {
+        "cx": 0.502,
+        "cy": 0.323,
+        "r": 0.246
+      }
+    },
+    "female-young-light-a": {
+      "source": "dlsav-female-young-light-a.png",
+      "bytes": 28352,
+      "sha256": "7b2ecbbbbc374042c55d55142c328d8d3d5ec1ebb3b46e659ac476c95d47eb57",
+      "head": {
+        "cx": 0.473,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-light-b": {
+      "source": "dlsav-female-young-light-b.png",
+      "bytes": 24840,
+      "sha256": "fa86bb90b0662f7222e054650fee577c76df85a426349c92fd68cef74fd6c5b5",
+      "head": {
+        "cx": 0.508,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-light-c": {
+      "source": "dlsav-female-young-light-c.png",
+      "bytes": 28566,
+      "sha256": "01341ecbdcf4a2361143214dcdd3073da6157afb416ac60ca1a0a33e6f7c19f3",
+      "head": {
+        "cx": 0.468,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-light-h": {
+      "source": "dlsav-female-young-light-h.png",
+      "bytes": 22730,
+      "sha256": "4730cdede281c1eaf3a1d6ccef9666dba71996a208f31ea210d89b7b88ae994a",
+      "head": {
+        "cx": 0.474,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-medium-a": {
+      "source": "dlsav-female-young-medium-a.png",
+      "bytes": 23162,
+      "sha256": "503817773d103b6b09ea6b2b3688bd3dbdeff62c682082ba8a8531113854ff17",
+      "head": {
+        "cx": 0.497,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-medium-b": {
+      "source": "dlsav-female-young-medium-b.png",
+      "bytes": 26324,
+      "sha256": "a1042f0e46baa4f74357c5bff731e84357c46d50f32b714c9c2e58b4535fe685",
+      "head": {
+        "cx": 0.505,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-medium-c": {
+      "source": "dlsav-female-young-medium-c.png",
+      "bytes": 25106,
+      "sha256": "a68232f02d621e516390b2d8e238d1589ecf287e886bcec75b8155d947313526",
+      "head": {
+        "cx": 0.505,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-medium-h": {
+      "source": "dlsav-female-young-medium-h.png",
+      "bytes": 17702,
+      "sha256": "02b5aa64a065d66a5fa284d782993bfb262aec2540e4316efa9c5b1d3d96a8e0",
+      "head": {
+        "cx": 0.512,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-adult-brown-a": {
+      "source": "dlsav-male-adult-brown-a.png",
+      "bytes": 20394,
+      "sha256": "3533cfe5234f702babc6112520a81fc6ab49a985b9c4341642c39497a27060f0",
+      "head": {
+        "cx": 0.465,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-adult-brown-b": {
+      "source": "dlsav-male-adult-brown-b.png",
+      "bytes": 19560,
+      "sha256": "640eda329291ddf0026a90dbc1ecf98dcc9950f8da0908bbb513a3c8baa60382",
+      "head": {
+        "cx": 0.471,
+        "cy": 0.35,
+        "r": 0.236
+      }
+    },
+    "male-adult-brown-c": {
+      "source": "dlsav-male-adult-brown-c.png",
+      "bytes": 22670,
+      "sha256": "65e038473d5587703a7d1890579b593fb97a8b4dc67232dec9548e54ba96b911",
+      "head": {
+        "cx": 0.465,
+        "cy": 0.313,
+        "r": 0.25
+      }
+    },
+    "male-adult-deep-a": {
+      "source": "dlsav-male-adult-deep-a.png",
+      "bytes": 20244,
+      "sha256": "619503a041cf48d4b91d9111c60971cb4db1b3c28f4330e0c167791ea723cfb7",
+      "head": {
+        "cx": 0.467,
+        "cy": 0.315,
+        "r": 0.249
+      }
+    },
+    "male-adult-deep-b": {
+      "source": "dlsav-male-adult-deep-b.png",
+      "bytes": 23422,
+      "sha256": "ede73ccbfa77d104a8884c44c9f3dbcd76a7ae285b77ccef98e85c83f8798b34",
+      "head": {
+        "cx": 0.49,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-adult-deep-c": {
+      "source": "dlsav-male-adult-deep-c.png",
+      "bytes": 21706,
+      "sha256": "1475c0891dd4463ee0ba9e24268769313fb7c5d6e243519bac44772f14b8058b",
+      "head": {
+        "cx": 0.479,
+        "cy": 0.305,
+        "r": 0.253
+      }
+    },
+    "male-adult-light-a": {
+      "source": "dlsav-male-adult-light-a.png",
+      "bytes": 26138,
+      "sha256": "a00e8128b3af662a2663cce9333ee763b60847bdf8aebe2ceaeb5dbc016d5556",
+      "head": {
+        "cx": 0.47,
+        "cy": 0.305,
+        "r": 0.253
+      }
+    },
+    "male-adult-light-b": {
+      "source": "dlsav-male-adult-light-b.png",
+      "bytes": 23548,
+      "sha256": "eceec34c4b00b741eee3ab7118499e10b026120608a8f94ab9ab0140ddb0ac25",
+      "head": {
+        "cx": 0.438,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-adult-light-c": {
+      "source": "dlsav-male-adult-light-c.png",
+      "bytes": 21894,
+      "sha256": "0a4f386d28c7339ccde7098f67e2a31654bca506ec6c4367010be3ed5126d414",
+      "head": {
+        "cx": 0.488,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-adult-medium-a": {
+      "source": "dlsav-male-adult-medium-a.png",
+      "bytes": 21376,
+      "sha256": "d1deb6c6d633efedbdbb24e7f8794c68b57505bcde28bdec4321b4105be276bc",
+      "head": {
+        "cx": 0.51,
+        "cy": 0.278,
+        "r": 0.263
+      }
+    },
+    "male-adult-medium-b": {
+      "source": "dlsav-male-adult-medium-b.png",
+      "bytes": 22752,
+      "sha256": "6d0ab1aa774f0d3c53b1e773a69b697703549cbb084a875039af00cb18f4965a",
+      "head": {
+        "cx": 0.489,
+        "cy": 0.288,
+        "r": 0.26
+      }
+    },
+    "male-adult-medium-c": {
+      "source": "dlsav-male-adult-medium-c.png",
+      "bytes": 17612,
+      "sha256": "f9958b6e84deb54c21f3dd0f2643b4550829a60b6dcfe6936251a492003db096",
+      "head": {
+        "cx": 0.491,
+        "cy": 0.363,
+        "r": 0.231
+      }
+    },
+    "male-child-brown-a": {
+      "source": "dlsav-male-child-brown-a.png",
+      "bytes": 22658,
+      "sha256": "483fee769a2e5120385c2b74edde3a4773ff6e11a2ff8d0204adab1be2aebba4",
+      "head": {
+        "cx": 0.502,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-brown-b": {
+      "source": "dlsav-male-child-brown-b.png",
+      "bytes": 21688,
+      "sha256": "c7d48cdc0145bb80c30c510fc6830ac2265b825bba02c4cb7e71c2273648a2a5",
+      "head": {
+        "cx": 0.5,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-brown-c": {
+      "source": "dlsav-male-child-brown-c.png",
+      "bytes": 21726,
+      "sha256": "69e449fde62eb8e6042977b2c13671fee815e1faf8939d7e6036b2c7b0ed6fad",
+      "head": {
+        "cx": 0.514,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-deep-a": {
+      "source": "dlsav-male-child-deep-a.png",
+      "bytes": 19540,
+      "sha256": "e426b2782178afbda99685675332dea8b3289230ad0395b19f60588a0077167e",
+      "head": {
+        "cx": 0.503,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-deep-b": {
+      "source": "dlsav-male-child-deep-b.png",
+      "bytes": 19488,
+      "sha256": "c05f722a7eacf1100960435f99e81cafed17a55c412c25a35d86c51d1d4c162c",
+      "head": {
+        "cx": 0.507,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-deep-c": {
+      "source": "dlsav-male-child-deep-c.png",
+      "bytes": 20170,
+      "sha256": "5efb7352c3d5590b2036dfcb50f28e0d0b3a0f184e524036a7e7bb8b83dcd0b8",
+      "head": {
+        "cx": 0.505,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-light-a": {
+      "source": "dlsav-male-child-light-a.png",
+      "bytes": 21456,
+      "sha256": "92eecc833afbd37ebb88ec740fb5ca3f98b285936c08ea11f3c11d785cf896ab",
+      "head": {
+        "cx": 0.514,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-light-b": {
+      "source": "dlsav-male-child-light-b.png",
+      "bytes": 18976,
+      "sha256": "f5f4a5572f340b87372e4d313113b668c6cd5b9449fe033fb9e4e3d9a7c9ae00",
+      "head": {
+        "cx": 0.498,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-light-c": {
+      "source": "dlsav-male-child-light-c.png",
+      "bytes": 21202,
+      "sha256": "7288f1d043b2cdf073e241d7451b2abd5e6b543afb72e556c0e3ca7441e49a15",
+      "head": {
+        "cx": 0.489,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-medium-a": {
+      "source": "dlsav-male-child-medium-a.png",
+      "bytes": 22242,
+      "sha256": "509c895ccb0f23dc961a7fc333351b495c95e7fbd199515ab66ca1f468877218",
+      "head": {
+        "cx": 0.506,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-medium-b": {
+      "source": "dlsav-male-child-medium-b.png",
+      "bytes": 26330,
+      "sha256": "e97b4e3626af63ff6f2089d22292b010c53084df29dbeea43850d4c25392b42f",
+      "head": {
+        "cx": 0.508,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-child-medium-c": {
+      "source": "dlsav-male-child-medium-c.png",
+      "bytes": 22690,
+      "sha256": "6e4c98a8f450ef61f07a8178f82e7947fc74d25bb4eb2e5450ac4a031d865a1d",
+      "head": {
+        "cx": 0.507,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-senior-brown-a": {
+      "source": "dlsav-male-senior-brown-a.png",
+      "bytes": 24378,
+      "sha256": "add1901625159c0d74b2d5f690ac22f30977e99dd48f61e631b3f8b652b9ec84",
+      "head": {
+        "cx": 0.468,
+        "cy": 0.286,
+        "r": 0.26
+      }
+    },
+    "male-senior-brown-b": {
+      "source": "dlsav-male-senior-brown-b.png",
+      "bytes": 23882,
+      "sha256": "6bd00c1157630acb2ec140d7fb76e05ac078c7250f0befe6237c7ca663f16d67",
+      "head": {
+        "cx": 0.491,
+        "cy": 0.299,
+        "r": 0.255
+      }
+    },
+    "male-senior-brown-c": {
+      "source": "dlsav-male-senior-brown-c.png",
+      "bytes": 20668,
+      "sha256": "b9d30f650c97147ae0f0c69983ef6246f133270d577e4a018f305a864004e887",
+      "head": {
+        "cx": 0.472,
+        "cy": 0.338,
+        "r": 0.241
+      }
+    },
+    "male-senior-deep-a": {
+      "source": "dlsav-male-senior-deep-a.png",
+      "bytes": 19558,
+      "sha256": "29b73adb373746966b5aaf939ab19d1c9890f4312a523bca636b7732156fefeb",
+      "head": {
+        "cx": 0.48,
+        "cy": 0.336,
+        "r": 0.241
+      }
+    },
+    "male-senior-deep-b": {
+      "source": "dlsav-male-senior-deep-b.png",
+      "bytes": 24684,
+      "sha256": "d4ffa891815a7ecaa33367416a1bd642b0b6adef080c1bc18460c7969d7037fd",
+      "head": {
+        "cx": 0.465,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-senior-deep-c": {
+      "source": "dlsav-male-senior-deep-c.png",
+      "bytes": 23242,
+      "sha256": "ffc7f12a0f1d3f272a123215b27fa1e571c4e403068714683e1ad77b54d866bc",
+      "head": {
+        "cx": 0.469,
+        "cy": 0.34,
+        "r": 0.24
+      }
+    },
+    "male-senior-light-a": {
+      "source": "dlsav-male-senior-light-a.png",
+      "bytes": 22462,
+      "sha256": "5d76247ff8d029b4a7a3c66ef013f71fab95c259f8b5a640f1af208a3bc576c3",
+      "head": {
+        "cx": 0.471,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-senior-light-b": {
+      "source": "dlsav-male-senior-light-b.png",
+      "bytes": 21802,
+      "sha256": "422ea9ed31877b900523fae81bd18c3f437b95a55d2220e23cfc18106bbcc533",
+      "head": {
+        "cx": 0.447,
+        "cy": 0.309,
+        "r": 0.252
+      }
+    },
+    "male-senior-light-c": {
+      "source": "dlsav-male-senior-light-c.png",
+      "bytes": 17142,
+      "sha256": "4e0c429905a7c4af40192adc930ace5c19d77e1de0d266b3739e21cf74588465",
+      "head": {
+        "cx": 0.478,
+        "cy": 0.39,
+        "r": 0.221
+      }
+    },
+    "male-senior-medium-a": {
+      "source": "dlsav-male-senior-medium-a.png",
+      "bytes": 22566,
+      "sha256": "86d684b503acb0ee1a27a4ab69782e2669d8300369a5499cb6fe71db7a615f8a",
       "head": {
         "cx": 0.494,
+        "cy": 0.323,
+        "r": 0.246
+      }
+    },
+    "male-senior-medium-b": {
+      "source": "dlsav-male-senior-medium-b.png",
+      "bytes": 27988,
+      "sha256": "1e05e4f2ebe6128cc3374a901beb36b6a77f8baa4f27262b8061b5bad841f9da",
+      "head": {
+        "cx": 0.476,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-senior-medium-c": {
+      "source": "dlsav-male-senior-medium-c.png",
+      "bytes": 26828,
+      "sha256": "fe438ffccd437396629de89f129fe3b1f353be1b99526c5515c02eca20435734",
+      "head": {
+        "cx": 0.492,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-brown-a": {
+      "source": "dlsav-male-teen-brown-a.png",
+      "bytes": 20658,
+      "sha256": "1e1214f4d2b98b5128fa936b42da59f7669a55460bc1fa1f599a88ec8de19017",
+      "head": {
+        "cx": 0.485,
+        "cy": 0.301,
+        "r": 0.254
+      }
+    },
+    "male-teen-brown-b": {
+      "source": "dlsav-male-teen-brown-b.png",
+      "bytes": 19884,
+      "sha256": "72751de3169da0adf8302cd0f896c07923d81c9add1d3b84fdf549efb1df1eab",
+      "head": {
+        "cx": 0.493,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-brown-c": {
+      "source": "dlsav-male-teen-brown-c.png",
+      "bytes": 26684,
+      "sha256": "1baa056559be3462a9b9297beb7bc7782e60495b59f867ff8bae9548fb6987ea",
+      "head": {
+        "cx": 0.495,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-deep-a": {
+      "source": "dlsav-male-teen-deep-a.png",
+      "bytes": 20752,
+      "sha256": "41a7c7e43487a0e465a9a7c907377699a4ca09773cc64d8b61fbd77633b416d5",
+      "head": {
+        "cx": 0.496,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-deep-b": {
+      "source": "dlsav-male-teen-deep-b.png",
+      "bytes": 22420,
+      "sha256": "43f75b3cee0f7ff1add5f4e8f26ee6d6888e09c96676f4d95099302d620b4e3a",
+      "head": {
+        "cx": 0.499,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-deep-c": {
+      "source": "dlsav-male-teen-deep-c.png",
+      "bytes": 24140,
+      "sha256": "55f97092e1767bc97175788099e8f3e8139189b2bb3eb8b679cf00560d82df14",
+      "head": {
+        "cx": 0.505,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-light-a": {
+      "source": "dlsav-male-teen-light-a.png",
+      "bytes": 23244,
+      "sha256": "fbc21ed94e20d7ac9e232a695488d0dc4728a2855f9d98d4500b2d24e4d4f5e4",
+      "head": {
+        "cx": 0.483,
+        "cy": 0.348,
+        "r": 0.237
+      }
+    },
+    "male-teen-light-b": {
+      "source": "dlsav-male-teen-light-b.png",
+      "bytes": 21044,
+      "sha256": "4f81e4b8666d045bf1dcbaaf5655a74ab4a08685cac014e7afd46cf677f58304",
+      "head": {
+        "cx": 0.494,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-light-c": {
+      "source": "dlsav-male-teen-light-c.png",
+      "bytes": 24266,
+      "sha256": "b4371804ab528b2ab0be86a7f36b8c32b99c8873ece5f0d8afca44ef97aaa6cf",
+      "head": {
+        "cx": 0.495,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-medium-a": {
+      "source": "dlsav-male-teen-medium-a.png",
+      "bytes": 22438,
+      "sha256": "4cef4d073a7de2635cc04804cc921f214263bc395a5c78a88227989b5203ef7c",
+      "head": {
+        "cx": 0.482,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-medium-b": {
+      "source": "dlsav-male-teen-medium-b.png",
+      "bytes": 22272,
+      "sha256": "a1ffe492b26b7ae977f22485c7f7d6d6e7a505d6473a06bb16456d6adda922ba",
+      "head": {
+        "cx": 0.498,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-teen-medium-c": {
+      "source": "dlsav-male-teen-medium-c.png",
+      "bytes": 21272,
+      "sha256": "62b4cbb76193f85bb6209ca1ff7d1bdf0ed647eabe4e983afd459c3194a185e3",
+      "head": {
+        "cx": 0.499,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-young-brown-a": {
+      "source": "dlsav-male-young-brown-a.png",
+      "bytes": 21020,
+      "sha256": "e540dbc588b150f9cafea28f48897d708d42c09fe4f2fd68429ea19b884293f2",
+      "head": {
+        "cx": 0.475,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-young-brown-b": {
+      "source": "dlsav-male-young-brown-b.png",
+      "bytes": 19532,
+      "sha256": "dffeb6dd9cfaafe5d9a15a9af594f5d81a8f064bdf48ba695e5187eea6f3f2f9",
+      "head": {
+        "cx": 0.503,
+        "cy": 0.35,
+        "r": 0.236
+      }
+    },
+    "male-young-brown-c": {
+      "source": "dlsav-male-young-brown-c.png",
+      "bytes": 20102,
+      "sha256": "02662770d430859cc8e95b0c9be7e9018493bc6d16eeb97b7b84c9e3c4ab0f0a",
+      "head": {
+        "cx": 0.485,
+        "cy": 0.321,
+        "r": 0.247
+      }
+    },
+    "male-young-deep-a": {
+      "source": "dlsav-male-young-deep-a.png",
+      "bytes": 18830,
+      "sha256": "af2a9b42b236e7150e2d046563f2d22a7571f4426ec283c3ede7e5e0fd28e2fe",
+      "head": {
+        "cx": 0.48,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-young-deep-b": {
+      "source": "dlsav-male-young-deep-b.png",
+      "bytes": 21794,
+      "sha256": "b9e550f6fbace0099aef3e9f737c22b44cec879015767f953a39c8e7d62192a9",
+      "head": {
+        "cx": 0.458,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-young-deep-c": {
+      "source": "dlsav-male-young-deep-c.png",
+      "bytes": 21620,
+      "sha256": "094454925b6d2966e63f52b971bd1a0007a7a1b8b10a811c3f33a7a50b1bb96b",
+      "head": {
+        "cx": 0.461,
+        "cy": 0.307,
+        "r": 0.252
+      }
+    },
+    "male-young-light-a": {
+      "source": "dlsav-male-young-light-a.png",
+      "bytes": 21526,
+      "sha256": "035ab0f9574796529550a1b46121c9a6e3e12a675fab1a374a4b293f0cf5242b",
+      "head": {
+        "cx": 0.481,
+        "cy": 0.292,
+        "r": 0.258
+      }
+    },
+    "male-young-light-b": {
+      "source": "dlsav-male-young-light-b.png",
+      "bytes": 21670,
+      "sha256": "4c676fa1ce1e34e41c21c6fb2e2b08efaabe69f2effba579ee8d02999fd04217",
+      "head": {
+        "cx": 0.471,
+        "cy": 0.284,
+        "r": 0.261
+      }
+    },
+    "male-young-light-c": {
+      "source": "dlsav-male-young-light-c.png",
+      "bytes": 18116,
+      "sha256": "c4bf23edae5c11d444cd3ce29a1c993301b98a6d869c0a712204f785bec3726e",
+      "head": {
+        "cx": 0.471,
+        "cy": 0.353,
+        "r": 0.235
+      }
+    },
+    "male-young-medium-a": {
+      "source": "dlsav-male-young-medium-a.png",
+      "bytes": 18698,
+      "sha256": "0abd21cc0aaee9cbe0d3d126e5716fa99a50cf5e15f63655178c9e2638f3ef50",
+      "head": {
+        "cx": 0.465,
+        "cy": 0.363,
+        "r": 0.231
+      }
+    },
+    "male-young-medium-b": {
+      "source": "dlsav-male-young-medium-b.png",
+      "bytes": 26646,
+      "sha256": "9a3817cfe2466c0227f68c8f141d2a0ee421485c4c6a13376f7c74fddcc3d9de",
+      "head": {
+        "cx": 0.448,
+        "cy": 0.307,
+        "r": 0.252
+      }
+    },
+    "male-young-medium-c": {
+      "source": "dlsav-male-young-medium-c.png",
+      "bytes": 23432,
+      "sha256": "c8865a57d448230e567af8fee191f23706a9eec79844565fc23e57532ce7e554",
+      "head": {
+        "cx": 0.462,
         "cy": 0.276,
         "r": 0.264
       }

@@ -11,16 +11,19 @@
  *   pilot (6 busts, measured 2026-12-20, q88 / alpha 80,
  *          21.3-27.3 KB each)                       140.4 KB  (6 files)
  *                                                   -------
- *   ceiling: the measured total, rounded up to 1 KB     141 KB
+ *   full set (132 busts, measured 2026-12-20, same
+ *          encoder, fine-hair files stepped down to fit
+ *          30 KB; pilots pruned)                  3026.7 KB  (132 files)
+ *                                                   -------
+ *   ceiling: the measured total, rounded up to 1 KB    3027 KB
  *
- * The full set is 132 busts; at the pilot's ~24 KB each that is ~3.1 MB,
- * inside ASSET_BUDGET_MB (assetBudget.js). Raise the ceiling to the total the
- * importer prints when it lands, and add its row above.
+ * Inside ASSET_BUDGET_MB (assetBudget.js). Raise the ceiling only by what a
+ * later import measures, and add its row above.
  */
 const fs = require('fs');
 const path = require('path');
 
-const AVATAR_BUST_BUDGET_KB = 141;
+const AVATAR_BUST_BUDGET_KB = 3027;
 
 /**
  * @param {string} dir the shipped folder

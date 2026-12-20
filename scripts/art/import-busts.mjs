@@ -46,6 +46,9 @@ const { AVATAR_BUST_BUDGET_KB } = require('../lib/bustBudget.js');
 /** Mirrors BUST_FRAME in lib/avatar/bust.ts (a test pins the two). */
 export const FRAME = { canvas: 384, bottom: 0.975, baseWidth: 0.8, top: 0.03 };
 const QUALITY = Number(process.env.BUST_QUALITY || 88);
+/** Step-down floor and the per-file target (under the 30 KB `bust` class budget). */
+const MIN_QUALITY = 72;
+const FILE_TARGET_BYTES = 29.5 * 1024;
 const ALPHA_QUALITY = Number(process.env.BUST_ALPHA_QUALITY || 80);
 
 export const OUT_DIR = 'assets/images/avatar-bust';
@@ -149,10 +152,19 @@ async function normalise(file) {
     .composite([{ input: piece, left: Math.max(0, left), top: Math.max(0, top) }])
     .raw()
     .toBuffer();
-  const webp = await sharp(canvas, { raw: { width: S, height: S, channels: 4 } })
-    .webp({ quality: QUALITY, alphaQuality: ALPHA_QUALITY, effort: 6 })
-    .toBuffer();
-  return { webp, head: headCrop(canvas, S, S), scale: k };
+  // Most busts land well under the class budget at QUALITY. A few with very
+  // fine hair (tight curls, braids) do not, so step the quality down for just
+  // that file until it fits, rather than raising the class budget for all.
+  let webp;
+  let quality = QUALITY;
+  for (;;) {
+    webp = await sharp(canvas, { raw: { width: S, height: S, channels: 4 } })
+      .webp({ quality, alphaQuality: ALPHA_QUALITY, effort: 6 })
+      .toBuffer();
+    if (webp.length <= FILE_TARGET_BYTES || quality <= MIN_QUALITY) break;
+    quality -= 4;
+  }
+  return { webp, head: headCrop(canvas, S, S), scale: k, quality };
 }
 
 export function renderRegistry(entries) {

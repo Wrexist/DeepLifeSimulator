@@ -13,7 +13,7 @@ import VectorAvatar from '@/components/avatar/VectorAvatar';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { BUST_ART, type BustAsset } from '@/components/avatar/bustArt';
 import IntroStage from '@/components/onboarding/IntroStage';
-import { bustKeyFor } from '@/lib/avatar/bust';
+import { bustKeyFor, ALL_BUST_KEYS } from '@/lib/avatar/bust';
 import { encodeAvatar } from '@/lib/avatar/encode';
 import { HAIR_STYLES } from '@/lib/avatar/style';
 import { avatarFromSeed } from '@/lib/avatar/random';
@@ -27,8 +27,6 @@ const base: AvatarConfig = {
 };
 /** Maps to female-young-light-a, which the pilot set ships. */
 const shipped: AvatarConfig = { ...base, hairStyle: HAIR_STYLES.findIndex((h) => h.value === 'straight01') };
-/** Maps to male-teen-deep-b, which the pilot set does not ship. */
-const missing: AvatarConfig = { ...base, skinTone: 9, hairStyle: HAIR_STYLES.findIndex((h) => h.value === 'fro') };
 
 const byTestId = (root: ReactTestInstance, id: string) => root.findAll((n) => n.props?.testID === id && typeof n.type === 'string');
 const images = (root: ReactTestInstance) => root.findAll((n) => String(n.type) === 'Image');
@@ -45,7 +43,10 @@ function render(el: React.ReactElement) {
 test('the fixtures map where this test assumes', () => {
   expect(bustKeyFor(shipped, 25, 'female')).toBe('female-young-light-a');
   expect(BUST_ART['female-young-light-a']).toBeDefined();
-  expect(BUST_ART[bustKeyFor(missing, 16, 'male')]).toBeUndefined();
+});
+
+test('the full set ships: every key the mapping can return has art', () => {
+  expect(ALL_BUST_KEYS.filter((k) => !BUST_ART[k])).toEqual([]);
 });
 
 describe('BustAvatar', () => {
@@ -95,13 +96,11 @@ describe('VectorAvatar picks the bust', () => {
     act(() => { disc.unmount(); fig.unmount(); });
   });
 
-  it('a key the set lacks falls back to the drawn face, and so does `drawn`', () => {
-    const fallback = render(<VectorAvatar config={missing} sex="male" age={16} size={46} figure />);
-    expect(fallback.root.findAll((n) => String(n.type) === 'SvgXml')).toHaveLength(1);
-    expect(byTestId(fallback.root, 'bust-avatar-figure')).toHaveLength(0);
+  it('`drawn` forces the drawn face (the creator thumbnails and the fallback path)', () => {
     const drawn = render(<VectorAvatar config={shipped} sex="female" age={25} size={58} drawn />);
     expect(drawn.root.findAll((n) => String(n.type) === 'SvgXml')).toHaveLength(1);
-    act(() => { fallback.unmount(); drawn.unmount(); });
+    expect(byTestId(drawn.root, 'bust-avatar-figure')).toHaveLength(0);
+    act(() => { drawn.unmount(); });
   });
 
   it('ages: the same face moves to another bust as the age crosses a band', () => {
