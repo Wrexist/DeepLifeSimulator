@@ -1,34 +1,6 @@
 {
   "rig": "studio-night@1",
   "assets": {
-    "card": {
-      "model": "card",
-      "view": "collectible",
-      "class": "hero",
-      "parts": [
-        "chip",
-        "edge"
-      ],
-      "rig": "studio-night@1",
-      "files": {
-        "card.webp": {
-          "bytes": 5142,
-          "sha256": "46d67022d6a2e1cdce38fa36d7599f407307572e8cfeb5a3a62a900d75144748"
-        },
-        "card.mask.chip.webp": {
-          "bytes": 666,
-          "sha256": "63faf4d5b2c9aeba08fc3eac0e93d2eb62f5bf1076a5739a9a640f35b06d24c9"
-        },
-        "card.mask.edge.webp": {
-          "bytes": 720,
-          "sha256": "e93d6254c6cc6be002831e43403f9389b6863ba28bc46d83d2f0108aa7e05349"
-        },
-        "card.mask.webp": {
-          "bytes": 744,
-          "sha256": "ff6ce740f27f40eb7fe0e0f89ef954dbbb935b2850432cd919eb350e2c8fe2ee"
-        }
-      }
-    },
     "chair": {
       "model": "chair",
       "view": "hero",

@@ -37,7 +37,7 @@
     { "id": "coffee-table", "model": "coffee-table", "view": "hero", "class": "hero", "parts": [] },
     { "id": "keys", "source": "generated", "master": "dlsr-keys.png", "class": "hero-r" },
     { "id": "briefcase", "source": "generated", "master": "dlsr-briefcase-fixed.png", "class": "hero-r", "parts": ["clasp"] },
-    { "id": "card", "model": "card", "view": "collectible", "class": "hero", "parts": ["chip", "edge"] },
+    { "id": "card", "source": "generated", "master": "dlsr-card-fixed.png", "class": "hero-r", "parts": ["chip", "edge"] },
     { "id": "wallet", "source": "generated", "master": "dlsr-wallet.png", "class": "hero-r", "parts": ["chip", "edge"] },
     { "id": "coin", "source": "generated", "master": "dlsr-coin.png", "class": "hero-r" },
     { "id": "coin-stack", "source": "generated", "master": "dlsr-coin-stack.png", "class": "hero-r" },
