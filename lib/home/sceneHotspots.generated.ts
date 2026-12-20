@@ -21,10 +21,10 @@ export interface MaskBoundsEntry {
 
 export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBoundsEntry>>>> = {
   bicycle: {
-    lamp: { x: 0.675, y: 0.375, w: 0.029, h: 0.04, file: 'bicycle.mask.lamp.webp', sha256: 'e871d1af5f71fb4d' },
+    lamp: { x: 0.685, y: 0.363, w: 0.058, h: 0.057, file: 'bicycle.mask.lamp.webp', sha256: 'e496a014dc452344' },
   },
   briefcase: {
-    clasp: { x: 0.396, y: 0.416, w: 0.075, h: 0.102, file: 'briefcase.mask.clasp.webp', sha256: 'b38b39e0db7b087e' },
+    clasp: { x: 0.308, y: 0.5, w: 0.464, h: 0.161, file: 'briefcase.mask.clasp.webp', sha256: 'b49d6c2f0a8fa4ff' },
   },
   businessAi: {
     lamp: { x: 0.581, y: 0.598, w: 0.038, h: 0.047, file: 'business-ai.mask.lamp.webp', sha256: '8b8df04b79660ca3' },
@@ -50,17 +50,17 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     window: { x: 0.159, y: 0.234, w: 0.102, h: 0.297, file: 'business-restaurant.mask.window.webp', sha256: '52f306adedcf147e' },
   },
   carSedan: {
-    lamp: { x: 0.23, y: 0.349, w: 0.651, h: 0.276, file: 'car-sedan.mask.lamp.webp', sha256: '818272785d77d0e8' },
+    lamp: { x: 0.115, y: 0.468, w: 0.407, h: 0.103, file: 'car-sedan.mask.lamp.webp', sha256: '9b3f3102574a984d' },
   },
   card: {
     chip: { x: 0.191, y: 0.421, w: 0.112, h: 0.089, file: 'card.mask.chip.webp', sha256: '63faf4d5b2c9aeba' },
     edge: { x: 0.099, y: 0.248, w: 0.802, h: 0.504, file: 'card.mask.edge.webp', sha256: 'e93d6254c6cc6be0' },
   },
   cashPhone: {
-    screen: { x: 0.539, y: 0.244, w: 0.284, h: 0.577, file: 'cash-phone.mask.screen.webp', sha256: 'ecdbe9d3ab778d2d' },
+    screen: { x: 0.269, y: 0.218, w: 0.513, h: 0.404, file: 'cash-phone.mask.screen.webp', sha256: 'bdbe556f8d45d11f' },
   },
   city: {
-    window: { x: 0.222, y: 0.403, w: 0.499, h: 0.318, file: 'city.mask.window.webp', sha256: 'cef250262a28cdd3' },
+    window: { x: 0.226, y: 0.583, w: 0.39, h: 0.138, file: 'city.mask.window.webp', sha256: 'a9b47fdd2dd31145' },
   },
   creatorDesk: {
     backdrop: { x: 0.751, y: 0.202, w: 0.138, h: 0.428, file: 'creator-desk.mask.backdrop.webp', sha256: '69f714352f5c2360' },
@@ -70,14 +70,14 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     screen: { x: 0.429, y: 0.409, w: 0.252, h: 0.103, file: 'creator-desk.mask.screen.webp', sha256: '159231888a1eb02a' },
   },
   crown: {
-    gem: { x: 0.193, y: 0.585, w: 0.698, h: 0.228, file: 'crown.mask.gem.webp', sha256: 'a767d84bc4566ff3' },
+    gem: { x: 0.167, y: 0.423, w: 0.509, h: 0.404, file: 'crown.mask.gem.webp', sha256: 'a485121202c0620c' },
   },
   deliveryBag: {
-    led: { x: 0.279, y: 0.378, w: 0.29, h: 0.083, file: 'delivery-bag.mask.led.webp', sha256: 'fb939e750265803f' },
+    led: { x: 0.359, y: 0.298, w: 0.474, h: 0.542, file: 'delivery-bag.mask.led.webp', sha256: '4e29cf3451648fef' },
   },
   desk: {
-    lamp: { x: 0.25, y: 0.115, w: 0.135, h: 0.098, file: 'desk.mask.lamp.webp', sha256: '5ce5b2865667ddc5' },
-    screen: { x: 0.482, y: 0.21, w: 0.204, h: 0.171, file: 'desk.mask.screen.webp', sha256: '7b4d551f0c2b5be6' },
+    lamp: { x: 0.335, y: 0.187, w: 0.083, h: 0.095, file: 'desk.mask.lamp.webp', sha256: 'a88a167e5b7999d5' },
+    screen: { x: 0.439, y: 0.408, w: 0.163, h: 0.063, file: 'desk.mask.screen.webp', sha256: '4394ff649f396d52' },
   },
   destinationCafe: {
     window: { x: 0.175, y: 0.191, w: 0.306, h: 0.36, file: 'destination-cafe.mask.window.webp', sha256: '832fc40cc2b1d3ac' },
@@ -104,25 +104,25 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     window: { x: 0.189, y: 0.179, w: 0.152, h: 0.392, file: 'destination-university.mask.window.webp', sha256: '7eb2bab73328f6e9' },
   },
   diploma: {
-    seal: { x: 0.451, y: 0.447, w: 0.13, h: 0.153, file: 'diploma.mask.seal.webp', sha256: '38a5f0fadbfa73b2' },
+    seal: { x: 0.308, y: 0.404, w: 0.394, h: 0.397, file: 'diploma.mask.seal.webp', sha256: '90182f9dd669ac37' },
   },
   gem: {
-    gem: { x: 0.109, y: 0.195, w: 0.782, h: 0.516, file: 'gem.mask.gem.webp', sha256: '497d342f2873ecc9' },
+    gem: { x: 0.111, y: 0.123, w: 0.778, h: 0.678, file: 'gem.mask.gem.webp', sha256: 'f42ac35d4571584a' },
   },
   gemPileLarge: {
-    gem: { x: 0.32, y: 0.212, w: 0.3, h: 0.193, file: 'gem-pile-large.mask.gem.webp', sha256: '148fdf074498ef88' },
+    gem: { x: 0.121, y: 0.246, w: 0.754, h: 0.497, file: 'gem-pile-large.mask.gem.webp', sha256: '557b8ea008d41d62' },
   },
   gemPileSmall: {
-    gem: { x: 0.248, y: 0.207, w: 0.454, h: 0.29, file: 'gem-pile-small.mask.gem.webp', sha256: '7199ef14176f10a2' },
+    gem: { x: 0.142, y: 0.197, w: 0.726, h: 0.534, file: 'gem-pile-small.mask.gem.webp', sha256: 'fc6ff19baea28512' },
   },
   guitar: {
-    inlay: { x: 0.462, y: 0.179, w: 0.093, h: 0.552, file: 'guitar.mask.inlay.webp', sha256: 'd52a9dd0586c42e0' },
+    inlay: { x: 0.439, y: 0.529, w: 0.122, h: 0.122, file: 'guitar.mask.inlay.webp', sha256: '1450787760b04dc3' },
   },
   gymBag: {
-    chip: { x: 0.46, y: 0.552, w: 0.046, h: 0.04, file: 'gym-bag.mask.chip.webp', sha256: '01fcdcf4a6e5798d' },
+    chip: { x: 0.455, y: 0.275, w: 0.405, h: 0.126, file: 'gym-bag.mask.chip.webp', sha256: 'c0e8ff41c0485060' },
   },
   headphones: {
-    led: { x: 0.794, y: 0.681, w: 0.025, h: 0.038, file: 'headphones.mask.led.webp', sha256: '7d32895bf654f37c' },
+    led: { x: 0.449, y: 0.476, w: 0.348, h: 0.337, file: 'headphones.mask.led.webp', sha256: 'db9b626a8f07af67' },
   },
   home: {
     candle: { x: 0.5, y: 0.629, w: 0.058, h: 0.052, file: 'home.mask.candle.webp', sha256: '6f9b6f89a8c5f454' },
@@ -159,19 +159,19 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     window: { x: 0.402, y: 0.33, w: 0.066, h: 0.082, file: 'house-townhouse.mask.window.webp', sha256: 'ec678b5c6132e778' },
   },
   idBadge: {
-    chip: { x: 0.431, y: 0.474, w: 0.073, h: 0.075, file: 'id-badge.mask.chip.webp', sha256: '4c25aebac96eb1b6' },
+    chip: { x: 0.605, y: 0.658, w: 0.157, h: 0.178, file: 'id-badge.mask.chip.webp', sha256: 'ca7adcc3cdd1fd89' },
   },
   lamp: {
-    lamp: { x: 0.273, y: 0.109, w: 0.454, h: 0.329, file: 'lamp.mask.lamp.webp', sha256: '0c0f4b8003722444' },
+    lamp: { x: 0.478, y: 0.218, w: 0.315, h: 0.183, file: 'lamp.mask.lamp.webp', sha256: 'a8a623ae9a5f122d' },
   },
   laptop: {
-    screen: { x: 0.324, y: 0.216, w: 0.514, h: 0.433, file: 'laptop.mask.screen.webp', sha256: '1ea27293bc2c8ad5' },
+    screen: { x: 0.128, y: 0.23, w: 0.484, h: 0.331, file: 'laptop.mask.screen.webp', sha256: '402a6d05a55db42a' },
   },
   memorial: {
-    candle: { x: 0.546, y: 0.511, w: 0.095, h: 0.216, file: 'memorial.mask.candle.webp', sha256: 'bf3cebe1856b2f24' },
+    candle: { x: 0.539, y: 0.523, w: 0.28, h: 0.224, file: 'memorial.mask.candle.webp', sha256: '8d8e1cc2a7519776' },
   },
   motorbike: {
-    lamp: { x: 0.703, y: 0.296, w: 0.059, h: 0.078, file: 'motorbike.mask.lamp.webp', sha256: '75dc8faaac2838c3' },
+    lamp: { x: 0.648, y: 0.314, w: 0.11, h: 0.061, file: 'motorbike.mask.lamp.webp', sha256: 'c4514b4051b200a2' },
   },
   officeExec: {
     lamp: { x: 0.639, y: 0.497, w: 0.111, h: 0.124, file: 'office-exec.mask.lamp.webp', sha256: '72fec124ae7b2bee' },
@@ -179,13 +179,13 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     window: { x: 0.189, y: 0.207, w: 0.182, h: 0.393, file: 'office-exec.mask.window.webp', sha256: 'cecae1f726c91b94' },
   },
   passport: {
-    seal: { x: 0.296, y: 0.304, w: 0.187, h: 0.224, file: 'passport.mask.seal.webp', sha256: 'd57bff1b2753b938' },
+    seal: { x: 0.378, y: 0.279, w: 0.232, h: 0.28, file: 'passport.mask.seal.webp', sha256: '30eb4e7332ff006a' },
   },
   phone: {
-    screen: { x: 0.335, y: 0.142, w: 0.298, h: 0.724, file: 'phone.mask.screen.webp', sha256: '3cc041b2198364ff' },
+    screen: { x: 0.158, y: 0.25, w: 0.684, h: 0.452, file: 'phone.mask.screen.webp', sha256: '7d29415480fe58e9' },
   },
   ringLight: {
-    lamp: { x: 0.318, y: 0.121, w: 0.343, h: 0.381, file: 'ring-light.mask.lamp.webp', sha256: '73f38cbad6749ce0' },
+    lamp: { x: 0.382, y: 0.117, w: 0.243, h: 0.284, file: 'ring-light.mask.lamp.webp', sha256: '94c351a605acb4d3' },
   },
   room: {
     candle: { x: 0.329, y: 0.509, w: 0.03, h: 0.04, file: 'room.mask.candle.webp', sha256: '570be14022550d1a' },
@@ -206,20 +206,20 @@ export const MASK_BOUNDS: Readonly<Record<string, Readonly<Record<string, MaskBo
     window: { x: 0.25, y: 0.237, w: 0.15, h: 0.294, file: 'room-shared.mask.window.webp', sha256: 'a8db5a303111b8de' },
   },
   safe: {
-    vault: { x: 0.343, y: 0.425, w: 0.138, h: 0.314, file: 'safe.mask.vault.webp', sha256: 'fde2677f48f66399' },
+    vault: { x: 0.339, y: 0.169, w: 0.146, h: 0.593, file: 'safe.mask.vault.webp', sha256: '844a2e4cf19654bb' },
   },
   serverRack: {
-    led: { x: 0.488, y: 0.328, w: 0.016, h: 0.483, file: 'server-rack.mask.led.webp', sha256: 'b21c99140abc2aca' },
+    led: { x: 0.279, y: 0.179, w: 0.302, h: 0.571, file: 'server-rack.mask.led.webp', sha256: 'b1b6bddf755b7007' },
   },
   shopShutter: {
-    window: { x: 0.345, y: 0.552, w: 0.296, h: 0.116, file: 'shop-shutter.mask.window.webp', sha256: 'e7ff0c0f293b0ff2' },
+    window: { x: 0.289, y: 0.601, w: 0.46, h: 0.22, file: 'shop-shutter.mask.window.webp', sha256: '887a652921a9ce9c' },
   },
   suitHanger: {
-    clasp: { x: 0.445, y: 0.259, w: 0.03, h: 0.24, file: 'suit-hanger.mask.clasp.webp', sha256: 'aa3d5b363d48af52' },
+    clasp: { x: 0.441, y: 0.203, w: 0.177, h: 0.229, file: 'suit-hanger.mask.clasp.webp', sha256: '367b5e2de2b1d4df' },
   },
   wallet: {
-    chip: { x: 0.363, y: 0.203, w: 0.075, h: 0.087, file: 'wallet.mask.chip.webp', sha256: '3bb0be4f79b5d152' },
-    edge: { x: 0.292, y: 0.109, w: 0.515, h: 0.352, file: 'wallet.mask.edge.webp', sha256: '17c22da456c295c4' },
+    chip: { x: 0.519, y: 0.152, w: 0.173, h: 0.12, file: 'wallet.mask.chip.webp', sha256: 'a4bfe69a4eb6e968' },
+    edge: { x: 0.152, y: 0.238, w: 0.538, h: 0.134, file: 'wallet.mask.edge.webp', sha256: 'eb49c2f216f34110' },
   },
   workNetwork: {
     screen: { x: 0.371, y: 0.279, w: 0.409, h: 0.492, file: 'work-network.mask.screen.webp', sha256: 'b41a2e94f5ca6999' },

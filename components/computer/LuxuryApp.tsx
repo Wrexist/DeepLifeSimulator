@@ -142,15 +142,16 @@ const MODAL_SETTLE_MS = MODAL_HANDOFF_MS;
 /** Cabinet bay geometry. */
 const BAY_STAGE_H = scale(118);
 /**
- * The plinth bake is a 512 px square whose disc fills the full width but only
- * rows 163-366 (the rest is transparent). Drawn square at this width, its disc
- * is as wide as the bay; it is pulled down so the disc's lower edge (71.5% down
+ * The plinth is a 512 px square whose disc fills the full width but only
+ * rows 147-333 (the rest is transparent; measured on the art reset's slate
+ * disc, 2026-12-20; the baked disc was 163-366). Drawn square at this width, its disc
+ * is as wide as the bay; it is pulled down so the disc's lower edge (65% down
  * the image) lands on the bay floor. A 46 pt tall box showed a 46 pt disc.
  */
 const BAY_PLINTH_W = scale(130);
 const BAY_OBJECT_W = scale(124);
-const BAY_PLINTH_DROP = BAY_PLINTH_W * (1 - 366 / 512);
-const BAY_PLINTH_H = BAY_PLINTH_W * ((366 - 163) / 512);
+const BAY_PLINTH_DROP = BAY_PLINTH_W * (1 - 333 / 512);
+const BAY_PLINTH_H = BAY_PLINTH_W * ((333 - 147) / 512);
 const BAY_POOL = scale(150);
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;

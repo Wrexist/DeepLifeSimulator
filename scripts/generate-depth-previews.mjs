@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ROOT, T, phone, pageShell, legendItem, renderToPng, faceURI } from './lib/phoneFrame.mjs';
 
-const carURI = (file) => `data:image/png;base64,${readFileSync(resolve(ROOT, 'assets/images/Vehicles', file)).toString('base64')}`;
+const carURI = (file) => `data:image/webp;base64,${readFileSync(resolve(ROOT, 'assets/images/life-family-v1/vehicles', file)).toString('base64')}`;
 
 const tnum = 'font-variant-numeric:tabular-nums;';
 const L1 = `background:${T.surface};border:1px solid ${T.border};border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,0.28);`;
@@ -199,7 +199,7 @@ function vehicleDetail() {
     <div style="${L2}overflow:hidden;">
       <div style="height:118px;background:radial-gradient(circle at 50% 120%, #263449, #0b1220);position:relative;display:flex;align-items:center;justify-content:center;">
         <div style="position:absolute;bottom:6px;left:10%;right:10%;height:14px;border-radius:50%;background:rgba(0,0,0,0.45);filter:blur(3px);"></div>
-        <img src="${carURI('exotic_supercar_final.png')}" style="width:90%;height:104px;object-fit:contain;position:relative;"/>
+        <img src="${carURI('exotic_supercar.webp')}" style="width:90%;height:104px;object-fit:contain;position:relative;"/>
       </div>
       <div style="padding:12px;display:flex;justify-content:space-between;align-items:center;">
         <div><div style="color:${T.text};font-size:15px;font-weight:800;">Exotic Supercar</div><div style="color:${T.muted};font-size:10px;${tnum}">$250,000 · Hypercar</div></div>

@@ -207,7 +207,38 @@ in the skill cards with objects in the same style.
     ids, so the code should point to the studio-night files instead of keeping copies.
   - 14 vehicles, replacing the real-brand `_final` cutouts.
   - 12 luxury items (`luxury-v2`).
+- **Batch O and X, imported (2026-12-20, branch `claude/art-reset-objects`, stacked on #315):**
+  - 49 heroes in the new `hero-r` class (512x512, q70, alpha q70: 875 KB against the
+    bake's 951 KB), masks re-derived (`masks-objects-R-contact.jpg`). Not imported: `card`
+    (WalletDeck crops a FRONTAL slab and its chip by pixel rects; the new master is angled:
+    needs a straight-on regeneration), and `sofa`, `chair`, `plant`, `coffee-table`,
+    `cold-wallet` (no screen requires them; the masters are kept).
+  - Season strips at 1080x270 (`strip-r`), `work-recycling`, and `city` from the city-v2 master.
+  - Vehicles: the art the app DRAWS is `assets/images/life-family-v1/vehicles` (CarOnPlinth,
+    CatalogArt), not `assets/images/Vehicles`. The 14 cars and motorcycles there are now
+    transparent 512 px style-R renders on one ground line. The real-brand
+    `assets/images/Vehicles/*_final.webp` cutouts are GONE: `lib/vehicles` required them as
+    `image`, nothing read it, and every build shipped them (470 KB). `light_jet` and
+    `utility_helicopter` keep their old opaque art (pending).
+  - Luxury: 10 of 12 `luxury-v2` lots at 1024x512, transparent, on the card's art canvas.
+    Pending (old art kept): `racehorse`, `rare_watch_collection` (no masters yet).
+  - `assets/images/scenes` and `assets/images/home`: their only consumer, `SceneCard`, was
+    not reachable from the app (only tests imported it, to assert it was absent), so it was
+    deleted with both folders. The five new legacy masters (contacts-, health-, work-food-,
+    work-office-, work-study-modern) are therefore not imported; they are ready if a screen
+    wants them.
+- **Matte fallback:** `scripts/art/matte-fallback.py` runs before the importer. It applies the
+  importer's own colour cut to every master without real alpha and mattes it with rembg
+  (`isnet-general-use`) when the border stays opaque or more than 0.5% of the subject is
+  background-coloured (a checker seen through glass, a dark subject on black). When rembg eats
+  more than the cut keeps (a dark diorama on black: health-modern) the checker-aware colour cut
+  wins. Every matted result, and every existing `-fixed` file, also gets enclosed checker
+  regions of the master's own border colours cleared (the desk's patch between candle and pot).
+  In batch O it caught all 5 masters ChatGPT returned painted (city-v2, health-modern, laptop,
+  v-cruiser_motorcycle, work-recycling) and the 5 earlier hand-fixed ones.
 - **Kept for now:** pets (life-family-v1), achievement-v2, AppIcons, rewards, media-v2 and
   Main_Menu. These are detailed illustrations or UI, not the cheap procedural set.
-- **Unused folders to delete in a cleanup PR:** `luxury`, `Real Estate`, `death`
-  (nothing references them).
+- **Unused folders:** `Real Estate` and `death` were deleted (batch O). `luxury` is NOT
+  unused: `scripts/lib/storeFrameSystem.mjs` composites its plates into the App Store frames
+  and `__tests__/tooling/storeFrameClaims.test.ts` checks they exist. It never ships in the
+  binary; retire it with the Phase 5 store rerun.

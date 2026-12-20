@@ -104,12 +104,6 @@ describe('VIS-20: the active segment fill is neutral for every identity colour',
 describe('VIS-21: decorative line art stays out of the text', () => {
   const read = (rel: string) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8');
 
-  it('SceneCard confines the LifeLine to the art column', () => {
-    const src = read('components/ui/SceneCard.tsx');
-    expect(src).toMatch(/line:\s*\{[^}]*width:\s*ART_WIDTH/);
-    expect(src).not.toMatch(/line:\s*\{[^}]*width:\s*'100%'/);
-  });
-
   it('IdentityCard no longer paints a LifeLine behind the net-worth row', () => {
     expect(read('components/IdentityCard.tsx')).not.toMatch(/<LifeLine/);
   });

@@ -6,6 +6,7 @@
  *   node scripts/art/derive-masks.mjs            write every mask the registry lists
  *   node scripts/art/derive-masks.mjs room,city  a subset
  *   node scripts/art/derive-masks.mjs --sheet    also write tasks/art-reset/masks-R-contact.jpg
+ *   ... --sheet --sheet=<name>.jpg                the sheet under another name (a subset)
  *
  * A generated image has no part ids, so a mask cannot come from the model the
  * way the bake's do (art/studio-night/README.md). Instead each part is found
@@ -22,6 +23,15 @@
  *   bright  a screen: the brightest pixels in the box, any hue
  *   sat     an LED: saturated and bright
  *   pale    a paper backdrop: bright and unsaturated
+ *   lit     a lit surface of any hue against its dark surround (a laptop
+ *           screen, a lamp shade's glow, a ring light): value >= 0.42 and
+ *           at least the box's 40th percentile
+ *   solid   the whole object inside the box (alpha >= 128): a gem IS its
+ *           light, so its mask is its shape, not its brightest facets
+ *   red     a ruby: red hue, saturation >= 0.6, value >= 0.55 (not the
+ *           darker velvet around it)
+ *   glass   a glossy coloured display (a phone screen): saturation >= 0.3
+ *           and value >= 0.25, so the unsaturated metal frame stays out
  *   fill    the whole box (a rounded rectangle). Used where the image shows
  *           the THING but not a light (an unlit window, a switched-off
  *           monitor): the mask is where it would glow. Every `fill` is a
@@ -84,8 +94,13 @@ export const HINTS = {
     lamp: { boxes: [[21, 45, 42, 58]], rule: 'warm' },
   },
   // ---- The city at night (Home's fallback scene): every lit window.
+  // Re-derived on the city-v2 master (2026-12-20, the corner cafe block).
   city: {
-    window: { boxes: [[15, 12, 80, 72]], rule: 'warm' },
+    // city-v2 lights only its cafe front and a few panes, ~1% of this box,
+    // under the default 4% floor (which made it fall back to a fill of the
+    // whole block). Splitting the box per storey found less, not more: the
+    // upper panes are dim and pale, not warm.
+    window: { boxes: [[12, 8, 80, 72]], rule: 'warm', minFound: 0.005 },
   },
   // ---- The Work tab's Underworld: the one lit upstairs window over the alley.
   'work-underworld': {
@@ -186,6 +201,66 @@ export const HINTS = {
     screen: { boxes: [[59, 28, 88, 50]], rule: 'fill' },
     lamp: { boxes: [[49, 39, 54, 47]], rule: 'warm', largest: true },
   },
+  // ---- Heroes (512x512, the bake's 0.1094-0.8906 frame), art reset batch O
+  // (2026-12-20). Boxes read off a 10% grid over each image. Several heroes
+  // were redrawn without the lit thing their part was named for; the part
+  // then marks the closest thing that carries the same meaning, and says so.
+  // The screen faces the camera, so its rectangle is the screen.
+  laptop: { screen: { boxes: [[13, 23, 61, 56]], rule: 'fill' } },
+  phone: { screen: { boxes: [[16, 25, 84, 70]], rule: 'glass', close: 8 } },
+  'cash-phone': { screen: { boxes: [[27, 22, 78, 62]], rule: 'glass', close: 24 } },
+  desk: {
+    lamp: { boxes: [[29, 17, 43, 28]], rule: 'lit', largest: true },
+    // No screen on the new desk: the closed book is the study light.
+    screen: { boxes: [[44, 41, 60, 47]], rule: 'fill' },
+  },
+  lamp: { lamp: { boxes: [[48, 22, 80, 40]], rule: 'lit' } },
+  'ring-light': { lamp: { boxes: [[35, 10, 64, 41]], rule: 'lit' } },
+  briefcase: { clasp: { boxes: [[31, 50, 40, 66], [68, 50, 77, 66]], rule: 'warm' } },
+  'suit-hanger': {
+    // No tie clip: the white shirt, tie and pocket square.
+    clasp: { boxes: [[43, 20, 63, 46]], rule: 'pale' },
+  },
+  gem: { gem: { boxes: [[10, 6, 90, 80]], rule: 'solid' } },
+  'gem-pile-small': { gem: { boxes: [[12, 17, 88, 73]], rule: 'solid' } },
+  'gem-pile-large': { gem: { boxes: [[10, 22, 90, 76]], rule: 'solid' } },
+  crown: { gem: { boxes: [[8, 8, 92, 88]], rule: 'red', close: 3, minFound: 0.005 } },
+  diploma: { seal: { boxes: [[31, 40, 70, 80]], rule: 'sat' } },
+  passport: { seal: { boxes: [[38, 28, 64, 56]], rule: 'warm' } },
+  memorial: {
+    // No candle on the new stone: the lilies laid at its foot.
+    candle: { boxes: [[54, 51, 84, 75]], rule: 'pale', close: 5 },
+  },
+  wallet: {
+    // No card chip: the banknotes showing at the top.
+    chip: { boxes: [[52, 13, 76, 27]], rule: 'pale' },
+    // The lit top rim of the leather, where the bake's bevel highlight was.
+    edge: { boxes: [[14, 24, 82, 37]], rule: 'bright' },
+  },
+  'id-badge': {
+    // No chip: the gold stripe across the card.
+    chip: { boxes: [[58, 66, 76, 86]], rule: 'sat', close: 4 },
+  },
+  'gym-bag': {
+    // No membership fob: the towel on top.
+    chip: { boxes: [[44, 24, 87, 40]], rule: 'pale' },
+  },
+  'server-rack': { led: { boxes: [[28, 18, 58, 75]], rule: 'sat' } },
+  'delivery-bag': {
+    // No LED: the yellow reflective tape.
+    led: { boxes: [[36, 30, 84, 86]], rule: 'sat' },
+  },
+  headphones: {
+    // No LED: the lit rim of the right ear cup.
+    led: { boxes: [[45, 42, 80, 84]], rule: 'bright' },
+  },
+  'shop-shutter': { window: { boxes: [[29, 60, 76, 82]], rule: 'warm', close: 10 } },
+  safe: { vault: { boxes: [[33, 17, 50, 76]], rule: 'warm', close: 10 } },
+  'car-sedan': { lamp: { boxes: [[10, 47, 52, 57]], rule: 'bright' } },
+  motorbike: { lamp: { boxes: [[65, 29, 78, 40]], rule: 'bright', largest: true } },
+  bicycle: { lamp: { boxes: [[66, 34, 77, 45]], rule: 'bright', largest: true } },
+  // The sound hole and rosette (the strings are thinner than a mask pixel).
+  guitar: { inlay: { boxes: [[44, 53, 56, 65]], rule: 'fill' } },
 };
 
 /** Below this share of its box, a colour rule is taken to have found nothing. */
@@ -245,6 +320,7 @@ function classify(img, r, rule, out) {
   }
   const vWarm = Math.max(0.55, quantile(vals, 0.6));
   const vBright = Math.max(0.5, quantile(vals, 0.85));
+  const vLit = Math.max(0.42, quantile(vals, 0.4));
   for (let y = r.y0; y < r.y1; y++) {
     for (let x = r.x0; x < r.x1; x++) {
       const p = (y * w + x) * 4;
@@ -256,6 +332,10 @@ function classify(img, r, rule, out) {
       else if (rule === 'bright') hit = v >= vBright;
       else if (rule === 'sat') hit = s >= 0.45 && v >= 0.45;
       else if (rule === 'pale') hit = s <= 0.45 && v >= 0.45;
+      else if (rule === 'lit') hit = v >= vLit;
+      else if (rule === 'solid') hit = true;
+      else if (rule === 'red') hit = (h <= 15 || h >= 340) && s >= 0.6 && v >= 0.55;
+      else if (rule === 'glass') hit = s >= 0.3 && v >= 0.25;
       if (hit) out[y * w + x] = 1;
     }
   }
@@ -325,7 +405,7 @@ export function derivePart(img, hint) {
   if (!guessed) {
     for (const r of rects) classify(img, r, hint.rule, bin);
     // Close over mullions and thin gaps, then drop specks.
-    const k = hint.rule === 'night' ? 4 : 2;
+    const k = hint.close ?? (hint.rule === 'night' ? 4 : 2);
     bin = morph(morph(bin, w, h, k, true), w, h, k, false);
     // Never let the closing spill outside the search boxes.
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -338,7 +418,7 @@ export function derivePart(img, hint) {
     bin = new Uint8Array(w * h);
     for (const c of comps) for (const p of c.pixels) bin[p] = 1;
     const found = comps.reduce((a, c) => a + c.size, 0);
-    if (found < boxArea * MIN_FOUND) guessed = true;
+    if (found < boxArea * (hint.minFound ?? MIN_FOUND)) guessed = true;
   }
   if (guessed) {
     bin = new Uint8Array(w * h);
@@ -414,14 +494,14 @@ async function main() {
     }
     sheet.push({ id, base, masks, width: info.width, height: info.height });
   }
-  if (args.includes('--sheet')) await contactSheet(sharp, sheet);
+  if (args.includes('--sheet')) await contactSheet(sharp, sheet, args.find((a) => a.startsWith('--sheet=')));
   if (failed) process.exit(1);
 }
 
-const HUES = { window: [242, 196, 107], screen: [22, 139, 255], lamp: [245, 178, 92], candle: [247, 185, 85], vault: [226, 194, 122], led: [89, 215, 196], mic: [240, 112, 106], camera: [226, 85, 107], backdrop: [111, 213, 138] };
+const HUES = { window: [242, 196, 107], screen: [22, 139, 255], lamp: [245, 178, 92], candle: [247, 185, 85], vault: [226, 194, 122], led: [89, 215, 196], mic: [240, 112, 106], camera: [226, 85, 107], backdrop: [111, 213, 138], clasp: [255, 92, 205], gem: [120, 255, 120], seal: [80, 220, 255], chip: [255, 230, 60], edge: [255, 120, 60], inlay: [190, 120, 255] };
 
 /** tasks/art-reset/masks-R-contact.jpg: each scene with its masks tinted over it, outlined. */
-async function contactSheet(sharp, scenes) {
+async function contactSheet(sharp, scenes, named) {
   const TW = 540, TH = 405, COLS = 4;
   const tiles = [];
   for (const s of scenes) {
@@ -433,12 +513,12 @@ async function contactSheet(sharp, scenes) {
       layers.push({ input: await sharp(tint, { raw: { width: s.width, height: s.height, channels: 4 } }).png().toBuffer() });
     }
     const dim = await sharp(s.base).modulate({ brightness: 0.55 }).png().toBuffer();
-    const merged = await sharp(await sharp(dim).composite(layers).png().toBuffer()).resize(TW, TH).png().toBuffer();
+    const merged = await sharp(await sharp(dim).composite(layers).png().toBuffer()).resize(TW, TH, { fit: 'contain', background: '#071321' }).png().toBuffer();
     const label = Buffer.from(`<svg width="${TW}" height="28" xmlns="http://www.w3.org/2000/svg"><rect width="${TW}" height="28" fill="#071321" fill-opacity="0.8"/><text x="8" y="19" font-family="DejaVu Sans, sans-serif" font-size="15" fill="#E8EEF5">${s.id}: ${s.masks.map((m) => m.part).join(', ')}</text></svg>`);
     tiles.push(await sharp({ create: { width: TW, height: TH, channels: 4, background: '#071321' } }).composite([{ input: merged }, { input: label, left: 0, top: 0 }]).png().toBuffer());
   }
   const rows = Math.ceil(tiles.length / COLS);
-  const file = path.join(root, 'tasks', 'art-reset', 'masks-R-contact.jpg');
+  const file = path.join(root, 'tasks', 'art-reset', named ? named.slice('--sheet='.length) : 'masks-R-contact.jpg');
   await sharp({ create: { width: COLS * TW, height: rows * TH, channels: 4, background: '#071321' } })
     .composite(tiles.map((t, i) => ({ input: t, left: (i % COLS) * TW, top: Math.floor(i / COLS) * TH })))
     .flatten({ background: '#071321' })

@@ -780,7 +780,7 @@ function DeathPopup() {
   // this screen must render whatever the save looks like.
   let stageScene: DeathSceneId = 'memorial';
   let stageLights: { window: boolean; screen: boolean; lamp: boolean } | undefined;
-  let stageLabel = 'A stone memorial with a lit candle.';
+  let stageLabel = 'A stone memorial with lilies laid at its foot.';
   try {
     const home = resolveHomeScene(gameState);
     if (home.kind !== 'city') {

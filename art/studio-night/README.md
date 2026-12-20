@@ -63,8 +63,12 @@ table:
 | collectible | 384x384 | q80, alpha q95 | 40 KB | 2 KB |
 | strip | 720x180 | q80, alpha q95 | 14 KB | 2 KB |
 | scene-r | 1080x810 | q70, alpha q90 | 204 KB | 6 KB |
+| hero-r | 512x512 | q70, alpha q70 | 50 KB | 2 KB |
+| strip-r | 1080x270 | q70, alpha q70 | 52 KB | 2 KB |
 
-`scene-r` is the art reset's generated scenes (below), not a bake class.
+`scene-r`, `hero-r` and `strip-r` are the art reset's generated art (below), not bake classes.
+`hero-r` has the same pixel size as `hero`, so the studio-night budget reads each file's class
+from the manifest. New scene imports use alpha q70 too (the 34 scenes of #315 are still q90).
 
 Masks are lossy WebP with alpha quality 30: the RGB is constant white (re-whitened after the resize,
 which otherwise turns clear pixels black and makes the encoder pay for the shape twice), so only alpha costs bytes, and
@@ -152,3 +156,13 @@ search box written down per scene (`HINTS`): a lit window, a night window, a scr
 the image shows the thing but not a light (an unlit monitor), the box itself is the mask and the
 script says so. Same mask format as the bake, minus the union `<id>.mask.webp`, which nothing ships.
 Look at the contact sheet after every run.
+
+Batch O (2026-12-20) did the same for the objects: 49 heroes in `hero-r` (all but `card`, whose
+frontal slab WalletDeck crops by pixel rects; `sofa` has a master but no screen requires it), the four
+season strips in `strip-r`, `work-recycling`, and a new `city` master. Heroes keep the bake's
+frame (fit inside 0.1094-0.8906 of the canvas, centred), and the plinths and Home's car and
+motorbike stand on the baked bottom edge, so the layouts tuned on the bakes still land. Their
+masks come from the same `derive-masks.mjs` HINTS (review sheet
+`tasks/art-reset/masks-objects-R-contact.jpg`). Before importing a batch, run
+`python3 -I scripts/art/matte-fallback.py <masters dir>`: it mattes, with rembg, every master
+whose painted background the importer's colour cut would not remove cleanly (see the script).

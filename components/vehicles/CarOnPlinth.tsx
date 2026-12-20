@@ -7,13 +7,15 @@
  * top. Used by the Garage stage (the active car, under the stage caption),
  * the vehicle detail stage, and every dealership card.
  *
- * Current-art limit (Owner, S3 §5): the life-family vehicle art is an OPAQUE
- * 256 px square on baked navy, not a transparent 3/4 render. The frame is
- * therefore cropped at the car's own ground line (`VEHICLE_GROUND_LINE`) and
- * its bottom edge sits on the plinth's far rim, where the cut reads as the rim
- * rather than as a hard line across the plinth's lit top. The bay behind it is
- * the art's own navy (`uiPalette.artCanvas`), so the crop edges disappear on
- * dark cards. A transparent regeneration drops both workarounds.
+ * Art (art reset, 2026-12-20): the 14 cars and motorcycles are transparent
+ * 512 px style-R renders, all standing on one ground line near 87% of the
+ * canvas (scripts/art/import-generated.mjs, class `vehicle`). The two aircraft
+ * are still the OPAQUE 256 px squares on baked navy (pending regeneration).
+ * The frame is cropped at each vehicle's own ground line
+ * (`VEHICLE_GROUND_LINE`) and its bottom edge sits on the plinth's far rim;
+ * for the opaque aircraft that cut reads as the rim rather than as a hard line
+ * across the plinth's lit top, and the bay behind is the art's own navy
+ * (`uiPalette.artCanvas`), so their crop edges disappear on dark cards.
  *
  * No glow here: a catalogue row never carries its own pool (S3 §1.6); the
  * stage the component sits in owns the glow. Decorative: the owning row or
@@ -30,30 +32,30 @@ import { useTheme } from '@/hooks/useTheme';
 
 /**
  * Where each vehicle's ground line (its lowest wheel or skid) sits inside its
- * 256 px square, measured from the bakes. The art is not registered to one
- * ground line (0.72 for the helicopter, 0.89 for the SUVs), so one crop for all
- * left some cars floating a wheel's height above the plinth.
+ * square, measured on its alpha (the lowest row more than 2% solid). The
+ * generated vehicles stand on one line by construction (0.85-0.88); the two
+ * aircraft keep their measurements from the old opaque art.
  */
 export const VEHICLE_GROUND_LINE: Record<string, number> = {
-  compact_hatchback: 0.88,
-  cruiser_motorcycle: 0.88,
+  compact_hatchback: 0.86,
+  cruiser_motorcycle: 0.85,
   economy_sedan: 0.87,
-  exotic_supercar: 0.77,
-  family_suv: 0.89,
+  exotic_supercar: 0.87,
+  family_suv: 0.87,
   light_jet: 0.8,
-  luxury_sedan: 0.82,
-  luxury_suv: 0.84,
-  muscle_car: 0.79,
-  sedan_premium: 0.82,
-  sport_motorcycle: 0.88,
-  sports_coupe: 0.78,
-  standard_motorcycle: 0.89,
-  supercar_entry: 0.8,
-  used_suv: 0.89,
+  luxury_sedan: 0.87,
+  luxury_suv: 0.86,
+  muscle_car: 0.87,
+  sedan_premium: 0.87,
+  sport_motorcycle: 0.86,
+  sports_coupe: 0.87,
+  standard_motorcycle: 0.88,
+  supercar_entry: 0.87,
+  used_suv: 0.87,
   utility_helicopter: 0.72,
 };
-/** Top of the crop: above the tallest subject (the motorcycles' mirrors, 0.13). */
-const CAR_CROP_TOP = 0.12;
+/** Top of the crop: above the tallest subject (the sport motorcycle's mirrors, 0.119). */
+const CAR_CROP_TOP = 0.11;
 /** The crop ends one row band under the ground line, so the tyres keep their contact shadow. */
 const groundCrop = (id: string) => (VEHICLE_GROUND_LINE[id] ?? 0.88) + 0.01;
 /** `plinth-wide.webp` alpha box inside its 512 px square: far rim 0.367, base 0.645. */

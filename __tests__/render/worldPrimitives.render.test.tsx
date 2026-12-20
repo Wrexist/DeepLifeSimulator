@@ -564,7 +564,13 @@ describe('studio-night sample art', () => {
   // Stage 7D filled exactly, which blocked the art Stages 8-9 are planned on.
   it('every file fits its size class and the family fits the planned ceiling', async () => {
     const { SIZE_CLASSES } = await import('../../scripts/lib/artQa.mjs');
-    const result = evaluateStudioNight(dir, required, SIZE_CLASSES);
+    // The manifest's class decides between classes of one pixel size (`hero`
+    // and the generated `hero-r` are both 512x512).
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', 'art', 'studio-night', 'manifest.json'), 'utf8'),
+    ) as { assets: { id: string; class: string }[] };
+    const declared = Object.fromEntries(manifest.assets.map((a) => [a.id, a.class]));
+    const result = evaluateStudioNight(dir, required, SIZE_CLASSES, declared);
     expect(result.violations).toEqual([]);
     expect(result.totalBytes).toBeLessThanOrEqual(STUDIO_NIGHT_BUDGET_KB * 1024);
   });

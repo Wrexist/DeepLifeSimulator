@@ -19,6 +19,11 @@ const families = {
   },
 };
 const hash = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
+// Entries the art reset replaced (`"generated": true`, written by
+// scripts/art/import-generated.mjs) are kept as they are: re-cropping the old
+// sheet would put the old art back.
+const manifestPath = path.join(root, 'art/life-family-v1/manifest.json');
+const generated = new Map(JSON.parse(fs.readFileSync(manifestPath, 'utf8')).assets.filter(a => a.generated).map(a => [`${a.family}/${a.id}`, a]));
 (async () => {
   const assets = [];
   const maps = [];
@@ -27,6 +32,8 @@ const hash = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
     const original = fs.readFileSync(path.join(root, source));
     const entries = [];
     for (const [index, id] of ids.entries()) {
+      const kept = generated.get(`${family}/${id}`);
+      if (kept) { assets.push(kept); entries.push(`  '${id}': require('@/${kept.file}'),`); continue; }
       const col = index % 4, row = Math.floor(index / 4);
       let crop = { left: x[col] + 2, top: y[row] + 2, width: x[col + 1] - x[col] - 4, height: y[row + 1] - y[row] - 4 };
       const override = id === 'utility_helicopter' ? fs.readFileSync(path.join(root, 'art/life-family-v1/originals/utility_helicopter.png')) : null;
