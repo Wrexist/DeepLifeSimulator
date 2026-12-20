@@ -119,21 +119,25 @@ export const PULSE_PART = 'pulse';
 const REGIONS: readonly WeekGlowRegion[] = ['window', 'screen', 'lamp'];
 export const AVATAR_SIZE = scale(72);
 const PLINTH_SIZE = scale(104);
-/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
+/**
+ * The style-R plinth bake (`plinth.webp`, 512 x 512, art reset #316): its top
+ * face is centred about 45% down the canvas and its rim ends at 338/512, 66%
+ * (measured on the alpha).
+ */
+export const PLINTH_FACE = 0.45;
+export const PLINTH_BASE = 0.66;
 const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
 
 /**
- * The household plinth: `plinth-wide.webp` (512 x 512), whose top face runs
- * from the back near 44% down to the front near 58%, base near 64.5% (the
- * Family stage's measurements). The player's feet land on the front; the
- * household's on the back, smaller, beside the player.
+ * The household plinth: the style-R `plinth-wide.webp` (512 x 512), whose top
+ * face runs from its back rim at 41% to the front near 58%, and whose rim ends
+ * at 314/512, 61.5% (measured on the alpha). The player's feet land on the
+ * front; the household's a little inside the back, smaller, beside the player.
  */
 export const WIDE_PLINTH_SIZE = scale(168);
 const WIDE_BACK = 0.44;
 const WIDE_FRONT = 0.58;
-const WIDE_BASE = 0.645;
+const WIDE_BASE = 0.615;
 const WIDE_TOP = AVATAR_SIZE - WIDE_PLINTH_SIZE * WIDE_FRONT;
 /** Household figures stand at this share of the player's size. */
 export const HOUSEHOLD_SCALE = 0.8;
@@ -149,6 +153,8 @@ const CHILD_OFFSETS = [-0.27, -0.38] as const;
  * on the slot's floor, the plinth's base line.
  */
 export const VEHICLE_SIZE = scale(88);
+/** How far below the art box the household's floor sits: the whole gutter. */
+export const AVATAR_SLOT_DROP = CONTACT_SHADOW_SPACE.hero;
 const VEHICLE_GROUND = { car: 0.717, motorcycle: 0.781 } as const;
 /**
  * The season strip (4:1; 1080 x 270 since the art reset, 720 x 180 baked, IM2
@@ -690,7 +696,12 @@ const styles = StyleSheet.create({
   root: { position: 'relative', width: '100%' },
   breathClip: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   fill: { ...ABSOLUTE, width: '100%', height: '100%' },
-  avatarSlot: { position: 'absolute', left: responsiveSpacing.sm, bottom: 0, flexDirection: 'row', alignItems: 'flex-end' },
+  // The household stands IN FRONT of the lot, at its front-left edge: the
+  // plinth's base lands on the floor of the contact-shadow gutter, not on the
+  // art box's floor, so the plinth no longer sinks into the slab, and the
+  // slot hugs the stage's left edge, where the contain-framed scene leaves a
+  // margin (art reset phase 4).
+  avatarSlot: { position: 'absolute', left: 0, bottom: -AVATAR_SLOT_DROP, flexDirection: 'row', alignItems: 'flex-end' },
   vehicle: { width: VEHICLE_SIZE, height: VEHICLE_SIZE, marginLeft: -responsiveSpacing.sm },
   // The avatar's feet land on the plinth's top face.
   plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },

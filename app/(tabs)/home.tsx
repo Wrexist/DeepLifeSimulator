@@ -708,8 +708,9 @@ function HomeScreenContent() {
           }
         />
 
-        {/* ZONE 2, THE LEAD - see `lead` above. The one e2 card, riding up
-            over the stage; everything below is "the rest". */}
+        {/* ZONE 2, THE LEAD - see `lead` above. The one e2 card, under the
+            whole stage (it no longer rides up over it); everything below is
+            "the rest". */}
         <View style={styles.leadSlot}>
           <HomeLeadCard
             lead={lead}
@@ -1073,9 +1074,11 @@ function HomeNowRow({ id, onOpenMore }: { id: HomeRowId; onOpenMore: () => void 
 }
 
 const styles = StyleSheet.create({
-  /** The lead card carries its own 24 pt overlap up into the stage; the
-   *  gap under it is the feed's one wide gap (`rhythm.section`). */
+  /** The gap under the lead is the feed's one wide gap (`rhythm.section`). */
   leadSlot: {
+    // Below the stage's gutter, never over it: the plinth stands in that
+    // gutter and the scene's ground must stay visible (art reset phase 4).
+    marginTop: rhythm.tight,
     marginBottom: rhythm.section,
   },
   now: {

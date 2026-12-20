@@ -125,6 +125,9 @@ const SKILL_HUE: Record<CrimeSkillId, string> = {
     lockpicking: accent.amber,
 };
 
+// The sub-tabs are the ScrollView's second child (see the render).
+const WORK_STICKY_INDICES = [1];
+
 function WorkScreen() {
     return (
         <ErrorBoundary>
@@ -1156,11 +1159,20 @@ function WorkScreenContent() {
                     {/* One page-level scroll: the Current Job card and the
                         Street/Career/Crime sub-tabs scroll away with the list
                         instead of pinning a cramped inner scroll region. */}
+                    {/* Child 0 is everything above the sub-tabs, child 1 the
+                        sub-tabs, pinned under the header on an opaque band
+                        (art reset phase 4). Picking Crime used to leave the page
+                        scrolled with only the bottom edge of the segmented
+                        control showing under "Work", which read as a card cut
+                        off by the header. Keep this wrapper: a conditional
+                        child before the control would shift the sticky index. */}
                     <ScrollView
                         style={styles.container}
                         contentContainerStyle={{ paddingBottom: getTabBarSafePadding(insets.bottom) }}
                         showsVerticalScrollIndicator={true}
+                        stickyHeaderIndices={WORK_STICKY_INDICES}
                     >
+                        <View>
                         {/* THE PLACE (S2 §1 "Work target"): the workplace the
                             held job is drawn in, its working lights ON while
                             employed. Without a job, the recommended first job's
@@ -1260,6 +1272,8 @@ function WorkScreenContent() {
                                 ) : null}
                             </DepthCard>
                         )}
+                        </View>
+                        <View style={[local.workTabsBand, { backgroundColor: workScreenBackground }]} testID="work-tabs-band">
                         <SegmentedControl
                             style={local.workTabs}
                             segments={[
@@ -1270,6 +1284,7 @@ function WorkScreenContent() {
                             value={activeTab}
                             onChange={setActiveTab}
                         />
+                        </View>
 
                         <View style={local.tabContent}>
                             {buffs.length > 0 && (
@@ -1428,8 +1443,11 @@ function WorkScreenContent() {
                                         jobs moved out. */}
                                     {(gameState.criminalXp ?? 0) > 0 || record.criminalLevel > 1 || record.wantedLevel > 0 ? (
                                         <View style={local.progressCard}>
+                                            {/* The stage header above already names the
+                                                level; this card is the climb to the next one
+                                                (art reset phase 4: "Criminal level 1" twice). */}
                                             <Text style={local.progressTitle}>
-                                                Criminal level {crimeProgress.level}
+                                                Progress to level {crimeProgress.level + 1}
                                                 {record.band !== 'clean' ? ` · ${record.bandLabel}` : ''}
                                                 {record.wantedLevel > 0 ? ` · wanted ${record.wantedLevel}` : ''}
                                             </Text>
@@ -1437,7 +1455,7 @@ function WorkScreenContent() {
                                                 <View style={[local.progressFill, { width: `${Math.round(crimeProgress.fraction * 100)}%` }]} />
                                             </View>
                                             <Text style={local.recordLine}>
-                                                {crimeProgress.xp}/{crimeProgress.xpForNext} XP · {crimeProgress.jobsToNextLevel} more illegal job{crimeProgress.jobsToNextLevel === 1 ? '' : 's'} to level {crimeProgress.level + 1}
+                                                {crimeProgress.xp}/{crimeProgress.xpForNext} XP · {crimeProgress.jobsToNextLevel} more illegal job{crimeProgress.jobsToNextLevel === 1 ? '' : 's'}
                                             </Text>
                                             {record.wantedLevel > 0 || record.criminalLevel > 0 ? (
                                                 <>
@@ -1496,7 +1514,7 @@ function WorkScreenContent() {
 
                                     <CollapsibleSection
                                         id="work.crimeJobs"
-                                        title={`Crime Jobs (Level ${gameState.criminalLevel})`}
+                                        title={`Crime jobs, level ${gameState.criminalLevel}`}
                                         compact
                                         // Crime jobs share the street-work weekly cap; the stage
                                         // states it, and the fold's summary keeps it when closed.
@@ -1663,10 +1681,14 @@ const local = StyleSheet.create({
         color: withAlpha(colors.palette.light400, 0.95),
     },
     // One-line section subtitles - replaced the three InfoButton "?" modals.
+    // The pinned sub-tab band: opaque (the screen colour, set inline) so the
+    // list scrolls UNDER it rather than showing through.
+    workTabsBand: {
+        paddingTop: layoutSpace.xs,
+        paddingBottom: layoutSpace.xs,
+    },
     workTabs: {
         marginHorizontal: layoutSpace.md,
-        marginTop: layoutSpace.xs,
-        marginBottom: layoutSpace.xs,
     },
     // Align the board with its tabs and current-job card; the wider content
     // area keeps salaries and requirements readable on compact phones.

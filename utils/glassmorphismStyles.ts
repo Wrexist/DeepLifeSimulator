@@ -9,12 +9,13 @@
  *   getGlassCard / getGlassContainer / getGlassHeader  -> e1 (e2 for a lead card)
  *   getGlassButton / getGlassTab                        -> e1 / inset, e2 + tint when active
  *   getGlassIconContainer / getGlassCategoryTabsContainer -> inset (wells, tracks)
- *   getGlassTabBar                                      -> glass.bar (it floats)
+ *   getGlassTabBar                                      -> glassOpaque.bar (content scrolls under it)
  *   getPlatformShadows                                  -> elevationStyle(level)
  *
- * Glass (`glass.*`) is only for things that float over other content (§3.4);
- * the tab bar is the one helper here that floats, so it is the one that uses
- * it. Everything else is chrome on the canvas or inside a card.
+ * Glass (`glass.*`) is only for things that float over other content (§3.4).
+ * The tab bar floats over scrolling content with no blur behind it, so it
+ * takes the opaque fill. Everything else is chrome on the canvas or inside a
+ * card.
  *
  * Light mode reads `elevationLight`: flat, no highlight and no shadow (light is
  * a legacy path, depth.ts). Signatures are unchanged so the ~60 importers move
@@ -28,6 +29,7 @@ import {
   elevationLight,
   elevationStyle,
   glass,
+  glassOpaque,
   radius,
 } from '@/lib/config/theme';
 import type { ElevationLevel, ElevationStyle } from '@/lib/config/theme';
@@ -180,18 +182,16 @@ export function getGlassHeader(darkMode: boolean = false): ViewStyle {
 }
 
 /**
- * Glass tab bar container style - the one helper here that floats, so the one
- * that is glass (`glass.bar`, SYSTEM §3.4).
+ * Tab bar container style. Content scrolls under the bar, so the fill is
+ * OPAQUE (`glassOpaque.bar`, the same colour at alpha 1).
  *
- * Read the opacity as the STACK, not as one layer. `app/(tabs)/_layout.tsx`
- * spreads this helper into BOTH `tabBarStyle` and the `tabBarBackground` view,
- * so the fill is composited twice: the effective opacity is 1 - (1 - a)^2.
- * There is no backdrop blur on iOS or Android (`backdropFilter` below is
- * web-only), so the alpha does all the work: at the old a = 0.7 the stack was
- * 0.91 and a food card read straight through the nav on a live build. At
- * `glass.bar`'s 0.88 the stack is 0.986, i.e. 1.4% of the scrolling content
- * comes through, below what is legible. Do not drop the second layer or lower
- * the token without redoing that sum.
+ * It used to be `glass.bar` (0.88) spread into both `tabBarStyle` and a
+ * `tabBarBackground` view, for a stacked 0.986. On a device that 1.4% was
+ * still readable: the owner's 2026-12-19 screenshots show "Earn $500" and
+ * "Hold $2,500 in cash" through the bar (pixels #0B1B2C -> #0E1E2E under the
+ * text). There is no backdrop blur on iOS or Android (`expo-blur` was pulled),
+ * and depth.ts's rule is "translucent glass only over a real blur", so the bar
+ * is one opaque layer now and `app/(tabs)/_layout.tsx` draws no second one.
  *
  * The top edge is the token hairline, a structural divider (Hard Rule #7
  * allows it). No shadow: light comes from above, and the old upward shadow
@@ -199,15 +199,12 @@ export function getGlassHeader(darkMode: boolean = false): ViewStyle {
  */
 export function getGlassTabBar(darkMode: boolean = false): ViewStyle {
   return {
-    backgroundColor: darkMode ? glass.bar : elevationLight.e3.fill,
+    backgroundColor: darkMode ? glassOpaque.bar : elevationLight.e3.fill,
     borderTopWidth: 1,
     borderTopColor: darkMode ? glass.barHairline : (elevationLight.e1.border ?? undefined),
     ...Platform.select({
       android: {
         elevation: 0,
-      },
-      web: {
-        backdropFilter: 'blur(20px) saturate(180%)',
       },
       default: {},
     }),

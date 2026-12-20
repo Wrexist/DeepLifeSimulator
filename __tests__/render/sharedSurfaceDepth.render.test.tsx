@@ -138,15 +138,19 @@ describe('glassmorphismStyles reads the depth ladder', () => {
     expect('shadowOffset' in s && s.shadowOffset).toEqual({ width: 0, height: elevation.e2.shadow?.y });
   });
 
-  it('the tab bar is glass.bar, opaque enough once stacked twice', () => {
+  it('the tab bar is opaque: no scrolling content reads through it (art reset phase 4)', () => {
     const bar = getGlassTabBar(true);
-    expect(bar.backgroundColor).toBe(glass.bar);
+    // A stacked glass.bar (0.986) still let "Earn $500" through on a device.
+    expect(bar.backgroundColor).toBe(glassOpaque.bar);
+    expect(bar.backgroundColor).toMatch(/^#[0-9A-F]{6}$/i);
     expect(bar.borderTopColor).toBe(glass.barHairline);
     expect(hasShadow(bar)).toBe(false);
-    // app/(tabs)/_layout.tsx composites it in tabBarStyle AND tabBarBackground.
-    const a = Number(/([0-9.]+)\)$/.exec(glass.bar)?.[1]);
-    expect(1 - (1 - a) ** 2).toBeGreaterThanOrEqual(0.98);
     expect(getGlassTabBar(false).backgroundColor).toBe(elevationLight.e3.fill);
+    expect(elevationLight.e3.fill).toMatch(/^#[0-9A-F]{6}$/i);
+    // One layer: the layout draws no translucent tabBarBackground over it.
+    const layout = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/_layout.tsx'), 'utf8');
+    expect(layout).not.toMatch(/tabBarBackground:/);
+    expect(layout).toMatch(/\.\.\.getGlassTabBar\(isDark\)/);
   });
 
   it('no helper declares a one-sided border except the tab bar hairline', () => {

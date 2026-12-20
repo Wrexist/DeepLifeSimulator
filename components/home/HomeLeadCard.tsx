@@ -60,9 +60,6 @@ export type HomeLeadKind = 'prestige' | 'tip' | 'goals';
 /** The lead's subject object, by name in `studioNightArt`. */
 export type LeadArt = 'briefcase' | 'keys' | 'gem' | 'pillBottle' | 'diploma' | 'coinStack';
 
-/** How far the lead card rides up over the stage (S1: "overlaps the stage by 24 pt"). */
-export const LEAD_OVERLAP = scale(24);
-
 const THUMB_WIDTH = scale(56);
 
 export interface TipLead {
@@ -382,7 +379,11 @@ function GoalsLead({ onShowGoalDetails, style }: { onShowGoalDetails: () => void
 }
 
 function HomeLeadCard({ lead, tip, tipDetail, onDismissTip, onPrestige, onShowGoalDetails, style }: HomeLeadCardProps) {
-  const cardStyle = [styles.overlap, style];
+  // No negative margin: the card used to ride 24 pt up over the stage, past
+  // its 16 pt contact-shadow gutter, and hid the bottom of the scene and the
+  // plinth (owner screenshot 2026-12-19, art reset phase 4). The scene now
+  // sits fully above the card; Home spaces the two.
+  const cardStyle = style;
   if (lead === 'prestige') return <PrestigeLead onPrestige={onPrestige} style={cardStyle} />;
   if (lead === 'tip' && tip) {
     return <TipLeadCard tip={tip} tipDetail={tipDetail} onDismissTip={onDismissTip} style={cardStyle} />;
@@ -392,7 +393,6 @@ function HomeLeadCard({ lead, tip, tipDetail, onDismissTip, onPrestige, onShowGo
 }
 
 const styles = StyleSheet.create({
-  overlap: { marginTop: -LEAD_OVERLAP },
   card: { gap: rhythm.tight },
   head: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.compact },
   thumb: { width: THUMB_WIDTH },

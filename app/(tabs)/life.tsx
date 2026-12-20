@@ -94,7 +94,7 @@ function LifeScreen() {
             segmented control floating over unlabelled content. */}
         <ScreenHeader
           style={styles.header}
-          title="Your Life"
+          title="Your life"
           // VIS-8: muted, not pink. The pink satellite accent is retired
           // (blueprint §13); the header icon is decoration, not a signal.
           icon={<Activity size={scale(18)} color={accent.muted} />}

@@ -300,6 +300,44 @@ describe('Crime - the Underworld', () => {
   });
 });
 
+describe('art reset phase 4: Work header, Crime copy', () => {
+  it('the sub-tabs are pinned on an opaque band, so nothing is cut off under "Work"', () => {
+    const { root, unmount } = mount(unemployedState());
+    const scroll = root.findAll((n) => n.props.stickyHeaderIndices !== undefined)[0];
+    expect(scroll.props.stickyHeaderIndices).toEqual([1]);
+    const bands = root.findAll((n) => n.props.testID === 'work-tabs-band');
+    const band = bands[bands.length - 1];
+    const flat = ([] as object[]).concat(band.props.style).reduce<Record<string, unknown>>((a, b) => ({ ...a, ...b }), {});
+    const fill = flat.backgroundColor as string;
+    expect(fill).toMatch(/^#[0-9A-F]{6}$/i);
+    // The band holds the segmented control and is the ScrollView's second child.
+    expect(band.findAll((n) => n.props.accessibilityRole === 'tab').length).toBe(3);
+    unmount();
+  });
+
+  it('"Criminal level N" is said once: the stage names it, the XP card is the climb', () => {
+    const state = unemployedState({ criminalXp: 20, criminalLevel: 1 });
+    const { root, unmount } = mount(state);
+    tab(root, 2);
+    const texts = root
+      .findAll((n) => (n.type as unknown) === 'Text')
+      .map((n) => [].concat(n.props.children).join(''));
+    expect(texts.filter((t) => /^Criminal level/.test(t))).toEqual(['Criminal level 1']);
+    expect(texts).toContain('Progress to level 2');
+    expect(texts).toContain('20/100 XP · 8 more illegal jobs');
+    unmount();
+  });
+
+  it('the crime jobs fold title is sentence case', () => {
+    const { root, unmount } = mount(unemployedState());
+    tab(root, 2);
+    const titles = root.findAll((n) => typeof n.props.title === 'string' && /rime jobs/i.test(n.props.title)).map((n) => n.props.title as string);
+    expect(titles.length).toBeGreaterThan(0);
+    for (const t of titles) expect(t).toMatch(/^Crime jobs, level \d+$/);
+    unmount();
+  });
+});
+
 describe('gate lines keep the requirement (acceptance §4: "Master\'s Degree and …")', () => {
   it('a gate line may take three lines; a plain line keeps two', () => {
     const r = renderWithProviders(

@@ -120,7 +120,7 @@ export default function LegacyOverviewTab({ visible, onClose }: Props) {
                 is passed on, not applied). Copy generated from the effects. */}
             {(generationNumber || 1) > 1 && (
               <View style={[styles.section, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>Genetic Traits</Text>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>Genetic traits</Text>
                 {genes.length === 0 ? (
                   <Text style={[styles.bonusLabel, { color: theme.textSecondary }]}>No inherited traits.</Text>
                 ) : (
