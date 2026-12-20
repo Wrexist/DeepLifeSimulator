@@ -1,4 +1,13 @@
-/** Shared matte illustration renderer for portraits, editable faces and NPCs. */
+/**
+ * Shared renderer for portraits, editable faces and NPCs.
+ *
+ * Since 2026-12-20 (owner decision, `lib/avatar/bust.ts`) the avatar is a
+ * sculpted bust: this resolves the closest bust for the config at this age
+ * and draws it (`BustAvatar`). The drawn avataaars face below (`VectorArt`)
+ * is the fallback for a bust the shipped set does not have yet, and what the
+ * appearance editor's option thumbnails draw (`drawn`), since a fixed set of
+ * busts cannot show the difference between, say, two mouths.
+ */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -16,6 +25,7 @@ import { applyChildProportions } from '@/lib/avatar/proportions';
 import { ageEffects } from '@/lib/avatar/aging';
 import { normalizeAvatar } from '@/lib/avatar/random';
 import type { AvatarConfig, AvatarSex } from '@/lib/avatar/types';
+import BustAvatar, { bustFor } from './BustAvatar';
 
 export interface VectorAvatarProps {
   config: AvatarConfig;
@@ -48,9 +58,31 @@ export interface VectorAvatarProps {
    * problem that editor exists to fix. Everything else wants the portrait.
    */
   zoom?: number;
+  /**
+   * Stand on a plinth as a whole bust instead of a head in a disc. For the
+   * stages that draw `studioNightArt.plinth` under the avatar, with the
+   * avatar box's bottom on the plinth's top face (ProfileHall's geometry).
+   * Ignored by the drawn fallback, which stays a disc.
+   */
+  figure?: boolean;
+  /**
+   * Always draw the vector face, never a bust. Only for the appearance
+   * editor's option thumbnails, where each thumbnail must show the one field
+   * it changes.
+   */
+  drawn?: boolean;
 }
 
-function VectorAvatarImpl({
+function VectorAvatarImpl(props: VectorAvatarProps) {
+  const { config, sex, age = 25, size = 120, backdrop = true, circular = true, figure = false, drawn = false } = props;
+  const bust = useMemo(() => (drawn ? undefined : bustFor(config, age, sex)), [drawn, config, age, sex]);
+  if (bust) {
+    return <BustAvatar bust={bust} size={size} mode={figure ? 'figure' : 'disc'} backdrop={backdrop} circular={circular} />;
+  }
+  return <VectorArt {...props} />;
+}
+
+function VectorArt({
   config,
   sex,
   age = 25,

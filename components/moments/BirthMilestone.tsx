@@ -221,6 +221,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
           sex={profile?.sex || profile?.gender}
           age={view.age}
           size={adult}
+          figure
         />
         {moment.parent ? (
           <CharacterAvatar
@@ -228,6 +229,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
             sex={moment.parent.gender || 'female'}
             age={moment.parent.age || 25}
             size={adult}
+            figure
           />
         ) : null}
       </View>
@@ -240,6 +242,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
               age={0}
               size={infant}
               parents={parents}
+              figure
             />
           </View>
         ))}

@@ -45,6 +45,14 @@ export const SIZE_CLASSES = {
   // 3x), so 1.5x the baked 720x180, same 4:1. Largest measured: season-summer
   // 49.7 KB, so 52 KB (+4%). No parts.
   'strip-r': { width: 1080, height: 270, quality: 70, alphaQuality: 70, maxBytes: 52 * 1024, maskMaxBytes: 2 * 1024 },
+  // The avatar busts (owner decision 2026-12-20, lib/avatar/bust.ts),
+  // imported by scripts/art/import-busts.mjs. The largest drawn size is
+  // Customize's PORTRAIT_SIZE, ~128 pt (384 px at 3x); list avatars crop the
+  // head out of the same file. q88 with alpha quality 80 puts the six pilots
+  // at 21.3-27.3 KB (q72/alpha 60 measured 11-14 KB with visible blocking in
+  // the hair at 3x). Budget: the largest pilot (the afro, 27.3 KB) + ~10%,
+  // since the full set carries more big hair than the pilot did. No masks.
+  bust: { width: 384, height: 384, quality: 88, alphaQuality: 80, maxBytes: 30 * 1024, maskMaxBytes: 0 },
 };
 
 export const LIMITS = {

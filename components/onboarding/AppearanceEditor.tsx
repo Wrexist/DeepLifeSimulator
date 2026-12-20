@@ -111,7 +111,9 @@ const OptionFace = React.memo(function OptionFace({
   age: number;
   zoom?: number;
 }) {
-  return <VectorAvatar config={config} sex={sex} age={age} size={THUMB} zoom={zoom} circular />;
+  // `drawn`: a thumbnail shows the one field it changes, and the fixed set of
+  // busts the hero shows cannot tell two mouths (or two outfits) apart.
+  return <VectorAvatar config={config} sex={sex} age={age} size={THUMB} zoom={zoom} circular drawn />;
 });
 
 function AppearanceEditorImpl({

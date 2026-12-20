@@ -1,0 +1,64 @@
+{
+  "busts": {
+    "female-adult-medium-h": {
+      "source": "dlsav-female-adult-medium-h.png",
+      "bytes": 23482,
+      "sha256": "0cc337238d2b2b0c07f435ec6a832c958c865a2b7c03c610fa5e8f703061cb1d",
+      "head": {
+        "cx": 0.507,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-child-light-c": {
+      "source": "dlsav-female-child-light-c.png",
+      "bytes": 23800,
+      "sha256": "c1f1f7632348e7597ecb1996faa5671cb7f4711be4d8d65d8a05f596a370a1b7",
+      "head": {
+        "cx": 0.512,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-brown-b": {
+      "source": "dlsav-female-young-brown-b.png",
+      "bytes": 27988,
+      "sha256": "75f0c2b1f802f754a1aa2f6a4336b5aa77e2e075e6969c4c50ce660133cf19d5",
+      "head": {
+        "cx": 0.504,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "female-young-light-a": {
+      "source": "dlsav-female-young-light-a.png",
+      "bytes": 24140,
+      "sha256": "763eeda59b2497e747fa14ed7ccbda9e0518efe0111ea90a4612b1720019e78c",
+      "head": {
+        "cx": 0.51,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-senior-brown-a": {
+      "source": "dlsav-male-senior-brown-a.png",
+      "bytes": 22600,
+      "sha256": "3b9ff96c265511ac2174fcf34f12bd09f0d55211786a4ed43c9705178ea2ca0e",
+      "head": {
+        "cx": 0.487,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    },
+    "male-young-light-c": {
+      "source": "dlsav-male-young-light-c.png",
+      "bytes": 21794,
+      "sha256": "d9d2073f2588c1174953c44c853765da47ed8e30c6690a99dab7baa8f139fc53",
+      "head": {
+        "cx": 0.494,
+        "cy": 0.276,
+        "r": 0.264
+      }
+    }
+  }
+}

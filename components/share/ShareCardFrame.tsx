@@ -293,6 +293,7 @@ function ShareStage({ view }: { view: ShareCardView }) {
               sex={figure.sex}
               age={figure.age}
               size={AVATAR_SIZE}
+              figure
             />
           </View>
         ) : null}
