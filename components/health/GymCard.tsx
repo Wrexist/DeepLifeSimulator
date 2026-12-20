@@ -157,7 +157,7 @@ export default function GymCard() {
 
       {!hasMembership ? (
         <View style={styles.membershipWarningContainer}>
-          <Text style={styles.membershipWarningText}>Gym Membership Required</Text>
+          <Text style={styles.membershipWarningText}>Gym membership required</Text>
           <Text style={styles.membershipWarningSubtext}>
             Buy a Gym Membership in Life → Market to access the gym.
           </Text>

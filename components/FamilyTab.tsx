@@ -1030,7 +1030,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  save loads). Every line is generated from the effects the game applies. */}
  {Array.isArray(child.geneticTraits) && (
  <View style={styles.parentingSection}>
- <Text style={styles.sectionTitle}>Genetic Traits</Text>
+ <Text style={styles.sectionTitle}>Genetic traits</Text>
  {geneticTraitViews(child.geneticTraits).length === 0 ? (
  <Text style={styles.parentingActionDesc}>No inherited traits.</Text>
  ) : (

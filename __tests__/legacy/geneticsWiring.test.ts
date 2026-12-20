@@ -273,7 +273,7 @@ describe('SOC-5: panel copy is generated from applied effects', () => {
   it('both panels render the generated views and no hand-written effect claims', () => {
     for (const file of ['components/FamilyTab.tsx', 'components/LegacyOverviewTab.tsx']) {
       const src = read(file);
-      expect(src).toMatch(/Genetic Traits/);
+      expect(src).toMatch(/Genetic traits/);
       expect(src).toMatch(/geneticTraitViews\(/);
       expect(src).not.toMatch(/\.description\b.*trait|trait\.description/);
     }
