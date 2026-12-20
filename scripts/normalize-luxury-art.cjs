@@ -9,6 +9,9 @@ const sheets = {
   landmarks: ['private_island', 'trophy_penthouse', 'mega_yacht', 'sports_team_stake'],
 };
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+// Entries the art reset replaced (`"generated": true`, written by
+// scripts/art/import-generated.mjs) are kept as they are.
+const generated = new Map(JSON.parse(fs.readFileSync(path.join(root, 'art/luxury-v2/manifest.json'), 'utf8')).assets.filter(a => a.generated).map(a => [a.id, a]));
 (async () => {
   const assets = [], entries = [];
   for (const [sheet, ids] of Object.entries(sheets)) {
@@ -16,6 +19,8 @@ const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
     const original = fs.readFileSync(path.join(root, source));
     const meta = await sharp(original).metadata();
     for (const [index, id] of ids.entries()) {
+      const kept = generated.get(id);
+      if (kept) { assets.push(kept); entries.push(`  '${id}': require('@/${kept.file}'),`); continue; }
       const col = index % 2, row = Math.floor(index / 2);
       const left = Math.floor(meta.width * col / 2), top = Math.floor(meta.height * row / 2);
       const crop = { left, top, width: Math.floor(meta.width * (col + 1) / 2) - left, height: Math.floor(meta.height * (row + 1) / 2) - top };
