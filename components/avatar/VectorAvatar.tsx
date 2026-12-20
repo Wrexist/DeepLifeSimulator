@@ -1,5 +1,10 @@
-/** Shared matte illustration renderer for portraits, editable faces and NPCs. */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+/**
+ * Shared renderer for portraits, editable faces and NPCs: the avataaars face
+ * finished as a painted miniature under the studio-night light
+ * (`lib/avatar/figurine.ts`). `figure` stands it on a plinth as a bust instead
+ * of seating it in a disc.
+ */
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useAmbientActive } from '@/hooks/useAmbientActive';
@@ -10,11 +15,8 @@ import { createAvatar } from '@dicebear/core';
 // relying on the bundler to shake 29 of them out of a release build is not a
 // bet worth taking. This pulls one 308 KB package.
 import * as avataaars from '@dicebear/avataaars';
-import { buildStyleOptions } from '@/lib/avatar/style';
-import { ART_ZOOM, BLINK, frameArt, nextBlinkDelay } from '@/lib/avatar/depth';
-import { applyChildProportions } from '@/lib/avatar/proportions';
-import { ageEffects } from '@/lib/avatar/aging';
-import { normalizeAvatar } from '@/lib/avatar/random';
+import { ART_ZOOM, BLINK, nextBlinkDelay } from '@/lib/avatar/depth';
+import { renderAvatarSvg } from '@/lib/avatar/render';
 import type { AvatarConfig, AvatarSex } from '@/lib/avatar/types';
 
 export interface VectorAvatarProps {
@@ -48,7 +50,17 @@ export interface VectorAvatarProps {
    * problem that editor exists to fix. Everything else wants the portrait.
    */
   zoom?: number;
+  /**
+   * Stand on a plinth as a painted bust: no disc, no circular crop, the base
+   * cut to the plinth's top face with a contact shadow under it. For the
+   * stages that draw `studioNightArt.plinth` under the avatar, with the
+   * avatar's bottom edge on the plinth's top face (ProfileHall's geometry).
+   * Implies `backdrop={false}`.
+   */
+  figure?: boolean;
 }
+
+const createArt = (options: Record<string, unknown>) => createAvatar(avataaars, options).toString();
 
 function VectorAvatarImpl({
   config,
@@ -59,7 +71,12 @@ function VectorAvatarImpl({
   circular = true,
   alive = false,
   zoom = ART_ZOOM,
+  figure = false,
 }: VectorAvatarProps) {
+  // Every id in the SVG is namespaced with this: on the web target all
+  // SvgXml trees share one document, and a list of avatars sharing an id
+  // resolves every gradient and clip to the first avatar's.
+  const uid = `a${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // Focused screen, foreground app, Reduce Motion off. Gates both the breath
   // loop and the timer-driven blink.
   // Subscribes only for an `alive` avatar: list avatars stay listener-free.
@@ -67,23 +84,15 @@ function VectorAvatarImpl({
   const animate = alive && ambient;
 
   const render = useMemo(() => {
-    const safe = normalizeAvatar(config);
-    const effects = ageEffects(age, sex);
-    const options = buildStyleOptions(safe, sex, effects);
-    // Proportions run on the RAW art, before framing: they move the art's own
-    // layer groups, which `frameArt` then wraps as a whole.
     const build = (extra?: Record<string, unknown>) =>
-      frameArt(
-        applyChildProportions(createAvatar(avataaars, { size, ...options, ...extra }).toString(), age),
-        zoom
-      );
+      renderAvatarSvg(createArt, config, sex, { age, size, zoom, figure, uid, extra });
     return {
       open: build(),
       // Built once alongside the open frame rather than on each blink, so a
       // blink is a string swap and not a regeneration.
       closed: animate ? build({ eyes: ['closed'] }) : null,
     };
-  }, [config, sex, age, size, animate, zoom]);
+  }, [config, sex, age, size, animate, zoom, figure, uid]);
 
   const [blinking, setBlinking] = useState(false);
   useEffect(() => {
@@ -131,8 +140,8 @@ function VectorAvatarImpl({
   return (
     <View style={[styles.root, {
       width: size, height: size,
-      borderRadius: circular ? radius : size / 5,
-      backgroundColor: backdrop ? colors.dark.surfaceElevated : 'transparent',
+      borderRadius: figure ? 0 : circular ? radius : size / 5,
+      backgroundColor: backdrop && !figure ? colors.dark.surfaceElevated : 'transparent',
     }]}>
       <Animated.View style={[styles.art, animate ? { transform: [{ scale }] } : null]}>
         <SvgXml xml={xml} width={size} height={size} />

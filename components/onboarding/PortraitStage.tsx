@@ -14,7 +14,8 @@
  *     the avatar at that age. PREVIEW ONLY: the character still starts at the
  *     scenario's age; the line under the scrubber says so.
  *
- * VectorAvatar stays flat by decision (ASSETS 1); the plinth gives it depth.
+ * The avatar stands on the plinth as a painted figurine (`figure`, owner
+ * decision 2026-12-20, `lib/avatar/figurine.ts`), lit like the plinth itself.
  * There is no feature-change blink: VectorAvatar builds its closed-eye frame
  * only for its own idle blink and exposes no way to trigger one.
  */

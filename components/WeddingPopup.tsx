@@ -100,10 +100,10 @@ function Couple({ player, playerSeed, playerSex, playerAge, spouse }: CoupleProp
   return (
     <View style={[styles.couple, { top: box * PLINTH_FEET - size, height: size }]} testID="wedding-couple">
       <View style={{ width: size, height: size }} testID="wedding-figure-player">
-        <CharacterAvatar source={player} seed={playerSeed} sex={playerSex} age={playerAge} size={size} />
+        <CharacterAvatar source={player} seed={playerSeed} sex={playerSex} age={playerAge} size={size} figure />
       </View>
       <View style={{ width: size, height: size }} testID="wedding-figure-spouse">
-        <CharacterAvatar seed={spouse.id} sex={spouse.gender} age={spouse.age} size={size} />
+        <CharacterAvatar seed={spouse.id} sex={spouse.gender} age={spouse.age} size={size} figure />
       </View>
     </View>
   );

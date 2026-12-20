@@ -160,6 +160,7 @@ export default function LifeMomentModal() {
                 age={person.age || 25}
                 size={PLINTH_AVATAR_SIZE}
                 parents={person.role === 'child' ? childParentSources(gameState) : undefined}
+                figure
               />
             </View>
           </HeroStage>

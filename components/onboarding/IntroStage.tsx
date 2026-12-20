@@ -92,7 +92,7 @@ function Family() {
               sex={person.sex}
               age={person.age}
               size={i === 0 ? figure : Math.round(figure * 0.92)}
-              circular
+              figure
             />
           </View>
         ))}

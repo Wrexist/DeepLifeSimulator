@@ -385,6 +385,7 @@ export default function FamilyStage({
               age={player.age}
               size={adult}
               alive
+              figure
             />
           </View>
           {partnerFigure ? (
@@ -402,6 +403,7 @@ export default function FamilyStage({
                 sex={partnerFigure.person.gender || 'female'}
                 age={partnerFigure.person.age || 25}
                 size={adult}
+                figure
               />
             </FigureView>
           ) : showSilhouette ? (
@@ -429,6 +431,7 @@ export default function FamilyStage({
                   age={age}
                   size={size}
                   parents={parentSources}
+                  figure
                 />
               );
               return (

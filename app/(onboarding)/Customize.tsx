@@ -390,8 +390,8 @@ export default function Customize() {
                 sex={sex}
                 age={heroAge}
                 size={PORTRAIT_SIZE}
-                circular
                 alive
+                figure
               />
             </Animated.View>
           }

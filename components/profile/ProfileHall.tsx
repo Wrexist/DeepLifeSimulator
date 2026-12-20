@@ -110,6 +110,7 @@ export default function ProfileHall({ onOpenPortrait }: ProfileHallProps) {
           age={view.age}
           size={HALL_AVATAR_SIZE}
           alive
+          figure
         />
       </View>
     </View>

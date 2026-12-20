@@ -1,0 +1,10 @@
+{
+  "nodesBefore": 37,
+  "nodesAfterDisc120": 65,
+  "nodesAfterFigure120": 75,
+  "nodesAfterLite46": 53,
+  "max": {
+    "before": 47,
+    "afterFigure": 84
+  }
+}

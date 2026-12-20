@@ -40,6 +40,8 @@ export interface CharacterAvatarProps {
   parents?: ParentSources;
   /** Blink and breathe. Hero surfaces only - see VectorAvatar. */
   alive?: boolean;
+  /** Stand on a plinth as a painted bust - see VectorAvatar. */
+  figure?: boolean;
 }
 
 function CharacterAvatarImpl({
@@ -53,6 +55,7 @@ function CharacterAvatarImpl({
   fallbackSex = 'male',
   parents,
   alive = false,
+  figure = false,
 }: CharacterAvatarProps) {
   const drawnSex = toAvatarSex(source?.sex ?? sex, fallbackSex);
   const config = useMemo(() => {
@@ -73,6 +76,7 @@ function CharacterAvatarImpl({
       backdrop={backdrop}
       circular={circular}
       alive={alive}
+      figure={figure}
     />
   );
 }
