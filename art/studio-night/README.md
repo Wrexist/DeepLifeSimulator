@@ -62,6 +62,9 @@ table:
 | hero | 512x512 | q85, alpha q95 | 30 KB | 2 KB |
 | collectible | 384x384 | q80, alpha q95 | 40 KB | 2 KB |
 | strip | 720x180 | q80, alpha q95 | 14 KB | 2 KB |
+| scene-r | 1080x810 | q70, alpha q90 | 204 KB | 6 KB |
+
+`scene-r` is the art reset's generated scenes (below), not a bake class.
 
 Masks are lossy WebP with alpha quality 30: the RGB is constant white (re-whitened after the resize,
 which otherwise turns clear pixels black and makes the encoder pay for the shape twice), so only alpha costs bytes, and
@@ -70,8 +73,9 @@ the runtime blurs the edge anyway. Lossless measured 2.9 KB for the `business-ba
 ## The QA gate
 
 `npm run art:qa` checks every file in `out/` against the manifest: pixel size, alpha coverage
-(at least 10% clear, 3% solid, clear corners), mean HSV saturation of opaque pixels <= 0.55 (the
-measure the asset audit used), each mask non-empty and inside the image's alpha (<= 1% of lit mask
+(at least 10% clear, 3% solid, clear corners), mean HSV saturation of opaque pixels <= 0.80 (a
+sanity ceiling for a broken file since the art reset; it was a 0.55 style cap that forced the muted
+look the owner rejected), each mask non-empty and inside the image's alpha (<= 1% of lit mask
 pixels outside), and bytes. A manifest entry with no image FAILS unless it carries `"pending": true` (then it is listed, not failed); a file no entry
 explains fails. `--all` prints passing rows too. The checks are unit-tested in
 `__tests__/tooling/artQa.test.ts`; CI runs the gate in `.github/workflows/art-qa.yml`.
@@ -126,3 +130,25 @@ After any bake that changes a shipped mask, run `node scripts/gen-mask-bounds.cj
 `lib/home/sceneHotspots.generated.ts` (normalised alpha bounds of every shipped mask, with a sha256
 per file that `__tests__/tooling/maskBounds.test.ts` checks).
 
+
+## Generated art (art reset, 2026-12-19)
+
+The owner rejected the baked look as cheap (`tasks/art-reset/PLAN.md`). 34 scenes are now
+generated photoreal scale models (style R, `tasks/art-reset/prompts.md`): the 33 baked scenes
+except `work-recycling` and `travel-map`, plus `work-underworld` (the Work tab's crime scene,
+which used to borrow `city`). Their manifest entries carry `"source": "generated"`,
+`"class": "scene-r"` and the PNG master's name; the bake skips them and their old outputs
+left `out/`. The pipeline:
+
+```sh
+node scripts/art/import-generated.mjs <masters dir>   # cut, fit, 1080x810 WebP q70 into assets/images/studio-night
+node scripts/art/derive-masks.mjs --sheet             # the registry's masks, from the images; tasks/art-reset/masks-R-contact.jpg
+node scripts/gen-mask-bounds.cjs                      # the hotspot table
+npm run art:qa                                        # checks generated files where they ship
+```
+
+A generated image has no part ids, so `derive-masks.mjs` finds each part by colour inside a
+search box written down per scene (`HINTS`): a lit window, a night window, a screen, an LED. Where
+the image shows the thing but not a light (an unlit monitor), the box itself is the mask and the
+script says so. Same mask format as the bake, minus the union `<id>.mask.webp`, which nothing ships.
+Look at the contact sheet after every run.

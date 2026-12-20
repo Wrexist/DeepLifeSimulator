@@ -29,7 +29,15 @@ const flag = (name) => { const i = argv.indexOf(name); if (i < 0) return null; c
 const outDir = path.resolve(flag('--out') || path.join(here, 'out'));
 const writePng = argv.includes('--png');
 const wanted = argv.filter((a) => !a.startsWith('--')).flatMap((a) => a.split(',')).filter(Boolean);
-const jobs = wanted.length ? wanted.map((id) => manifest.assets.find((a) => a.id === id) || die(`Not in manifest.json: ${id}`)) : manifest.assets;
+// A generated asset (art reset, "source": "generated") is imported, not baked:
+// it has no model, and baking would overwrite nothing it ships.
+const generated = (a) => a.source === 'generated';
+const jobs = wanted.length
+  ? wanted.map((id) => {
+      const a = manifest.assets.find((x) => x.id === id) || die(`Not in manifest.json: ${id}`);
+      return generated(a) ? die(`${id} is generated art (scripts/art/import-generated.mjs), not baked`) : a;
+    })
+  : manifest.assets.filter((a) => !generated(a));
 
 function die(msg) { console.error('bake: ' + msg); process.exit(1); }
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript' };

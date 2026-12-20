@@ -4,11 +4,17 @@
  *
  * Reads art/studio-night/manifest.json and every file in art/studio-night/out
  * and checks, per image: pixel size against its size class, alpha coverage
- * (not empty, not a rectangle, clear corners), mean saturation <= 0.55, and
+ * (not empty, not a rectangle, clear corners), mean saturation <= 0.80 (a sanity ceiling), and
  * bytes against the class budget; per mask: registration inside the image's
  * alpha and the mask byte budget. A manifest entry that has not been baked yet
  * is listed, not failed; a file in out/ that no entry explains is a failure.
  * Exits 1 with a table when anything fails. It reads files; it never renders.
+ *
+ * Generated art (art reset, `"source": "generated"` in the manifest) is not
+ * baked, so it has nothing in out/: its image and per-part masks are checked
+ * where they SHIP, assets/images/studio-night, against the same checks and
+ * its own size class (`scene-r`). A missing generated file fails exactly like
+ * a missing bake.
  *
  * WebP decoding uses sharp from art/studio-night (`npm run bake:install`).
  * The checks themselves are pure and unit-tested: scripts/lib/artQa.mjs.
@@ -23,6 +29,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rigDir = path.join(root, 'art', 'studio-night');
 const positional = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const outDir = path.resolve(positional[0] || path.join(rigDir, 'out'));
+const shippedDir = path.join(root, 'assets', 'images', 'studio-night');
 
 let sharp;
 try {
@@ -47,16 +54,27 @@ const files = fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => fs.st
 // index.json is the bake's ledger; CONTACT*.jpg are the review sheets
 // art/studio-night/contact.mjs writes (never shipped, never required).
 const explained = new Set(['index.json', 'CONTACT.jpg', 'CONTACT-masks.jpg']);
-const decode = async (file) => {
-  const full = path.join(outDir, file);
+const decode = async (file, dir = outDir) => {
+  const full = path.join(dir, file);
   const { data, info } = await sharp(full).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   return { file, img: { width: info.width, height: info.height, data }, bytes: fs.statSync(full).size };
 };
 
 let checked = 0;
+let generated = 0;
 const pending = [];
 for (const entry of manifest.assets) {
   const expected = expectedFiles(entry);
+  if (entry.source === 'generated') {
+    const missing = expected.filter((f) => !fs.existsSync(path.join(shippedDir, f)));
+    for (const f of missing) fail(`studio-night/${f}`, 'exists', 'missing', 'imported (scripts/art/import-generated.mjs) and masks derived');
+    if (missing.includes(expected[0])) continue;
+    const masks = await Promise.all(expected.slice(1).filter((f) => !missing.includes(f)).map((f) => decode(f, shippedDir)));
+    rows.push(...evaluateAsset({ id: entry.id, cls: entry.class, image: await decode(expected[0], shippedDir), masks }));
+    checked++;
+    generated++;
+    continue;
+  }
   expected.forEach((f) => explained.add(f));
   // A declared asset with no image fails, so a deleted file or a missing out/
   // cannot pass the gate (Codex review, PR #294). An asset that is genuinely
@@ -68,7 +86,7 @@ for (const entry of manifest.assets) {
   }
   const present = expected.slice(1).filter((f) => files.includes(f));
   for (const f of expected.slice(1)) if (!files.includes(f)) fail(f, 'exists', 'missing', 'baked with its image');
-  rows.push(...evaluateAsset({ id: entry.id, cls: entry.class, image: await decode(expected[0]), masks: await Promise.all(present.map(decode)) }));
+  rows.push(...evaluateAsset({ id: entry.id, cls: entry.class, image: await decode(expected[0]), masks: await Promise.all(present.map((f) => decode(f))) }));
   checked++;
 }
 for (const f of files) if (!explained.has(f)) fail(f, 'manifest', 'not explained by any entry', 'listed in manifest.json');
@@ -76,6 +94,6 @@ for (const f of files) if (!explained.has(f)) fail(f, 'manifest', 'not explained
 const failures = rows.filter((r) => !r.pass);
 const show = process.argv.includes('--all') ? rows : failures;
 if (show.length) console.log(formatTable(show) + '\n');
-console.log(`art-qa: ${checked} asset(s), ${rows.length} check(s), ${failures.length} failure(s) in ${path.relative(root, outDir) || outDir}`);
+console.log(`art-qa: ${checked} asset(s) (${checked - generated} baked in ${path.relative(root, outDir) || outDir}, ${generated} generated in ${path.relative(root, shippedDir)}), ${rows.length} check(s), ${failures.length} failure(s)`);
 if (pending.length) console.log(`art-qa: not baked yet (${pending.length}): ${pending.join(', ')}`);
 process.exit(failures.length ? 1 : 0);

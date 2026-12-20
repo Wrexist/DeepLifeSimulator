@@ -126,7 +126,7 @@ describe('evaluateStudioNight', () => {
 
   it('flags the family past the planned ceiling', () => {
     // Classes with roomy per-file budgets, so only the total can trip.
-    const roomy = { scene: { ...CLASSES.scene, maxBytes: 4096 * 1024 } };
+    const roomy = { scene: { ...CLASSES.scene, maxBytes: (STUDIO_NIGHT_BUDGET_KB + 2) * 1024 } };
     put('huge.webp', vp8x(720, 540, (STUDIO_NIGHT_BUDGET_KB + 1) * 1024));
     const r = evaluateStudioNight(dir, ['huge.webp'], roomy);
     expect(r.violations).toEqual([expect.stringMatching(new RegExp(`family total .* > ${STUDIO_NIGHT_BUDGET_KB} KB ceiling`))]);

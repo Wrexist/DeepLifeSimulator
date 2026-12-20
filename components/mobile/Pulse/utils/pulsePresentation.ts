@@ -55,7 +55,7 @@ export function pulseAuthorSeed(author: { authorId?: string | null; authorHandle
 // ── Media ────────────────────────────────────────────────────────────────────
 
 /**
- * The pictures a post may carry. Scenes (720x540) and two objects (512x512);
+ * The pictures a post may carry. Scenes (4:3: 1080x810 since the art reset) and two objects (512x512);
  * all are drawn at 4:3, `contain`, so a scene fills the card and an object
  * sits in the middle of it. No masks and no glow: in a feed the picture is
  * content, not a stage.

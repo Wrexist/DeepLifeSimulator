@@ -13,6 +13,12 @@
  *
  * Metro needs every asset as a literal `require`, which is also what
  * `scripts/lib/assetBudget.js` counts.
+ *
+ * Art reset (2026-12-19, tasks/art-reset/PLAN.md): every 4:3 scene here except
+ * `workRecycling` and `travelMap` is now a generated photoreal scale model at
+ * 1080x810 (`scene-r` class), with masks derived from the new image by
+ * `scripts/art/derive-masks.mjs`. The 720x540 sizes in the comments below are
+ * the original bakes; the aspect, and so every normalised hotspot, is unchanged.
  */
 import type { ImageSourcePropType } from 'react-native';
 
@@ -24,7 +30,7 @@ export interface StudioNightAsset<Part extends string> {
 }
 
 export const studioNightArt = {
-  /** 720x540 scene: the starter room. Window = home, screen = job/study, lamp = a close bond. */
+  /** 4:3 scene: the starter room. Window = home, screen = job/study, lamp = a close bond. */
   room: {
     base: require('@/assets/images/studio-night/room.webp'),
     masks: {
@@ -302,6 +308,17 @@ export const studioNightArt = {
       window: require('@/assets/images/studio-night/destination-university.mask.window.webp'),
     },
   } as StudioNightAsset<'lamp' | 'screen' | 'window'>,
+  /**
+   * Art reset (style R): the Work tab's Underworld, a back alley at night.
+   * It replaced `city`, which made crime look like Home's nice street. The
+   * window is the one lit upstairs room over the alley.
+   */
+  workUnderworld: {
+    base: require('@/assets/images/studio-night/work-underworld.webp'),
+    masks: {
+      window: require('@/assets/images/studio-night/work-underworld.mask.window.webp'),
+    },
+  } as StudioNightAsset<'window'>,
   workCleaning: {
     base: require('@/assets/images/studio-night/work-cleaning.webp'),
     masks: {},

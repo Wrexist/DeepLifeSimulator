@@ -40,13 +40,22 @@ import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
 import Glow from '@/components/stage/Glow';
 import type { GlowMaskPart } from '@/components/stage/GlowMask';
 import { studioNightArt } from '@/components/stage/studioNightArt';
+import { maskBoundsOf } from '@/lib/home/sceneHotspots.generated';
+import { SCENE_ASPECT } from '@/lib/home/sceneHotspots';
 import NumberHero from '@/components/ui/NumberHero';
 import HudVitalRing from '@/components/hud/HudVitalRing';
 
-/** The clinic bake is 720 x 540; the monitor's mask sits centred at (533.5, 265). */
-const ART_ASPECT = 720 / 540;
-const MONITOR_X = 533.5 / 720;
-const MONITOR_Y = 265 / 540;
+/**
+ * The clinic scene is 4:3, and the pulse pool sits on the centre of its
+ * `screen` mask, read from the mask's own bounds (MASK_BOUNDS, written by
+ * `node scripts/gen-mask-bounds.cjs`) rather than from pixel numbers, so a
+ * re-drawn clinic moves the pool with its monitor. Before the art reset this
+ * was hard-coded as (533.5, 265) of a 720 x 540 bake.
+ */
+const ART_ASPECT = SCENE_ASPECT;
+const MONITOR = maskBoundsOf('destinationClinic', 'screen') ?? { x: 0.45, y: 0.45, w: 0.1, h: 0.1 };
+const MONITOR_X = MONITOR.x + MONITOR.w / 2;
+const MONITOR_Y = MONITOR.y + MONITOR.h / 2;
 /** The pulse pool's diameter as a share of the drawn art's width. */
 const PULSE_SHARE = 0.22;
 
