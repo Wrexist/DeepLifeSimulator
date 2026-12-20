@@ -19,10 +19,10 @@
  * class), with masks derived from the new image by
  * `scripts/art/derive-masks.mjs`. The 720x540 sizes in the comments below are
  * the original bakes; the aspect, and so every normalised hotspot, is unchanged.
- * Batch O (2026-12-20) did the same for the objects: every 512x512 hero except
- * `card` (WalletDeck crops a frontal slab) is generated
- * (`hero-r`, same canvas and frame as the bake), and the season strips are
- * 1080x270 (`strip-r`, same 4:1).
+ * Batch O (2026-12-20) did the same for the objects: every 512x512 hero is
+ * generated (`hero-r`, same canvas and frame as the bake; `card` last, from a
+ * straight-on master, since WalletDeck crops its face and chip by pixel
+ * rects), and the season strips are 1080x270 (`strip-r`, same 4:1).
  */
 import type { ImageSourcePropType } from 'react-native';
 
