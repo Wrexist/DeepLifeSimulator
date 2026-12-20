@@ -81,6 +81,14 @@ describe('classFor', () => {
     expect(classFor({ width: 512, height: 512 }, CLASSES)).toBe('hero');
     expect(classFor({ width: 1024, height: 1024 }, CLASSES)).toBeNull();
   });
+
+  it('prefers the declared class when two classes share a pixel size', () => {
+    const twins = { ...CLASSES, 'hero-r': { ...CLASSES.hero, maxBytes: 50 * 1024 } };
+    expect(classFor({ width: 512, height: 512 }, twins)).toBe('hero');
+    expect(classFor({ width: 512, height: 512 }, twins, 'hero-r')).toBe('hero-r');
+    // A declared class whose size does not match is ignored.
+    expect(classFor({ width: 720, height: 540 }, twins, 'hero-r')).toBe('scene');
+  });
 });
 
 describe('evaluateStudioNight', () => {
@@ -117,6 +125,13 @@ describe('evaluateStudioNight', () => {
       expect.stringMatching(/room\.mask\.window\.webp: 512x512, base is 720x540/),
       expect.stringMatching(/ghost\.mask\.window\.webp: no base/),
     ]);
+  });
+
+  it('judges a file by its declared class', () => {
+    const twins = { ...CLASSES, 'hero-r': { ...CLASSES.hero, maxBytes: 50 * 1024 } };
+    put('bicycle.webp', vp8x(512, 512, 48 * 1024));
+    expect(evaluateStudioNight(dir, ['bicycle.webp'], twins).violations[0]).toMatch(/30 KB hero budget/);
+    expect(evaluateStudioNight(dir, ['bicycle.webp'], twins, { bicycle: 'hero-r' }).violations).toEqual([]);
   });
 
   it('flags a non-WebP file', () => {

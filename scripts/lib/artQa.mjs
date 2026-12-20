@@ -32,6 +32,19 @@ export const SIZE_CLASSES = {
   // house-penthouse's window at 4.8 KB, so 6 KB. Masks come from
   // scripts/art/derive-masks.mjs (alpha quality 30, like the bake's).
   'scene-r': { width: 1080, height: 810, quality: 70, alphaQuality: 90, maxBytes: 204 * 1024, maskMaxBytes: 6 * 1024 },
+  // Art reset batch O (2026-12-20): the generated heroes, same 512 canvas and
+  // the same 0.1094-0.8906 frame as the bake's `hero`, so every layout tuned on
+  // the baked heroes still lands. q70 with alpha quality 70: alpha quality 90
+  // cost 38% more on a 12-hero sample with no edge difference visible at 3x
+  // zoom. 48 heroes measured 863 KB (the 48 baked ones were 931 KB); the
+  // largest is the bicycle at 47.8 KB (spokes), so 50 KB (+4%). The largest
+  // derived mask is gem's at 1.9 KB, so the bake's 2 KB holds. Same pixel size
+  // as `hero`, so the studio-night budget reads the class from the manifest.
+  'hero-r': { width: 512, height: 512, quality: 70, alphaQuality: 70, maxBytes: 50 * 1024, maskMaxBytes: 2 * 1024 },
+  // Home's season strip, generated: drawn at the scene's width (~1,010 px at
+  // 3x), so 1.5x the baked 720x180, same 4:1. Largest measured: season-summer
+  // 49.7 KB, so 52 KB (+4%). No parts.
+  'strip-r': { width: 1080, height: 270, quality: 70, alphaQuality: 70, maxBytes: 52 * 1024, maskMaxBytes: 2 * 1024 },
 };
 
 export const LIMITS = {

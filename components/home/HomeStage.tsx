@@ -142,16 +142,18 @@ const PARTNER_OFFSET = 0.27;
 const CHILD_OFFSETS = [-0.27, -0.38] as const;
 /**
  * The household's vehicle (`car-sedan` / `motorbike`, 512 x 512 heroes). Its
- * box is a little wider than the player, so the drawn car (78% of the canvas
- * wide, 42% high) stays LOWER than the people. `VEHICLE_GROUND` is where its
- * wheels touch in the canvas (measured on the bake's alpha), so the wheels
- * land on the slot's floor, the plinth's base line.
+ * box is a little wider than the player, so the drawn car (75% of the canvas
+ * wide, 41% high) stays LOWER than the people. `VEHICLE_GROUND` is where its
+ * wheels touch in the canvas (measured on the art reset's renders, the lowest
+ * row more than 2% solid; the bakes were 0.709 and 0.787), so the wheels land
+ * on the slot's floor, the plinth's base line.
  */
 export const VEHICLE_SIZE = scale(88);
-const VEHICLE_GROUND = { car: 0.709, motorcycle: 0.787 } as const;
+const VEHICLE_GROUND = { car: 0.717, motorcycle: 0.781 } as const;
 /**
- * The season strip (720 x 180, IM2 W15): its ground runs from 32/180 to
- * 157/180 of its canvas. It spans the scene's drawn width and its ground ends
+ * The season strip (4:1; 1080 x 270 since the art reset, 720 x 180 baked, IM2
+ * W15): its ground runs from 32/180 to 157/180 of its canvas (the importer
+ * stands the generated slab on 157/180). It spans the scene's drawn width and its ground ends
  * half way into the stage's contact-shadow gutter, in front of the lot.
  */
 const STRIP_ASPECT = 720 / 180;

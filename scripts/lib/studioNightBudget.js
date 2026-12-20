@@ -110,10 +110,28 @@ const path = require('path');
  * Ceiling raised 1,960 -> 5,530 (+3,570 KB): what the reset spent, rounded up
  * to 10 KB. The shipped payload stays inside ASSET_BUDGET_MB (assetBudget.js).
  *
+ * Art reset batch O (SHIPPED, measured 2026-12-20, +176 KB, same 190 files):
+ * the owner asked for "items and everything else in the same style". The 48
+ * heroes (all but card, sofa and bed) are generated in the new `hero-r` class
+ * (512x512 like the bake, q70 with alpha quality 70: alpha 90 measured 38%
+ * more on a sample with no visible edge gain); the season strips moved to
+ * `strip-r` (1080x270, the scene's drawn width); city has a new master (the
+ * old one had a checker in its bus shelter); work-recycling is generated.
+ *   48 heroes                     931 ->   863 KB
+ *   29 hero masks re-derived       32 ->    34 KB
+ *   4 season strips                46 ->   175 KB
+ *   city + its window mask        132 ->   152 KB
+ *   work-recycling                 23 ->   115 KB
+ *                                                   -------
+ *   family on disk                                   5,700 KB  (190 files)
+ * Ceiling raised 5,530 -> 5,700 (+170 KB): what the batch spent, rounded up
+ * to 10 KB. The same change deleted 470 KB of unread vehicle cutouts that
+ * every build shipped (assets/images/Vehicles), so the binary got smaller.
+ *
  * Lower it when a stage lands under its share. Raise it only in a commit that
  * adds art the plan did not foresee, and add that art to the table above.
  */
-const STUDIO_NIGHT_BUDGET_KB = 5530;
+const STUDIO_NIGHT_BUDGET_KB = 5700;
 
 const MASK_RE = /^([a-z0-9-]+)\.mask\.([a-z]+)\.webp$/;
 
@@ -144,12 +162,17 @@ function webpSize(buf) {
   return null;
 }
 
-/** The size class whose dimensions match, or null. */
-function classFor(size, sizeClasses) {
+/**
+ * The size class whose dimensions match, or null. Two classes can share a
+ * pixel size (`hero` and the generated `hero-r`, both 512x512), so a
+ * `declared` class (the manifest's) wins when its dimensions match; without
+ * one the first matching class in the table is used.
+ */
+function classFor(size, sizeClasses, declared) {
   if (!size) return null;
-  const hit = Object.entries(sizeClasses).find(
-    ([, c]) => c.width === size.width && c.height === size.height,
-  );
+  const fits = (c) => c && c.width === size.width && c.height === size.height;
+  if (declared && fits(sizeClasses[declared])) return declared;
+  const hit = Object.entries(sizeClasses).find(([, c]) => fits(c));
   return hit ? hit[0] : null;
 }
 
@@ -159,9 +182,10 @@ function classFor(size, sizeClasses) {
  * @param {string} dir  the shipped folder
  * @param {string[]} files  registered file names (the registry's requires)
  * @param {Record<string, {width:number,height:number,maxBytes:number,maskMaxBytes:number}>} sizeClasses
+ * @param {Record<string, string>} [declared]  asset id -> its manifest class
  * @returns {{ totalBytes: number, ceilingBytes: number, violations: string[] }}
  */
-function evaluateStudioNight(dir, files, sizeClasses) {
+function evaluateStudioNight(dir, files, sizeClasses, declared = {}) {
   const violations = [];
   const info = new Map();
   let totalBytes = 0;
@@ -179,7 +203,7 @@ function evaluateStudioNight(dir, files, sizeClasses) {
     }
     if (mask) {
       const base = info.get(`${mask[1]}.webp`);
-      const cls = base ? classFor(base.size, sizeClasses) : null;
+      const cls = base ? classFor(base.size, sizeClasses, declared[mask[1]]) : null;
       if (!base || !cls) {
         violations.push(`${f}: no base in a known size class`);
         continue;
@@ -192,7 +216,7 @@ function evaluateStudioNight(dir, files, sizeClasses) {
       }
       continue;
     }
-    const cls = classFor(size, sizeClasses);
+    const cls = classFor(size, sizeClasses, declared[f.replace(/\.webp$/, '')]);
     if (!cls) {
       violations.push(`${f}: ${size.width}x${size.height} is not a size class (${Object.keys(sizeClasses).join(', ')})`);
       continue;

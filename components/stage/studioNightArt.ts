@@ -15,10 +15,14 @@
  * `scripts/lib/assetBudget.js` counts.
  *
  * Art reset (2026-12-19, tasks/art-reset/PLAN.md): every 4:3 scene here except
- * `workRecycling` and `travelMap` is now a generated photoreal scale model at
- * 1080x810 (`scene-r` class), with masks derived from the new image by
+ * `travelMap` is now a generated photoreal scale model at 1080x810 (`scene-r`
+ * class), with masks derived from the new image by
  * `scripts/art/derive-masks.mjs`. The 720x540 sizes in the comments below are
  * the original bakes; the aspect, and so every normalised hotspot, is unchanged.
+ * Batch O (2026-12-20) did the same for the objects: every 512x512 hero except
+ * `card` (WalletDeck crops a frontal slab), `sofa` and `bed` is generated
+ * (`hero-r`, same canvas and frame as the bake), and the season strips are
+ * 1080x270 (`strip-r`, same 4:1).
  */
 import type { ImageSourcePropType } from 'react-native';
 
@@ -87,7 +91,7 @@ export const studioNightArt = {
   } as StudioNightAsset<'window' | 'screen' | 'lamp' | 'candle'>,
   /**
    * Immersive 2 Stage B (IM2 W15): Home's static seasonal ground strip,
-   * 720x180 (the `strip` size class), one per season. No glow parts.
+   * 4:1 (1080x270 `strip-r` since the art reset), one per season. No glow parts.
    */
   seasonWinter: {
     base: require('@/assets/images/studio-night/season-winter.webp'),
