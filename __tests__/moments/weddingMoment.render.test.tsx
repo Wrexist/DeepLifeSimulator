@@ -13,7 +13,6 @@ import { renderWithProviders } from '../render/helpers/renderWithProviders';
 import { createTestGameState } from '../helpers/createTestGameState';
 import { useGameSelector, useSetGameState } from '@/contexts/game/useGameSelector';
 import WeddingPopup, { findSpouse, weddingAccentLine, weddingStats } from '@/components/WeddingPopup';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import { accent } from '@/lib/config/theme';
 import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
@@ -126,13 +125,14 @@ describe('render - the wedding moment', () => {
     weeksLived: start + 50,
   };
 
-  it('a celebrate, unqueued, once-a-life moment on the wide plinth in amber', () => {
+  it('a celebrate, unqueued, once-a-life moment in amber, the couple on no plinth', () => {
     const { renderer, unmount } = mount(married);
     const s = sheetOf(renderer.root);
     expect(s.props.tone).toBe('celebrate');
     expect(s.props.interrupt).toBe(false);
     expect(s.props.visible).toBe(true);
-    expect(s.props.asset).toBe(studioNightArt.plinthWide.base);
+    // The couple stand on their own shadows: no object art under them.
+    expect(s.props.asset).toBeNull();
     expect(s.props.hue).toBe(accent.amber);
     expect(s.props.kicker).toBe('Married');
     expect(s.props.title).toBe('You married Alex Rivera');
@@ -156,7 +156,7 @@ describe('render - the wedding moment', () => {
     unmount();
   });
 
-  it('stands the player and the spouse side by side on the plinth', () => {
+  it('stands the player and the spouse side by side', () => {
     const { renderer, unmount } = mount(married);
     const ids = (id: string) =>
       renderer.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id).length;

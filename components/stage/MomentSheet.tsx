@@ -233,7 +233,8 @@ export interface MomentSheetProps {
   /** The one `plain` button, if any. */
   secondary?: MomentAction;
   /** The baked hero object (`<id>.webp`). */
-  asset: ImageSourcePropType;
+  /** `null`: no object, only the figures stand on the stage (people never stand on a plinth). */
+  asset: ImageSourcePropType | null;
   /** Its maskable parts; `active` is the part's lit state for this moment. */
   masks?: readonly GlowMaskPart[];
   /** Read the object out when it is content ("A briefcase"). Decorative otherwise. */
@@ -449,7 +450,7 @@ export default function MomentSheet({
 
   // The silhouette lights up with the masks (S2 M8 "watch it light up").
   // Only the light-up modes have a light-up; elsewhere the art shows lit.
-  const veiled = silhouette && (mode === 'celebrate' || mode === 'acquire');
+  const veiled = !!asset && silhouette && (mode === 'celebrate' || mode === 'acquire');
   useEffect(() => {
     veil.stopAnimation();
     if (!veiled || !shown) {
@@ -553,7 +554,7 @@ export default function MomentSheet({
           accessibilityLabel={assetLabel}
           testID={testID ? `${testID}-art` : undefined}
         >
-          {veiled ? (
+          {veiled && asset ? (
             <Animated.Image
               source={asset}
               resizeMode="contain"

@@ -70,7 +70,8 @@ export function collapseWindow(y: number, height: number): [number, number] {
 
 export interface AppStageProps {
   /** The app's baked hero object. Absent = a number-only stage. */
-  source?: ImageSourcePropType;
+  /** `null`: the stage box and its light with no object, for figures standing in `children` (no plinth). */
+  source?: ImageSourcePropType | null;
   /** Maskable parts of `source`. */
   masks?: readonly GlowMaskPart[];
   /**
@@ -140,7 +141,7 @@ export default function AppStage({
 
   const caption = number ? <NumberHero {...number} size="large" /> : null;
 
-  if (source) {
+  if (source !== undefined) {
     return (
       <View testID={testID} style={[styles.clip, style]} onLayout={onLayout}>
         <Animated.View testID={testID ? `${testID}-collapse` : undefined} style={collapse}>

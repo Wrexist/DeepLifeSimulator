@@ -3,11 +3,13 @@
  *
  * One image per bust, drawn two ways:
  *
- *   figure  the whole bust standing on a plinth. The image fills the avatar
- *           box; every bust is normalised so its base sits on the same line
- *           near the box's bottom (`BUST_FRAME`), which is where the plinth
- *           stages put the plinth's top face. A soft contact shadow is drawn
- *           under the base, outside the box, so it is never clipped by it.
+ *   figure  the whole bust, free-standing like a collectible: no plinth
+ *           under it anywhere (owner screenshot 2026-12-20, the bust read as
+ *           sunk into a stone disc). The image fills the avatar box; every
+ *           bust is normalised so its base sits on the same line near the
+ *           box's bottom, so a stage puts the box's bottom on its ground line.
+ *           A soft contact shadow is drawn under the base, a little past the
+ *           box, so it is never clipped by it. No glow, just the shadow.
  *   disc    the head cropped into a circle (or a rounded square) for lists,
  *           cards and chips: the same image scaled so its measured head circle
  *           (`BustAsset.head`) fills the disc.
@@ -29,13 +31,13 @@ export function bustFor(config: AvatarConfig, age: number, sex: AvatarSex): Bust
 }
 
 /** The contact shadow under a standing bust, in fractions of the box (mirrored by scripts/art/bust-contact.py). */
-export const BUST_SHADOW = { cy: 0.97, rx: 0.4, ry: 0.045, opacity: 0.55 } as const;
+export const BUST_SHADOW = { cy: 0.975, rx: 0.42, ry: 0.05, opacity: 0.7 } as const;
 
 export interface BustAvatarProps {
   bust: BustAsset;
   /** Box width and height in px. */
   size: number;
-  /** `figure` stands on a plinth; `disc` crops the head. */
+  /** `figure` stands free on its contact shadow; `disc` crops the head. */
   mode: 'figure' | 'disc';
   /** Disc only: the matte surface behind the head. */
   backdrop?: boolean;

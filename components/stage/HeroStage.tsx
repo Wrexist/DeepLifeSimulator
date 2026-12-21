@@ -85,8 +85,12 @@ export const PARALLAX_OBJECT = 0.15;
 export const PARALLAX_GLOW = 0.05;
 
 export interface HeroStageProps {
-  /** The baked 3x transparent WebP. */
-  source: ImageSourcePropType;
+  /**
+   * The baked 3x transparent WebP. `null` draws no object: the stage is only
+   * the light and the overlay (a bust or a pet standing on its own shadow,
+   * owner screenshots 2026-12-20: no plinth under people or pets).
+   */
+  source: ImageSourcePropType | null;
   /** Maskable parts of `source` (`<id>.mask.<part>.webp`); renders a `GlowMask`. */
   masks?: readonly GlowMaskPart[];
   /** Pool and mask colour. Default `accent.brand`; a scene may pass its identity hue. */
@@ -199,7 +203,7 @@ export default function HeroStage({
   ];
 
   const labelled = !!accessibilityLabel;
-  const art = masks && masks.length > 0 ? (
+  const art = !source ? null : masks && masks.length > 0 ? (
     <GlowMask
       base={source}
       parts={masks}
@@ -282,6 +286,7 @@ export default function HeroStage({
             />
           </View>
         ) : null}
+        {art ? (
         <Animated.View
           pointerEvents="none"
           accessible={labelled}
@@ -293,6 +298,15 @@ export default function HeroStage({
         >
           {art}
         </Animated.View>
+        ) : labelled ? (
+          <View
+            pointerEvents="none"
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={accessibilityLabel}
+            style={styles.fill}
+          />
+        ) : null}
         {children ? (
           <View pointerEvents="box-none" style={styles.absolute}>
             {children}

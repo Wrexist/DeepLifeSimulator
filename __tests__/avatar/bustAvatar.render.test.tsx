@@ -117,7 +117,7 @@ describe('VectorAvatar picks the bust', () => {
   });
 });
 
-describe('the stages stand the avatar on the plinth', () => {
+describe('the stages stand the avatar as a free-standing bust', () => {
   it('IntroStage: both family members are figures', () => {
     const tree = render(<IntroStage chapter={2} />);
     // The avatar each `intro-family-*` slot holds (VectorAvatar is memoised,
@@ -136,7 +136,7 @@ describe('the stages stand the avatar on the plinth', () => {
     act(() => tree.unmount());
   });
 
-  it('every plinth stage passes `figure` to its avatars', () => {
+  it('every stage that stands a person passes `figure` to its avatars', () => {
     const root = path.join(__dirname, '..', '..');
     const stages = [
       'components/profile/ProfileHall.tsx', 'components/home/HomeStage.tsx', 'components/family/FamilyStage.tsx',

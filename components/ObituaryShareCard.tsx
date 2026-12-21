@@ -9,7 +9,7 @@
  * tablet share the same image.
  *
  * The template is the shared share card (`components/share/ShareCardFrame`) in
- * its memorial state: the player at their final age on the plinth in front of
+ * its memorial state: the player at their final age as a bust in front of
  * their home at night, candle lit (the memorial stone when there was no home).
  * The words come from `card`; the face, the home and the birth year are read
  * from the save, which still holds the finished life while the death screen

@@ -8,8 +8,9 @@
  * sheet. The player tapped, so it is not an interruption (`interrupt={false}`)
  * and spends no weekly budget.
  *
- * Stage: the birth sheet's pattern, the player and the partner standing on
- * the wide plinth; for "expecting" the stroller stands beside them. The hero
+ * Stage: the birth sheet's pattern, the player and the partner standing side
+ * by side as free-standing busts (no plinth); for "expecting" the stroller
+ * stands beside them. The hero
  * number is the bond counting up (expecting: the weeks to go, settled). Cue
  * `levelUp` at the land; no motes (the wedding keeps those). The sheet waits
  * `MODAL_HANDOFF_MS` before it presents, so it never starts while the ring
@@ -46,10 +47,10 @@ export interface FamilyStep {
 /** Queue / test id. */
 export const FAMILY_STEP_MOMENT_ID = 'milestone:family-step';
 
-/** The plinth-wide bake: the back of its top face sits ~44% down. */
-const PLINTH_BACK = 0.44;
+/** Where the figures' bases sit, as a share of the hero art box. */
+const FIGURE_BASE = 0.94;
 /** An adult figure, as a share of the hero art box. */
-const ADULT_SHARE = 0.34;
+const ADULT_SHARE = 0.5;
 /** The birth cost "Try for a baby" quotes (FamilyTab). */
 const BIRTH_COST = 5000;
 
@@ -162,7 +163,7 @@ export default function FamilyStepMoment({ step, onDone, relationships, userProf
   const playerName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.name || 'you';
 
   const figures = (
-    <View style={[styles.row, { top: art * PLINTH_BACK - adult, height: adult }]} testID="family-step-figures">
+    <View style={[styles.row, { top: art * FIGURE_BASE - adult, height: adult }]} testID="family-step-figures">
       <CharacterAvatar
         source={profile as React.ComponentProps<typeof CharacterAvatar>['source']}
         seed={playerName}
@@ -198,7 +199,7 @@ export default function FamilyStepMoment({ step, onDone, relationships, userProf
       interrupt={false}
       onClose={onDone}
       tone="celebrate"
-      asset={studioNightArt.plinthWide.base}
+      asset={null}
       figures={figures}
       kicker={content.kicker}
       number={content.number}

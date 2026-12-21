@@ -63,6 +63,7 @@ import { HUSTLE_COLORS } from '../styles/hustleTheme';
 import { companyHq, hqSource, hqStageParts, type CompanyHq } from '../utils/hqStage';
 import { hustleHaptics } from '../utils/hustleHaptics';
 import { PRESSED_OPACITY } from '@/lib/config/motion';
+import { studioNightArt } from '@/components/stage/studioNightArt';
 
 interface DashboardScreenProps {
   onOpenCompany: (companyId: string) => void;
@@ -298,6 +299,7 @@ export default function DashboardScreen({ onOpenCompany, onCreateCompany }: Dash
         <EmptyStage
           testID="hustle-empty-stage"
           hue={HUE}
+          object={studioNightArt.briefcase.base}
           line="Your first company will open here."
           action={{ label: 'Found a company', onPress: handleCreatePress }}
         />

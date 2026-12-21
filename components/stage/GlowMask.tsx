@@ -75,7 +75,7 @@ export interface GlowMaskPart {
   active: boolean;
   /** Part colour. Default: the `GlowMask` `hue`. */
   hue?: string;
-  /** 0-1. Default 1. */
+  /** 0-1. Default 1, or the part kind's lower default (`PART_INTENSITY`). */
   intensity?: number;
 }
 
@@ -97,9 +97,42 @@ export interface GlowMaskProps {
   testID?: string;
 }
 
+/**
+ * How strongly a part is tinted, by kind (owner screenshot 2026-12-20: the
+ * clinic monitor drew as an opaque green rectangle). A mask is the part's
+ * whole surface, so a full-strength tint paints over the bake's own detail:
+ * a screen became a flat slab of colour and an interior window lost the city
+ * behind it. Surfaces take a low wash, so the painted screen or view reads
+ * through with a little light on it (the Apps phone's
+ * `SCREEN_TINT_INTENSITY` 0.3 is the reference). `default` is what a part
+ * gets when the caller names no intensity; `max` bounds an explicit one.
+ * Point lights (lamp, led, candle, seal, gem...) are small and keep full strength.
+ */
+export const PART_INTENSITY: Readonly<Record<string, { default: number; max: number }>> = {
+  screen: { default: 0.3, max: 0.4 },
+  backdrop: { default: 0.3, max: 0.4 },
+  window: { default: 0.45, max: 0.6 },
+  vault: { default: 0.45, max: 0.6 },
+};
+
+/**
+ * The memorial stone's `candle` part is the lilies laid at its foot (the
+ * regenerated stone has no candle; `scripts/art/derive-masks.mjs`). A full
+ * tint drew them as one flat pale blob, so it is lit as a faint wash.
+ */
+export const MEMORIAL_LILY_INTENSITY = 0.3;
+
 function clamp01(n: number | undefined): number {
   if (n === undefined || Number.isNaN(n)) return 1;
   return Math.max(0, Math.min(1, n));
+}
+
+/** The intensity a part is drawn at: its caller's value, else its kind's default, within its kind's bound. */
+export function partIntensity(part: Pick<GlowMaskPart, 'part' | 'intensity'>): number {
+  const kind = PART_INTENSITY[part.part];
+  if (!kind) return clamp01(part.intensity);
+  const asked = part.intensity === undefined || Number.isNaN(part.intensity) ? kind.default : clamp01(part.intensity);
+  return Math.min(asked, kind.max);
 }
 
 interface MaskLayerProps {
@@ -136,7 +169,7 @@ function MaskLayer({ part, hue, instant, halo, resizeMode, testID }: MaskLayerPr
   }, [target, instant, level]);
 
   const tint = part.hue ?? hue;
-  const intensity = clamp01(part.intensity);
+  const intensity = partIntensity(part);
   const prefix = testID ? `${testID}-${part.part}` : undefined;
 
   return (

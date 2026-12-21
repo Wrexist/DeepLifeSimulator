@@ -213,7 +213,7 @@ describe('VIS2-21 Store card copy has room', () => {
 describe('VIS2-25 empty collections show no all-zero stat card', () => {
   it('Pets with no companion: no Companion bonus card', () => {
     const { json, unmount } = renderWithProviders(<PetApp onBack={() => {}} />);
-    // Wave B: the empty Pets tab is the empty plinth (EmptyStage).
+    // Wave B: the empty Pets tab is the EmptyStage (words and Adopt, no plinth).
     expect(json).toContain('Your companion will live here');
     expect(json).not.toContain('Companion bonus');
     expect(json).not.toContain('0 vaccinated');

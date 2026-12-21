@@ -365,7 +365,7 @@ export default function Customize() {
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag"
       >
-        {/* ── The portrait stage: the live face on the plinth ──────────── */}
+        {/* ── The portrait stage: the live bust on its own shadow ──────── */}
         <PortraitStage
           name={fullName}
           onShuffleName={handleShuffleName}

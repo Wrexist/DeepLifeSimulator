@@ -3,10 +3,10 @@
  * only: the catch-up still goes through the unchanged `recordInteraction`,
  * asserted on state.
  *
- *   - the hero is "Closest to you": the top three bonds on the plinth, the
+ *   - the hero is "Closest to you": the top three bonds as free-standing busts (no plinth), the
  *     closest centred and larger, captioned "N close" where N is
  *     `closeCircle(state).length` from lib/social/closeness.ts;
- *   - no people: the empty plinth (`EmptyStage`);
+ *   - no people: the empty stage (`EmptyStage`);
  *   - rows carry a small bond ring: brand by default, `dangerText` for
  *     estranged, amber only when contact is overdue; the word is the ladder's;
  *   - summary numbers are white (no tint);
@@ -34,7 +34,6 @@ import Glow from '@/components/stage/Glow';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StatStrip from '@/components/ui/StatStrip';
 import BondRing from '@/components/contacts/BondRing';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { bondRingColor, crossedUp, stageLineup } from '@/components/contacts/bondPresentation';
 import ContactsApp from '@/components/mobile/ContactsApp';
 import { cue } from '@/utils/cue';
@@ -129,12 +128,13 @@ describe('the stage: "Closest to you"', () => {
     unmount();
   });
 
-  it('stands the top three bonds on the plinth, the closest centred and larger', () => {
+  it('stands the top three bonds as busts with no plinth, the closest centred and larger', () => {
     const state = withPeople(people);
     const { root, unmount } = mount(state);
     const stage = stageOf(root)!;
     expect(stage).toBeTruthy();
-    expect(stage.props.source).toBe(studioNightArt.plinth.base);
+    // A stage with no object art: the busts stand on their own shadows.
+    expect(stage.props.source).toBeNull();
     expect(stage.props.hue).toBe(HUE);
     const order = root
       .findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('contacts-stage-person-') && (n.type as unknown) === 'View')

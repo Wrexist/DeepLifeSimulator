@@ -1055,6 +1055,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
           ) : (
             <EmptyStage
               testID="travel-trip-empty"
+              object={studioNightArt.passport.base}
               line="Book a destination and your boarding pass appears here."
               action={{ label: 'Browse destinations', onPress: () => setActiveTab('destinations') }}
             />
@@ -1405,7 +1406,7 @@ export default function TravelApp({ onBack }: TravelAppProps) {
         <AcquireSheet
           visible={voyageOpen}
           onDone={() => setVoyageOpen(false)}
-          asset={destinationArt(voyage.id) ?? studioNightArt.plinth.base}
+          asset={destinationArt(voyage.id) ?? studioNightArt.suitcase.base}
           assetLabel={voyage.name}
           hue={HUE}
           kicker={`${HOME_CODE} → ${voyage.code}`}

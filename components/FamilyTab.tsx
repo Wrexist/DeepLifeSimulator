@@ -1186,7 +1186,7 @@ function FamilyTab({ onClose, embedded = false }: FamilyTabProps) {
  </View>
  )}
 
- {/* No relationship: the player alone on the plinth beside a dashed
+ {/* No relationship: the player alone on the stage beside a dashed
      silhouette (above), one action, and the path as a 3-step line. */}
  {!stagePartner && (
  <DepthCard level="e2" padding="md" style={styles.leadCard} testID="family-empty">

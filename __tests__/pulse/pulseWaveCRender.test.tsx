@@ -188,22 +188,21 @@ describe('viral post', () => {
 });
 
 describe('profile header', () => {
-  it('stands the player on the plinth with followers as a NumberHero under the art', () => {
+  it('shows the player\'s photo with no plinth, followers as a NumberHero under it', () => {
     const r = render(<ProfileScreen onUpgradePro={noop} />, (s) => ({
       ...s,
       userProfile: { ...s.userProfile, name: 'Ivy Lane', displayName: 'Ivy Lane', handle: 'ivy' },
       socialMedia: { ...s.socialMedia!, followers: 12345 },
     }));
     const root = r.renderer.root;
-    const plinth = root.find((n) => n.props.testID === 'pulse-profile-plinth' && (n.type === Image || String(n.type) === 'Image'));
-    expect(plinth.props.source).toBe(studioNightArt.plinth.base);
-    expect(plinth.props.resizeMethod).toBe('resize');
+    expect(root.findAll((n) => n.props.testID === 'pulse-profile-plinth')).toHaveLength(0);
+    expect(root.findAll((n) => n.props.testID === 'pulse-profile-avatar').length).toBeGreaterThan(0);
 
     const hero = root.find((n) => n.type === NumberHero && n.props.testID === 'pulse-profile-followers');
     expect(hero.props.value).toBe(12345);
     expect(hero.props.label).toBe('Followers');
 
-    // Nothing is written over the art: the stage holds the pool, plinth and face only.
+    // Nothing is written over the art: the stage holds the face only.
     const stage = root.find((n) => n.props.testID === 'pulse-profile-stage' && typeof n.type === 'string');
     expect(stage.findAll((n) => String(n.type) === 'Text')).toHaveLength(0);
 

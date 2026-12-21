@@ -78,7 +78,8 @@ export interface MilestoneSheetProps {
   /** Default true: claim `LIFE_MILESTONE`. False for a moment the player started. */
   interrupt?: boolean;
   /** The baked hero object. */
-  asset: ImageSourcePropType;
+  /** `null`: no object, only the figures stand on the stage (people never stand on a plinth). */
+  asset: ImageSourcePropType | null;
   /** Its maskable parts (celebrate: they light at 400 ms; solemn: lit ones go dark). */
   masks?: readonly GlowMaskPart[];
   /** Set when the object is content; decorative otherwise. */

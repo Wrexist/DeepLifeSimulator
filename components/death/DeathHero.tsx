@@ -9,7 +9,7 @@
  *            one, laptop then lamp then window, `duration.reveal` apart, on
  *            the solemn timeline `momentTimeline('solemn')` defines. A candle
  *            stays lit wherever the scene has one, in the life's mood hue.
- *   figure   the avatar at its final age stands on the plinth in front,
+ *   figure   the avatar at its final age stands in front as a bust on its own shadow,
  *            dimmed, not breathing.
  *   cue      `cue('death')` (a heavy haptic, no sound) fires ONCE, when the
  *            last light goes out. No motes, no loop, no drift.
@@ -34,8 +34,8 @@ import type { WeekGlowRegion } from '@/utils/weekPulse';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCue } from '@/hooks/useCue';
 import { responsiveSpacing, scale } from '@/utils/scaling';
-import HeroStage from '@/components/stage/HeroStage';
-import type { GlowMaskPart } from '@/components/stage/GlowMask';
+import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
+import { MEMORIAL_LILY_INTENSITY, type GlowMaskPart } from '@/components/stage/GlowMask';
 import { momentTimeline } from '@/components/stage/MomentSheet';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
@@ -86,7 +86,7 @@ interface Props {
   scene?: DeathSceneId;
   /** Which regions were lit at the end of the life; they go out in order. */
   lit?: Partial<Record<WeekGlowRegion, boolean>>;
-  /** The avatar at its final age, standing on the plinth. */
+  /** The avatar at its final age, a free-standing bust in front of the scene. */
   figure?: DeathFigure;
   /** Says the scene in words (the lights are never colour-only). */
   accessibilityLabel?: string;
@@ -111,12 +111,15 @@ export function lightsToTurnOff(
   return out;
 }
 
-const AVATAR_SIZE = scale(72);
-const PLINTH_SIZE = scale(104);
-/** The plinth bake's top face sits about 45% down its canvas; its base ends near 70%. */
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
-const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
+/** The bust, on its own soft shadow (no plinth: owner screenshot 2026-12-20), Home's size. */
+const AVATAR_SIZE = scale(84);
+/**
+ * Where the scene's ground is, as a share of the art box from the top, so the
+ * bust's base stands on the same line as the scene: the square memorial
+ * stone's base is 76% down its canvas, the 4:3 homes' lots about 95%
+ * (measured on the bakes' alpha).
+ */
+export const DEATH_GROUND: Record<'memorial' | 'scene', number> = { memorial: 0.76, scene: 0.95 };
 
 function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memorial', lit, figure, accessibilityLabel, testID }: Props) {
   const reduced = useReducedMotion();
@@ -208,7 +211,14 @@ function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memori
     hue: LIGHT_HUE[l.region],
   }));
   if (masks[CANDLE]) {
-    parts.push({ part: CANDLE, source: masks[CANDLE], active: true, hue: MOOD_HUE[mood] });
+    parts.push({
+      part: CANDLE,
+      source: masks[CANDLE],
+      active: true,
+      hue: MOOD_HUE[mood],
+      // On the memorial the "candle" is the lilies: a faint wash, not a flat blob.
+      intensity: scene === 'memorial' ? MEMORIAL_LILY_INTENSITY : undefined,
+    });
   }
 
   return (
@@ -224,16 +234,10 @@ function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memori
         accessibilityLabel={accessibilityLabel}
       >
         {figure ? (
-          <View style={styles.figureSlot} pointerEvents="none" testID={testID ? `${testID}-figure` : undefined}>
-            <View style={styles.plinth}>
-              <Image
-                source={studioNightArt.plinth.base}
-                style={styles.plinthArt}
-                resizeMode="contain"
-                resizeMethod="resize"
-                fadeDuration={0}
-                accessible={false}
-              />
+          <View
+            style={[styles.figureSlot, { bottom: STAGE_HEIGHT.hero * (1 - DEATH_GROUND[scene === 'memorial' ? 'memorial' : 'scene']) }]}
+            pointerEvents="none" testID={testID ? `${testID}-figure` : undefined}>
+            <View style={styles.bust}>
               <View style={[styles.avatar, { opacity: FIGURE_OPACITY }]}>
                 <CharacterAvatar
                   source={figure.source}
@@ -256,9 +260,8 @@ function DeathHero({ source, height = scale(190), mood = 'poor', scene = 'memori
 const styles = StyleSheet.create({
   band: { width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
-  figureSlot: { position: 'absolute', left: responsiveSpacing.sm, bottom: 0 },
-  plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
-  plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },
+  figureSlot: { position: 'absolute', left: responsiveSpacing.sm },
+  bust: { width: AVATAR_SIZE, height: AVATAR_SIZE },
   avatar: { position: 'absolute', top: 0 },
 });
 

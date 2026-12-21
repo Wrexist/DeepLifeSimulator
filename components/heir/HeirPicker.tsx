@@ -3,9 +3,10 @@
  * "Heir selection", tone `decision`). ONE picker for both doors into the next
  * generation: the death screen's legacy step and the prestige child path.
  *
- *   The wide studio-night plinth with every candidate standing on it at their
- *   own age (`childFigureScale`), and the departed / current player standing
- *   to one side, unlit and not selectable. Tapping a candidate selects them:
+ *   Every candidate stands as a free-standing bust at their own age
+ *   (`childFigureScale`), each on its own soft contact shadow (no plinth:
+ *   owner screenshot 2026-12-20), and the departed / current player stands
+ *   a step back to one side, unlit and not selectable. Tapping a candidate selects them:
  *   they step forward (translateY -6, scale 1.06 over `duration.reveal`) with
  *   the `glow.active` pool under them, and the others dim to 0.6. `cue('select')`
  *   on every choice. Reduce Motion: the end state, instantly (the cue still
@@ -14,14 +15,14 @@
  *   Below the stage, the selected heir's facts: name as the title, the
  *   caller's `line`, "Inherits" + money as a label-left / value-right row, the
  *   genes as plain chips, and the mindset line. No selection = one plain hint
- *   line and no facts card. No candidates = the empty plinth and one line.
+ *   line and no facts card. No candidates = the empty stage and one line.
  *
  * Presentation only. The commit button is NOT here: the caller owns its one
  * primary ("Continue as Maya" / "Start a new life") and every number shown
  * (inheritance comes from the caller's existing `calculateChildInheritance`).
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { accent, colors } from '@/lib/config/theme';
 import { duration, easing } from '@/lib/config/motion';
 import { textStyles, tier1Title } from '@/lib/config/hierarchy';
@@ -32,7 +33,6 @@ import { formatMoneyCompact } from '@/utils/moneyFormatting';
 import { childFigureScale } from '@/lib/family/familyPortrait';
 import type { ParentSources } from '@/lib/avatar/family';
 import Glow from '@/components/stage/Glow';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import MotionPressable from '@/components/ui/MotionPressable';
 import DepthCard from '@/components/ui/DepthCard';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
@@ -76,12 +76,9 @@ export const HEIR_EMPTY = 'No children to carry on.';
 
 const STAGE_HEIGHT = scale(180);
 /** An adult figure, as a share of the stage height. */
-const ADULT_SHARE = 0.42;
-/** The plinth-wide bake (square): slab base ~64.5% down, top face front ~58%. */
-const PLINTH_BASE = 0.645;
-const PLINTH_FRONT = 0.58;
-const PLINTH_BACK = 0.44;
-const PLINTH_ASPECT = 2.1;
+const ADULT_SHARE = 0.5;
+/** The player stands this share of an adult further back (higher) than the row. */
+const BACK_STEP = 0.2;
 /** Never smaller than a touch target. */
 const MIN_TOUCH = 44;
 /** Room above the row for the selected figure's step up and scale. */
@@ -231,27 +228,16 @@ export default function HeirPicker({
   };
 
   const adult = Math.round(STAGE_HEIGHT * ADULT_SHARE);
-  const plinthSize = Math.min(stageWidth, STAGE_HEIGHT * PLINTH_ASPECT);
-  const plinthTop = STAGE_HEIGHT - responsiveSpacing.xs - plinthSize * PLINTH_BASE;
-  const plinthLeft = (stageWidth - plinthSize) / 2;
-  const backFeet = plinthTop + plinthSize * PLINTH_BACK;
-  const frontFeet = plinthTop + plinthSize * PLINTH_FRONT;
+  const frontFeet = STAGE_HEIGHT - responsiveSpacing.xs;
+  const backFeet = frontFeet - Math.round(adult * BACK_STEP);
+  // To one side, behind the row's first figure.
+  const playerLeft = Math.max(responsiveSpacing.sm, stageWidth * 0.08);
   const crowded = candidates.length > 4;
   const rowTop = Math.max(0, frontFeet - adult - ROW_HEADROOM);
 
   return (
     <View testID={testID} style={styles.root}>
       <View style={[styles.stage, { height: STAGE_HEIGHT }]} onLayout={onLayout}>
-        <Image
-          testID={`${testID}-plinth`}
-          source={studioNightArt.plinthWide.base}
-          resizeMode="contain"
-          resizeMethod="resize"
-          fadeDuration={0}
-          accessible={false}
-          style={{ position: 'absolute', width: plinthSize, height: plinthSize, top: plinthTop, left: plinthLeft }}
-        />
-
         {/* The player: to one side, unlit, not a choice. */}
         <View
           testID={`${testID}-player`}
@@ -261,7 +247,7 @@ export default function HeirPicker({
           accessibilityLabel={`${player.name}, age ${Math.floor(player.age)}`}
           style={{
             position: 'absolute',
-            left: plinthLeft + plinthSize * 0.12,
+            left: playerLeft,
             top: backFeet - adult,
             width: adult,
             height: adult,

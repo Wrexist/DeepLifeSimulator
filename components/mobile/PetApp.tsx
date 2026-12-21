@@ -3,7 +3,7 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
 /**
  * PetApp - Tamagotchi (immersive Stage 7 wave B, audit/S3.md §A9).
  *
- *   - Pets tab   → the companion standing on the round slate plinth
+ *   - Pets tab   → the companion's whole portrait, no plinth
  *                  (`PetStage`, a `HeroStage size="hero"` on the oak pool, idle
  *                  drift on), its name and age as the caption ABOVE the art,
  *                  three Tamagotchi meters (fullness, happiness, health:
@@ -14,8 +14,8 @@ import { uiPalette , getThemeColors, accent, actionColors, withAlpha } from '@/l
  *                  "View full profile" drills into the per-pet PAGE (traits,
  *                  life stage, bond, care log, toy chest, the full care pad).
  *   - Shop tab   → food and toys as flat rows (glyph, name, muted effect,
- *                  price, one Buy); breeds as cards with the pet on a mini
- *                  plinth. A big adoption opens `AcquireSheet` (S3 §1.3).
+ *                  price, one Buy); breeds as cards with the whole painting
+ *                  as a tile, the name, price and Adopt right under it. A big adoption opens `AcquireSheet` (S3 §1.3).
  *   - Vet tab    → a clinic: patient health stage over service cards.
  *   - Compete tab→ an arena: wins stage over competition cards.
  *
@@ -467,7 +467,7 @@ export default function PetApp({ onBack }: PetAppProps) {
     );
   };
 
-  // The Pets tab's stage (Stage 7 wave B): the companion on its plinth, or,
+  // The Pets tab's stage (Stage 7 wave B): the companion's portrait, or,
   // with two or more, a pager of stages with dots.
   const renderPetStage = (p: Pet) =>
     pets.length >= 2 ? (
@@ -613,7 +613,7 @@ export default function PetApp({ onBack }: PetAppProps) {
         style={styles.flex1}
         contentContainerStyle={[styles.scrollPad, { paddingBottom: getAppScreenBottomPadding(insets.bottom) }]}
       >
-        {/* Identity: the same plinth stage as the Pets tab (Stage 7 wave B). */}
+        {/* Identity: the same stage as the Pets tab (Stage 7 wave B). */}
         <View>
           <View style={styles.heroInner}>
             <PetStage
@@ -844,7 +844,7 @@ export default function PetApp({ onBack }: PetAppProps) {
         </View>
       ) : null}
 
-      {/* Breeds: the pet on a mini plinth (no pool per card, S3 §1.6), name,
+      {/* Breeds: the whole painting as a tile (no plinth, no pool per card, S3 §1.6), name,
           lifespan muted, the price as the number. The confirm step is the name
           prompt, which keeps its primary Adopt; each card carries ONE
           secondary Adopt that opens it. */}
@@ -1180,7 +1180,7 @@ export default function PetApp({ onBack }: PetAppProps) {
         <AcquireSheet
           visible={adoptedOpen}
           onDone={() => setAdoptedOpen(false)}
-          asset={petArtSource(adopted.breedId) ?? studioNightArt.plinth.base}
+          asset={petArtSource(adopted.breedId) ?? studioNightArt.giftBox.base}
           assetLabel={`${adopted.name} the ${adopted.breedName}`}
           hue={HUE}
           kicker="New companion"

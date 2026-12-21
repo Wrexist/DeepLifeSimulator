@@ -27,13 +27,13 @@ import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
 import { studioNightArt } from '@/components/stage/studioNightArt';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
-/** The face on the plinth: a little under the card stage's height. */
-const PLINTH_AVATAR_SIZE = Math.round(STAGE_HEIGHT.card * 0.68);
+/** The person's bust: most of the card stage's height (no plinth shares it). */
+const MOMENT_AVATAR_SIZE = Math.round(STAGE_HEIGHT.card * 0.92);
 
 /**
  * The Life Moment sheet (immersive Stage 5, S1 N6). The same bottom Sheet as
- * the weekly event: on the stage, the person the moment is about (their face
- * on the plinth) when it names somebody the life holds, else its category
+ * the weekly event: on the stage, the person the moment is about (their bust,
+ * free-standing on its own shadow) when it names somebody the life holds, else its category
  * object; the moment's own noun as the title instead of "Life Moment"; and the
  * choices as full-width rows carrying their own effect chips, with the same
  * press-to-preview of the HUD rings.
@@ -142,13 +142,13 @@ export default function LifeMomentModal() {
         bounces={false}
       >
         {person ? (
-          <HeroStage source={studioNightArt.plinth.base} size="card" testID="life-moment-stage">
-            {/* The person the moment is about, on the plinth: the same
+          <HeroStage source={null} size="card" testID="life-moment-stage">
+            {/* The person the moment is about, as a bust: the same
                 face the Contacts and Family screens draw (a child's is
                 inherited from both parents). Decorative - the title names
                 them. */}
             <View
-              style={styles.plinthSlot}
+              style={styles.figureSlot}
               pointerEvents="none"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -158,7 +158,7 @@ export default function LifeMomentModal() {
                 seed={person.id}
                 sex={person.gender || (person.role === 'child' ? 'male' : 'female')}
                 age={person.age || 25}
-                size={PLINTH_AVATAR_SIZE}
+                size={MOMENT_AVATAR_SIZE}
                 parents={person.role === 'child' ? childParentSources(gameState) : undefined}
                 figure
               />
@@ -292,13 +292,12 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(8),
     paddingBottom: responsiveSpacing.lg,
   },
-  // The avatar stands on the plinth's top face: centred, its feet a little
-  // above the bottom of the art box.
-  plinthSlot: {
+  // The bust stands centred, its base just above the bottom of the art box.
+  figureSlot: {
     position: 'absolute',
     top: 0,
     right: 0,
-    bottom: STAGE_HEIGHT.card * 0.2,
+    bottom: STAGE_HEIGHT.card * 0.04,
     left: 0,
     alignItems: 'center',
     justifyContent: 'flex-end',

@@ -1,18 +1,18 @@
 /**
  * Art reset phase 4: Home's scene sits fully above the lead card, and the
- * avatar's plinth stands in front of the lot instead of sinking into it.
+ * avatar stands in front of the lot instead of sinking into it.
  *
  * The owner's 2026-12-19 screenshot showed "What matters now" covering the
  * bottom of the scene (the card rode 24 pt up over a 16 pt gutter) and the
- * plinth clipping into the slab (its base sat on the art box's floor).
+ * plinth clipping into the slab (its base sat on the art box's floor). On
+ * 2026-12-20 the plinth went altogether: the bust stands on its own shadow.
  */
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import HomeStage, { AVATAR_SIZE, AVATAR_SLOT_DROP, PLINTH_BASE, PLINTH_FACE } from '@/components/home/HomeStage';
-import { CONTACT_SHADOW_SPACE } from '@/components/stage/HeroStage';
-import { studioNightArt } from '@/components/stage/studioNightArt';
+import HomeStage, { AVATAR_SIZE, AVATAR_SLOT_DROP } from '@/components/home/HomeStage';
+import { CONTACT_SHADOW_SPACE, STAGE_HEIGHT } from '@/components/stage/HeroStage';
 import type { GameStore } from '@/contexts/game/useGameSelector';
 import type { GameState } from '@/contexts/game/types';
 import { WithGameStore } from '../render/helpers/fakeGameStore';
@@ -65,18 +65,17 @@ describe('Home stage layout (art reset phase 4)', () => {
     expect(AVATAR_SLOT_DROP).toBe(CONTACT_SHADOW_SPACE.hero);
     expect(s.bottom).toBe(-CONTACT_SHADOW_SPACE.hero);
     expect(s.left).toBe(0);
-    // The single plinth is the style-R bake.
-    expect(r.root.findAll((n) => n.props.source === studioNightArt.plinth.base).length).toBeGreaterThan(0);
+    // No plinth: the solo slot is exactly the bust's box, so its base is the slot floor.
+    const solo = r.root.findAll((n) => n.props.testID === 'home-stage-solo' && typeof n.type === 'string')[0];
+    expect(flat(solo.props.style)).toMatchObject({ width: AVATAR_SIZE, height: AVATAR_SIZE });
     r.unmount();
   });
 
-  it('the plinth constants match the style-R bake, so the feet land on its top face', () => {
-    // Measured on plinth.webp's alpha: face centred ~45% down, rim ends 338/512.
-    expect(PLINTH_FACE).toBeCloseTo(0.45, 2);
-    expect(PLINTH_BASE).toBeCloseTo(338 / 512, 2);
-    // The avatar's feet (its bottom) are on the face, above the rim.
-    expect(AVATAR_SIZE).toBeGreaterThan(0);
-    expect(PLINTH_FACE).toBeLessThan(PLINTH_BASE);
+  it('draws no plinth: the only images are the scene, its lights, the season strip and the bust', () => {
+    const src = read('components/home/HomeStage.tsx');
+    expect(src).not.toMatch(/studioNightArt\.plinth(Wide)?\b/);
+    // The bust stays well under the scene's height, so it reads as standing in front of it.
+    expect(AVATAR_SIZE).toBeLessThan(STAGE_HEIGHT.hero * 0.45);
   });
 
   it('the lead card no longer rides up over the stage', () => {

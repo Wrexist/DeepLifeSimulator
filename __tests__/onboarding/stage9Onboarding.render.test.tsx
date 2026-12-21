@@ -5,7 +5,7 @@
  *   O1  the main menu's stage: the starter room, window lit ~400 ms after the
  *       stage lands (instantly under Reduce Motion), one primary, a row of
  *       plain doors, the quiet news button
- *   O3  a save slot is a place: thumb / plinth, no "Empty" pill, DepthCard
+ *   O3  a save slot is a place: thumb / unlit room, no "Empty" pill, DepthCard
  *       selected, delete / restore handlers untouched
  *   O5  the portrait stage: avatar at PORTRAIT_SIZE, the age scrubber
  *       re-renders the face and never changes the starting age
@@ -21,7 +21,7 @@ import { useRouter } from 'expo-router';
 import { renderWithProviders } from '../render/helpers/renderWithProviders';
 import MenuStage, { WINDOW_LIGHT_DELAY_MS, menuStageScene } from '@/components/onboarding/MenuStage';
 import IntroStage, { introStageState, INTRO_FAMILY } from '@/components/onboarding/IntroStage';
-import SaveSlotCard, { EMPTY_PLINTH_OPACITY, slotCardModel, type SlotCardData } from '@/components/onboarding/SaveSlotCard';
+import SaveSlotCard, { EMPTY_ROOM_OPACITY, slotCardModel, type SlotCardData } from '@/components/onboarding/SaveSlotCard';
 import PortraitStage, { AGE_TICKS, PORTRAIT_SIZE, agePreviewLine } from '@/components/onboarding/PortraitStage';
 import OnboardingFooterBar, { footerBarFill } from '@/components/onboarding/OnboardingFooterBar';
 import GlowMask from '@/components/stage/GlowMask';
@@ -208,13 +208,15 @@ describe('O3: a save slot is a place', () => {
     act(() => tree.unmount());
   });
 
-  it('an empty slot: the plinth at 40%, "New life", and no "Empty" pill', () => {
-    expect(EMPTY_PLINTH_OPACITY).toBe(0.4);
+  it('an empty slot: the unlit room at 40% (no bare plinth), "New life", and no "Empty" pill', () => {
+    expect(EMPTY_ROOM_OPACITY).toBe(0.4);
     const { tree } = renderCard(empty);
-    const plinth = tree.root
-      .findAll((n) => n.props?.testID === 'slot-plinth')[0]
-      .findAll((n) => String(n.type) === 'Image')[0];
-    expect(flat(plinth.props.style).opacity).toBe(0.4);
+    expect(tree.root.findAll((n) => n.props?.testID === 'slot-plinth')).toHaveLength(0);
+    const room = tree.root
+      .findAll((n) => n.props?.testID === 'slot-empty-thumb')[0]
+      .findAll((n) => String(n.type) === 'Image');
+    expect(room).toHaveLength(1);
+    expect(flat(room[0].props.style).opacity).toBe(0.4);
     const json = JSON.stringify(tree.toJSON());
     expect(json).toContain('New life');
     expect(json).not.toContain('"Empty"');
@@ -297,7 +299,8 @@ describe('O5: the portrait stage and its age scrubber', () => {
     act(() => byTestID(tree.root, 'age-tick-45').props.onPress());
     act(() => byTestID(tree.root, 'age-tick-80').props.onPress());
     expect(onPreviewAge.mock.calls).toEqual([[null], [80]]);
-    expect(tree.root.findAll((n) => String(n.type) === 'Image').length).toBeGreaterThan(0);
+    // No plinth under the avatar: with no avatar passed, no image at all.
+    expect(tree.root.findAll((n) => String(n.type) === 'Image')).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -341,7 +344,7 @@ describe('O7: one Intro stage across three chapters', () => {
     expect(introStageState(2)).toEqual({ scene: 'home', windowLit: true, screenLit: false, lampLit: false, family: true });
   });
 
-  it('renders each beat on the masks, and the pair on the wide plinth in chapter 3', () => {
+  it('renders each beat on the masks, and the pair standing in front in chapter 3', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     const masks = () => tree.root.findAllByType(GlowMask);
     // Every image is one jest file mock, so the scenes are told apart by testID.
@@ -376,11 +379,13 @@ describe('O7: one Intro stage across three chapters', () => {
     const stage = read('components/onboarding/IntroStage.tsx');
     expect(stage).toMatch(/source=\{studioNightArt\.room\.base\}/);
     expect(stage).toMatch(/source=\{studioNightArt\.home\.base\}/);
-    expect(stage).toMatch(/source=\{studioNightArt\.plinthWide\.base\}/);
+    // People stand on their own shadow, never on a plinth (owner 2026-12-20).
+    expect(stage).not.toMatch(/studioNightArt\.plinth/);
     expect(read('components/onboarding/MenuStage.tsx')).toMatch(/source=\{studioNightArt\.room\.base\}/);
     const card = read('components/onboarding/SaveSlotCard.tsx');
-    expect(card).toMatch(/source=\{studioNightArt\.plinth\.base\}/);
-    expect(read('components/onboarding/PortraitStage.tsx')).toMatch(/source=\{studioNightArt\.plinth\.base\}/);
+    expect(card).toMatch(/source=\{studioNightArt\.room\.base\}/);
+    expect(card).not.toMatch(/studioNightArt\.plinth/);
+    expect(read('components/onboarding/PortraitStage.tsx')).not.toMatch(/studioNightArt\.plinth/);
   });
 
   it('ships no retired portraits and no 1.5 MB icon in the header', () => {
