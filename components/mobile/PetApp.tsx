@@ -1180,7 +1180,7 @@ export default function PetApp({ onBack }: PetAppProps) {
         <AcquireSheet
           visible={adoptedOpen}
           onDone={() => setAdoptedOpen(false)}
-          asset={petArtSource(adopted.breedId) ?? studioNightArt.plinth.base}
+          asset={petArtSource(adopted.breedId) ?? studioNightArt.giftBox.base}
           assetLabel={`${adopted.name} the ${adopted.breedName}`}
           hue={HUE}
           kicker="New companion"

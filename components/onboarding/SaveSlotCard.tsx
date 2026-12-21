@@ -3,8 +3,10 @@
  *
  *   filled     a thumb of that life's home, then the name, "Age 30 · Week 12"
  *              and the cash on hand as a number token
- *   empty      the bare plinth at 40% opacity and "New life". No "Empty" pill:
- *              empty is shown, not labelled
+ *   empty      the same room a filled slot shows, unlit and at 40% opacity,
+ *              and "New life": a place nobody lives in yet. No "Empty" pill:
+ *              empty is shown, not labelled. (It used to be the bare plinth,
+ *              which read as a missing image: owner screenshots 2026-12-20.)
  *   recovery   the warning card (DepthCard `state="warning"`) with the words,
  *              so the unreadable slot can never read as empty
  *
@@ -38,8 +40,8 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
 
 const THEME = colors.dark;
 
-/** The empty slot's plinth (S1 O3: "at 40% opacity"). */
-export const EMPTY_PLINTH_OPACITY = 0.4;
+/** The empty slot's unlit room (S1 O3: "at 40% opacity"). */
+export const EMPTY_ROOM_OPACITY = 0.4;
 /** Thumb width: the 4:3 scene at the `thumb` stage height. */
 const THUMB_WIDTH = Math.round((STAGE_HEIGHT.thumb * 4) / 3);
 
@@ -119,14 +121,14 @@ export interface SaveSlotCardProps {
 function Thumb({ kind }: { kind: SlotCardKind }) {
   if (kind === 'empty') {
     return (
-      <View style={styles.thumb} testID="slot-plinth">
+      <View style={styles.thumb} testID="slot-empty-thumb">
         <Image
-          source={studioNightArt.plinth.base}
+          source={studioNightArt.room.base}
           resizeMode="contain"
           resizeMethod="resize"
           fadeDuration={0}
           accessible={false}
-          style={[styles.plinth, { opacity: EMPTY_PLINTH_OPACITY }]}
+          style={[styles.emptyRoom, { opacity: EMPTY_ROOM_OPACITY }]}
         />
       </View>
     );
@@ -259,8 +261,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  plinth: {
-    width: STAGE_HEIGHT.thumb,
+  emptyRoom: {
+    width: THUMB_WIDTH,
     height: STAGE_HEIGHT.thumb,
   },
   copy: {

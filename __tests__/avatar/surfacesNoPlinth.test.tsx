@@ -54,20 +54,41 @@ describe('no plinth under a person', () => {
 
   it.each(standing.map((f) => [path.relative(ROOT, f)]))('%s draws no plinth bake', (rel) => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    // WeddingPopup keeps the bare wide stage ONLY for the fallback with nobody on it.
-    const uses = src.match(/studioNightArt\.plinth(Wide)?\.base/g) ?? [];
-    if (rel.endsWith('WeddingPopup.tsx')) {
-      expect(src).toMatch(/asset=\{spouse \? null : studioNightArt\.plinthWide\.base\}/);
-      expect(uses).toHaveLength(1);
-    } else {
-      expect(uses).toEqual([]);
-    }
+    expect(src.match(/studioNightArt\.plinth(Wide)?\.base/g) ?? []).toEqual([]);
   });
 
   it('the bust casts a soft contact shadow, and nothing brighter than it', () => {
     expect(BUST_SHADOW.opacity).toBeGreaterThan(0);
     expect(BUST_SHADOW.opacity).toBeLessThanOrEqual(0.75);
     expect(BUST_SHADOW.ry).toBeLessThan(BUST_SHADOW.rx / 4);
+  });
+});
+
+describe('no bare plinth as a placeholder', () => {
+  // A plinth with nothing on it reads as a missing image (UI pass on #324):
+  // the empty states, the empty save slot and the art fallbacks.
+  it.each([
+    'components/stage/EmptyStage.tsx',
+    'components/onboarding/SaveSlotCard.tsx',
+    'components/computer/TravelApp.tsx',
+    'components/computer/LuxuryApp.tsx',
+    'components/mobile/PetApp.tsx',
+    'components/WeddingPopup.tsx',
+  ])('%s', (rel) => {
+    expect(fs.readFileSync(path.join(ROOT, rel), 'utf8')).not.toMatch(/studioNightArt\.plinth(Wide)?\b/);
+  });
+
+  it('the plinth is left only where an object stands on it', () => {
+    const users = [...walk(path.join(ROOT, 'components')), ...walk(path.join(ROOT, 'app'))]
+      .filter((f) => /studioNightArt\.plinth(Wide)?\.base/.test(fs.readFileSync(f, 'utf8')))
+      .map((f) => path.relative(ROOT, f))
+      .sort();
+    expect(users).toEqual([
+      'components/PrestigeModal.tsx', // the crown
+      'components/education/CourseCover.tsx', // the course's object
+      'components/profile/TrophyShelf.tsx', // each trophy
+      'components/vehicles/CarOnPlinth.tsx', // the car
+    ]);
   });
 });
 

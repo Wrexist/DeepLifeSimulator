@@ -26,7 +26,6 @@ import { getAge, weeksInThisLife } from '@/lib/progress/lifeChapters';
 import MilestoneSheet from '@/components/stage/MilestoneSheet';
 import type { MomentStat } from '@/components/stage/MomentSheet';
 import { STAGE_HEIGHT } from '@/components/stage/HeroStage';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import type { Relationship, RelationshipOrigin } from '@/contexts/game/types';
 
@@ -205,8 +204,9 @@ export default function WeddingPopup() {
       onClose={closePopup}
       tone="celebrate"
       interrupt={false}
-      // Nobody to draw (the spouse record is not found yet): the bare stage.
-      asset={spouse ? null : studioNightArt.plinthWide.base}
+      // No object art: the couple stand on their own shadows. With no spouse
+      // record found yet the stage is only its warm light (never a bare plinth).
+      asset={null}
       figures={figures}
       hue={accent.amber}
       kicker="Married"
