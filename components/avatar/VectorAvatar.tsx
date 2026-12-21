@@ -59,9 +59,9 @@ export interface VectorAvatarProps {
    */
   zoom?: number;
   /**
-   * Stand on a plinth as a whole bust instead of a head in a disc. For the
-   * stages that draw `studioNightArt.plinth` under the avatar, with the
-   * avatar box's bottom on the plinth's top face (ProfileHall's geometry).
+   * Stand as a whole free-standing bust on its own contact shadow instead of
+   * a head in a disc. The avatar box's bottom is the bust's base: a stage
+   * puts it on its ground line (there is no plinth under people).
    * Ignored by the drawn fallback, which stays a disc.
    */
   figure?: boolean;

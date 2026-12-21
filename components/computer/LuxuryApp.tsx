@@ -9,8 +9,8 @@ import { uiPalette, getThemeColors, accent } from '@/lib/config/theme';
  *  - Browse: lots as catalogue cards (image, "Lot 01 · Entry", the price as
  *    the number, upkeep + prestige as one muted line). Tapping a lot opens the
  *    DETAIL SHEET, whose Buy is the one primary.
- *  - Collection: a two-column vitrine of slate plinths. Owned objects stand lit
- *    on theirs; the rest are dark silhouettes. The "n / 12" caption is the
+ *  - Collection: a two-column vitrine of bays. Owned objects stand lit
+ *    on their own bases; the rest are dark silhouettes. The "n / 12" caption is the
  *    cabinet filling up, and the empty cabinet IS the empty state.
  *  - A buy worth >= MONEY_OUT_LARGE_SHARE of cash opens the AcquireSheet with
  *    the real cash before/after; a smaller one keeps the toast.
@@ -131,7 +131,7 @@ const AMBER = accent.warning;
  * yours" until the transparent regenerations land and a true silhouette works.
  */
 const UNOWNED_OPACITY = 0.32;
-/** Above this many owned objects, the per-plinth glows go (the stage pool stays). */
+/** Above this many owned objects, the per-bay glows go (the stage pool stays). */
 export const CABINET_GLOW_MAX = 6;
 /**
  * ConfirmDialog is an RN Modal and so is the AcquireSheet: a swap in one commit
@@ -142,16 +142,12 @@ const MODAL_SETTLE_MS = MODAL_HANDOFF_MS;
 /** Cabinet bay geometry. */
 const BAY_STAGE_H = scale(118);
 /**
- * The plinth is a 512 px square whose disc fills the full width but only
- * rows 147-333 (the rest is transparent; measured on the art reset's slate
- * disc, 2026-12-20; the baked disc was 163-366). Drawn square at this width, its disc
- * is as wide as the bay; it is pulled down so the disc's lower edge (65% down
- * the image) lands on the bay floor. A 46 pt tall box showed a 46 pt disc.
+ * Each lot's art carries its own base (a slate slab, a stand, a case), so the
+ * bay draws the object alone. A round plinth under it doubled the base and,
+ * on screen, the bright discs outweighed the dim unowned pieces (owner
+ * screenshots 2026-12-20: "fix the platform ... or remove it").
  */
-const BAY_PLINTH_W = scale(130);
-const BAY_OBJECT_W = scale(124);
-const BAY_PLINTH_DROP = BAY_PLINTH_W * (1 - 333 / 512);
-const BAY_PLINTH_H = BAY_PLINTH_W * ((333 - 147) / 512);
+const BAY_OBJECT_W = scale(148);
 const BAY_POOL = scale(150);
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
@@ -263,7 +259,7 @@ function LuxuryCard({
 }
 
 /**
- * One vitrine bay: a slate plinth with its object. Owned = the art, lit by a
+ * One vitrine bay: the lot's object on its own base, no plinth. Owned = the art, lit by a
  * single static quiet glow (when `glow`); not owned = the same art as a dark
  * silhouette, said in words for screen readers. Either opens the detail sheet.
  */
@@ -292,17 +288,6 @@ function CabinetPlinth({
         {isOwned && glow ? (
           <Glow size={BAY_POOL} hue={HUE} intensity="quiet" style={styles.bayPool} testID={`luxury-plinth-${item.id}-glow`} />
         ) : null}
-        <Image
-          source={studioNightArt.plinth.base}
-          style={styles.bayPlinth}
-          resizeMode="contain"
-          resizeMethod="resize"
-          fadeDuration={0}
-          accessible={false}
-        />
-        {/* Absolute like the plinth and drawn after it, so it paints on top
-            everywhere (react-native-web paints a positioned plinth over an
-            in-flow object whatever its zIndex). */}
         <View style={styles.bayObjectSlot}>
         <Image
           source={lotSource(item)}
@@ -552,10 +537,10 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
 
   /**
    * The Collection tab's stage: a lit cabinet (S3 §B11). The caption is the
-   * cabinet filling up ("1 / 12"); under it a two-column vitrine of slate
-   * plinths, one per catalogue lot, owned objects lit and the rest as
-   * silhouettes. With nothing owned this IS the empty state - every plinth
-   * waiting - so there is no separate EmptyState disc.
+   * cabinet filling up ("1 / 12"); under it a two-column vitrine of bays,
+   * one per catalogue lot, owned objects lit and the rest as silhouettes.
+   * With nothing owned this IS the empty state - every lot waiting - so
+   * there is no separate EmptyState disc.
    */
   const renderCabinet = () => {
     const glowEach = owned.length <= CABINET_GLOW_MAX;
@@ -573,7 +558,7 @@ function LuxuryAppInner({ onBack }: LuxuryAppProps) {
         />
         {owned.length === 0 ? (
           <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-            Every plinth is waiting. A collectible pays happiness and prestige every week you own it.
+            Every lot is waiting. A collectible pays happiness and prestige every week you own it.
           </Text>
         ) : null}
         <View style={styles.vitrine} testID="luxury-cabinet">
@@ -1069,25 +1054,20 @@ const styles = StyleSheet.create({
   },
   tierChipText: { fontSize: responsiveFontSize.xs, fontWeight: '600' },
 
-  // The cabinet: two columns of plinth bays.
+  // The cabinet: two columns of bays.
   vitrine: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: responsiveSpacing.md },
   bay: { width: '48%', alignItems: 'center', minHeight: touchTargets.minimum },
   bayStage: { width: '100%', height: BAY_STAGE_H, alignItems: 'center', justifyContent: 'flex-end' },
   bayPool: { position: 'absolute', top: BAY_STAGE_H / 2 - BAY_POOL / 2, alignSelf: 'center' },
-  bayPlinth: { position: 'absolute', bottom: -BAY_PLINTH_DROP, width: BAY_PLINTH_W, height: BAY_PLINTH_W },
   bayObject: {
     // Explicit size: '78%' + aspectRatio let react-native-web size the box from
     // the image's natural height (384 pt), so each object floated a row up.
     width: BAY_OBJECT_W,
-    height: BAY_OBJECT_W / 2,
-    // Stand on the disc's top surface, and paint above the (absolute) plinth
-    // on web too, where positioned boxes otherwise paint over in-flow ones.
-
+    height: BAY_OBJECT_W / 2, // the lot art is 2:1
     borderRadius: responsiveBorderRadius.md,
   },
-  // Its base rests at the back of the disc's top, so a dimmed (see-through)
-  // unowned piece does not show the plinth through itself.
-  bayObjectSlot: { position: 'absolute', left: 0, right: 0, bottom: BAY_PLINTH_H * 0.8, alignItems: 'center' },
+  // The object's own base rests on the bay floor.
+  bayObjectSlot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   baySilhouette: { opacity: UNOWNED_OPACITY },
   bayName: { marginTop: responsiveSpacing.xs, fontSize: responsiveFontSize.sm, fontWeight: '600', textAlign: 'center' },
 

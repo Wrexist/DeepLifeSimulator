@@ -1,20 +1,20 @@
 /**
- * PetStage - a companion standing on the round slate plinth (audit/S3.md §A9).
+ * PetStage - a companion's portrait (audit/S3.md §A9).
  *
- * Built on `HeroStage`: the plinth is the stage's art (so the idle drift and
- * the pool belong to the primitive, gated by `useAmbientActive` inside it),
- * and the pet's portrait stands on the plinth's top face in the overlay slot.
- * The caption (name, breed, age) goes in the `header` slot, which sits ABOVE
- * the art box in flow: no text over art.
+ * No plinth (owner screenshot 2026-12-20): the round crop set into a slate
+ * disc sank every pet's head into the stone. The pet art is the 256 px
+ * catalogue paintings, opaque squares on `uiPalette.artCanvas`, so the
+ * portrait is the WHOLE painting as a rounded tile on that same colour:
+ * nothing of the animal is cropped, and the tile's edge is the painting's own.
  *
- * The pet art is the current 256 px catalogue paintings, which are opaque
- * navy squares, so the portrait is a round crop on `uiPalette.artCanvas`
- * (the paintings' own background) rather than a cut-out. Transparent
- * regenerations (S3 ASSETS phase 2) would let the pet itself be the art.
- *
- *   size="hero"  the Pets tab top: the identity pool, drift on (one stage).
- *   size="card"  the breed cards: a mini plinth, NO pool (S3 §1.6: glow
- *                belongs to the top stage only), no drift.
+ *   size="hero"  the Pets tab top: `HeroStage` with no object art, so the
+ *                identity pool and the idle drift stay the primitive's
+ *                (gated by `useAmbientActive` inside it), and the tile stands
+ *                centred in the art box. The caption (name, breed, age) goes
+ *                in the `header` slot ABOVE the art box: no text over art.
+ *   size="card"  the breed cards: the tile alone at `PET_CARD_SIZE`, no pool
+ *                (S3 §1.6: glow belongs to the top stage only), no drift, and
+ *                no empty stage box around it, so the name sits right under.
  *
  * Touch (IM1-10): with `interactive`, a tap on the pet is a 6 pt hop and a `select` cue. No stat changes, no cooldown: it is
  * presentation only. A `reaction` (Feed / Play / Vet succeeded) plays the
@@ -39,12 +39,13 @@ import { cue } from '@/utils/cue';
 import { scale } from '@/utils/scaling';
 import { PETS_ART } from '@/lib/content/lifeArtAssets';
 import HeroStage, { STAGE_HEIGHT } from '@/components/stage/HeroStage';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 
-/** The portrait's height as a share of the art box, and where its base sits. */
-const PORTRAIT_SHARE = 0.56;
-/** The plinth bake's top face is ~45-55% down its canvas: the portrait stands on it. */
-const FEET_FROM_BOTTOM = 0.42;
+/** The hero portrait's height as a share of the art box. */
+const PORTRAIT_SHARE = 0.78;
+/** The breed card's portrait: a square tile, centred in the card. */
+export const PET_CARD_SIZE = scale(96);
+/** The tile's corner, as a share of its side. */
+const TILE_RADIUS = 0.2;
 /** IM1-10: the hop height and the settle dip. */
 export const PET_HOP = scale(6);
 export const PET_SETTLE_SCALE = 0.95;
@@ -64,7 +65,7 @@ export function petArtSource(breedId: string) {
   return Object.prototype.hasOwnProperty.call(PETS_ART, breedId) ? PETS_ART[breedId] : undefined;
 }
 
-/** A round crop of the breed painting. Decorative: the caption names the pet. */
+/** The whole breed painting as a rounded tile. Decorative: the caption names the pet. */
 export function PetPortrait({ breedId, size, testID, mood = 'ok' }: { breedId: string; size: number; testID?: string; mood?: PetMood }) {
   const source = petArtSource(breedId);
   const [failed, setFailed] = useState(false);
@@ -74,13 +75,13 @@ export function PetPortrait({ breedId, size, testID, mood = 'ok' }: { breedId: s
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.portrait, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.portrait, { width: size, height: size, borderRadius: Math.round(size * TILE_RADIUS) }]}
     >
       {source && !failed ? (
         <Image
           source={source}
           style={styles.fill}
-          resizeMode="cover"
+          resizeMode="contain"
           resizeMethod="resize"
           fadeDuration={0}
           accessible={false}
@@ -169,8 +170,8 @@ export default function PetStage({
   reaction,
   onReactionPlayed,
 }: PetStageProps) {
-  const box = STAGE_HEIGHT[size];
-  const portrait = Math.round(box * PORTRAIT_SHARE);
+  const box = STAGE_HEIGHT.hero;
+  const portrait = size === 'card' ? PET_CARD_SIZE : Math.round(box * PORTRAIT_SHARE);
   const { lift, dip, play } = usePetMotion();
 
   // A reaction plays once per nonce, including when the stage mounts with one
@@ -194,9 +195,23 @@ export default function PetStage({
       <PetPortrait breedId={breedId} size={portrait} mood={mood} testID={testID ? `${testID}-pet` : undefined} />
     </Animated.View>
   );
+  if (size === 'card') {
+    return (
+      <View
+        style={[styles.card, style]}
+        testID={testID}
+        accessible={!!accessibilityLabel}
+        accessibilityRole={accessibilityLabel ? 'image' : undefined}
+        accessibilityLabel={accessibilityLabel}
+      >
+        {header}
+        {figure}
+      </View>
+    );
+  }
   return (
     <HeroStage
-      source={studioNightArt.plinth.base}
+      source={null}
       size={size}
       hue={hue}
       glow="none"
@@ -206,7 +221,7 @@ export default function PetStage({
       style={style}
       testID={testID}
     >
-      <View pointerEvents={interactive ? 'box-none' : 'none'} style={[styles.slot, { bottom: box * FEET_FROM_BOTTOM }]}>
+      <View pointerEvents={interactive ? 'box-none' : 'none'} style={styles.slot}>
         {interactive ? (
           // Decorative tap: the stage is already labelled and the care buttons
           // are the real actions, so screen readers skip it.
@@ -231,10 +246,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
+    bottom: 0,
     left: 0,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
   },
+  card: { alignItems: 'center' },
   portrait: {
     overflow: 'hidden',
     alignItems: 'center',

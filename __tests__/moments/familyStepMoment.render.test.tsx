@@ -1,6 +1,6 @@
 /**
  * Immersive 2 Stage C (IM3-03): engaged, moved in, expecting and going steady
- * are moments: the player and the partner on the wide plinth, the bond as the
+ * are moments: the player and the partner side by side, the bond as the
  * number, one primary. Not an interruption (the player tapped), and it waits
  * the Modal handoff gap before it presents.
  */
@@ -96,7 +96,7 @@ describe('FamilyStepMoment', () => {
     goingSteady: 'Sam is your partner',
   };
 
-  it.each(Object.keys(titles) as FamilyStepKind[])('%s: a sheet after the handoff gap, two figures on the plinth', (kind) => {
+  it.each(Object.keys(titles) as FamilyStepKind[])('%s: a sheet after the handoff gap, two figures standing side by side', (kind) => {
     const { r } = mount({ kind, partnerId: PARTNER.id });
     expect(sheetOpen(r)).toBe(false);
     handoff();

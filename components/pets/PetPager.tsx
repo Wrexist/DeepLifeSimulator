@@ -4,7 +4,7 @@
  *
  * Paging ScrollView; the page that settles becomes the selected pet, and the
  * dots are labelled tabs ("Rex, 1 of 3") so a screen reader can move between
- * companions without a swipe. Only the visible page's plinth drifts: the
+ * companions without a swipe. Only the visible page's stage drifts: the
  * others pass `idle="none"`, so the pager still costs ONE ambient loop
  * (S3 §1.6, SYSTEM §5.1 rule 6).
  */

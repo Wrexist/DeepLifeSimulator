@@ -4,7 +4,7 @@
  *   memorial  the obituary the death screen shares (ObituaryShareCard)
  *   living    the "share my life" card on Profile (ShareLifeCard)
  *
- * Top ~56%: the player's avatar on the plinth in front of their home scene
+ * Top ~56%: the player's bust standing in front of their home scene
  * (`resolveHomeScene`, the same studio-night bake Home shows). The memorial
  * state is the scene at night: dimmed, windows dark, only a candle lit where
  * the scene has one; with no home it is the memorial stone. The living state
@@ -23,7 +23,7 @@
  * size cannot reflow it.
  */
 import React, { forwardRef, useContext, useRef, useSyncExternalStore } from 'react';
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import {
   Briefcase,
   Building2,
@@ -39,7 +39,7 @@ import { GameStoreContext, shallowEqual } from '@/contexts/game/useGameSelector'
 import type { GameState } from '@/contexts/game/types';
 import { HOME_SCENE_PARTS, resolveHomeScene, type HomeSceneId } from '@/lib/home/homeScene';
 import { studioNightArt } from '@/components/stage/studioNightArt';
-import GlowMask, { type GlowMaskPart } from '@/components/stage/GlowMask';
+import GlowMask, { MEMORIAL_LILY_INTENSITY, type GlowMaskPart } from '@/components/stage/GlowMask';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
 export const CARD_WIDTH = 360;
@@ -60,7 +60,7 @@ export interface ShareFactRow {
   value: string;
 }
 
-/** Who stands on the plinth. Null = nobody to draw (no game store), the stage shows the scene alone. */
+/** Who stands in front of the scene. Null = nobody to draw (no game store), the stage shows the scene alone. */
 export interface ShareFigure {
   profile: unknown;
   seed: string;
@@ -99,12 +99,8 @@ const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20 } as const;
 const CARD_RADIUS = 24;
 const ICON_SIZE = 14;
 
-/** Stage geometry: the plinth's top face sits ~45% down its bake and its base ends ~70% (as HomeStage). */
-const AVATAR_SIZE = 96;
-const PLINTH_SIZE = 136;
-const PLINTH_FACE = 0.45;
-const PLINTH_BASE = 0.7;
-const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
+/** The player's bust, free-standing on its own soft shadow in front of the scene (no plinth). */
+const AVATAR_SIZE = 116;
 /** The scene is drawn smaller than the stage and to the right, so the figure stands in front of it. */
 const SCENE_WIDTH = 296;
 const SCENE_HEIGHT = 222;
@@ -175,7 +171,7 @@ export function livingLifeline(age: number, year?: unknown): string {
   return born !== null ? `Age ${age} · born ${born}` : `Age ${age}`;
 }
 
-/** The plinth figure, read from the save. */
+/** The standing figure, read from the save. */
 export function shareFigureOf(state: GameState): ShareFigure {
   const profile = state?.userProfile;
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.name || '';
@@ -213,7 +209,7 @@ export function shareStageArt(mode: ShareCardMode, sceneId: HomeSceneId | null):
       const art = studioNightArt.memorial;
       return {
         base: art.base,
-        parts: [{ part: 'candle', source: art.masks.candle, active: true, hue }],
+        parts: [{ part: 'candle', source: art.masks.candle, active: true, hue, intensity: MEMORIAL_LILY_INTENSITY }],
         object: true,
         dimmed: false,
       };
@@ -277,27 +273,18 @@ function ShareStage({ view }: { view: ShareCardView }) {
         style={[art.object ? styles.object : styles.scene, art.dimmed ? styles.night : null]}
         testID="share-card-scene"
       />
-      <View style={styles.plinth} testID="share-card-plinth">
-        <Image
-          source={studioNightArt.plinth.base}
-          style={styles.plinthArt}
-          resizeMode="contain"
-          fadeDuration={0}
-          accessible={false}
-        />
-        {figure ? (
-          <View style={styles.avatar} testID="share-card-avatar">
-            <CharacterAvatar
-              source={figure.profile as React.ComponentProps<typeof CharacterAvatar>['source']}
-              seed={figure.seed}
-              sex={figure.sex}
-              age={figure.age}
-              size={AVATAR_SIZE}
-              figure
-            />
-          </View>
-        ) : null}
-      </View>
+      {figure ? (
+        <View style={styles.figure} testID="share-card-avatar">
+          <CharacterAvatar
+            source={figure.profile as React.ComponentProps<typeof CharacterAvatar>['source']}
+            seed={figure.seed}
+            sex={figure.sex}
+            age={figure.age}
+            size={AVATAR_SIZE}
+            figure
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -368,16 +355,13 @@ const styles = StyleSheet.create({
     height: SCENE_HEIGHT - SPACE.xl,
   },
   night: { opacity: NIGHT_SCENE_OPACITY },
-  plinth: {
+  figure: {
     position: 'absolute',
-    left: SPACE.md,
-    bottom: 0,
-    width: PLINTH_SIZE,
-    height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE,
-    alignItems: 'center',
+    left: SPACE.lg,
+    bottom: SPACE.md,
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
   },
-  plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },
-  avatar: { position: 'absolute', top: 0 },
   body: {
     flex: 1,
     paddingHorizontal: SPACE.xl,

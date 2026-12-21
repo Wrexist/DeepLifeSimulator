@@ -11,8 +11,9 @@
  * still shown on a later week. Children born the same week (twins) are one
  * sheet naming both. Motes only for the first child of the life.
  *
- * Stage: the wide plinth with the newborn(s) in front as infant figures, the
- * player and the other parent (when the save can name them) standing behind.
+ * Stage: the newborn(s) in front as infant figures, the player and the other
+ * parent (when the save can name them) standing a step behind, every one a
+ * free-standing bust on its own soft shadow (no plinth: owner 2026-12-20).
  * Reads state through `useGameSelector`; writes nothing to game state.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,17 +30,16 @@ import { MODAL_HANDOFF_MS } from '@/lib/config/motion';
 import MilestoneSheet from '@/components/stage/MilestoneSheet';
 import type { MomentNumber, MomentStat } from '@/components/stage/MomentSheet';
 import { STAGE_HEIGHT } from '@/components/stage/HeroStage';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 
 /** Queue id. */
 export const BIRTH_MILESTONE_ID = 'milestone:birth';
 
-/** The plinth-wide bake (square): the back of its top face ~44% down, the front ~58%. */
-const PLINTH_BACK = 0.44;
-const PLINTH_FRONT = 0.58;
+/** Where the back row's and the front row's bases sit, as shares of the hero art box. */
+const BACK_BASE = 0.82;
+const FRONT_BASE = 0.96;
 /** An adult figure, as a share of the hero art box. */
-const ADULT_SHARE = 0.34;
+const ADULT_SHARE = 0.46;
 
 interface BirthSlice {
   lifeKey: string;
@@ -214,7 +214,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
 
   const figures = (
     <>
-      <View style={[styles.row, { top: art * PLINTH_BACK - adult, height: adult }]} testID="birth-figures-back">
+      <View style={[styles.row, { top: art * BACK_BASE - adult, height: adult }]} testID="birth-figures-back">
         <CharacterAvatar
           source={profile as React.ComponentProps<typeof CharacterAvatar>['source']}
           seed={playerName}
@@ -233,7 +233,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
           />
         ) : null}
       </View>
-      <View style={[styles.row, { top: art * PLINTH_FRONT - infant, height: infant }]} testID="birth-figures-front">
+      <View style={[styles.row, { top: art * FRONT_BASE - infant, height: infant }]} testID="birth-figures-front">
         {moment.newborns.map((child) => (
           <View key={child.id} testID={`birth-figure-${child.id}`}>
             <CharacterAvatar
@@ -258,7 +258,7 @@ export default function BirthMilestone({ held = false }: BirthMilestoneProps = {
       id={`${BIRTH_MILESTONE_ID}:${groupKey}`}
       visible={pending.length > 0 && !waiting}
       onClose={onClose}
-      asset={studioNightArt.plinthWide.base}
+      asset={null}
       figures={figures}
       kicker="New baby"
       number={moment.number}

@@ -2,15 +2,16 @@
  * Stage 7 wave B, Pets (audit/S3.md §A9, §1.3, §1.4, §1.6). Presentation only:
  * adoption still goes through the unchanged `buyPet`, asserted on state.
  *
- *   - the Pets tab leads with the companion on the round plinth (a hero
- *     HeroStage on the oak pool, idle drift on), name and age as the caption
+ *   - the Pets tab leads with the companion's whole painting, no plinth (a
+ *     hero HeroStage with no object art on the oak pool, idle drift on), name
+ *     and age as the caption
  *     in the header slot ABOVE the art box, never in the overlay over it;
  *   - three Tamagotchi meters, neutral when healthy, amber/red when low;
  *   - Feed / Play / Vet as three equal secondary buttons;
  *   - two companions: a pager of stages with labelled dots, one drifting;
  *   - no companion: EmptyStage with one primary "Adopt", no zero chips;
- *   - the shop's food rows carry no filled button; breed cards stand the
- *     pet on a mini plinth with no pool;
+ *   - the shop's food rows carry no filled button; breed cards show the
+ *     whole painting as a tile, no plinth, no pool, no stage box;
  *   - a big adoption opens AcquireSheet with the real cash before/after; a
  *     small one gets the inline welcome line and no sheet.
  */
@@ -29,7 +30,6 @@ import EmptyStage from '@/components/stage/EmptyStage';
 import AcquireSheet from '@/components/stage/AcquireSheet';
 import Button from '@/components/ui/Button';
 import ProgressBar from '@/components/ui/ProgressBar';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import { PETS_ART } from '@/lib/content/lifeArtAssets';
 import PetApp, { adoptGetsSheet } from '@/components/mobile/PetApp';
 /** The purchase moment opens MODAL_HANDOFF_MS after the buy modal closes (iOS modal handoff). */
@@ -108,21 +108,22 @@ function flatten(style: unknown): Record<string, unknown> {
   return style && typeof style === 'object' ? (style as Record<string, unknown>) : {};
 }
 
-describe('the Pets tab: the companion on its plinth', () => {
-  it('stands the pet on the plinth in a hero stage, oak pool, drift on', () => {
+describe('the Pets tab: the companion, no plinth', () => {
+  it('shows the pet in a hero stage with no plinth, oak pool, drift on', () => {
     const { root, unmount } = mount(withPets([pet()]));
     const stages = petStages(root);
     expect(stages).toHaveLength(1);
     const stage = stages[0];
-    expect(stage.props.source).toBe(studioNightArt.plinth.base);
+    expect(stage.props.source).toBeNull();
     expect(stage.props.size).toBe('hero');
     expect(stage.props.hue).toBe(HUE);
     expect(stage.props.idle).toBe('drift');
-    // The pet's own painting stands on the plinth, decoded at its size.
+    // The pet's own painting, whole (contain, not a crop), decoded at its size.
     const portrait = byTestID(root, 'pet-stage-pet')[0];
     const img = portrait.findAll((n) => n.props.source === PETS_ART.dog)[0];
     expect(img).toBeTruthy();
     expect(img.props.resizeMethod).toBe('resize');
+    expect(img.props.resizeMode).toBe('contain');
     unmount();
   });
 
@@ -278,16 +279,19 @@ describe('the shop', () => {
     unmount();
   });
 
-  it('breed cards stand the pet on a mini plinth with no pool', () => {
+  it('breed cards show the whole painting as a tile: no plinth, no pool, no stage box', () => {
     const { root, unmount } = mount(withPets([], 10_000));
     tab(root, /Shop/);
+    // No stage box (and so no pool and no plinth) on any card.
+    expect(root.findAllByType(HeroStage).filter((n) => /^pet-breed-stage-/.test(n.props.testID ?? ''))).toHaveLength(0);
     for (const b of PET_BREEDS) {
-      const s = root.findAllByType(HeroStage).find((n) => n.props.testID === `pet-breed-stage-${b.id}`)!;
+      const s = byTestID(root, `pet-breed-stage-${b.id}`).find((n) => typeof n.type === 'string')!;
       expect(s).toBeTruthy();
-      expect(s.props.size).toBe('card');
-      expect(s.props.glow).toBe('none');
-      expect(s.props.idle).toBe('none');
-      expect(s.props.source).toBe(studioNightArt.plinth.base);
+      // Exactly one image: the breed's painting, whole.
+      const imgs = s.findAll((n) => String(n.type) === 'Image');
+      expect(imgs).toHaveLength(1);
+      expect(imgs[0].props.source).toBe(PETS_ART[b.id]);
+      expect(imgs[0].props.resizeMode).toBe('contain');
       const card = byTestID(root, `pet-breed-${b.id}`).find((n) => typeof n.type === 'string')!;
       const adopt = card.findAllByType(Button);
       expect(adopt).toHaveLength(1);

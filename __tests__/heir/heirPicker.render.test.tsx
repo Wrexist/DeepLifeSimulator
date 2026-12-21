@@ -1,6 +1,6 @@
 /**
  * Stage 8 (S2 M2): the shared heir picker. Presentation only: it draws the
- * candidates on the plinth, reports a choice through `onSelect`, and shows the
+ * candidates as free-standing busts (no plinth), reports a choice through `onSelect`, and shows the
  * chosen heir's facts. The commit button belongs to the caller.
  */
 import React from 'react';
@@ -128,9 +128,9 @@ afterEach(() => {
 });
 
 describe('HeirPicker', () => {
-  it('stands every candidate and the player on the plinth', () => {
+  it('stands every candidate and the player as busts, with no plinth', () => {
     const { r } = mount();
-    expect(hosts(r, 'heir-picker-plinth')).toHaveLength(1);
+    expect(hosts(r, 'heir-picker-plinth')).toHaveLength(0);
     expect(hosts(r, 'heir-figure-body-kid-maya')).toHaveLength(1);
     expect(hosts(r, 'heir-figure-body-kid-leo')).toHaveLength(1);
     const [p] = hosts(r, 'heir-picker-player');
@@ -192,9 +192,9 @@ describe('HeirPicker', () => {
     expect(heirFigureLabel(leo)).toBe('Leo, age 12, inherits $400K');
   });
 
-  it('no candidates: the empty plinth and one line', () => {
+  it('no candidates: the empty stage and one line', () => {
     const { r } = mount({ candidates: [] });
-    expect(hosts(r, 'heir-picker-plinth')).toHaveLength(1);
+    expect(hosts(r, 'heir-picker-plinth')).toHaveLength(0);
     expect(hosts(r, 'heir-picker-row')).toHaveLength(0);
     expect(textIn(r, 'heir-picker-empty')).toBe(HEIR_EMPTY);
     expect(hosts(r, 'heir-picker-hint')).toHaveLength(0);

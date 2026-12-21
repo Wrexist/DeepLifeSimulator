@@ -58,7 +58,56 @@ import { PRESSED_OPACITY } from '@/lib/config/motion';
 export type HomeLeadKind = 'prestige' | 'tip' | 'goals';
 
 /** The lead's subject object, by name in `studioNightArt`. */
-export type LeadArt = 'briefcase' | 'keys' | 'gem' | 'pillBottle' | 'diploma' | 'coinStack';
+export type LeadArt =
+  | 'briefcase'
+  | 'keys'
+  | 'gem'
+  | 'pillBottle'
+  | 'diploma'
+  | 'coinStack'
+  | 'wallet'
+  | 'card'
+  | 'phone'
+  | 'headphones'
+  | 'giftBox'
+  | 'stroller'
+  | 'crown'
+  | 'safe'
+  | 'hourglass'
+  | 'frame';
+
+/**
+ * The object for each catalogue goal (`lib/goals/catalogue.ts`), by id: what
+ * the goal is ABOUT, not where its button goes. Routing by destination drew
+ * the house keys beside "Build a cash buffer", because that goal's button
+ * opens the shop segment (owner screenshot 2026-12-20). A goal missing here
+ * falls back to the title / route rules in `goalArt`.
+ */
+export const GOAL_ART: Readonly<Record<string, LeadArt>> = {
+  now_get_hired: 'briefcase',
+  now_bank_savings: 'wallet',
+  now_recover_health: 'pillBottle',
+  now_lift_happiness: 'headphones',
+  now_clear_arrears: 'card',
+  now_call_someone: 'phone',
+  soon_promotion: 'briefcase',
+  soon_get_qualified: 'diploma',
+  soon_finish_studies: 'diploma',
+  soon_first_property: 'keys',
+  soon_start_business: 'briefcase',
+  soon_find_partner: 'giftBox',
+  soon_grow_portfolio: 'coinStack',
+  soon_deepen_friendships: 'phone',
+  dream_net_worth: 'coinStack',
+  dream_property_empire: 'keys',
+  dream_dynasty: 'crown',
+  dream_financial_independence: 'coinStack',
+  dream_family: 'stroller',
+  dream_business_empire: 'safe',
+  dream_legacy_contracts: 'hourglass',
+  dream_life_quality: 'frame',
+  dream_luxury_collection: 'gem',
+};
 
 const THUMB_WIDTH = scale(56);
 
@@ -126,12 +175,24 @@ export function tipLead(type: ContextualTipType, detail?: ContextualTipDetail): 
   }
 }
 
-/** The object for a goal row: the work it points at, else a briefcase. */
-export function goalArt(row: Pick<GoalsCardRow, 'route' | 'title'> | undefined | null): LeadArt {
+/** The catalogue goal id a row carries (`catalogue:<id>`), if any. */
+function catalogueGoalId(id: string | undefined): string | null {
+  return id && id.startsWith('catalogue:') ? id.slice('catalogue:'.length) : null;
+}
+
+/**
+ * The object for a goal row: the catalogue goal's own object (`GOAL_ART`),
+ * else what its title is about, else where it points, else a briefcase.
+ */
+export function goalArt(row: (Pick<GoalsCardRow, 'route' | 'title'> & { id?: string }) | undefined | null): LeadArt {
   if (!row) return 'briefcase';
+  const goalId = catalogueGoalId(row.id);
+  if (goalId && Object.prototype.hasOwnProperty.call(GOAL_ART, goalId)) return GOAL_ART[goalId];
   if (/degree|study|enrol|school|educat|course|university|college/i.test(row.title)) return 'diploma';
+  if (/cash|saving|buffer|bills?\b/i.test(row.title)) return 'wallet';
   const route = row.route ?? '';
-  if (route.includes('segment=shop') || /room|home|rent|house/i.test(row.title)) return 'keys';
+  if (/room|home|rent|house|propert/i.test(row.title)) return 'keys';
+  if (route.includes('segment=shop')) return 'wallet';
   if (route.includes('segment=health')) return 'pillBottle';
   return 'briefcase';
 }

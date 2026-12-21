@@ -2,9 +2,11 @@
  * FamilyStage - the family portrait (immersive Stage 6, S2 §2 L3 "Target: the
  * family portrait"; Florence's diegetic gesture).
  *
- *   The wide studio-night plinth (`studioNightArt.plinthWide`) as a low stage,
- *   ~180 pt tall (140 on short screens). The player stands centre-left with
- *   the partner or spouse beside them; the children stand in front, oldest
+ *   A low stage, ~180 pt tall (140 on short screens), with no plinth: every
+ *   member is a free-standing bust on its own soft contact shadow (owner
+ *   screenshot 2026-12-20, busts sunk into a disc). The player stands
+ *   centre-left with the partner or spouse beside them; the children stand
+ *   a step in front, lower in the frame, oldest
  *   first, each sized by age (`childFigureScale`: half an adult at birth,
  *   full height at 18). Faces are the same `CharacterAvatar` the rest of the
  *   app uses, children with their inherited `parents`.
@@ -29,7 +31,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Image,
   LayoutAnimation,
   StyleSheet,
   View,
@@ -41,7 +42,6 @@ import { duration, easing } from '@/lib/config/motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { responsiveSpacing, scale } from '@/utils/scaling';
 import Glow from '@/components/stage/Glow';
-import { studioNightArt } from '@/components/stage/studioNightArt';
 import MotionPressable from '@/components/ui/MotionPressable';
 import CharacterAvatar from '@/components/avatar/CharacterAvatar';
 import { childFigureScale, orderChildrenByAge } from '@/lib/family/familyPortrait';
@@ -55,16 +55,9 @@ export const FAMILY_STAGE_HEIGHT_SMALL = scale(140);
 /** Below this window height the stage takes its short size. */
 const SHORT_SCREEN = 700;
 /** An adult figure, as a share of the stage height. */
-const ADULT_SHARE = 0.42;
-/**
- * The plinth-wide bake (512x512): its visible slab runs 37%-65% down the
- * canvas, the back of the top face sits near 44% and its front near 58%.
- */
-const PLINTH_BASE = 0.645;
-const PLINTH_BACK = 0.44;
-const PLINTH_FRONT = 0.58;
-/** The plinth is at most this many stage-heights wide. */
-const PLINTH_ASPECT = 2.1;
+const ADULT_SHARE = 0.5;
+/** With children in front, the adults' bases sit this share of an adult higher (a step back). */
+const BACK_STEP = 0.28;
 
 export interface FamilyStagePlayer {
   name: string;
@@ -303,10 +296,8 @@ export default function FamilyStage({
 
   // ---- Geometry.
   const adult = Math.round(stageHeight * ADULT_SHARE);
-  const plinthSize = Math.min(stageWidth, stageHeight * PLINTH_ASPECT);
-  const plinthTop = stageHeight - responsiveSpacing.xs - plinthSize * PLINTH_BASE;
-  const backFeet = plinthTop + plinthSize * PLINTH_BACK;
-  const frontFeet = plinthTop + plinthSize * PLINTH_FRONT;
+  const frontFeet = stageHeight - responsiveSpacing.xs;
+  const backFeet = childFigures.length > 0 ? frontFeet - Math.round(adult * BACK_STEP) : frontFeet;
   const crowded = childFigures.length > 4;
   const poolSize = Math.min(stageWidth, stageHeight * 2.4);
 
@@ -351,26 +342,10 @@ export default function FamilyStage({
             style={{
               position: 'absolute',
               left: (stageWidth - poolSize) / 2,
-              top: backFeet - poolSize / 2,
+              top: backFeet - adult / 2 - poolSize / 2,
             }}
           />
         </View>
-        <Image
-          testID={`${testID}-plinth`}
-          source={studioNightArt.plinthWide.base}
-          resizeMode="contain"
-          resizeMethod="resize"
-          fadeDuration={0}
-          accessible={false}
-          style={{
-            position: 'absolute',
-            width: plinthSize,
-            height: plinthSize,
-            top: plinthTop,
-            left: (stageWidth - plinthSize) / 2,
-          }}
-        />
-
         {/* Back row: the player, centre-left, and the partner beside them. */}
         <View
           pointerEvents="box-none"

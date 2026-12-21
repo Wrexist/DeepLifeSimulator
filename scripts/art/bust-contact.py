@@ -7,9 +7,8 @@ Contact sheet for the imported avatar busts:
 Reads art/avatar-bust/manifest.json and assets/images/avatar-bust/*.webp and
 draws each bust the two ways the app does (components/avatar/BustAvatar.tsx):
 
-  figure  on the plinth with ProfileHall's geometry (avatar box 120 pt, plinth
-          168 pt, the box's bottom on the plinth's top face at 45% of its
-          canvas), with the contact shadow, at 2x;
+  figure  free-standing, no plinth (owner 2026-12-20), with the contact
+          shadow, at ProfileHall's size (152 pt box), at 2x;
   disc    the head crop in a circle at 24, 46 and 72 px over the app's
           elevated surface colour, at 1x (what a 1x screen shows), plus the
           72 px one at 3x.
@@ -26,7 +25,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 NAVY = (8, 17, 32, 255)
 SURFACE = (24, 32, 52, 255)  # colors.dark.surfaceElevated, close enough for a review sheet
 # Mirrors BUST_SHADOW in components/avatar/BustAvatar.tsx.
-SHADOW = {'cy': 0.97, 'rx': 0.4, 'ry': 0.045, 'opacity': 0.55}
+SHADOW = {'cy': 0.975, 'rx': 0.42, 'ry': 0.05, 'opacity': 0.7}
 
 
 def shadow(size):
@@ -43,14 +42,10 @@ def shadow(size):
     return out
 
 
-def figure_tile(bust, plinth, scale=2):
-    A, P = 120 * scale, 168 * scale
-    top = A - int(P * 0.45)
-    H = top + int(P * 0.72) + 10 * scale
-    tile = Image.new('RGBA', (P + 40, H + 30), NAVY)
-    ox = 20
-    tile.alpha_composite(plinth.resize((P, P), Image.LANCZOS), (ox, 10 + top))
-    ax = ox + (P - A) // 2
+def figure_tile(bust, scale=2):
+    A = 152 * scale
+    tile = Image.new('RGBA', (A + 80, A + 50), NAVY)
+    ax = 40
     tile.alpha_composite(shadow(A), (ax, 10))
     tile.alpha_composite(bust.resize((A, A), Image.LANCZOS), (ax, 10))
     return tile
@@ -75,11 +70,10 @@ def disc(bust, head, px, ss=4):
 def main():
     out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'tasks/art-reset/avatar-bust/sheet.png')
     manifest = json.load(open(os.path.join(ROOT, 'art/avatar-bust/manifest.json')))['busts']
-    plinth = Image.open(os.path.join(ROOT, 'assets/images/studio-night/plinth.webp')).convert('RGBA')
     tiles = []
     for key, entry in manifest.items():
         bust = Image.open(os.path.join(ROOT, 'assets/images/avatar-bust', key + '.webp')).convert('RGBA')
-        fig = figure_tile(bust, plinth)
+        fig = figure_tile(bust)
         row_h = 72 * 3 + 20
         tile = Image.new('RGBA', (fig.width, fig.height + row_h + 24), NAVY)
         tile.alpha_composite(fig, (0, 0))

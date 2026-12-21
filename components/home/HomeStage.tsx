@@ -6,7 +6,9 @@
  *   `resolveHomeScene` picks for the life's housing, its window / screen /
  *   lamp lit by game state through GlowMask parts (window = home and rent are
  *   fine, screen = a job or study, lamp = somebody close). The avatar stands
- *   on the plinth at the lower left (tap -> details); the caption at the right
+ *   as a free-standing bust in front of the lot's front-left corner, on the
+ *   same ground line as the scene's own contact shadow (tap -> details); the
+ *   caption at the right
  *   is NET WORTH, the same `netWorth()` the HUD and IdentityCard show, with
  *   last week's cash change and one identity line under it (tap -> breakdown).
  *
@@ -22,13 +24,14 @@
  * words, including lights this scene cannot draw (SYSTEM 5.5 rule 2).
  *
  * Immersive 2 Stage B:
- *   - The household stands on the plinth (IM2 W3, IM3-08): with a partner or
- *     children, the single plinth becomes the wide one, the player stays
- *     front and centre at full size, and the partner and up to two children
- *     stand smaller BEHIND (a "+N" counts the rest). Existing art only
- *     (CharacterAvatar on plinth-wide) and existing state, said in words in
+ *   - The household stands together (IM2 W3, IM3-08): with a partner or
+ *     children, the player stays front and centre at full size, and the
+ *     partner and up to two children stand smaller and a step BEHIND (a "+N"
+ *     counts the rest), each bust on its own soft shadow. No plinth under
+ *     anybody (owner screenshot 2026-12-20: busts sunk into a disc read as
+ *     pasted on). Existing art and existing state, said in words in
  *     the scene label, the car in use included. The car in use is drawn
- *     beside the plinth, smaller than the people, from an ORIGINAL generic
+ *     beside the household, smaller than the people, from an ORIGINAL generic
  *     studio-night bake (`car-sedan`, or `motorbike` for a motorcycle; no
  *     badge or brand cue), its lamps lit because it is yours. Static: no
  *     animation, so Reduce Motion changes nothing. It stays at the lower left
@@ -117,31 +120,22 @@ export const LIGHT_HUE: Record<WeekGlowRegion, string> = {
 export const PULSE_PART = 'pulse';
 
 const REGIONS: readonly WeekGlowRegion[] = ['window', 'screen', 'lamp'];
-export const AVATAR_SIZE = scale(72);
-const PLINTH_SIZE = scale(104);
 /**
- * The style-R plinth bake (`plinth.webp`, 512 x 512, art reset #316): its top
- * face is centred about 45% down the canvas and its rim ends at 338/512, 66%
- * (measured on the alpha).
+ * The player's bust. Without a plinth under it the whole box is the figure,
+ * so it is drawn a little larger than the 72 pt face that used to stand on
+ * one, still well under the scene's height.
  */
-export const PLINTH_FACE = 0.45;
-export const PLINTH_BASE = 0.66;
-const PLINTH_TOP = AVATAR_SIZE - PLINTH_SIZE * PLINTH_FACE;
-
+export const AVATAR_SIZE = scale(84);
 /**
- * The household plinth: the style-R `plinth-wide.webp` (512 x 512), whose top
- * face runs from its back rim at 41% to the front near 58%, and whose rim ends
- * at 314/512, 61.5% (measured on the alpha). The player's feet land on the
- * front; the household's a little inside the back, smaller, beside the player.
+ * The household group: the player in front, the partner and children a step
+ * behind (their shadows sit `HOUSEHOLD_BACK_STEP` higher), all inside one box
+ * this wide, so the slot and the car beside it keep a fixed footprint.
  */
-export const WIDE_PLINTH_SIZE = scale(168);
-const WIDE_BACK = 0.44;
-const WIDE_FRONT = 0.58;
-const WIDE_BASE = 0.615;
-const WIDE_TOP = AVATAR_SIZE - WIDE_PLINTH_SIZE * WIDE_FRONT;
+export const HOUSEHOLD_WIDTH = scale(168);
+export const HOUSEHOLD_BACK_STEP = scale(10);
 /** Household figures stand at this share of the player's size. */
 export const HOUSEHOLD_SCALE = 0.8;
-/** Horizontal offsets of the back-row figures from the plinth centre, in plinth widths. */
+/** Horizontal offsets of the back-row figures from the group's centre, in group widths. */
 const PARTNER_OFFSET = 0.27;
 const CHILD_OFFSETS = [-0.27, -0.38] as const;
 /**
@@ -150,7 +144,7 @@ const CHILD_OFFSETS = [-0.27, -0.38] as const;
  * wide, 41% high) stays LOWER than the people. `VEHICLE_GROUND` is where its
  * wheels touch in the canvas (measured on the art reset's renders, the lowest
  * row more than 2% solid; the bakes were 0.709 and 0.787), so the wheels land
- * on the slot's floor, the plinth's base line.
+ * on the slot's floor, the busts' ground line.
  */
 export const VEHICLE_SIZE = scale(88);
 /** How far below the art box the household's floor sits: the whole gutter. */
@@ -397,7 +391,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
     </View>
   );
 
-  // ---- The household on the plinth (IM2 W3, IM3-08).
+  // ---- The household standing together (IM2 W3, IM3-08).
   const withHousehold = !householdEmpty(household);
   const people = !!household.partner || household.children.length > 0;
   const parentSources = useMemo(
@@ -421,14 +415,14 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
           size={AVATAR_SIZE * 1.6}
           hue={view.themeColor}
           intensity="quiet"
-          style={[styles.avatarTheme, people ? { left: (WIDE_PLINTH_SIZE - AVATAR_SIZE * 1.6) / 2 } : null]}
+          style={[styles.avatarTheme, people ? { left: (HOUSEHOLD_WIDTH - AVATAR_SIZE * 1.6) / 2 } : null]}
           testID="home-stage-avatar-theme"
         />
       ) : null}
       <View
         style={[
           styles.avatar,
-          people ? { left: (WIDE_PLINTH_SIZE - AVATAR_SIZE) / 2 } : null,
+          people ? { left: (HOUSEHOLD_WIDTH - AVATAR_SIZE) / 2, top: HOUSEHOLD_BACK_STEP } : null,
           view.frameColor ? [styles.avatarFrame, { borderColor: view.frameColor }] : null,
         ]}
         pointerEvents="none"
@@ -447,7 +441,8 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
     </>
   );
 
-  const backFeet = WIDE_TOP + WIDE_PLINTH_SIZE * WIDE_BACK;
+  // The back row's bases sit one step above the player's.
+  const backFeet = AVATAR_SIZE;
   const backAdult = Math.round(AVATAR_SIZE * HOUSEHOLD_SCALE);
   const backFigure = (key: string, size: number, offset: number, face: React.ReactNode) => (
     <View
@@ -460,7 +455,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
           width: size,
           height: size,
           top: backFeet - size,
-          left: WIDE_PLINTH_SIZE / 2 + WIDE_PLINTH_SIZE * offset - size / 2,
+          left: HOUSEHOLD_WIDTH / 2 + HOUSEHOLD_WIDTH * offset - size / 2,
         },
       ]}
     >
@@ -486,16 +481,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
   ) : null;
 
   const avatar = people ? (
-    <View style={styles.widePlinth} testID="home-stage-household">
-      <Image
-        source={studioNightArt.plinthWide.base}
-        style={styles.widePlinthArt}
-        resizeMode="contain"
-        resizeMethod="resize"
-        fadeDuration={0}
-        accessible={false}
-        testID="home-stage-plinth-wide"
-      />
+    <View style={styles.household} testID="home-stage-household">
       {/* Behind the player, smaller: the partner to the right, the children to the left. */}
       {household.partner
         ? backFigure(
@@ -541,15 +527,7 @@ export default function HomeStage({ onOpenDetails, onOpenNetWorth, onOpenHotspot
       {playerFace}
     </View>
   ) : (
-    <View style={styles.plinth}>
-      <Image
-        source={studioNightArt.plinth.base}
-        style={styles.plinthArt}
-        resizeMode="contain"
-        resizeMethod="resize"
-        fadeDuration={0}
-        accessible={false}
-      />
+    <View style={styles.solo} testID="home-stage-solo">
       {playerFace}
     </View>
   );
@@ -700,20 +678,18 @@ const styles = StyleSheet.create({
   breathClip: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   fill: { ...ABSOLUTE, width: '100%', height: '100%' },
   // The household stands IN FRONT of the lot, at its front-left edge: the
-  // plinth's base lands on the floor of the contact-shadow gutter, not on the
-  // art box's floor, so the plinth no longer sinks into the slab, and the
-  // slot hugs the stage's left edge, where the contain-framed scene leaves a
-  // margin (art reset phase 4).
+  // busts' bases land on the floor of the contact-shadow gutter, the ground
+  // line the scene's own shadow falls on, so they read as standing in front
+  // of the model rather than pasted over it; the slot hugs the stage's left
+  // edge, where the contain-framed scene leaves a margin.
   avatarSlot: { position: 'absolute', left: 0, bottom: -AVATAR_SLOT_DROP, flexDirection: 'row', alignItems: 'flex-end' },
   vehicle: { width: VEHICLE_SIZE, height: VEHICLE_SIZE, marginLeft: -responsiveSpacing.sm },
-  // The avatar's feet land on the plinth's top face.
-  plinth: { width: PLINTH_SIZE, height: PLINTH_TOP + PLINTH_SIZE * PLINTH_BASE, alignItems: 'center' },
-  plinthArt: { position: 'absolute', left: 0, top: PLINTH_TOP, width: PLINTH_SIZE, height: PLINTH_SIZE },
-  avatar: { position: 'absolute', top: 0 },
+  // The bust's base is the box's bottom (BustAvatar normalises every bust to it).
+  solo: { width: AVATAR_SIZE, height: AVATAR_SIZE },
+  avatar: { position: 'absolute', top: 0, left: 0 },
   avatarFrame: { borderWidth: 2, borderRadius: AVATAR_SIZE },
-  avatarTheme: { position: 'absolute', top: -AVATAR_SIZE * 0.3, left: (PLINTH_SIZE - AVATAR_SIZE * 1.6) / 2 },
-  widePlinth: { width: WIDE_PLINTH_SIZE, height: WIDE_TOP + WIDE_PLINTH_SIZE * WIDE_BASE },
-  widePlinthArt: { position: 'absolute', left: 0, top: WIDE_TOP, width: WIDE_PLINTH_SIZE, height: WIDE_PLINTH_SIZE },
+  avatarTheme: { position: 'absolute', top: -AVATAR_SIZE * 0.3, left: (AVATAR_SIZE - AVATAR_SIZE * 1.6) / 2 },
+  household: { width: HOUSEHOLD_WIDTH, height: AVATAR_SIZE + HOUSEHOLD_BACK_STEP },
   figure: { position: 'absolute' },
   more: {
     ...tier3,

@@ -1,5 +1,5 @@
 /**
- * HomeStage, Immersive 2 Stage B: the household on the plinth (IM2 W3,
+ * HomeStage, Immersive 2 Stage B: the household standing together (IM2 W3,
  * IM3-08), the lit parts as buttons (IM1-01), the cold pulse on the region
  * it names (IM3-02) and the net worth count with its skip (IM3-07).
  */
@@ -94,16 +94,16 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('the household on the plinth', () => {
-  it('an empty household is today\'s look: the single plinth, nobody else, no car', () => {
+describe('the household standing together (no plinth)', () => {
+  it('an empty household: the player alone, nobody else, no car, no plinth', () => {
     const { r } = render(room());
     expect(hosts(r, 'home-stage-plinth-wide')).toHaveLength(0);
     expect(hosts(r, 'home-stage-household')).toHaveLength(0);
     expect(hosts(r, 'home-stage-vehicle')).toHaveLength(0);
-    expect(r.root.findAll((n) => n.props.source === studioNightArt.plinth.base).length).toBeGreaterThan(0);
+    expect(hosts(r, 'home-stage-solo')).toHaveLength(1);
   });
 
-  it('a spouse, three children and a car: the wide plinth, partner and two children behind, +1, the car in words', () => {
+  it('a spouse, three children and a car: partner and two children a step behind, +1, the car in words', () => {
     const car = sedan();
     const state = room({
       relationships: [rel('s', 'spouse', 'Sam')],
@@ -112,7 +112,8 @@ describe('the household on the plinth', () => {
       activeVehicleId: car.id,
     });
     const { r } = render(state);
-    expect(hosts(r, 'home-stage-plinth-wide')[0].props.source).toBe(studioNightArt.plinthWide.base);
+    expect(hosts(r, 'home-stage-plinth-wide')).toHaveLength(0);
+    expect(hosts(r, 'home-stage-household')).toHaveLength(1);
     expect(hosts(r, 'home-stage-household-partner')).toHaveLength(1);
     expect(hosts(r, 'home-stage-household-child-a')).toHaveLength(1);
     expect(hosts(r, 'home-stage-household-child-b')).toHaveLength(1);
@@ -134,17 +135,17 @@ describe('the household on the plinth', () => {
     expect(size.width).toBeLessThan(player.props.size);
   });
 
-  it('a car alone keeps the single plinth; the car is said in words', () => {
+  it('a car alone keeps the player alone; the car is said in words', () => {
     const car = sedan();
     const { r } = render(room({ vehicles: [car], activeVehicleId: car.id }));
-    expect(hosts(r, 'home-stage-plinth-wide')).toHaveLength(0);
+    expect(hosts(r, 'home-stage-solo')).toHaveLength(1);
     const label = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('Lights:'))[0]
       .props.accessibilityLabel as string;
     expect(label).toContain(`Your car: ${car.name}.`);
     expect(hosts(r, 'home-stage-vehicle-base')[0].props.source).toBe(studioNightArt.carSedan.base);
   });
 
-  it('the car is drawn beside the plinth, lit because it is yours, and static', () => {
+  it('the car is drawn beside the player, lit because it is yours, and static', () => {
     const car = sedan();
     const props = { onOpenDetails: () => {}, onOpenNetWorth: () => {} };
     // Static: the car adds no animation (the stage's own idle drift is the same with or without it).

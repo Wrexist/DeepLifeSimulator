@@ -695,6 +695,7 @@ function RealEstateAppInner({ onBack }: RealEstateAppProps) {
           <EmptyStage
             testID="realestate-empty"
             hue={HUE}
+            object={studioNightArt.keys.base}
             line="Your first place goes here"
             action={{ label: 'Browse listings', onPress: () => { setActiveTab('browse'); setRoute({ kind: 'list' }); } }}
           />
