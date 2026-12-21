@@ -98,7 +98,7 @@ async function scrollBy(p, dy) {
     // innermost-largest: prefer the one with the smallest top among the tallest
     els.sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height || b.getBoundingClientRect().top - a.getBoundingClientRect().top);
     const visibleTop = els.filter((e) => {
-      const st = getComputedStyle(e); let n = e; while (n) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false; n = n.parentElement; } return true;
+      let n = e; while (n) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false; n = n.parentElement; } return true;
     });
     if (visibleTop[0]) visibleTop[visibleTop.length > 1 && visibleTop[1].getBoundingClientRect().height > visibleTop[0].getBoundingClientRect().height * 0.8 ? 1 : 0].scrollBy(0, dy);
   }, dy);
