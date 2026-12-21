@@ -54,7 +54,7 @@ export interface ChangelogEntry {
 // Newest first. Index 0 is the current release.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '2.24.0',
+    version: '2.24.1',
     date: 'December 2026',
     headline: 'A realistic new look',
     summary: 'Every place in your life is redrawn as a detailed scale model, your character becomes a sculpted figure, and the main screens are easier to read.',
@@ -105,6 +105,10 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Your character stands at the front of the scene.',
           'Cleaner edges on every object, with no stray outlines.',
           'The bank card stays in view as you scroll the Bank app.',
+          'Figures and pets stand on their own, with no stone base under them.',
+          'Screens and windows in every scene glow softly instead of as flat blocks of colour.',
+          'Your age in the top bar no longer gets cut off.',
+          'The gym card, the first-week card and the profile timeline are tidied up.',
         ],
       },
       {

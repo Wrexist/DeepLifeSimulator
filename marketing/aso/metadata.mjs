@@ -33,7 +33,7 @@ export const APPLE = {
    */
   // Stays at the LIVE record until submission day: the support site's LATEST
   // entry is pinned to it (__tests__/support/whatsNewFresh.test.ts). The
-  // whatsNew copy below is written for the next record, binary 2.24.0: 1.10.0
+  // whatsNew copy below is written for the next record, binary 2.24.1: 1.10.0
   // if neither 2.21.0 nor 2.22.0 went to review on its own, otherwise the
   // record after the last one submitted. On submission set this to that
   // number and update
