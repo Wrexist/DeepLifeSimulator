@@ -1,8 +1,8 @@
 # What's New - DeepLife Simulator
 
-## v2.24.0 - A realistic new look (not yet released; store version and build set at submission)
+## v2.24.1 - A realistic new look (not yet released; store version and build set at submission)
 
-**Compatibility:** every save loads; no save-format change (still v61). 2.23.0 went to TestFlight only and ships inside this one. If
+**Compatibility:** every save loads; no save-format change (still v61). 2.23.0 and 2.24.0 went to TestFlight only and ship inside this one. If
 2.22.0 was not submitted on its own, this release includes everything in 2.22.0
 below.
 
@@ -21,7 +21,10 @@ below.
 - **Screen fixes:** the tab bar is solid; on Work, the Career, Street and Crime
   switch stays at the top as you scroll; Home shows the whole scene above the
   card; your character stands at the front of the scene; cleaner edges on every
-  object; the bank card stays in view as you scroll the Bank app.
+  object; the bank card stays in view as you scroll the Bank app; figures
+  and pets stand on their own with no stone base; screens and windows glow
+  softly; your age in the top bar is no longer cut off; the gym card, the
+  first-week card and the profile timeline are tidied up.
 - **Plainer titles:** sentence case ("Crime jobs, level 1", "Your life"), and
   your criminal level is shown once on Work.
 
