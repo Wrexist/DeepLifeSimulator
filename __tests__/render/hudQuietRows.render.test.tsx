@@ -315,6 +315,30 @@ describe('row 1 fits a 375 pt and a 393 pt phone without wrapping', () => {
     expect(Math.ceil(total)).toBeLessThanOrEqual(Math.floor(available));
   });
 
+  /**
+   * Row 2 had no budget, and on a 393 pt iPhone it printed the age as "A..."
+   * (owner TestFlight shots, 2026-12-20): three ring + number pairs and two
+   * 44 pt discs left the age less than its own width. Text widths here are
+   * Inter advance sums, erring wide: "100" at 16 pt semibold tnum is 3 x 10.0,
+   * "Age 85" at 12 pt medium is A 8.3 + g 7.4 + e 7.0 + space 3.2 + 2 x 7.4.
+   */
+  it.each([375, 393])('at %p pt: row 2 holds three full vitals, "Age 85" and both discs', (width) => {
+    const { mod } = stylesAt(width);
+    const st = mod.styles;
+    const font = (style: unknown) => flatten(style).fontSize as number;
+    const available = width - mod.HUD_PAD_H * 2;
+    const number = 30.0 * font(st.vitalRingValue) / 16;
+    const vital = mod.HUD_RING_SIZE + (flatten(st.vitalRingTouchable).columnGap as number) + number;
+    const vitals = vital * 3 + (flatten(st.vitalsRingRow).columnGap as number) * 2;
+    const age = 40.7 * font(st.lifeMetaText) / 12;
+    const discs = (flatten(st.iconButton).width as number) * 2;
+    // vitals | spacer | age | discs: three gaps, one handed back by the
+    // collapsed spacer's negative margin.
+    const gaps = mod.HUD_ITEM_GAP * 3 + (flatten(st.spacer).marginRight as number);
+    const total = vitals + age + discs + gaps;
+    expect(Math.ceil(total)).toBeLessThanOrEqual(Math.floor(available));
+  });
+
   it('nothing on row 1 wraps, and the date line is the only thing that yields', () => {
     expect((styles.row as Style).flexWrap).toBe('nowrap');
     expect((styles.dateLine as Style).flexShrink).toBe(1);

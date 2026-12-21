@@ -127,7 +127,10 @@ export function RibbonRows({
       <View testID="profile-life-ribbon-undated" style={styles.undated}>
         <Thumb kind="degree" muted={theme.textMuted} />
         <View style={styles.body}>
-          <Text style={[styles.when, { color: theme.textMuted }]}>Earned, week not recorded</Text>
+          {/* The save records THAT a degree was earned, not when, so these
+              rows carry a plain heading instead of a date. "Earned, week not
+              recorded" read as a bug report (owner, 2026-12-20). */}
+          <Text style={[styles.when, { color: theme.textMuted }]}>Qualifications</Text>
           <Text style={[styles.rowTitle, { color: theme.text }]}>{undated.map((u) => u.title).join(', ')}</Text>
         </View>
       </View>

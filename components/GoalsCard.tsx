@@ -33,7 +33,7 @@ import {
 } from 'lucide-react-native';
 import { useGameSelector, deepEqual } from '@/contexts/game/useGameSelector';
 import { Card } from '@/components/ui/Card';
-import { getActiveChapter, getChapterProgress, getUpcomingChapter } from '@/lib/progress/lifeChapters';
+import { getActiveChapter, getChapterProgress, getUpcomingChapter, LIFE_CHAPTERS } from '@/lib/progress/lifeChapters';
 import {
   evaluateChallengeProgress,
   getWeeklyChallengeDefinition,
@@ -165,8 +165,9 @@ export function buildGoalRows(
         title: next.title,
         progress: next.progress,
         // Labelled as the CHAPTER's count: a bare "0/3 goals" beside "Earn
-        // $500" read as this goal's own progress (HOME-17).
-        fraction: `chapter ${progress.completedGoals} of ${progress.totalGoals} done`,
+        // $500" read as this goal's own progress (HOME-17). Named by number:
+        // "chapter 0 of 3 done" read as a chapter counter (owner, 2026-12-20).
+        fraction: `Chapter ${LIFE_CHAPTERS.indexOf(chapter) + 1} · ${progress.completedGoals} of ${progress.totalGoals} goals done`,
       });
     }
   }

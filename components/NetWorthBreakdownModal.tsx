@@ -66,20 +66,23 @@ export default function NetWorthBreakdownModal({ visible, onClose }: NetWorthBre
         label="Total net worth"
         testID="net-worth-hero"
       />
-      <View style={[styles.totals, rule]}>
-        <View style={styles.totalRow}>
-          <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Assets</Text>
-          <Text style={[styles.totalValue, { color: theme.text }]}>{formatMoney(breakdown.totalAssets)}</Text>
-        </View>
-        {breakdown.totalLiabilities > 0 && (
+      {/* Assets minus owed, shown only when something IS owed: with no debt
+          the "Assets" total repeated the hero and sat right above an "Assets"
+          heading, the same word and number three times in a row. */}
+      {breakdown.totalLiabilities > 0 && (
+        <View style={[styles.totals, rule]}>
+          <View style={styles.totalRow}>
+            <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Assets</Text>
+            <Text style={[styles.totalValue, { color: theme.text }]}>{formatMoney(breakdown.totalAssets)}</Text>
+          </View>
           <View style={styles.totalRow}>
             <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Owed</Text>
             <Text style={[styles.totalValue, { color: accent.dangerText }]} testID="net-worth-liabilities">
               -{formatMoney(breakdown.totalLiabilities)}
             </Text>
           </View>
-        )}
-      </View>
+        </View>
+      )}
 
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Assets</Text>
       {assetDetails.map((asset, index) => {

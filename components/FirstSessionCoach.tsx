@@ -70,10 +70,16 @@ const log = logger.scope('FirstSessionCoach');
 
 interface FirstSessionCoachProps {
   embedded?: boolean;
+  /**
+   * Drawn in the badge's place. Home's lead card shows its own object art
+   * there; with the badge as well the card carried two briefcases and the
+   * copy squeezed into a third of the width (owner screenshots, 2026-12-20).
+   */
+  renderLeading?: (step: CoachStep) => React.ReactNode;
   children?: (coach: React.ReactNode, step: CoachStep) => React.ReactNode;
 }
 
-export default function FirstSessionCoach({ embedded = false, children }: FirstSessionCoachProps = {}) {
+export default function FirstSessionCoach({ embedded = false, renderLeading, children }: FirstSessionCoachProps = {}) {
   const router = useRouter();
   const reduced = useReducedMotion();
 
@@ -305,10 +311,12 @@ export default function FirstSessionCoach({ embedded = false, children }: FirstS
           the same on every step - one accent, the brand primary, which is also
           the HUD's Next week fill - instead of blue, then green, then gold. */}
       <View style={[styles.card, { backgroundColor: c.surfaceElevated, borderColor: c.borderStrong }, embedded && styles.embedded]}>
-        <View style={styles.row}>
-          <View style={[styles.badge, { backgroundColor: withAlpha(tone, 0.13), borderColor: withAlpha(tone, 0.33) }]}>
-            <Icon size={scale(18)} color={tone} />
-          </View>
+        <View style={[styles.row, renderLeading && styles.rowCentered]}>
+          {renderLeading ? renderLeading(step) : (
+            <View style={[styles.badge, { backgroundColor: withAlpha(tone, 0.13), borderColor: withAlpha(tone, 0.33) }]}>
+              <Icon size={scale(18)} color={tone} />
+            </View>
+          )}
           <View style={styles.textCol}>
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             <Text style={[styles.body, { color: c.textSecondary }]}>{body}</Text>
@@ -350,6 +358,7 @@ const styles = StyleSheet.create({
   },
   embedded: { padding: 0, borderWidth: 0, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(12) },
+  rowCentered: { alignItems: 'center' },
   badge: {
     width: scale(38),
     height: scale(38),

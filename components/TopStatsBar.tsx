@@ -563,7 +563,17 @@ function TopStatsBarComponent() {
  accessible
  accessibilityLabel={showLineage ? `Age ${age}, ${lineageLabel.replace('Gen', 'generation').replace(/P(\d+)/, 'prestige $1')}` : `Age ${age}`}
  >
- <Text maxFontSizeMultiplier={textCaps.chrome} numberOfLines={1} style={styles.lifeMetaText}>Age {age}</Text>
+ <Text
+ maxFontSizeMultiplier={textCaps.chrome}
+ numberOfLines={1}
+ // The safety net under the row 2 width budget: if a larger text size
+ // still squeezes the row, the age shrinks a little instead of printing "A...".
+ adjustsFontSizeToFit
+ minimumFontScale={0.8}
+ style={styles.lifeMetaText}
+ >
+ Age {age}
+ </Text>
  {showLineage && (
  <View style={styles.lineageRow} testID="hud-lineage">
  {prestigeLevel > 0 && <Crown size={scale(10)} color={colors.dark.textMuted} />}

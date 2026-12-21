@@ -39,13 +39,28 @@ export const MAX_TIMELINE_ENTRIES = 60;
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 
+/**
+ * The job's display name when the entry has no stamped `title` yet (it is
+ * written on the first PAID week, v42). `job` is the career ID, so a fresh
+ * hire read "Started as chef" for a Line Cook and "Started as musician" for a
+ * Street Performer (owner screenshots, 2026-12-20). The entry level's name is
+ * the job a new hire actually holds; an unknown id is shown capitalised.
+ */
+function careerDisplayName(state: GameState, jobId: string): string {
+  const career = Array.isArray(state.careers) ? state.careers.find((c) => c?.id === jobId) : undefined;
+  const entryName = career?.levels?.[0]?.name;
+  if (typeof entryName === 'string' && entryName) return entryName;
+  const words = jobId.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function careerEntries(state: GameState): TimelineEntry[] {
   const out: TimelineEntry[] = [];
   const history = state.lifetimeStatistics?.careerHistory;
   if (!Array.isArray(history)) return out;
   history.forEach((entry, i) => {
     if (!entry) return;
-    const name = entry.title || entry.job;
+    const name = entry.title || (entry.job ? careerDisplayName(state, entry.job) : '');
     if (!name) return;
     const start = finite(entry.startWeek);
     if (start !== null) {

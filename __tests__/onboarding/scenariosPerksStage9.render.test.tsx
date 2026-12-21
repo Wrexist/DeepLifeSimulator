@@ -84,7 +84,7 @@ const hostById = (root: ReactTestInstance, testID: string) =>
   root.find((n) => typeof n.type === 'string' && n.props.testID === testID);
 
 describe('O4 - the scenario card', () => {
-  it('is a DepthCard with the object on a HeroStage and Age / Cash / Study as a StatStrip', () => {
+  it('is a DepthCard with the object on a HeroStage and Age / Cash / Education as a StatStrip', () => {
     const { renderer, unmount } = renderWithProviders(
       <ScenarioOptionCard scenario={lifePath('tech_prodigy')} isSelected={false} onSelect={() => undefined} />,
     );
@@ -96,7 +96,7 @@ describe('O4 - the scenario card', () => {
     // No decorative pool: the only light is the selected state.
     expect(stage.props.glow).toBe('none');
     const strip = root.findByType(StatStrip);
-    expect(strip.props.items.map((i: { label: string }) => i.label)).toEqual(['Age', 'Cash', 'Study']);
+    expect(strip.props.items.map((i: { label: string }) => i.label)).toEqual(['Age', 'Cash', 'Education']);
     unmount();
   });
 
@@ -170,7 +170,7 @@ describe('O4 - the scenario card', () => {
     );
     expect(renderer.root.findByType(HeroStage).props.source).toBe(studioNightArt.coin.base);
     const labels = renderer.root.findByType(StatStrip).props.items.map((i: { label: string }) => i.label);
-    expect(labels).toEqual(['Age', 'Cash', 'Study', 'Gems']);
+    expect(labels).toEqual(['Age', 'Cash', 'Education', 'Gems']);
     unmount();
   });
 });

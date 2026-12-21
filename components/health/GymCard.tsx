@@ -1,5 +1,6 @@
-import { responsiveSpacing as layoutSpace, responsiveBorderRadius as layoutRadius , fontScale, responsiveBorderRadius, responsiveSpacing, scale } from '@/utils/scaling';
-import { colors, uiPalette, withAlpha, typography } from '@/lib/config/theme';
+import { responsiveSpacing, scale } from '@/utils/scaling';
+import { colors, radius } from '@/lib/config/theme';
+import { tier2, tier3, tier4 } from '@/lib/config/hierarchy';
 /**
  * GymCard - the $50 gym session, on the Health screen with the other
  * activities.
@@ -15,8 +16,11 @@ import { colors, uiPalette, withAlpha, typography } from '@/lib/config/theme';
  * pins (it reads this file's source).
  */
 import React, { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
-import { Dumbbell } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Dumbbell, Lock } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import DepthCard from '@/components/ui/DepthCard';
+import Button from '@/components/ui/Button';
 import { STAT_IDENTITY } from '@/lib/config/statIdentity';
 import { useGame } from '@/contexts/GameContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -30,16 +34,13 @@ import { fitnessGainAfterSkills } from '@/lib/skillTrees/lifeSkillEffects';
 const GYM_FITNESS_GAIN = 5;
 
 
-const GLASS_BG = withAlpha(uiPalette.ink, 0.55);
-const GLASS_BORDER = withAlpha(colors.palette.white, 0.08);
-const TEXT = uiPalette.paper;
-const TEXT_MUTED = withAlpha(colors.palette.light200, 0.45);
 
 export default function GymCard() {
   const { t } = useTranslation();
   const { gameState, setGameState, saveGame } = useGame();
   const { settings } = gameState;
   const { showSuccess } = useToast();
+  const router = useRouter();
 
   const hasMembership = useMemo(() => {
     return gameState.items.find(item => item.id === 'gym_membership')?.owned || false;
@@ -141,33 +142,39 @@ export default function GymCard() {
       : `Workout done: ${gained}`);
   }, [hasMembership, gymGains, gymGainsAllZero, gymTimerStale, gameState.stats.money, gameState.stats.energy, setGameState, saveGame, showSuccess]);
 
+  const buttonLabel = gymGainsAllZero && !gymTimerStale ? "You're in top shape" :
+    gameState.stats.money < 50 ? t('market.notEnoughMoney') :
+      gameState.stats.energy < 20 ? t('market.notEnoughEnergy') :
+        t('market.startWorkout');
+
   return (
-    <View style={styles.gymCard}>
-      <View style={styles.gymCardHeader}>
-        <View style={styles.gymIconContainer}>
-          <Dumbbell size={scale(22)} color={STAT_IDENTITY.fitness.color} />
+    <DepthCard level="e1" style={styles.card} testID="gym-card">
+      {/* The same header as the Health activity and diet sections beside it:
+          a quiet glyph well, the title, the one number on the right. */}
+      <View style={styles.header}>
+        <View style={styles.glyphWell}>
+          <Dumbbell size={scale(16)} color={STAT_IDENTITY.fitness.color} />
         </View>
-        <View style={styles.gymTitleContainer}>
-          <Text style={styles.gymCardTitle}>{t('market.gymSession')}</Text>
-          <Text style={styles.gymCardSubtitle}>
-            Current Fitness: {Math.floor(gameState.stats.fitness)}
-          </Text>
-        </View>
+        <Text style={styles.title} accessibilityRole="header">{t('market.gymSession')}</Text>
+        <Text style={styles.meta}>Fitness {Math.floor(gameState.stats.fitness)}</Text>
       </View>
 
       {!hasMembership ? (
-        <View style={styles.membershipWarningContainer}>
-          <Text style={styles.membershipWarningText}>Gym membership required</Text>
-          <Text style={styles.membershipWarningSubtext}>
-            Buy a Gym Membership in Life → Market to access the gym.
-          </Text>
+        // A next step, not a warning: nothing is wrong, the player just has
+        // not bought it yet. The amber box read as an error (owner, 2026-12-20).
+        <View style={styles.lockedRow} testID="gym-membership-needed">
+          <Lock size={scale(14)} color={colors.dark.textSecondary} accessible={false} />
+          <Text style={styles.lockedText}>Needs a gym membership from the Market.</Text>
+          <Button
+            label="Market"
+            emphasis="secondary"
+            onPress={() => router.navigate({ pathname: '/(tabs)/life', params: { segment: 'shop', ts: String(Date.now()) } })}
+            accessibilityLabel="Open the Market to buy a gym membership"
+          />
         </View>
       ) : (
         <>
-          {/* Same chip row as the food cards - the gym's three big
-              number tiles said the same thing in a third visual
-              language, and coloured health green while the HUD's
-              health bar is red. */}
+          {/* Same chip row as the food cards. */}
           <StatEffectChips
             caption="Per session"
             darkMode={settings.darkMode}
@@ -178,141 +185,51 @@ export default function GymCard() {
             ]}
           />
 
-          <View style={styles.gymCostRow}>
-            <Text style={styles.gymCostLabel}>Session cost</Text>
-            <Text style={styles.gymCostValue}>$50 · 20 {t('game.energy')}</Text>
+          <View style={styles.costRow}>
+            <Text style={styles.costLabel}>Session cost</Text>
+            <Text style={styles.costValue}>$50 · 20 {t('game.energy')}</Text>
           </View>
 
-          <Pressable accessibilityRole="button"
+          <Button
+            label={buttonLabel}
+            emphasis="secondary"
             onPress={handleGym}
             disabled={!canUseGym}
-            style={({ pressed }) => [styles.gymButton, !canUseGym && styles.gymButtonDisabled, pressed && { opacity: 0.85 }]}
-          >
-            <Text style={[styles.gymButtonText, !canUseGym && styles.gymButtonTextDisabled]}>
-              {gymGainsAllZero && !gymTimerStale ? "You're in top shape" :
-                gameState.stats.money < 50 ? t('market.notEnoughMoney') :
-                  gameState.stats.energy < 20 ? t('market.notEnoughEnergy') :
-                    t('market.startWorkout')}
-            </Text>
-          </Pressable>
+            fullWidth
+          />
 
-          <Text style={styles.gymTip}>
-            Consistent sessions raise fitness - which unlocks better jobs.
-          </Text>
+          <Text style={styles.tip}>Regular sessions raise fitness, which better jobs ask for.</Text>
         </>
       )}
-    </View>
+    </DepthCard>
   );
 }
 
-// Carried over from marketScreenStyles verbatim - single dark-glass card,
-// no gradients, full hairline borders (Hard Rule #7).
 const styles = StyleSheet.create({
-  gymCard: {
-    backgroundColor: GLASS_BG,
-    borderRadius: responsiveBorderRadius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_BORDER,
-    padding: responsiveSpacing.md,
-    gap: responsiveSpacing.md,
-  },
-  gymCardHeader: {
-    flexDirection: 'row',
+  card: { gap: responsiveSpacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
+  glyphWell: {
+    width: scale(32),
+    height: scale(32),
+    borderRadius: radius.control,
+    backgroundColor: colors.dark.surfaceInset,
     alignItems: 'center',
-    gap: layoutSpace.compact,
-  },
-  gymIconContainer: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: layoutRadius.lg,
-    backgroundColor: withAlpha(colors.palette.info, 0.15),
     justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: withAlpha(colors.palette.info, 0.4),
   },
-  gymTitleContainer: {
-    flex: 1,
-  },
-  // The one >600 weight on this card: the card's own heading.
-  gymCardTitle: {
-    fontSize: fontScale(18),
-    fontWeight: typography.weight.bold,
-    color: TEXT,
-    letterSpacing: -0.3,
-    marginBottom: layoutSpace.xs,
-  },
-  gymCardSubtitle: {
-    fontSize: fontScale(13),
-    fontWeight: '600',
-    color: '#93C5FD',
-  },
-  membershipWarningContainer: {
-    backgroundColor: withAlpha(colors.palette.warning, 0.1),
-    padding: responsiveSpacing.md,
-    borderRadius: responsiveBorderRadius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: withAlpha(colors.palette.warning, 0.35),
-  },
-  membershipWarningText: {
-    fontSize: fontScale(14),
-    fontWeight: typography.weight.bold,
-    color: '#FCD34D',
-    marginBottom: layoutSpace.xs,
-  },
-  membershipWarningSubtext: {
-    fontSize: fontScale(12),
-    color: 'rgba(252, 211, 77, 0.75)',
-    lineHeight: fontScale(17),
-  },
-  gymCostRow: {
+  title: { ...tier2, color: colors.dark.text, flex: 1 },
+  meta: { ...tier3, color: colors.dark.textSecondary, fontVariant: ['tabular-nums'] },
+  lockedRow: { flexDirection: 'row', alignItems: 'center', gap: responsiveSpacing.sm },
+  lockedText: { ...tier3, color: colors.dark.textSecondary, flex: 1 },
+  costRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: responsiveSpacing.sm,
+    // A row divider (structural, Hard Rule #7's allowed case).
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: GLASS_BORDER,
+    borderTopColor: colors.dark.border,
   },
-  // A label, not a shouted kicker: small, regular weight, sentence case (VIS-12).
-  gymCostLabel: {
-    fontSize: fontScale(13),
-    fontWeight: '400',
-    color: TEXT_MUTED,
-  },
-  gymCostValue: {
-    fontSize: fontScale(15),
-    fontWeight: '600',
-    color: TEXT,
-    fontVariant: ['tabular-nums'],
-  },
-  // VIS-12: the same tonal action button as the Health activity cards beside
-  // it (HealthCard's secondary), instead of a fourth treatment in fitness
-  // violet. Fitness identity stays on the card's stat chips, not the button.
-  gymButton: {
-    minHeight: 44,
-    borderRadius: responsiveBorderRadius.sm,
-    paddingVertical: layoutSpace.compact,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: withAlpha(colors.palette.primary, 0.14),
-    borderWidth: 1,
-    borderColor: withAlpha(colors.palette.primary, 0.35),
-  },
-  gymButtonDisabled: {
-    backgroundColor: colors.dark.surfaceInset,
-    borderColor: colors.dark.border,
-  },
-  gymButtonText: {
-    fontSize: fontScale(15),
-    fontWeight: '600',
-    color: colors.palette.primaryLight,
-  },
-  gymButtonTextDisabled: {
-    color: colors.dark.textMuted,
-  },
-  gymTip: {
-    fontSize: fontScale(12),
-    color: TEXT_MUTED,
-    lineHeight: fontScale(16),
-  },
+  costLabel: { ...tier3, color: colors.dark.textSecondary },
+  costValue: { ...tier3, fontWeight: '600', color: colors.dark.text, fontVariant: ['tabular-nums'] },
+  tip: { ...tier4, color: colors.dark.textMuted },
 });

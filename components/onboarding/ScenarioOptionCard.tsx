@@ -126,7 +126,7 @@ function ScenarioOptionCard({ scenario, isSelected, isRecommended = false, onSel
   const stats: StatTileProps[] = [
     { label: 'Age', value: scenario.start.age },
     { label: 'Cash', value: scenarioCashLabel(scenario.start.cash) },
-    { label: 'Study', value: formatEducationLabel(scenario.start.education) },
+    { label: 'Education', value: formatEducationLabel(scenario.start.education) },
   ];
   if (challenge) stats.push({ label: 'Gems', value: scenario.rewardGems });
 
